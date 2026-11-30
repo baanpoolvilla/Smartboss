@@ -8,20 +8,9 @@
  * ดู: journalctl -u smartboss-web --since today | grep '\[perf\]'
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  const { monitorEventLoopDelay } = await import("node:perf_hooks");
-  const h = monitorEventLoopDelay({ resolution: 20 });
-  h.enable();
-  const ms = (ns: number) => Math.round(ns / 1e6);
-  const timer = setInterval(() => {
-    const p99 = ms(h.percentile(99));
-    if (p99 >= 100) {
-      const mem = process.memoryUsage();
-      console.warn(
-        `[perf] event-loop p50=${ms(h.percentile(50))}ms p99=${p99}ms max=${ms(h.max)}ms heap=${Math.round(mem.heapUsed / 1048576)}MB rss=${Math.round(mem.rss / 1048576)}MB`,
-      );
-    }
-    h.reset();
-  }, 60_000);
-  timer.unref();
+  // โค้ด Node อยู่ใน instrumentation-node.ts — import ภายในเงื่อนไขนี้ Next.js จะไม่ build ให้ Edge (ไม่มีคำเตือน)
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { startPerfMonitor } = await import("./instrumentation-node");
+    startPerfMonitor();
+  }
 }
