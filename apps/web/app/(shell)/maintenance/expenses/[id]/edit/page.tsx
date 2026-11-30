@@ -3,8 +3,8 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { getExpense } from "@/modules/maintenance/data/expenses";
 import { getWorkOrder } from "@/modules/maintenance/data/work-orders";
-import { getProperty } from "@/modules/maintenance/data/properties";
-import { expenseHasSource } from "@/modules/maintenance/data/expense-tracking";
+import { prisma } from "@smartboss/database";
+import { expenseHasSource, loadExpenseSimpleForm } from "@/modules/maintenance/data/expense-tracking";
 import { ExpenseForm } from "@/modules/maintenance/components/expense-form";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { createNoExpenseAction, updateExpenseAction } from "../../actions";
@@ -22,7 +22,17 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
   if (!e) notFound();
   const wo = e.workOrderId ? await getWorkOrder(session.orgId, e.workOrderId) : null;
   if (expenseHasSource(e)) redirect(wo ? `/maintenance/work-orders/${wo.id}` : "/maintenance/expenses");
-  const house = wo ? await getProperty(session.orgId, wo.propertyId) : null;
+  // บ้านของใบงาน — ชื่อ · หมวด · ที่อยู่ (บรรทัดบ้านใต้ช่องใบงาน)
+  const homeIds = wo ? [wo.propertyId, ...wo.additionalPropertyIds] : [];
+  const homes = homeIds.length
+    ? await prisma.property.findMany({ where: { orgId: session.orgId, id: { in: homeIds } }, select: { id: true, name: true, address: true, category: { select: { displayName: true } } } })
+    : [];
+  const house = homes.find((h) => h.id === wo?.propertyId) ?? null;
+  const houseLines = homeIds.map((hid) => {
+    const h = homes.find((x) => x.id === hid);
+    return h ? [h.name, h.category?.displayName, h.address].filter(Boolean).join(" · ") : "-";
+  });
+  const simpleForm = await loadExpenseSimpleForm(session.orgId);
   const returnTo = wo ? `/maintenance/work-orders/${wo.id}` : "/maintenance/expenses";
   const reqSettings = await loadRequestSettings(session.orgId);
 
@@ -31,7 +41,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
       <ExpenseForm
         saveAction={updateExpenseAction}
         noExpenseAction={createNoExpenseAction}
-        workOrders={wo ? [{ id: wo.id, title: `${wo.code} · ${house?.name ?? "-"} · ${wo.title}`, propertyCount: 1 + wo.additionalPropertyIds.length }] : []}
+        workOrders={wo ? [{ id: wo.id, title: `${wo.code} · ${house?.name ?? "-"} · ${wo.title}`, propertyCount: 1 + wo.additionalPropertyIds.length, houseLines }] : []}
         pmSchedules={[]}
         lockedWorkOrderId={wo?.id}
         returnTo={returnTo}
@@ -52,6 +62,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
           vatIncluded: Number(e.vatAmount ?? 0) > 0,
           whtPercent: e.whtPercent === null ? null : Number(e.whtPercent),
         }}
+        simple={simpleForm}
         tax={{ vatPercent: reqSettings.vatPercent, whtRates: reqSettings.whtRates.filter((r) => r > 0) }}
       />
     </AppScaffold>

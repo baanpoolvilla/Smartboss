@@ -5,7 +5,7 @@ import { z } from "zod";
 import { prisma, Prisma } from "@smartboss/database";
 import { receiptDataFromForm } from "@/modules/maintenance/lib/receipt-read";
 import { revalidatePath } from "next/cache";
-import { closeExpenseRequests, expenseHasSource, loadExpenseTracking, sessionMayRecordWoExpense } from "@/modules/maintenance/data/expense-tracking";
+import { closeExpenseRequests, expenseHasSource, loadExpenseSimpleForm, loadExpenseTracking, sessionMayRecordWoExpense } from "@/modules/maintenance/data/expense-tracking";
 import { trackingActive } from "@/modules/maintenance/lib/expense-deadline";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
@@ -153,7 +153,9 @@ async function saveExpense(
   const draftUrl = !isNoExpense && !receipt.noReceipt && !newFile ? (draft?.receiptUrl ?? null) : null;
   // เปิดใช้กำหนดบันทึกแล้ว ต้องแนบใบเสร็จ หรือติ๊กว่าไม่มี (ผู้ใช้ 3/11/2569)
   const tracked = trackingActive(await loadExpenseTracking(s.orgId));
-  if (!isNoExpense && !receipt.noReceipt && !newFile && !draftUrl && tracked) {
+  // ฟอร์มแบบย่อ (ตั้งค่าบริษัท 30/11/2569) ไม่มีช่องแนบใบเสร็จ — ไม่บังคับแนบ
+  const simpleForm = await loadExpenseSimpleForm(s.orgId);
+  if (!isNoExpense && !simpleForm && !receipt.noReceipt && !newFile && !draftUrl && tracked) {
     return { error: "แนบรูปใบเสร็จ หรือติ๊ก \"ไม่มีใบเสร็จ\"" };
   }
   // ระหว่างเปิดฟอร์มค้าง มีคนอื่นลงยอดใบนี้แล้ว (ผู้บันทึกอีกคน / PR/PO / ใบเบิก) — บันทึกต่อยอดจะเบิ้ล
@@ -305,25 +307,27 @@ export async function updateExpenseAction(_prev: ExpenseFormState, formData: For
   if (!Number.isFinite(amount) || amount <= 0) return { error: "จำนวนเงินต้องเป็นตัวเลขมากกว่า 0" };
   if (amount > MAX_EXPENSE) return { error: "จำนวนเงินเกินกว่าที่ระบบรับได้ ตรวจว่าพิมพ์เลขถูกไหม" };
   const paidBy = String(formData.get("paidBy") ?? "");
-  const receipt = receiptFields(formData);
-  const file = formData.get("receipt");
+  // ฟอร์มแบบย่อไม่มีช่องใบเสร็จ — คงรูป/ร้าน/วันที่/เลขที่เดิมของรายการไว้ ไม่ล้างเป็นค่าว่าง
+  const simpleForm = await loadExpenseSimpleForm(s.orgId);
+  const receipt = simpleForm ? null : receiptFields(formData);
+  const file = simpleForm ? null : formData.get("receipt");
   if (file instanceof File && file.size > 0 && !file.type.startsWith("image/")) return { error: "แนบได้เฉพาะไฟล์รูป" };
-  const newFile = !receipt.noReceipt && file instanceof File && file.size > 0;
-  if (!receipt.noReceipt && !newFile && !before.receiptUrl && trackingActive(await loadExpenseTracking(s.orgId))) {
+  const newFile = !!receipt && !receipt.noReceipt && file instanceof File && file.size > 0;
+  if (receipt && !receipt.noReceipt && !newFile && !before.receiptUrl && trackingActive(await loadExpenseTracking(s.orgId))) {
     return { error: "แนบรูปใบเสร็จ หรือติ๊ก \"ไม่มีใบเสร็จ\"" };
   }
-  const receiptUrl = receipt.noReceipt ? null : newFile ? await putFile(`${s.orgId}/maintenance/receipts`, file) : before.receiptUrl;
+  const receiptUrl = receipt?.noReceipt ? null : newFile ? await putFile(`${s.orgId}/maintenance/receipts`, file as File) : before.receiptUrl;
   const tracked = trackingActive(await loadExpenseTracking(s.orgId));
   await updateExpenseBatch(s.orgId, before.id, {
     amount,
     description: String(formData.get("description") ?? "").trim().slice(0, 1000) || null,
     paidBy: paidBy === "owner" ? "owner" : paidBy === "company" ? "company" : before.paidBy,
     receiptUrl,
-    ...receipt,
-    ...(newFile ? { receiptSha256: createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex"), receiptAi: parseAi(formData.get("receiptAi")) ?? undefined } : {}),
-    ...(receipt.noReceipt ? { receiptSha256: null } : {}),
+    ...(receipt ?? { receiptNo: before.receiptNo, payee: before.payee, payer: before.payer, paidAt: before.paidAt, paymentMethod: before.paymentMethod, noReceipt: before.noReceipt }),
+    ...(newFile ? { receiptSha256: createHash("sha256").update(Buffer.from(await (file as File).arrayBuffer())).digest("hex"), receiptAi: parseAi(formData.get("receiptAi")) ?? undefined } : {}),
+    ...(receipt?.noReceipt ? { receiptSha256: null } : {}),
     // แก้วันบนใบเสร็จ = ย้ายเดือนตาม · ไม่มีวันเดิมไว้
-    ...(tracked && receipt.paidAt ? { expenseDate: monthDate(receipt.paidAt, null) } : {}),
+    ...(tracked && receipt?.paidAt ? { expenseDate: monthDate(receipt.paidAt, null) } : {}),
     ...(await (async () => {
       const t = await taxFields(formData, s.orgId);
       if (!t.costKind) return {};

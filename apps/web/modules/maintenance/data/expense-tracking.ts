@@ -23,6 +23,15 @@ export const loadExpenseTracking = cache(async (orgId: string): Promise<ExpenseT
   };
 });
 
+/**
+ * ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ (ผู้ใช้ 30/11/2569) — ไม่มีแนบใบเสร็จ/รายละเอียดใบเสร็จ, "ค่าอะไร" รวมเป็น
+ * อย่างเดียว ไม่คิดภาษี และไม่บังคับแนบใบเสร็จแม้เปิดเตือนลงบิล · ปิด (ค่าเริ่มต้น) = ฟอร์มเดิม
+ */
+export const loadExpenseSimpleForm = cache(async (orgId: string): Promise<boolean> => {
+  const row = await prisma.performanceSetting.findUnique({ where: { orgId }, select: { expenseSimpleForm: true } });
+  return row?.expenseSimpleForm ?? false;
+});
+
 /** Boss / ผู้ดูแลระบบสูงสุด — ลงค่าใช้จ่ายของใบงานได้เสมอ (ไม่ได้รับแจ้งเตือน) */
 export function isExpenseBoss(session: Session): boolean {
   return hasRole(session, "CEO") || isSuperAdmin(session);

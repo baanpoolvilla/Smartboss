@@ -19,6 +19,8 @@ export interface WoOption {
   propertyCount: number;
   /** ใบหลายบ้าน: ให้กรอกยอดจริงทีละบ้าน */
   houses?: { id: string; name: string }[];
+  /** บ้านของใบนี้ "ชื่อ · หมวด · ที่อยู่" — โชว์ใต้ช่องใบงาน (ผู้ใช้ 30/11/2569) */
+  houseLines?: string[];
 }
 
 /** ฟอร์มค่าใช้จ่าย — port ตรงจาก expense_form_screen.dart */
@@ -37,7 +39,10 @@ export function ExpenseForm({
   prefill,
   expectedExpenses,
   tax = { vatPercent: 7, whtRates: [1, 2, 3, 5] },
+  simple = false,
 }: {
+  /** ฟอร์มแบบย่อ (ตั้งค่าบริษัท · ผู้ใช้ 30/11/2569): ไม่มีใบเสร็จ/รายละเอียดใบเสร็จ, "ค่าอะไร" รวมอย่างเดียว ไม่คิดภาษี */
+  simple?: boolean;
   /** VAT % + อัตราหัก ณ ที่จ่าย จากตั้งค่าเบิกจ่าย & OT (ที่เดียวกับเงินสดย่อย) */
   tax?: { vatPercent: number; whtRates: number[] };
   saveAction: ExpenseAction;
@@ -158,11 +163,12 @@ export function ExpenseForm({
 
   const propertyCount =
     workOrders.find((w) => w.id === woId)?.propertyCount ?? 0;
+  const houseLines = costType === "work_order" ? workOrders.find((w) => w.id === woId)?.houseLines : undefined;
   const splitHouses = !edit ? workOrders.find((w) => w.id === woId)?.houses : undefined;
   const asNumber = (v: string) => Number(v.replace(/[\s,฿]/g, "")) || 0;
   const splitSum = (splitHouses ?? []).reduce((n, h) => n + asNumber(houseAmounts[h.id] ?? ""), 0);
   const amt = asNumber(amount);
-  const service = costKind === "service";
+  const service = !simple && costKind === "service";
   const bigService = service && amt >= 1000;
   const defaultWht = tax.whtRates.includes(3) ? 3 : (tax.whtRates[0] ?? 0);
   const whtShown = whtChoice ?? (bigService ? String(defaultWht) : "0");
@@ -174,9 +180,11 @@ export function ExpenseForm({
   const chip = (on: boolean) =>
     `inline-flex min-h-10 cursor-pointer items-center justify-center rounded-full border px-4 text-sm ${on ? "border-(--brand-navy,#1b2537) bg-(--brand-navy,#1b2537) font-semibold text-white" : "border-(--line) text-(--ink)"}`;
 
+  // แบบย่อไม่มีช่องแนบใบเสร็จ — ไม่รับวาง/ลากรูปเข้ามาด้วย
+  const DropWrap = simple ? NoDrop : PasteDropFiles;
   return (
     <Card className="p-5">
-      <PasteDropFiles label="ปล่อยเพื่อแนบรูปใบเสร็จ">
+      <DropWrap label="ปล่อยเพื่อแนบรูปใบเสร็จ">
       {/* action คืน { error } แบบไม่โยน (ตอบ 200 ทั้งที่ไม่สำเร็จ) — ปิด toast กลาง แสดงผลเองข้างล่าง
           สำเร็จแล้วพาไปหน้ารายการค่าใช้จ่าย ซึ่งเห็นรายการที่เพิ่งบันทึก */}
       <form className="flex flex-col gap-4" data-save-toast="off">
@@ -272,6 +280,18 @@ export function ExpenseForm({
           </label>
         )}
 
+        {houseLines && houseLines.length > 0 && (
+          <div className="-mt-2 flex items-start gap-1.5 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)" data-testid="wo-house">
+            <span aria-hidden>🏠</span>
+            <span className="min-w-0">
+              <span className="text-(--ink-soft)">บ้าน: </span>
+              {houseLines.map((h, i) => (
+                <span key={i} className="font-semibold">{i > 0 ? ", " : ""}{h}</span>
+              ))}
+            </span>
+          </div>
+        )}
+
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-(--ink)">
             รับผิดชอบโดย *
@@ -282,7 +302,8 @@ export function ExpenseForm({
           </select>
         </label>
 
-        {/* ใบเสร็จอยู่ก่อนช่องกรอก — แนบแล้วระบบเติมช่องด้านล่างให้ */}
+        {/* ใบเสร็จอยู่ก่อนช่องกรอก — แนบแล้วระบบเติมช่องด้านล่างให้ · แบบย่อไม่มีส่วนนี้ */}
+        {!simple && (
         <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) p-3">
           <div className="flex flex-wrap items-center gap-3">
             {!noReceipt && (
@@ -349,6 +370,7 @@ export function ExpenseForm({
             </p>
           )}
         </div>
+        )}
 
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-(--ink)">
@@ -357,6 +379,15 @@ export function ExpenseForm({
           <input name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
         </label>
 
+        {simple ? (
+          <div className="flex flex-col gap-1.5" data-testid="cost-kind-simple">
+            <span className="text-sm font-medium text-(--ink)">ค่าอะไร</span>
+            <div className="flex flex-col rounded-(--radius) border-2 border-[#0F766E] bg-[#F0FDFA] px-3 py-2.5">
+              <span className="text-sm font-semibold text-(--ink)">✓ ค่าของ / อุปกรณ์ / ค่าแรง</span>
+              <span className="text-xs text-(--ink-soft)">รวมทุกอย่างในยอดเดียว วัสดุ อะไหล่ จ้างช่าง ขนส่ง</span>
+            </div>
+          </div>
+        ) : (
         <fieldset className="flex flex-col gap-2" data-testid="cost-kind">
           <legend className="mb-1.5 text-sm font-medium text-(--ink)">ค่าอะไร *</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -420,6 +451,7 @@ export function ExpenseForm({
             </div>
           )}
         </fieldset>
+        )}
 
         {splitHouses && splitHouses.length > 1 && (
           <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) p-3" data-testid="house-amounts">
@@ -445,6 +477,7 @@ export function ExpenseForm({
           </div>
         )}
 
+        {!simple && (
         <details className="rounded-(--radius) border border-(--line) p-3" data-testid="receipt-details">
           <summary className="cursor-pointer text-sm text-(--ink)">
             รายละเอียดใบเสร็จ
@@ -481,6 +514,7 @@ export function ExpenseForm({
           </label>
           </div>
         </details>
+        )}
 
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-(--ink)">รายละเอียด</span>
@@ -520,7 +554,12 @@ export function ExpenseForm({
           </SubmitButton>
         </div>
       </form>
-      </PasteDropFiles>
+      </DropWrap>
     </Card>
   );
+}
+
+/** ตัวแทน PasteDropFiles ตอนฟอร์มแบบย่อ — แสดงลูกเฉย ๆ */
+function NoDrop({ children }: { label?: string; children: React.ReactNode }) {
+  return <>{children}</>;
 }

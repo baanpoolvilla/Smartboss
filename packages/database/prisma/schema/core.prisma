@@ -508,6 +508,8 @@ model PerformanceSetting {
   expenseRecorderIds String[] @map("expense_recorder_ids")
   /// เปิด = ค่าใช้จ่ายของใบงานที่ต้องลงบิล ลงได้เฉพาะผู้บันทึกข้างบน + Boss (ผู้ใช้ 26/11/2569) · ปิด = ใครมีสิทธิ์ลงค่าใช้จ่ายก็ลงได้ (เดิม)
   expenseRecorderOnly Boolean @default(false) @map("expense_recorder_only")
+  /// ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ (ผู้ใช้ 30/11/2569): ไม่มีแนบใบเสร็จ/รายละเอียดใบเสร็จ, "ค่าอะไร" รวมเป็นอย่างเดียว ไม่คิดภาษี · ปิด = ฟอร์มเดิม
+  expenseSimpleForm   Boolean @default(false) @map("expense_simple_form")
   /// ใบแจ้งซ่อมที่คนเปิด ต้องให้คนเปิดใบตรวจ ผ่าน/ไม่ผ่าน ก่อนไปบันทึกค่าใช้จ่าย (ผู้ใช้ 10/11/2569 · ค่าตั้งต้นเปิด เหมือนงาน)
   woReviewEnabled Boolean @default(true) @map("wo_review_enabled")
 

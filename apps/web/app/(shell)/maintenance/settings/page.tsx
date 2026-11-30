@@ -9,17 +9,17 @@ import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { getLineConfig, usersWithPermission } from "@/modules/maintenance/data/notify";
 import { userNameMap } from "@/modules/maintenance/data/users";
-import { loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
+import { loadExpenseSimpleForm, loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
 import {
   AppScaffold,
   AppBarLink,
 } from "@/modules/maintenance/components/app-scaffold";
-import { saveLineConfigAction, saveWoReviewAction } from "./actions";
+import { saveExpenseSimpleFormAction, saveLineConfigAction, saveWoReviewAction } from "./actions";
 import { ExpenseTrackingForm } from "@/modules/maintenance/components/expense-tracking-form";
 import { prisma } from "@smartboss/database";
 import { todayIso } from "@/modules/hr/lib/date";
 import { loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck, Receipt } from "lucide-react";
 
 export default async function MaintenanceSettingsPage() {
   const session = await requireOrg();
@@ -43,6 +43,7 @@ export default async function MaintenanceSettingsPage() {
   const todayBkk = todayIso();
   const pendingCount = (await pendingExpenseWorkOrders(session.orgId)).length;
   const reviewOn = await loadWoReviewEnabled(session.orgId);
+  const simpleFormOn = await loadExpenseSimpleForm(session.orgId);
 
   return (
     <AppScaffold
@@ -67,6 +68,24 @@ export default async function MaintenanceSettingsPage() {
           <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">
             <input type="checkbox" name="enabled" value="1" defaultChecked={reviewOn} className="h-4 w-4" data-testid="wo-review-enabled" />
             เปิดใช้การตรวจใบงาน
+          </label>
+          <Button type="submit" className="w-fit">บันทึก</Button>
+        </form>
+      </Card>
+
+      {/* ─── ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ (30/11/2569 · ค่าตั้งต้นปิด) ─── */}
+      <Card className="mb-4 p-5" data-testid="expense-simple-settings">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-(--ink)">
+          <Receipt className="h-4 w-4 text-(--brand-green)" /> ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ
+        </h2>
+        <p className="mb-3 text-xs text-(--ink-soft)">
+          หน้าเพิ่มค่าใช้จ่ายจะไม่มีช่องแนบรูปใบเสร็จและรายละเอียดใบเสร็จ ส่วน &quot;ค่าอะไร&quot; รวมเป็นค่าของ / อุปกรณ์ / ค่าแรงอย่างเดียว
+          ไม่ต้องเลือก และไม่คิดหัก ณ ที่จ่าย · ไม่บังคับแนบใบเสร็จ · รายการที่บันทึกไว้แล้วไม่เปลี่ยน
+        </p>
+        <form action={saveExpenseSimpleFormAction} className="flex flex-col gap-3">
+          <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">
+            <input type="checkbox" name="enabled" value="1" defaultChecked={simpleFormOn} className="h-4 w-4" data-testid="expense-simple-enabled" />
+            ใช้ฟอร์มแบบย่อ
           </label>
           <Button type="submit" className="w-fit">บันทึก</Button>
         </form>

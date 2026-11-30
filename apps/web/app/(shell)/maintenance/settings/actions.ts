@@ -46,6 +46,21 @@ export async function saveExpenseTrackingAction(formData: FormData) {
   revalidatePath("/maintenance/work-orders");
 }
 
+/** ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ (data/expense-tracking.ts loadExpenseSimpleForm) — ค่าตั้งต้นปิด */
+export async function saveExpenseSimpleFormAction(formData: FormData) {
+  const orgId = await requireAdmin();
+  const enabled = formData.get("enabled") === "1";
+  await prisma.performanceSetting.upsert({ where: { orgId }, create: { orgId, expenseSimpleForm: enabled }, update: { expenseSimpleForm: enabled } });
+  await logActivity(orgId, {
+    userId: (await requireOrg()).userId,
+    entity: "settings",
+    action: "update",
+    summary: `${enabled ? "เปิด" : "ปิด"}ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ`,
+  });
+  revalidatePath("/maintenance/settings");
+  revalidatePath("/maintenance/expenses");
+}
+
 /** ตรวจใบงานก่อนบันทึกค่าใช้จ่าย (lib/work-order-review.ts) — ค่าตั้งต้นเปิด */
 export async function saveWoReviewAction(formData: FormData) {
   const orgId = await requireAdmin();

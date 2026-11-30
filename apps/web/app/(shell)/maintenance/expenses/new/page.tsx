@@ -4,7 +4,7 @@ import { prisma } from "@smartboss/database";
 import { Card } from "@smartboss/ui/components/card";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { getWorkOrder, listWorkOrders, workOrderIdsWithExpenses } from "@/modules/maintenance/data/work-orders";
-import { loadExpenseTracking, sessionMayRecordWoExpense } from "@/modules/maintenance/data/expense-tracking";
+import { loadExpenseSimpleForm, loadExpenseTracking, sessionMayRecordWoExpense } from "@/modules/maintenance/data/expense-tracking";
 import { userNameMap } from "@/modules/maintenance/data/users";
 import { listProperties } from "@/modules/maintenance/data/properties";
 import { listActivePmSchedules } from "@/modules/maintenance/data/pm";
@@ -63,13 +63,21 @@ export default async function NewExpensePage({
     }
   }
 
-  const [orders, pms, properties, withExpense] = await Promise.all([
+  const [orders, pms, properties, withExpense, categories, simpleForm] = await Promise.all([
     listWorkOrders(session.orgId),
     listActivePmSchedules(session.orgId),
     listProperties(session.orgId),
     workOrderIdsWithExpenses(session.orgId),
+    prisma.propertyCategory.findMany({ where: { orgId: session.orgId }, select: { id: true, displayName: true } }),
+    loadExpenseSimpleForm(session.orgId),
   ]);
   const houseName = new Map(properties.map((p) => [p.id, p.name]));
+  // บรรทัดบ้านใต้ช่องใบงาน (ผู้ใช้ 30/11/2569 "ดึงชื่อบ้านมาแสดง") — ชื่อบ้าน · หมวด · ที่อยู่
+  const categoryName = new Map(categories.map((c) => [c.id, c.displayName]));
+  const houseLine = (id: string) => {
+    const h = properties.find((p) => p.id === id);
+    return h ? [h.name, h.categoryId ? categoryName.get(h.categoryId) : null, h.address].filter(Boolean).join(" · ") : "-";
+  };
   /*
    * ช่องเลือกเดิมโชว์แค่ชื่องาน — ชื่อซ้ำกันทุกบ้าน ("เติมเกลือ", "ล้างแอร์ประจำปี") เลือกผิดใบ/ผิดบ้านง่าย
    * (เจอจริง: ฿180 ของ WO-0078 ไปผูก WO-0077) ⇒ ใส่เลขใบงาน + ชื่อบ้าน และเอาใบที่ปิดแล้วแต่ยังไม่บันทึก
@@ -84,6 +92,7 @@ export default async function NewExpensePage({
       id: o.id,
       title: `${o.code} · ${houseName.get(o.propertyId) ?? "-"} · ${o.title}${needsExpense(o) ? " (ยังไม่บันทึก)" : ""}`,
       propertyCount: 1 + o.additionalPropertyIds.length,
+      houseLines: [o.propertyId, ...o.additionalPropertyIds].map(houseLine),
       houses: o.additionalPropertyIds.length > 0 ? [o.propertyId, ...o.additionalPropertyIds].map((id) => ({ id, name: houseName.get(id) ?? "-" })) : undefined,
     }));
 
@@ -125,6 +134,7 @@ export default async function NewExpensePage({
         prefill={prefill}
         expectedExpenses={expectedExpenses}
         tax={await taxSettings(session.orgId)}
+        simple={simpleForm}
       />
     </AppScaffold>
   );
