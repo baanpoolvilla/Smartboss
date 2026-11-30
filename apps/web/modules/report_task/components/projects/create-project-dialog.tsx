@@ -15,6 +15,8 @@ import type { Project, ProjectMilestone, ProjectTemplate, Task } from "@/modules
 import { TemplateEditor } from "./project-templates-page";
 import { guessPersonForRole } from "./project-roles";
 import { defaultMemberRole, fmtDay, notifyAddedToProject, openProjectRoom, todayBkk, useCompanyHolidays } from "./project-ui";
+import { useProjectGroupStore } from "@/modules/report_task/store/project-group-store";
+import { DEFAULT_GROUP_ICON, canSeeGroup, ensureGroupRoom } from "@/modules/report_task/lib/project-groups";
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { ceoText } from "@/lib/ceo-title-shared";
 
@@ -22,8 +24,14 @@ import { ceoText } from "@/lib/ceo-title-shared";
  * สร้างโปรเจกต์ — เริ่มเปล่า หรือจากแม่แบบ (ช่วงงาน + งาน + จุดสำคัญ + งานที่ต้องรอ + คำอธิบาย/เช็คลิสต์)
  * แม่แบบแบบ "นับถอยหลังจากวันเสร็จ" ใส่แค่วันเสร็จ ระบบคำนวณวันเริ่มให้ · วันเริ่มผ่านไปแล้ว = เตือน "เวลาไม่พอ"
  */
-export function CreateProjectDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { onClose: () => void; onCreated: (id: string) => void; defaultGroupId?: string }) {
   const me = useIdentityStore((s) => s.viewingAsUserId);
+  // หัวข้อที่โปรเจกต์นี้จะอยู่ (ผู้ใช้ 30/11/2569) — กด "+ โปรเจกต์" จากหน้าหัวข้อ = เลือกหัวข้อนั้นไว้ให้แล้ว
+  const allGroups = useProjectGroupStore((s) => s.groups);
+  const allProjects = useProjectStore((s) => s.projects);
+  const allTasks = useTaskStore((s) => s.tasks);
+  const groups = useMemo(() => allGroups.filter((g) => g.id === defaultGroupId || canSeeGroup(g, me, allProjects, allTasks)), [allGroups, defaultGroupId, me, allProjects, allTasks]);
+  const [groupId, setGroupId] = useState(defaultGroupId ?? "");
   const rawTemplates = useProjectStore((s) => s.templates);
   // ชื่องานในแม่แบบที่มีคำว่า CEO (เช่นแม่แบบสำเร็จรูป "CEO อนุมัติสื่อ") แสดงตามชื่อเรียกของบริษัท (CEO/Boss)
   const ceoWord = useCeoTitle();
@@ -132,6 +140,7 @@ export function CreateProjectDialog({ onClose, onCreated }: { onClose: () => voi
       id: pid, name: name.trim(), description: desc.trim(), ownerId, members,
       startDate: effStart, endDate: tpl ? (effEnd > end && tpl.anchor === "start" ? effEnd : end) : end,
       sections, milestones, updates: [], shiftMode: "ask", createdBy: me, createdAt: now, updatedAt: now,
+      ...(groupId && groups.some((g) => g.id === groupId) ? { groupId } : {}),
     };
     addProject(project);
     // งานชุดแรกแจ้งแบบเงียบ — เด้งแค่ "เพิ่มคุณเข้าโปรเจกต์ · ได้ N งาน" + สรุปในห้องแชท (ผู้ใช้ 13/11/2569 แจ้งเตือนเยอะไป)
@@ -140,6 +149,8 @@ export function CreateProjectDialog({ onClose, onCreated }: { onClose: () => voi
     // ห้องแชทของโปรเจกต์ + ข้อความเดียวสรุปงานทั้งหมด (ผู้ใช้ 13/11/2569) — ทำเบื้องหลังทันที (ใช้ข้อมูลในเครื่อง ไม่ต้องรองานบันทึก)
     const cardTasks = [...newTasks].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     void openProjectRoom(project, [ownerId, ...members.map((m) => m.userId)], me, cardTasks);
+    // อยู่ในหัวข้อ → สมาชิกโปรเจกต์เข้าห้องรวมของหัวข้อด้วย (ยังไม่มีห้องรวม = สร้างให้)
+    if (project.groupId) void ensureGroupRoom(project.groupId, me);
     // นับการใช้ที่แม่แบบต้นฉบับ (ไม่เอาสำเนาที่ปรับไปทับต้นฉบับ)
     if (tpl0) upsertTemplate({ ...tpl0, usedCount: tpl0.usedCount + 1 });
     toast.success(`สร้างโปรเจกต์แล้ว${newTasks.length ? ` · สร้างงาน ${newTasks.length} งานในโปรเจกต์นี้แล้ว` : ""}`);
@@ -154,6 +165,14 @@ export function CreateProjectDialog({ onClose, onCreated }: { onClose: () => voi
         <div className="flex items-center"><b className="text-base">สร้างโปรเจกต์</b><button type="button" className="ml-auto px-2" onClick={onClose} aria-label="ปิด">✕</button></div>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="grid content-start gap-3">
+            {groups.length > 0 && (
+              <label className="grid gap-1 text-xs text-[var(--ink-soft)]">อยู่ในหัวข้อ
+                <select id="create-project-group" className={field} value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+                  <option value="">— ไม่อยู่ในหัวข้อไหน —</option>
+                  {groups.map((g) => <option key={g.id} value={g.id}>{g.icon || DEFAULT_GROUP_ICON} {g.name}</option>)}
+                </select>
+              </label>
+            )}
             <label className="grid gap-1 text-xs text-[var(--ink-soft)]">ชื่อโปรเจกต์<input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น รีโนเวทบ้าน HS3 ก่อนไฮซีซั่น" autoFocus /></label>
             <label className="grid gap-1 text-xs text-[var(--ink-soft)]">เป้าหมาย / ขอบเขต<textarea className={field} rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
             <div className="grid grid-cols-2 gap-2">

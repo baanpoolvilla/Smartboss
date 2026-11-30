@@ -8,6 +8,7 @@ import { isUserMessageKind, type ChatMessageDTO } from "../types";
 import { otherMemberIds } from "./messages";
 import type { ChatActor } from "./serialize";
 import { CHAT_PAGE_PATH } from "../constants";
+import { projectGroupRooms } from "./project-room";
 
 /**
  * แจ้งเตือนข้อความใหม่ — ลำดับจากถูกไปแพง (ดูแผนแชท):
@@ -86,7 +87,9 @@ export async function notifyNewMessage(
       const active = await activeUserIds(others);
       others = others.filter((id) => !active.has(id));
     }
-    const groupTitle = channel?.name ?? "แชท";
+    // ห้องในหัวข้อโปรเจกต์ → "Baanpoolvilla.com › TOR Acceptance" ให้รู้ว่าห้องไหนของหัวข้อไหน (ผู้ใช้ 30/11/2569)
+    const inGroup = isDm ? null : await projectGroupRooms(actor.orgId).then((m) => m.get(channelId) ?? null).catch(() => null);
+    const groupTitle = inGroup ? `${inGroup.name} › ${inGroup.room}` : (channel?.name ?? "แชท");
     const pushes: Promise<void>[] = [];
     if (others.length > 0) {
       pushes.push(
@@ -123,7 +126,7 @@ export async function notifyNewMessage(
     if (bell.length > 0) {
       pushes.push(
         notifyUsers(actor.orgId, bell, {
-          title: `${authorName} แท็กคุณในแชท${channel?.name ? ` "${channel.name}"` : ""}`,
+          title: `${authorName} แท็กคุณในแชท${inGroup ? ` "${groupTitle}"` : channel?.name ? ` "${channel.name}"` : ""}`,
           body: preview,
           type: "chat_mention",
           referenceId: channelId,

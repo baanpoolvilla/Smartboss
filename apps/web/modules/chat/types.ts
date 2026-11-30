@@ -322,6 +322,21 @@ export interface ChatChannelSummary {
   activityAt: string;
   /** ห้องของโปรเจกต์ที่ปิดแล้ว — อ่านย้อนหลังได้ ส่งใหม่ไม่ได้ */
   closed?: boolean;
+  /** ห้องนี้อยู่ในหัวข้อโปรเจกต์ (ห้องรวม หรือห้องของโปรเจกต์ในหัวข้อ) — รายการแชทรวมเป็นแถวเดียว + dropdown เลือกห้อง */
+  projectGroup?: ChatProjectGroupRef;
+}
+
+/** หัวข้อที่ห้องนี้สังกัด (ผู้ใช้ 30/11/2569: "Baanpoolvilla.com" มีแชทเดียว เลือกห้องของแต่ละโปรเจกต์ใต้ชื่อ) */
+export interface ChatProjectGroupRef {
+  id: string;
+  name: string;
+  icon?: string;
+  /** ชื่อห้องใน dropdown — "ห้องรวม" หรือชื่อโปรเจกต์ */
+  room: string;
+  general: boolean;
+  projectId?: string;
+  /** โปรเจกต์ปิดแล้ว (เสร็จ/ยกเลิก) — ห้องยังอยู่ ไว้ท้ายรายการ */
+  done?: boolean;
 }
 
 export interface ChatChannelMemberDTO {

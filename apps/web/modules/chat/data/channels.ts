@@ -8,9 +8,9 @@ import { publishToOrg, publishToUsers } from "@/lib/realtime/server";
 import { sendWebPush } from "@/lib/web-push";
 import { notifyUsers } from "@/modules/maintenance/data/notify";
 import { CHAT_ORG_CHANNEL_NAME } from "../constants";
-import { CLOCK_CHANNEL_PREFIX, isAdsBotChannelId, isApproveChannelId, isKeepChannelId, type ChatChannelDetail, type ChatChannelSummary, type ChatRealtimeEvent } from "../types";
+import { CLOCK_CHANNEL_PREFIX, isAdsBotChannelId, isApproveChannelId, isKeepChannelId, type ChatChannelDetail, type ChatChannelSummary, type ChatProjectGroupRef, type ChatRealtimeEvent } from "../types";
 import { ensureKeepChannel } from "./keep";
-import { closedChannels, forgetProjectRooms, isChannelClosed, projectRoomOf, writeChannelClosed } from "./project-room";
+import { closedChannels, forgetProjectRooms, isChannelClosed, projectGroupRooms, projectRoomOf, projectRooms, writeChannelClosed } from "./project-room";
 import { ChatError, firstAttachmentKind, hydrateMessages, type ChatActor } from "./serialize";
 import { CHAT_PAGE_PATH } from "../constants";
 
@@ -383,7 +383,7 @@ export async function listChannelsForUser(orgId: string, userId: string): Promis
     membersByChannel.set(m.channelId, list);
   }
 
-  const closedMap = await closedChannels(orgId);
+  const [closedMap, groupRooms] = await Promise.all([closedChannels(orgId), projectGroupRooms(orgId).catch(() => new Map<string, ChatProjectGroupRef>())]);
   const summaries: ChatChannelSummary[] = channels.map((c) => {
     const last = lastByChannel.get(c.id);
     const read = readByChannel.get(c.id);
@@ -412,6 +412,7 @@ export async function listChannelsForUser(orgId: string, userId: string): Promis
         : null,
       activityAt: (last?.created_at ?? c.createdAt).toISOString(),
       ...(c.id in closedMap ? { closed: true } : {}),
+      ...(groupRooms.has(c.id) ? { projectGroup: groupRooms.get(c.id) } : {}),
     };
   });
 
@@ -831,4 +832,37 @@ export async function deleteProjectChannel(actor: ChatActor, channelId: string):
   await writeChannelClosed(actor.orgId, channelId, false, actor.userId).catch(() => false);
   forgetProjectRooms(actor.orgId);
   publishToUsers(memberIds, { type: "chat.channel", channelId });
+}
+
+/**
+ * เลขยังไม่อ่านของห้องโปรเจกต์ + ห้องรวมของหัวข้อ ที่ผู้ใช้คนนี้อยู่ — ให้หน้าโปรเจกต์โชว์ 💬 ตัวเลข (ผู้ใช้ 30/11/2569)
+ * เบากว่า listChannelsForUser (ไม่ซิงก์ห้องแผนก/ไม่ดึงข้อความล่าสุด) · นับแบบเดียวกับรายการแชท
+ */
+export async function projectRoomUnread(orgId: string, userId: string): Promise<Record<string, { unread: number; mentions: number }>> {
+  const roomIds = [...(await projectRooms(orgId)).keys()];
+  if (roomIds.length === 0) return {};
+  const memberships = await prisma.chatChannelMember.findMany({
+    where: { orgId, userId, channelId: { in: roomIds }, channel: { archived: false } },
+    select: { channelId: true },
+  });
+  const ids = memberships.map((m) => m.channelId);
+  if (ids.length === 0) return {};
+  const rows = await prisma.$queryRaw<{ channel_id: string; unread: bigint; mentions: bigint }[]>`
+    SELECT m.channel_id,
+           COUNT(*) AS unread,
+           COUNT(*) FILTER (WHERE m.mentions && ARRAY[${userId}, 'all']::text[]) AS mentions
+    FROM chat.messages m
+    LEFT JOIN chat.read_states r
+      ON r.channel_id = m.channel_id AND r.user_id = ${userId}
+    WHERE m.org_id = ${orgId}
+      AND m.channel_id = ANY(${ids})
+      AND m.deleted_at IS NULL
+      AND m.kind IN ('text', 'note', 'task')
+      AND m.author_id <> ${userId}
+      AND (r.last_read_seq IS NULL OR m.seq > r.last_read_seq)
+    GROUP BY m.channel_id`;
+  const out: Record<string, { unread: number; mentions: number }> = {};
+  for (const id of ids) out[id] = { unread: 0, mentions: 0 };
+  for (const r of rows) out[r.channel_id] = { unread: Number(r.unread), mentions: Number(r.mentions) };
+  return out;
 }

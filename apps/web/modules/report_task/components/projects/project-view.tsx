@@ -36,6 +36,10 @@ import { PCT_HELP, PersonDot, ProjectStatusChip, STATE_COLOR, STATE_LABEL, State
 import { useNotificationStore } from "@/modules/report_task/store/notification-store";
 import { ROLE_OF_DEFAULT } from "./project-roles";
 import { useSetAppBarLeading } from "@/modules/report_task/components/shared/app-bar-leading";
+import { useProjectGroupStore } from "@/modules/report_task/store/project-group-store";
+import { useProjectRoomUnread } from "@/modules/report_task/hooks/use-project-room-unread";
+import { GroupBar, MoveToGroupDialog } from "./project-groups-ui";
+import { CreateProjectDialog } from "./create-project-dialog";
 
 // มุมมองเดียวกับ Asana: Overview · List · Board · Timeline(+Gantt) · Calendar · Dashboard · Messages · Files (+ อัปเดตสถานะ)
 type Tab = "timeline" | "overview" | "list" | "board" | "calendar" | "dashboard" | "messages" | "files" | "updates";
@@ -96,16 +100,31 @@ export function ProjectView({ projectId }: { projectId: string }) {
   // (20/10/2569 "ย้ายตรงนี้ด้วย") — ต้องเรียกก่อน return ด้านล่าง (กฎของ hook)
   const headerCanEdit = !!project && canEditProject(project, me);
   const headerCanPlan = !!project && canPlanProject(project, me);
+  // หัวข้อที่โปรเจกต์นี้อยู่ (ผู้ใช้ 30/11/2569) — มี = แถบหัวข้อ + dropdown เหนือชื่อโปรเจกต์ · ไม่มี = หน้าเดิม + ปุ่ม "จัดเข้าหัวข้อ"
+  const group = useProjectGroupStore((s) => (project?.groupId ? s.groups.find((g) => g.id === project.groupId) : undefined));
+  const roomUnread = useProjectRoomUnread();
+  const [movingGroup, setMovingGroup] = useState(false);
+  const [creatingInGroup, setCreatingInGroup] = useState(false);
   const appBarLeading = useMemo(
     () => (
       <div className="flex w-full min-w-0 items-center gap-2 pl-1 sm:pl-2">
         <Link
-          href="/report-task/projects"
-          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2.5 text-[13.5px] font-semibold text-[var(--brand-navy)] transition-colors hover:bg-[#eaeef5]"
+          href={group ? `/report-task/projects/group/${group.id}` : "/report-task/projects"}
+          className="inline-flex h-9 min-w-0 shrink items-center gap-1 rounded-lg px-2.5 text-[13.5px] font-semibold text-[var(--brand-navy)] transition-colors hover:bg-[#eaeef5]"
         >
-          <span className="text-lg leading-none">‹</span> โปรเจกต์ทั้งหมด
+          <span className="text-lg leading-none">‹</span> <span className="truncate">{group ? group.name : "โปรเจกต์ทั้งหมด"}</span>
         </Link>
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {project && !group && headerCanEdit && (
+            <button
+              type="button"
+              onClick={() => setMovingGroup(true)}
+              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-[#cfd6e2] bg-[#eaeef5] px-3 text-[13px] font-semibold text-[var(--brand-navy)] transition-colors hover:bg-[#dde3ee]"
+              title="จัดโปรเจกต์นี้เข้าหัวข้อ"
+            >
+              📁 <span className="hidden sm:inline">จัดเข้าหัวข้อ</span>
+            </button>
+          )}
           {project && headerCanEdit && (
             <button type="button" className="hidden h-9 cursor-pointer rounded-lg border border-[#cfd6e2] bg-[#eaeef5] px-3.5 text-[13px] font-semibold text-[var(--brand-navy)] transition-colors hover:bg-[#dde3ee] disabled:opacity-50 sm:inline-flex sm:items-center" disabled={!templatesReady}
               onClick={() => {
@@ -122,7 +141,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
       </div>
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [project, headerCanEdit, headerCanPlan, templatesReady, items, me]
+    [project, headerCanEdit, headerCanPlan, templatesReady, items, me, group]
   );
   useSetAppBarLeading(appBarLeading);
 
@@ -160,6 +179,15 @@ export function ProjectView({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-3">
+      {group && (
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] p-3">
+          <GroupBar group={group} current={project.id} unread={roomUnread} onNewProject={() => setCreatingInGroup(true)} />
+        </div>
+      )}
+      {movingGroup && <MoveToGroupDialog project={project} onClose={() => setMovingGroup(false)} />}
+      {creatingInGroup && group && (
+        <CreateProjectDialog defaultGroupId={group.id} onClose={() => setCreatingInGroup(false)} onCreated={(id) => router.push(`/report-task/projects/${id}`)} />
+      )}
       <div className="space-y-3">
         <div className="flex flex-wrap items-start gap-3">
           {/* คอม: ข้อมูลโปรเจกต์ (ผู้ดูแล วัน เหลือกี่วัน %เสร็จ) ชิดขวาแถวเดียวกับชื่อ (ผู้ใช้ 21/10/2569) · มือถือ: ใต้ชื่อเหมือนเดิม */}

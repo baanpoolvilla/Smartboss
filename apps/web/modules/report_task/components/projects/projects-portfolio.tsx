@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 
 import { getUser } from "@/modules/report_task/lib/directory";
 import { canCreateProject, canSeeProject, memberRole } from "@/modules/report_task/lib/project-access";
-import { dayNum, nextMilestoneOf, progressOf, projectStatusOf, timelineItems } from "@/modules/report_task/lib/project-schedule";
+import { PROJECT_STATUS_META, dayNum, nextMilestoneOf, progressOf, projectStatusOf, timelineItems } from "@/modules/report_task/lib/project-schedule";
 import { cn } from "@/modules/report_task/lib/utils";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useProjectStore } from "@/modules/report_task/store/project-store";
@@ -20,6 +20,11 @@ import { useSetAppBarLeading } from "@/modules/report_task/components/shared/app
 import { PersonDot, ProjectStatusChip, askProjectUpdate, fmtDay, todayBkk } from "./project-ui";
 import type { Project, ProjectStatus } from "@/modules/report_task/types";
 import type { TimelineItem } from "@/modules/report_task/lib/project-schedule";
+import { useProjectGroupStore } from "@/modules/report_task/store/project-group-store";
+import { useProjectRoomUnread } from "@/modules/report_task/hooks/use-project-room-unread";
+import { DEFAULT_GROUP_ICON, canSeeGroup } from "@/modules/report_task/lib/project-groups";
+import { GroupDialog, StatusDot, UnreadBadge, isClosedStatus } from "./project-groups-ui";
+import type { ProjectGroup } from "@/modules/report_task/types";
 
 /** เรียงการ์ด: โปรเจกต์ที่มีปัญหาขึ้นก่อน */
 const RANK: Record<string, number> = { late: 0, risk: 1, ok: 2, hold: 3, done: 4, dropped: 5 };
@@ -40,7 +45,8 @@ export function ProjectsPortfolio() {
   // "รอคุณ" — เลขแดงที่เมนูโปรเจกต์คือเรื่องอะไร (project-pending.tsx)
   const pending = useProjectPending();
 
-  const rows = useMemo(() => {
+  // ทุกโปรเจกต์ที่เห็น (ไม่กรองแท็บ) — กล่องหัวข้อใช้ทำ "เสร็จแล้ว N โปรเจกต์" ที่พับไว้ท้ายกล่อง
+  const baseRows = useMemo(() => {
     return projects
       .filter((p) => canSeeProject(p, me, tasks))
       .map((p) => {
@@ -59,9 +65,19 @@ export function ProjectsPortfolio() {
           staleDays: dayNum(today) - dayNum(([...p.updates].sort((a, b) => b.at.localeCompare(a.at))[0]?.at.slice(0, 10)) ?? p.startDate),
         };
       })
-      .filter((r) => (filter === "all" ? true : filter === "mine" ? !!memberRole(r.p, me) || tasks.some((t) => t.project?.projectId === r.p.id && t.assigneeIds.includes(me)) : !["done", "dropped"].includes(r.status)))
       .sort((a, b) => (RANK[a.status] ?? 9) - (RANK[b.status] ?? 9) || a.p.endDate.localeCompare(b.p.endDate));
-  }, [projects, tasks, me, filter, today]);
+  }, [projects, tasks, me, today]);
+  const rows = useMemo(
+    () => baseRows.filter((r) => (filter === "all" ? true : filter === "mine" ? !!memberRole(r.p, me) || tasks.some((t) => t.project?.projectId === r.p.id && t.assigneeIds.includes(me)) : !["done", "dropped"].includes(r.status))),
+    [baseRows, filter, me, tasks],
+  );
+  // หัวข้อ (ผู้ใช้ 30/11/2569) — มีหัวข้อที่เห็นอย่างน้อย 1 อัน = หน้าแรกเป็นกล่องละหัวข้อ · ไม่มี = หน้าเดิมทุกอย่าง
+  const allGroups = useProjectGroupStore((s) => s.groups);
+  const groupsLoaded = useProjectGroupStore((s) => s.groupsLoaded);
+  const groups = useMemo(() => allGroups.filter((g) => canSeeGroup(g, me, projects, tasks)).sort((a, b) => a.name.localeCompare(b.name, "th")), [allGroups, me, projects, tasks]);
+  const unread = useProjectRoomUnread();
+  const [groupDialog, setGroupDialog] = useState(false);
+  const [q, setQ] = useState("");
 
   // แท็บ กำลังทำ/ทั้งหมด/ของฉัน + แม่แบบ ขึ้นไปอยู่แถบหัว (แบบหน้างาน) · เอาหัวข้อ "โปรเจกต์" ออก
   // · สร้างโปรเจกต์ = ปุ่มลอย + มุมขวาล่าง (ผู้ใช้ขอ 20/10/2569 "มีขอบอะไรให้ไปอยู่ข้างบนแบบนั้น")
@@ -89,9 +105,19 @@ export function ProjectsPortfolio() {
           ))}
         </div>
         {canCreate && (
+          <button
+            type="button"
+            onClick={() => setGroupDialog(true)}
+            title="สร้างหัวข้อ — รวมหลายโปรเจกต์ที่เป็นเรื่องเดียวกัน"
+            className="ml-auto inline-flex h-[34px] shrink-0 cursor-pointer items-center rounded-lg border border-[#cfd6e2] bg-[#eaeef5] px-3 text-[13px] font-semibold text-[var(--brand-navy)] transition-all duration-200 hover:-translate-y-px hover:border-[var(--brand-navy)]/50 hover:bg-[#dde3ee] hover:shadow-[0_2px_8px_rgba(27,37,55,0.12)]"
+          >
+            + หัวข้อ
+          </button>
+        )}
+        {canCreate && (
           <Link
             href="/report-task/projects/templates"
-            className="ml-auto inline-flex h-[34px] shrink-0 items-center rounded-lg border border-[#cfd6e2] bg-[#eaeef5] px-3 text-[13px] font-semibold text-[var(--brand-navy)] transition-all duration-200 hover:-translate-y-px hover:border-[var(--brand-navy)]/50 hover:bg-[#dde3ee] hover:shadow-[0_2px_8px_rgba(27,37,55,0.12)]"
+            className="inline-flex h-[34px] shrink-0 items-center rounded-lg border border-[#cfd6e2] bg-[#eaeef5] px-3 text-[13px] font-semibold text-[var(--brand-navy)] transition-all duration-200 hover:-translate-y-px hover:border-[var(--brand-navy)]/50 hover:bg-[#dde3ee] hover:shadow-[0_2px_8px_rgba(27,37,55,0.12)]"
           >
             แม่แบบ
           </Link>
@@ -120,8 +146,20 @@ export function ProjectsPortfolio() {
       {ready && canCreateProject(me) && <ExecSummary rows={rows} focus={focus} onFocus={setFocus} me={me} />}
       {ready && <MyProjectTasks onOpen={(id) => openTask(id)} pending={pending} />}
 
-      {!ready ? (
+      {!ready || !groupsLoaded ? (
         <p className="py-20 text-center text-sm text-[var(--ink-soft)]">กำลังโหลดโปรเจกต์…</p>
+      ) : groups.length > 0 ? (
+        <GroupedPortfolio
+          groups={groups}
+          rows={rows.filter((r) => inFocus(r, focus))}
+          baseRows={baseRows}
+          filter={filter}
+          q={q}
+          setQ={setQ}
+          unread={unread}
+          today={today}
+          pending={pending}
+        />
       ) : rows.length === 0 ? (
         <div className="grid place-items-center gap-2 rounded-xl border border-dashed border-[var(--line)] py-16 text-center text-sm text-[var(--ink-soft)]">
           <p className="m-0">{projects.length ? "ไม่มีโปรเจกต์ในตัวกรองนี้" : "ยังไม่มีโปรเจกต์"}</p>
@@ -138,6 +176,7 @@ export function ProjectsPortfolio() {
       )}
       <TaskDetailSheet taskId={openTaskId} onOpenChange={(o) => !o && closeTask()} />
       {creating && <CreateProjectDialog onClose={() => setCreating(false)} onCreated={(id) => router.push(`/report-task/projects/${id}`)} />}
+      {groupDialog && <GroupDialog onClose={() => setGroupDialog(false)} onCreated={(id) => router.push(`/report-task/projects/group/${id}`)} />}
     </div>
   );
 }
@@ -229,6 +268,144 @@ function ExecSummary({ rows, focus, onFocus, me }: { rows: Row[]; focus: Focus; 
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * หน้าแรกแบบหัวข้อ (ผู้ใช้ 30/11/2569) — กล่องละ 1 หัวข้อ ข้างในเรียงโปรเจกต์ (ปัญหาขึ้นก่อน) โชว์ 4 อันแรก ที่เหลือพับ "ดูอีก N"
+ * · โปรเจกต์ที่เสร็จแล้วพับไว้ท้ายกล่อง · ค้นหาชื่อหัวข้อ/โปรเจกต์ได้ · โปรเจกต์ที่ยังไม่มีหัวข้อ = การ์ดแบบเดิมด้านล่าง
+ */
+function GroupedPortfolio({
+  groups, rows, baseRows, filter, q, setQ, unread, today, pending,
+}: {
+  groups: ProjectGroup[]; rows: Row[]; baseRows: Row[]; filter: "active" | "all" | "mine"; q: string; setQ: (v: string) => void;
+  unread: Record<string, number>; today: string; pending: ProjectPendingItem[];
+}) {
+  const qq = q.trim().toLowerCase();
+  const hit = (t: string) => !qq || t.toLowerCase().includes(qq);
+  const groupIds = new Set(groups.map((g) => g.id));
+  const loose = rows.filter((r) => !r.p.groupId || !groupIds.has(r.p.groupId)).filter((r) => hit(r.p.name));
+  const boxes = groups
+    .map((g) => {
+      const topicHit = hit(g.name);
+      const inGroup = (r: Row) => r.p.groupId === g.id && (topicHit || hit(r.p.name));
+      const open = rows.filter((r) => inGroup(r) && !isClosedStatus(r.status));
+      const closed = baseRows.filter((r) => inGroup(r) && isClosedStatus(r.status));
+      const total = baseRows.filter((r) => r.p.groupId === g.id).length;
+      return { g, open, closed, total, topicHit };
+    })
+    // ซ่อนกล่องที่ไม่มีอะไรตรงตัวกรอง/คำค้น — หัวข้อว่างที่เพิ่งสร้าง (ยังไม่มีโปรเจกต์) ยังโชว์ (ยกเว้นแท็บ "ของฉัน" / กำลังค้นหาแล้วชื่อไม่ตรง)
+    .filter((b) => b.open.length > 0 || (filter === "all" && b.closed.length > 0) || (b.total === 0 && filter !== "mine" && b.topicHit));
+  return (
+    <>
+      <label className="flex h-10 items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 focus-within:border-[var(--brand-navy)]">
+        <span className="text-[var(--ink-soft)]" aria-hidden>⌕</span>
+        <input id="projects-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาหัวข้อหรือโปรเจกต์…" className="h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[14px]" />
+        {q && <button type="button" onClick={() => setQ("")} className="text-[12.5px] text-[var(--ink-soft)] hover:text-[var(--ink)]">ล้าง ✕</button>}
+      </label>
+      {boxes.length > 0 && (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2">
+          {boxes.map((b) => <GroupBox key={b.g.id} {...b} searching={!!qq} unread={unread} today={today} />)}
+        </div>
+      )}
+      {qq && boxes.length === 0 && loose.length === 0 && (
+        <p className="m-0 rounded-xl border border-dashed border-[var(--line)] py-8 text-center text-[13px] text-[var(--ink-soft)]">ไม่พบหัวข้อหรือโปรเจกต์ที่ชื่อมีคำว่า &quot;{q}&quot;</p>
+      )}
+      {loose.length > 0 && (
+        <>
+          <h2 className="m-0 pt-1 text-[15px] font-bold">ยังไม่ได้จัดเข้าหัวข้อ <span className="ml-1 text-[13px] font-normal text-[var(--ink-soft)]">{loose.length} — เปิดโปรเจกต์แล้วกด &quot;📁 จัดเข้าหัวข้อ&quot; ได้</span></h2>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {loose.sort((a, b) => Number(pending.some((i) => i.projectId === b.p.id)) - Number(pending.some((i) => i.projectId === a.p.id))).map((r) => <ProjectCard key={r.p.id} r={r} today={today} pending={pending.filter((i) => i.projectId === r.p.id)} />)}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+const BOX_LIMIT = 4;
+
+function GroupBox({ g, open, closed, total, searching, unread, today }: { g: ProjectGroup; open: Row[]; closed: Row[]; total: number; searching: boolean; unread: Record<string, number>; today: string }) {
+  const [showAll, setShowAll] = useState(false);
+  const [showDone, setShowDone] = useState(false);
+  const u = (r: Row) => unread[r.p.chatChannelId ?? ""] ?? 0;
+  // ปัญหาขึ้นก่อน · สถานะเท่ากัน = มีข้อความใหม่ก่อน
+  const sorted = [...open].sort((a, b) => (RANK[a.status] ?? 9) - (RANK[b.status] ?? 9) || u(b) - u(a) || a.p.endDate.localeCompare(b.p.endDate));
+  const expanded = showAll || searching;
+  const shown = expanded ? sorted : sorted.slice(0, BOX_LIMIT);
+  const hidden = sorted.slice(BOX_LIMIT);
+  const hiddenUnread = hidden.reduce((n, r) => n + u(r), 0);
+  const worst = sorted[0]?.status;
+  const tasks = [...open, ...closed].reduce((n, r) => n + r.count, 0);
+  return (
+    <section className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start overflow-hidden rounded-2xl border bg-[var(--bg)]", worst === "late" ? "border-red-300 dark:border-red-900" : "border-[var(--line)]")}>
+      <Link href={`/report-task/projects/group/${g.id}`} className="flex items-start gap-3 border-b border-[var(--line)] bg-[var(--bg-soft)] px-4 py-3 hover:bg-[var(--bg-soft)]/70">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--bg)] text-xl ring-1 ring-[var(--line)]">{g.icon || DEFAULT_GROUP_ICON}</span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2">
+            <b className="truncate text-[17px] hover:underline">{g.name}</b>
+            {worst && <ProjectStatusChip status={worst} />}
+          </span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-[var(--ink-soft)]">
+            <span className="inline-flex items-center gap-1"><PersonDot userId={g.ownerId} size={16} />{getUser(g.ownerId)?.name ?? "—"}</span>
+            <span>· {open.length} โปรเจกต์กำลังทำ</span>
+            {closed.length > 0 && <span>· เสร็จแล้ว {closed.length}</span>}
+            <span>· {tasks} งาน</span>
+          </span>
+        </span>
+      </Link>
+      {total === 0 && <p className="m-0 px-4 py-4 text-[12.5px] text-[var(--ink-soft)]">ยังไม่มีโปรเจกต์ — เปิดหัวข้อแล้วกด &quot;+ โปรเจกต์&quot;</p>}
+      <ul className="m-0 grid list-none p-0">
+        {shown.map((r) => <GroupRowItem key={r.p.id} r={r} unread={u(r)} today={today} />)}
+      </ul>
+      {!searching && hidden.length > 0 && (
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="flex items-center gap-2 border-t border-[var(--line)] px-4 py-2 text-left text-[12.5px] font-semibold hover:bg-[var(--bg-soft)]">
+          <span className={cn("transition-transform", expanded && "rotate-180")}>▾</span>
+          {expanded ? `ย่อ เหลือ ${BOX_LIMIT} โปรเจกต์` : `ดูอีก ${hidden.length} โปรเจกต์`}
+          {!expanded && hiddenUnread > 0 && <span className="inline-flex items-center gap-0.5 text-red-600">💬<UnreadBadge n={hiddenUnread} /></span>}
+        </button>
+      )}
+      {closed.length > 0 && (
+        <div className="border-t border-[var(--line)]">
+          <button type="button" onClick={() => setShowDone((v) => !v)} className="flex w-full items-center gap-2 px-4 py-2 text-left text-[12.5px] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]">
+            <span className={cn("transition-transform", showDone && "rotate-90")}>›</span>
+            ✓ เสร็จแล้ว {closed.length} โปรเจกต์
+            <span className="min-w-0 truncate">— {closed.map((r) => r.p.name).join(", ")}</span>
+          </button>
+          {showDone && <ul className="m-0 grid list-none p-0">{closed.map((r) => <GroupRowItem key={r.p.id} r={r} unread={u(r)} today={today} />)}</ul>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function GroupRowItem({ r, unread, today }: { r: Row; unread: number; today: string }) {
+  const closed = isClosedStatus(r.status);
+  return (
+    <li className="border-t border-[var(--line)] first:border-t-0">
+      <Link href={`/report-task/projects/${r.p.id}`} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-2.5 hover:bg-[var(--bg-soft)] sm:grid-cols-[minmax(0,1fr)_150px_auto]", closed && "opacity-70")}>
+        <span className="flex min-w-0 items-center gap-2">
+          <StatusDot status={r.status} />
+          <span className={cn("truncate text-[14px] font-semibold", closed && "line-through decoration-[var(--ink-soft)]/50")}>{r.p.name}</span>
+          {closed && <span className="shrink-0 text-[12px] text-[var(--ink-soft)]">{PROJECT_STATUS_META[r.status].label}</span>}
+        </span>
+        <span className="col-span-2 row-start-2 grid gap-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
+          <span className="flex justify-between text-[11.5px] tabular-nums text-[var(--ink-soft)]">
+            <b className="text-[var(--ink)]">{r.pct}%</b>
+            <span className={cn(!closed && r.daysLeft < 0 && "font-semibold text-red-600")}>{fmtDay(r.p.startDate)} – {fmtDay(r.p.endDate)}</span>
+          </span>
+          <span className="relative h-1.5 overflow-hidden rounded-full bg-[var(--line)]">
+            <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${r.pct}%`, background: closed ? "var(--ink-soft)" : r.status === "late" ? "var(--chart-red)" : r.status === "risk" ? "var(--chart-amber)" : "var(--brand-green)" }} />
+            {!closed && r.timePct > 3 && r.timePct < 100 && dayNum(r.p.startDate) <= dayNum(today) && <span className="absolute inset-y-0 w-0.5 bg-[var(--ink)]" style={{ left: `calc(${r.timePct}% - 1px)` }} />}
+          </span>
+        </span>
+        <span className="flex items-center justify-end gap-1.5 text-[11.5px]">
+          {!closed && r.late > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700 dark:bg-red-950/60 dark:text-red-300">เลย {r.late}</span>}
+          {!closed && r.mine > 0 && <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 font-semibold text-[var(--brand-green-dark)]">👤 {r.mine}</span>}
+          {unread > 0 && <span className="inline-flex items-center gap-0.5 font-semibold text-red-600" title="ข้อความในห้องแชทของโปรเจกต์ที่ยังไม่อ่าน">💬<UnreadBadge n={unread} /></span>}
+        </span>
+      </Link>
+    </li>
   );
 }
 

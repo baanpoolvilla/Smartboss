@@ -217,6 +217,13 @@ export function ChatApp({ currentUser }: { currentUser: ChatUser }) {
     [navigateTo],
   );
 
+  // ห้องในหัวข้อโปรเจกต์ → สลับไปห้องอื่นของหัวข้อ (dropdown ใต้ชื่อ) — แทนที่ URL ไม่สะสมประวัติ
+  // มือถือ: ย้อนกลับแล้วยังกลับไปรายการแชท (pushedFromListRef คงเดิม)
+  const switchRoom = useCallback(
+    (id: string) => router.replace(`${pathname}?c=${encodeURIComponent(id)}`, { scroll: false }),
+    [pathname, router],
+  );
+
   const back = () => {
     // ย้อนกลับในประวัติเฉพาะตอนเปิดห้องจากรายการในหน้านี้ — เปิดจากลิงก์/แจ้งเตือน/หน้าอื่น
     // ย้อนกลับแล้วต้องไปรายการแชท ไม่ใช่เด้งออกไปหน้าก่อนหน้า (เช่น หน้ารายงาน)
@@ -273,6 +280,7 @@ export function ChatApp({ currentUser }: { currentUser: ChatUser }) {
               initialUnread={initialUnread[activeChannel.id] ?? 0}
               onBack={back}
               onOpenKeep={openKeep}
+              onSwitchRoom={switchRoom}
             />
           </div>,
           document.body,
@@ -291,6 +299,7 @@ export function ChatApp({ currentUser }: { currentUser: ChatUser }) {
               initialUnread={initialUnread[activeChannel.id] ?? 0}
               onBack={back}
               onOpenKeep={openKeep}
+              onSwitchRoom={switchRoom}
             />
           ) : (
             <div className="chat-room-surface flex flex-1 flex-col items-center justify-center gap-3 bg-(--chat-room-bg) text-(--ink-soft)">

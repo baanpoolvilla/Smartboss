@@ -9,6 +9,7 @@ import { useChatStore } from "../store/chat-store";
 import { CLOCK_CHANNEL_PREFIX, isAdsBotChannelId, isApproveChannelId, isKeepChannelId, type ChatChannelSummary, type ChatUser } from "../types";
 import { channelPreview, channelTitle, formatListTime } from "../lib/format";
 import { updateChannel } from "../lib/api";
+import { collapseGroups, pickGroupRoom, type ChannelListItem } from "../lib/project-group-rooms";
 import { ChatAvatar, OffBadge } from "./chat-avatar";
 import { PushBanner } from "./push-banner";
 import { ChatSettings } from "./chat-settings";
@@ -208,6 +209,69 @@ const ChannelRow = memo(function ChannelRow({
   );
 });
 
+/**
+ * แถวของหัวข้อโปรเจกต์ — ห้องรวม + ห้องของแต่ละโปรเจกต์ในหัวข้อ ยุบเป็นแถวเดียว (ผู้ใช้ 30/11/2569)
+ * เลขยังไม่อ่าน = รวมทุกห้อง · บรรทัดล่างบอกว่าห้องไหนพูดล่าสุด · กดแล้วเปิดห้องที่มีข้อความใหม่ก่อน
+ */
+const GroupRow = memo(function GroupRow({
+  item,
+  active,
+  meId,
+  users,
+  onSelect,
+}: {
+  item: Extract<ChannelListItem, { kind: "group" }>;
+  active: boolean;
+  meId: string;
+  users: Record<string, ChatUser>;
+  onSelect: (id: string) => void;
+}) {
+  const ref = item.latest.projectGroup!;
+  const unread = item.rooms.reduce((n, r) => n + r.unreadCount, 0);
+  const mentions = item.rooms.reduce((n, r) => n + r.mentionCount, 0);
+  // เลขสีเทาเมื่อทุกห้องที่มีข้อความใหม่ปิดเสียงไว้ (แบบแถวห้องเดี่ยว)
+  const allMuted = item.rooms.filter((r) => r.unreadCount > 0).every((r) => r.muted);
+  const preview = channelPreview(item.latest, meId, users);
+  return (
+    <div className="group relative" data-mention-row={mentions > 0 && !active ? "" : undefined}>
+      <button
+        type="button"
+        onClick={() => {
+          const room = pickGroupRoom(item.rooms);
+          if (room) onSelect(room.id);
+        }}
+        className={cn("flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors", active ? "bg-(--chat-accent-soft)" : "hover:bg-(--bg-soft)")}
+      >
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E0E7FF] text-[1.4em] leading-none" aria-hidden>
+          {ref.icon || "📁"}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className={cn("truncate text-[14.5px] text-(--ink)", unread ? "font-semibold" : "font-medium")}>{ref.name}</span>
+            <span className="shrink-0 text-[12px] text-(--ink-soft)">({item.rooms.length} ห้อง)</span>
+            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)">{formatListTime(item.latest.activityAt)}</span>
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5">
+            <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", unread ? "text-(--ink)" : "text-(--ink-soft)")}>
+              <span className="font-medium">{ref.room}</span> · {preview}
+            </span>
+            {mentions > 0 && (
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--chat-mention) text-[11px] font-bold text-white" aria-label="มีคนแท็กคุณ">
+                @
+              </span>
+            )}
+            {unread > 0 && (
+              <span className={cn("flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold text-white tabular-nums", allMuted ? "bg-(--ink-soft)/60" : "bg-(--chat-accent)")}>
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </div>
+        </div>
+      </button>
+    </div>
+  );
+});
+
 export function ChannelList({
   onSelect,
   onStartNew,
@@ -230,9 +294,18 @@ export function ChannelList({
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const q = query.trim().toLowerCase();
+  // ห้องในหัวข้อโปรเจกต์เดียวกันยุบเป็นแถวเดียว (ผู้ใช้ 30/11/2569) — ห้องอื่นเหมือนเดิมทุกอย่าง
   const filtered = useMemo(
     () =>
-      channels.filter((c) => {
+      collapseGroups(channels).filter((item) => {
+        if (item.kind === "group") {
+          if (tab === "dm") return false;
+          if (tab === "unread" && !item.rooms.some((r) => r.unreadCount > 0)) return false;
+          const ref = item.latest.projectGroup!;
+          if (q && ![ref.name, ...item.rooms.map((r) => r.projectGroup?.room ?? "")].some((t) => t.toLowerCase().includes(q))) return false;
+          return true;
+        }
+        const c = item.channel;
         // Keep Memo (แชทกับตัวเอง) อยู่แท็บ "ส่วนตัว" ไม่ใช่ "กลุ่ม"
         const personal = c.type === "dm" || isKeepChannelId(c.id);
         if (tab === "dm" && !personal) return false;
@@ -339,7 +412,20 @@ export function ChannelList({
         {loaded && filtered.length === 0 && peopleMatches.length === 0 && (
           <p className="px-4 py-10 text-center text-sm text-(--ink-soft)">{q ? "ไม่พบชื่อที่ค้นหา" : tab === "unread" ? "อ่านครบทุกห้องแล้ว" : "ยังไม่มีห้องแชท"}</p>
         )}
-        {filtered.map((c) => {
+        {filtered.map((item) => {
+          if (item.kind === "group") {
+            return (
+              <GroupRow
+                key={`group:${item.groupId}`}
+                item={item}
+                active={item.rooms.some((r) => r.id === activeChannelId)}
+                meId={meId}
+                users={users}
+                onSelect={onSelect}
+              />
+            );
+          }
+          const c = item.channel;
           const otherId = c.type === "dm" ? c.memberIds.find((id) => id !== meId) : undefined;
           return (
             <ChannelRow

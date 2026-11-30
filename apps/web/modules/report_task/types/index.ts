@@ -445,6 +445,26 @@ export interface Project {
   closedStatus?: "done" | "dropped" | "hold";
   /** ลิงก์สำคัญที่ปักไว้หน้าภาพรวม (แบบ Asana "Key resources") */
   resources?: ProjectResource[];
+  /** อยู่ในหัวข้อไหน (ProjectGroup.id) — ไม่มี = "ยังไม่ได้จัดเข้าหัวข้อ" (ผู้ใช้ 30/11/2569) */
+  groupId?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * หัวข้อ — ตัวรวมโปรเจกต์หลายอันที่เป็นเรื่องเดียวกัน เช่น "Baanpoolvilla.com" › โปรเจกต์ "TOR Acceptance" › งาน
+ * (ผู้ใช้ 30/11/2569) · เก็บใน store "project-groups" · คนละเรื่องกับ ProjectTopic (ป้ายจัดกลุ่มงานบนบอร์ด)
+ * ลบหัวข้อ = โปรเจกต์ข้างในกลับไป "ยังไม่ได้จัดเข้าหัวข้อ" (ไม่ลบโปรเจกต์)
+ */
+export interface ProjectGroup {
+  id: string;
+  name: string;
+  /** อีโมจิ 1 ตัวหน้าชื่อ — ไม่มี = 📁 */
+  icon?: string;
+  ownerId: string;
+  /** ห้องรวมของหัวข้อในแชท — ห้องของแต่ละโปรเจกต์คือ project.chatChannelId เดิม */
+  chatChannelId?: string;
   createdBy: string;
   createdAt: string;
   updatedAt: string;

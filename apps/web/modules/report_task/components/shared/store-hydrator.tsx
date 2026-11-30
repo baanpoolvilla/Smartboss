@@ -24,6 +24,7 @@ import { useTodoStore } from "@/modules/report_task/store/todo-store";
 import { useHolidayStore } from "@/modules/report_task/store/holiday-store";
 import { thaiHolidayEvents } from "@/modules/report_task/data/thai-holidays";
 import { useLeaveTypeStore } from "@/modules/report_task/store/leave-type-store";
+import { useProjectGroupStore } from "@/modules/report_task/store/project-group-store";
 import { useProjectTopicStore } from "@/modules/report_task/store/project-topic-store";
 import { useProjectStore } from "@/modules/report_task/store/project-store";
 import { useReportFeedStore, normalizeReportFeedSlice } from "@/modules/report_task/store/report-feed-store";
@@ -254,6 +255,13 @@ export function StoreHydrator() {
         store={useProjectStore}
         select={(s) => s.projects}
         apply={(s, projects) => ({ ...s, projects, projectsLoaded: true })}
+      />
+      {/* หัวข้อที่รวมโปรเจกต์ (ผู้ใช้ 30/11/2569) — project.groupId ชี้มาที่นี่ */}
+      <ServerStoreSync
+        apiKey="project-groups"
+        store={useProjectGroupStore}
+        select={(s) => s.groups}
+        apply={(s, groups) => ({ ...s, groups: Array.isArray(groups) ? groups : [], groupsLoaded: true })}
       />
       <ServerStoreSync
         apiKey="project-templates"

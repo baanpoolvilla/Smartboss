@@ -20,6 +20,7 @@ import { recordReportStickerEvents, refundDeletedReportRoundEvents } from "@/mod
 import { findReportFormatViolations } from "@/modules/report_task/lib/report-format-guard";
 import type { Department } from "@/modules/report_task/types";
 import { DELTA_KEYS, deltasSince, rememberSnapshot, snapshotAt } from "@/modules/report_task/lib/db/store-delta-log";
+import { forgetProjectRooms } from "@/modules/chat/data/project-room";
 import { applyDelta, type StoreDelta } from "@/modules/report_task/lib/store-delta";
 import {
   DEPARTMENTS_KEY,
@@ -280,6 +281,9 @@ async function put(request: NextRequest, key: string) {
       { status: 409 }
     );
   }
+
+  // โปรเจกต์/หัวข้อเปลี่ยน → ลืมแคชห้องแชทของโปรเจกต์ (สิทธิ์จัดการห้อง + ห้องไหนอยู่หัวข้อไหน) ให้ผลทันที
+  if (key === "projects" || key === "project-groups") forgetProjectRooms(session.orgId);
 
   if (meetingsBefore && Array.isArray(meetingsBefore.data) && Array.isArray(body.data)) {
     const kept = new Set((body.data as { id?: unknown }[]).map((m) => m?.id));

@@ -24,6 +24,8 @@ import { OPEN_ALBUM_EVENT, type OpenAlbumDetail } from "./album-card";
 import { NoteEditor, NoteViewer, useNoteParam } from "./notes";
 import { useBackToClose } from "@/lib/back-to-close";
 import { startCall, useCallStore } from "../lib/call-controller";
+import { GroupOtherRoomsBar, GroupRoomPicker } from "./group-room-picker";
+import { rememberGroupRoom } from "../lib/project-group-rooms";
 
 function SearchBar({ channelId, onClose }: { channelId: string; onClose: () => void }) {
   const users = useChatStore((s) => s.users);
@@ -124,12 +126,15 @@ export function ChatRoom({
   initialUnread,
   onBack,
   onOpenKeep,
+  onSwitchRoom,
 }: {
   channel: ChatChannelSummary;
   initialUnread: number;
   onBack: () => void;
   /** ห้อง Keep Memo: ปุ่ม 🔖 บนหัวห้องเปิดคลัง Keep */
   onOpenKeep?: () => void;
+  /** ห้องในหัวข้อโปรเจกต์: สลับไปห้องอื่นของหัวข้อเดียวกัน (dropdown ใต้ชื่อหัวข้อ) */
+  onSwitchRoom?: (id: string) => void;
 }) {
   const users = useChatStore((s) => s.users);
   const onlineIds = useChatStore((s) => s.onlineIds);
@@ -161,7 +166,12 @@ export function ChatRoom({
   const composerRef = useRef<ComposerHandle>(null);
   const dragDepth = useRef(0);
 
-  const title = channelTitle(channel, meId, users);
+  const group = channel.projectGroup && onSwitchRoom ? channel.projectGroup : null;
+  // เปิดห้องไหนของหัวข้อ → จำไว้ กดแถวหัวข้อในรายการครั้งหน้าเปิดห้องเดิม
+  useEffect(() => {
+    if (channel.projectGroup) rememberGroupRoom(channel.projectGroup.id, channel.id);
+  }, [channel.projectGroup, channel.id]);
+  const title = group ? group.name : channelTitle(channel, meId, users);
   const otherId = channel.type === "dm" ? channel.memberIds.find((id) => id !== meId) : undefined;
   const callsEnabled = useCallStore((s) => s.enabled);
   const callBusy = useCallStore((s) => s.phase !== "idle" && s.phase !== "ended");
@@ -228,10 +238,32 @@ export function ChatRoom({
           if (files.length > 0) composerRef.current?.addFiles(files);
         }}
       >
-        <header className="flex items-center gap-2 border-b border-(--line) bg-(--bg) px-2 py-2 sm:px-3">
+        <header className="relative flex items-center gap-2 border-b border-(--line) bg-(--bg) px-2 py-2 sm:px-3">
           <button type="button" onClick={onBack} className="rounded-full p-2 text-(--ink) hover:bg-(--bg-soft) md:hidden" aria-label="กลับไปรายการแชท">
             <ArrowLeft className="h-5 w-5" />
           </button>
+          {group ? (
+            // หัวข้อโปรเจกต์: ชื่อหัวข้อ + dropdown เลือกห้องใต้ชื่อ (ผู้ใช้ 30/11/2569) — ปุ่มซ้อนปุ่มไม่ได้ จึงแยกจากปุ่มข้อมูลห้อง
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setInfoOpen(true)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E0E7FF] text-[1.25em] leading-none"
+                aria-label="ข้อมูลห้อง"
+              >
+                <span aria-hidden>{group.icon || "📁"}</span>
+              </button>
+              <span className="min-w-0">
+                <button type="button" onClick={() => setInfoOpen(true)} className="block max-w-full truncate text-left text-[15px] font-semibold text-(--ink)">
+                  {title}
+                </button>
+                <span className="flex min-w-0 items-center gap-2">
+                  <GroupRoomPicker channel={channel} onSwitch={onSwitchRoom!} />
+                  <span className="shrink-0 text-[12px] text-(--ink-soft)">{channel.memberIds.length} คน</span>
+                </span>
+              </span>
+            </div>
+          ) : (
           <button type="button" onClick={() => setInfoOpen(true)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
             <ChannelAvatar channel={channel} meId={meId} users={users} online={Boolean(otherId && onlineIds[otherId])} size="h-10 w-10" />
             <span className="min-w-0">
@@ -241,6 +273,7 @@ export function ChatRoom({
               </span>
             </span>
           </button>
+          )}
           {callsEnabled && otherId && (
             <button
               type="button"
@@ -266,6 +299,7 @@ export function ChatRoom({
           </button>
         </header>
 
+        {group && <GroupOtherRoomsBar channel={channel} onSwitch={onSwitchRoom!} />}
         {searching && <SearchBar channelId={channel.id} onClose={() => setSearching(false)} />}
         <AnnouncementBar channelId={channel.id} canManage={detail?.canManage ?? false} channelType={channel.type} />
 

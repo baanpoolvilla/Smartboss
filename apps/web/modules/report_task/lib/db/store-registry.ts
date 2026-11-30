@@ -51,6 +51,8 @@ export const STORE_KEYS = {
   "project-topics": "stores/project-topics.json",
   // โปรเจกต์ + Timeline (ของ Smartboss เพิ่มเอง) — ตัวงานอยู่ในตาราง tasks (task.project) ที่นี่เก็บแค่ตัวโปรเจกต์/แม่แบบ
   projects: "stores/projects.json",
+  // หัวข้อที่รวมโปรเจกต์ (ProjectGroup — ผู้ใช้ 30/11/2569) · โปรเจกต์ชี้มาด้วย project.groupId
+  "project-groups": "stores/project-groups.json",
   "project-templates": "stores/project-templates.json",
   "report-tags": "stores/report-tags.json",
   "attachment-settings": "stores/attachment-settings.json",
