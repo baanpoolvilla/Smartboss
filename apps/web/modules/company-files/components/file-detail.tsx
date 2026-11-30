@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
-import { Download, History, Link2, RotateCcw, Trash2, Upload, Copy, Ban, Pencil, CalendarClock, FolderInput, Activity } from "lucide-react";
+import { Download, Eye, History, Link2, RotateCcw, Trash2, Upload, Copy, Ban, Pencil, CalendarClock, FolderInput, Activity } from "lucide-react";
 import {
   addFileVersion,
   restoreFileVersion,
@@ -20,6 +20,7 @@ import { fileUrlWithName } from "@/lib/doc-thumb";
 import { SHARE_LINK_ROLE_LABELS, SHARE_LINK_SCOPE_LABELS, type ShareLinkRole, type ShareLinkScope } from "@/modules/company-files/types";
 import type { CompanyFile, CompanyFileVersion, CompanyFileShareLink } from "@prisma/client";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { FilePreview } from "@/components/file-preview/file-preview";
 
 export function FileDetail({
   file,
@@ -38,6 +39,7 @@ export function FileDetail({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [viewing, setViewing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [shareRole, setShareRole] = useState<ShareLinkRole>("view");
@@ -116,7 +118,11 @@ export function FileDetail({
             </p>
             <h2 className="text-base font-semibold mt-0.5 break-words">{file.name}</h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* หน้าดูไฟล์ทุกชนิด แบบ Google Drive (30/11/2569) */}
+            <Button size="sm" onClick={() => setViewing(true)} data-testid="company-file-view">
+              <Eye className="h-4 w-4" /> เปิดดู
+            </Button>
             {/* ?download= ให้เซิร์ฟเวอร์ตั้งชื่อจริง — download attribute ใช้ไม่ได้เมื่อไฟล์อยู่คนละโดเมน */}
             <a href={`${file.storageKey}?download=${encodeURIComponent(file.name)}`} download={file.name} className="inline-flex">
               <Button variant="outline" size="sm"><Download className="h-4 w-4" /> ดาวน์โหลด</Button>
@@ -146,6 +152,7 @@ export function FileDetail({
         )}
 
         {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
+        {viewing && <FilePreview file={{ url: file.storageKey, name: file.name, size: file.size }} onClose={() => setViewing(false)} />}
       </Card>
 
       {/* ย้ายไฟล์ */}

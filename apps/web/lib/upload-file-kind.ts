@@ -45,9 +45,42 @@ const SNIFFABLE_EXTS = new Set([
  * application/octet-stream เท่านั้น จึงดาวน์โหลดอย่างเดียว ไม่เปิดในเบราว์เซอร์
  * ชื่อจริงอยู่กับข้อมูลของแต่ละโมดูล นามสกุลนี้เป็นแค่ส่วนท้าย key ในที่เก็บ
  */
-export function genericUploadExt(name: string): { ext: string } | { error: string } {
+export function genericUploadExt(
+  name: string,
+  opts: { allowHtml?: boolean } = {}
+): { ext: string } | { error: string } {
   const ext = extOf(name);
+  // แชทรับ .html/.htm ได้ (ผู้ใช้ 30/11/2569) เหมือนห้องรายงาน — เก็บเป็น .html แล้วเปิดดูบน
+  // โดเมนไฟล์ (files.<โดเมน>) ซึ่งอ่านคุกกี้ของแอปไม่ได้ · .svg/.php/.xhtml/.shtml ยังไม่รับ
+  if (opts.allowHtml && (ext === "html" || ext === "htm")) return { ext };
   if (PROGRAM_EXTS.has(ext) || WEB_PAGE_EXTS.has(ext)) return { error: blockedMessage(ext) };
   if (SNIFFABLE_EXTS.has(ext)) return { error: `เนื้อไฟล์ไม่ตรงกับนามสกุล .${ext} — ไฟล์อาจเสียหรือถูกเปลี่ยนชื่อมา` };
   return { ext: ext || "bin" };
+}
+
+/**
+ * รูปแบบไฟล์ที่ใช้ "เปลือก" ร่วมกับชนิดอื่น — ตรวจเนื้อไฟล์แล้วเห็นแค่ zip หรือ mp4 (ผู้ใช้ 30/11/2569)
+ * - OpenDocument (.odt .ods .odp) / Apple iWork (.pages .numbers .key) / 3D .3mf / Visio .vsdx เป็น zip
+ *   → เดิมเก็บเป็น .zip เปิดดูก็เห็นแต่ไฟล์ข้างใน
+ * - รูป HEIC/AVIF จาก iPhone ขึ้นต้นด้วย ftyp เหมือน mp4 → เดิมกลายเป็น "วิดีโอ" ที่เล่นไม่ได้
+ * - อีเมล Outlook .msg / Visio .vsd / Publisher .pub ใช้เปลือกเดียวกับ Office รุ่นเก่า → เดิมกลายเป็น .doc
+ * คืนนามสกุลที่ควรเก็บ (เป็นไฟล์ทั่วไป) · null = ใช้ผลตรวจเดิม
+ */
+const ZIP_BASED_EXTS = new Set(["odt", "ods", "odp", "odg", "pages", "numbers", "key", "3mf", "vsdx", "epub", "xps", "oxps"]);
+const OLE_BASED_EXTS = new Set(["msg", "vsd", "pub", "mpp"]);
+const OLE_MIMES = new Set(["application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint"]);
+const FTYP_IMAGE_BRANDS = new Set(["heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1", "avif", "avis"]);
+
+export function containerFormatExt(name: string, sniffed: string | null, bytes: Uint8Array): string | null {
+  const ext = extOf(name);
+  if (sniffed === "application/zip" && ZIP_BASED_EXTS.has(ext)) return ext;
+  if (sniffed && OLE_MIMES.has(sniffed) && OLE_BASED_EXTS.has(ext)) return ext;
+  if (sniffed === "video/mp4" && bytes.length >= 12) {
+    const brand = String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!);
+    if (FTYP_IMAGE_BRANDS.has(brand)) {
+      if (ext === "heic" || ext === "heif" || ext === "avif") return ext;
+      return brand.startsWith("avi") ? "avif" : "heic";
+    }
+  }
+  return null;
 }

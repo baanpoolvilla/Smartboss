@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { parseThemePref, SYSTEM_THEME_SCRIPT, THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
+import { FileLinkInterceptor } from "@/components/file-preview/file-link-interceptor";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -40,7 +41,11 @@ export default async function RootLayout({
         </head>
       )}
       {/* spellcheck สืบทอดลงทุกช่องพิมพ์ — ปิดที่ body ที่เดียว ไม่มีเส้นแดงใต้คำไทย/ชื่อคนอีก */}
-      <body spellCheck={false}>{children}</body>
+      <body spellCheck={false}>
+        {children}
+        {/* ลิงก์ไฟล์ทุกที่เปิดในหน้าดูไฟล์ แทนการเปิดแท็บใหม่ (components/file-preview) */}
+        <FileLinkInterceptor />
+      </body>
     </html>
   );
 }

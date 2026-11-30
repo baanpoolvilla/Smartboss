@@ -6,6 +6,9 @@ import { Dialog, DialogContent } from "@/modules/report_task/components/ui/dialo
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import type { ReportPostImage } from "@/modules/report_task/store/report-feed-store";
 import { fileUrlWithName } from "@/lib/doc-thumb";
+import { previewKind } from "@/lib/doc-preview";
+import { FilePreviewBody } from "@/components/file-preview/file-preview";
+import { PlayableVideo } from "@/components/file-preview/media-view";
 import { ReportFileChip } from "@/modules/report_task/components/report-feed/report-file-chip";
 import { fileKindOf, isDocAttachment, isVideoAttachment } from "@/modules/report_task/lib/report-attachment-kind";
 import { getUser } from "@/modules/report_task/lib/directory";
@@ -512,7 +515,43 @@ export function ReportImageLightbox({
               >
                 {sl.rel !== 0
                   ? neighborPreview(images[sl.index]!)
-                  : isPreviewablePdf ? (
+                  : isDoc && image.url && previewKind(image.url) !== "none" ? (
+                /* ไฟล์ที่อัปโหลดแล้ว: หน้าดูไฟล์ตัวกลาง (components/file-preview) แบบ Google Drive
+                   (ผู้ใช้ 30/11/2569 "ทุกไฟล์กดดูได้เลย") — PDF ทุกหน้า + ซูม (ตัวดู PDF ในกรอบของ
+                   เบราว์เซอร์มือถือ Android ไม่แสดง), Word/Excel ทั้งไฟล์แทนภาพหน้าแรก, 3D, zip ฯลฯ */
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  className="flex h-[94vh] w-[97vw] cursor-default flex-col overflow-hidden rounded-2xl bg-neutral-900"
+                  data-testid="report-lightbox-viewer"
+                >
+                  <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-white px-4 py-2.5">
+                    <span className="min-w-0 truncate text-sm font-medium text-[var(--ink)]" title={image.name}>
+                      {image.name}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <a
+                        href={downloadHref}
+                        className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand-green)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--brand-green-dark)] hover:text-white"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        ดาวน์โหลด
+                      </a>
+                      <button
+                        onClick={onClose}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] cursor-pointer"
+                        aria-label="ปิด"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="relative min-h-0 flex-1 overflow-auto">
+                    <FilePreviewBody key={image.id} file={{ url: image.url, name: image.name }} />
+                  </div>
+                </div>
+              ) : isPreviewablePdf ? (
                 /* pdf จริงมีตัวเรนเดอร์ในตัว browser เอง — ฝังตรงนี้เลยแทนที่จะ
                    บังคับเปิดแท็บใหม่ก่อนถึงจะเห็นเนื้อไฟล์ ("ใน pc มันต้องโหลดก่อน
                    ถึงจะดู") ปุ่มดาวน์โหลดยังแยกไว้ต่างหากสำหรับคนที่อยากได้ไฟล์
@@ -624,6 +663,9 @@ export function ReportImageLightbox({
                     ดาวน์โหลดไฟล์
                   </a>
                 </div>
+              ) : isVideo && image.url ? (
+                // ไฟล์ที่อัปโหลดแล้ว: เล่นไม่ได้ (HEVC จาก iPhone) → เซิร์ฟเวอร์แปลงให้ (components/file-preview/media-view)
+                <PlayableVideo key={image.id} url={image.url} className="max-w-full max-h-full" onClick={(e) => e.stopPropagation()} />
               ) : isVideo ? (
                 // eslint-disable-next-line jsx-a11y/media-has-caption
                 <video

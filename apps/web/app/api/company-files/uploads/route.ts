@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { genericUploadExt } from "@/lib/upload-file-kind";
+import { containerFormatExt, genericUploadExt } from "@/lib/upload-file-kind";
 
 import { requireOrg, hasPermission } from "@smartboss/auth";
 
@@ -70,7 +70,12 @@ export async function POST(request: Request) {
     }
     let sniffed: string;
     let ext: string;
-    if (detected && detectedExt) {
+    // .ods/.odt/.heic ฯลฯ ที่เปลือกเหมือน zip/mp4 — เก็บตามนามสกุลจริง (lib/upload-file-kind.ts)
+    const container = containerFormatExt(originalName ?? file.name, detected, bytes);
+    if (container) {
+      sniffed = "application/octet-stream";
+      ext = container;
+    } else if (detected && detectedExt) {
       sniffed = detected;
       ext = detectedExt;
     } else {

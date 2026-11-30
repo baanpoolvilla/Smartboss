@@ -14,7 +14,8 @@ import { keepMessage } from "../lib/api";
 import { attachmentLabel, firstName, formatClock, formatDuration, formatFileSize } from "../lib/format";
 import { ChatAvatar } from "./chat-avatar";
 import { downloadUrl } from "./lightbox";
-import { docThumbSrc, fileUrlWithName } from "@/lib/doc-thumb";
+import { docThumbSrc } from "@/lib/doc-thumb";
+import { FilePreview } from "@/components/file-preview/file-preview";
 import { daysUntilExpiry } from "../lib/retention";
 import { NoteCard } from "./notes";
 import { AlbumCard } from "./album-card";
@@ -237,11 +238,14 @@ function FileCard({ a }: { a: ChatAttachment }) {
   // รูปหน้าแรกของเอกสาร — แบบเดียวกับห้องรายงาน โหลดไม่ขึ้นก็เหลือแถวชื่อไฟล์เหมือนเดิม
   const [thumbFailed, setThumbFailed] = useState(false);
   const thumb = docThumbSrc({ url: a.url });
-  const openHref = fileUrlWithName(a.url, a.name);
+  // กดการ์ด = เปิดหน้าดูไฟล์ในแอป แบบ Google Drive (ผู้ใช้ 30/11/2569) · ปุ่มลูกศรลง = ดาวน์โหลดเหมือนเดิม
+  const [previewing, setPreviewing] = useState(false);
+  const open = () => setPreviewing(true);
   return (
     <div className="flex w-64 max-w-full flex-col overflow-hidden rounded-2xl border border-(--line) bg-(--bg) hover:bg-(--bg-soft)">
+      {previewing && <FilePreview file={{ url: a.url, name: a.name, size: a.size }} onClose={() => setPreviewing(false)} />}
       {thumb && !thumbFailed && (
-        <a href={openHref} target="_blank" rel="noreferrer" className="block h-44 border-b border-(--line) bg-white" title="เปิดไฟล์">
+        <button type="button" onClick={open} className="block h-44 w-full cursor-pointer border-b border-(--line) bg-white" title="ดูไฟล์">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={thumb}
@@ -251,15 +255,15 @@ function FileCard({ a }: { a: ChatAttachment }) {
             onError={() => setThumbFailed(true)}
             className="h-full w-full object-cover object-top"
           />
-        </a>
+        </button>
       )}
       <div className="flex items-center gap-1 py-1.5 pl-1.5 pr-2">
-      <a
-        href={openHref}
-        target="_blank"
-        rel="noreferrer"
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1.5 py-1"
-        title="เปิดไฟล์"
+      <button
+        type="button"
+        onClick={open}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-1.5 py-1 text-left"
+        title="ดูไฟล์"
+        data-testid="chat-file-open"
       >
         <span className="flex h-10 w-9 shrink-0 flex-col items-center justify-center rounded-md text-white" style={{ backgroundColor: color }}>
           <FileText className="h-4 w-4" />
@@ -269,7 +273,7 @@ function FileCard({ a }: { a: ChatAttachment }) {
           <span className="block truncate text-[13px] font-medium text-(--ink)">{a.name}</span>
           <span className="text-[11px] text-(--ink-soft)">{formatFileSize(a.size)}</span>
         </span>
-      </a>
+      </button>
       <a
         href={downloadUrl(a)}
         onClick={(e) => e.stopPropagation()}

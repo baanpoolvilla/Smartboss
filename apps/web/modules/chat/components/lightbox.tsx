@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayableVideo } from "@/components/file-preview/media-view";
 import { useEffect, useRef, useState } from "react";
 import { BookImage, ChevronLeft, ChevronRight, Download, Loader2, Minus, MoreHorizontal, Pencil, Play, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -283,7 +284,7 @@ export function Lightbox({
               >
                 {it.kind === "video" ? (
                   sl.rel === 0 ? (
-                    <video src={it.url} controls autoPlay playsInline className="max-h-full max-w-full" onClick={(e) => e.stopPropagation()} />
+                    <PlayableVideo url={it.url} className="max-h-full max-w-full" onClick={(e) => e.stopPropagation()} />
                   ) : it.thumbUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={it.thumbUrl} alt="" draggable={false} decoding="async" className="max-h-full max-w-full object-contain opacity-80" />

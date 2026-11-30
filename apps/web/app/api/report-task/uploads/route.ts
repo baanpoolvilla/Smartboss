@@ -5,6 +5,7 @@ import { requireOrg } from "@smartboss/auth";
 import { putFile } from "@/modules/maintenance/lib/storage";
 import { storeDocThumbnail } from "@/modules/report_task/lib/thumbnail/store-doc-thumbnail";
 import { sniffMime } from "@/modules/report_task/lib/upload-sniff";
+import { containerFormatExt } from "@/lib/upload-file-kind";
 import { readStore } from "@/modules/report_task/lib/db/org-store";
 import {
   DEFAULT_ATTACHMENT_SETTINGS,
@@ -113,7 +114,10 @@ export async function POST(request: Request) {
     }
 
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const sniffed = sniffMime(bytes, file.type);
+    const rawSniffed = sniffMime(bytes, file.type);
+    // .ods/.odt/.heic ฯลฯ ที่เปลือกเหมือน zip/mp4 — เก็บเป็นไฟล์ทั่วไปตามนามสกุลจริง (lib/upload-file-kind.ts)
+    const container = containerFormatExt(file.name, rawSniffed, bytes);
+    const sniffed = container ? null : rawSniffed;
     const meta = sniffed ? ALLOWED_TYPES[sniffed] : null;
     // Recognized signature → use it (existing behavior: proper Content-Type,
     // thumbnail support). Anything else (unknown type, or the claimed type
@@ -122,7 +126,7 @@ export async function POST(request: Request) {
     // uploader's own extension, always served back as a forced download
     // (see contentTypeFor()'s own doc comment on why that's safe even for
     // something like .html).
-    const ext = meta ? meta.ext : genericExt(file.name);
+    const ext = meta ? meta.ext : container ?? genericExt(file.name);
     const kind = meta ? meta.kind : "file";
     const mime = sniffed ?? "application/octet-stream";
     const sniffedMaxBytes = maxBytesFor(kind, settings);

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { genericUploadExt } from "@/lib/upload-file-kind";
+import { containerFormatExt, genericUploadExt } from "@/lib/upload-file-kind";
 
 import { prisma } from "@smartboss/database";
 import { rateLimit } from "@smartboss/auth/ratelimit";
@@ -83,15 +83,20 @@ export async function POST(request: Request) {
     const claimedAudio = file.type.startsWith("audio/");
     const sniffed = sniffMime(bytes, file.type);
     let meta: { ext: string; kind: ChatAttachmentKind; max: number; mime: string };
-    if (claimedAudio && sniffed && AUDIO_CONTAINER[sniffed]) {
+    // .ods/.odt/.heic ฯลฯ ที่เปลือกเหมือน zip/mp4 — เก็บตามนามสกุลจริง (lib/upload-file-kind.ts)
+    const container = claimedAudio ? null : containerFormatExt(file.name, sniffed, bytes);
+    if (container) {
+      meta = { ext: container, kind: "file", max: 25 * MB, mime: "application/octet-stream" };
+    } else if (claimedAudio && sniffed && AUDIO_CONTAINER[sniffed]) {
       meta = { ...AUDIO_CONTAINER[sniffed]!, kind: "audio", max: MAX_AUDIO };
     } else if (sniffed && ALLOWED[sniffed]) {
       meta = { ...ALLOWED[sniffed]!, mime: sniffed };
     } else {
       // ไฟล์ชนิดอื่น (CAD, Photoshop, rar ฯลฯ) รับได้แบบดาวน์โหลดอย่างเดียว — ดู lib/upload-file-kind.ts
-      const generic = genericUploadExt(file.name);
+      const generic = genericUploadExt(file.name, { allowHtml: true });
       if ("error" in generic) return Response.json({ error: generic.error }, { status: 415 });
-      meta = { ext: generic.ext, kind: "file", max: 25 * MB, mime: "application/octet-stream" };
+      const html = generic.ext === "html" || generic.ext === "htm";
+      meta = { ext: generic.ext, kind: "file", max: 25 * MB, mime: html ? "text/html" : "application/octet-stream" };
     }
     if (bytes.byteLength > meta.max) {
       return Response.json({ error: fileTooLargeMessage({ name: file.name, size: bytes.byteLength }, meta.max) }, { status: 413 });

@@ -28,7 +28,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 
-const NATIVE_EXTERNALS = ["argon2", "@prisma/client", ".prisma/client", "ioredis"];
+// 7z-wasm / heic-convert โหลดไฟล์ .wasm ข้างแพ็กเกจเอง — ให้ Node require ตรงจาก node_modules (หน้าดูไฟล์)
+const NATIVE_EXTERNALS = ["argon2", "@prisma/client", ".prisma/client", "ioredis", "7z-wasm", "heic-convert"];
 
 const nextConfig = {
   reactStrictMode: true,

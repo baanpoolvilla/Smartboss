@@ -18,7 +18,11 @@ export function docThumbKey(fileKey: string): string {
 
 /** key ของไฟล์ต้นทาง ถ้า key นี้เป็นรูปหน้าแรก · ไม่ใช่ก็คืนค่าเดิม — ใช้ตรวจสิทธิ์ */
 export function sourceKeyOfThumb(key: string): string {
-  return key.endsWith(THUMB_SUFFIX) ? key.slice(0, -THUMB_SUFFIX.length) : key;
+  if (key.endsWith(THUMB_SUFFIX)) return key.slice(0, -THUMB_SUFFIX.length);
+  // ไฟล์ที่หน้าดูไฟล์สร้างไว้ (lib/doc-preview.ts) — PDF ที่แปลงจาก Office และรูปทีละหน้า
+  // เห็นเนื้อหาเต็มของไฟล์ จึงต้องใช้สิทธิ์ของไฟล์ต้นทางเหมือนรูปหน้าแรก
+  const derived = /^(.+)\.(?:preview\.pdf|preview\.mp4|p\d{1,4}\.png)$/.exec(key);
+  return derived ? derived[1]! : key;
 }
 
 /** key นี้เป็นเอกสารที่อาจมีรูปหน้าแรกไหม */
