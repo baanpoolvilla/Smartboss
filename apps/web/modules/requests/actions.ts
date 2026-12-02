@@ -10,7 +10,7 @@ import { putFile } from "@/lib/storage";
 import { nextRequestCode } from "@/lib/document-code";
 import { OT_KEY, updateStoreList } from "@/modules/daily_worker/lib/data";
 import { insertAudit as insertDwAudit, logDw } from "@/modules/daily_worker/lib/db";
-import type { OtEntry } from "@/modules/daily_worker/lib/types";
+import { parseDayHours, type OtEntry } from "@/modules/daily_worker/lib/types";
 import { REQ_PERMS, VENDOR_PERMS } from "./permissions";
 import {
   approverLevelFor,
@@ -267,6 +267,8 @@ export interface Preview {
   minutes: number | null;
   baseKind: OtBaseKind | null;
   base: number | null;
+  /** OT คนงาน: ชั่วโมงทำงานปกติต่อวันที่ใช้หาร */
+  dayHours?: number | null;
   percent: number | null;
   rateLabel: string | null;
   amount: number | null;
@@ -383,8 +385,8 @@ async function computePreview(session: OrgSession, input: PreviewInput, settings
           p.percent = pct;
           p.rateLabel = workerRateLabel(pct, chosen !== null && chosen !== rate.otPercent);
           if (rate.wage) {
-            const c = otCalc("daily", rate.wage, pct, minutes, settings.otRoundBaht);
-            Object.assign(p, { baseKind: "daily", base: rate.wage, amount: c.amount, formula: c.formula });
+            const c = otCalc("daily", rate.wage, pct, minutes, settings.otRoundBaht, true, rate.dayHours);
+            Object.assign(p, { baseKind: "daily", base: rate.wage, dayHours: rate.dayHours, amount: c.amount, formula: c.formula });
           } else {
             p.warns.push("ยังไม่ได้ตั้งค่าแรงของคนงานคนนี้ — ชั่วโมง OT เข้าบัญชีได้ ค่าเงินจะคิดเมื่อ HR ตั้งค่าแรง");
             p.baseKind = "daily";
@@ -585,6 +587,7 @@ interface Prepared {
     otPercent: number | null;
     otRateLabel: string | null;
     otBase: number | null;
+    otDayHours?: number | null;
     otBaseKind: string | null;
     amount: number;
     vatPercent: number;
@@ -753,6 +756,7 @@ async function prepareRequest(session: OrgSession, input: CreateInput, exceptReq
       otPercent: isOt ? preview.percent : null,
       otRateLabel: isOt ? preview.rateLabel : null,
       otBase: isOt ? preview.base : null,
+      otDayHours: isOt ? (preview.dayHours ?? null) : null,
       otBaseKind: isOt ? preview.baseKind : null,
       amount,
       vatPercent: vat.vatPercent,
@@ -1130,6 +1134,7 @@ export async function linkOtWorkerAction(input: { id: string; userId: string }):
           otPercent: preview.percent,
           otRateLabel: preview.rateLabel,
           otBase: preview.base,
+          otDayHours: preview.dayHours ?? null,
           otBaseKind: preview.baseKind,
           amount,
           netAmount: amount,
@@ -1155,7 +1160,7 @@ export async function linkOtWorkerAction(input: { id: string; userId: string }):
  * daily = ค่าแรงต่อวัน ÷ 8 × % OT คนงานของบริษัท × ชม. · manual = กรอกยอดเอง · แก้ได้จนกว่าจะอนุมัติ
  * ใส่แล้วใบอนุมัติได้ (ไม่ผูกชื่อ = จ่ายตรงจากใบ) · เฉพาะคนที่อนุมัติ OT ได้ (HR/CEO)
  */
-export async function setUnlinkedOtAmountAction(input: { id: string; mode: "daily" | "manual"; value: number; note?: string; percent?: number | null }): Promise<Result> {
+export async function setUnlinkedOtAmountAction(input: { id: string; mode: "daily" | "manual"; value: number; note?: string; percent?: number | null; dayHours?: number | null }): Promise<Result> {
   const ceo = await ceoTitle();
   try {
     const session = await guard();
@@ -1182,10 +1187,12 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
     if (input.mode === "daily" && input.percent != null && picked === null) return { error: "อัตรา OT ใส่ได้ตั้งแต่ ×1 ถึง ×5" };
     const inForm = unlinked && (r.otRateLabel ?? "").includes("เลือกในใบ") ? r.otPercent : null;
     const companyPct = input.mode === "daily" ? await workerCompanyOtPercent(orgId) : 0;
+    const hours = input.dayHours == null ? (r.otDayHours ?? 8) : parseDayHours(input.dayHours);
+    if (hours === null) return { error: "ชั่วโมงต่อวันต้องอยู่ระหว่าง 1–24" };
     const pct = input.mode === "daily" ? (picked ?? inForm ?? companyPct) : null;
     const chosenNow = pct !== null && (inForm !== null || Math.abs(pct - companyPct) > 0.001);
     const settings = await withRequestsTenant(orgId, (tx) => readSettings(tx, orgId));
-    const amount = input.mode === "daily" ? otCalc("daily", value, pct!, minutes, settings.otRoundBaht).amount : value;
+    const amount = input.mode === "daily" ? otCalc("daily", value, pct!, minutes, settings.otRoundBaht, true, hours).amount : value;
     const route = await approverLevelFor(orgId, "ot", r.createdBy, r.beneficiaryUserId, amount, settings.approvalRoutes);
     const byName = await nameOf(session.userId);
     const saved = await withRequestsTenant(orgId, async (tx) => {
@@ -1198,6 +1205,7 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
           ...(unlinked
             ? {
                 otBase: input.mode === "daily" ? value : null,
+                otDayHours: input.mode === "daily" ? hours : null,
                 otBaseKind: input.mode === "daily" ? "daily" : "manual",
                 otPercent: pct ?? inForm,
                 otRateLabel: input.mode === "daily"
@@ -1210,7 +1218,7 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
         },
       });
       if (res.count === 0) return false;
-      const what = input.mode === "daily" ? `ค่าแรง ${baht(value)}/วัน × ${multText(pct!).slice(1)} เท่า × ${hoursText(minutes)}` : `กรอกยอดเอง${note ? ` (${note})` : ""}`;
+      const what = input.mode === "daily" ? `ค่าแรง ${baht(value)}/วัน ÷ ${hours} ชม. × ${multText(pct!).slice(1)} เท่า × ${hoursText(minutes)}` : `กรอกยอดเอง${note ? ` (${note})` : ""}`;
       await insertEvent(tx, orgId, { requestId: r.id, byUserId: session.userId, byName, action: "edit", summary: `${r.netAmount > 0 ? "แก้" : "ใส่"}ยอด OT: ${what} → ${baht(amount)}${r.netAmount > 0 ? ` (เดิม ${baht(r.netAmount)})` : ""}` });
       return true;
     });
@@ -1229,7 +1237,7 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
  * HR เลือกวิธีคิดค่า OT ของคนงานที่มีในระบบ (ผู้ใช้ 6/11/2569): "system" = คิดจากค่าแรงในระบบ (ปกติ) · "manual" = กรอกยอดเอง (เหมาจ่าย)
  * อนุมัติแล้วยอดที่กรอกไปอยู่ในบัญชีค่าแรงแทนสูตรชั่วโมง (OtEntry.amount) · พนักงานประจำไม่มีตัวเลือกนี้ · แก้ได้จนกว่าจะอนุมัติ
  */
-export async function setWorkerOtAmountAction(input: { id: string; mode: "system" | "manual"; value?: number; note?: string; percent?: number | null }): Promise<Result> {
+export async function setWorkerOtAmountAction(input: { id: string; mode: "system" | "manual"; value?: number; note?: string; percent?: number | null; dayHours?: number | null }): Promise<Result> {
   const ceo = await ceoTitle();
   try {
     const session = await guard();
@@ -1244,19 +1252,21 @@ export async function setWorkerOtAmountAction(input: { id: string; mode: "system
     if (minutes <= 0) return { error: "ข้อมูลเวลา OT ไม่ครบ" };
     const note = String(input.note ?? "").trim().slice(0, 200);
     const settings = await withRequestsTenant(orgId, (tx) => readSettings(tx, orgId));
-    let data: { amount: number; netAmount: number; otBase: number | null; otBaseKind: string; otPercent: number | null; otRateLabel: string };
+    let data: { amount: number; netAmount: number; otBase: number | null; otDayHours: number | null; otBaseKind: string; otPercent: number | null; otRateLabel: string };
     if (input.mode === "manual") {
       const v = round2(Number(input.value));
       if (!Number.isFinite(v) || v <= 0 || v > 100_000) return { error: "ใส่ยอด OT" };
-      data = { amount: v, netAmount: v, otBase: null, otBaseKind: "manual", otPercent: null, otRateLabel: `HR กรอกยอดเอง${note ? ` · ${note}` : ""}` };
+      data = { amount: v, netAmount: v, otBase: null, otDayHours: null, otBaseKind: "manual", otPercent: null, otRateLabel: `HR กรอกยอดเอง${note ? ` · ${note}` : ""}` };
     } else {
       // HR ปรับอัตรา (×1.5 / ×2 / ...) ได้ตอนตรวจ (2/12/2569) — ไม่ส่ง = อัตราที่ตั้งไว้ของคนงาน
       const rate = await workerRateOn(orgId, r.employmentId, r.workDate);
       const chosen = input.percent === undefined || input.percent === null ? null : parseWorkerOtPercent(input.percent);
       if (input.percent !== undefined && input.percent !== null && chosen === null) return { error: "อัตรา OT ต้องอยู่ระหว่าง ×1 ถึง ×5" };
       const pct = chosen ?? rate.otPercent;
-      const c = rate.wage ? otCalc("daily", rate.wage, pct, minutes, settings.otRoundBaht) : null;
-      data = { amount: c?.amount ?? 0, netAmount: c?.amount ?? 0, otBase: rate.wage, otBaseKind: "daily", otPercent: pct, otRateLabel: workerRateLabel(pct, chosen !== null && chosen !== rate.otPercent) };
+      const hours = input.dayHours == null ? rate.dayHours : parseDayHours(input.dayHours);
+      if (hours === null) return { error: "ชั่วโมงต่อวันต้องอยู่ระหว่าง 1–24" };
+      const c = rate.wage ? otCalc("daily", rate.wage, pct, minutes, settings.otRoundBaht, true, hours) : null;
+      data = { amount: c?.amount ?? 0, netAmount: c?.amount ?? 0, otBase: rate.wage, otDayHours: rate.wage ? hours : null, otBaseKind: "daily", otPercent: pct, otRateLabel: workerRateLabel(pct, chosen !== null && chosen !== rate.otPercent) };
     }
     const route = await approverLevelFor(orgId, "ot", r.createdBy, r.beneficiaryUserId, data.netAmount, settings.approvalRoutes);
     const byName = await nameOf(session.userId);
@@ -1266,7 +1276,7 @@ export async function setWorkerOtAmountAction(input: { id: string; mode: "system
         data: { ...data, approverLevel: route.level, needCeo: route.needCeo },
       });
       if (res.count === 0) return false;
-      const what = input.mode === "manual" ? `กรอกยอดเอง${note ? ` (${note})` : ""}` : `คิดจากค่าแรงในระบบ ${multText(data.otPercent ?? 150)}`;
+      const what = input.mode === "manual" ? `กรอกยอดเอง${note ? ` (${note})` : ""}` : `คิดจากค่าแรงในระบบ ÷ ${data.otDayHours ?? 8} ชม. ${multText(data.otPercent ?? 150)}`;
       await insertEvent(tx, orgId, { requestId: r.id, byUserId: session.userId, byName, action: "edit", summary: `เปลี่ยนค่า OT เป็น${what}: ${baht(r.netAmount)} → ${baht(data.netAmount)}` });
       return true;
     });
@@ -1410,8 +1420,11 @@ export async function decideRequestAction(input: { id: string; outcome: "approve
         return { error: `${r.beneficiaryName} ไม่ได้ลงเวลาเข้างานวันที่ ${thaiDate(r.workDate)} — ให้ผู้ดูแลกด "แก้เวลา" ใส่เวลาเข้า-ออกของวันนั้นที่หน้าคนงานรายวันก่อน แล้วค่อยอนุมัติ (หรือไม่อนุมัติพร้อมเหตุผล)` };
       }
       // อัตราที่เลือกในใบต่างจากที่ตั้งไว้ของคนงาน (×2 วันหยุด ฯลฯ) → บัญชีค่าแรงใช้ยอดในใบ ไม่คิดสูตรใหม่ด้วยอัตราปกติ (2/12/2569)
-      const ownPct = r.otBaseKind === "daily" && r.otPercent !== null && r.netAmount > 0 ? (await workerRateOn(orgId, r.employmentId, r.workDate)).otPercent : null;
-      const customRate = ownPct !== null && Math.abs((r.otPercent ?? 0) - ownPct) > 0.001;
+      const own = r.otBaseKind === "daily" && r.otPercent !== null && r.netAmount > 0 ? await workerRateOn(orgId, r.employmentId, r.workDate) : null;
+      const customPct = own !== null && Math.abs((r.otPercent ?? 0) - own.otPercent) > 0.001;
+      // ชั่วโมงต่อวันในใบต่างจากที่ตั้งไว้ (HR แก้ในใบ) — ใช้ยอดในใบเหมือนกัน
+      const customHours = own !== null && Math.abs((r.otDayHours ?? 8) - own.dayHours) > 0.001;
+      const customRate = customPct || customHours;
       dwOtEntryId = randomUUID();
       const entry: OtEntry = {
         id: dwOtEntryId,
@@ -1428,7 +1441,7 @@ export async function decideRequestAction(input: { id: string; outcome: "approve
         ...(r.otBaseKind === "manual" ? { amount: r.netAmount, amountByName: byName } : {}),
         // ยังไม่ตั้งค่าแรง (ยอด 0) แต่เลือกอัตราไว้ในใบ → จำอัตราไว้ ตั้งค่าแรงเมื่อไรบัญชีคิดด้วยอัตรานี้
         ...(r.otBaseKind === "daily" && r.netAmount <= 0 && r.otPercent && (r.otRateLabel ?? "").includes("เลือกในใบ") ? { percent: r.otPercent } : {}),
-        ...(customRate ? { amount: r.netAmount, amountByName: byName, amountNote: `อัตรา ${multText(r.otPercent!)} ที่เลือกในใบ OT` } : {}),
+        ...(customRate ? { amount: r.netAmount, amountByName: byName, amountNote: [customPct ? `อัตรา ${multText(r.otPercent!)} ที่เลือกในใบ OT` : "", customHours ? `หาร ${r.otDayHours ?? 8} ชม./วัน ตามใบ OT` : ""].filter(Boolean).join(" · ") } : {}),
       };
       let clash = false;
       await updateStoreList<OtEntry>(orgId, OT_KEY, session.userId, (list) => {

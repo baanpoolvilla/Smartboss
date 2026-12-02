@@ -11,7 +11,7 @@ import { invalidateAttendanceThrottle } from "@/modules/hr/lib/auto-recalculate"
 import { DW_PERMS } from "./permissions";
 import { bangkokToday, loadMoney, loadMonth, OT_KEY, OVERRIDE_KEY, updateStoreList } from "./lib/data";
 import { insertAudit, logDw, withDailyWorkerTenant } from "./lib/db";
-import { baht, hoursLabel, otMinutes, owedOn, type OtEntry, type OverrideEntry } from "./lib/types";
+import { baht, hoursLabel, otMinutes, owedOn, parseDayHours, type OtEntry, type OverrideEntry } from "./lib/types";
 
 /**
  * Server action ของโมดูลคนงานรายวัน — ตรวจสิทธิ์ Smartboss ทุกตัว (การซ่อนปุ่มไม่ใช่ security control)
@@ -489,11 +489,16 @@ export async function saveDwSettingsAction(input: { otPercent: number; otPerPers
  * วันก่อนหน้ายังคิดเรทเดิม (เก็บเป็นประวัติ ไม่เขียนทับ) · ตั้งซ้ำวันเดิม = แทนที่ของวันนั้น
  */
 /** keepOt = ไม่แตะ % OT รายคน (ใช้ % เดิมของแต่ละคน) — ตอนตั้งแบบ "ทุกคนเท่ากัน" ที่ไม่มีช่อง % ให้กรอก */
-export async function savePayRateAction(input: { employmentIds: string[]; dailyWage: number; otPercent: number | null; from: string; keepOt?: boolean }): Promise<Result> {
+export async function savePayRateAction(input: { employmentIds: string[]; dailyWage: number; otPercent: number | null; from: string; keepOt?: boolean; dayHours?: number | null; keepWage?: boolean }): Promise<Result> {
   try {
     const session = await guard(DW_PERMS.pay);
     const wage = Number(input.dailyWage);
-    if (!Number.isFinite(wage) || wage <= 0 || wage > 100000) return { error: "ค่าแรงต่อวันไม่ถูกต้อง" };
+    if (!input.keepWage && (!Number.isFinite(wage) || wage <= 0 || wage > 100000)) return { error: "ค่าแรงต่อวันไม่ถูกต้อง" };
+    // ชั่วโมงทำงานปกติต่อวัน (คิด OT) — ไม่ส่ง = คงของเดิมของแต่ละคน · keepWage = เปลี่ยนแค่ชั่วโมง
+    const hours = input.dayHours == null ? null : parseDayHours(input.dayHours);
+    if (input.dayHours != null && hours === null) return { error: "ชั่วโมงต่อวันต้องอยู่ระหว่าง 1–24" };
+    if (input.keepWage && hours === null) return { error: "ใส่ค่าแรงหรือชั่วโมงต่อวัน" };
+    const keepOt = !!input.keepOt || !!input.keepWage;
     const ot = input.otPercent === null ? null : Number(input.otPercent);
     if (ot !== null && (!Number.isFinite(ot) || ot <= 0 || ot > 1000)) return { error: "% OT ต้องอยู่ระหว่าง 1–1000" };
     if (!DATE_RE.test(input.from)) return { error: "วันที่เริ่มใช้ไม่ถูกต้อง" };
@@ -504,20 +509,29 @@ export async function savePayRateAction(input: { employmentIds: string[]; dailyW
     // เพิ่มเป็นประวัติเสมอ ไม่เขียนทับ — วันเดียวกันตั้งซ้ำ ตัวที่ตั้งทีหลังชนะ (rateOn เรียงตามเวลาที่ตั้ง)
     await withDailyWorkerTenant(orgId, async (tx) => {
       const keep = new Map<string, number | null>();
-      if (input.keepOt) {
+      const prevHours = new Map<string, number | null>();
+      const prevWage = new Map<string, number>();
+      {
         const prev = await tx.dailyWorkerPayRate.findMany({
           where: { orgId, employmentId: { in: ids }, effectiveFrom: { lte: new Date(`${input.from}T00:00:00Z`) } },
           orderBy: [{ effectiveFrom: "desc" }, { createdAt: "desc" }],
-          select: { employmentId: true, otPercent: true },
+          select: { employmentId: true, otPercent: true, dayHours: true, dailyWage: true },
         });
-        for (const r of prev) if (!keep.has(r.employmentId)) keep.set(r.employmentId, r.otPercent === null ? null : Number(r.otPercent.toString()));
+        for (const r of prev) {
+          if (keep.has(r.employmentId)) continue;
+          keep.set(r.employmentId, r.otPercent === null ? null : Number(r.otPercent.toString()));
+          prevHours.set(r.employmentId, r.dayHours === null ? null : Number(r.dayHours.toString()));
+          prevWage.set(r.employmentId, Number(r.dailyWage.toString()));
+        }
       }
+      if (input.keepWage && ids.some((id) => !prevWage.has(id))) throw new Error("บางคนที่เลือกยังไม่ได้ตั้งค่าแรงในหน้านี้ ณ วันที่มีผล — ใส่ค่าแรงต่อวันด้วย");
       await tx.dailyWorkerPayRate.createMany({
         data: ids.map((employmentId) => ({
           orgId,
           employmentId,
-          dailyWage: Math.round(wage * 100) / 100,
-          otPercent: input.keepOt ? (keep.get(employmentId) ?? null) : ot,
+          dailyWage: input.keepWage ? prevWage.get(employmentId)! : Math.round(wage * 100) / 100,
+          dayHours: hours ?? prevHours.get(employmentId) ?? null,
+          otPercent: keepOt ? (keep.get(employmentId) ?? null) : ot,
           effectiveFrom: new Date(`${input.from}T00:00:00Z`),
           byUserId: session.userId,
           byName,
@@ -529,7 +543,7 @@ export async function savePayRateAction(input: { employmentIds: string[]; dailyW
         action: "pay_rate",
         employmentIds: ids,
         workDate: input.from,
-        summary: `ตั้งค่าแรง ${baht(Math.round(wage * 100) / 100)} บาท/วัน · OT ${input.keepOt ? "ทุกคนใช้ % กลาง (ไม่แตะ % รายคน)" : ot === null ? "ใช้ % กลาง" : `${ot}%`} · มีผลตั้งแต่ ${input.from}`,
+        summary: input.keepWage ? `ตั้งชั่วโมงทำงานปกติ ${hours} ชม./วัน (คิด OT) · ค่าแรงเดิม · มีผลตั้งแต่ ${input.from}` : `ตั้งค่าแรง ${baht(Math.round(wage * 100) / 100)} บาท/วัน${hours !== null ? ` · วันละ ${hours} ชม.` : ""} · OT ${input.keepOt ? "ทุกคนใช้ % กลาง (ไม่แตะ % รายคน)" : ot === null ? "ใช้ % กลาง" : `${ot}%`} · มีผลตั้งแต่ ${input.from}`,
       });
     });
     revalidatePath("/daily-workers");

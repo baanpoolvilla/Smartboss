@@ -29,7 +29,7 @@ export default async function PaySettingsPage() {
           <PaySettings
             rows={data.workers
               .filter((w) => w.employmentId)
-              .map((w) => ({ employmentId: w.employmentId!, name: w.name, employeeCode: w.employeeCode, dailyWage: w.dailyWage, otPercent: w.otPercent }))}
+              .map((w) => ({ employmentId: w.employmentId!, name: w.name, employeeCode: w.employeeCode, dailyWage: w.dailyWage, otPercent: w.otPercent, dayHours: w.dayHours }))}
             otPercent={data.otPercent}
             otPerPerson={data.otPerPerson}
             today={data.today}

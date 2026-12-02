@@ -43,6 +43,8 @@ model MoneyRequest {
   otRateLabel     String?   @map("ot_rate_label")
   /// ฐานที่ใช้คิด (เงินเดือน/ค่าแรงต่อวัน) ณ ตอนยื่น — เก็บไว้ ยอดไม่เปลี่ยนตามการปรับเงินเดือนทีหลัง
   otBase          Decimal?  @map("ot_base") @db.Decimal(12, 2)
+  /// OT คนงาน: ชั่วโมงทำงานปกติต่อวันที่ใช้หารค่าแรง ณ ตอนคิด · null = 8
+  otDayHours      Decimal?  @map("ot_day_hours") @db.Decimal(4, 2)
   /// monthly | daily | manual
   otBaseKind      String?   @map("ot_base_kind")
 

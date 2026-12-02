@@ -16,6 +16,7 @@ import {
   type DayCell,
   type DwSettings,
   type MonthData,
+  DEFAULT_DAY_HOURS,
   type OtEntry,
   type OverrideEntry,
   type PayRateEntry,
@@ -304,13 +305,14 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
   // อัตราที่เลือกในใบ OT (ใบที่อนุมัติตอนยังไม่ตั้งค่าแรง) มาก่อนอัตราของคนงาน
   const withOtPercent = <T extends { otPercent: number; otFromCompany: boolean }>(r: T | undefined, pct?: number): T | undefined => (r && pct ? { ...r, otPercent: pct, otFromCompany: false } : r);
   const otPercentOn = (employmentId: string, date: string): number => ownPct(rateOn(employmentId, date)?.otPercent) ?? settings.otPercent;
+  const dayHoursOn = (employmentId: string, date: string): number => rateOn(employmentId, date)?.dayHours ?? DEFAULT_DAY_HOURS;
   const rateSourceOn = (employmentId: string, date: string): DayCell["rate"] => {
     const own = rateOn(employmentId, date);
     if (own) {
-      return { wage: own.dailyWage, otPercent: ownPct(own.otPercent) ?? settings.otPercent, origin: "module", byName: own.byName, from: own.from, otFromCompany: ownPct(own.otPercent) === null };
+      return { wage: own.dailyWage, otPercent: ownPct(own.otPercent) ?? settings.otPercent, dayHours: own.dayHours ?? DEFAULT_DAY_HOURS, origin: "module", byName: own.byName, from: own.from, otFromCompany: ownPct(own.otPercent) === null };
     }
     const w = wf.wages.find((r) => r.employment_id === employmentId && r.effective_from <= date && (!r.effective_to || r.effective_to >= date));
-    return w ? { wage: Number(w.amount), otPercent: settings.otPercent, origin: "hr", byName: null, from: w.effective_from, otFromCompany: true } : undefined;
+    return w ? { wage: Number(w.amount), otPercent: settings.otPercent, dayHours: DEFAULT_DAY_HOURS, origin: "hr", byName: null, from: w.effective_from, otFromCompany: true } : undefined;
   };
   const empBySubject = new Map(wf.employments.map((e) => [e.subject, e]));
   const defById = new Map(wf.weekDefs.map((d) => [d.id, d]));
@@ -367,6 +369,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
             legacyOverride: !!ov,
             wage: wageOn(emp.employment_id, date),
             otPercent: otEntry?.percent ?? otPercentOn(emp.employment_id, date),
+            dayHours: dayHoursOn(emp.employment_id, date),
           });
           cell.s = j.s;
           if (j.lateMin > 0) cell.lateMin = j.lateMin;
@@ -391,7 +394,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
           cell.override = { reason: ov.reason, byName: ov.byName, at: ov.at };
           const wage = wageOn(emp.employment_id, date);
           if (wage !== null) {
-            cell.pay = dayPay(wage, 0, otEntry?.minutes ?? 0, otEntry?.percent ?? otPercentOn(emp.employment_id, date), otEntry?.amount ?? null);
+            cell.pay = dayPay(wage, 0, otEntry?.minutes ?? 0, otEntry?.percent ?? otPercentOn(emp.employment_id, date), otEntry?.amount ?? null, dayHoursOn(emp.employment_id, date));
             cell.rate = withOtPercent(rateSourceOn(emp.employment_id, date), otEntry?.percent);
           }
         } else if (date < today) {
@@ -418,6 +421,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
       shiftFrom: emp?.shift_from && emp.shift_from > today ? emp.shift_from : null,
       // ค่าแรงที่มีผลวันนี้ (ดูเดือนก่อน = ณ สิ้นเดือนนั้น)
       dailyWage: emp ? wageOn(emp.employment_id, refDay) : null,
+      dayHours: emp ? dayHoursOn(emp.employment_id, refDay) : DEFAULT_DAY_HOURS,
       otPercent: emp ? (rateOn(emp.employment_id, refDay)?.otPercent ?? null) : null,
       cells,
     };

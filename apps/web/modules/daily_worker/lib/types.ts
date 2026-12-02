@@ -29,7 +29,7 @@ export interface DayCell {
   /** ค่าแรงวันนี้ — ไม่มี = ยังคิดไม่ได้ (ยังไม่ตั้งค่าแรงรายวัน / วันนี้ยังไม่ลงออก) */
   pay?: DayPay;
   /** ที่มาของค่าแรงวันนี้ (ใครตั้ง มีผลวันไหน % OT) — โชว์ใน "ที่มาของตัวเลข" */
-  rate?: { wage: number; otPercent: number; origin: "module" | "hr"; byName: string | null; from: string; otFromCompany: boolean };
+  rate?: { wage: number; otPercent: number; dayHours: number; origin: "module" | "hr"; byName: string | null; from: string; otFromCompany: boolean };
   /** กะของวันนั้นจริง (นาที) */
   shift?: { start: number; end: number };
   /** ผู้ดูแลแก้เวลาเข้า/ออก (ไปหน้างานมา สแกนไม่ทัน ฯลฯ) — เก็บเวลาที่สแกนจริงไว้ด้วย */
@@ -58,6 +58,8 @@ export interface WorkerMonth {
   shiftFrom: string | null;
   /** ค่าแรงรายวัน (บาท) ที่มีผลวันนี้/สิ้นเดือน — ตั้งในโมดูลนี้ (ไม่มีค่อยดูระบบบุคคล) · null = ยังไม่ตั้ง */
   dailyWage: number | null;
+  /** ชั่วโมงทำงานปกติต่อวัน (คิด OT) */
+  dayHours: number;
   /** % OT ของคนนี้ — null = ใช้ % กลาง (MonthData.otPercent) */
   otPercent: number | null;
   /** key = วันที่ของเดือน (1–31) */
@@ -106,12 +108,20 @@ export interface PayRateEntry {
   employmentId: string;
   dailyWage: number;
   otPercent: number | null;
+  /** ชั่วโมงทำงานปกติต่อวัน (หารค่าแรงเป็นรายชั่วโมงของ OT) · null = 8 */
+  dayHours: number | null;
   from: string;
   byUserId: string;
   byName: string;
   at: string;
 }
 export const DEFAULT_OT_PERCENT = 150;
+export const DEFAULT_DAY_HOURS = 8;
+/** 1–24 ชม. · ไม่ถูก = null */
+export function parseDayHours(v: unknown): number | null {
+  const n = Math.round(Number(v) * 100) / 100;
+  return Number.isFinite(n) && n >= 1 && n <= 24 ? n : null;
+}
 
 /** วันหนึ่งทำงาน 8 ชม. = 480 นาที — ค่าแรงต่อนาที = ค่าแรงวัน ÷ 480 (ผู้ใช้กำหนด 19/10/2569) */
 export const WORK_DAY_MINUTES = 480;
@@ -150,9 +160,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** ค่าแรงของวัน: หักนาทีละ ค่าแรง÷480 (ไม่เกินค่าแรงวัน) + OT = ชม. × (ค่าแรง÷8) × % */
 /** otFixed: ยอด OT ที่ HR กรอกเองในใบ OT (ผู้ใช้ 6/11/2569) — มี = ใช้ยอดนี้แทนสูตรชั่วโมง · ไม่มี = คิดแบบเดิม */
-export function dayPay(wage: number, deductMin: number, otMin: number, otPercent: number, otFixed?: number | null): DayPay {
+export function dayPay(wage: number, deductMin: number, otMin: number, otPercent: number, otFixed?: number | null, dayHours: number = DEFAULT_DAY_HOURS): DayPay {
   const deduct = round2(Math.min(wage, (deductMin * wage) / WORK_DAY_MINUTES));
-  const ot = otFixed !== undefined && otFixed !== null && otFixed >= 0 ? round2(otFixed) : round2((otMin / 60) * (wage / 8) * (otPercent / 100));
+  const ot = otFixed !== undefined && otFixed !== null && otFixed >= 0 ? round2(otFixed) : round2((otMin / 60) * (wage / dayHours) * (otPercent / 100));
   return { wage, deduct, ot, total: round2(wage - deduct + ot) };
 }
 
@@ -299,6 +309,7 @@ export interface DayInput {
   legacyOverride: boolean;
   wage: number | null;
   otPercent: number;
+  dayHours?: number;
 }
 
 export interface DayJudgement {
@@ -325,7 +336,7 @@ export function judgeDay(d: DayInput & { inAt: string }): DayJudgement {
   const lateMin = d.legacyOverride ? 0 : t.lateMin;
   const workedMin = Math.max(0, t.scheduledMin - lateMin - t.earlyMin);
   if (!noOut && workedMin === 0 && !hasOt) return { s: "x", lateMin: 0, earlyMin: 0, workedMin: 0, pay: null };
-  const pay = d.wage !== null && !noOut ? dayPay(d.wage, lateMin + t.earlyMin, d.otMinutes ?? 0, d.otPercent, d.otAmount) : null;
+  const pay = d.wage !== null && !noOut ? dayPay(d.wage, lateMin + t.earlyMin, d.otMinutes ?? 0, d.otPercent, d.otAmount, d.dayHours) : null;
   return { s: lateMin > 0 ? "s" : "m", lateMin, earlyMin: t.earlyMin, workedMin, pay };
 }
 

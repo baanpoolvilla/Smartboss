@@ -40,6 +40,8 @@ model DailyWorkerPayRate {
   dailyWage     Decimal  @map("daily_wage") @db.Decimal(12, 2)
   /// null = ใช้ % กลางของบริษัท
   otPercent     Decimal? @map("ot_percent") @db.Decimal(6, 2)
+  /// ชั่วโมงทำงานปกติต่อวัน ใช้หารค่าแรงเป็นรายชั่วโมงตอนคิด OT · null = 8
+  dayHours      Decimal? @map("day_hours") @db.Decimal(4, 2)
   effectiveFrom DateTime @map("effective_from") @db.Date
   byUserId      String   @map("by_user_id")
   byName        String   @map("by_name")

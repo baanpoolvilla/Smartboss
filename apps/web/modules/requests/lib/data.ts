@@ -73,12 +73,12 @@ export async function monthlySalaryOn(orgId: string, employmentId: string, date:
 }
 
 /** ค่าแรงต่อวัน + % OT ของคนงานวันนั้น — กติกาเดียวกับโมดูลคนงาน (เรทในโมดูลก่อน ไม่มีค่อยใช้ HR รายวัน) */
-export async function workerRateOn(orgId: string, employmentId: string, date: string): Promise<{ wage: number | null; otPercent: number }> {
+export async function workerRateOn(orgId: string, employmentId: string, date: string): Promise<{ wage: number | null; otPercent: number; dayHours: number }> {
   const [rates, settings] = await Promise.all([readPayRates(orgId), readDwSettings(orgId)]);
   const own = rates
     .filter((r) => r.employmentId === employmentId && r.from <= date)
     .sort((a, b) => (a.from === b.from ? b.at.localeCompare(a.at) : b.from.localeCompare(a.from)))[0];
-  if (own) return { wage: own.dailyWage, otPercent: (settings.otPerPerson ? own.otPercent : null) ?? settings.otPercent };
+  if (own) return { wage: own.dailyWage, otPercent: (settings.otPerPerson ? own.otPercent : null) ?? settings.otPercent, dayHours: own.dayHours ?? 8 };
   const rows = await withWorkforceTenant(orgId, (tx) =>
     tx.$queryRawUnsafe<{ amount: string }[]>(
       `SELECT amount::text AS amount FROM workforce.compensation_rates
@@ -90,7 +90,7 @@ export async function workerRateOn(orgId: string, employmentId: string, date: st
     ),
   ).catch(() => []);
   const wage = rows[0] ? Number(rows[0].amount) : null;
-  return { wage: wage !== null && Number.isFinite(wage) && wage > 0 ? wage : null, otPercent: settings.otPercent };
+  return { wage: wage !== null && Number.isFinite(wage) && wage > 0 ? wage : null, otPercent: settings.otPercent, dayHours: 8 };
 }
 
 /** % OT คนงานของบริษัท (ตั้งในโมดูลคนงาน) — ใช้คิดยอดประมาณของ OT ที่ยังไม่ผูกชื่อ */

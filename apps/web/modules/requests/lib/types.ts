@@ -220,12 +220,12 @@ export function workerRateLabel(percent: number, chosen: boolean): string {
   return chosen ? `อัตราที่เลือกในใบ ${multText(percent)}` : `อัตราที่ตั้งไว้ของคนงาน ${multText(percent)}`;
 }
 
-export function otCalc(baseKind: "monthly" | "daily", base: number, percent: number, minutes: number, roundBaht = false, showPercent = true): OtCalc {
-  const hourly = baseKind === "monthly" ? base / 30 / 8 : base / 8;
+export function otCalc(baseKind: "monthly" | "daily", base: number, percent: number, minutes: number, roundBaht = false, showPercent = true, dayHours = 8): OtCalc {
+  const hourly = baseKind === "monthly" ? base / 30 / 8 : base / dayHours;
   const exact = round2(hourly * (percent / 100) * (minutes / 60));
   // ปัดเศษสตางค์ขึ้นเป็นบาทเต็ม (สวิตช์รายบริษัท otRoundBaht) — ปัดจากยอดที่ปัดสตางค์แล้ว กัน 500.0000001 → 501
   const amount = roundBaht ? Math.ceil(exact) : exact;
-  const head = baseKind === "monthly" ? `เงินเดือน ${baht(base)} ÷ 30 ÷ 8` : `ค่าแรง ${baht(base)}/วัน ÷ 8`;
+  const head = baseKind === "monthly" ? `เงินเดือน ${baht(base)} ÷ 30 ÷ 8` : `ค่าแรง ${baht(base)}/วัน ÷ ${dayHours}`;
   // คนงาน: บอกเป็น "เท่า" (×1.5) ให้ตรงกับที่เลือกในใบ · พนักงาน: % เหมือนเดิม
   const rate = baseKind === "daily" ? ` × ${multText(percent).slice(1)} เท่า` : ` × ${percent}%`;
   return { hourly: round2(hourly), amount, formula: `${head} = ${baht(round2(hourly))}/ชม.${showPercent ? rate : ""} × ${hoursText(minutes)}` };

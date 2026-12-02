@@ -320,7 +320,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
     (viewer.canApprove || viewer.canApproveCeo) && r.createdBy !== session.userId && r.beneficiaryUserId !== session.userId;
   const workerSystem = canSetWorker
     ? await workerRateOn(orgId, r.employmentId!, r.workDate).then((rate) =>
-        rate.wage ? { wage: rate.wage, ownPct: rate.otPercent, minutes: r.otMinutes ?? 0, roundBaht: settings.otRoundBaht } : null,
+        rate.wage ? { wage: rate.wage, ownPct: rate.otPercent, dayHours: rate.dayHours, minutes: r.otMinutes ?? 0, roundBaht: settings.otRoundBaht } : null,
       )
     : null;
   if (unlinked && r.netAmount <= 0) {
@@ -425,7 +425,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                   <>
                     <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
                       {r.otBase && r.otBaseKind === "daily"
-                        ? <>ค่าแรง {baht(r.otBase)}/วัน ÷ 8 = {baht(round2(r.otBase / 8))}/ชม. × {multText(r.otPercent ?? 150).slice(1)} เท่า × {hoursText(r.otMinutes ?? 0)}</>
+                        ? <>ค่าแรง {baht(r.otBase)}/วัน ÷ {r.otDayHours ?? 8} = {baht(round2(r.otBase / (r.otDayHours ?? 8)))}/ชม. × {multText(r.otPercent ?? 150).slice(1)} เท่า × {hoursText(r.otMinutes ?? 0)}</>
                         : <>กรอกยอดเอง · {hoursText(r.otMinutes ?? 0)}</>}
                       <div className="text-xs text-(--ink-soft)">{r.otRateLabel}</div>
                     </div>
@@ -445,7 +445,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                     )
                   ) : r.otBase ? (
                     <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
-                      {r.otBaseKind === "monthly" ? `เงินเดือน ${baht(r.otBase)} ÷ 30 ÷ 8` : `ค่าแรง ${baht(r.otBase)}/วัน ÷ 8`} = {baht(round2(r.otBaseKind === "monthly" ? r.otBase / 240 : r.otBase / 8))}/ชม.{r.otRateLabel === FLAT_OT_RATE.label ? "" : r.otBaseKind === "daily" ? ` × ${multText(r.otPercent ?? 150).slice(1)} เท่า` : ` × ${r.otPercent}%`} × {hoursText(r.otMinutes ?? 0)}
+                      {r.otBaseKind === "monthly" ? `เงินเดือน ${baht(r.otBase)} ÷ 30 ÷ 8` : `ค่าแรง ${baht(r.otBase)}/วัน ÷ ${r.otDayHours ?? 8}`} = {baht(round2(r.otBaseKind === "monthly" ? r.otBase / 240 : r.otBase / (r.otDayHours ?? 8)))}/ชม.{r.otRateLabel === FLAT_OT_RATE.label ? "" : r.otBaseKind === "daily" ? ` × ${multText(r.otPercent ?? 150).slice(1)} เท่า` : ` × ${r.otPercent}%`} × {hoursText(r.otMinutes ?? 0)}
                       <div className="text-xs text-(--ink-soft)">{r.otRateLabel} · ตัวเลขตอนยื่น ไม่เปลี่ยนตามการปรับเงินเดือนทีหลัง</div>
                     </div>
                   ) : (
@@ -588,11 +588,11 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                 id={r.id}
                 minutes={r.otMinutes ?? 0}
                 current={r.netAmount > 0 ? r.netAmount : null}
-                worker={unlinked && !unlinkedStaff ? { wage: r.otBaseKind === "daily" ? r.otBase : null, pct: r.otPercent ?? (await workerCompanyOtPercent(orgId)), roundBaht: settings.otRoundBaht } : null}
+                worker={unlinked && !unlinkedStaff ? { wage: r.otBaseKind === "daily" ? r.otBase : null, pct: r.otPercent ?? (await workerCompanyOtPercent(orgId)), roundBaht: settings.otRoundBaht, dayHours: r.otDayHours ?? 8 } : null}
               />
             )}
             {otEdit?.show && <EditStaffOtAmountPanel id={r.id} current={r.netAmount} canEdit={otEdit.canEdit} reason={otEdit.reason} />}
-            {canSetWorker && <WorkerOtAmountPanel id={r.id} system={workerSystem} current={{ manual: r.otBaseKind === "manual", amount: r.netAmount, pct: r.otBaseKind === "daily" ? r.otPercent : null }} />}
+            {canSetWorker && <WorkerOtAmountPanel id={r.id} system={workerSystem} current={{ manual: r.otBaseKind === "manual", amount: r.netAmount, pct: r.otBaseKind === "daily" ? r.otPercent : null, dayHours: r.otBaseKind === "daily" && r.otBase ? (r.otDayHours ?? 8) : null }} />}
             {canLink && <LinkWorkerPanel id={r.id} typedName={r.beneficiaryName} workers={linkWorkers} optional />}
             {canLinkPerson && <LinkPersonPanel id={r.id} typedName={r.beneficiaryName} typedKind={r.beneficiaryKind === "worker" ? "worker" : "staff"} people={linkPeople} paid={r.paidTotal > 0} />}
             {noAccount && r.status === "pending" && r.netAmount > 0 && canDecide(r, viewer) && (

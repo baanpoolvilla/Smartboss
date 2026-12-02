@@ -102,6 +102,7 @@ export interface RequestView {
   otPercent: number | null;
   otRateLabel: string | null;
   otBase: number | null;
+  otDayHours: number | null;
   otBaseKind: string | null;
   amount: number;
   vatPercent: number;
@@ -209,6 +210,7 @@ export function toRequest(r: RequestRow, payments: PaymentRow[]): RequestView {
     otPercent: num(r.otPercent),
     otRateLabel: r.otRateLabel,
     otBase: num(r.otBase),
+    otDayHours: num(r.otDayHours),
     otBaseKind: r.otBaseKind,
     amount: num0(r.amount),
     vatPercent: num0(r.vatPercent),

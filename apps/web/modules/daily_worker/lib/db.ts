@@ -53,6 +53,7 @@ export async function readPayRatesDb(orgId: string): Promise<PayRateEntry[]> {
     employmentId: r.employmentId,
     dailyWage: num(r.dailyWage)!,
     otPercent: num(r.otPercent),
+    dayHours: num(r.dayHours),
     from: ymd(r.effectiveFrom),
     byUserId: r.byUserId,
     byName: r.byName,

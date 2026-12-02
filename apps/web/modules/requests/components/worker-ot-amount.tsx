@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 
 import { setWorkerOtAmountAction } from "../actions";
 import { WORKER_OT_PRESETS, baht, multText, otCalc, parseMoney, parseWorkerOtPercent, round2 } from "../lib/types";
+import { parseDayHours } from "@/modules/daily_worker/lib/types";
 import { Notice } from "./ui";
 
 const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
@@ -21,9 +22,9 @@ export function WorkerOtAmountPanel({
 }: {
   id: string;
   /** ค่าแรงในระบบ + อัตราที่ตั้งไว้ของคนงาน (null = ยังไม่ตั้งค่าแรง) — คิดยอดตามอัตราที่ HR เลือกได้ทันที */
-  system: { wage: number; ownPct: number; minutes: number; roundBaht: boolean } | null;
+  system: { wage: number; ownPct: number; dayHours: number; minutes: number; roundBaht: boolean } | null;
   /** pct = อัตราที่ใบใช้อยู่ (คิดจากค่าแรง) */
-  current: { manual: boolean; amount: number; pct: number | null };
+  current: { manual: boolean; amount: number; pct: number | null; dayHours: number | null };
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"system" | "manual">(current.manual ? "manual" : "system");
@@ -36,11 +37,15 @@ export function WorkerOtAmountPanel({
   const [pct, setPct] = useState<number | null>(startPct);
   const [custom, setCustom] = useState(!(WORKER_OT_PRESETS as readonly number[]).includes(startPct) && startPct !== system?.ownPct ? String(startPct / 100) : "");
 
+  const startHours = current.dayHours ?? system?.dayHours ?? 8;
+  const [hours, setHours] = useState(String(startHours));
+  const h = parseDayHours(hours);
+
   const a = parseMoney(amount);
-  const calc = system && pct !== null ? otCalc("daily", system.wage, pct, system.minutes, system.roundBaht) : null;
+  const calc = system && pct !== null && h !== null ? otCalc("daily", system.wage, pct, system.minutes, system.roundBaht, true, h) : null;
   const result = mode === "system" ? (calc?.amount ?? null) : Number.isFinite(a) && a > 0 ? round2(a) : null;
   // ต้องกดบันทึกเมื่อเปลี่ยนจากที่บันทึกไว้
-  const dirty = mode === "manual" ? !current.manual || round2(a) !== current.amount : current.manual || (pct !== null && Math.abs(pct - startPct) > 0.001);
+  const dirty = mode === "manual" ? !current.manual || round2(a) !== current.amount : current.manual || (pct !== null && Math.abs(pct - startPct) > 0.001) || (h !== null && Math.abs(h - startHours) > 0.001);
   const chip = (on: boolean) => `h-9 min-w-12 rounded-full px-3 text-sm tabular-nums ${on ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`;
 
   return (
@@ -55,6 +60,12 @@ export function WorkerOtAmountPanel({
       </label>
       {mode === "system" && system && (
         <div className="flex flex-col gap-1.5 text-sm">
+          <label className="flex flex-wrap items-center gap-2 text-sm text-(--ink)">
+            <span>ทำงานปกติวันละ</span>
+            <input inputMode="decimal" aria-label="ชั่วโมงทำงานปกติต่อวัน" className={`${field} w-20 text-right`} value={hours} onChange={(e) => setHours(e.target.value)} />
+            <span>ชม.</span>
+            {h === null && <span className="text-xs text-red-700">ใส่ได้ 1–24</span>}
+          </label>
           <span className="font-semibold text-(--ink)">อัตรา OT</span>
           <div className="flex flex-wrap gap-2" role="group" aria-label="อัตรา OT">
             {[...new Set([system.ownPct, ...WORKER_OT_PRESETS])].map((x) => (
@@ -102,7 +113,7 @@ export function WorkerOtAmountPanel({
         <span className="basis-full text-xs text-(--ink-soft)">
           {mode === "system"
             ? (calc ? `คิดจาก ${calc.formula}` : system ? "เลือกอัตรา OT" : "ยังไม่ได้ตั้งค่าแรงของคนงานคนนี้ — ตั้งที่หน้าคนงานรายวัน หรือเลือกกรอกยอดเอง")
-            : `กรอกเอง${system ? ` · ถ้าคิดจากค่าแรง (${multText(system.ownPct)}) จะได้ ${baht(otCalc("daily", system.wage, system.ownPct, system.minutes, system.roundBaht).amount)}` : ""}`}
+            : `กรอกเอง${system ? ` · ถ้าคิดจากค่าแรง (${multText(system.ownPct)}) จะได้ ${baht(otCalc("daily", system.wage, system.ownPct, system.minutes, system.roundBaht, true, system.dayHours).amount)}` : ""}`}
         </span>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
@@ -114,7 +125,7 @@ export function WorkerOtAmountPanel({
           onClick={() =>
             start(async () => {
               setError(null);
-              const res = await setWorkerOtAmountAction({ id, mode, value: mode === "manual" ? round2(a) : undefined, note, percent: mode === "system" ? pct : null });
+              const res = await setWorkerOtAmountAction({ id, mode, value: mode === "manual" ? round2(a) : undefined, note, percent: mode === "system" ? pct : null, dayHours: mode === "system" ? h : null });
               if (!res.ok) {
                 setError(res.error);
                 return;

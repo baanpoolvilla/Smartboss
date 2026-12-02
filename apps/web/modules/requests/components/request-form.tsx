@@ -751,7 +751,7 @@ export function RequestForm({
                     <span className="text-sm font-semibold text-(--ink)">คิดจากค่าแรงรายวันของคนงานคนนั้น</span>
                   </div>
                   <div className="rounded-(--radius) bg-(--bg) px-3 py-2 text-sm text-(--ink)">
-                    ค่าแรง/วัน ÷ 8 ชม. = ค่าแรงต่อชั่วโมง × <b>อัตรา</b> × ชั่วโมงที่ทำ
+                    ค่าแรง/วัน ÷ ชั่วโมงทำงานปกติต่อวัน (ปกติ 8) = ค่าแรงต่อชั่วโมง × <b>อัตรา</b> × ชั่วโมงที่ทำ
                     {person?.isWorker && preview?.formula && preview.baseKind === "daily" && (
                       <div className="mt-1 text-xs text-(--ink-soft)">{person.name}: {preview.formula} = <b className="text-(--ink)">{baht(preview.amount ?? 0)}</b></div>
                     )}
