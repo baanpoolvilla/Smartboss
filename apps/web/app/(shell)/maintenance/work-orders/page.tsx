@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
+import { loadCloserSettle, loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
 import { expenseDueAt, isExpenseBacklog } from "@/modules/maintenance/lib/expense-deadline";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
@@ -17,6 +17,7 @@ import {
 import { userNameMap } from "@/modules/maintenance/data/users";
 import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
 import { loadDoneWorkOrderCardsAction } from "./actions";
+import { CloseHowtoBanner } from "@/modules/maintenance/components/close-howto-banner";
 import { EmptyState } from "@/modules/maintenance/components/ui";
 import {
   WorkOrderBoard,
@@ -51,6 +52,7 @@ export default async function WorkOrdersPage({
   if (!hasPermission(session, MAINT_PERMS.workorderView)) redirect("/");
   const orgId = session.orgId;
   const { propertyId, filter, show } = await searchParams;
+  const showHowto = hasPermission(session, MAINT_PERMS.workorderComplete) && (await loadCloserSettle(orgId));
   const isFilterMode = filter === "today" || filter === "urgent" || filter === "no-expense";
 
   const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);
@@ -171,6 +173,9 @@ export default async function WorkOrdersPage({
           moreHref={`/maintenance/work-orders?${new URLSearchParams({ ...(propertyId ? { propertyId } : {}), filter: "no-expense", show: String(recorderLimit + RECORDER_LIST_STEP) })}`}
         />
       ) : (
+        <div className="flex h-full min-h-0 flex-col">
+        {showHowto && <CloseHowtoBanner userId={session.userId} />}
+        <div className="min-h-0 flex-1">
         <WorkOrderBoard
           orders={rows}
           doneStubs={doneStubs}
@@ -185,6 +190,8 @@ export default async function WorkOrdersPage({
           expenseFirst={!!access.expensePendingIds}
           expenseMore={hiddenPending.size}
         />
+        </div>
+        </div>
       )}
     </AppScaffold>
   );

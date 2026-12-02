@@ -6,11 +6,12 @@ import { checklistAllowsClose, checklistFromTemplate, itemsOf, readChecklist, re
 import { z } from "zod";
 import { prisma } from "@smartboss/database";
 import { Prisma } from "@smartboss/database";
-import { loadExpenseTracking } from "@/modules/maintenance/data/expense-tracking";
+import { closerSettleFor, loadExpenseTracking } from "@/modules/maintenance/data/expense-tracking";
 import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
 import { listWorkOrders, workOrderIdsWithExpenses } from "@/modules/maintenance/data/work-orders";
 import type { BoardOrder } from "@/modules/maintenance/components/work-order-board";
 import { trackingActive } from "@/modules/maintenance/lib/expense-deadline";
+import { lineText, readSettleLines, settleByHouse, type SettleLine } from "@/modules/maintenance/lib/closer-settle";
 import { receiptDataFromForm } from "@/modules/maintenance/lib/receipt-read";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -514,6 +515,27 @@ export async function completeWorkOrderAction(formData: FormData) {
     throw new Error(`ยังปิดไม่ได้ เช็กลิสต์ยังไม่ครบ ${remainingCount(checkItems)} ข้อ`);
   }
 
+  // ผู้ปิดงานจบใบเอง (lib/closer-settle.ts) — ตัดสินที่เซิร์ฟเวอร์ ตรวจบรรทัดก่อนอัปโหลด/เปลี่ยนสถานะ
+  const mode = wo.requiresExpense ? String(formData.get("closeMode") ?? "") : "";
+  const direct = mode === "none" || mode === "price";
+  const settleOk = direct || !wo.requiresExpense ? await closerSettleFor(s.orgId, wo) : null;
+  const canSettle = !!settleOk && !settleOk.reason;
+  if (direct && !canSettle) throw new Error(settleOk?.reason ?? "บริษัทยังไม่เปิดให้ผู้ปิดงานจบใบเอง");
+  let settleLines: SettleLine[] | null = null;
+  if (mode === "price") {
+    const col = (k: string) => formData.getAll(k).map(String);
+    const qty = col("settleQty");
+    const price = col("settlePrice");
+    const house = col("settleHouse");
+    const read = readSettleLines(
+      col("settleName").map((name, i) => ({ name, qty: qty[i] ?? "", price: price[i] ?? "", houseId: house[i] ?? "" })),
+      [wo.propertyId, ...wo.additionalPropertyIds],
+    );
+    if ("error" in read) throw new Error(read.error);
+    settleLines = read.lines;
+  }
+  const settled = canSettle && (direct || !wo.requiresExpense);
+
   // ประมาณการค่าใช้จ่าย → completion_notes (รูปแบบข้อความเดียวกับของเดิม)
   const names = formData.getAll("itemName").map(String);
   const prices = formData.getAll("itemPrice").map(String);
@@ -521,7 +543,9 @@ export async function completeWorkOrderAction(formData: FormData) {
     .map((name, i) => ({ name: name.trim(), price: (prices[i] ?? "").trim() }))
     .filter((x) => x.name !== "")
     .map((x) => `• ${x.name}${x.price ? ` - ฿${x.price}` : ""}`);
-  const notes = lines.length > 0 ? `ประมาณการค่าใช้จ่าย:\n${lines.join("\n")}` : "";
+  const notes = settleLines
+    ? `ค่าใช้จ่ายตอนปิดงาน:\n${settleLines.map((l) => `• ${lineText(l)}${l.qty === 1 ? ` - ฿${l.price.toLocaleString("en-US")}` : ""}`).join("\n")}`
+    : lines.length > 0 ? `ประมาณการค่าใช้จ่าย:\n${lines.join("\n")}` : "";
 
   const files = formData
     .getAll("afterPhotos")
@@ -542,7 +566,7 @@ export async function completeWorkOrderAction(formData: FormData) {
     advancePm: pmNotAdvancedYet(wo),
     names,
     prices,
-    quickNone: formData.get("noExpense") === "1",
+    quickNone: formData.get("noExpense") === "1" || mode === "none",
     noReceipt: formData.get("noReceipt") === "1",
     receiptUrl: hasReceipt ? await putFile(`${s.orgId}/maintenance/receipts`, receipt) : null,
     receiptSha256: hasReceipt ? createHash("sha256").update(Buffer.from(await receipt.arrayBuffer())).digest("hex") : null,
@@ -552,19 +576,25 @@ export async function completeWorkOrderAction(formData: FormData) {
   const changed = await updateWorkOrderStatus(s.orgId, id, "completed");
 
   // ตรวจงาน (ผู้ใช้ 10/11/2569): ใบที่คนเปิด รอคนเปิดใบกด ผ่าน/ไม่ผ่าน ก่อน — ยังไม่เดิน PM ไม่ลงค่าใช้จ่าย
-  if (changed && needsReview(wo, await loadWoReviewEnabled(s.orgId))) {
+  if (changed && !settled && needsReview(wo, await loadWoReviewEnabled(s.orgId))) {
     await submitForReview(s, wo, close, afterPhotoUrls.length);
     revalidatePath(`/maintenance/work-orders/${id}`);
     revalidatePath("/maintenance/work-orders");
     return;
   }
-  if (changed) await notifyStatusChanged(s.orgId, wo, "completed", s.userId);
-  const recorded = await finishClose(s.orgId, wo, close, s.userId, changed);
+  // จบใบเอง: บอกคนเปิดใบด้วยว่าปิดแบบไหน (ไม่บอกยอดในแจ้งเตือน)
+  const how = !settled ? null : settleLines ? "ปิดงานแล้ว · ใส่ค่าใช้จ่ายแล้ว" : "ปิดงานแล้ว · ไม่มีค่าใช้จ่าย";
+  if (changed) await notifyStatusChanged(s.orgId, wo, "completed", s.userId, how ? { label: how } : {});
+  // กดซ้ำ (สถานะไม่เปลี่ยน) ไม่ลงยอดอีก
+  const recorded = settleLines
+    ? changed && (await settleClose(s.orgId, wo, close, settleLines, s.userId))
+    : await finishClose(s.orgId, wo, close, s.userId, changed);
+  if (changed && how) await addWorkOrderComment(s.orgId, wo.id, s.userId, how, null, { kind: "log" });
   await woLog(
     s,
     wo,
     "status",
-    `ยืนยันงานเสร็จ${afterPhotoUrls.length > 0 ? ` (รูปหลังแก้ไข ${afterPhotoUrls.length} รูป)` : ""}${recorded ? " + ลงค่าใช้จ่ายจากประมาณการ" : ""}`,
+    `ยืนยันงานเสร็จ${afterPhotoUrls.length > 0 ? ` (รูปหลังแก้ไข ${afterPhotoUrls.length} รูป)` : ""}${how ? ` · ${how}` : recorded ? " + ลงค่าใช้จ่ายจากประมาณการ" : ""}`,
     { notes: notes || null, afterPhotos: afterPhotoUrls.length, expenseRecorded: recorded }
   );
 
@@ -630,6 +660,35 @@ async function finishClose(orgId: string, wo: NonNullable<Awaited<ReturnType<typ
   return tracked && !close.quickNone && !allZero
     ? false
     : await recordEstimateAsExpense(orgId, wo, close.quickNone ? [{ name: "ไม่มีค่าใช้จ่าย", price: "0" }] : estimate, close.by ?? actorId);
+}
+
+/** รู้ราคาแล้ว: เดินรอบ PM + ลงยอดทันที บ้านละแถวตามยอดจริง ชื่อคนปิดงาน — ผู้บันทึกแก้ทีหลังได้ */
+async function settleClose(orgId: string, wo: NonNullable<Awaited<ReturnType<typeof getWorkOrder>>>, close: CloseData, lines: SettleLine[], userId: string): Promise<boolean> {
+  if (close.advancePm) await advanceLinkedPm(orgId, wo);
+  const homes = await prisma.property.findMany({ where: { orgId, id: { in: lines.map((l) => l.houseId) } }, select: { id: true, name: true } });
+  const split = settleByHouse(lines, (id) => homes.find((h) => h.id === id)?.name ?? "-");
+  const first = [...split.values()][0]!;
+  const pmScheduleId = wo.pmScheduleId ?? wo.pmScheduleIds[0] ?? null;
+  const saved = await createExpensesForProperties(
+    orgId,
+    [...split.keys()],
+    {
+      workOrderId: wo.id,
+      pmScheduleId,
+      amount: first.amount,
+      description: first.description,
+      costType: pmScheduleId ? "pm" : "work_order",
+      paidBy: "company",
+      category: "other",
+      receiptUrl: close.receiptUrl ?? null,
+      receiptSha256: close.receiptSha256 ?? null,
+      noReceipt: !close.receiptUrl,
+      createdBy: userId,
+    },
+    split,
+  );
+  if (saved) await prisma.workOrder.updateMany({ where: { orgId, id: wo.id }, data: { expenseDraft: Prisma.DbNull } });
+  return saved;
 }
 
 /**

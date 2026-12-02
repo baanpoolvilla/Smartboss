@@ -510,6 +510,8 @@ model PerformanceSetting {
   expenseRecorderOnly Boolean @default(false) @map("expense_recorder_only")
   /// ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ (ผู้ใช้ 30/11/2569): ไม่มีแนบใบเสร็จ/รายละเอียดใบเสร็จ, "ค่าอะไร" รวมเป็นอย่างเดียว ไม่คิดภาษี · ปิด = ฟอร์มเดิม
   expenseSimpleForm   Boolean @default(false) @map("expense_simple_form")
+  /// ผู้ปิดงานจบใบเอง (ผู้ใช้ 2/12/2569): ไม่มีค่าใช้จ่าย/รู้ราคาแล้ว ปิดจบเลย ไม่ต้องตรวจ · ปิด = แบบเดิม (lib/closer-settle.ts)
+  closerSettle        Boolean @default(false) @map("closer_settle")
   /// ใบแจ้งซ่อมที่คนเปิด ต้องให้คนเปิดใบตรวจ ผ่าน/ไม่ผ่าน ก่อนไปบันทึกค่าใช้จ่าย (ผู้ใช้ 10/11/2569 · ค่าตั้งต้นเปิด เหมือนงาน)
   woReviewEnabled Boolean @default(true) @map("wo_review_enabled")
 

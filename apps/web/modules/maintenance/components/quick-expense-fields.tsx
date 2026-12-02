@@ -9,7 +9,7 @@ import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
  * แนบใบเสร็จแล้วระบบอ่านให้ · อ่านไม่ได้/ไม่มีใบเสร็จ กรอกราคากับรายการแปปเดียว · ไม่มีค่าใช้จ่ายติ๊กจบ
  * ยังไม่ลงยอด — เก็บไว้ให้ผู้บันทึกตรวจแล้วบันทึก (completeWorkOrderAction)
  */
-export function QuickExpenseFields({ workOrderId, onValidChange }: { workOrderId: string; onValidChange: (ok: boolean) => void }) {
+export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = false }: { workOrderId: string; onValidChange: (ok: boolean) => void; hideNone?: boolean }) {
   const [none, setNone] = useState(false);
   const [noReceipt, setNoReceipt] = useState(false);
   const [hasFile, setHasFile] = useState(false);
@@ -66,7 +66,7 @@ export function QuickExpenseFields({ workOrderId, onValidChange }: { workOrderId
   return (
     <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) p-3" data-testid="quick-expense">
       <p className="text-sm font-bold text-(--ink)">ค่าใช้จ่าย</p>
-      <label className="inline-flex w-fit items-center gap-2 text-sm text-(--ink)">
+      {!hideNone && <label className="inline-flex w-fit items-center gap-2 text-sm text-(--ink)">
         <input
           type="checkbox"
           name="noExpense"
@@ -79,7 +79,7 @@ export function QuickExpenseFields({ workOrderId, onValidChange }: { workOrderId
           className="h-4 w-4"
         />
         งานนี้ไม่มีค่าใช้จ่าย
-      </label>
+      </label>}
 
       {!none && (
         <>

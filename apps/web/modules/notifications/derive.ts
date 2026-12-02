@@ -245,6 +245,8 @@ export function maintenanceHrefFor(type: string, referenceId: string | null): st
   // Multi Post (เว็บภายนอก) แจ้งผลงานโพสของผู้ใช้เอง — กดแล้วพาเข้า Multi Post ผ่าน SSO
   // (apps/web/app/api/webhooks/multipost/notify/route.ts เป็นคนเขียนแถวนี้)
   if (type === "multipost") return "/sales-marketing/app/multipost";
+  // แจ้งวิธีปิดงานแบบใหม่ (maintenance/settings/actions.ts) ไม่ได้ผูกใบไหน
+  if (type === "work_order" && referenceId === "close-howto") return "/maintenance/work-orders";
   if (type === "work_order" && referenceId) return `/maintenance/work-orders/${referenceId}`;
   if (type === "purchase_order" && referenceId) return `/maintenance/purchase-orders/${referenceId}`;
   if (type === "pm") return "/maintenance/pm";

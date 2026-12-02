@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@smartboss/database";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { upsertLineConfig, usersWithPermission } from "@/modules/maintenance/data/notify";
+import { notifyUsers, upsertLineConfig, usersWithPermission } from "@/modules/maintenance/data/notify";
+import { loadCloserSettle } from "@/modules/maintenance/data/expense-tracking";
 import { logActivity } from "@/modules/maintenance/data/activity";
 
 /**
@@ -59,6 +60,35 @@ export async function saveExpenseSimpleFormAction(formData: FormData) {
   });
   revalidatePath("/maintenance/settings");
   revalidatePath("/maintenance/expenses");
+}
+
+/** ผู้ปิดงานจบใบเองได้ (lib/closer-settle.ts) — ค่าตั้งต้นปิด · ตอนเปิดเลือกแจ้งวิธีใช้ให้คนที่ปิดงานได้ */
+export async function saveCloserSettleAction(formData: FormData) {
+  const orgId = await requireAdmin();
+  const userId = (await requireOrg()).userId;
+  const enabled = formData.get("enabled") === "1";
+  const was = await loadCloserSettle(orgId);
+  await prisma.performanceSetting.upsert({ where: { orgId }, create: { orgId, closerSettle: enabled }, update: { closerSettle: enabled } });
+  let told = 0;
+  if (enabled && !was && formData.get("tell") === "1") {
+    const bosses = new Set((await prisma.user.findMany({ where: { orgId, roles: { some: { role: { code: "CEO" } } } }, select: { id: true } })).map((u) => u.id));
+    const people = (await usersWithPermission(orgId, MAINT_PERMS.workorderComplete)).filter((id) => id !== userId && !bosses.has(id));
+    told = people.length;
+    await notifyUsers(orgId, people, {
+      title: "วิธีปิดใบแจ้งซ่อมแบบใหม่: จบเองได้แล้ว",
+      body: "กดยืนยันงานเสร็จสิ้น แนบรูป แล้วเลือก: ไม่มีค่าใช้จ่าย = จบเลย · รู้ราคาแล้ว ใส่ราคา = จบเลย · ยังไม่รู้ราคา = ส่งต่อให้คนลงค่าใช้จ่าย",
+      type: "work_order",
+      referenceId: "close-howto",
+    });
+  }
+  await logActivity(orgId, {
+    userId,
+    entity: "settings",
+    action: "update",
+    summary: `${enabled ? "เปิด" : "ปิด"}ให้ผู้ปิดงานจบใบแจ้งซ่อมเอง${told ? ` · แจ้งวิธีใช้ ${told} คน` : ""}`,
+  });
+  revalidatePath("/maintenance/settings");
+  revalidatePath("/maintenance/work-orders");
 }
 
 /** ตรวจใบงานก่อนบันทึกค่าใช้จ่าย (lib/work-order-review.ts) — ค่าตั้งต้นเปิด */

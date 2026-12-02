@@ -21,6 +21,7 @@ import { Card } from "@smartboss/ui/components/card";
 import { Modal } from "./dialog";
 import { CommentTextarea } from "./comment-textarea";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { CloseCostFields } from "./close-cost-fields";
 import { QuickExpenseFields } from "./quick-expense-fields";
 
 type Action = (formData: FormData) => void | Promise<void>;
@@ -61,6 +62,7 @@ export function CompleteJobButton({
   externalPhotoCount,
   requiresExpense = true,
   quickExpense = false,
+  settle = null,
 }: {
   id: string;
   action: Action;
@@ -68,6 +70,8 @@ export function CompleteJobButton({
   requiresExpense?: boolean;
   /** เปิดใช้กำหนดบันทึกแล้ว: ช่างกรอกสั้น ๆ ยังไม่ลงยอด ผู้บันทึกตรวจแล้วลงเอง (quick-expense-fields.tsx) */
   quickExpense?: boolean;
+  /** บริษัทเปิด "ผู้ปิดงานจบใบเองได้" (lib/closer-settle.ts) · reason = ใบนี้จบเองไม่ได้เพราะอะไร */
+  settle?: { reason: string | null; houses: { id: string; name: string }[]; laterText: string } | null;
 }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<{ name: string; price: string }[]>([
@@ -87,8 +91,9 @@ export function CompleteJobButton({
   };
 
   const [quickOk, setQuickOk] = useState(false);
-  const quick = requiresExpense && quickExpense;
-  const hasValidItem = quick ? quickOk : !requiresExpense || items.some((i) => i.name.trim() !== "");
+  const direct = requiresExpense && !!settle && !settle.reason;
+  const quick = requiresExpense && quickExpense && !direct;
+  const hasValidItem = direct || quick ? quickOk : !requiresExpense || items.some((i) => i.name.trim() !== "");
   const photoOk = photoCount > 0 || externalPhotoCount > 0;
 
   return (
@@ -100,6 +105,11 @@ export function CompleteJobButton({
       >
         <CheckCircle2 className="h-6 w-6" /> ยืนยันงานเสร็จสิ้น
       </button>
+      {settle && (
+        <p className="mt-1.5 text-center text-xs text-(--ink-soft)" data-testid="close-hint">
+          {settle.reason ?? (requiresExpense ? "ไม่มีค่าใช้จ่ายหรือรู้ราคาแล้ว กดตรงนี้จบได้เลย ไม่ต้องรอใคร" : "งานนี้ไม่มีค่าใช้จ่าย แนบรูปแล้วจบได้เลย ไม่ต้องรอใคร")}
+        </p>
+      )}
 
       {open && (
         <Modal
@@ -131,7 +141,9 @@ export function CompleteJobButton({
           <form id="complete-wo-form" action={submit} className="flex flex-col gap-3">
             <input type="hidden" name="id" value={id} />
             <p className="text-sm text-(--ink-soft)">
-              {quick
+              {direct
+                ? "แนบรูปหลังทำ แล้วเลือกว่างานนี้มีค่าใช้จ่ายไหม"
+                : quick
                 ? "แนบใบเสร็จหรือกรอกค่าใช้จ่ายสั้น ๆ พร้อมรูปหลังแก้ไข แล้วกดยืนยัน"
                 : !requiresExpense
                 ? "งานนี้ตั้งไว้ว่าไม่มีค่าใช้จ่าย — แนบรูปถ่ายแล้วกดยืนยันได้เลย"
@@ -139,8 +151,9 @@ export function CompleteJobButton({
                   ? "มีรูปจากช่างภายนอกแล้ว กรุณากรอกประมาณการค่าใช้จ่ายก่อนกดยืนยัน"
                   : "กรุณากรอกประมาณการค่าใช้จ่ายและแนบรูปถ่ายก่อนกดยืนยัน"}
             </p>
+            {direct && <CloseCostFields workOrderId={id} houses={settle!.houses} laterText={settle!.laterText} onValidChange={setQuickOk} />}
             {quick && <QuickExpenseFields workOrderId={id} onValidChange={setQuickOk} />}
-            {requiresExpense && !quick && (
+            {requiresExpense && !quick && !direct && (
               <div>
                 <p className="text-sm font-bold text-(--ink)">ค่าใช้จ่าย *</p>
                 {/* ราคาที่ใส่ตรงนี้ลงเป็นค่าใช้จ่ายของใบงานทันที (recordEstimateAsExpense) — บอกให้รู้ว่าไม่ต้องไปลงซ้ำ */}
@@ -149,7 +162,7 @@ export function CompleteJobButton({
                 </p>
               </div>
             )}
-            {requiresExpense && !quick && items.map((item, i) => (
+            {requiresExpense && !quick && !direct && items.map((item, i) => (
               <div key={i} className="flex items-start gap-2">
                 <input
                   name="itemName"
@@ -192,7 +205,7 @@ export function CompleteJobButton({
                 )}
               </div>
             ))}
-            {requiresExpense && !quick && (
+            {requiresExpense && !quick && !direct && (
               <button
                 type="button"
                 onClick={() => setItems([...items, { name: "", price: "" }])}

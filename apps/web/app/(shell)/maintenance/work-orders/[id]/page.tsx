@@ -87,7 +87,7 @@ import { WorkOrderDueRequest, type DueRequestView } from "@/modules/maintenance/
 import { buildScoreQueue } from "@/lib/score-request-views";
 import { ScoreRequestCard } from "@/app/(shell)/hr/penalty-requests/score-requests-queue";
 import { listDueRequests } from "@/modules/maintenance/data/work-order-due-requests";
-import { expenseHasSource, expenseLinks, isExpenseBoss, listExpenseDueRequests, loadExpenseTracking, requestsOfExpenses } from "@/modules/maintenance/data/expense-tracking";
+import { expenseHasSource, expenseLinks, isExpenseBoss, closerSettleFor, listExpenseDueRequests, loadExpenseTracking, requestsOfExpenses } from "@/modules/maintenance/data/expense-tracking";
 import { groupExpenseBatches, realExpenseTotal } from "@/modules/maintenance/lib/expense-batches";
 import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
 import { expenseDaysLeft, expenseDueAt, isExpenseBacklog, mayRecordWoExpense, trackingActive } from "@/modules/maintenance/lib/expense-deadline";
@@ -305,6 +305,7 @@ export default async function WorkOrderDetailPage({
   // ปุ่มลง/แก้ค่าใช้จ่ายของใบนี้ — บริษัทเปิด "เฉพาะผู้บันทึกและ Boss" แล้ว คนอื่นไม่เห็นปุ่ม (ผู้ใช้ 26/11/2569)
   const canRecordExpense = canExpense && mayRecordWoExpense({ userId: session.userId, isBoss: isExpenseBoss(session) }, wo, tracking);
   const expenseOn = trackingActive(tracking);
+  const settleInfo = isOpenOrRunning ? await closerSettleFor(orgId, wo) : null;
   const noExpenseYet = expenseOn && wo.status === "completed" && wo.reviewState !== "pending" && wo.requiresExpense && !wo.isPrivate && !hasExpense;
   const expenseLink = noExpenseYet ? (await expenseLinks(orgId, [id])).get(id) : undefined;
   // ยังมี PR/PO หรือใบเบิกไม่จบ: ต้นทางจะลงยอดให้เอง ถ้าลงที่นี่ด้วยยอดจะเบิ้ล
@@ -1069,6 +1070,13 @@ export default async function WorkOrderDetailPage({
                 externalPhotoCount={externalUrls.length}
                 requiresExpense={wo.requiresExpense}
                 quickExpense={expenseOn}
+                settle={
+                  settleInfo && {
+                    reason: settleInfo.reason,
+                    houses: [wo.propertyId, ...wo.additionalPropertyIds].map((pid) => ({ id: pid, name: propNames[pid] ?? "-" })),
+                    laterText: expenseOn ? "ส่งต่อให้คนลงค่าใช้จ่าย" : "ส่งงานตามขั้นตอนปกติ",
+                  }
+                }
               />
             )}
           </>

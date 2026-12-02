@@ -3,6 +3,7 @@ import { cache } from "react";
 import { prisma } from "@smartboss/database";
 import { hasRole, isSuperAdmin, type OrgSession, type Session } from "@smartboss/auth";
 import { mayRecordWoExpense, type ExpenseTracking } from "@/modules/maintenance/lib/expense-deadline";
+import { settleBlockReason } from "@/modules/maintenance/lib/closer-settle";
 import { realExpenseTotal } from "@/modules/maintenance/lib/expense-batches";
 import { deleteActionNotifications, usersWithPermission } from "@/modules/maintenance/data/notify";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
@@ -31,6 +32,25 @@ export const loadExpenseSimpleForm = cache(async (orgId: string): Promise<boolea
   const row = await prisma.performanceSetting.findUnique({ where: { orgId }, select: { expenseSimpleForm: true } });
   return row?.expenseSimpleForm ?? false;
 });
+
+/** ผู้ปิดงานจบใบเองได้ไหม (lib/closer-settle.ts) — ค่าตั้งต้นปิด */
+export const loadCloserSettle = cache(async (orgId: string): Promise<boolean> => {
+  const row = await prisma.performanceSetting.findUnique({ where: { orgId }, select: { closerSettle: true } });
+  return row?.closerSettle ?? false;
+});
+
+/** เปิดสวิตช์แล้ว ใบนี้จบเองได้ไหม — null = ปิดสวิตช์ · reason = ต้องไปทางเดิมเพราะอะไร */
+export async function closerSettleFor(
+  orgId: string,
+  wo: { id: string; isPrivate: boolean; reviewState?: string | null },
+): Promise<{ reason: string | null } | null> {
+  if (!(await loadCloserSettle(orgId))) return null;
+  const [count, links] = await Promise.all([
+    prisma.expense.count({ where: { orgId, workOrderId: wo.id } }),
+    expenseLinks(orgId, [wo.id]),
+  ]);
+  return { reason: settleBlockReason({ reviewState: wo.reviewState, isPrivate: wo.isPrivate, hasExpense: count > 0, hold: !!links.get(wo.id)?.hold }) };
+}
 
 /** Boss / ผู้ดูแลระบบสูงสุด — ลงค่าใช้จ่ายของใบงานได้เสมอ (ไม่ได้รับแจ้งเตือน) */
 export function isExpenseBoss(session: Session): boolean {

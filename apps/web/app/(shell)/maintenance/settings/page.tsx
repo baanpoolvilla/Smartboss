@@ -9,12 +9,12 @@ import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { getLineConfig, usersWithPermission } from "@/modules/maintenance/data/notify";
 import { userNameMap } from "@/modules/maintenance/data/users";
-import { loadExpenseSimpleForm, loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
+import { loadCloserSettle, loadExpenseSimpleForm, loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
 import {
   AppScaffold,
   AppBarLink,
 } from "@/modules/maintenance/components/app-scaffold";
-import { saveExpenseSimpleFormAction, saveLineConfigAction, saveWoReviewAction } from "./actions";
+import { saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, saveWoReviewAction } from "./actions";
 import { ExpenseTrackingForm } from "@/modules/maintenance/components/expense-tracking-form";
 import { prisma } from "@smartboss/database";
 import { todayIso } from "@/modules/hr/lib/date";
@@ -43,6 +43,7 @@ export default async function MaintenanceSettingsPage() {
   const todayBkk = todayIso();
   const pendingCount = (await pendingExpenseWorkOrders(session.orgId)).length;
   const reviewOn = await loadWoReviewEnabled(session.orgId);
+  const settleOn = await loadCloserSettle(session.orgId);
   const simpleFormOn = await loadExpenseSimpleForm(session.orgId);
 
   return (
@@ -87,6 +88,30 @@ export default async function MaintenanceSettingsPage() {
             <input type="checkbox" name="enabled" value="1" defaultChecked={simpleFormOn} className="h-4 w-4" data-testid="expense-simple-enabled" />
             ใช้ฟอร์มแบบย่อ
           </label>
+          <Button type="submit" className="w-fit">บันทึก</Button>
+        </form>
+      </Card>
+
+      {/* ─── ผู้ปิดงานจบใบเอง (2/12/2569 · ค่าตั้งต้นปิด) ─── */}
+      <Card className="mb-4 p-5" data-testid="closer-settle-settings">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-(--ink)">
+          <ClipboardCheck className="h-4 w-4 text-(--brand-green)" /> ผู้ปิดงานจบใบแจ้งซ่อมเองได้
+        </h2>
+        <p className="mb-3 text-xs text-(--ink-soft)">
+          เปิดแล้วตอนปิดงานเลือกได้ 3 ข้อ · ไม่มีค่าใช้จ่าย = จบเลย · รู้ราคาแล้ว = ใส่ราคา ระบบลงค่าใช้จ่ายทันที จบเลย
+          (2 ข้อนี้ไม่ต้องรอคนเปิดใบตรวจ) · ยังไม่รู้ราคา = ตามขั้นตอนเดิม · คนลงค่าใช้จ่ายแก้ยอดทีหลังได้
+        </p>
+        <form action={saveCloserSettleAction} className="flex flex-col gap-3">
+          <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">
+            <input type="checkbox" name="enabled" value="1" defaultChecked={settleOn} className="h-4 w-4" data-testid="closer-settle-enabled" />
+            เปิดใช้
+          </label>
+          {!settleOn && (
+            <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">
+              <input type="checkbox" name="tell" value="1" defaultChecked className="h-4 w-4" />
+              ตอนเปิดใช้ ส่งแจ้งเตือนวิธีใช้ให้ทุกคนที่ปิดงานได้ (ไม่รวม Boss)
+            </label>
+          )}
           <Button type="submit" className="w-fit">บันทึก</Button>
         </form>
       </Card>
