@@ -260,3 +260,46 @@ describe("เตือนงานรอตรวจค้างเกิน 2 �
     expect(stale(run({ tasks: [doneTask()], settings: { task: { ...defaultReminderSettings.task, enabled: false } } }))).toHaveLength(0);
   });
 });
+
+describe("งานกลุ่มเลื่อนกำหนดส่งรายคน — เตือนตามวันของแต่ละคน (prod 30/11/2569)", () => {
+  // งานกลุ่ม ครบ 30 พ.ย. · เซี้ยได้เลื่อนเป็น 8 ธ.ค. · อีกคนยังวันเดิม
+  const group = (over: Partial<Task> = {}) =>
+    ({
+      ...task(),
+      id: "qa",
+      title: "Quality Audit",
+      taskMode: "group",
+      assigneeIds: ["sia", "nam"],
+      dueDate: "2026-11-30",
+      originalDueDate: "2026-11-30",
+      assigneeDueDates: { sia: "2026-12-08" },
+      createdAt: new Date("2026-11-20T09:00:00").toISOString(),
+      ...over,
+    }) as Task;
+
+  it("เช้าวันเดิม: เตือน \"ครบกำหนดวันนี้\" เฉพาะคนที่ยังไม่ได้เลื่อน — คนที่เลื่อนแล้วไม่โดน", () => {
+    vi.setSystemTime(new Date("2026-11-30T08:31:00"));
+    const r = run({ tasks: [group()] });
+    expect(r.notifications.map((n) => [n.recipients, n.message])).toEqual([[["nam"], 'งาน "Quality Audit" ครบกำหนดวันนี้']]);
+  });
+
+  it("คนที่เลื่อนได้เตือนตามวันใหม่ของตัวเอง", () => {
+    vi.setSystemTime(new Date("2026-12-07T08:31:00"));
+    const r = run({ tasks: [group()] });
+    expect(r.notifications.map((n) => n.recipients)).toEqual([["sia"]]);
+    expect(r.notifications[0]!.message).toContain("ครบกำหนดพรุ่งนี้");
+  });
+
+  it("เลื่อนให้ทุกคน = ไม่มีใครโดนเตือนตามวันเดิม", () => {
+    vi.setSystemTime(new Date("2026-11-30T08:31:00"));
+    const r = run({ tasks: [group({ assigneeDueDates: { sia: "2026-12-08", nam: "2026-12-08" } })] });
+    expect(r.notifications).toHaveLength(0);
+  });
+
+  it("งานกลุ่มที่ไม่มีใครเลื่อนรายคน = เหมือนเดิม (ทุกคน แจ้งเตือนเดียว คีย์เดิม)", () => {
+    vi.setSystemTime(new Date("2026-11-30T08:31:00"));
+    const r = run({ tasks: [group({ assigneeDueDates: undefined })] });
+    expect(r.notifications.map((n) => n.recipients)).toEqual([["sia", "nam"]]);
+    expect(r.newSentKeys).toContain("taskr:qa:2026-11-30T:d0");
+  });
+});

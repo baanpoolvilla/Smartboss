@@ -17,6 +17,7 @@ import { DEFAULT_TASK_MORNING_TIME, type ReminderSettings } from "@/modules/repo
 import type { ReportPost, ReportTopic, SubmissionRound, SubmitterGroup } from "@/modules/report_task/store/report-feed-store";
 import type { CalendarEvent, Task, TodoItem } from "@/modules/report_task/types";
 import { isPersonalTask } from "@/modules/report_task/lib/personal-task";
+import { effectiveDueDate } from "@/modules/report_task/lib/task-flags";
 
 const DAY_MINUTES = 1440;
 
@@ -79,6 +80,34 @@ export function taskDueRounds(t: Task, s: ReminderSettings["task"]): TaskDueRoun
     }
   }
   return rounds;
+}
+
+/**
+ * งานกลุ่มที่เลื่อนกำหนดส่งรายคน (assigneeDueDates) — แยกเป็นชิ้นตามวันส่งของแต่ละคน ให้เตือนตามวันของตัวเอง
+ * เดิมเตือนทุกคนตาม dueDate ของทั้งงาน ⇒ อนุมัติเลื่อนให้คนหนึ่งแล้ว คนนั้นยังโดนเตือน "ครบกำหนดวันนี้" ตามวันเดิม
+ * (prod 30/11/2569: Quality Audit 5 งาน เลื่อนเป็น 5–8 ธ.ค. แต่ยังเด้ง "ครบกำหนดวันนี้")
+ * งานเดี่ยว / งานกลุ่มที่ไม่มีใครเลื่อนรายคน = ชิ้นเดียวเหมือนเดิมทุกอย่าง (คีย์กันส่งซ้ำเดิม)
+ * หัวหน้าแผนกได้เตือนชิ้นเดียว — ชิ้นของวันที่การ์ดแสดง (effectiveDueDate) ไม่ได้ซ้ำหลายรอบ
+ */
+export function dueSlicesOf(t: Task): { task: Task; assigneeIds: string[]; withHeads: boolean }[] {
+  const own = t.assigneeDueDates;
+  if (t.taskMode !== "group" || !own || Object.keys(own).length === 0) return [{ task: t, assigneeIds: t.assigneeIds, withHeads: true }];
+  const byDay = new Map<string, { dueDate: string; ids: string[] }>();
+  for (const id of t.assigneeIds) {
+    const dueDate = own[id] ?? t.dueDate;
+    const day = calendarDateOf(dueDate);
+    const slot = byDay.get(day) ?? { dueDate, ids: [] };
+    slot.ids.push(id);
+    byDay.set(day, slot);
+  }
+  if (byDay.size === 0) return [{ task: t, assigneeIds: t.assigneeIds, withHeads: true }];
+  const headDay = calendarDateOf(effectiveDueDate(t));
+  const headsHere = byDay.has(headDay) ? headDay : [...byDay.keys()].sort()[0]!;
+  return [...byDay.entries()].map(([day, { dueDate, ids }]) => ({
+    task: { ...t, dueDate },
+    assigneeIds: ids,
+    withHeads: day === headsHere,
+  }));
 }
 
 /** "20/10/2569" — วันที่แบบที่คนในบริษัทอ่าน (พ.ศ.) */
@@ -200,49 +229,52 @@ export function computeReminders(input: {
   // + เช้าวันครบกำหนด · จุดชั่วโมง/นาทีใช้กับงานที่ใส่เวลาส่งเท่านั้น — ดู taskDueRounds
   if (settings.task.enabled) {
     const nowMs = now().getTime();
-    for (const t of tasks) {
-      if (t.status === "done") continue;
-      const rounds = taskDueRounds(t, settings.task);
-      if (rounds.length === 0 || nowMs >= rounds[0]!.dueMs) continue; // เลยกำหนดแล้ว — งานของ task-penalty-sweep
-      const keyOf = (r: TaskDueRound) => `taskr:${t.id}:${calendarDateOf(t.dueDate)}T${t.dueTime ?? ""}:${r.tag}`;
-      // ทุกรอบที่ถึงเวลาแล้ว บันทึกว่าส่งทั้งหมด — แต่เตือนแค่รอบล่าสุดรอบเดียว (ไม่เด้งรัว ๆ ย้อนหลัง)
-      const reached = rounds.filter((r) => r.fireAt <= nowMs).sort((a, b) => b.fireAt - a.fireAt);
-      const unsent = reached.filter((r) => !alreadySent.has(keyOf(r)));
-      if (unsent.length === 0) continue;
-      for (const r of unsent) newSentKeys.push(keyOf(r));
-      const latest = reached[0]!;
-      if (alreadySent.has(keyOf(latest))) continue;
-      // เลยเวลารอบนั้นนานแล้ว (ไม่มีใครเปิดเว็บ/เซิร์ฟเวอร์ปิด) หรือรอบนั้นผ่านไปก่อนสร้างงาน — ไม่เตือนย้อนหลัง
-      if (nowMs - latest.fireAt > TASK_ROUND_GRACE_MS) continue;
-      const createdMs = Date.parse(t.createdAt);
-      if (Number.isFinite(createdMs) && createdMs > latest.fireAt) continue;
+    for (const whole of tasks) {
+      if (whole.status === "done") continue;
+      for (const { task: t, assigneeIds, withHeads } of dueSlicesOf(whole)) {
+        const rounds = taskDueRounds(t, settings.task);
+        if (rounds.length === 0 || nowMs >= rounds[0]!.dueMs) continue; // เลยกำหนดแล้ว — งานของ task-penalty-sweep
+        const keyOf = (r: TaskDueRound) => `taskr:${t.id}:${calendarDateOf(t.dueDate)}T${t.dueTime ?? ""}:${r.tag}`;
+        // ทุกรอบที่ถึงเวลาแล้ว บันทึกว่าส่งทั้งหมด — แต่เตือนแค่รอบล่าสุดรอบเดียว (ไม่เด้งรัว ๆ ย้อนหลัง)
+        const reached = rounds.filter((r) => r.fireAt <= nowMs).sort((a, b) => b.fireAt - a.fireAt);
+        const unsent = reached.filter((r) => !alreadySent.has(keyOf(r)));
+        if (unsent.length === 0) continue;
+        for (const r of unsent) newSentKeys.push(keyOf(r));
+        const latest = reached[0]!;
+        if (alreadySent.has(keyOf(latest))) continue;
+        // เลยเวลารอบนั้นนานแล้ว (ไม่มีใครเปิดเว็บ/เซิร์ฟเวอร์ปิด) หรือรอบนั้นผ่านไปก่อนสร้างงาน — ไม่เตือนย้อนหลัง
+        if (nowMs - latest.fireAt > TASK_ROUND_GRACE_MS) continue;
+        const createdMs = Date.parse(t.createdAt);
+        if (Number.isFinite(createdMs) && createdMs > latest.fireAt) continue;
 
-      const recipients = new Set<string>();
-      if (settings.task.notifyAssignee) for (const id of t.assigneeIds) recipients.add(id);
-      // งานส่วนตัว (เปิดให้ตัวเอง): เตือนเจ้าของเสมอ ไม่ว่าตั้งค่าจะปิดการเตือนผู้รับงานไว้ไหม
-      // และไม่เตือนหัวหน้า — หัวหน้ามองไม่เห็นงานนี้ ชื่องานห้ามหลุดไปทางแจ้งเตือน (personal-task.ts)
-      if (isPersonalTask(t)) {
-        recipients.clear();
-        recipients.add(t.assignedById);
-        // งานส่วนตัวแบบกลุ่ม: เตือนทุกคนในงาน (คนสร้างอยู่ในงานด้วย) — ไม่มีหัวหน้า/คนนอก
-        if (t.personalGroup) for (const id of t.assigneeIds) recipients.add(id);
-      } else if (settings.task.notifyDeptHead) {
-        for (const d of departments) {
-          // CEO ที่เป็นหัวหน้าแผนกด้วย ไม่ได้เตือนงานคนอื่น (27/10/2569) — งานตัวเองได้จาก notifyAssignee อยู่แล้ว
-          if (t.departmentIds.includes(d.id) && !isOwner(d.headId)) recipients.add(d.headId);
+        const recipients = new Set<string>();
+        if (settings.task.notifyAssignee) for (const id of assigneeIds) recipients.add(id);
+        // งานส่วนตัว (เปิดให้ตัวเอง): เตือนเจ้าของเสมอ ไม่ว่าตั้งค่าจะปิดการเตือนผู้รับงานไว้ไหม
+        // และไม่เตือนหัวหน้า — หัวหน้ามองไม่เห็นงานนี้ ชื่องานห้ามหลุดไปทางแจ้งเตือน (personal-task.ts)
+        // เช็คจากงานทั้งชิ้น (whole) — ชิ้นย่อยตามวันรายคนมีผู้รับไม่ครบ ใช้ตัดสินว่าเป็นงานส่วนตัวไม่ได้
+        if (isPersonalTask(whole)) {
+          recipients.clear();
+          if (withHeads || assigneeIds.includes(whole.assignedById)) recipients.add(whole.assignedById);
+          // งานส่วนตัวแบบกลุ่ม: เตือนทุกคนในงาน (คนสร้างอยู่ในงานด้วย) — ไม่มีหัวหน้า/คนนอก
+          if (whole.personalGroup) for (const id of assigneeIds) recipients.add(id);
+        } else if (settings.task.notifyDeptHead && withHeads) {
+          for (const d of departments) {
+            // CEO ที่เป็นหัวหน้าแผนกด้วย ไม่ได้เตือนงานคนอื่น (27/10/2569) — งานตัวเองได้จาก notifyAssignee อยู่แล้ว
+            if (t.departmentIds.includes(d.id) && !isOwner(d.headId)) recipients.add(d.headId);
+          }
         }
+        // ไม่เตือนคนมอบหมายงาน (19/10/2569 "ให้แจ้งเตือนกับคนที่มอบหมายงานไปให้พอ มันจะรกเกินไป")
+        // แม้จะเป็นหัวหน้าแผนกของงานนั้นก็ตาม — ยกเว้นตัวเองก็เป็นผู้รับผิดชอบด้วย หรือเป็นงานส่วนตัว
+        // ตั้งค่า notifyAssigner เดิมยังเก็บไว้ใน store แต่ไม่ใช้แล้ว
+        if (!isPersonalTask(whole) && !assigneeIds.includes(whole.assignedById)) recipients.delete(whole.assignedById);
+        if (recipients.size === 0) continue;
+        notifications.push({
+          recipients: [...recipients],
+          byUserId: SYSTEM_USER_ID,
+          message: `งาน "${t.title}" ${latest.text}`,
+          link: `/report-task/tasks?task=${t.id}`,
+        });
       }
-      // ไม่เตือนคนมอบหมายงาน (19/10/2569 "ให้แจ้งเตือนกับคนที่มอบหมายงานไปให้พอ มันจะรกเกินไป")
-      // แม้จะเป็นหัวหน้าแผนกของงานนั้นก็ตาม — ยกเว้นตัวเองก็เป็นผู้รับผิดชอบด้วย หรือเป็นงานส่วนตัว
-      // ตั้งค่า notifyAssigner เดิมยังเก็บไว้ใน store แต่ไม่ใช้แล้ว
-      if (!isPersonalTask(t) && !t.assigneeIds.includes(t.assignedById)) recipients.delete(t.assignedById);
-      if (recipients.size === 0) continue;
-      notifications.push({
-        recipients: [...recipients],
-        byUserId: SYSTEM_USER_ID,
-        message: `งาน "${t.title}" ${latest.text}`,
-        link: `/report-task/tasks?task=${t.id}`,
-      });
     }
   }
 
