@@ -301,6 +301,8 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
   };
   // ทุกคนเท่ากัน (otPerPerson ปิด) = ไม่สน % รายคน
   const ownPct = (p: number | null | undefined): number | null => (settings.otPerPerson ? (p ?? null) : null);
+  // อัตราที่เลือกในใบ OT (ใบที่อนุมัติตอนยังไม่ตั้งค่าแรง) มาก่อนอัตราของคนงาน
+  const withOtPercent = <T extends { otPercent: number; otFromCompany: boolean }>(r: T | undefined, pct?: number): T | undefined => (r && pct ? { ...r, otPercent: pct, otFromCompany: false } : r);
   const otPercentOn = (employmentId: string, date: string): number => ownPct(rateOn(employmentId, date)?.otPercent) ?? settings.otPercent;
   const rateSourceOn = (employmentId: string, date: string): DayCell["rate"] => {
     const own = rateOn(employmentId, date);
@@ -364,7 +366,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
             otAmount: otEntry?.amount ?? null,
             legacyOverride: !!ov,
             wage: wageOn(emp.employment_id, date),
-            otPercent: otPercentOn(emp.employment_id, date),
+            otPercent: otEntry?.percent ?? otPercentOn(emp.employment_id, date),
           });
           cell.s = j.s;
           if (j.lateMin > 0) cell.lateMin = j.lateMin;
@@ -375,7 +377,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
           if (j.s !== "x") cell.workedMin = j.workedMin;
           if (j.pay) {
             cell.pay = j.pay;
-            cell.rate = rateSourceOn(emp.employment_id, date);
+            cell.rate = withOtPercent(rateSourceOn(emp.employment_id, date), otEntry?.percent);
           }
           if (dayStart !== null && dayEnd !== null) cell.shift = { start: dayStart, end: dayEnd };
           if (ov && r?.late) cell.override = { reason: ov.reason, byName: ov.byName, at: ov.at };
@@ -389,8 +391,8 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
           cell.override = { reason: ov.reason, byName: ov.byName, at: ov.at };
           const wage = wageOn(emp.employment_id, date);
           if (wage !== null) {
-            cell.pay = dayPay(wage, 0, otEntry?.minutes ?? 0, otPercentOn(emp.employment_id, date), otEntry?.amount ?? null);
-            cell.rate = rateSourceOn(emp.employment_id, date);
+            cell.pay = dayPay(wage, 0, otEntry?.minutes ?? 0, otEntry?.percent ?? otPercentOn(emp.employment_id, date), otEntry?.amount ?? null);
+            cell.rate = withOtPercent(rateSourceOn(emp.employment_id, date), otEntry?.percent);
           }
         } else if (date < today) {
           // "ไม่มา" เฉพาะวันที่มีกะจริงในวันนั้น — ก่อนเริ่มกะ/ก่อนเริ่มงานไม่นับ (เจอจริง: 9–14 ต.ค. ขึ้นไม่มา ทั้งที่กะเริ่ม 15)
@@ -399,7 +401,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
         if (leave) {
           cell.leave = { id: leave.id, name: leave.type_name, dayOff: leave.is_day_off, byName: leave.by_name, at: new Date(leave.created_at).toISOString() };
         }
-        if (otEntry) cell.ot = { id: otEntry.id, start: otEntry.start, end: otEntry.end, minutes: otEntry.minutes, note: otEntry.note, byName: otEntry.byName, ...(otEntry.amount !== undefined ? { amount: otEntry.amount, amountByName: otEntry.amountByName, ...(otEntry.amountNote ? { amountNote: otEntry.amountNote } : {}) } : {}) };
+        if (otEntry) cell.ot = { id: otEntry.id, start: otEntry.start, end: otEntry.end, minutes: otEntry.minutes, note: otEntry.note, byName: otEntry.byName, ...(otEntry.amount !== undefined ? { amount: otEntry.amount, amountByName: otEntry.amountByName, ...(otEntry.amountNote ? { amountNote: otEntry.amountNote } : {}) } : {}), ...(otEntry.percent ? { percent: otEntry.percent } : {}) };
         if (cell.s || cell.leave || cell.ot) cells[d] = cell;
       }
     }

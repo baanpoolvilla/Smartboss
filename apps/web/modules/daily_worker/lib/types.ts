@@ -34,7 +34,7 @@ export interface DayCell {
   shift?: { start: number; end: number };
   /** ผู้ดูแลแก้เวลาเข้า/ออก (ไปหน้างานมา สแกนไม่ทัน ฯลฯ) — เก็บเวลาที่สแกนจริงไว้ด้วย */
   edit?: { inAt: string | null; outAt: string | null; scannedIn: string | null; scannedOut: string | null; reason: string; byName: string; at: string };
-  ot?: { id: string; start: string; end: string; minutes: number; note: string; byName: string; amount?: number; amountByName?: string; amountNote?: string };
+  ot?: { id: string; start: string; end: string; minutes: number; note: string; byName: string; amount?: number; amountByName?: string; amountNote?: string; percent?: number };
   override?: { reason: string; byName: string; at: string };
   leave?: { id: string; name: string; dayOff: boolean; byName: string | null; at: string };
 }
@@ -176,6 +176,8 @@ export interface OtEntry {
   amountByName?: string;
   /** ทำไมใช้ยอดในใบ เช่น "อัตรา ×2 ที่เลือกในใบ OT" — ไม่มี = HR กรอกยอดเอง */
   amountNote?: string;
+  /** อัตรา OT (%) ที่เลือกในใบ ใช้แทนอัตราของคนงาน — ใบที่อนุมัติตอนยังไม่ตั้งค่าแรง */
+  percent?: number;
 }
 
 export interface OverrideEntry {

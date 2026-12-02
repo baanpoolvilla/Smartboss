@@ -215,7 +215,7 @@ export function parseWorkerOtPercent(v: unknown): number | null {
   return Number.isFinite(n) && n >= 100 && n <= 500 ? n : null;
 }
 /** 150 → "×1.5" */
-export const multText = (percent: number) => `×${Math.round(percent) / 100}`;
+export const multText = (percent: number) => `×${Math.round(percent * 100) / 10000}`;
 export function workerRateLabel(percent: number, chosen: boolean): string {
   return chosen ? `อัตราที่เลือกในใบ ${multText(percent)}` : `อัตราที่ตั้งไว้ของคนงาน ${multText(percent)}`;
 }

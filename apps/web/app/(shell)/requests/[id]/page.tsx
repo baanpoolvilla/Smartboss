@@ -12,7 +12,7 @@ import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-cale
 import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { scorePeriodOf } from "@/lib/score-period";
 import { REQ_PERMS } from "@/modules/requests/permissions";
-import { borrowOwedOf, canDecide, canSee, canSetOtAmount, isUnlinkedOt, isUnlinkedPerson, listPeople, needsOtAmount, unlinkedBorrowLeft, workerRateOn } from "@/modules/requests/lib/data";
+import { borrowOwedOf, canDecide, canSee, canSetOtAmount, isUnlinkedOt, isUnlinkedPerson, listPeople, needsOtAmount, unlinkedBorrowLeft, workerCompanyOtPercent, workerRateOn } from "@/modules/requests/lib/data";
 import { RepayForm, RepaymentList } from "@/modules/requests/components/repay-form";
 import { personKeyOf } from "@/modules/requests/lib/people-summary";
 import { LinkPersonPanel } from "@/modules/requests/components/link-person";
@@ -432,7 +432,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                     <MoneyRow strong label="ค่า OT" value={r.netAmount} />
                   </>
                 ) : (
-                  <div className="text-sm text-amber-700">ยังไม่คิดเงิน — รอ HR กรอกยอด OT · {hoursText(r.otMinutes ?? 0)}</div>
+                  <div className="text-sm text-amber-700">ยังไม่คิดเงิน — รอ HR กรอกยอด OT · {hoursText(r.otMinutes ?? 0)}{!unlinkedStaff && (r.otRateLabel ?? "").includes("เลือกในใบ") ? ` · ${r.otRateLabel}` : ""}</div>
                 )
               )}
               {r.kind === "ot" && !payHidden && !unlinked && (
@@ -583,8 +583,13 @@ export default async function RequestDetailPage({ params, searchParams }: { para
 
           {/* ───────── ขวา: ขั้นตอน + ปุ่ม ───────── */}
           <aside className="order-2 flex min-w-0 flex-col gap-3 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1">
-            {canSetAmount && (
-              <SetOtAmountPanel id={r.id} minutes={r.otMinutes ?? 0} current={r.netAmount > 0 ? r.netAmount : null} />
+            {canSetAmount && !canSetWorker && (
+              <SetOtAmountPanel
+                id={r.id}
+                minutes={r.otMinutes ?? 0}
+                current={r.netAmount > 0 ? r.netAmount : null}
+                worker={unlinked && !unlinkedStaff ? { wage: r.otBaseKind === "daily" ? r.otBase : null, pct: r.otPercent ?? (await workerCompanyOtPercent(orgId)), roundBaht: settings.otRoundBaht } : null}
+              />
             )}
             {otEdit?.show && <EditStaffOtAmountPanel id={r.id} current={r.netAmount} canEdit={otEdit.canEdit} reason={otEdit.reason} />}
             {canSetWorker && <WorkerOtAmountPanel id={r.id} system={workerSystem} current={{ manual: r.otBaseKind === "manual", amount: r.netAmount, pct: r.otBaseKind === "daily" ? r.otPercent : null }} />}

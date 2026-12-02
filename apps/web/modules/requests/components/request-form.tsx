@@ -315,7 +315,13 @@ export function RequestForm({
   // ใบ OT นี้มีคนงาน/พนักงานในระบบไหม — โชว์กล่องคิดเงินของแต่ละแบบ
   const pickedPeople = [person, ...extraIds.map((id) => people.find((p) => p.userId === id) ?? null)].filter((p): p is FormPerson => !!p);
   const hasWorker = kind === "ot" && (pickedPeople.some((p) => p.isWorker) || pendingList.some((n) => !pendingStaff.includes(n)));
-  const hasStaff = kind === "ot" && pickedPeople.some((p) => !p.isWorker);
+  const hasSystemWorker = pickedPeople.some((p) => p.isWorker);
+  const hasTypedWorker = pendingList.some((n) => !pendingStaff.includes(n));
+  const hasSystemStaff = pickedPeople.some((p) => !p.isWorker);
+  const hasTypedStaff = pendingList.some((n) => pendingStaff.includes(n));
+  const hasStaff = kind === "ot" && (hasSystemStaff || hasTypedStaff);
+  // พิมพ์อัตราเองแต่ใช้ไม่ได้ (น้อยกว่า ×1 / เกิน ×5) — ห้ามส่ง ไม่งั้นใบจะกลับไปใช้อัตราปกติเงียบ ๆ
+  const badMult = kind === "ot" && hasWorker && customMult !== "" && workerPct === null;
   const realCount = (effectiveBeneficiary ? 1 : 0) + extraIds.length;
   // ส่งแบบกลุ่มเมื่อมีมากกว่าหนึ่งคน หรือมีชื่อที่รอผูก (ลงคนเดียวปกติใช้ทางเดิม)
   const groupCount = groupMode && (extraIds.length > 0 || pendingList.length > 0) ? realCount + pendingList.length : 0;
@@ -782,16 +788,18 @@ export function RequestForm({
                       ปกติใช้ “ตามที่ตั้งไว้” (ตั้งอัตราประจำรายคน/ทั้งบริษัทได้ที่ คนงานรายวัน › จ่ายเงิน › ตั้งค่าแรง) · เลือกอัตราอื่นเฉพาะใบนี้ เช่น วันหยุด ×2 · HR ปรับได้อีกตอนตรวจ
                     </span>
                   </div>
-                  <span className="text-xs text-amber-900">อนุมัติแล้ว ค่า OT เข้าบัญชีค่าแรงของคนงานเอง จ่ายพร้อมค่าแรง — ไม่ต้องลงซ้ำที่หน้าคนงาน</span>
+                  {hasSystemWorker && <span className="text-xs text-amber-900">คนงานในระบบ: อนุมัติแล้ว ค่า OT เข้าบัญชีค่าแรงของคนงานเอง จ่ายพร้อมค่าแรง — ไม่ต้องลงซ้ำที่หน้าคนงาน</span>}
+                  {hasTypedWorker && <span className="text-xs text-amber-900">คนงานที่พิมพ์ชื่อไว้ (ยังไม่มีในระบบ): HR ใส่ค่าแรงตอนตรวจ ระบบคิดด้วยอัตราที่เลือกนี้ หรือ HR กรอกยอดเอง · อนุมัติแล้วจ่ายเงินสด/โอนแยก</span>}
                 </section>
               )}
               {hasStaff && (
                 <section className="flex flex-col gap-2.5 rounded-(--radius) border-2 border-(--brand-navy)/30 bg-(--bg-soft) p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-(--brand-navy) px-2.5 py-0.5 text-xs font-bold text-white">พนักงานรายเดือน</span>
-                    <span className="text-sm font-semibold text-(--ink)">คิดจากเงินเดือน ÷ 30 ÷ 8 ชม. × ชั่วโมงที่ทำ</span>
+                    <span className="text-sm font-semibold text-(--ink)">{hasSystemStaff ? "คิดจากเงินเดือน ÷ 30 ÷ 8 ชม. × ชั่วโมงที่ทำ" : "ยังไม่มีในระบบ — HR กรอกยอดเอง"}</span>
                   </div>
-                  {settings.otRateMode === "flat" ? (
+                  {hasTypedStaff && <span className="text-xs text-(--ink)">พนักงานที่พิมพ์ชื่อไว้: ไม่มีเงินเดือนในระบบให้คิด HR กรอกยอดตอนตรวจ · จ่ายเงินสด/โอนแยก ไม่เข้ารอบเงินเดือน</span>}
+                  {!hasSystemStaff ? null : settings.otRateMode === "flat" ? (
                     <div className="text-xs text-(--ink-soft)">อัตราเดียว ตามที่บริษัทตั้งไว้ · ยอดเข้ารอบเงินเดือน</div>
                   ) : (
                     <label className={labelCls}>
@@ -1183,7 +1191,7 @@ export function RequestForm({
           <button
             type="button"
             onClick={submit}
-            disabled={saving || blocks.length > 0 || fileBlock || (groupCount > 0 && extraChecking) || total <= 0 && kind !== "ot"}
+            disabled={saving || badMult || blocks.length > 0 || fileBlock || (groupCount > 0 && extraChecking) || total <= 0 && kind !== "ot"}
             className="inline-flex h-12 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-base font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

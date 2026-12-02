@@ -617,6 +617,7 @@ async function prepareRequest(session: OrgSession, input: CreateInput, exceptReq
   const pendingName = (UNLINKABLE_KINDS as readonly string[]).includes(kind) && !input.beneficiaryUserId ? String(input.pendingName ?? "").trim().slice(0, 120) : "";
   if (pendingName && !fileOthers) return { error: "ไม่มีสิทธิ์ยื่นแทนคนอื่น" };
   const pendingKind: BeneficiaryKind = input.pendingKind === "worker" ? "worker" : "staff";
+  if (kind === "ot" && input.workerOtPercent != null && parseWorkerOtPercent(input.workerOtPercent) === null) return { error: "อัตรา OT ใส่ได้ตั้งแต่ ×1 ถึง ×5" };
   const beneficiaryUserId = kind === "contractor" || pendingName ? null : (input.beneficiaryUserId || session.userId);
   if (beneficiaryUserId && beneficiaryUserId !== session.userId && !fileOthers) return { error: "ยื่นเบิกได้เฉพาะของตัวเอง" };
 
@@ -875,7 +876,7 @@ export async function createOtGroupAction(
     for (const name of names) {
       const isStaff = pendingKinds?.[name] === "staff";
       const wage = isStaff ? NaN : Number(pendingWages?.[name]);
-      const prep = await prepareUnlinkedOt(session, input, name, Number.isFinite(wage) && wage > 0 && wage <= 100_000 ? round2(wage) : null, chosenPct ?? companyPct, isStaff ? "staff" : "worker", chosenPct !== null);
+      const prep = await prepareUnlinkedOt(session, input, name, Number.isFinite(wage) && wage > 0 && wage <= 100_000 ? round2(wage) : null, chosenPct ?? companyPct, isStaff ? "staff" : "worker", !isStaff && chosenPct !== null);
       if ("error" in prep) return { error: `${name}: ${prep.error}` };
       preps.push(prep);
     }
@@ -996,7 +997,8 @@ async function prepareUnlinkedOt(
       otStart: start,
       otEnd: end,
       otMinutes: minutes,
-      otPercent: est ? companyPct : null,
+      // เลือกอัตราไว้ในใบ = เก็บแม้ยังไม่มีค่าแรง (HR คิดยอด/ผูกชื่อทีหลังต้องได้อัตรานี้)
+      otPercent: est || pctChosen ? companyPct : null,
       otRateLabel: pctChosen ? `${est ? "ยอดประมาณ · " : ""}${workerRateLabel(companyPct, true)}` : est ? `ยอดประมาณ · % OT คนงานของบริษัท (${companyPct}%)` : null,
       otBase: est ? wage : null,
       otBaseKind: est ? "daily" : null,
@@ -1153,7 +1155,7 @@ export async function linkOtWorkerAction(input: { id: string; userId: string }):
  * daily = ค่าแรงต่อวัน ÷ 8 × % OT คนงานของบริษัท × ชม. · manual = กรอกยอดเอง · แก้ได้จนกว่าจะอนุมัติ
  * ใส่แล้วใบอนุมัติได้ (ไม่ผูกชื่อ = จ่ายตรงจากใบ) · เฉพาะคนที่อนุมัติ OT ได้ (HR/CEO)
  */
-export async function setUnlinkedOtAmountAction(input: { id: string; mode: "daily" | "manual"; value: number; note?: string }): Promise<Result> {
+export async function setUnlinkedOtAmountAction(input: { id: string; mode: "daily" | "manual"; value: number; note?: string; percent?: number | null }): Promise<Result> {
   const ceo = await ceoTitle();
   try {
     const session = await guard();
@@ -1174,7 +1176,14 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
     const minutes = r.otMinutes ?? 0;
     if (minutes <= 0) return { error: "ข้อมูลเวลา OT ไม่ครบ" };
     const note = String(input.note ?? "").trim().slice(0, 200);
-    const pct = input.mode === "daily" ? await workerCompanyOtPercent(orgId) : null;
+    if (input.mode === "daily" && r.beneficiaryKind !== "worker") return { error: "คิดจากค่าแรงรายวันได้เฉพาะคนงาน — พนักงานกรอกยอดเอง" };
+    // อัตรา: ที่ HR เลือกตอนนี้ → ที่เลือกไว้ในใบ → % กลางของบริษัท · กรอกยอดเองยังจำอัตราในใบไว้ (ผูกชื่อทีหลังคิดใหม่ด้วยอัตรานั้น)
+    const picked = parseWorkerOtPercent(input.percent ?? NaN);
+    if (input.mode === "daily" && input.percent != null && picked === null) return { error: "อัตรา OT ใส่ได้ตั้งแต่ ×1 ถึง ×5" };
+    const inForm = unlinked && (r.otRateLabel ?? "").includes("เลือกในใบ") ? r.otPercent : null;
+    const companyPct = input.mode === "daily" ? await workerCompanyOtPercent(orgId) : 0;
+    const pct = input.mode === "daily" ? (picked ?? inForm ?? companyPct) : null;
+    const chosenNow = pct !== null && (inForm !== null || Math.abs(pct - companyPct) > 0.001);
     const settings = await withRequestsTenant(orgId, (tx) => readSettings(tx, orgId));
     const amount = input.mode === "daily" ? otCalc("daily", value, pct!, minutes, settings.otRoundBaht).amount : value;
     const route = await approverLevelFor(orgId, "ot", r.createdBy, r.beneficiaryUserId, amount, settings.approvalRoutes);
@@ -1190,8 +1199,10 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
             ? {
                 otBase: input.mode === "daily" ? value : null,
                 otBaseKind: input.mode === "daily" ? "daily" : "manual",
-                otPercent: pct,
-                otRateLabel: input.mode === "daily" ? `HR ใส่ค่าแรง · % OT คนงานของบริษัท (${pct}%)` : `HR กรอกยอดเอง${note ? ` · ${note}` : ""}`,
+                otPercent: pct ?? inForm,
+                otRateLabel: input.mode === "daily"
+                  ? `HR ใส่ค่าแรง · ${chosenNow ? workerRateLabel(pct!, true) : `% OT คนงานของบริษัท (${pct}%)`}`
+                  : `HR กรอกยอดเอง${note ? ` · ${note}` : ""}${inForm !== null ? ` · ${workerRateLabel(inForm, true)}` : ""}`,
               }
             : { otRateLabel: `${(r.otRateLabel ?? "").split(" · HR กรอกยอดเอง")[0]} · HR กรอกยอดเอง${note ? ` · ${note}` : ""}`.replace(/^ · /, "") }),
           approverLevel: route.level,
@@ -1199,7 +1210,7 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
         },
       });
       if (res.count === 0) return false;
-      const what = input.mode === "daily" ? `ค่าแรง ${baht(value)}/วัน × ${pct}% × ${hoursText(minutes)}` : `กรอกยอดเอง${note ? ` (${note})` : ""}`;
+      const what = input.mode === "daily" ? `ค่าแรง ${baht(value)}/วัน × ${multText(pct!).slice(1)} เท่า × ${hoursText(minutes)}` : `กรอกยอดเอง${note ? ` (${note})` : ""}`;
       await insertEvent(tx, orgId, { requestId: r.id, byUserId: session.userId, byName, action: "edit", summary: `${r.netAmount > 0 ? "แก้" : "ใส่"}ยอด OT: ${what} → ${baht(amount)}${r.netAmount > 0 ? ` (เดิม ${baht(r.netAmount)})` : ""}` });
       return true;
     });
@@ -1303,6 +1314,7 @@ export async function updateRequestAction(id: string, input: CreateInput): Promi
     if (Math.abs(old.netAmount - f.netAmount) > 0.005) changes.push(`ยอด ${baht(old.netAmount)} → ${baht(f.netAmount)}`);
     if (old.title !== f.title) changes.push(`รายการ "${old.title}" → "${f.title}"`);
     if (old.beneficiaryName !== f.beneficiaryName) changes.push(`ของ ${old.beneficiaryName} → ${f.beneficiaryName}`);
+    if (old.kind === "ot" && old.beneficiaryKind === "worker" && f.beneficiaryKind === "worker" && f.otPercent && old.otPercent && Math.abs(old.otPercent - f.otPercent) > 0.001) changes.push(`อัตรา OT ${multText(old.otPercent)} → ${multText(f.otPercent)}`);
     if (old.workDate !== prep.workDate) changes.push(`วันที่ ${thai(old.workDate)} → ${thai(prep.workDate)}`);
     if (old.otStart !== f.otStart || old.otEnd !== f.otEnd) changes.push(`เวลา ${old.otStart ?? "—"}–${old.otEnd ?? "—"} → ${f.otStart ?? "—"}–${f.otEnd ?? "—"}`);
     const oldFiles = new Set(old.attachments.map((a) => a.sha256));
@@ -1414,6 +1426,8 @@ export async function decideRequestAction(input: { id: string; outcome: "approve
         at: new Date().toISOString(),
         // HR กรอกยอดเองในใบ → บัญชีค่าแรงใช้ยอดนี้แทนสูตรชั่วโมง
         ...(r.otBaseKind === "manual" ? { amount: r.netAmount, amountByName: byName } : {}),
+        // ยังไม่ตั้งค่าแรง (ยอด 0) แต่เลือกอัตราไว้ในใบ → จำอัตราไว้ ตั้งค่าแรงเมื่อไรบัญชีคิดด้วยอัตรานี้
+        ...(r.otBaseKind === "daily" && r.netAmount <= 0 && r.otPercent && (r.otRateLabel ?? "").includes("เลือกในใบ") ? { percent: r.otPercent } : {}),
         ...(customRate ? { amount: r.netAmount, amountByName: byName, amountNote: `อัตรา ${multText(r.otPercent!)} ที่เลือกในใบ OT` } : {}),
       };
       let clash = false;

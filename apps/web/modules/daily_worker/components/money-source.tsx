@@ -81,7 +81,7 @@ export function MoneySource({
                     + OT <b>{cell.ot.start}–{cell.ot.end}</b> × {cell.rate.otPercent}% = <b>{baht(cell.pay.ot)}</b>{" "}
                     <span className="text-(--ink-soft)">
                       ← ลงโดย {cell.ot.byName}
-                      {cell.rate.otFromCompany ? " · % กลางของบริษัท" : " · % เฉพาะคนนี้"}
+                      {cell.ot.percent ? " · อัตราที่เลือกในใบ OT" : cell.rate.otFromCompany ? " · % กลางของบริษัท" : " · % เฉพาะคนนี้"}
                     </span>
                   </>
                 )}
