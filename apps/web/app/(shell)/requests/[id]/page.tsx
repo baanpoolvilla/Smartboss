@@ -271,7 +271,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
 
   // OT ที่พิมพ์ชื่อคนงานไว้ก่อน — คนลงใบ/HR/CEO ผูกกับคนงานจริงได้
   const unlinked = isUnlinkedOt(r);
-  const canLink = unlinked && (r.createdBy === session.userId || viewer.canApprove || viewer.canApproveCeo);
+  const unlinkedStaff = unlinked && r.beneficiaryKind === "staff";
+  const canLink = unlinked && !unlinkedStaff && (r.createdBy === session.userId || viewer.canApprove || viewer.canApproveCeo);
   const linkWorkers = canLink
     ? (await listPeople(orgId))
         .filter((p) => p.isWorker && p.userId !== r.createdBy)
@@ -304,12 +305,12 @@ export default async function RequestDetailPage({ params, searchParams }: { para
       })
     : null;
   if (unlinked && r.netAmount <= 0) {
-    steps.splice(1, 0, { title: "HR ใส่เงินค่า OT", sub: "กรอกยอด OT ในใบ · หรือผูกชื่อกับคนงานในระบบ", state: "now" });
+    steps.splice(1, 0, { title: "HR ใส่เงินค่า OT", sub: unlinkedStaff ? "พนักงานยังไม่มีในระบบ — กรอกยอด OT ในใบ แล้วจ่ายเงินสด/โอนแยก (ไม่เข้ารอบเงินเดือน)" : "กรอกยอด OT ในใบ · หรือผูกชื่อกับคนงานในระบบ", state: "now" });
     for (const x of steps.slice(2)) if (x.state === "now") x.state = "todo";
   } else if (staffNoSalary && needsOtAmount(r)) {
     steps.splice(1, 0, { title: "HR ใส่เงินค่า OT", sub: "ยังไม่มีเงินเดือนในระบบบุคคล — HR/ผู้อนุมัติกรอกยอด OT ในใบ แล้วค่อยอนุมัติ", state: "now" });
     for (const x of steps.slice(2)) if (x.state === "now") x.state = "todo";
-  } else if (unlinked) {
+  } else if (unlinked && !unlinkedStaff) {
     steps.splice(1, 0, { title: `(ไม่บังคับ) ผูกชื่อ "${r.beneficiaryName}" กับคนงาน`, sub: "ผูกก่อนอนุมัติ = เข้าบัญชีค่าแรง · ไม่ผูก = อนุมัติแล้ว HR จ่ายเงินสด/โอนเอง", state: "todo" });
   }
 
@@ -344,7 +345,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                     r.netAmount > 0 ? (
                       <div>
                         <div className="text-2xl font-bold tabular-nums text-(--ink)">{baht(r.netAmount)}</div>
-                        <div className="text-xs font-medium text-amber-700">คนงานยังไม่มีในระบบ</div>
+                        <div className="text-xs font-medium text-amber-700">{unlinkedStaff ? "พนักงานยังไม่มีในระบบ" : "คนงานยังไม่มีในระบบ"}</div>
                       </div>
                     ) : (
                       <div className="text-sm font-medium text-amber-700">รอ HR ใส่ยอด</div>

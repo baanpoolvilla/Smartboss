@@ -840,6 +840,8 @@ export async function createOtGroupAction(
   pendingNames: string[] = [],
   /** ค่าแรงต่อวันที่กรอกไว้ให้ชื่อที่ยังไม่มีในระบบ — มี = คิดยอดประมาณไว้ก่อน (ผูกชื่อแล้วคิดใหม่จากค่าแรงจริง) */
   pendingWages: Record<string, number> = {},
+  /** ชื่อที่พิมพ์ไว้ที่เป็นพนักงานรายเดือน (ไม่มี = คนงานรายวัน แบบเดิม) — 2/12/2569 */
+  pendingKinds: Record<string, "staff"> = {},
 ): Promise<Result<{ ids: string[]; codes: string[] }>> {
   try {
     const session = await guard();
@@ -859,8 +861,9 @@ export async function createOtGroupAction(
     }
     const companyPct = names.length > 0 ? await workerCompanyOtPercent(orgId) : 0;
     for (const name of names) {
-      const wage = Number(pendingWages?.[name]);
-      const prep = await prepareUnlinkedOt(session, input, name, Number.isFinite(wage) && wage > 0 && wage <= 100_000 ? round2(wage) : null, companyPct);
+      const isStaff = pendingKinds?.[name] === "staff";
+      const wage = isStaff ? NaN : Number(pendingWages?.[name]);
+      const prep = await prepareUnlinkedOt(session, input, name, Number.isFinite(wage) && wage > 0 && wage <= 100_000 ? round2(wage) : null, companyPct, isStaff ? "staff" : "worker");
       if ("error" in prep) return { error: `${name}: ${prep.error}` };
       preps.push(prep);
     }
@@ -919,10 +922,18 @@ export async function createOtGroupAction(
  * เก็บวัน เวลา งาน ไว้ก่อน · ยังไม่คิดเงิน ยังอนุมัติไม่ได้ · ผูกกับคนงานจริงทีหลังที่ linkOtWorkerAction
  * แล้วตรวจ/คิดเงินเหมือนลงปกติทุกข้อ (ลงเวลาเข้างาน เวลาทับ ค่าแรง)
  */
-async function prepareUnlinkedOt(session: OrgSession, input: CreateInput, name: string, wage: number | null, companyPct: number): Promise<{ error: string } | Prepared> {
+async function prepareUnlinkedOt(
+  session: OrgSession,
+  input: CreateInput,
+  name: string,
+  wage: number | null,
+  companyPct: number,
+  /** พนักงานรายเดือนที่ยังไม่มีในระบบ: HR ใส่ยอดเอง จ่ายเงินสด/โอนแยก ไม่เข้ารอบเงินเดือน (2/12/2569) */
+  personKind: "worker" | "staff" = "worker",
+): Promise<{ error: string } | Prepared> {
   const orgId = session.orgId;
   if (!hasPermission(session, REQ_PERMS.fileOthers)) return { error: "ไม่มีสิทธิ์ลงรายการนี้ให้คนอื่น" };
-  if (!name) return { error: "พิมพ์ชื่อคนงาน" };
+  if (!name) return { error: personKind === "staff" ? "พิมพ์ชื่อพนักงาน" : "พิมพ์ชื่อคนงาน" };
   const title = input.title.trim().slice(0, 160);
   if (!title) return { error: "ใส่ว่าทำอะไร" };
   const detail = input.detail.trim().slice(0, 2000);
@@ -960,7 +971,7 @@ async function prepareUnlinkedOt(session: OrgSession, input: CreateInput, name: 
       detail,
       beneficiaryUserId: null,
       beneficiaryName: name,
-      beneficiaryKind: "worker",
+      beneficiaryKind: personKind,
       employmentId: null,
       vendorId: null,
       propertyId: property?.id ?? null,
@@ -2003,7 +2014,7 @@ export async function markPayrollAction(input: { period: string; payIds: string[
     let done = 0;
     const told: { r: RequestView; title: string; body: string }[] = [];
     await withRequestsTenant(orgId, async (tx) => {
-      const pays = await loadRequests(tx, orgId, { id: { in: input.payIds.slice(0, 500) }, status: "approved", beneficiaryKind: "staff" }, 500);
+      const pays = await loadRequests(tx, orgId, { id: { in: input.payIds.slice(0, 500) }, status: "approved", beneficiaryKind: "staff", beneficiaryUserId: { not: null } }, 500);
       for (const r of pays) {
         if (r.beneficiaryUserId === session.userId) continue;
         const amount = round2(r.netAmount - r.paidTotal);

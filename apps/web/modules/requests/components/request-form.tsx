@@ -159,6 +159,9 @@ export function RequestForm({
   const [extraPreviews, setExtraPreviews] = useState<Record<string, Preview>>({});
   // คนงานที่ยังไม่มีในระบบ — พิมพ์ชื่อไว้ก่อน ผูกกับคนงานจริงทีหลังในใบ (ผู้ใช้ 6/11/2569)
   const [pendingNames, setPendingNames] = useState<string[]>([]);
+  // ชื่อที่พิมพ์ไว้ที่เป็นพนักงานรายเดือน (ไม่อยู่ในนี้ = คนงานรายวัน แบบเดิม) — ผู้ใช้ 2/12/2569 "พิมชื่อดีกว่าให้ลองรับก่อน"
+  const [pendingStaff, setPendingStaff] = useState<string[]>([]);
+  const [typingKind, setTypingKind] = useState<"worker" | "staff">("worker");
   const [typing, setTyping] = useState<string | null>(null);
   const [pendingWages, setPendingWages] = useState<Record<string, string>>({});
 
@@ -288,6 +291,14 @@ export function RequestForm({
     return own;
   });
   const pendingList = groupMode ? pendingNames : [];
+  const addPending = (raw: string) => {
+    const n = raw.trim();
+    if (n && !pendingNames.includes(n)) {
+      setPendingNames([...pendingNames, n]);
+      setPendingStaff(typingKind === "staff" ? [...pendingStaff.filter((x) => x !== n), n] : pendingStaff.filter((x) => x !== n));
+    }
+    setTyping(null);
+  };
   const realCount = (effectiveBeneficiary ? 1 : 0) + extraIds.length;
   // ส่งแบบกลุ่มเมื่อมีมากกว่าหนึ่งคน หรือมีชื่อที่รอผูก (ลงคนเดียวปกติใช้ทางเดิม)
   const groupCount = groupMode && (extraIds.length > 0 || pendingList.length > 0) ? realCount + pendingList.length : 0;
@@ -337,7 +348,8 @@ export function RequestForm({
           const w = parseMoney(pendingWages[n] ?? "");
           if (Number.isFinite(w) && w > 0) wages[n] = w;
         }
-        const res = await createOtGroupAction(payload, [...(effectiveBeneficiary ? [effectiveBeneficiary] : []), ...extraIds], pendingList, wages);
+        const kinds: Record<string, "staff"> = Object.fromEntries(pendingList.filter((n) => pendingStaff.includes(n)).map((n) => [n, "staff" as const]));
+        const res = await createOtGroupAction(payload, [...(effectiveBeneficiary ? [effectiveBeneficiary] : []), ...extraIds], pendingList, wages, kinds);
         if (!res.ok) {
           setError(res.error);
           return;
@@ -551,18 +563,21 @@ export function RequestForm({
           {groupMode && (effectiveBeneficiary || pendingList.length > 0 || typing !== null) && (
             <div className="flex flex-col gap-2 rounded-(--radius) border border-dashed border-(--line) p-3">
               {pendingList.length > 0 && (
-                <ul className="flex flex-col gap-1.5" aria-label="คนงานที่ยังไม่มีในระบบ">
+                <ul className="flex flex-col gap-1.5" aria-label="คนที่ยังไม่มีในระบบ">
                   {pendingList.map((n) => (
                     <li key={n} className="flex flex-wrap items-center justify-between gap-2 rounded-(--radius) bg-amber-50 px-3 py-1.5 text-sm">
                       <span className="min-w-0 flex-1 truncate">
                         <span className="font-semibold text-(--ink)">{n}</span>
-                        <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">ยังไม่มีในระบบ</span>
+                        <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{pendingStaff.includes(n) ? "พนักงาน" : "คนงาน"} · ยังไม่มีในระบบ</span>
                       </span>
                       <button
                         type="button"
                         aria-label={`เอา ${n} ออก`}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg)"
-                        onClick={() => setPendingNames(pendingNames.filter((x) => x !== n))}
+                        onClick={() => {
+                          setPendingNames(pendingNames.filter((x) => x !== n));
+                          setPendingStaff(pendingStaff.filter((x) => x !== n));
+                        }}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -605,7 +620,14 @@ export function RequestForm({
               )}
               {typing !== null && (
                 <div className="flex flex-col gap-1.5 text-sm">
-                  <label htmlFor="pending-name" className="font-semibold text-(--ink)">ชื่อคนงานที่ยังไม่มีในระบบ</label>
+                  <label htmlFor="pending-name" className="font-semibold text-(--ink)">ชื่อคนที่ยังไม่มีในระบบ</label>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="เป็นคนงานหรือพนักงาน">
+                    {(["worker", "staff"] as const).map((k) => (
+                      <button key={k} type="button" aria-pressed={typingKind === k} onClick={() => setTypingKind(k)} className={`h-9 rounded-full px-3.5 text-sm ${typingKind === k ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
+                        {k === "worker" ? "คนงานรายวัน" : "พนักงานรายเดือน"}
+                      </button>
+                    ))}
+                  </div>
                   <div className="flex gap-2">
                     <input
                       id="pending-name"
@@ -618,9 +640,7 @@ export function RequestForm({
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
-                          const n = typing.trim();
-                          if (n && !pendingNames.includes(n)) setPendingNames([...pendingNames, n]);
-                          setTyping(null);
+                          addPending(typing);
                         }
                       }}
                     />
@@ -629,9 +649,7 @@ export function RequestForm({
                       className="h-11 shrink-0 rounded-(--radius) bg-(--app) px-4 text-sm font-semibold text-white disabled:opacity-50"
                       disabled={!typing.trim()}
                       onClick={() => {
-                        const n = typing.trim();
-                        if (n && !pendingNames.includes(n)) setPendingNames([...pendingNames, n]);
-                        setTyping(null);
+                        addPending(typing);
                       }}
                     >
                       เพิ่ม
@@ -640,14 +658,14 @@ export function RequestForm({
                       ยกเลิก
                     </button>
                   </div>
-                  <span className="text-xs text-(--ink-soft)">กรอกแค่ชื่อกับเวลา · HR จะใส่เงินค่า OT ในใบเอง แล้วอนุมัติ</span>
+                  <span className="text-xs text-(--ink-soft)">กรอกแค่ชื่อกับเวลา · HR จะใส่เงินค่า OT ในใบเอง แล้วอนุมัติ{typingKind === "staff" ? " · พนักงานที่ยังไม่มีในระบบ จ่ายเงินสด/โอนแยก ไม่เข้ารอบเงินเดือน (ไม่นับประกันสังคม/ภาษี)" : ""}</span>
                 </div>
               )}
             </div>
           )}
           {groupMode && typing === null && realCount + pendingList.length < 30 && (
             <button type="button" className="-mt-2 self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setTyping("")}>
-              ＋ คนงานยังไม่มีในระบบ? พิมพ์ชื่อไว้ก่อน
+              ＋ คนงาน/พนักงานยังไม่มีในระบบ? พิมพ์ชื่อไว้ก่อน
             </button>
           )}
           {person?.isWorker && (kind === "ot" || kind === "advance") && (

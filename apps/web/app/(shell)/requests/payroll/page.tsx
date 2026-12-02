@@ -42,7 +42,7 @@ export default async function RequestsPayrollPage() {
   const period = scorePeriodOf(config, new Date());
   const range = scorePeriodRange(config, period);
   const { pays, deducts } = await withRequestsTenant(orgId, async (tx) => ({
-    pays: await loadRequests(tx, orgId, { kind: "ot", status: "approved", beneficiaryKind: "staff", workDate: { lte: range.to } }, 500),
+    pays: await loadRequests(tx, orgId, { kind: "ot", status: "approved", beneficiaryKind: "staff", beneficiaryUserId: { not: null }, workDate: { lte: range.to } }, 500),
     deducts: await loadRequests(tx, orgId, { beneficiaryKind: "staff", deductedAt: null, deductAmount: { gt: 0 } }, 500),
   }));
   const toItem = (r: (typeof pays)[number], amount: number, note: string): PayrollItem => ({
