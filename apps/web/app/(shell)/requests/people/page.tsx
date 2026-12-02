@@ -18,23 +18,28 @@ const hrs = (min: number) => {
   const h = Math.floor(min / 60), m = min % 60;
   return m ? `${h} ชม. ${m} นาที` : `${h} ชม.`;
 };
-const kindLabel = (p: PersonRow) => (p.kind === "worker" ? "คนงาน" : "พนักงาน");
 
 /**
  * สรุปรายคน · รายเดือน (ผู้ใช้ 2/12/2569) — ใครได้อะไร ใครยืมเท่าไร คืนแล้วเท่าไร ค้างเท่าไร
+ * แยกแท็บ คนงาน / พนักงาน ไม่ปนกันทั้งรายชื่อ ยอดรวม และใบพิมพ์ (จ่ายคนละแบบ)
  * รวมคนที่ยังไม่มีในระบบ (พิมพ์ชื่อในใบ) · ยืมค้างนับทุกเดือนจนถึงวันนี้ · ?p= เปิดคนนั้นไว้
  */
-export default async function RequestsPeoplePage({ searchParams }: { searchParams: Promise<{ month?: string; f?: string; p?: string }> }) {
+export default async function RequestsPeoplePage({ searchParams }: { searchParams: Promise<{ month?: string; f?: string; p?: string; who?: string }> }) {
   const ceo = await ceoTitle();
   const { session, viewer } = await requestsPage(REQ_PERMS.viewAll);
   const sp = await searchParams;
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : bangkokToday().slice(0, 7);
   const filter = sp.f === "unlinked" || sp.f === "borrow" ? sp.f : "all";
   const privacy = await payPrivacy(session);
-  const { people } = await loadPeopleSummary(session.orgId, viewer, month, (r) => maskRequest(privacy, r));
+  const { people: everyone } = await loadPeopleSummary(session.orgId, viewer, month, (r) => maskRequest(privacy, r));
   const today = bangkokToday();
+  const pass = (p: PersonRow) => (filter === "unlinked" ? !p.linked : filter === "borrow" ? p.borrowLeft > 0 : true);
+  // ลิงก์เปิดคนใดคนหนึ่ง (?p=) ⇒ แท็บของคนนั้น · ไม่ระบุ = คนงาน เว้นแต่มีแต่พนักงาน
+  const opened = everyone.find((p) => p.key === sp.p);
+  const who = sp.who === "staff" || sp.who === "worker" ? sp.who : (opened?.kind ?? (everyone.some((p) => p.kind === "worker" && pass(p)) || !everyone.some(pass) ? "worker" : "staff"));
+  const people = everyone.filter((p) => (who === "worker") === (p.kind === "worker"));
 
-  const shown = people.filter((p) => (filter === "unlinked" ? !p.linked : filter === "borrow" ? p.borrowLeft > 0 : true));
+  const shown = people.filter(pass);
   const unlinkedCount = people.filter((p) => !p.linked).length;
   const borrowTotal = round2(people.reduce((s, p) => s + p.borrowLeft, 0));
   const borrowManual = round2(people.filter((p) => !p.linked).reduce((s, p) => s + p.borrowLeft, 0));
@@ -42,7 +47,7 @@ export default async function RequestsPeoplePage({ searchParams }: { searchParam
   const otTotal = round2(people.reduce((s, p) => s + p.ot.amount, 0));
   const hidden = people.reduce((s, p) => s + p.ot.hidden, 0);
   const q = (patch: Record<string, string | undefined>) => {
-    const u = new URLSearchParams({ month, ...(filter !== "all" ? { f: filter } : {}) });
+    const u = new URLSearchParams({ month, who, ...(filter !== "all" ? { f: filter } : {}) });
     for (const [k, v] of Object.entries(patch)) (v ? u.set(k, v) : u.delete(k));
     return `?${u.toString()}`;
   };
@@ -50,6 +55,13 @@ export default async function RequestsPeoplePage({ searchParams }: { searchParam
   return (
     <AppScaffold title="สรุปรายคน" backHref="/requests" width="max-w-none">
       <div className="flex flex-col gap-4">
+        <nav className="flex gap-1 border-b border-(--line) print:hidden" aria-label="คนงานหรือพนักงาน">
+          {(["worker", "staff"] as const).map((k) => (
+            <Link key={k} href={q({ who: k, f: undefined })} aria-current={who === k ? "page" : undefined} className={`-mb-px border-b-2 px-5 py-2.5 text-sm ${who === k ? "border-(--brand-navy) font-bold text-(--ink)" : "border-transparent text-(--ink-soft) hover:text-(--ink)"}`}>
+              {k === "worker" ? "คนงานรายวัน" : "พนักงาน"} ({everyone.filter((p) => (k === "worker") === (p.kind === "worker")).length})
+            </Link>
+          ))}
+        </nav>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           <Link href={q({ month: shiftMonthOf(month, -1) })} aria-label="เดือนก่อน" className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)"><ChevronLeft className="h-4 w-4" /></Link>
           <div className="min-w-40 rounded-full border border-(--line) bg-(--bg) px-4 py-2 text-center text-sm font-semibold">{monthTitle(month)}</div>
@@ -57,7 +69,7 @@ export default async function RequestsPeoplePage({ searchParams }: { searchParam
           <span className="flex-1" />
           <PrintButton />
         </div>
-        <h1 className="hidden text-lg font-bold print:block">สรุปรายคน · OT / ยืม / เบิก · {monthTitle(month)}</h1>
+        <h1 className="hidden text-lg font-bold print:block">สรุปราย{who === "worker" ? "คนงาน" : "พนักงาน"} · OT / ยืม / เบิก · {monthTitle(month)}</h1>
 
         <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <Card label="คนที่มีรายการเดือนนี้" value={`${people.filter((p) => p.items.length > 0).length} คน`} sub={unlinkedCount > 0 ? `ยังไม่มีในระบบ ${unlinkedCount} คน` : undefined} />
@@ -99,7 +111,6 @@ export default async function RequestsPeoplePage({ searchParams }: { searchParam
                             {p.name}
                           </div>
                           <div className="mt-0.5 flex flex-wrap gap-1 text-[11px]">
-                            <span className="rounded-full bg-(--bg-soft) px-1.5 text-(--ink-soft)">{kindLabel(p)}</span>
                             {!p.linked && <span className="rounded-full bg-amber-100 px-1.5 font-semibold text-amber-900">ยังไม่มีในระบบ</span>}
                             {p.pending > 0 && <span className="rounded-full bg-(--bg-soft) px-1.5 text-(--ink-soft)">รออนุมัติ {p.pending} ใบ</span>}
                           </div>
@@ -175,7 +186,7 @@ export default async function RequestsPeoplePage({ searchParams }: { searchParam
         )}
         <p className="text-[11px] text-(--ink-soft)">
           OT / ยืม / เบิกอื่น ๆ = ใบที่ลงวันที่ในเดือนนี้ (ไม่นับที่ยกเลิก/ไม่อนุมัติ) · ค้างจ่าย = อนุมัติแล้วแต่ยังจ่ายไม่ครบ · ยืมค้าง = ทุกเดือนจนถึงวันนี้ ·
-          คนงานในระบบหักยืมในบัญชีค่าแรงเอง (ดูที่ คนงานรายวัน › จ่ายเงิน) · คนที่พิมพ์ชื่อจับกลุ่มด้วยชื่อ ถ้าพิมพ์ต่างกันจะแยกเป็นคนละแถว
+          {who === "worker" ? "คนงานในระบบหักยืมในบัญชีค่าแรงเอง (ดูที่ คนงานรายวัน › จ่ายเงิน)" : "พนักงานในระบบหักยืมในงวดเงินเดือน"} · คนที่พิมพ์ชื่อจับกลุ่มด้วยชื่อ ถ้าพิมพ์ต่างกันจะแยกเป็นคนละแถว
         </p>
       </div>
     </AppScaffold>
