@@ -8,16 +8,19 @@ import { QuickExpenseFields } from "./quick-expense-fields";
 const EMPTY = { name: "", qty: "1", price: "", houseId: "" };
 const input = "h-10 min-w-0 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)";
 
-/** ปิดงาน: เลือก 1 ใน 3 — ไม่มีค่าใช้จ่าย / รู้ราคาแล้ว (จบเลยทั้งคู่) / ยังไม่รู้ราคา (ทางเดิม) */
+/** ปิดงาน: เลือก 1 ใน 3 — ไม่มีค่าใช้จ่าย / รู้ราคาแล้ว (ไม่ต้องไปผู้บันทึก) / ยังไม่รู้ราคา (ทางเดิม) */
 export function CloseCostFields({
   workOrderId,
   houses,
   laterText,
+  review,
   onValidChange,
 }: {
   workOrderId: string;
   houses: { id: string; name: string }[];
   laterText: string;
+  /** ใบนี้ต้องตรวจ ผ่าน/ไม่ผ่าน ก่อน */
+  review: boolean;
   onValidChange: (ok: boolean) => void;
 }) {
   const [mode, setMode] = useState<CloseMode | "">("");
@@ -37,8 +40,8 @@ export function CloseCostFields({
   const total = rows.reduce((n, r) => n + (lineTotal(r.qty, r.price) ?? 0), 0);
 
   const choices: [CloseMode, string, string][] = [
-    ["none", "ไม่มีค่าใช้จ่าย", "จบเลย ไม่ต้องรอใคร"],
-    ["price", "รู้ราคาแล้ว", "ใส่ราคาแล้วจบเลย ไม่ต้องรอใคร"],
+    ["none", "ไม่มีค่าใช้จ่าย", review ? "ตรวจผ่านแล้วจบเลย" : "กดยืนยันแล้วจบเลย"],
+    ["price", "รู้ราคาแล้ว", review ? "ใส่ราคา ตรวจผ่านแล้วจบเลย" : "ใส่ราคาแล้วจบเลย"],
     ["later", "ยังไม่รู้ราคา", laterText],
   ];
 
@@ -100,7 +103,7 @@ export function CloseCostFields({
             <input type="file" name="expenseReceipt" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0]?.name ?? "")} />
           </label>
           {file && <p className="truncate text-xs text-(--ink-soft)">{file}</p>}
-          <p className="text-xs text-amber-700">กดยืนยันแล้ว ยอดนี้ลงเป็นค่าใช้จ่ายทันที ตรวจตัวเลขก่อนกด</p>
+          <p className="text-xs text-amber-700">{review ? "ตรวจผ่านแล้ว ยอดนี้ลงเป็นค่าใช้จ่ายให้เลย ดูตัวเลขก่อนกด" : "กดยืนยันแล้ว ยอดนี้ลงเป็นค่าใช้จ่ายทันที ดูตัวเลขก่อนกด"}</p>
         </div>
       )}
       {mode === "later" && <QuickExpenseFields workOrderId={workOrderId} onValidChange={onValidChange} hideNone />}

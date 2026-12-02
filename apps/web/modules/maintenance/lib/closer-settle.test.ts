@@ -26,9 +26,8 @@ describe("closer settle", () => {
     expect(lineTotal("10", "400")).toBe(4000);
   });
   it("เงื่อนไขที่ต้องไปทางเดิม", () => {
-    const ok = { reviewState: "none", isPrivate: false, hasExpense: false, hold: false };
+    const ok = { isPrivate: false, hasExpense: false, hold: false };
     expect(settleBlockReason(ok)).toBeNull();
-    expect(settleBlockReason({ ...ok, reviewState: "failed" })).toBeTruthy();
     expect(settleBlockReason({ ...ok, hasExpense: true })).toBeTruthy();
     expect(settleBlockReason({ ...ok, hold: true })).toBeTruthy();
   });

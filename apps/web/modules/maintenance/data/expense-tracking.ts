@@ -39,17 +39,19 @@ export const loadCloserSettle = cache(async (orgId: string): Promise<boolean> =>
   return row?.closerSettle ?? false;
 });
 
-/** เปิดสวิตช์แล้ว ใบนี้จบเองได้ไหม — null = ปิดสวิตช์ · reason = ต้องไปทางเดิมเพราะอะไร */
-export async function closerSettleFor(
-  orgId: string,
-  wo: { id: string; isPrivate: boolean; reviewState?: string | null },
-): Promise<{ reason: string | null } | null> {
-  if (!(await loadCloserSettle(orgId))) return null;
+/** ใบนี้ให้ยอดของผู้ปิดงานลงเองได้ไหม — คืนเหตุผลที่ไม่ได้ (เช็กตอนปิด และเช็กซ้ำตอนตรวจผ่าน) */
+export async function settleBlockFor(orgId: string, wo: { id: string; isPrivate: boolean }): Promise<string | null> {
   const [count, links] = await Promise.all([
     prisma.expense.count({ where: { orgId, workOrderId: wo.id } }),
     expenseLinks(orgId, [wo.id]),
   ]);
-  return { reason: settleBlockReason({ reviewState: wo.reviewState, isPrivate: wo.isPrivate, hasExpense: count > 0, hold: !!links.get(wo.id)?.hold }) };
+  return settleBlockReason({ isPrivate: wo.isPrivate, hasExpense: count > 0, hold: !!links.get(wo.id)?.hold });
+}
+
+/** null = บริษัทปิดสวิตช์ · reason = ใบนี้ต้องไปทางเดิมเพราะอะไร */
+export async function closerSettleFor(orgId: string, wo: { id: string; isPrivate: boolean }): Promise<{ reason: string | null } | null> {
+  if (!(await loadCloserSettle(orgId))) return null;
+  return { reason: await settleBlockFor(orgId, wo) };
 }
 
 /** Boss / ผู้ดูแลระบบสูงสุด — ลงค่าใช้จ่ายของใบงานได้เสมอ (ไม่ได้รับแจ้งเตือน) */

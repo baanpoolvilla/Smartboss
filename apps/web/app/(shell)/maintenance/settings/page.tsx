@@ -95,11 +95,11 @@ export default async function MaintenanceSettingsPage() {
       {/* ─── ผู้ปิดงานจบใบเอง (2/12/2569 · ค่าตั้งต้นปิด) ─── */}
       <Card className="mb-4 p-5" data-testid="closer-settle-settings">
         <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-(--ink)">
-          <ClipboardCheck className="h-4 w-4 text-(--brand-green)" /> ผู้ปิดงานจบใบแจ้งซ่อมเองได้
+          <ClipboardCheck className="h-4 w-4 text-(--brand-green)" /> ผู้ปิดงานใส่ค่าใช้จ่ายเองได้
         </h2>
         <p className="mb-3 text-xs text-(--ink-soft)">
-          เปิดแล้วตอนปิดงานเลือกได้ 3 ข้อ · ไม่มีค่าใช้จ่าย = จบเลย · รู้ราคาแล้ว = ใส่ราคา ระบบลงค่าใช้จ่ายทันที จบเลย
-          (2 ข้อนี้ไม่ต้องรอคนเปิดใบตรวจ) · ยังไม่รู้ราคา = ตามขั้นตอนเดิม · คนลงค่าใช้จ่ายแก้ยอดทีหลังได้
+          เปิดแล้วตอนปิดงานเลือกได้ 3 ข้อ · ไม่มีค่าใช้จ่าย = ตรวจผ่านแล้วจบ · รู้ราคาแล้ว = ใส่ราคา ตรวจผ่านแล้วระบบลงค่าใช้จ่ายให้ จบ
+          · ยังไม่รู้ราคา = ตรวจผ่านแล้วคนลงค่าใช้จ่ายลงยอด · ใบที่ไม่ต้องตรวจ (PM อัตโนมัติ) ข้ามขั้นตรวจ · คนลงค่าใช้จ่ายแก้ยอดทีหลังได้
         </p>
         <form action={saveCloserSettleAction} className="flex flex-col gap-3">
           <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">

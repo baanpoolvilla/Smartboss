@@ -1,7 +1,9 @@
 /**
  * ผู้ปิดงานจบใบเอง (ผู้ใช้ 2/12/2569) — สวิตช์รายบริษัท performance_settings.closer_settle ค่าตั้งต้นปิด
- *   ไม่มีค่าใช้จ่าย = ปิดจบเลย · รู้ราคาแล้ว = ใส่ราคา ลงยอดทันที ปิดจบเลย (ทั้งสองอย่างไม่ต้องรอคนเปิดใบตรวจ)
+ *   ทุกข้อยังตรวจ ผ่าน/ไม่ผ่าน ตามเดิม (ผู้ใช้ 2/12/2569 "ต้องให้ boss ตรวจผ่านไม่ผ่านด้วย") — ที่ข้ามคือขั้นผู้บันทึกค่าใช้จ่าย
+ *   ไม่มีค่าใช้จ่าย = ตรวจผ่านแล้วจบ · รู้ราคาแล้ว = ใส่ราคา ตรวจผ่านแล้วลงยอดให้ จบ
  *   ยังไม่รู้ราคา = ทางเดิมทุกอย่าง (ตรวจ → ผู้บันทึกลงยอด)
+ *   ใบที่ไม่ต้องตรวจ (PM อัตโนมัติ) = จบตอนกดยืนยัน
  */
 export type CloseMode = "none" | "price" | "later";
 
@@ -70,9 +72,8 @@ export function settleByHouse(lines: SettleLine[], houseName: (id: string) => st
 }
 
 /** เหตุผลที่จบเองไม่ได้ (ไปทางเดิม) · null = จบเองได้ */
-export function settleBlockReason(o: { reviewState?: string | null; isPrivate: boolean; hasExpense: boolean; hold: boolean }): string | null {
+export function settleBlockReason(o: { isPrivate: boolean; hasExpense: boolean; hold: boolean }): string | null {
   if (o.isPrivate) return "ใบส่วนตัว ปิดตามขั้นตอนปกติ";
-  if (o.reviewState === "failed") return "ใบนี้เคยตรวจไม่ผ่าน ส่งงานแล้วคนเปิดใบต้องตรวจอีกครั้ง";
   if (o.hasExpense) return "ใบนี้มีค่าใช้จ่ายลงไว้แล้ว ส่งงานตามขั้นตอนปกติ";
   if (o.hold) return "ใบนี้มีใบสั่งซื้อหรือใบเบิกที่ยังไม่จบ ระบบจะลงยอดให้เองตอนจบ ส่งงานตามขั้นตอนปกติ";
   return null;

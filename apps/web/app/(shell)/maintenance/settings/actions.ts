@@ -75,8 +75,8 @@ export async function saveCloserSettleAction(formData: FormData) {
     const people = [...new Set([...(await usersWithPermission(orgId, MAINT_PERMS.workorderComplete)), ...(await usersWithPermission(orgId, MAINT_PERMS.workorderManage))])].filter((id) => id !== userId && !bosses.has(id));
     told = people.length;
     await notifyUsers(orgId, people, {
-      title: "วิธีปิดใบแจ้งซ่อมแบบใหม่: จบเองได้แล้ว",
-      body: "กดยืนยันงานเสร็จสิ้น แนบรูป แล้วเลือก: ไม่มีค่าใช้จ่าย = จบเลย · รู้ราคาแล้ว ใส่ราคา = จบเลย · ยังไม่รู้ราคา = ส่งต่อให้คนลงค่าใช้จ่าย",
+      title: "วิธีปิดใบแจ้งซ่อมแบบใหม่: ใส่ค่าใช้จ่ายเองได้แล้ว",
+      body: "กดยืนยันงานเสร็จสิ้น แนบรูป แล้วเลือก: ไม่มีค่าใช้จ่าย = ตรวจผ่านแล้วจบเลย · รู้ราคาแล้ว ใส่ราคา = ตรวจผ่านแล้วจบเลย · ยังไม่รู้ราคา = ตรวจผ่านแล้วส่งต่อให้คนลงค่าใช้จ่าย",
       type: "work_order",
       referenceId: "close-howto",
     });
@@ -85,7 +85,7 @@ export async function saveCloserSettleAction(formData: FormData) {
     userId,
     entity: "settings",
     action: "update",
-    summary: `${enabled ? "เปิด" : "ปิด"}ให้ผู้ปิดงานจบใบแจ้งซ่อมเอง${told ? ` · แจ้งวิธีใช้ ${told} คน` : ""}`,
+    summary: `${enabled ? "เปิด" : "ปิด"}ให้ผู้ปิดงานใส่ค่าใช้จ่ายใบแจ้งซ่อมเอง${told ? ` · แจ้งวิธีใช้ ${told} คน` : ""}`,
   });
   revalidatePath("/maintenance/settings");
   revalidatePath("/maintenance/work-orders");

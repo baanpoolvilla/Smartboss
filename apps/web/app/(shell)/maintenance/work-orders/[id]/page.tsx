@@ -41,7 +41,8 @@ import {
 import { getAsset } from "@/modules/maintenance/data/assets";
 import { userNameMap } from "@/modules/maintenance/data/users";
 import { WorkOrderReviewBox } from "@/modules/maintenance/components/work-order-review-box";
-import { canReviewOrder } from "@/modules/maintenance/lib/work-order-review";
+import { canReviewOrder, needsReview } from "@/modules/maintenance/lib/work-order-review";
+import { loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
 import { workOrderMentionPeople } from "@/modules/maintenance/data/wo-mentions";
 import { listExpenses } from "@/modules/maintenance/data/expenses";
 import { listPurchaseOrdersForWorkOrder } from "@/modules/maintenance/data/purchase-orders";
@@ -305,6 +306,7 @@ export default async function WorkOrderDetailPage({
   // ปุ่มลง/แก้ค่าใช้จ่ายของใบนี้ — บริษัทเปิด "เฉพาะผู้บันทึกและ Boss" แล้ว คนอื่นไม่เห็นปุ่ม (ผู้ใช้ 26/11/2569)
   const canRecordExpense = canExpense && mayRecordWoExpense({ userId: session.userId, isBoss: isExpenseBoss(session) }, wo, tracking);
   const expenseOn = trackingActive(tracking);
+  const settleReview = needsReview(wo, await loadWoReviewEnabled(orgId));
   const settleInfo = isOpenOrRunning ? await closerSettleFor(orgId, wo) : null;
   const noExpenseYet = expenseOn && wo.status === "completed" && wo.reviewState !== "pending" && wo.requiresExpense && !wo.isPrivate && !hasExpense;
   const expenseLink = noExpenseYet ? (await expenseLinks(orgId, [id])).get(id) : undefined;
@@ -1073,8 +1075,9 @@ export default async function WorkOrderDetailPage({
                 settle={
                   settleInfo && {
                     reason: settleInfo.reason,
+                    review: settleReview,
                     houses: [wo.propertyId, ...wo.additionalPropertyIds].map((pid) => ({ id: pid, name: propNames[pid] ?? "-" })),
-                    laterText: expenseOn ? "ส่งต่อให้คนลงค่าใช้จ่าย" : "ส่งงานตามขั้นตอนปกติ",
+                    laterText: expenseOn ? (settleReview ? "ตรวจผ่านแล้ว ส่งต่อให้คนลงค่าใช้จ่าย" : "ส่งต่อให้คนลงค่าใช้จ่าย") : "ส่งงานตามขั้นตอนปกติ",
                   }
                 }
               />

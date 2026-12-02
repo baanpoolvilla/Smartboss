@@ -71,7 +71,7 @@ export function CompleteJobButton({
   /** เปิดใช้กำหนดบันทึกแล้ว: ช่างกรอกสั้น ๆ ยังไม่ลงยอด ผู้บันทึกตรวจแล้วลงเอง (quick-expense-fields.tsx) */
   quickExpense?: boolean;
   /** บริษัทเปิด "ผู้ปิดงานจบใบเองได้" (lib/closer-settle.ts) · reason = ใบนี้จบเองไม่ได้เพราะอะไร */
-  settle?: { reason: string | null; houses: { id: string; name: string }[]; laterText: string } | null;
+  settle?: { reason: string | null; houses: { id: string; name: string }[]; laterText: string; review: boolean } | null;
 }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<{ name: string; price: string }[]>([
@@ -105,9 +105,9 @@ export function CompleteJobButton({
       >
         <CheckCircle2 className="h-6 w-6" /> ยืนยันงานเสร็จสิ้น
       </button>
-      {settle && (
+      {settle && requiresExpense && (
         <p className="mt-1.5 text-center text-xs text-(--ink-soft)" data-testid="close-hint">
-          {settle.reason ?? (requiresExpense ? "ไม่มีค่าใช้จ่ายหรือรู้ราคาแล้ว กดตรงนี้จบได้เลย ไม่ต้องรอใคร" : "งานนี้ไม่มีค่าใช้จ่าย แนบรูปแล้วจบได้เลย ไม่ต้องรอใคร")}
+          {settle.reason ?? (settle.review ? "ไม่มีค่าใช้จ่ายหรือรู้ราคาแล้ว ใส่ได้ตรงนี้ ตรวจผ่านแล้วจบเลย" : "ไม่มีค่าใช้จ่ายหรือรู้ราคาแล้ว ใส่ได้ตรงนี้ จบเลย")}
         </p>
       )}
 
@@ -151,7 +151,7 @@ export function CompleteJobButton({
                   ? "มีรูปจากช่างภายนอกแล้ว กรุณากรอกประมาณการค่าใช้จ่ายก่อนกดยืนยัน"
                   : "กรุณากรอกประมาณการค่าใช้จ่ายและแนบรูปถ่ายก่อนกดยืนยัน"}
             </p>
-            {direct && <CloseCostFields workOrderId={id} houses={settle!.houses} laterText={settle!.laterText} onValidChange={setQuickOk} />}
+            {direct && <CloseCostFields workOrderId={id} houses={settle!.houses} laterText={settle!.laterText} review={settle!.review} onValidChange={setQuickOk} />}
             {quick && <QuickExpenseFields workOrderId={id} onValidChange={setQuickOk} />}
             {requiresExpense && !quick && !direct && (
               <div>
