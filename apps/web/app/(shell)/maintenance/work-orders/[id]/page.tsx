@@ -306,6 +306,14 @@ export default async function WorkOrderDetailPage({
   // ปุ่มลง/แก้ค่าใช้จ่ายของใบนี้ — บริษัทเปิด "เฉพาะผู้บันทึกและ Boss" แล้ว คนอื่นไม่เห็นปุ่ม (ผู้ใช้ 26/11/2569)
   const canRecordExpense = canExpense && mayRecordWoExpense({ userId: session.userId, isBoss: isExpenseBoss(session) }, wo, tracking);
   const expenseOn = trackingActive(tracking);
+  // กล่องตรวจ: ผ่านแล้วเกิดอะไรต่อ ตามที่ผู้ปิดงานเลือก (lib/closer-settle.ts)
+  const closeInfo = wo.reviewClose as { quickNone?: boolean; settle?: { qty: number; price: number }[] | null } | null;
+  const closeTotal = (closeInfo?.settle ?? []).reduce((n, l) => n + Math.round(l.qty * l.price * 100), 0) / 100;
+  const reviewPassText = !wo.requiresExpense || closeInfo?.quickNone
+    ? "จบงาน ไม่มีค่าใช้จ่าย"
+    : closeTotal > 0
+      ? `ลงค่าใช้จ่าย ฿${closeTotal.toLocaleString()} แล้วจบงาน`
+      : "ส่งต่อไปบันทึกค่าใช้จ่าย";
   const settleReview = needsReview(wo, await loadWoReviewEnabled(orgId));
   const settleInfo = isOpenOrRunning ? await closerSettleFor(orgId, wo) : null;
   const noExpenseYet = expenseOn && wo.status === "completed" && wo.reviewState !== "pending" && wo.requiresExpense && !wo.isPrivate && !hasExpense;
@@ -433,6 +441,7 @@ export default async function WorkOrderDetailPage({
             dueLabel={wo.dueDate ? fmtThaiDate(wo.dueDate) : null}
             today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date())}
             open={wo.status === "open" || wo.status === "in_progress"}
+            passText={reviewPassText}
             action={reviewWorkOrderAction}
           />
         ) : null}

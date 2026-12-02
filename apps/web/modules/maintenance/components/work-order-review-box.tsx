@@ -20,6 +20,7 @@ export function WorkOrderReviewBox({
   dueLabel,
   today,
   open,
+  passText = "ส่งต่อไปบันทึกค่าใช้จ่าย",
   action,
 }: {
   id: string;
@@ -34,6 +35,8 @@ export function WorkOrderReviewBox({
   today: string;
   /** ใบยังเปิดอยู่ (ไม่ผ่านแล้วกลับมาแก้) */
   open: boolean;
+  /** กดผ่านแล้วเกิดอะไรต่อ */
+  passText?: string;
   action: (formData: FormData) => Promise<{ error?: string }>;
 }) {
   const router = useRouter();
@@ -91,7 +94,7 @@ export function WorkOrderReviewBox({
     <div className="mt-3 space-y-2 rounded-(--radius) border-2 border-(--brand-navy,#1b2537) p-3" data-testid="wo-review-box">
       <div>
         <p className="text-sm font-bold text-(--ink)">ตรวจงานนี้</p>
-        <p className="text-xs text-(--ink-soft)">ผ่าน = ส่งต่อไปบันทึกค่าใช้จ่าย · ไม่ผ่าน = ส่งกลับให้แก้ พร้อมกำหนดส่งใหม่</p>
+        <p className="text-xs text-(--ink-soft)">ผ่าน = {passText} · ไม่ผ่าน = ส่งกลับให้แก้ พร้อมกำหนดส่งใหม่</p>
       </div>
       {failing && (
         <div className="space-y-2">
