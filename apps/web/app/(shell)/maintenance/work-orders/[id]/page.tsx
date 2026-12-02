@@ -93,7 +93,7 @@ import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
 import { expenseDaysLeft, expenseDueAt, isExpenseBacklog, mayRecordWoExpense, trackingActive } from "@/modules/maintenance/lib/expense-deadline";
 import { paymentMethodLabel } from "@/modules/maintenance/lib/receipt-read";
 import { ExpenseDeadlineBox, type ExpenseRequestView } from "@/modules/maintenance/components/expense-deadline-box";
-import { canDecideDueRequest, canEditDueDate } from "@/modules/maintenance/lib/due-request-access";
+import { canDecideDueRequest, canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/due-request-access";
 import { canDeleteWorkOrderWithPerm } from "@/modules/maintenance/lib/work-order-delete";
 import { COMPLETION_RULE_LABEL, earliestPendingDue, isWorkOrderMember, memberDueAt, waitingOnMembers, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
 
@@ -651,8 +651,8 @@ export default async function WorkOrderDetailPage({
                   dueDate={ymdBkk(viewerDue!)}
                   // คนที่แก้กำหนดส่งเองได้ (คนเปิดใบ / CEO) ไม่ต้องขอเลื่อน — กดแก้ได้เลย (ผู้ใช้ 2/11/2569
                   // "เราเป็นคนสั่ง") · เดิมมอบงานให้ตัวเองแล้วกดขอเลื่อน คำขอวิ่งไปหา CEO โดยไม่จำเป็น
-                  canRequest={isOpenOrRunning && isWorkOrderMember(wo, session.userId) && !canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId })}
-                  canEdit={isOpenOrRunning && canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId })}
+                  canRequest={isOpenOrRunning && isWorkOrderMember(wo, session.userId) && (!canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId }) || mustRequestDueChange(session, { createdBy: ownerId }, true))}
+                  canEdit={isOpenOrRunning && canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId }) && !mustRequestDueChange(session, { createdBy: ownerId }, isWorkOrderMember(wo, session.userId))}
                   myId={session.userId}
                   requests={dueRequestViews}
                   // ใบกลุ่ม: เลื่อนทั้งกลุ่ม/เลือกคน แบบงาน (10/11/2569) · ใบเดี่ยวไม่ส่ง = เหมือนเดิม

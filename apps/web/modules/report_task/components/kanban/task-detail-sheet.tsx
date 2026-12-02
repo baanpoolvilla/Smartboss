@@ -712,8 +712,12 @@ export function TaskDetailSheet({
   // งานส่วนตัว (เปิดให้ตัวเอง) เลื่อนกำหนดส่งเองได้เลย ไม่ต้องขอใคร — ไม่มีผลกับคะแนนอยู่แล้ว (ผู้ใช้ 5/11/2569)
   // คนสร้าง/มอบหมายงานให้คนอื่นแก้กำหนดส่งเองได้เหมือน CEO (ผู้ใช้ 13/11/2569 "คนที่มอบหมายให้คนอื่นต้องแก้ได้")
   // — ถ้าตัวเองเป็นผู้รับผิดชอบในงานนั้นด้วย (ไม่ใช่งานส่วนตัว) ยังต้องขอเลื่อน ไม่งั้นเลื่อนกำหนดตัวเองหนีหักคะแนนได้
+  // Boss ที่ถูกคนอื่นมอบหมายงานให้ (เป็นผู้รับผิดชอบ) ต้องกด "ขอเลื่อน" ไปหาคนมอบหมายเหมือนคนอื่น (ผู้ใช้ 2/12/2569
+  // "อันนี้เขาโดนมอบหมายงานนะ และเค้าจะขอคนมอบหมายงานเพื่อเลื่อนกำหนด") — งานที่ Boss เปิดเอง/ไม่ได้รับผิดชอบ แก้เองได้เหมือนเดิม
+  const assignedToMeByOther =
+    task.assigneeIds.includes(viewingAsUserId) && !!task.assignedById && task.assignedById !== viewingAsUserId && !isPersonalTask(task);
   const canReviseDueDirect =
-    owner ||
+    (owner && !assignedToMeByOther) ||
     (!!task.assignedById &&
       task.assignedById === viewingAsUserId &&
       (isPersonalTask(task) || !task.assigneeIds.includes(viewingAsUserId)));

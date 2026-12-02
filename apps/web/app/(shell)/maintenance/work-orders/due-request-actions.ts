@@ -10,7 +10,7 @@ import { deleteActionNotifications, notifyActorName, notifyUser, notifyUsers, re
 import { createDueRequest, decideDueRequest, getDueRequest, listDueRequests, pendingDueRequest } from "@/modules/maintenance/data/work-order-due-requests";
 import { logActivity } from "@/modules/maintenance/data/activity";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
-import { canDecideDueRequest, canEditDueDate } from "@/modules/maintenance/lib/due-request-access";
+import { canDecideDueRequest, canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/due-request-access";
 import { isWorkOrderMember, memberDueAt, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
 import { isPastDay } from "@/modules/maintenance/lib/no-past-date";
 
@@ -70,7 +70,7 @@ export async function requestDueDateAction(workOrderId: string, newDate: string,
   if (!isWorkOrderMember(wo, s.userId)) return { error: "ขอเลื่อนได้เฉพาะผู้รับผิดชอบใบงาน" };
   // คนเปิดใบ (ใบ PM อัตโนมัติ = คนสร้างแผน) — ใช้ทั้งตรวจสิทธิ์และหาคนอนุมัติ
   const ownerId = await workOrderOwnerId(s.orgId, wo);
-  if (canEditDueDate({ userId: s.userId, viewAll: canViewAll(s) }, { createdBy: ownerId })) return { error: "คุณแก้กำหนดส่งเองได้เลย ไม่ต้องขอเลื่อน" };
+  if (canEditDueDate({ userId: s.userId, viewAll: canViewAll(s) }, { createdBy: ownerId }) && !mustRequestDueChange(s, { createdBy: ownerId }, true)) return { error: "คุณแก้กำหนดส่งเองได้เลย ไม่ต้องขอเลื่อน" };
   if (wo.status === "completed" || wo.status === "cancelled") return { error: "ใบงานนี้ปิดแล้ว" };
   // ใบกลุ่ม: ขอเลื่อนวันของตัวเอง คนอื่นในกลุ่มไม่เกี่ยว (ผู้ใช้ 5/11/2569 "กลุ่มเช็คให้รอบคอบ")
   const ownDue = memberDueAt(wo, s.userId);
@@ -221,7 +221,9 @@ export async function editDueDateAction(workOrderId: string, newDate: string, re
   if (!wo || !canSeeWorkOrder(await workOrderAccess(s), wo)) return { error: "ไม่พบใบงาน" };
   // สิทธิ์ชั่วคราวใช้กับใบ PM เท่านั้น ปุ่มในใบงานไม่ได้เปิดให้ ใช้ผ่านการแก้วันที่ในแผน
   const movesPm = !!wo.pmScheduleId && hasPermission(s, MAINT_PERMS.pmMoveRounds);
-  if (!canEditDueDate({ userId: s.userId, viewAll: canViewAll(s) || movesPm }, { createdBy: await workOrderOwnerId(s.orgId, wo) })) return { error: `แก้กำหนดส่งได้เฉพาะ ${ceo} หรือคนเปิดใบงาน` };
+  const editOwnerId = await workOrderOwnerId(s.orgId, wo);
+  if (!canEditDueDate({ userId: s.userId, viewAll: canViewAll(s) || movesPm }, { createdBy: editOwnerId })) return { error: `แก้กำหนดส่งได้เฉพาะ ${ceo} หรือคนเปิดใบงาน` };
+  if (!movesPm && mustRequestDueChange(s, { createdBy: editOwnerId }, isWorkOrderMember(wo, s.userId))) return { error: "ใบงานนี้คนอื่นเปิดให้คุณ — กด \"ขอเลื่อนกำหนดส่ง\" ไปหาคนเปิดใบแทน" };
   if (wo.status === "completed" || wo.status === "cancelled") return { error: "ใบงานนี้ปิดแล้ว" };
   const d = endOfDayBkk(newDate);
   if (!d) return { error: "วันที่ไม่ถูกต้อง" };
