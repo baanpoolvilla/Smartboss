@@ -52,7 +52,7 @@ export default async function WorkOrdersPage({
   if (!hasPermission(session, MAINT_PERMS.workorderView)) redirect("/");
   const orgId = session.orgId;
   const { propertyId, filter, show } = await searchParams;
-  const showHowto = hasPermission(session, MAINT_PERMS.workorderComplete) && (await loadCloserSettle(orgId));
+  const showHowto = (hasPermission(session, MAINT_PERMS.workorderComplete) || hasPermission(session, MAINT_PERMS.workorderManage)) && (await loadCloserSettle(orgId));
   const isFilterMode = filter === "today" || filter === "urgent" || filter === "no-expense";
 
   const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);

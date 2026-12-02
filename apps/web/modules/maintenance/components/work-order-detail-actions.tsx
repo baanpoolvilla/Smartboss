@@ -176,7 +176,7 @@ export function CompleteJobButton({
                   }
                   placeholder="เช่น ค่าวัสดุ, ค่าแรงช่าง"
                   aria-label={`รายการที่ ${i + 1}`}
-                  className="h-10 flex-3 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
+                  className="h-10 min-w-0 flex-3 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                 />
                 <input
                   name="itemPrice"
@@ -191,7 +191,7 @@ export function CompleteJobButton({
                   }
                   placeholder="฿ ราคา"
                   aria-label="ราคา"
-                  className="h-10 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
+                  className="h-10 min-w-0 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                 />
                 {items.length > 1 && (
                   <button
@@ -367,7 +367,7 @@ export function DeleteButton({
           <p className="text-sm text-(--ink)">
             {message ??
               `ต้องการลบ "${title}" หรือไม่?\n\nการดำเนินการนี้ไม่สามารถย้อนกลับได้`}
-          </p>
+          </p>
           {reasonHint && (
             <label className="mt-3 grid gap-1 text-xs text-(--ink-soft)">
               เหตุผลที่ลบ (จำเป็น)

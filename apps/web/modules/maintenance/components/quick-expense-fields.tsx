@@ -150,7 +150,7 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
               }}
               placeholder="จ่ายค่าอะไร เช่น ค่าอะไหล่"
               aria-label="รายการ"
-              className="h-10 flex-3 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
+              className="h-10 min-w-0 flex-3 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
             />
             <input
               name="itemPrice"
@@ -162,7 +162,7 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
               }}
               placeholder="฿ ราคา"
               aria-label="ราคา"
-              className="h-10 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
+              className="h-10 min-w-0 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
             />
           </div>
           {ai && <input type="hidden" name="receiptAi" value={JSON.stringify(ai)} />}

@@ -72,7 +72,7 @@ export async function saveCloserSettleAction(formData: FormData) {
   let told = 0;
   if (enabled && !was && formData.get("tell") === "1") {
     const bosses = new Set((await prisma.user.findMany({ where: { orgId, roles: { some: { role: { code: "CEO" } } } }, select: { id: true } })).map((u) => u.id));
-    const people = (await usersWithPermission(orgId, MAINT_PERMS.workorderComplete)).filter((id) => id !== userId && !bosses.has(id));
+    const people = [...new Set([...(await usersWithPermission(orgId, MAINT_PERMS.workorderComplete)), ...(await usersWithPermission(orgId, MAINT_PERMS.workorderManage))])].filter((id) => id !== userId && !bosses.has(id));
     told = people.length;
     await notifyUsers(orgId, people, {
       title: "วิธีปิดใบแจ้งซ่อมแบบใหม่: จบเองได้แล้ว",
