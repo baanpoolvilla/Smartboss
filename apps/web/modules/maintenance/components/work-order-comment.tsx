@@ -148,7 +148,7 @@ export function WorkOrderComment({
           <div className="mt-1.5 flex flex-wrap gap-2">
             {imageUrls.map((url, i) => (
               <div key={`${url}-${i}`} className="relative">
-                <PhotoStrip urls={[url]} size={imageUrls.length > 1 ? 120 : 160} />
+                <PhotoStrip urls={[url]} size={imageUrls.length > 1 ? 120 : 160} viewerUrls={imageUrls} viewerStart={i} />
                 {/* ลบทีละรูป — ถามยืนยันก่อน มีบันทึกว่าใครลบ (deleteCommentAction + imageUrl) */}
                 {canDelete && !editing && (
                   <span className="absolute right-1 top-1 rounded-full bg-white/90 shadow-sm">

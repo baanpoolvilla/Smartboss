@@ -11,9 +11,16 @@ import { Lightbox } from "@/modules/chat/components/lightbox";
 export function PhotoStrip({
   urls,
   size = 150,
+  viewerUrls,
+  viewerStart = 0,
 }: {
   urls: string[];
   size?: number;
+  /** รูปทั้งชุดในหน้าดูรูป เมื่อ urls เป็นแค่บางรูปของชุด (คอมเมนต์ใบงานวางรูปทีละอันเพื่อใส่ปุ่มลบ) — ไม่ส่ง = ดูเฉพาะ urls เหมือนเดิม
+   *  "จอใหญ่ไม่สามารถกดเลื่อนดูภาพได้ ต้องกดเข้ากดออกทีละภาพ" (2/12/2569) */
+  viewerUrls?: string[];
+  /** ตำแหน่งของ urls[0] ใน viewerUrls */
+  viewerStart?: number;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   if (urls.length === 0) return null;
@@ -43,8 +50,8 @@ export function PhotoStrip({
       {open !== null && (
         <Lightbox
           onTop
-          items={urls.map((url, i) => ({ url, name: `รูปที่ ${i + 1}`, mime: "image/jpeg", size: 0, kind: "image" as const }))}
-          index={open}
+          items={(viewerUrls ?? urls).map((url, i) => ({ url, name: `รูปที่ ${i + 1}`, mime: "image/jpeg", size: 0, kind: "image" as const }))}
+          index={viewerUrls ? viewerStart + open : open}
           onClose={() => setOpen(null)}
         />
       )}
