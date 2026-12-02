@@ -10,6 +10,7 @@ import { readAudit } from "@/modules/daily_worker/lib/db";
 import { shiftMonth } from "@/modules/daily_worker/lib/types";
 import { AUDIT_LABEL, AuditList } from "@/modules/daily_worker/components/audit-list";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
+import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export default async function PayLogPage({ searchParams }: { searchParams: Promi
   return (
     <AppScaffold title="จ่ายเงินคนงาน" width="max-w-none">
       <div className="flex flex-col gap-4">
-        <PayTabs active="log" month={month} canSetPay={hasPermission(session, DW_PERMS.pay)} />
+        <PayTabs active="log" month={month} canSetPay={hasPermission(session, DW_PERMS.pay)} canSeeOt={canSeeWorkerOt(session)} />
 
         <div className="flex flex-wrap items-center gap-2">
           <Link href={qs({ month: shiftMonth(month, -1) })} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label="เดือนก่อน">

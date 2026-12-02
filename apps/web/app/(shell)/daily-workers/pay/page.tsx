@@ -10,6 +10,7 @@ import { baht, hoursLabel, monthCounts, owedOn, shiftMonth, type WorkerMonth } f
 import { MoneySource } from "@/modules/daily_worker/components/money-source";
 import { PayForm, VoidPayment } from "@/modules/daily_worker/components/pay-form";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
+import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
     <AppScaffold title="จ่ายเงินคนงาน" width="max-w-none">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <PayTabs active={monthView ? "month" : "day"} month={month} date={monthView ? undefined : date} canSetPay={canAdvance} />
+          <PayTabs active={monthView ? "month" : "day"} month={month} date={monthView ? undefined : date} canSetPay={canAdvance} canSeeOt={canSeeWorkerOt(session)} />
           <span className="flex-1" />
           <Link
             href={monthView ? `/daily-workers/pay-report?month=${month}` : `/daily-workers/pay-report?date=${date}`}

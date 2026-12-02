@@ -1,6 +1,7 @@
 import { prisma } from "@smartboss/database";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
+import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
 import { listLinkableWorkOrders, listPeople, listProperties, loadSettings, workerCompanyOtPercent } from "@/modules/requests/lib/data";
 import { canManageVendors, requestsPage } from "@/modules/requests/lib/page";
 import { loadRequests, withRequestsTenant, toVendor } from "@/modules/requests/lib/db";
@@ -23,7 +24,7 @@ const ROLE_TH: Record<string, string> = {
 const roleLabel = (roles: string[]) => roles.map((r) => ROLE_TH[r]).find(Boolean) ?? null;
 
 /** ยื่นคำขอ — ประเภทที่เห็นขึ้นกับสิทธิ์: ทุกคนเบิกค่าใช้จ่าย/เบิกไปก่อนของตัวเองได้ · OT เบิกล่วงหน้า ช่างภายนอก = คนที่ลงให้คนอื่นได้ */
-export default async function NewRequestPage({ searchParams }: { searchParams: Promise<{ kind?: string; from?: string }> }) {
+export default async function NewRequestPage({ searchParams }: { searchParams: Promise<{ kind?: string; from?: string; who?: string }> }) {
   const ceo = await ceoTitle();
   const { session, viewer } = await requestsPage();
   const sp = await searchParams;
@@ -76,18 +77,21 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
           return `เบิกวันนี้ → หักคืนในเงินเดือนรอบ ${periodLabel(p)} (${thaiDate(d.startsOn, false)}–${thaiDate(d.endsOn, false)} จ่าย ${thaiDate(d.payDate, false)})`;
         })
       : null;
-  const initialKind = source ? source.kind : KINDS.includes(sp.kind as RequestKind) ? (sp.kind as RequestKind) : null;
+  // เปิดจากคนงานรายวัน › จ่ายเงิน › OT คนงาน
+  const workerOnly = sp.who === "worker" && viewer.canFileOthers && canSeeWorkerOt(session) && !source;
+  const initialKind = workerOnly ? "ot" : source ? source.kind : KINDS.includes(sp.kind as RequestKind) ? (sp.kind as RequestKind) : null;
 
   return (
-    <AppScaffold title={source ? `เบิกซ้ำ: ${source.title}` : "ยื่นคำขอ"} backHref="/requests" width="max-w-none">
+    <AppScaffold title={source ? `เบิกซ้ำ: ${source.title}` : workerOnly ? "ลง OT คนงาน" : "ยื่นคำขอ"} backHref={workerOnly ? "/daily-workers/pay/ot" : "/requests"} width="max-w-none">
       <RequestForm
         initial={repeat}
-        kinds={kinds}
+        kinds={workerOnly ? ["ot"] : kinds}
+        workerOnly={workerOnly}
         initialKind={initialKind}
         me={{ userId: session.userId, name: me?.name ?? "" }}
         canFileOthers={viewer.canFileOthers}
         canManageVendors={await canManageVendors(session)}
-        people={people.map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles) ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
+        people={people.filter((p) => !workerOnly || p.isWorker).map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles) ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
         properties={properties}
         workOrders={workOrders}
         vendors={vendors.map((v) => ({ id: v.id, name: v.name, whtPercent: v.whtPercent, vatRegistered: v.vatRegistered }))}
@@ -95,7 +99,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         today={today}
         advanceRound={advanceRound}
         workerOtPercent={viewer.canFileOthers ? await workerCompanyOtPercent(session.orgId) : undefined}
-        typedNames={viewer.canFileOthers ? await typedNames(session.orgId) : []}
+        typedNames={viewer.canFileOthers ? (await typedNames(session.orgId)).filter((t) => !workerOnly || t.kind === "worker") : []}
       />
     </AppScaffold>
   );

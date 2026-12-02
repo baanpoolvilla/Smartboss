@@ -9,11 +9,13 @@ export function PayTabs({
   month,
   date,
   canSetPay,
+  canSeeOt = false,
 }: {
-  active: "day" | "month" | "settings" | "log";
+  active: "day" | "month" | "ot" | "settings" | "log";
   month: string;
   date?: string;
   canSetPay: boolean;
+  canSeeOt?: boolean;
 }) {
   const tab = (on: boolean) => `rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap ${on ? "bg-(--ink) text-(--bg)" : "border border-(--line) hover:bg-(--bg-soft)"}`;
   return (
@@ -24,6 +26,11 @@ export function PayTabs({
       <Link href={`/daily-workers/pay?month=${month}`} className={tab(active === "month")}>
         ทั้งเดือน
       </Link>
+      {canSeeOt && (
+        <Link href="/daily-workers/pay/ot" className={tab(active === "ot")}>
+          OT คนงาน
+        </Link>
+      )}
       {canSetPay && (
         <Link href="/daily-workers/pay/settings" className={tab(active === "settings")}>
           ตั้งค่าแรง

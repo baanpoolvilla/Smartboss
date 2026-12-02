@@ -1,4 +1,3 @@
-import { readTimeEdits } from "@/modules/daily_worker/lib/data";
 import Link from "next/link";
 import { canSeePay, hideBaht, maskRequest, payPrivacy, usesSalaryModule, HIDDEN_PAY_LABEL } from "@/modules/requests/lib/pay-privacy";
 import { notFound } from "next/navigation";
@@ -8,12 +7,12 @@ import { DocThumbMini } from "@/modules/report_task/components/report-feed/doc-a
 import { prisma } from "@smartboss/database";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
 import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { scorePeriodOf } from "@/lib/score-period";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { borrowOwedOf, canDecide, canSee, canSetOtAmount, isUnlinkedOt, isUnlinkedPerson, listPeople, needsOtAmount, unlinkedBorrowLeft, workerCompanyOtPercent, workerRateOn } from "@/modules/requests/lib/data";
 import { RepayForm, RepaymentList } from "@/modules/requests/components/repay-form";
+import { otScanNote } from "@/modules/requests/lib/ot-scan";
 import { personKeyOf } from "@/modules/requests/lib/people-summary";
 import { LinkPersonPanel } from "@/modules/requests/components/link-person";
 import { LinkWorkerPanel } from "@/modules/requests/components/link-worker";
@@ -37,7 +36,6 @@ import {
   multText,
   thaiDate,
   thaiDateTime,
-  timesOverlap,
   type Attachment,
   type PaymentMethod,
   otCalc,
@@ -62,21 +60,6 @@ import { amountsByProperty, clearingMatches, type NoReceipt } from "@/modules/re
 import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 export const dynamic = "force-dynamic";
-
-async function scansOn(orgId: string, employmentId: string, date: string) {
-  const rows = await withWorkforceTenant(orgId, (tx) =>
-    tx.$queryRawUnsafe<{ in_hm: string | null; out_hm: string | null }[]>(
-      `SELECT to_char(actual_in_at AT TIME ZONE 'Asia/Bangkok', 'HH24:MI') AS in_hm,
-              to_char(actual_out_at AT TIME ZONE 'Asia/Bangkok', 'HH24:MI') AS out_hm
-         FROM workforce.attendance_results
-        WHERE employment_id = $1::uuid AND work_date = $2::date AND is_current
-        LIMIT 1`,
-      employmentId,
-      date,
-    ),
-  ).catch(() => []);
-  return rows[0] ?? null;
-}
 
 /** ใบรับรองแทนใบเสร็จรับเงิน (บก.111) — ร้านไม่มีบิล */
 function NoReceiptCard({ nr }: { nr: NoReceipt }) {
@@ -177,30 +160,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const st = statusOf(r, ceo);
   const meta = KIND_META[r.kind];
 
-  const scans = r.kind === "ot" && r.employmentId ? await scansOn(orgId, r.employmentId, r.workDate) : null;
-  // คนงานลืมสแกน แต่ผู้ดูแล "แก้เวลา" ให้แล้ว (นับเป็นหลักฐานว่ามาทำงานตอนยื่นอยู่แล้ว — workerCameOn)
-  // เดิมหน้าใบยังขึ้น "ไม่มีสแกนเข้า-ออก" ทั้งที่มีเวลาที่ผู้ดูแลยืนยันไว้ (ตรวจ 2/12/2569)
-  const noScan = !scans || (!scans.in_hm && !scans.out_hm);
-  const timeEdit =
-    r.kind === "ot" && r.employmentId && noScan
-      ? (await readTimeEdits(orgId).catch(() => [])).find((t) => t.employmentId === r.employmentId && t.date === r.workDate && !!t.inAt)
-      : undefined;
-  const scanNote = (() => {
-    if (r.kind !== "ot" || !r.otStart || !r.otEnd || !r.employmentId) return null;
-    const noEvidence = r.attachments.length === 0 ? " · ไม่ได้แนบหลักฐาน — ถามผู้ลงหรือคนสั่งงานก่อนอนุมัติ" : "";
-    if (noScan && timeEdit) {
-      const covered = !!timeEdit.outAt && timesOverlap(timeEdit.inAt!, timeEdit.outAt, r.otStart, r.otEnd) && timeEdit.outAt >= r.otEnd;
-      const who = `ผู้ดูแลแก้เวลาวันนั้น (${timeEdit.byName}) เข้า ${timeEdit.inAt} · ออก ${timeEdit.outAt ?? "—"}`;
-      return covered
-        ? { tone: "ok" as const, text: `${who} — ครอบช่วง OT · เหตุผล: ${timeEdit.reason}` }
-        : { tone: "warn" as const, text: `${who} — ไม่ครอบช่วง OT ${r.otStart}–${r.otEnd}${noEvidence}` };
-    }
-    if (noScan) return { tone: "warn" as const, text: `ไม่มีสแกนเข้า-ออกวันนั้นในระบบ${noEvidence || " — ตรวจจากหลักฐานแทน"}` };
-    const covered = scans.in_hm && scans.out_hm && timesOverlap(scans.in_hm, scans.out_hm, r.otStart, r.otEnd) && scans.out_hm >= r.otEnd;
-    return covered
-      ? { tone: "ok" as const, text: `สแกนวันนั้น เข้า ${scans.in_hm} · ออก ${scans.out_hm} — ครอบช่วง OT` }
-      : { tone: "warn" as const, text: `สแกนวันนั้น เข้า ${scans.in_hm ?? "—"} · ออก ${scans.out_hm ?? "—"} — ไม่มีสแกนครอบช่วง OT ${r.otStart}–${r.otEnd}${noEvidence}` };
-  })();
+  const scanNote = await otScanNote(orgId, r);
 
   // ผู้ถือเงินสดย่อย (สำหรับจ่ายจากเงินสดย่อย / รับเงินทอน)
   const holderUsers = await listPettyHolders(orgId);

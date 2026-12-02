@@ -117,6 +117,7 @@ export function WorkerOtAmountPanel({
         </span>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
+      {dirty && <span className="text-xs font-semibold text-amber-700">ยังไม่ได้บันทึก กด &quot;บันทึกยอด&quot; ก่อนอนุมัติ</span>}
       {dirty && (
         <button
           type="button"

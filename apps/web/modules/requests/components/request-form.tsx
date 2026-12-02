@@ -102,9 +102,12 @@ export function RequestForm({
   today,
   advanceRound,
   typedNames = [],
+  workerOnly = false,
 }: {
   /** ชื่อที่เคยพิมพ์ไว้ (ยังไม่มีในระบบ) — เสนอให้เลือกตอนพิมพ์ชื่อใหม่ */
   typedNames?: TypedName[];
+  /** เปิดจากแท็บ OT คนงาน — เลือก/พิมพ์ชื่อได้เฉพาะคนงาน ส่งแล้วกลับแท็บนั้น */
+  workerOnly?: boolean;
   kinds: RequestKind[];
   initialKind: RequestKind | null;
   me: { userId: string; name: string };
@@ -378,12 +381,16 @@ export function RequestForm({
           setError(res.error);
           return;
         }
-        router.push(`/requests?created=${res.ids.length}`);
+        router.push(workerOnly ? `/daily-workers/pay/ot?created=${res.ids.length}` : `/requests?created=${res.ids.length}`);
         return;
       }
       const res = editId ? await updateRequestAction(editId, payload) : await createRequestAction(payload);
       if (!res.ok) {
         setError(res.error);
+        return;
+      }
+      if (workerOnly && !editId) {
+        router.push(`/daily-workers/pay/ot?created=1&id=${res.id}`);
         return;
       }
       router.push(`/requests/${res.id}?${editId ? "edited" : "created"}=1`);
@@ -659,7 +666,7 @@ export function RequestForm({
                 <div className="flex flex-col gap-1.5 text-sm">
                   <label htmlFor="pending-name" className="font-semibold text-(--ink)">ชื่อคนที่ยังไม่มีในระบบ</label>
                   <div className="flex flex-wrap gap-2" role="group" aria-label="เป็นคนงานหรือพนักงาน">
-                    {(["worker", "staff"] as const).map((k) => (
+                    {(workerOnly ? (["worker"] as const) : (["worker", "staff"] as const)).map((k) => (
                       <button key={k} type="button" aria-pressed={typingKind === k} onClick={() => setTypingKind(k)} className={`h-9 rounded-full px-3.5 text-sm ${typingKind === k ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
                         {k === "worker" ? "คนงานรายวัน" : "พนักงานรายเดือน"}
                       </button>
@@ -716,7 +723,7 @@ export function RequestForm({
           )}
           {groupMode && typing === null && realCount + pendingList.length < 30 && (
             <button type="button" className="-mt-2 self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setTyping("")}>
-              ＋ คนงาน/พนักงานยังไม่มีในระบบ? พิมพ์ชื่อไว้ก่อน
+              ＋ {workerOnly ? "คนงาน" : "คนงาน/พนักงาน"}ยังไม่มีในระบบ? พิมพ์ชื่อไว้ก่อน
             </button>
           )}
           {person?.isWorker && kind === "advance" && (

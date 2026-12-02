@@ -22,7 +22,7 @@ interface Row {
  * OT ต่อชั่วโมง = ค่าแรงวัน ÷ 8 × % · หักสาย/กลับก่อน นาทีละ ค่าแรงวัน ÷ 480
  * otPerPerson ปิด = ทุกคนใช้ % กลาง ซ่อนช่อง % รายคน (ค่ารายคนยังเก็บไว้ เปิดกลับมาก็ได้ค่าเดิม) — ผู้ใช้ 20/11/2569
  */
-export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = true, today }: { rows: Row[]; otPercent: number; otPerPerson?: boolean; today: string }) {
+export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = true, today, ot: otDays = [] }: { rows: Row[]; otPercent: number; otPerPerson?: boolean; today: string; ot?: { employmentId: string; date: string }[] }) {
   // กดแล้วเปลี่ยนทันที (ไม่รอรีเฟรช) · บันทึกไม่ได้ = กลับค่าเดิม
   const [otPerPerson, setOtPerPerson] = useState(savedPerPerson);
   const router = useRouter();
@@ -55,6 +55,11 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
   const allOn = rows.length > 0 && rows.every((r) => sel.has(r.employmentId));
   const wageNum = Number(wage);
   const hoursNum = hours.trim() ? parseDayHours(hours) : null;
+  // ตั้งย้อนหลัง = ค่าแรงและ OT ตั้งแต่วันนั้นคิดใหม่ — ต้องติ๊กรับรู้ก่อนบันทึก
+  const [ack, setAck] = useState("");
+  const hitOt = otDays.filter((o) => sel.has(o.employmentId) && from && o.date >= from && o.date <= today).length;
+  const backdated = sel.size > 0 && !!from && (from < today || hitOt > 0);
+  const ackKey = `${from}:${[...sel].sort().join()}`;
   const badHours = hours.trim() !== "" && hoursNum === null;
   // เว้นค่าแรงว่าง ใส่แค่ชั่วโมง = เปลี่ยนแค่ชั่วโมง ค่าแรงของแต่ละคนคงเดิม
   const onlyHours = !wage.trim() && hoursNum !== null;
@@ -202,7 +207,7 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
         </label>
         <button
           type="button"
-          disabled={pending || sel.size === 0 || badHours || !(wageNum > 0 || onlyHours) || !from}
+          disabled={pending || sel.size === 0 || (backdated && ack !== ackKey) || badHours || !(wageNum > 0 || onlyHours) || !from}
           onClick={() =>
             run(
               () => savePayRateAction({ employmentIds: [...sel], dailyWage: wageNum, otPercent: otPerPerson && ot.trim() ? Number(ot) : null, from, keepOt: !otPerPerson, dayHours: hoursNum, keepWage: onlyHours }),
@@ -219,6 +224,15 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
           </span>
         )}
       </div>
+      {backdated && (
+        <label className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <input id="dw-back-ack" type="checkbox" className="mt-1 h-4 w-4" checked={ack === ackKey} onChange={(e) => setAck(e.target.checked ? ackKey : "")} />
+          <span>
+            <b>มีผลย้อนหลัง:</b> ยอดของคนที่เลือกตั้งแต่ {from.split("-").reverse().join("/")} จะคิดใหม่
+            {hitOt > 0 ? ` รวม OT ที่ลงไว้แล้ว ${hitOt} รายการ` : ""} ถ้าจ่ายเงินไปแล้ว ยอดค้างจะเปลี่ยนด้วย · ติ๊กเพื่อยืนยันก่อนบันทึก
+          </span>
+        </label>
+      )}
       {badHours && <p className="text-xs text-red-700">ชั่วโมงต่อวันใส่ได้ 1–24</p>}
       <p className="text-xs text-(--ink-soft)">ชั่วโมงต่อวัน = ชั่วโมงทำงานปกติ ไม่รวมพักและ OT ใช้คิดค่า OT เท่านั้น (หักสายคิดเหมือนเดิม) · ใส่แค่ชั่วโมง ไม่ใส่ค่าแรง = ค่าแรงแต่ละคนคงเดิม</p>
       <p className="text-xs text-(--ink-soft)">ตั้งค่าแรงใหม่ วันก่อนวันที่มีผลยังคิดเรทเดิม · ยังไม่ได้ตั้งในหน้านี้ ระบบจะใช้เงินเดือนแบบรายวันในระบบบุคคล (ถ้ามี)</p>
