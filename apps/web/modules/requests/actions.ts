@@ -898,7 +898,7 @@ export async function createOtGroupAction(
           });
           const summary = f.beneficiaryUserId
             ? `ลง OT ให้ ${f.beneficiaryName} ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)}) ${awaitingAmountLabel("ot", f) ? "· รอ HR ใส่ยอด" : baht(f.netAmount)}${groupNote}`
-            : `ลง OT ให้ ${f.beneficiaryName} (ยังไม่มีในระบบ — รอผูกชื่อ) ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)})${f.netAmount > 0 ? ` ยอดประมาณ ${baht(f.netAmount)} จากค่าแรงที่กรอก ${baht(f.otBase ?? 0)}/วัน` : ""}${groupNote}`;
+            : `ลง OT ให้ ${f.beneficiaryName} (${f.beneficiaryKind === "staff" ? "พนักงานยังไม่มีในระบบ — จ่ายนอกรอบเงินเดือน" : "ยังไม่มีในระบบ — รอผูกชื่อ"}) ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)})${f.netAmount > 0 ? ` ยอดประมาณ ${baht(f.netAmount)} จากค่าแรงที่กรอก ${baht(f.otBase ?? 0)}/วัน` : ""}${groupNote}`;
           await insertEvent(tx, orgId, { requestId: row.id, byUserId: session.userId, byName, action: "create", summary });
           out.push({ id: row.id, code: row.code });
         }
