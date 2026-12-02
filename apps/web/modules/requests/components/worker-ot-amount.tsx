@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 import { setWorkerOtAmountAction } from "../actions";
-import { baht, parseMoney, round2 } from "../lib/types";
+import { WORKER_OT_PRESETS, baht, multText, otCalc, parseMoney, parseWorkerOtPercent, round2 } from "../lib/types";
 import { Notice } from "./ui";
 
 const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
@@ -20,9 +20,10 @@ export function WorkerOtAmountPanel({
   current,
 }: {
   id: string;
-  /** ยอดที่ระบบคิดจากค่าแรง (null = ยังไม่ตั้งค่าแรง) */
-  system: { amount: number; how: string } | null;
-  current: { manual: boolean; amount: number };
+  /** ค่าแรงในระบบ + อัตราที่ตั้งไว้ของคนงาน (null = ยังไม่ตั้งค่าแรง) — คิดยอดตามอัตราที่ HR เลือกได้ทันที */
+  system: { wage: number; ownPct: number; minutes: number; roundBaht: boolean } | null;
+  /** pct = อัตราที่ใบใช้อยู่ (คิดจากค่าแรง) */
+  current: { manual: boolean; amount: number; pct: number | null };
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"system" | "manual">(current.manual ? "manual" : "system");
@@ -30,11 +31,17 @@ export function WorkerOtAmountPanel({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
+  // อัตรา ×1.5 / ×2 / ... (2/12/2569) — เริ่มที่อัตราที่ใบใช้อยู่
+  const startPct = current.pct ?? system?.ownPct ?? 150;
+  const [pct, setPct] = useState<number | null>(startPct);
+  const [custom, setCustom] = useState(!(WORKER_OT_PRESETS as readonly number[]).includes(startPct) && startPct !== system?.ownPct ? String(startPct / 100) : "");
 
   const a = parseMoney(amount);
-  const result = mode === "system" ? (system?.amount ?? null) : Number.isFinite(a) && a > 0 ? round2(a) : null;
+  const calc = system && pct !== null ? otCalc("daily", system.wage, pct, system.minutes, system.roundBaht) : null;
+  const result = mode === "system" ? (calc?.amount ?? null) : Number.isFinite(a) && a > 0 ? round2(a) : null;
   // ต้องกดบันทึกเมื่อเปลี่ยนจากที่บันทึกไว้
-  const dirty = mode === "manual" ? !current.manual || round2(a) !== current.amount : current.manual;
+  const dirty = mode === "manual" ? !current.manual || round2(a) !== current.amount : current.manual || (pct !== null && Math.abs(pct - startPct) > 0.001);
+  const chip = (on: boolean) => `h-9 min-w-12 rounded-full px-3 text-sm tabular-nums ${on ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`;
 
   return (
     <section className="flex flex-col gap-3 rounded-(--radius-lg) border-2 border-(--app) bg-blue-50 p-4">
@@ -46,6 +53,34 @@ export function WorkerOtAmountPanel({
           <option value="manual">กรอกยอดเอง (เหมาจ่าย / ตกลงกัน)</option>
         </select>
       </label>
+      {mode === "system" && system && (
+        <div className="flex flex-col gap-1.5 text-sm">
+          <span className="font-semibold text-(--ink)">อัตรา OT</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="อัตรา OT">
+            {[...new Set([system.ownPct, ...WORKER_OT_PRESETS])].map((x) => (
+              <button key={x} type="button" aria-pressed={pct === x && !custom} onClick={() => { setPct(x); setCustom(""); }} className={chip(pct === x && !custom)}>
+                {multText(x)}{x === system.ownPct ? " (ที่ตั้งไว้)" : ""}
+              </button>
+            ))}
+            <label className={`flex h-9 items-center gap-1 rounded-full px-3 text-sm ${custom ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
+              ×
+              <input
+                inputMode="decimal"
+                aria-label="อัตราอื่น (เท่า)"
+                placeholder="อื่น ๆ"
+                value={custom}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/[^\d.]/g, "").slice(0, 4);
+                  setCustom(v);
+                  setPct(v ? parseWorkerOtPercent(Number(v) * 100) : system.ownPct);
+                }}
+                className="w-12 bg-transparent text-center outline-hidden placeholder:text-(--ink-soft)"
+              />
+            </label>
+          </div>
+          {custom && pct === null && <span className="text-xs text-red-700">ใส่ได้ตั้งแต่ ×1 ถึง ×5 (เช่น 2.5)</span>}
+        </div>
+      )}
       {mode === "manual" && (
         <>
           <label className="flex flex-wrap items-center gap-2 text-sm text-(--ink)">
@@ -66,20 +101,20 @@ export function WorkerOtAmountPanel({
         <span className="text-2xl font-bold tabular-nums text-emerald-700">{result !== null ? baht(result) : "—"}</span>
         <span className="basis-full text-xs text-(--ink-soft)">
           {mode === "system"
-            ? (system?.how ?? "ยังไม่ได้ตั้งค่าแรงของคนงานคนนี้ — ตั้งที่หน้าคนงานรายวัน หรือเลือกกรอกยอดเอง")
-            : `กรอกเอง${system ? ` · ถ้าคิดจากค่าแรงจะได้ ${baht(system.amount)}` : ""}`}
+            ? (calc ? `คิดจาก ${calc.formula}` : system ? "เลือกอัตรา OT" : "ยังไม่ได้ตั้งค่าแรงของคนงานคนนี้ — ตั้งที่หน้าคนงานรายวัน หรือเลือกกรอกยอดเอง")
+            : `กรอกเอง${system ? ` · ถ้าคิดจากค่าแรง (${multText(system.ownPct)}) จะได้ ${baht(otCalc("daily", system.wage, system.ownPct, system.minutes, system.roundBaht).amount)}` : ""}`}
         </span>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
       {dirty && (
         <button
           type="button"
-          disabled={busy || (mode === "manual" && result === null)}
+          disabled={busy || result === null}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={() =>
             start(async () => {
               setError(null);
-              const res = await setWorkerOtAmountAction({ id, mode, value: mode === "manual" ? round2(a) : undefined, note });
+              const res = await setWorkerOtAmountAction({ id, mode, value: mode === "manual" ? round2(a) : undefined, note, percent: mode === "system" ? pct : null });
               if (!res.ok) {
                 setError(res.error);
                 return;

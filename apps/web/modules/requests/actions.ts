@@ -51,6 +51,9 @@ import {
   minutesBetween,
   normalizeDate,
   otCalc,
+  multText,
+  parseWorkerOtPercent,
+  workerRateLabel,
   PETTY_CATEGORIES,
   pettyTax,
   receiptFlags,
@@ -252,6 +255,8 @@ export interface PreviewInput {
   /** คนที่ยังไม่มีในระบบ (พิมพ์ชื่อไว้ก่อน) — เบิกค่าใช้จ่าย/เบิกไปซื้อของ/เบิกล่วงหน้า */
   pendingName?: string;
   pendingKind?: "worker" | "staff";
+  /** OT คนงาน: อัตราที่เลือกในใบ (% · 150 = ×1.5) — ไม่ส่ง = ใช้ที่ตั้งไว้ของคนงาน */
+  workerOtPercent?: number | null;
 }
 
 export interface Preview {
@@ -373,10 +378,12 @@ async function computePreview(session: OrgSession, input: PreviewInput, settings
             p.blocks.push(`${who.name} ไม่ได้ลงเวลาเข้างานวันที่ ${thaiDate(date)} — ไม่มีหลักฐานว่ามาทำงาน ให้ผู้ดูแลกด "แก้เวลา" ใส่เวลาเข้า-ออกของวันนั้นที่หน้าคนงานรายวันก่อน แล้วค่อยลง OT`);
           }
           const rate = await workerRateOn(orgId, p.employmentId, date);
-          p.percent = rate.otPercent;
-          p.rateLabel = `% OT ของคนงาน (${rate.otPercent}%)`;
+          const chosen = parseWorkerOtPercent(input.workerOtPercent);
+          const pct = chosen ?? rate.otPercent;
+          p.percent = pct;
+          p.rateLabel = workerRateLabel(pct, chosen !== null && chosen !== rate.otPercent);
           if (rate.wage) {
-            const c = otCalc("daily", rate.wage, rate.otPercent, minutes, settings.otRoundBaht);
+            const c = otCalc("daily", rate.wage, pct, minutes, settings.otRoundBaht);
             Object.assign(p, { baseKind: "daily", base: rate.wage, amount: c.amount, formula: c.formula });
           } else {
             p.warns.push("ยังไม่ได้ตั้งค่าแรงของคนงานคนนี้ — ชั่วโมง OT เข้าบัญชีได้ ค่าเงินจะคิดเมื่อ HR ตั้งค่าแรง");
@@ -553,6 +560,8 @@ export interface CreateInput {
   /** คนที่ยังไม่มีในระบบ (พิมพ์ชื่อไว้ก่อน ผูกทีหลัง) — บริษัทเปิดในตั้งค่า */
   pendingName?: string;
   pendingKind?: "worker" | "staff";
+  /** OT คนงาน: อัตราที่เลือกในใบ (% · 150 = ×1.5) — ไม่ส่ง = ใช้ที่ตั้งไว้ของคนงาน */
+  workerOtPercent?: number | null;
 }
 
 /** ข้อมูลของใบที่ผ่านการตรวจแล้ว — ใช้ทั้งตอนยื่นและตอนแก้ไข (กติกาเดียวกันทุกข้อ) */
@@ -623,7 +632,7 @@ async function prepareRequest(session: OrgSession, input: CreateInput, exceptReq
   if (pendingName && !settings.unlinkedAllowed) return { error: "บริษัทยังไม่เปิดให้ยื่นให้คนที่ยังไม่มีในระบบ (ตั้งค่า OT & เบิกจ่าย)" };
   const preview = await computePreview(
     session,
-    { kind, beneficiaryUserId, workDate, otStart: input.otStart, otEnd: input.otEnd, otRateId: input.otRateId, amount: input.amount, exceptRequestId, pendingName, pendingKind: pendingKind === "worker" ? "worker" : "staff" },
+    { kind, beneficiaryUserId, workDate, otStart: input.otStart, otEnd: input.otEnd, otRateId: input.otRateId, amount: input.amount, exceptRequestId, pendingName, pendingKind: pendingKind === "worker" ? "worker" : "staff", workerOtPercent: input.workerOtPercent },
     settings,
   );
   if (preview.blocks.length > 0) return { error: preview.blocks[0]! };
@@ -862,10 +871,11 @@ export async function createOtGroupAction(
       preps.push(prep);
     }
     const companyPct = names.length > 0 ? await workerCompanyOtPercent(orgId) : 0;
+    const chosenPct = parseWorkerOtPercent(input.workerOtPercent);
     for (const name of names) {
       const isStaff = pendingKinds?.[name] === "staff";
       const wage = isStaff ? NaN : Number(pendingWages?.[name]);
-      const prep = await prepareUnlinkedOt(session, input, name, Number.isFinite(wage) && wage > 0 && wage <= 100_000 ? round2(wage) : null, companyPct, isStaff ? "staff" : "worker");
+      const prep = await prepareUnlinkedOt(session, input, name, Number.isFinite(wage) && wage > 0 && wage <= 100_000 ? round2(wage) : null, chosenPct ?? companyPct, isStaff ? "staff" : "worker", chosenPct !== null);
       if ("error" in prep) return { error: `${name}: ${prep.error}` };
       preps.push(prep);
     }
@@ -932,6 +942,8 @@ async function prepareUnlinkedOt(
   companyPct: number,
   /** พนักงานรายเดือนที่ยังไม่มีในระบบ: HR ใส่ยอดเอง จ่ายเงินสด/โอนแยก ไม่เข้ารอบเงินเดือน (2/12/2569) */
   personKind: "worker" | "staff" = "worker",
+  /** อัตรา OT เลือกในใบ (ไม่ใช่ % กลางของบริษัท) */
+  pctChosen = false,
 ): Promise<{ error: string } | Prepared> {
   const orgId = session.orgId;
   if (!hasPermission(session, REQ_PERMS.fileOthers)) return { error: "ไม่มีสิทธิ์ลงรายการนี้ให้คนอื่น" };
@@ -985,7 +997,7 @@ async function prepareUnlinkedOt(
       otEnd: end,
       otMinutes: minutes,
       otPercent: est ? companyPct : null,
-      otRateLabel: est ? `ยอดประมาณ · % OT คนงานของบริษัท (${companyPct}%)` : null,
+      otRateLabel: pctChosen ? `${est ? "ยอดประมาณ · " : ""}${workerRateLabel(companyPct, true)}` : est ? `ยอดประมาณ · % OT คนงานของบริษัท (${companyPct}%)` : null,
       otBase: est ? wage : null,
       otBaseKind: est ? "daily" : null,
       amount: est?.amount ?? 0,
@@ -1093,7 +1105,8 @@ export async function linkOtWorkerAction(input: { id: string; userId: string }):
     const settings = await withRequestsTenant(orgId, (tx) => readSettings(tx, orgId));
     const preview = await computePreview(
       session,
-      { kind: "ot", beneficiaryUserId: input.userId, workDate: r.workDate, otStart: r.otStart, otEnd: r.otEnd, exceptRequestId: r.id },
+      // อัตราที่เลือกไว้ในใบตอนพิมพ์ชื่อ (×2 ฯลฯ) — ผูกแล้วยังใช้อัตรานั้น
+      { kind: "ot", beneficiaryUserId: input.userId, workDate: r.workDate, otStart: r.otStart, otEnd: r.otEnd, exceptRequestId: r.id, workerOtPercent: (r.otRateLabel ?? "").includes("เลือกในใบ") ? r.otPercent : null },
       settings,
     );
     if (preview.beneficiaryKind !== "worker") return { error: "เลือกได้เฉพาะคนงานรายวัน" };
@@ -1205,7 +1218,7 @@ export async function setUnlinkedOtAmountAction(input: { id: string; mode: "dail
  * HR เลือกวิธีคิดค่า OT ของคนงานที่มีในระบบ (ผู้ใช้ 6/11/2569): "system" = คิดจากค่าแรงในระบบ (ปกติ) · "manual" = กรอกยอดเอง (เหมาจ่าย)
  * อนุมัติแล้วยอดที่กรอกไปอยู่ในบัญชีค่าแรงแทนสูตรชั่วโมง (OtEntry.amount) · พนักงานประจำไม่มีตัวเลือกนี้ · แก้ได้จนกว่าจะอนุมัติ
  */
-export async function setWorkerOtAmountAction(input: { id: string; mode: "system" | "manual"; value?: number; note?: string }): Promise<Result> {
+export async function setWorkerOtAmountAction(input: { id: string; mode: "system" | "manual"; value?: number; note?: string; percent?: number | null }): Promise<Result> {
   const ceo = await ceoTitle();
   try {
     const session = await guard();
@@ -1226,9 +1239,13 @@ export async function setWorkerOtAmountAction(input: { id: string; mode: "system
       if (!Number.isFinite(v) || v <= 0 || v > 100_000) return { error: "ใส่ยอด OT" };
       data = { amount: v, netAmount: v, otBase: null, otBaseKind: "manual", otPercent: null, otRateLabel: `HR กรอกยอดเอง${note ? ` · ${note}` : ""}` };
     } else {
+      // HR ปรับอัตรา (×1.5 / ×2 / ...) ได้ตอนตรวจ (2/12/2569) — ไม่ส่ง = อัตราที่ตั้งไว้ของคนงาน
       const rate = await workerRateOn(orgId, r.employmentId, r.workDate);
-      const c = rate.wage ? otCalc("daily", rate.wage, rate.otPercent, minutes, settings.otRoundBaht) : null;
-      data = { amount: c?.amount ?? 0, netAmount: c?.amount ?? 0, otBase: rate.wage, otBaseKind: "daily", otPercent: rate.otPercent, otRateLabel: `% OT ของคนงาน (${rate.otPercent}%)` };
+      const chosen = input.percent === undefined || input.percent === null ? null : parseWorkerOtPercent(input.percent);
+      if (input.percent !== undefined && input.percent !== null && chosen === null) return { error: "อัตรา OT ต้องอยู่ระหว่าง ×1 ถึง ×5" };
+      const pct = chosen ?? rate.otPercent;
+      const c = rate.wage ? otCalc("daily", rate.wage, pct, minutes, settings.otRoundBaht) : null;
+      data = { amount: c?.amount ?? 0, netAmount: c?.amount ?? 0, otBase: rate.wage, otBaseKind: "daily", otPercent: pct, otRateLabel: workerRateLabel(pct, chosen !== null && chosen !== rate.otPercent) };
     }
     const route = await approverLevelFor(orgId, "ot", r.createdBy, r.beneficiaryUserId, data.netAmount, settings.approvalRoutes);
     const byName = await nameOf(session.userId);
@@ -1238,7 +1255,7 @@ export async function setWorkerOtAmountAction(input: { id: string; mode: "system
         data: { ...data, approverLevel: route.level, needCeo: route.needCeo },
       });
       if (res.count === 0) return false;
-      const what = input.mode === "manual" ? `กรอกยอดเอง${note ? ` (${note})` : ""}` : "คิดจากค่าแรงในระบบ";
+      const what = input.mode === "manual" ? `กรอกยอดเอง${note ? ` (${note})` : ""}` : `คิดจากค่าแรงในระบบ ${multText(data.otPercent ?? 150)}`;
       await insertEvent(tx, orgId, { requestId: r.id, byUserId: session.userId, byName, action: "edit", summary: `เปลี่ยนค่า OT เป็น${what}: ${baht(r.netAmount)} → ${baht(data.netAmount)}` });
       return true;
     });
@@ -1380,6 +1397,9 @@ export async function decideRequestAction(input: { id: string; outcome: "approve
       if (!(await workerCameOn(orgId, r.employmentId, r.workDate))) {
         return { error: `${r.beneficiaryName} ไม่ได้ลงเวลาเข้างานวันที่ ${thaiDate(r.workDate)} — ให้ผู้ดูแลกด "แก้เวลา" ใส่เวลาเข้า-ออกของวันนั้นที่หน้าคนงานรายวันก่อน แล้วค่อยอนุมัติ (หรือไม่อนุมัติพร้อมเหตุผล)` };
       }
+      // อัตราที่เลือกในใบต่างจากที่ตั้งไว้ของคนงาน (×2 วันหยุด ฯลฯ) → บัญชีค่าแรงใช้ยอดในใบ ไม่คิดสูตรใหม่ด้วยอัตราปกติ (2/12/2569)
+      const ownPct = r.otBaseKind === "daily" && r.otPercent !== null && r.netAmount > 0 ? (await workerRateOn(orgId, r.employmentId, r.workDate)).otPercent : null;
+      const customRate = ownPct !== null && Math.abs((r.otPercent ?? 0) - ownPct) > 0.001;
       dwOtEntryId = randomUUID();
       const entry: OtEntry = {
         id: dwOtEntryId,
@@ -1394,6 +1414,7 @@ export async function decideRequestAction(input: { id: string; outcome: "approve
         at: new Date().toISOString(),
         // HR กรอกยอดเองในใบ → บัญชีค่าแรงใช้ยอดนี้แทนสูตรชั่วโมง
         ...(r.otBaseKind === "manual" ? { amount: r.netAmount, amountByName: byName } : {}),
+        ...(customRate ? { amount: r.netAmount, amountByName: byName, amountNote: `อัตรา ${multText(r.otPercent!)} ที่เลือกในใบ OT` } : {}),
       };
       let clash = false;
       await updateStoreList<OtEntry>(orgId, OT_KEY, session.userId, (list) => {

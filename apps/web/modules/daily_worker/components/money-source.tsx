@@ -74,7 +74,7 @@ export function MoneySource({
                 {cell.ot.amount !== undefined ? (
                   <>
                     + OT <b>{cell.ot.start}–{cell.ot.end}</b> = <b>{baht(cell.pay.ot)}</b>{" "}
-                    <span className="text-(--ink-soft)">← ยอดกรอกเองในใบ OT · อนุมัติโดย {cell.ot.amountByName ?? cell.ot.byName} · {cell.ot.note}</span>
+                    <span className="text-(--ink-soft)">← {cell.ot.amountNote ?? "ยอดกรอกเองในใบ OT"} · อนุมัติโดย {cell.ot.amountByName ?? cell.ot.byName} · {cell.ot.note}</span>
                   </>
                 ) : (
                   <>

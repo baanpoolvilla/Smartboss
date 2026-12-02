@@ -399,7 +399,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
         if (leave) {
           cell.leave = { id: leave.id, name: leave.type_name, dayOff: leave.is_day_off, byName: leave.by_name, at: new Date(leave.created_at).toISOString() };
         }
-        if (otEntry) cell.ot = { id: otEntry.id, start: otEntry.start, end: otEntry.end, minutes: otEntry.minutes, note: otEntry.note, byName: otEntry.byName, ...(otEntry.amount !== undefined ? { amount: otEntry.amount, amountByName: otEntry.amountByName } : {}) };
+        if (otEntry) cell.ot = { id: otEntry.id, start: otEntry.start, end: otEntry.end, minutes: otEntry.minutes, note: otEntry.note, byName: otEntry.byName, ...(otEntry.amount !== undefined ? { amount: otEntry.amount, amountByName: otEntry.amountByName, ...(otEntry.amountNote ? { amountNote: otEntry.amountNote } : {}) } : {}) };
         if (cell.s || cell.leave || cell.ot) cells[d] = cell;
       }
     }

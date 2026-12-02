@@ -53,6 +53,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
     otStart: r.otStart ?? "",
     otEnd: r.otEnd ?? "",
     rateId: activeOtRates(settings).find((x) => x.label === r.otRateLabel)?.id ?? "",
+    workerOtPercent: r.kind === "ot" && r.beneficiaryKind === "worker" && (r.otRateLabel ?? "").includes("เลือกในใบ") ? r.otPercent : null,
     amount: r.kind === "ot" ? (r.otBaseKind === "manual" ? String(r.amount) : "") : r.kind === "expense" ? "" : r.whtBorne ? String(round2(r.amount - r.whtAmount)) : String(r.amount),
     title: r.title,
     detail: r.detail,

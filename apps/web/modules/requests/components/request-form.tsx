@@ -21,6 +21,9 @@ import {
   type RequestSettings,
   activeOtRates,
   PETTY_CATEGORIES,
+  WORKER_OT_PRESETS,
+  multText,
+  parseWorkerOtPercent,
 } from "../lib/types";
 import { NO_RECEIPT_REASONS } from "../lib/spend-rules";
 import { NameHints, type TypedName } from "./name-hints";
@@ -58,6 +61,8 @@ export interface EditInitial {
   otStart: string;
   otEnd: string;
   rateId: string;
+  /** OT คนงาน: อัตราที่เลือกไว้ในใบ (% · null = ตามที่ตั้งไว้ของคนงาน) */
+  workerOtPercent?: number | null;
   amount: string;
   title: string;
   detail: string;
@@ -130,6 +135,9 @@ export function RequestForm({
   const [otEnd, setOtEnd] = useState(initial?.otEnd || "19:00");
   const otRates = activeOtRates(settings);
   const [rateId, setRateId] = useState(initial?.rateId || (otRates[0]?.id ?? ""));
+  // OT คนงาน: อัตรา ×1.5 / ×2 / ... เลือกต่อใบ (null = ตามที่ตั้งไว้ของคนงาน) — 2/12/2569
+  const [workerPct, setWorkerPct] = useState<number | null>(initial?.workerOtPercent ?? null);
+  const [customMult, setCustomMult] = useState<string>(initial?.workerOtPercent && !(WORKER_OT_PRESETS as readonly number[]).includes(initial.workerOtPercent) ? String(initial.workerOtPercent / 100) : "");
   const [amount, setAmount] = useState(initial?.amount ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [detail, setDetail] = useState(initial?.detail ?? "");
@@ -227,6 +235,7 @@ export function RequestForm({
         otStart,
         otEnd,
         otRateId: rateId,
+        workerOtPercent: workerPct,
         amount: Number.isFinite(routeAmount) ? routeAmount : 0,
         exceptRequestId: editId,
         category: category || null,
@@ -238,7 +247,7 @@ export function RequestForm({
       if (res.ok) setPreview(res.preview);
     }, 350);
     return () => clearTimeout(t);
-  }, [kind, effectiveBeneficiary, workDate, otStart, otEnd, rateId, routeAmount, editId, category, whtBorne, pendingTyped, pendingKind]);
+  }, [kind, effectiveBeneficiary, workDate, otStart, otEnd, rateId, workerPct, routeAmount, editId, category, whtBorne, pendingTyped, pendingKind]);
 
   // คนที่ทำด้วยกัน: ตรวจ + คิดเงินทีละคน (กติกาเดียวกับคนแรก)
   const groupMode = kind === "ot" && !editId;
@@ -253,7 +262,7 @@ export function RequestForm({
     const n = ++seqExtra.current;
     const t = setTimeout(async () => {
       const results = await Promise.all(
-        extraIds.map((id) => previewRequestAction({ kind: "ot", beneficiaryUserId: id, workDate, otStart, otEnd, otRateId: rateId, amount: 0 })),
+        extraIds.map((id) => previewRequestAction({ kind: "ot", beneficiaryUserId: id, workDate, otStart, otEnd, otRateId: rateId, workerOtPercent: workerPct, amount: 0 })),
       );
       if (n !== seqExtra.current) return;
       const next: Record<string, Preview> = {};
@@ -264,7 +273,7 @@ export function RequestForm({
     }, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupMode, extraKey, workDate, otStart, otEnd, rateId]);
+  }, [groupMode, extraKey, workDate, otStart, otEnd, rateId, workerPct]);
 
   const vendorInit = useRef(Boolean(editId));
   useEffect(() => {
@@ -303,6 +312,10 @@ export function RequestForm({
     }
     setTyping(null);
   };
+  // ใบ OT นี้มีคนงาน/พนักงานในระบบไหม — โชว์กล่องคิดเงินของแต่ละแบบ
+  const pickedPeople = [person, ...extraIds.map((id) => people.find((p) => p.userId === id) ?? null)].filter((p): p is FormPerson => !!p);
+  const hasWorker = kind === "ot" && (pickedPeople.some((p) => p.isWorker) || pendingList.some((n) => !pendingStaff.includes(n)));
+  const hasStaff = kind === "ot" && pickedPeople.some((p) => !p.isWorker);
   const realCount = (effectiveBeneficiary ? 1 : 0) + extraIds.length;
   // ส่งแบบกลุ่มเมื่อมีมากกว่าหนึ่งคน หรือมีชื่อที่รอผูก (ลงคนเดียวปกติใช้ทางเดิม)
   const groupCount = groupMode && (extraIds.length > 0 || pendingList.length > 0) ? realCount + pendingList.length : 0;
@@ -331,6 +344,7 @@ export function RequestForm({
         otStart,
         otEnd,
         otRateId: rateId,
+        workerOtPercent: kind === "ot" ? workerPct : null,
         amount: kind === "contractor" || kind === "advance" || kind === "cash_advance" ? parseMoney(amount) : usesLines ? linesTotal : undefined,
         lines: usesLines ? lines.map((l) => ({ item: l.item, amount: parseMoney(l.amount), propertyId: multiHouse ? l.propertyId || null : null })) : undefined,
         propertyId: propertyId || null,
@@ -699,9 +713,9 @@ export function RequestForm({
               ＋ คนงาน/พนักงานยังไม่มีในระบบ? พิมพ์ชื่อไว้ก่อน
             </button>
           )}
-          {person?.isWorker && (kind === "ot" || kind === "advance") && (
+          {person?.isWorker && kind === "advance" && (
             <Notice tone="warn">
-              <strong>คนงานรายวัน</strong> — {kind === "ot" ? "อนุมัติแล้วชั่วโมง OT เข้าบัญชีค่าแรงของคนงานเอง ไม่ต้องลงซ้ำที่หน้าคนงาน" : "จ่ายแล้วลงเป็น \"เบิกล่วงหน้า\" ในบัญชีค่าแรง หักคืนจากค่าแรงวันถัดไปเอง"}
+              <strong>คนงานรายวัน</strong> — จ่ายแล้วลงเป็น &quot;เบิกล่วงหน้า&quot; ในบัญชีค่าแรง หักคืนจากค่าแรงวันถัดไปเอง
             </Notice>
           )}
 
@@ -723,19 +737,74 @@ export function RequestForm({
                 </label>
               </div>
               {otMinutes > 0 && <div className="-mt-2 text-xs text-(--ink-soft)">รวม {hoursText(otMinutes)}{otEnd <= otStart ? " (ข้ามเที่ยงคืน)" : ""}</div>}
-              {person && !person.isWorker && settings.otRateMode === "flat" && (
-                <div className="text-xs text-(--ink-soft)">ค่า OT = เงินเดือน ÷ 30 ÷ 8 × ชั่วโมงที่ทำ (อัตราเดียว ตามที่บริษัทตั้งไว้)</div>
+              {/* คนงานรายวัน กับ พนักงานรายเดือน คิดคนละแบบ — แยกกล่องให้เห็นชัดตอนลงใบ (ผู้ใช้ 2/12/2569) */}
+              {hasWorker && (
+                <section className="flex flex-col gap-2.5 rounded-(--radius) border-2 border-amber-300 bg-amber-50/60 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">คนงานรายวัน</span>
+                    <span className="text-sm font-semibold text-(--ink)">คิดจากค่าแรงรายวันของคนงานคนนั้น</span>
+                  </div>
+                  <div className="rounded-(--radius) bg-(--bg) px-3 py-2 text-sm text-(--ink)">
+                    ค่าแรง/วัน ÷ 8 ชม. = ค่าแรงต่อชั่วโมง × <b>อัตรา</b> × ชั่วโมงที่ทำ
+                    {person?.isWorker && preview?.formula && preview.baseKind === "daily" && (
+                      <div className="mt-1 text-xs text-(--ink-soft)">{person.name}: {preview.formula} = <b className="text-(--ink)">{baht(preview.amount ?? 0)}</b></div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className={labelText}>อัตรา OT ใบนี้</span>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="อัตรา OT คนงาน">
+                      <button type="button" aria-pressed={workerPct === null && !customMult} onClick={() => { setWorkerPct(null); setCustomMult(""); }} className={`h-9 rounded-full px-3.5 text-sm ${workerPct === null && !customMult ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
+                        ตามที่ตั้งไว้{person?.isWorker && workerPct === null && preview?.percent ? ` (${multText(preview.percent)})` : ""}
+                      </button>
+                      {WORKER_OT_PRESETS.map((pct) => (
+                        <button key={pct} type="button" aria-pressed={workerPct === pct && !customMult} onClick={() => { setWorkerPct(pct); setCustomMult(""); }} className={`h-9 min-w-12 rounded-full px-3.5 text-sm tabular-nums ${workerPct === pct && !customMult ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
+                          {multText(pct)}
+                        </button>
+                      ))}
+                      <label className={`flex h-9 items-center gap-1 rounded-full px-3 text-sm ${customMult ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
+                        ×
+                        <input
+                          inputMode="decimal"
+                          aria-label="อัตราอื่น (เท่า)"
+                          placeholder="อื่น ๆ"
+                          value={customMult}
+                          onChange={(e) => {
+                            const v = e.target.value.replace(/[^\d.]/g, "").slice(0, 4);
+                            setCustomMult(v);
+                            setWorkerPct(v ? parseWorkerOtPercent(Number(v) * 100) : null);
+                          }}
+                          className="w-12 bg-transparent text-center outline-hidden placeholder:text-(--ink-soft)"
+                        />
+                      </label>
+                    </div>
+                    {customMult && workerPct === null && <span className="text-xs text-red-700">ใส่ได้ตั้งแต่ ×1 ถึง ×5 (เช่น 2.5)</span>}
+                    <span className="text-xs text-(--ink-soft)">
+                      ปกติใช้ “ตามที่ตั้งไว้” (ตั้งอัตราประจำรายคน/ทั้งบริษัทได้ที่ คนงานรายวัน › จ่ายเงิน › ตั้งค่าแรง) · เลือกอัตราอื่นเฉพาะใบนี้ เช่น วันหยุด ×2 · HR ปรับได้อีกตอนตรวจ
+                    </span>
+                  </div>
+                  <span className="text-xs text-amber-900">อนุมัติแล้ว ค่า OT เข้าบัญชีค่าแรงของคนงานเอง จ่ายพร้อมค่าแรง — ไม่ต้องลงซ้ำที่หน้าคนงาน</span>
+                </section>
               )}
-              {person && !person.isWorker && settings.otRateMode !== "flat" && (
-                <label className={labelCls}>
-                  <span className={labelText}>อัตรา OT</span>
-                  <select className={field} value={rateId} onChange={(e) => setRateId(e.target.value)}>
-                    {otRates.map((r) => (
-                      <option key={r.id} value={r.id}>{r.label} · {r.percent}%</option>
-                    ))}
-                  </select>
-                  <span className="text-xs text-(--ink-soft)">เปลี่ยนอัตราได้ที่เมนู ตั้งค่า</span>
-                </label>
+              {hasStaff && (
+                <section className="flex flex-col gap-2.5 rounded-(--radius) border-2 border-(--brand-navy)/30 bg-(--bg-soft) p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-(--brand-navy) px-2.5 py-0.5 text-xs font-bold text-white">พนักงานรายเดือน</span>
+                    <span className="text-sm font-semibold text-(--ink)">คิดจากเงินเดือน ÷ 30 ÷ 8 ชม. × ชั่วโมงที่ทำ</span>
+                  </div>
+                  {settings.otRateMode === "flat" ? (
+                    <div className="text-xs text-(--ink-soft)">อัตราเดียว ตามที่บริษัทตั้งไว้ · ยอดเข้ารอบเงินเดือน</div>
+                  ) : (
+                    <label className={labelCls}>
+                      <span className={labelText}>อัตรา OT</span>
+                      <select className={field} value={rateId} onChange={(e) => setRateId(e.target.value)}>
+                        {otRates.map((r) => (
+                          <option key={r.id} value={r.id}>{r.label} · {r.percent}%</option>
+                        ))}
+                      </select>
+                      <span className="text-xs text-(--ink-soft)">เปลี่ยนอัตราได้ที่เมนู ตั้งค่า · ยอดเข้ารอบเงินเดือน (ยอดเห็นเฉพาะเจ้าตัว / {ceo} / ผู้ดูแลเงินเดือน)</span>
+                    </label>
+                  )}
+                </section>
               )}
               {manualOt && (
                 <div className="rounded-(--radius) border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
