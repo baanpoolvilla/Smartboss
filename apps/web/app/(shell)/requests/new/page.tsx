@@ -4,6 +4,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { listLinkableWorkOrders, listPeople, listProperties, loadSettings, workerCompanyOtPercent } from "@/modules/requests/lib/data";
 import { canManageVendors, requestsPage } from "@/modules/requests/lib/page";
 import { loadRequests, withRequestsTenant, toVendor } from "@/modules/requests/lib/db";
+import { typedNames } from "@/modules/requests/lib/people-summary";
 import { RequestForm, type EditInitial } from "@/modules/requests/components/request-form";
 import { usesSalaryModule } from "@/modules/requests/lib/pay-privacy";
 import { KINDS, bangkokToday, type RequestKind } from "@/modules/requests/lib/types";
@@ -94,6 +95,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         today={today}
         advanceRound={advanceRound}
         workerOtPercent={viewer.canFileOthers ? await workerCompanyOtPercent(session.orgId) : undefined}
+        typedNames={viewer.canFileOthers ? await typedNames(session.orgId) : []}
       />
     </AppScaffold>
   );

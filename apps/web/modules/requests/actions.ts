@@ -17,6 +17,8 @@ import {
   canDecide,
   canSee,
   isUnlinkedPerson,
+  borrowOwedOf,
+  unlinkedBorrowLeft,
   UNLINKABLE_KINDS,
   eligibleApprovers,
   employmentOf,
@@ -446,7 +448,7 @@ async function computePreview(session: OrgSession, input: PreviewInput, settings
     p.beneficiaryName = input.pendingName!.trim();
     p.beneficiaryKind = input.pendingKind === "worker" ? "worker" : "staff";
     if (input.kind === "advance" && !canAdvance(settings.advanceRules, p.beneficiaryKind)) p.blocks.push(settings.advanceRules.who === "worker" ? "บริษัทตั้งให้เบิกล่วงหน้าได้เฉพาะคนงานรายวัน" : "บริษัทตั้งให้เบิกล่วงหน้าได้เฉพาะพนักงานรายเดือน");
-    p.warns.push(input.kind === "advance" ? `ยังไม่มีในระบบ — ยังไม่นับเพดาน และยังไม่หักคืนจนกว่าจะผูกชื่อ · ใบนี้ต้องให้ ${ceo} อนุมัติ` : "ยังไม่มีในระบบ — ผูกชื่อในใบได้ทีหลัง เมื่อเพิ่มคนนี้เข้าระบบแล้ว");
+    p.warns.push(input.kind === "advance" ? `ยังไม่มีในระบบ — ยังไม่นับเพดาน และไม่หักคืนอัตโนมัติจนกว่าจะผูกชื่อ (HR กด “หักคืนแล้ว” เองได้) · ใบนี้ต้องให้ ${ceo} อนุมัติ` : "ยังไม่มีในระบบ — ผูกชื่อในใบได้ทีหลัง เมื่อเพิ่มคนนี้เข้าระบบแล้ว");
   }
   if (who || input.kind === "contractor" || pending) {
     const amt = input.kind === "ot" ? (p.amount ?? (Number(input.amount) || 0)) : Number(input.amount) || 0;
@@ -1036,8 +1038,8 @@ export async function linkPersonAction(input: { id: string; userId: string }): P
       const fresh = await loadOne(tx, orgId, r.id);
       if (!fresh || !isUnlinkedPerson(fresh)) return false;
       // ยอดที่ต้องหักคืนจากคนนี้ (จ่ายไปแล้ว): เบิกล่วงหน้า = ที่จ่าย · เบิกไปซื้อของที่ตรวจแล้ว = ที่ขาดคืน
-      const owed =
-        fresh.kind === "advance" ? fresh.paidTotal : fresh.kind === "cash_advance" && fresh.clearStatus === "cleared" ? Math.max(0, round2(fresh.paidTotal - (fresh.clearSpent ?? 0) - (fresh.clearReturned ?? 0))) : 0;
+      // ลบส่วนที่ HR กด "หักคืนแล้ว" ไปก่อนผูกชื่อ — ไม่หักซ้ำในบัญชีค่าแรง/งวดเงินเดือน (2/12/2569)
+      const owed = Math.max(0, round2(borrowOwedOf(fresh) - fresh.repaidTotal));
       let dwPaymentId: string | null = null;
       let deductAmount: number | undefined;
       const notDeducted = !fresh.deductedAt;
@@ -1723,6 +1725,7 @@ export async function voidPaymentAction(input: { paymentId: string; reason: stri
       if (!r) return "missing" as const;
       if (r.kind === "advance" && r.beneficiaryKind === "staff" && r.deductedAt) return "deducted" as const;
       if (r.kind === "cash_advance" && r.clearStatus) return "cleared" as const;
+      if (r.repaidTotal > 0) return "repaid" as const;
       const now = new Date();
       await tx.moneyRequestPayment.update({ where: { id: p.id }, data: { voidedAt: now, voidedByName: byName, voidReason: reason } });
       await tx.moneyPettyCashEntry.updateMany({ where: { orgId, paymentId: p.id, voidedAt: null }, data: { voidedAt: now, voidedByName: byName, voidReason: `ยกเลิกการจ่าย ${r.code}: ${reason}` } });
@@ -1747,6 +1750,7 @@ export async function voidPaymentAction(input: { paymentId: string; reason: stri
     if (res === "denied") return { error: "ยกเลิกได้เฉพาะ HR หรือคนบันทึกเองภายในวันนั้น" };
     if (res === "deducted") return { error: "หักเงินเดือนไปแล้ว — ยกเลิกการจ่ายไม่ได้" };
     if (res === "cleared") return { error: "ส่งใบเสร็จแล้ว — ยกเลิกการจ่ายไม่ได้" };
+    if (res === "repaid") return { error: "มีการหักคืนแล้ว — ยกเลิกรายการหักคืนก่อน" };
     // คนรับเคยได้แจ้ง "จ่ายแล้ว" — ต้องรู้ว่าถูกยกเลิก · ใบกลับไปรอจ่าย HR ต้องรู้ด้วย
     void notifyResult(orgId, brief(res), [staffOnly(res), res.beneficiaryKind === "vendor" ? res.createdBy : null], "ยกเลิกการจ่าย", reason);
     void notifyPayers(orgId, brief(res), [res.beneficiaryUserId ?? "", session.userId]);
@@ -2726,6 +2730,68 @@ export async function editStaffOtAmountAction(input: { id: string; amount: numbe
     });
     if (!saved) return { error: "ใบนี้เพิ่งเปลี่ยน — รีเฟรชแล้วลองใหม่" };
     refresh(r.id);
+    return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/**
+ * "หักคืนแล้ว" — คนที่ยังไม่มีในระบบ (พิมพ์ชื่อในใบเบิก) ยืมเงินไป · HR หักจากค่าแรง/เงินเดือนที่จ่ายเงินสดเองแล้วบันทึกที่นี่ (ผู้ใช้ 2/12/2569)
+ * คนในระบบไม่ใช้ปุ่มนี้: คนงาน = บัญชีค่าแรงหักเอง · พนักงาน = หักในงวดเงินเดือน
+ */
+export async function recordRepaymentAction(input: { requestId: string; amount: number; repaidOn: string; note?: string }): Promise<Result> {
+  try {
+    const session = await guard();
+    const orgId = session.orgId;
+    if (!hasPermission(session, REQ_PERMS.pay)) return { error: "เฉพาะคนที่จ่ายเงินได้ (HR)" };
+    const amount = round2(Number(input.amount));
+    if (!Number.isFinite(amount) || amount <= 0) return { error: "ใส่ยอดที่หักคืน" };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.repaidOn) || input.repaidOn > bangkokToday()) return { error: "วันที่หักคืนไม่ถูกต้อง" };
+    const note = (input.note ?? "").trim().slice(0, 200);
+    const byName = await nameOf(session.userId);
+    const res = await withRequestsTenant(orgId, async (tx) => {
+      const r = await loadOne(tx, orgId, input.requestId);
+      if (!r) return "missing" as const;
+      if (!isUnlinkedPerson(r)) return "linked" as const;
+      const left = unlinkedBorrowLeft(r);
+      if (left <= 0.005) return "none" as const;
+      if (amount > left + 0.005) return { over: left };
+      await tx.moneyRepayment.create({ data: { orgId, requestId: r.id, amount, repaidOn: dateOnly(input.repaidOn), note, byUserId: session.userId, byName } });
+      const rest = round2(left - amount);
+      await insertEvent(tx, orgId, { requestId: r.id, byUserId: session.userId, byName, action: "repay", summary: `หักคืน ${baht(amount)} (${thaiDate(input.repaidOn)})${note ? ` · ${note}` : ""} · ${rest > 0 ? `ค้างอีก ${baht(rest)}` : "คืนครบแล้ว"}` });
+      return r;
+    });
+    if (res === "missing") return { error: "ไม่พบใบนี้" };
+    if (res === "linked") return { error: "ใบนี้ผูกกับคนในระบบแล้ว — หักผ่านบัญชีค่าแรง/งวดเงินเดือน" };
+    if (res === "none") return { error: "ใบนี้ไม่มียอดค้างคืน" };
+    if ("over" in res) return { error: `หักได้ไม่เกินยอดค้าง ${baht(res.over)}` };
+    refresh(res.id);
+    revalidatePath("/requests/people");
+    return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+export async function voidRepaymentAction(input: { repaymentId: string }): Promise<Result> {
+  try {
+    const session = await guard();
+    const orgId = session.orgId;
+    if (!hasPermission(session, REQ_PERMS.pay)) return { error: "เฉพาะคนที่จ่ายเงินได้ (HR)" };
+    const byName = await nameOf(session.userId);
+    const res = await withRequestsTenant(orgId, async (tx) => {
+      const x = await tx.moneyRepayment.findFirst({ where: { orgId, id: input.repaymentId, voidedAt: null } });
+      if (!x) return null;
+      const r = await loadOne(tx, orgId, x.requestId);
+      if (!r || r.beneficiaryUserId) return null; // ผูกชื่อแล้ว = ยอดย้ายไปบัญชีคนนั้นแล้ว ห้ามแก้ย้อน
+      await tx.moneyRepayment.update({ where: { id: x.id }, data: { voidedAt: new Date(), voidedByName: byName } });
+      await insertEvent(tx, orgId, { requestId: r.id, byUserId: session.userId, byName, action: "repay_void", summary: `ยกเลิกหักคืน ${baht(Number(x.amount))} (${thaiDate(ymd(x.repaidOn))})` });
+      return r;
+    });
+    if (!res) return { error: "ยกเลิกไม่ได้ (ไม่พบรายการ หรือใบนี้ผูกชื่อแล้ว)" };
+    refresh(res.id);
+    revalidatePath("/requests/people");
     return { ok: true };
   } catch (error) {
     return fail(error);

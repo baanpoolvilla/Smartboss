@@ -23,6 +23,7 @@ import {
   PETTY_CATEGORIES,
 } from "../lib/types";
 import { NO_RECEIPT_REASONS } from "../lib/spend-rules";
+import { NameHints, type TypedName } from "./name-hints";
 import { FilePicker } from "./file-picker";
 import { PersonPicker, type PickItem } from "./person-picker";
 import { KindChip, MoneyRow, Notice } from "./ui";
@@ -95,7 +96,10 @@ export function RequestForm({
   settings,
   today,
   advanceRound,
+  typedNames = [],
 }: {
+  /** ชื่อที่เคยพิมพ์ไว้ (ยังไม่มีในระบบ) — เสนอให้เลือกตอนพิมพ์ชื่อใหม่ */
+  typedNames?: TypedName[];
   kinds: RequestKind[];
   initialKind: RequestKind | null;
   me: { userId: string; name: string };
@@ -410,6 +414,19 @@ export function RequestForm({
         <span className={labelText}>ชื่อคนที่ยังไม่มีในระบบ</span>
         <input className={field} value={pendingName ?? ""} onChange={(e) => setPendingName(e.target.value)} placeholder="ชื่อ-นามสกุล หรือชื่อที่เรียก" maxLength={120} autoFocus />
       </label>
+      <NameHints
+        value={pendingName ?? ""}
+        typed={typedNames}
+        people={people}
+        onPickTyped={(t) => {
+          setPendingName(t.name);
+          if (t.kind !== "vendor" && pendingKinds.includes(t.kind)) setPendingKind(t.kind);
+        }}
+        onPickPerson={(id) => {
+          setPendingName(null);
+          setBeneficiary(id);
+        }}
+      />
       <div className="flex flex-wrap gap-2" role="group" aria-label="เป็นคนงานหรือพนักงาน">
         {pendingKinds.map((k) => (
           <button key={k} type="button" aria-pressed={pendingKind === k} onClick={() => setPendingKind(k)} className={`h-9 rounded-full px-3.5 text-sm ${pendingKind === k ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
@@ -658,6 +675,20 @@ export function RequestForm({
                       ยกเลิก
                     </button>
                   </div>
+                  <NameHints
+                    value={typing}
+                    typed={typedNames}
+                    people={people}
+                    onPickTyped={(t) => {
+                      setTyping(t.name);
+                      setTypingKind(t.kind === "staff" ? "staff" : "worker");
+                    }}
+                    onPickPerson={(id) => {
+                      setTyping(null);
+                      if (!beneficiary) setBeneficiary(id);
+                      else if (id !== beneficiary && !extras.includes(id)) setExtras([...extras, id]);
+                    }}
+                  />
                   <span className="text-xs text-(--ink-soft)">กรอกแค่ชื่อกับเวลา · HR จะใส่เงินค่า OT ในใบเอง แล้วอนุมัติ{typingKind === "staff" ? " · พนักงานที่ยังไม่มีในระบบ จ่ายเงินสด/โอนแยก ไม่เข้ารอบเงินเดือน (ไม่นับประกันสังคม/ภาษี)" : ""}</span>
                 </div>
               )}

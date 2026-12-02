@@ -368,6 +368,8 @@ export function statusInfo(r: {
   beneficiaryUserId?: string | null;
   /** "manual" + ไม่มียอด = พนักงานที่ยังไม่มีเงินเดือนในระบบ รอ HR ใส่ยอด */
   otBaseKind?: string | null;
+  /** ใบเบิกที่พิมพ์ชื่อไว้: ยอดที่ HR กด "หักคืนแล้ว" · ไม่ส่งมา = 0 */
+  repaidTotal?: number;
 }): StatusInfo {
   const approver = r.approverLevel === "ceo" ? "CEO" : "HR";
   switch (r.status) {
@@ -395,7 +397,10 @@ export function statusInfo(r: {
     case "paid": {
       // พิมพ์ชื่อไว้ก่อน (ยังไม่มีในระบบ) — ยังไม่ได้ลงยอดหักคืน จนกว่าจะผูกชื่อ
       if (r.beneficiaryUserId === null && r.kind === "advance") {
-        return { label: "จ่ายแล้ว · รอผูกชื่อก่อนหักคืน", tone: "warn", next: "เพิ่มคนนี้เข้าระบบ แล้วกดผูกชื่อในใบ" };
+        const repaid = r.repaidTotal ?? 0;
+        if (repaid > 0 && repaid >= r.paidTotal - 0.005) return { label: "จ่ายแล้ว · คืนครบแล้ว", tone: "ok", next: "จบแล้ว" };
+        if (repaid > 0) return { label: `จ่ายแล้ว · ค้างคืน ${baht(Math.round((r.paidTotal - repaid) * 100) / 100)}`, tone: "warn", next: "หักตอนจ่ายค่าแรง/เงินเดือนแล้วกด \"หักคืนแล้ว\" · หรือเพิ่มคนนี้เข้าระบบแล้วผูกชื่อ" };
+        return { label: "จ่ายแล้ว · รอหักคืน", tone: "warn", next: "หักตอนจ่ายค่าแรง/เงินเดือนแล้วกด \"หักคืนแล้ว\" · หรือเพิ่มคนนี้เข้าระบบแล้วผูกชื่อ" };
       }
       if (r.kind === "ot" && r.beneficiaryKind === "worker" && r.beneficiaryUserId !== null) return { label: "เข้าบัญชีค่าแรงแล้ว", tone: "ok", next: "จ่ายพร้อมค่าแรงที่หน้าจ่ายเงินคนงาน" };
       if (r.kind === "advance" && r.beneficiaryKind === "worker") return { label: "จ่ายแล้ว · หักจากค่าแรงอัตโนมัติ", tone: "ok", next: "ระบบคนงานหักจากค่าแรงวันถัดไปเอง" };

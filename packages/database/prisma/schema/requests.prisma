@@ -125,6 +125,26 @@ model MoneyRequest {
   @@schema("requests")
 }
 
+/// คืนเงินยืมของคนที่ยังไม่มีในระบบ (พิมพ์ชื่อ) — HR หักจากค่าแรง/เงินเดือนที่จ่ายเงินสดเอง แล้วกด "หักคืนแล้ว" (ผู้ใช้ 2/12/2569)
+/// คนในระบบไม่ใช้ตารางนี้: คนงาน = บัญชีค่าแรง · พนักงาน = deduct_* ในงวดเงินเดือน · ยกเลิกด้วย voided_* (ไม่ลบ)
+model MoneyRepayment {
+  id           String    @id @default(uuid())
+  orgId        String    @map("org_id")
+  requestId    String    @map("request_id")
+  amount       Decimal   @db.Decimal(12, 2)
+  repaidOn     DateTime  @map("repaid_on") @db.Date
+  note         String    @default("")
+  byUserId     String    @map("by_user_id")
+  byName       String    @map("by_name")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  voidedAt     DateTime? @map("voided_at") @db.Timestamptz(6)
+  voidedByName String?   @map("voided_by_name")
+
+  @@index([orgId, requestId])
+  @@map("repayments")
+  @@schema("requests")
+}
+
 /// การจ่ายเงินของคำขอ — จ่ายหลายครั้งได้ · ยกเลิกด้วย voided_* (ไม่ลบ)
 model MoneyRequestPayment {
   id            String    @id @default(uuid())

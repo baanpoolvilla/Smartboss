@@ -223,6 +223,22 @@ export function isUnlinkedPerson(r: { kind: string; status: string; beneficiaryU
   return (UNLINKABLE_KINDS as readonly string[]).includes(r.kind) && !r.beneficiaryUserId && r.status !== "cancelled" && r.status !== "rejected";
 }
 
+/**
+ * เงินที่คนนี้ต้องคืนบริษัทจากใบนี้ (ก่อนหักที่คืนแล้ว): เบิกล่วงหน้า = ที่จ่ายไป · เบิกไปซื้อของที่ตรวจแล้ว = ที่ขาดคืน
+ * ใช้ทั้งตอนผูกชื่อ (ย้ายยอดไปบัญชีค่าแรง/งวดเงินเดือน) และหน้าสรุปรายคน
+ */
+export function borrowOwedOf(r: { kind: string; paidTotal: number; clearStatus: string | null; clearSpent: number | null; clearReturned: number | null }): number {
+  if (r.kind === "advance") return r.paidTotal;
+  if (r.kind === "cash_advance" && r.clearStatus === "cleared") return Math.max(0, Math.round((r.paidTotal - (r.clearSpent ?? 0) - (r.clearReturned ?? 0)) * 100) / 100);
+  return 0;
+}
+
+/** ยืมค้างของคนที่ยังไม่มีในระบบ = ต้องคืน − ที่ HR กด "หักคืนแล้ว" */
+export function unlinkedBorrowLeft(r: { kind: string; status: string; beneficiaryUserId: string | null; paidTotal: number; clearStatus: string | null; clearSpent: number | null; clearReturned: number | null; repaidTotal: number }): number {
+  if (!isUnlinkedPerson(r)) return 0;
+  return Math.max(0, Math.round((borrowOwedOf(r) - r.repaidTotal) * 100) / 100);
+}
+
 export function isUnlinkedOt(r: { kind: string; status: string; beneficiaryUserId: string | null }): boolean {
   return r.kind === "ot" && r.status === "pending" && !r.beneficiaryUserId;
 }

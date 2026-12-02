@@ -24,6 +24,7 @@ export const requestsManifest: ModuleManifest = {
     { label: "ส่งเข้าเงินเดือน", path: "/requests/payroll", permission: REQ_PERMS.pay, icon: "ScrollText" },
     { label: "เงินสดย่อย", path: "/requests/petty-cash", permission: REQ_PERMS.pettyCash, anyPermission: PETTY_PAGE_PERMS, icon: "Wallet" },
     { label: "รายงาน", path: "/requests/report", permission: REQ_PERMS.viewAll, icon: "ChartColumn" },
+    { label: "สรุปรายคน", path: "/requests/people", permission: REQ_PERMS.viewAll, icon: "Users" },
     { label: "ช่าง/ร้านภายนอก", path: "/requests/vendors", permission: REQ_PERMS.pettyCash, anyPermission: VENDOR_PERMS, icon: "Contact" },
     { label: "ตั้งค่า", path: "/requests/settings", permission: REQ_PERMS.settings, icon: "Settings" },
   ],

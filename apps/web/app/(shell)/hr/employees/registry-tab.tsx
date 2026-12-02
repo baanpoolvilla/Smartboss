@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import type { OrgSession } from "@smartboss/auth";
+import { hasPermission, type OrgSession } from "@smartboss/auth";
+import { REQ_PERMS } from "@/modules/requests/permissions";
+import { ADMIN_PERMS } from "@/modules/admin/permissions";
+import { unlinkedPeople } from "@/modules/requests/lib/people-summary";
+import { UnlinkedPeopleSection } from "@/modules/requests/components/unlinked-people-section";
 import { wfFetch, wfTry, type Employment, type Paged, type Person } from "@/modules/hr/lib/api";
 import { listOrgUsers } from "@/modules/admin/data/users";
 import {
@@ -28,6 +32,10 @@ export async function renderRegistryTab(
     wfTry<Paged<Person>>("/people"),
     canManage ? listOrgUsers(session.orgId) : Promise.resolve([]),
   ]);
+  // คนที่ยังไม่มีในระบบ (พิมพ์ชื่อในใบ OT/เบิก) — โชว์ไว้ก่อน (ผู้ใช้ 2/12/2569) · เห็นเฉพาะคนที่ดูใบเบิกทั้งหมดได้ (มียอดเงิน)
+  const canSeeTyped = hasPermission(session, REQ_PERMS.viewAll);
+  const typed = canSeeTyped ? await unlinkedPeople(session.orgId).catch(() => []) : [];
+  const canAddUser = hasPermission(session, ADMIN_PERMS.userManage);
   const all = data.items;
   const rows = status ? all.filter((e) => e.status === status) : all;
 
@@ -223,6 +231,8 @@ export async function renderRegistryTab(
           ))}
         </DataTable>
       )}
+
+      <UnlinkedPeopleSection items={typed} canAddUser={canAddUser} />
     </>
   );
 }

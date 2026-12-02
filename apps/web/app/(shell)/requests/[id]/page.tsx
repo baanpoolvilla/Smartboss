@@ -12,7 +12,9 @@ import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-cale
 import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { scorePeriodOf } from "@/lib/score-period";
 import { REQ_PERMS } from "@/modules/requests/permissions";
-import { canDecide, canSee, canSetOtAmount, isUnlinkedOt, isUnlinkedPerson, listPeople, needsOtAmount, workerRateOn } from "@/modules/requests/lib/data";
+import { borrowOwedOf, canDecide, canSee, canSetOtAmount, isUnlinkedOt, isUnlinkedPerson, listPeople, needsOtAmount, unlinkedBorrowLeft, workerRateOn } from "@/modules/requests/lib/data";
+import { RepayForm, RepaymentList } from "@/modules/requests/components/repay-form";
+import { personKeyOf } from "@/modules/requests/lib/people-summary";
 import { LinkPersonPanel } from "@/modules/requests/components/link-person";
 import { LinkWorkerPanel } from "@/modules/requests/components/link-worker";
 import { SetOtAmountPanel } from "@/modules/requests/components/set-ot-amount";
@@ -262,7 +264,19 @@ export default async function RequestDetailPage({ params, searchParams }: { para
       steps.push({ title: "HR จ่ายเงิน + หลักฐาน", sub: payHidden ? (r.kind === "ot" ? "รวมกับเงินเดือน (ผู้ดูแลเงินเดือนทำ)" : undefined) : r.paidTotal > 0 ? `จ่ายแล้ว ${baht(r.paidTotal)}${outstanding > 0.005 ? ` · เหลือ ${baht(outstanding)}` : ""}` : undefined, state: r.status === "paid" ? "done" : r.status === "approved" ? "now" : "todo" });
       if (r.kind === "cash_advance") steps.push({ title: "คนเบิกส่งใบเสร็จ + เงินทอน → HR ตรวจ", sub: r.clearedAt ? `ตรวจแล้ว · ${r.clearedByName}` : r.clearStatus === "submitted" ? "ส่งแล้ว รอ HR ตรวจ" : r.clearDueDate ? `ภายใน ${thaiDate(r.clearDueDate)}` : undefined, state: r.clearedAt ? "done" : r.status === "paid" ? "now" : "todo" });
       if (r.beneficiaryKind !== "vendor" && !noAccount && !!r.beneficiaryUserId) steps.push({ title: "ผู้รับยืนยันได้รับเงิน", sub: r.receivedAt ? thaiDateTime(r.receivedAt) : undefined, state: r.receivedAt ? "done" : r.paidTotal > 0 && !r.payments.every((p) => p.method === "payroll") ? "now" : "todo" });
-      if (r.kind === "advance" && !r.beneficiaryUserId) steps.push({ title: "ผูกชื่อกับคนในระบบ แล้วระบบลงยอดหักคืนให้เอง", sub: "ยังไม่มีในระบบ — ยังไม่ได้หักคืน", state: r.status === "paid" ? "now" : "todo" });
+      if (r.kind === "advance" && !r.beneficiaryUserId) {
+        // คนที่ยังไม่มีในระบบ: HR กด "หักคืนแล้ว" เอง หรือผูกชื่อให้ระบบหักต่อ (2/12/2569)
+        const left = round2(r.paidTotal - r.repaidTotal);
+        steps.push(
+          r.status === "paid" && r.repaidTotal > 0 && left <= 0.005
+            ? { title: "หักคืนครบแล้ว", sub: `คืนแล้ว ${baht(r.repaidTotal)}`, state: "done" }
+            : {
+                title: r.repaidTotal > 0 ? `หักคืน · ค้าง ${baht(left)}` : "หักคืน",
+                sub: `${r.repaidTotal > 0 ? `คืนแล้ว ${baht(r.repaidTotal)} · ` : ""}HR หักตอนจ่ายค่าแรง/เงินเดือนแล้วกด "หักคืนแล้ว" · หรือผูกชื่อกับคนในระบบให้ระบบหักต่อ`,
+                state: r.status === "paid" ? "now" : "todo",
+              },
+        );
+      }
       else if (r.kind === "advance" && r.beneficiaryKind === "worker") steps.push({ title: "หักคืนจากค่าแรงอัตโนมัติ", sub: "ลงเป็น \"เบิกล่วงหน้า\" ในบัญชีค่าแรงแล้ว", state: r.status === "paid" ? "done" : "todo" });
       else if (r.deductAmount > 0) steps.push({ title: r.beneficiaryKind === "worker" ? "หักคืนจากค่าแรงอัตโนมัติ" : "หักคืนในงวดเงินเดือน", sub: r.deductedAt ? `หักแล้ว งวด ${r.deductedPeriod && PERIOD_RE.test(r.deductedPeriod) ? salaryPeriodLabel(r.deductedPeriod) : r.deductedPeriod}` : `${baht(r.deductAmount)}${deductRound ? ` · ${deductRound}` : ""}`, state: r.deductedAt || r.beneficiaryKind === "worker" ? "done" : "now" });
     }
@@ -280,6 +294,12 @@ export default async function RequestDetailPage({ params, searchParams }: { para
     : [];
   // ใบเบิกที่พิมพ์ชื่อไว้ก่อน (ทาง ข 22/11/2569) — คนลงใบ / HR / คนจ่าย ผูกกับคนในระบบได้ทุกสถานะ
   const unlinkedPerson = isUnlinkedPerson(r);
+  // เงินยืมของคนที่ยังไม่มีในระบบ: HR กด "หักคืนแล้ว" ตอนหักจากค่าแรง/เงินเดือนที่จ่ายเงินสดเอง (2/12/2569)
+  const borrowOwed = unlinkedPerson ? borrowOwedOf(r) : 0;
+  const borrowLeft = unlinkedPerson ? unlinkedBorrowLeft(r) : 0;
+  const repayments = unlinkedPerson && borrowOwed > 0
+    ? (await withRequestsTenant(orgId, (tx) => tx.moneyRepayment.findMany({ where: { orgId, requestId: r.id, voidedAt: null }, orderBy: { repaidOn: "asc" } }))).map((x) => ({ id: x.id, amount: Number(x.amount), repaidOn: x.repaidOn.toISOString().slice(0, 10), note: x.note, byName: x.byName }))
+    : [];
   const canLinkPerson = unlinkedPerson && (r.createdBy === session.userId || viewer.canApprove || viewer.canApproveCeo || viewer.canPay);
   const linkPeople = canLinkPerson
     ? (await listPeople(orgId))
@@ -452,7 +472,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               {r.kind === "advance" && (
                 <>
                   <MoneyRow strong label="เบิกล่วงหน้า" value={r.amount} />
-                  <div className="text-xs text-(--ink-soft)">{r.beneficiaryKind === "worker" ? "จ่ายแล้วลงเป็น \"เบิกล่วงหน้า\" ในบัญชีค่าแรง — หักจากค่าแรงวันถัดไปอัตโนมัติ" : "จ่ายแล้วเข้ารายการ \"รอหักเงินเดือน\" ที่หน้าส่งเข้าเงินเดือน"}</div>
+                  <div className="text-xs text-(--ink-soft)">{!r.beneficiaryUserId ? "ยังไม่มีในระบบ — ระบบหักคืนเองไม่ได้ · HR หักตอนจ่ายค่าแรง/เงินเดือนแล้วกด \"หักคืนแล้ว\" · ผูกชื่อแล้วยอดที่ค้างย้ายไปหักเอง" : r.beneficiaryKind === "worker" ? "จ่ายแล้วลงเป็น \"เบิกล่วงหน้า\" ในบัญชีค่าแรง — หักจากค่าแรงวันถัดไปอัตโนมัติ" : "จ่ายแล้วเข้ารายการ \"รอหักเงินเดือน\" ที่หน้าส่งเข้าเงินเดือน"}</div>
                 </>
               )}
               {r.kind === "cash_advance" && (
@@ -531,6 +551,20 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                     {!p.voided && p.method !== "worker_ledger" && (viewer.canPay || p.byUserId === session.userId) && <div className="mt-2"><VoidPaymentButton paymentId={p.id} /></div>}
                   </div>
                 ))}
+              </section>
+            )}
+
+            {/* คืนเงินยืม — คนที่ยังไม่มีในระบบ */}
+            {borrowOwed > 0 && (
+              <section className="order-3 flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-sm font-bold text-(--ink)">คืนเงินยืม</h2>
+                  <span className={`text-sm font-semibold tabular-nums ${borrowLeft > 0 ? "text-amber-800" : "text-(--ink)"}`}>{borrowLeft > 0 ? `ค้างคืน ${baht(borrowLeft)} จาก ${baht(borrowOwed)}` : `คืนครบ ${baht(borrowOwed)} แล้ว`}</span>
+                </div>
+                <p className="text-xs text-(--ink-soft)">{r.beneficiaryName} ยังไม่มีในระบบ — ระบบหักคืนเองไม่ได้ · หักตอนจ่ายค่าแรง/เงินเดือนเป็นเงินสดแล้วกดบันทึกที่นี่ · ถ้าเพิ่มคนนี้เข้าระบบแล้วผูกชื่อ ยอดที่ยังค้างจะย้ายไปหักในบัญชีค่าแรง/งวดเงินเดือนเอง</p>
+                <RepaymentList items={repayments} canVoid={viewer.canPay} />
+                {viewer.canPay && borrowLeft > 0 && <RepayForm requestId={r.id} left={borrowLeft} today={today} />}
+                <Link href={`/requests/people?p=${encodeURIComponent(personKeyOf(r))}`} className="text-xs text-(--app-strong) hover:underline">ดูสรุปรายคนของ {r.beneficiaryName}</Link>
               </section>
             )}
 

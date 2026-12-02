@@ -15,13 +15,14 @@ import { PasswordInput } from "@/components/password-input";
 export default async function NewUserPage({
   searchParams,
 }: {
-  searchParams: Promise<{ orgId?: string }>;
+  /** name/role — มาจากรายชื่อ "ยังไม่มีในระบบ" (ชื่อที่พิมพ์ไว้ในใบ OT/เบิก) กรอกไว้ให้ก่อน · role=WORKER = คนงาน */
+  searchParams: Promise<{ orgId?: string; name?: string; role?: string }>;
 }) {
   const session = await requireOrg();
   if (!hasPermission(session, ADMIN_PERMS.userManage)) redirect("/admin/users");
 
   const superAdmin = isSuperAdmin(session);
-  const { orgId: requestedOrgId } = await searchParams;
+  const { orgId: requestedOrgId, name: preName, role: preRole } = await searchParams;
 
   // เฉพาะ SUPER_ADMIN ที่เลือกบริษัทอื่นได้ คนอื่นล็อกที่บริษัทตัวเอง
   const organizations = superAdmin ? await listAllOrganizations() : [];
@@ -32,6 +33,7 @@ export default async function NewUserPage({
 
   // role ระบบกำหนดให้ผู้ใช้จากหน้านี้ไม่ได้ — ต้องตั้งจากระดับแพลตฟอร์ม
   const roles = (await listRoles(targetOrgId)).filter((r) => !r.isSystem);
+  const preRoleId = preRole ? (roles.find((r) => r.code === preRole)?.id ?? "") : "";
   const departments = await listDepartments(targetOrgId);
   const targetOrgName = organizations.find((o) => o.id === targetOrgId)?.name ?? null;
 
@@ -84,7 +86,7 @@ export default async function NewUserPage({
           )}
 
           <Field label="ชื่อ-นามสกุล *">
-            <input name="name" required maxLength={120} className={inputClass} />
+            <input name="name" required maxLength={120} defaultValue={(preName ?? "").replace(/\(.*?\)/g, " ").trim().replace(/\s+/g, " ").slice(0, 120)} className={inputClass} />
           </Field>
 
           <Field label="อีเมล *" hint="ใช้เข้าสู่ระบบ">
@@ -108,7 +110,7 @@ export default async function NewUserPage({
           </Field>
 
           <Field label="บทบาท *" hint="สิทธิ์สูงสุดของบริษัทคือ ผู้ดูแลบริษัท (ADMIN)">
-            <select name="roleId" required defaultValue="" className={selectClass}>
+            <select name="roleId" required defaultValue={preRoleId} className={selectClass}>
               <option value="" disabled>
                 เลือกบทบาท
               </option>

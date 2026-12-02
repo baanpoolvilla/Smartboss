@@ -156,6 +156,8 @@ export interface RequestView {
   /** ผลรวมการจ่ายที่ยังไม่ถูกยกเลิก */
   paidTotal: number;
   payments: PaymentView[];
+  /** คืนเงินยืมที่ HR กด "หักคืนแล้ว" (เฉพาะคนที่ยังไม่มีในระบบ · ไม่นับที่ยกเลิก) */
+  repaidTotal: number;
 }
 
 type RequestRow = Awaited<ReturnType<Tx["moneyRequest"]["findFirstOrThrow"]>>;
@@ -254,6 +256,7 @@ export function toRequest(r: RequestRow, payments: PaymentRow[]): RequestView {
     maintenanceExpenseId: r.maintenanceExpenseId,
     updatedAt: r.updatedAt.toISOString(),
     paidTotal,
+    repaidTotal: 0,
     payments: pays,
   };
 }
@@ -265,7 +268,14 @@ export async function loadRequests(tx: Tx, orgId: string, where: Record<string, 
   const pays = await tx.moneyRequestPayment.findMany({ where: { orgId, requestId: { in: rows.map((r) => r.id) } }, orderBy: { createdAt: "asc" } });
   const byReq = new Map<string, PaymentRow[]>();
   for (const p of pays) byReq.set(p.requestId, [...(byReq.get(p.requestId) ?? []), p]);
-  return rows.map((r) => toRequest(r, byReq.get(r.id) ?? []));
+  // คืนเงินยืม — มีแค่ใบเบิกที่พิมพ์ชื่อไว้ (ไม่มีคนในระบบ) จึงค้นเฉพาะใบเหล่านั้น
+  const unlinkedIds = rows.filter((r) => !r.beneficiaryUserId && (r.kind === "advance" || r.kind === "cash_advance")).map((r) => r.id);
+  const repaid = new Map<string, number>();
+  if (unlinkedIds.length > 0) {
+    const reps = await tx.moneyRepayment.findMany({ where: { orgId, requestId: { in: unlinkedIds }, voidedAt: null }, select: { requestId: true, amount: true } });
+    for (const x of reps) repaid.set(x.requestId, Math.round(((repaid.get(x.requestId) ?? 0) + Number(x.amount)) * 100) / 100);
+  }
+  return rows.map((r) => ({ ...toRequest(r, byReq.get(r.id) ?? []), repaidTotal: repaid.get(r.id) ?? 0 }));
 }
 
 export async function insertEvent(

@@ -69,6 +69,7 @@ export const statusOf = (r: RequestView, ceo = DEFAULT_CEO_TITLE) => {
     deductedAt: r.deductedAt,
     beneficiaryUserId: r.beneficiaryUserId,
     otBaseKind: r.otBaseKind,
+    repaidTotal: r.repaidTotal,
   });
   return { ...info, label: ceoText(info.label, ceo), next: info.next === undefined ? info.next : ceoText(info.next, ceo) };
 };

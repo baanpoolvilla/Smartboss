@@ -34,6 +34,7 @@ export const MONEY_MENUS: ModuleMenuItem[] = [
 
     { group: "การเงิน · ข้อมูล", label: "เงินเดือนรายคน", path: "/salary/employees", permission: SALARY_EDIT_MENU, icon: "Users", hideForRoles: [WORKER_ROLE_CODE] },
     { group: "การเงิน · ข้อมูล", label: "รายงานเบิกจ่าย", path: "/requests/report", permission: REQ_PERMS.viewAll, icon: "ChartColumn", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · ข้อมูล", label: "สรุปรายคน (OT/ยืม)", path: "/requests/people", permission: REQ_PERMS.viewAll, icon: "Users", hideForRoles: [WORKER_ROLE_CODE] },
 
     { group: SETTINGS_GROUP, label: "ตั้งค่าเงินเดือน", path: "/salary/settings", permission: SALARY_EDIT_MENU, icon: "Settings", hideForRoles: [WORKER_ROLE_CODE] },
     { group: SETTINGS_GROUP, label: "ตั้งค่าเบิกจ่าย", path: "/requests/settings", permission: REQ_PERMS.settings, icon: "Settings", hideForRoles: [WORKER_ROLE_CODE] },
