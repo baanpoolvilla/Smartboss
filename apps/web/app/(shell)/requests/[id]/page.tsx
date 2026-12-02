@@ -1,3 +1,4 @@
+import { readTimeEdits } from "@/modules/daily_worker/lib/data";
 import Link from "next/link";
 import { canSeePay, hideBaht, maskRequest, payPrivacy, usesSalaryModule, HIDDEN_PAY_LABEL } from "@/modules/requests/lib/pay-privacy";
 import { notFound } from "next/navigation";
@@ -174,10 +175,24 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const meta = KIND_META[r.kind];
 
   const scans = r.kind === "ot" && r.employmentId ? await scansOn(orgId, r.employmentId, r.workDate) : null;
+  // คนงานลืมสแกน แต่ผู้ดูแล "แก้เวลา" ให้แล้ว (นับเป็นหลักฐานว่ามาทำงานตอนยื่นอยู่แล้ว — workerCameOn)
+  // เดิมหน้าใบยังขึ้น "ไม่มีสแกนเข้า-ออก" ทั้งที่มีเวลาที่ผู้ดูแลยืนยันไว้ (ตรวจ 2/12/2569)
+  const noScan = !scans || (!scans.in_hm && !scans.out_hm);
+  const timeEdit =
+    r.kind === "ot" && r.employmentId && noScan
+      ? (await readTimeEdits(orgId).catch(() => [])).find((t) => t.employmentId === r.employmentId && t.date === r.workDate && !!t.inAt)
+      : undefined;
   const scanNote = (() => {
     if (r.kind !== "ot" || !r.otStart || !r.otEnd || !r.employmentId) return null;
     const noEvidence = r.attachments.length === 0 ? " · ไม่ได้แนบหลักฐาน — ถามผู้ลงหรือคนสั่งงานก่อนอนุมัติ" : "";
-    if (!scans || (!scans.in_hm && !scans.out_hm)) return { tone: "warn" as const, text: `ไม่มีสแกนเข้า-ออกวันนั้นในระบบ${noEvidence || " — ตรวจจากหลักฐานแทน"}` };
+    if (noScan && timeEdit) {
+      const covered = !!timeEdit.outAt && timesOverlap(timeEdit.inAt!, timeEdit.outAt, r.otStart, r.otEnd) && timeEdit.outAt >= r.otEnd;
+      const who = `ผู้ดูแลแก้เวลาวันนั้น (${timeEdit.byName}) เข้า ${timeEdit.inAt} · ออก ${timeEdit.outAt ?? "—"}`;
+      return covered
+        ? { tone: "ok" as const, text: `${who} — ครอบช่วง OT · เหตุผล: ${timeEdit.reason}` }
+        : { tone: "warn" as const, text: `${who} — ไม่ครอบช่วง OT ${r.otStart}–${r.otEnd}${noEvidence}` };
+    }
+    if (noScan) return { tone: "warn" as const, text: `ไม่มีสแกนเข้า-ออกวันนั้นในระบบ${noEvidence || " — ตรวจจากหลักฐานแทน"}` };
     const covered = scans.in_hm && scans.out_hm && timesOverlap(scans.in_hm, scans.out_hm, r.otStart, r.otEnd) && scans.out_hm >= r.otEnd;
     return covered
       ? { tone: "ok" as const, text: `สแกนวันนั้น เข้า ${scans.in_hm} · ออก ${scans.out_hm} — ครอบช่วง OT` }
@@ -404,7 +419,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                 <>
                   {r.otBaseKind === "manual" ? (
                     r.netAmount > 0 ? (
-                      <div className="text-sm text-(--ink-soft)">ไม่มีเงินเดือนในระบบ — ยอดกรอกเอง · {hoursText(r.otMinutes ?? 0)}{r.otRateLabel ? <div className="text-xs">{r.otRateLabel}</div> : null}</div>
+                      <div className="text-sm text-(--ink-soft)">{r.beneficiaryKind === "worker" ? "ไม่มีค่าแรงในระบบ" : "ไม่มีเงินเดือนในระบบ"} — ยอดกรอกเอง · {hoursText(r.otMinutes ?? 0)}{r.otRateLabel ? <div className="text-xs">{r.otRateLabel}</div> : null}</div>
                     ) : (
                       <div className="text-sm text-amber-700">ยังไม่มีเงินเดือนในระบบบุคคล — รอ HR กรอกยอด OT · {hoursText(r.otMinutes ?? 0)}</div>
                     )
