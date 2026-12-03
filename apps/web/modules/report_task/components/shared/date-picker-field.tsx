@@ -58,7 +58,7 @@ export function DatePickerField({
   /** ป้ายท้ายช่อง เช่น "เลือกวัน" */
   trailing?: ReactNode;
   /** หน้าตาปฏิทิน (ไม่ใส่ = แบบเดิม) */
-  calendarProps?: { className?: string; formatters?: { formatYearDropdown?: (d: Date) => string } };
+  calendarProps?: { className?: string; showOutsideDays?: boolean; formatters?: { formatYearDropdown?: (d: Date) => string } };
 }) {
   const [open, setOpen] = useState(false);
   const date = value ? new Date(`${value}T00:00:00`) : undefined;
