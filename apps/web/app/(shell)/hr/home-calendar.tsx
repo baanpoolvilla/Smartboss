@@ -367,8 +367,11 @@ export async function renderCalendarTab(
                       if (!bal) return null;
                       if (bal.entitled_days <= 0) return <span className="block text-[11px] text-(--danger)">ยังไม่ได้กำหนดสิทธิ์ปีนี้</span>;
                       const total = bal.used_days + bal.pending_days;
+                      // ย้ายวันในปีเดียวกัน = ไม่ใช้วันลาเพิ่ม — บอกตรง ๆ ไม่งั้นเห็นสิทธิ์เต็มแล้วนึกว่าเกิน (ผู้ใช้ 3/12/2569)
+                      const moveOnly = r.swap_from_date?.slice(0, 4) === r.starts_on.slice(0, 4);
                       return (
                         <span className={`block text-[11px] ${bal.available_days < 0 ? "text-(--danger)" : "text-(--ink-soft)"}`} data-testid="pending-leave-yearly">
+                          {moveOnly && <span className="block">ย้ายวัน ไม่ได้ใช้วันลาเพิ่ม</span>}
                           ใช้รวมที่รออนุมัติ {fmtDays(total)}/{fmtDays(bal.entitled_days)} วัน · {bal.available_days < 0 ? `เกินสิทธิ์ ${fmtDays(-bal.available_days)} วัน` : `เหลือ ${fmtDays(bal.available_days)}`}
                         </span>
                       );

@@ -128,11 +128,11 @@ export async function loadLeaveUsage(
 
   const data = await withWorkforceTenant(orgId, async (tx) => {
     const reqs = await tx.$queryRawUnsafe<
-      { id: string; employment_id: string; leave_type_id: string; starts_on: string; ends_on: string; total_minutes: number; status: string; created_at: Date;
+      { id: string; employment_id: string; leave_type_id: string; starts_on: string; ends_on: string; total_minutes: number; status: string; swap_from: string | null; created_at: Date;
         monthly_quota_days: number; yearly_entitlement: boolean; auto_approve: boolean; requires_reports: boolean; accrues_from_holidays: boolean }[]
     >(
       `SELECT lr.id::text, lr.employment_id::text, lr.leave_type_id::text, to_char(lr.starts_on,'YYYY-MM-DD') AS starts_on, to_char(lr.ends_on,'YYYY-MM-DD') AS ends_on,
-              lr.total_minutes, lr.status, lr.created_at, lt.monthly_quota_days, lt.yearly_entitlement, lt.auto_approve, lt.requires_reports, lt.accrues_from_holidays
+              lr.total_minutes, lr.status, to_char(lr.swap_from_date,'YYYY-MM-DD') AS swap_from, lr.created_at, lt.monthly_quota_days, lt.yearly_entitlement, lt.auto_approve, lt.requires_reports, lt.accrues_from_holidays
          FROM workforce.leave_requests lr JOIN workforce.leave_types lt ON lt.id = lr.leave_type_id
         WHERE lr.id = ANY($1::uuid[])`,
       reqIds,
@@ -143,8 +143,8 @@ export async function loadLeaveUsage(
     const years = [...new Set(reqs.map((r) => Number(r.starts_on.slice(0, 4))))];
     const from = `${Math.min(...years)}-01-01`;
     const to = `${Math.max(...years)}-12-31`;
-    const siblings = await tx.$queryRawUnsafe<{ id: string; employment_id: string; leave_type_id: string; starts_on: string; ends_on: string; total_minutes: number; created_at: Date }[]>(
-      `SELECT id::text, employment_id::text, leave_type_id::text, to_char(starts_on,'YYYY-MM-DD') AS starts_on, to_char(ends_on,'YYYY-MM-DD') AS ends_on, total_minutes, created_at
+    const siblings = await tx.$queryRawUnsafe<{ id: string; employment_id: string; leave_type_id: string; starts_on: string; ends_on: string; total_minutes: number; status: string; swap_from: string | null; created_at: Date }[]>(
+      `SELECT id::text, employment_id::text, leave_type_id::text, to_char(starts_on,'YYYY-MM-DD') AS starts_on, to_char(ends_on,'YYYY-MM-DD') AS ends_on, total_minutes, status, to_char(swap_from_date,'YYYY-MM-DD') AS swap_from, created_at
          FROM workforce.leave_requests
         WHERE employment_id = ANY($1::uuid[]) AND leave_type_id = ANY($2::uuid[])
           AND status IN ('SUBMITTED','APPROVED') AND starts_on <= $4::date AND ends_on >= $3::date`,
@@ -178,6 +178,11 @@ export async function loadLeaveUsage(
     return `${m}-${String(new Date(Date.UTC(y!, mo!, 0)).getUTCDate()).padStart(2, "0")}`;
   };
 
+  // ใบย้ายวันที่รออนุมัติกับใบเดิมที่ยังมีผล = วันเดียวกัน นับครั้งเดียว (ย้ายข้ามปีนับแยก) — ตรงกับยอดฝั่ง workforce
+  type SwapPart = { employment_id: string; leave_type_id: string; starts_on: string; status: string; swap_from: string | null };
+  const isOldOf = (old: SwapPart, swap: SwapPart) =>
+    swap.status === "SUBMITTED" && swap.swap_from !== null && swap.swap_from === old.starts_on && swap.swap_from.slice(0, 4) === swap.starts_on.slice(0, 4) &&
+    swap.employment_id === old.employment_id && swap.leave_type_id === old.leave_type_id;
   for (const r of data.reqs) {
     const counted = r.status === "SUBMITTED" || r.status === "APPROVED";
     const yearly = r.yearly_entitlement;
@@ -187,6 +192,7 @@ export async function loadLeaveUsage(
     const pTo = yearly ? `${r.starts_on.slice(0, 4)}-12-31` : monthEnd(r.starts_on.slice(0, 7));
     const before = data.siblings
       .filter((x) => x.id !== r.id && x.employment_id === r.employment_id && x.leave_type_id === r.leave_type_id)
+      .filter((x) => !yearly || (!isOldOf(x, r) && !data.siblings.some((o) => o.id !== x.id && isOldOf(o, x))))
       .filter((x) => x.starts_on < r.starts_on || (x.starts_on === r.starts_on && x.created_at < r.created_at))
       .reduce((sum, x) => sum + daysIn(x, pFrom, pTo), 0);
     const own = daysIn(r, pFrom, pTo);

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { schema, type Tx } from '@workforce/db';
 import { AppError, LocalDate, uuidv7, type Clock } from '@workforce/domain';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { UnitOfWork } from '../infrastructure/unit-of-work';
 import { RequestContextService } from '../shared/request-context';
 import { CLOCK } from '../shared/tokens';
@@ -534,6 +534,38 @@ export class LeaveService {
           break;
       }
       out.set(key, row);
+    }
+
+    /*
+     * ใบย้ายวันที่รออนุมัติ = ย้าย ไม่ได้ใช้วันเพิ่ม — วันเดิมยังถูกนับอยู่ ถ้านับวันใหม่ด้วยจะเห็น 11/10 (ผู้ใช้ 3/12/2569)
+     * หักส่วนที่ซ้ำกับใบเดิม เฉพาะใบเดิมที่ยังมีผลและอยู่ปีเดียวกัน · ย้ายข้ามปี หรือใบเดิมถูกยกเลิกไปแล้ว = ใช้วันจริง ไม่หัก
+     */
+    const requestConditions = [
+      inArray(schema.leaveRequests.leaveTypeId, leaveTypeIds),
+      inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED']),
+      gte(schema.leaveRequests.startsOn, `${String(year)}-01-01`),
+      lte(schema.leaveRequests.startsOn, `${String(year)}-12-31`),
+    ];
+    if (employmentIds !== undefined) requestConditions.push(inArray(schema.leaveRequests.employmentId, employmentIds));
+    const requests = await tx
+      .select({
+        employmentId: schema.leaveRequests.employmentId,
+        leaveTypeId: schema.leaveRequests.leaveTypeId,
+        startsOn: schema.leaveRequests.startsOn,
+        totalMinutes: schema.leaveRequests.totalMinutes,
+        status: schema.leaveRequests.status,
+        swapFromDate: schema.leaveRequests.swapFromDate,
+      })
+      .from(schema.leaveRequests)
+      .where(and(...requestConditions));
+    for (const swap of requests) {
+      if (!isPendingSwap(swap)) continue;
+      const old = requests.find(
+        (r) =>
+          r.employmentId === swap.employmentId && r.leaveTypeId === swap.leaveTypeId && r.startsOn === swap.swapFromDate,
+      );
+      const row = out.get(`${swap.employmentId}:${swap.leaveTypeId}`);
+      if (old !== undefined && row !== undefined) row.pending_minutes -= Math.min(old.totalMinutes, swap.totalMinutes);
     }
     return out;
   }
