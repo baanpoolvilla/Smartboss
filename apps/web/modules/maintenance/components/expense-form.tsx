@@ -1,6 +1,6 @@
 "use client";
 
-import { FormDateField } from "@/modules/maintenance/components/form-date-field";
+import { FormDateField, thaiDateText } from "@/modules/maintenance/components/form-date-field";
 import { TimePickerField } from "@/modules/report_task/components/shared/time-picker-field";
 import { SubmitButton } from "./submit-button";
 
@@ -117,7 +117,7 @@ export function ExpenseForm({
   const [aiRead, setAiRead] = useState<ReceiptData | null>(null);
   const dateWarning = receiptDateWarning(paidAt || null);
   // ช่องรายละเอียดพับไว้ (ผู้ใช้ 3/11/2569 "ไม่ต้องเยอะ") บรรทัดสรุปบอกว่าเติมอะไรแล้ว
-  const detailSummary = [payee, paidAt ? `${paidAt.slice(0, 10).split("-").reverse().join("/")} ${paidAt.slice(11, 16)}` : "", receiptNo ? `เลขที่ ${receiptNo}` : "", paymentMethodLabel(paymentMethod) ?? ""].filter(Boolean).join(" · ");
+  const detailSummary = [payee, paidAt ? `${thaiDateText(paidAt.slice(0, 10))} ${paidAt.slice(11, 16)}` : "", receiptNo ? `เลขที่ ${receiptNo}` : "", paymentMethodLabel(paymentMethod) ?? ""].filter(Boolean).join(" · ");
   // อ่านใบเสร็จ: เติมลงช่องให้ คนตรวจแล้วกดบันทึกเอง (lib/receipt-read.ts) · เลือกรูปใหม่ระหว่างรอ = ทิ้งผลของรูปเก่า
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState<{ ok: boolean; text: string } | null>(null);

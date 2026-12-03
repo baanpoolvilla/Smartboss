@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { Calendar } from "@/modules/report_task/components/ui/calendar";
 import { th as thDateFns } from "date-fns/locale";
@@ -39,6 +39,9 @@ export function DatePickerField({
   aboveModal = false,
   startYear,
   placeholder = "เลือกวันที่",
+  display,
+  trailing,
+  calendarProps,
 }: {
   value: string;
   onChange: (ymd: string) => void;
@@ -50,6 +53,12 @@ export function DatePickerField({
   /** ปีแรกที่เลือกได้ (ไม่ใส่ = 2024) — เช่น วันติดตั้งของเก่า */
   startYear?: number;
   placeholder?: string;
+  /** ข้อความแทน dd/mm/yyyy เมื่อเลือกวันแล้ว */
+  display?: string;
+  /** ป้ายท้ายช่อง เช่น "เลือกวัน" */
+  trailing?: ReactNode;
+  /** หน้าตาปฏิทิน (ไม่ใส่ = แบบเดิม) */
+  calendarProps?: { className?: string; formatters?: { formatYearDropdown?: (d: Date) => string } };
 }) {
   const [open, setOpen] = useState(false);
   const date = value ? new Date(`${value}T00:00:00`) : undefined;
@@ -75,14 +84,16 @@ export function DatePickerField({
           >
             <CalendarDays className="h-4 w-4 text-[var(--ink-soft)] shrink-0" />
             <span className={cn("truncate", !date && "text-[var(--ink-soft)]")}>
-              {date ? formatLocal(date) : placeholder}
+              {date ? (display ?? formatLocal(date)) : placeholder}
             </span>
+            {trailing}
           </button>
         }
       />
       <PopoverContent align="start" className="w-auto p-0" positionerClassName={aboveModal ? "isolate z-95" : undefined}>
         <Calendar
           mode="single"
+          {...calendarProps}
           locale={thDateFns}
           weekStartsOn={0}
           captionLayout="dropdown"

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FormDateField } from "@/modules/maintenance/components/form-date-field";
+import { InlineDatePicker } from "@/modules/maintenance/components/form-date-field";
 import { Button } from "@smartboss/ui/components/button";
 
 /**
@@ -112,8 +112,8 @@ export function WorkOrderReviewBox({
             />
           </label>
           <div className="text-xs font-semibold text-(--ink)" data-testid="wo-review-due">
-            <div className="mb-1">กำหนดส่งใหม่</div>
-            <FormDateField value={due} onChange={setDue} minDate={today} label="กำหนดส่งใหม่" />
+            <div className="mb-1">กำหนดส่งใหม่ — กดวันที่ต้องการ</div>
+            <InlineDatePicker value={due} onChange={setDue} minDate={today} label="กำหนดส่งใหม่" />
           </div>
         </div>
       )}
