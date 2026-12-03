@@ -429,7 +429,7 @@ export function ExpenseForm({
                   </div>
                   {whtShown === "other" && (
                     <label className="flex items-center gap-2 text-sm">
-                      หัก <input inputMode="decimal" value={whtCustom} onChange={(e) => setWhtCustom(e.target.value)} className={`${inputClass} w-24 text-right`} aria-label="% หัก ณ ที่จ่าย" placeholder="เช่น 1.5" /> %
+                      หัก <input inputMode="decimal" value={whtCustom} onChange={(e) => setWhtCustom(e.target.value)} className={`${inputClass} w-24! text-right`} aria-label="% หัก ณ ที่จ่าย" placeholder="เช่น 1.5" /> %
                     </label>
                   )}
                   <label className="flex items-center gap-2 text-sm text-(--ink)">
@@ -458,7 +458,7 @@ export function ExpenseForm({
             <span className="text-sm font-medium text-(--ink)">ยอดจริงของแต่ละบ้าน *</span>
             {splitHouses.map((h) => (
               <label key={h.id} className="flex items-center justify-between gap-3 text-sm text-(--ink)">
-                <span className="min-w-0 truncate">{h.name}</span>
+                <span className="min-w-0 break-words">{h.name}</span>
                 <input type="hidden" name="houseId" value={h.id} />
                 <input
                   name="houseAmount"
@@ -467,7 +467,7 @@ export function ExpenseForm({
                   placeholder="0"
                   value={houseAmounts[h.id] ?? ""}
                   onChange={(e) => setHouseAmounts((cur) => ({ ...cur, [h.id]: e.target.value }))}
-                  className={`${inputClass} w-32 shrink-0 text-right`}
+                  className={`${inputClass} w-32! shrink-0 text-right`}
                 />
               </label>
             ))}

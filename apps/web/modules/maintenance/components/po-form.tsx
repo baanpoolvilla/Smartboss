@@ -231,7 +231,7 @@ export function PoForm({
 
             <div className="mt-2 flex flex-col gap-2">
               {items.map((item, i) => (
-                <div key={i} className="flex items-start gap-2">
+                <div key={i} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
                   <input
                     name="itemName"
                     value={item.name}
@@ -244,7 +244,7 @@ export function PoForm({
                     }
                     placeholder={`อุปกรณ์ที่ ${i + 1}`}
                     aria-label={`อุปกรณ์ที่ ${i + 1}`}
-                    className={`${inputClass} flex-3`}
+                    className={`${inputClass} flex-3 max-sm:basis-full`}
                   />
                   {isEmergency && (
                     <>
@@ -261,7 +261,7 @@ export function PoForm({
                         }
                         placeholder="จำนวน"
                         aria-label="จำนวน"
-                        className={`${inputClass} w-20 flex-none`}
+                        className={`${inputClass} w-20! flex-none`}
                       />
                       <input
                         name="itemPrice"
@@ -276,7 +276,7 @@ export function PoForm({
                         }
                         placeholder="ราคา/หน่วย"
                         aria-label="ราคา/หน่วย"
-                        className={`${inputClass} w-28 flex-none`}
+                        className={`${inputClass} w-28! flex-none`}
                       />
                     </>
                   )}

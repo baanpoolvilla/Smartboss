@@ -88,7 +88,7 @@ export function PoItemsEditButton({
     >
       <input type="hidden" name="id" value={id} />
       {rows.map((r, i) => (
-        <div key={i} className="flex items-start gap-2">
+        <div key={i} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
           <input
             name="itemName"
             value={r.name}
@@ -96,7 +96,7 @@ export function PoItemsEditButton({
             placeholder={`อุปกรณ์ที่ ${i + 1}`}
             aria-label={`อุปกรณ์ที่ ${i + 1}`}
             maxLength={200}
-            className={`${inputClass} flex-3`}
+            className={`${inputClass} flex-3 max-sm:basis-full`}
           />
           {withPricing && (
             <>
@@ -107,7 +107,7 @@ export function PoItemsEditButton({
                 onChange={(e) => set(i, { qty: e.target.value })}
                 placeholder="จำนวน"
                 aria-label="จำนวน"
-                className={`${inputClass} w-20 flex-none`}
+                className={`${inputClass} w-20! flex-none`}
               />
               <input
                 name="itemPrice"
@@ -116,7 +116,7 @@ export function PoItemsEditButton({
                 onChange={(e) => set(i, { price: e.target.value })}
                 placeholder="ราคา/หน่วย"
                 aria-label="ราคา/หน่วย"
-                className={`${inputClass} w-28 flex-none`}
+                className={`${inputClass} w-28! flex-none`}
               />
             </>
           )}

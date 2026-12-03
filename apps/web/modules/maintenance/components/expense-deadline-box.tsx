@@ -87,7 +87,7 @@ export function ExpenseDeadlineBox({
     <div className={`mb-4 rounded-xl border p-4 ${late ? "border-red-200 bg-red-50" : "border-amber-200 bg-amber-50"}`} data-testid="expense-deadline">
       <div className="flex flex-wrap items-start gap-3">
         <ReceiptText className={`mt-0.5 h-5 w-5 shrink-0 ${late ? "text-red-600" : "text-amber-700"}`} aria-hidden="true" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           <p className="text-sm font-bold text-(--ink)">รอบันทึกค่าใช้จ่าย</p>
           <p className="mt-0.5 text-sm text-(--ink)">
             ปิดงาน {closedLabel} · สิ้นสุดการบันทึก <b>{th(dueDate)}</b> ·{" "}

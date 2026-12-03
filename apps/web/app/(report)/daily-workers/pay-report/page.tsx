@@ -5,6 +5,7 @@ import { hasPermission, requireOrg } from "@smartboss/auth";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
 import { bangkokToday, loadMoney, summarize, type WorkerMoney } from "@/modules/daily_worker/lib/data";
 import { baht, shiftLabel } from "@/modules/daily_worker/lib/types";
+import { loadUnlinkedWorkers } from "@/modules/daily_worker/lib/unlinked-pay";
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
   const date = !monthMode && sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && sp.date <= today ? sp.date : today;
   const month = monthMode ? sp.month! : date.slice(0, 7);
   const res = await loadMoney(session.orgId, month);
+  // คนที่ยังไม่มีในระบบ — เฉพาะเอกสารทั้งเดือนของทุกคน
+  const unlinked = monthMode && !sp.employment ? ((await loadUnlinkedWorkers(session, month)) ?? []) : [];
   let rows = [...res.money.values()];
   if (sp.employment) rows = rows.filter((r) => r.worker.employmentId === sp.employment);
   const generatedAt = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date());
@@ -103,6 +106,38 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
               </tbody>
             </table>
             <p className="mt-1 text-[10.5px] text-neutral-600">คงเหลือ = ยกมา + ได้ − จ่าย · บวก = ค้างจ่าย · ลบ = เบิกเกิน</p>
+
+            {unlinked.length > 0 && (
+              <>
+                <h2 className="mt-6 text-sm font-bold">คนที่ยังไม่มีในระบบ · OT เดือนนี้</h2>
+                <p className="mb-1 text-[10.5px] text-neutral-600">จ่ายเงินสดหรือโอน ไม่รวมกับยอดข้างบน · ใบรออนุมัติยังไม่นับยอด</p>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ชื่อ</th>
+                      <th className="n">ได้</th>
+                      <th className="n">จ่ายแล้ว</th>
+                      <th className="n">ค้างจ่าย</th>
+                      <th>จ่ายวันไหน</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {unlinked.map((p) => {
+                      const pays = p.items.flatMap((x) => x.payments.filter((y) => !y.voided));
+                      return (
+                        <tr key={p.key}>
+                          <td>{p.name}{p.pending > 0 && ` (รออนุมัติ ${p.pending} ใบ)`}</td>
+                          <td className="n">{baht(p.earned)}</td>
+                          <td className="n">{baht(p.paid)}</td>
+                          <td className="n">{baht(p.owed)}</td>
+                          <td>{pays.length > 0 ? pays.map((x) => `${thDay(x.paidOn)} ${baht(x.amount)}`).join(" · ") : "ยังไม่จ่าย"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </>
+            )}
 
             {rows.map((r) => (
               <WorkerDays key={r.worker.employmentId} r={r} month={month} />

@@ -8,9 +8,11 @@ import { DW_PERMS } from "@/modules/daily_worker/permissions";
 import { bangkokToday, loadMoney } from "@/modules/daily_worker/lib/data";
 import { baht, hoursLabel, monthCounts, owedOn, shiftMonth, type WorkerMonth } from "@/modules/daily_worker/lib/types";
 import { MoneySource } from "@/modules/daily_worker/components/money-source";
+import { METHOD_LABEL } from "@/modules/requests/lib/types";
 import { PayForm, VoidPayment } from "@/modules/daily_worker/components/pay-form";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
 import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
+import { loadUnlinkedWorkers, type UnlinkedWorker } from "@/modules/daily_worker/lib/unlinked-pay";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +48,14 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
     console.error("[daily-workers/pay] load failed", error);
     return null;
   });
+
+  // คนที่ยังไม่มีในระบบ (พิมพ์ชื่อ) — เฉพาะแท็บทั้งเดือน · โหลดพลาดต้องบอก ไม่ใช่หายเงียบ
+  const unlinked = monthView
+    ? await loadUnlinkedWorkers(session, month).catch((error: unknown) => {
+        console.error("[daily-workers/pay] unlinked load failed", error);
+        return "error" as const;
+      })
+    : null;
 
   const rows = res ? [...res.money.values()] : [];
   const d = new Date(`${date}T12:00:00+07:00`);
@@ -97,7 +107,14 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
         {!res ? (
           <div className="rounded-2xl border border-(--line) bg-(--bg) p-6 text-sm text-(--ink-soft)">อ่านข้อมูลไม่ได้ ลองรีเฟรชอีกครั้ง</div>
         ) : monthView ? (
-          <MonthTable rows={rows} month={month} />
+          <>
+            <MonthTable rows={rows} month={month} />
+            {unlinked === "error" ? (
+              <p className="text-sm text-(--tone-danger)">อ่านรายการคนที่ยังไม่มีในระบบไม่ได้ ลองรีเฟรชอีกครั้ง</p>
+            ) : (
+              unlinked && unlinked.length > 0 && <UnlinkedTable people={unlinked} month={month} />
+            )}
+          </>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -170,7 +187,7 @@ function MonthTable({
   rows,
   month,
 }: {
-  rows: { worker: { employmentId: string | null; name: string; employeeCode: string | null; shiftId: string | null; cells: WorkerMonth["cells"] }; opening: number; earned: number; paid: number; closing: number }[];
+  rows: { worker: { employmentId: string | null; name: string; employeeCode: string | null; shiftId: string | null; cells: WorkerMonth["cells"] }; opening: number; earned: number; paid: number; closing: number; days: { payments: { id: string; date: string; amount: number; kind: string }[] }[] }[];
   month: string;
 }) {
   const s = (f: (r: (typeof rows)[number]) => number) => Math.round(rows.reduce((t, r) => t + f(r), 0) * 100) / 100;
@@ -183,7 +200,7 @@ function MonthTable({
         <Stat label="คงเหลือสิ้นเดือน" value={baht(s((r) => r.closing))} tone="warn" />
       </div>
       <div className="overflow-x-auto rounded-2xl border border-(--line) bg-(--bg)">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[880px] text-sm">
           <thead className="bg-(--bg-soft) text-xs text-(--ink-soft)">
             <tr>
               <th className="px-3 py-2 text-left font-semibold">คนงาน</th>
@@ -191,6 +208,7 @@ function MonthTable({
               <th className="px-3 py-2 text-right font-semibold">ยกมา</th>
               <th className="px-3 py-2 text-right font-semibold">ได้ทั้งเดือน</th>
               <th className="px-3 py-2 text-right font-semibold">จ่ายทั้งเดือน</th>
+              <th className="px-3 py-2 text-left font-semibold">จ่ายวันไหน</th>
               <th className="px-3 py-2 text-right font-semibold">คงเหลือ</th>
             </tr>
           </thead>
@@ -223,6 +241,7 @@ function MonthTable({
                 <td className="px-3 py-2 text-right">{baht(r.opening)}</td>
                 <td className="px-3 py-2 text-right">+{baht(r.earned)}</td>
                 <td className="px-3 py-2 text-right text-(--tone-ok)">−{baht(r.paid)}</td>
+                <td className="px-3 py-2"><PayDates list={r.days.flatMap((d) => d.payments).map((p) => ({ id: p.id, date: p.date, amount: p.amount, tag: p.kind === "advance" ? "เบิกล่วงหน้า" : "" }))} /></td>
                 <td className={`px-3 py-2 text-right font-semibold ${r.closing < 0 ? "text-(--tone-danger)" : ""}`}>{baht(r.closing)}</td>
               </tr>
             ))}
@@ -231,6 +250,76 @@ function MonthTable({
       </div>
       <p className="text-xs text-(--ink-soft)">คงเหลือ = ยกมา + ได้ − จ่าย · กดชื่อเพื่อดูทุกรายการและที่มาของตัวเลข</p>
     </>
+  );
+}
+
+const shortDay = (ymd: string) => `${Number(ymd.slice(8, 10))} ${MONTHS[Number(ymd.slice(5, 7)) - 1]}`;
+
+/** วันที่จ่าย ทีละก้อน — มีเกิน 3 ก้อนพับไว้ ไม่ให้แถวสูงเกิน */
+function PayDates({ list }: { list: { id: string; date: string; amount: number; tag: string }[] }) {
+  if (list.length === 0) return <span className="text-xs text-(--ink-soft)">ยังไม่จ่าย</span>;
+  const line = (p: (typeof list)[number]) => (
+    <li key={p.id} className="whitespace-nowrap">
+      {shortDay(p.date)} <b className="text-(--ink)">{baht(p.amount)}</b>
+      {p.tag && <> · {p.tag}</>}
+    </li>
+  );
+  if (list.length <= 3) return <ul className="text-xs text-(--ink-soft)">{list.map(line)}</ul>;
+  return (
+    <details className="text-xs text-(--ink-soft)">
+      <summary className="cursor-pointer whitespace-nowrap">จ่าย {list.length} ครั้ง ล่าสุด {shortDay(list.at(-1)!.date)}</summary>
+      <ul className="mt-1">{list.map(line)}</ul>
+    </details>
+  );
+}
+
+/** คนงานที่พิมพ์ชื่อไว้ — จ่ายเงินสด/โอนนอกบัญชีค่าแรง แยกตารางไม่รวมยอดข้างบน */
+function UnlinkedTable({ people, month }: { people: UnlinkedWorker[]; month: string }) {
+  const s = (f: (p: UnlinkedWorker) => number) => Math.round(people.reduce((t, p) => t + f(p), 0) * 100) / 100;
+  return (
+    <section className="flex flex-col gap-2" data-testid="unlinked-workers">
+      <div>
+        <h2 className="text-sm font-bold">คนที่ยังไม่มีในระบบ ({people.length} คน)</h2>
+        <p className="text-xs text-(--ink-soft)">
+          เฉพาะ OT ที่ทำในเดือนนี้ · จ่ายเงินสดหรือโอน ไม่รวมกับยอดด้านบน · รออนุมัติยังไม่นับยอด ·{" "}
+          <Link href={`/requests/people?month=${month}&who=worker`} className="text-(--app-strong) hover:underline">ดูเงินยืมที่สรุปรายคน</Link>
+        </p>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {people.map((p) => (
+          <li key={p.key} className="rounded-2xl border border-(--line) bg-(--bg) px-4 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+              <b>{p.name}</b>
+              <span className="text-xs tabular-nums text-(--ink-soft)">
+                ได้ <b className="text-(--ink)">{baht(p.earned)}</b> · จ่ายแล้ว <b className="text-(--tone-ok)">{baht(p.paid)}</b> · ค้างจ่าย <b className={p.owed > 0 ? "text-(--tone-warn)" : "text-(--ink)"}>{baht(p.owed)}</b>
+                {p.pending > 0 && <> · รออนุมัติ {p.pending} ใบ</>}
+              </span>
+            </div>
+            <ul className="mt-2 flex flex-col divide-y divide-(--line) text-xs tabular-nums">
+              {p.items.map((r) => {
+                const pays = r.payments.filter((x) => !x.voided);
+                return (
+                  <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-1.5">
+                    <Link href={`/daily-workers/pay/ot?month=${month}&id=${r.id}`} className="min-w-0 hover:underline">
+                      ทำ {shortDay(r.workDate)} · {r.title}
+                    </Link>
+                    <b className="text-right">{r.netAmount > 0 ? baht(r.netAmount) : "รอใส่ยอด"}</b>
+                    <span className="col-span-2 text-(--ink-soft)">
+                      {r.status === "pending"
+                        ? "รออนุมัติ"
+                        : pays.length > 0
+                          ? pays.map((x) => `จ่าย ${shortDay(x.paidOn)} ${baht(x.amount)} (${METHOD_LABEL[x.method]})`).join(" · ")
+                          : "ยังไม่จ่าย"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <p className="text-right text-sm font-semibold tabular-nums">รวม ได้ {baht(s((p) => p.earned))} · จ่ายแล้ว {baht(s((p) => p.paid))} · ค้างจ่าย {baht(s((p) => p.owed))}</p>
+    </section>
   );
 }
 
