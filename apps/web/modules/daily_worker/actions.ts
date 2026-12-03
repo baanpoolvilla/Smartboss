@@ -8,8 +8,9 @@ import { prisma } from "@smartboss/database";
 import { wfFetch as wfFetchRaw, WorkforceError } from "@/modules/hr/lib/api";
 import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 import { invalidateAttendanceThrottle } from "@/modules/hr/lib/auto-recalculate";
+import { withRequestsTenant } from "@/modules/requests/lib/db";
 import { DW_PERMS } from "./permissions";
-import { bangkokToday, loadMoney, loadMonth, OT_KEY, OVERRIDE_KEY, updateStoreList } from "./lib/data";
+import { bangkokToday, loadMoney, loadMonth, readOt, OT_KEY, OVERRIDE_KEY, updateStoreList } from "./lib/data";
 import { insertAudit, logDw, withDailyWorkerTenant } from "./lib/db";
 import { baht, hoursLabel, otMinutes, owedOn, parseDayHours, type OtEntry, type OverrideEntry } from "./lib/types";
 
@@ -167,7 +168,11 @@ export async function saveOtAction(input: { employmentIds: string[]; date: strin
     const byName = await nameOf(session.userId);
     const at = new Date().toISOString();
     const ids = new Set(input.employmentIds);
-    await updateStoreList<OtEntry>(session.orgId!, OT_KEY, session.userId, (list) => [
+    const check = await editableOt(session.orgId!, ids, input.date);
+    if ("error" in check) return check;
+    await updateStoreList<OtEntry>(session.orgId!, OT_KEY, session.userId, (list) => {
+      if (list.some((o) => o.date === input.date && ids.has(o.employmentId) && !check.free.has(o.id))) throw new Error(OT_RACED);
+      return [
       ...list.filter((o) => !(o.date === input.date && ids.has(o.employmentId))),
       ...[...ids].map((employmentId) => ({
         id: randomUUID(),
@@ -181,7 +186,8 @@ export async function saveOtAction(input: { employmentIds: string[]; date: strin
         byName,
         at,
       })),
-    ]);
+      ];
+    });
     await logDw(session.orgId!, {
       byUserId: session.userId,
       byName,
@@ -200,8 +206,10 @@ export async function saveOtAction(input: { employmentIds: string[]; date: strin
 export async function deleteOtAction(input: { employmentId: string; date: string }): Promise<Result> {
   try {
     const session = await guard(DW_PERMS.manage);
+    const check = await editableOt(session.orgId!, new Set([input.employmentId]), input.date);
+    if ("error" in check) return check;
     await updateStoreList<OtEntry>(session.orgId!, OT_KEY, session.userId, (list) =>
-      list.filter((o) => !(o.employmentId === input.employmentId && o.date === input.date)),
+      list.filter((o) => !(o.employmentId === input.employmentId && o.date === input.date && check.free.has(o.id))),
     );
     await logDw(session.orgId!, { byUserId: session.userId, byName: await nameOf(session.userId), action: "ot_delete", employmentIds: [input.employmentId], workDate: input.date, summary: "ลบ OT" });
     revalidatePath("/daily-workers");
@@ -210,6 +218,21 @@ export async function deleteOtAction(input: { employmentId: string; date: string
     return { error: message(error) };
   }
 }
+
+/**
+ * OT ของวันนั้นที่มาจากใบ OT ที่อนุมัติแล้ว แก้/ลบตรงนี้ไม่ได้ (ยอดในใบกับบัญชีค่าแรงจะไม่ตรงกัน) — ให้ยกเลิกที่ใบ
+ * คืน id ของรายการที่แก้ได้ · ใช้ตอนเขียนเพื่อกันใบที่เพิ่งอนุมัติระหว่างนั้น
+ */
+async function editableOt(orgId: string, employmentIds: Set<string>, date: string): Promise<{ error: string } | { free: Set<string> }> {
+  const ids = (await readOt(orgId)).list.filter((o) => o.date === date && employmentIds.has(o.employmentId)).map((o) => o.id);
+  if (ids.length === 0) return { free: new Set() };
+  const slips = await withRequestsTenant(orgId, (tx) =>
+    tx.moneyRequest.findMany({ where: { orgId, dwOtEntryId: { in: ids }, status: "paid" }, select: { code: true, beneficiaryName: true } }),
+  );
+  if (slips.length > 0) return { error: `${slips.map((s) => `${s.beneficiaryName} มีใบ OT ${s.code}`).join(", ")} อนุมัติแล้ว — ถ้าจะแก้ ให้ HR ยกเลิกใบนั้นก่อน` };
+  return { free: new Set(ids) };
+}
+const OT_RACED = "มีใบ OT เพิ่งอนุมัติ — รีเฟรชแล้วตรวจอีกครั้ง";
 
 /** แก้ "ขาด" เป็น "มา" — ต้องใส่เหตุผล เก็บว่าใครแก้ เมื่อไหร่ */
 export async function setOverrideAction(input: { employmentId: string; date: string; reason: string }): Promise<Result> {

@@ -37,6 +37,7 @@ import { accountLabel, mustUseCompanyAccount, parseCompanyAccounts, slipFromMatc
 import { advanceRound, canAdvance, parseAdvanceRules, ruleText, WEEKDAY_NAMES } from "./lib/advance-rules";
 import { clearingMatches, cleanNoReceipt, evaluateLimit, LIMIT_KINDS, parseSpendLimits, weekStartOf, type NoReceipt, type RequestLine, type SpendLimitRule } from "./lib/spend-rules";
 import { isPettyHolder } from "./lib/holders";
+import { assertNoOtClash, findOtClash } from "./lib/ot-clash";
 import { PAYROLL_METHOD_BLOCKED, canSeePay, payPrivacy, payrollHandoffBlock, usesSalaryModule } from "./lib/pay-privacy";
 import {
   KIND_META,
@@ -62,7 +63,6 @@ import {
   similarSlip,
   thaiDate,
   SIMILAR_SLIP_PREFIX,
-  timesOverlap,
   type Attachment,
   type AttachmentRole,
   type BeneficiaryKind,
@@ -410,15 +410,8 @@ async function computePreview(session: OrgSession, input: PreviewInput, settings
         }
       }
       // OT ใบอื่นของคนเดียวกันวันเดียวกัน เวลาทับกัน
-      const others = await withRequestsTenant(orgId, (tx) =>
-        tx.moneyRequest.findMany({
-          where: { orgId, kind: "ot", beneficiaryUserId: who.userId, workDate: dateOnly(date), status: { in: ["pending", "approved", "paid"] }, ...(input.exceptRequestId ? { id: { not: input.exceptRequestId } } : {}) },
-          select: { code: true, otStart: true, otEnd: true },
-        }),
-      );
-      for (const o of others) {
-        if (o.otStart && o.otEnd && timesOverlap(start, end, o.otStart, o.otEnd)) p.blocks.push(`เวลาทับกับ ${o.code} (${o.otStart}–${o.otEnd}) — ลงซ้ำไม่ได้`);
-      }
+      const clash = await withRequestsTenant(orgId, (tx) => findOtClash(tx, orgId, { userId: who.userId, date, start, end, exceptId: input.exceptRequestId }));
+      if (clash) p.blocks.push(clash.text);
     }
   }
 
@@ -631,6 +624,7 @@ async function prepareRequest(session: OrgSession, input: CreateInput, exceptReq
   const workDate = kind === "advance" ? (advanceDate ?? today) : normalizeDate(input.workDate);
   if (!workDate) return { error: "วันที่ไม่ถูกต้อง" };
   if (workDate > today) return { error: "เลือกวันที่ในอนาคตไม่ได้" };
+  if (kind === "ot" && (!TIME_RE.test(input.otStart ?? "") || !TIME_RE.test(input.otEnd ?? ""))) return { error: "ใส่เวลาเริ่ม-ถึง" };
 
   const settings = await withRequestsTenant(orgId, (tx) => readSettings(tx, orgId));
   if (pendingName && !settings.unlinkedAllowed) return { error: "บริษัทยังไม่เปิดให้ยื่นให้คนที่ยังไม่มีในระบบ (ตั้งค่า OT & เบิกจ่าย)" };
@@ -792,6 +786,7 @@ export async function createRequestAction(input: CreateInput): Promise<Result<{ 
       orgId,
       (tx) => nextRequestCode(tx, orgId),
       async (tx, code) => {
+        if (kind === "ot") await assertNoOtClash(tx, orgId, f);
         const { lines, attachments, noReceipt, ...rest } = f;
         const row = await tx.moneyRequest.create({
           data: {
@@ -899,6 +894,7 @@ export async function createOtGroupAction(
         for (let i = 0; i < preps.length; i++) {
           const prep = preps[i]!;
           const f = prep.fields;
+          await assertNoOtClash(tx, orgId, f);
           const { lines, attachments, noReceipt, ...rest } = f;
           const row = await tx.moneyRequest.create({
             data: {
@@ -1123,6 +1119,7 @@ export async function linkOtWorkerAction(input: { id: string; userId: string }):
     const { level, needCeo } = await approverLevelFor(orgId, "ot", r.createdBy, input.userId, amount, settings.approvalRoutes);
     const byName = await nameOf(session.userId);
     const saved = await withRequestsTenant(orgId, async (tx) => {
+      await assertNoOtClash(tx, orgId, { beneficiaryUserId: input.userId, beneficiaryName: preview.beneficiaryName!, workDate: dateOnly(r.workDate), otStart: r.otStart, otEnd: r.otEnd }, r.id);
       const res = await tx.moneyRequest.updateMany({
         where: { orgId, id: r.id, status: "pending", beneficiaryUserId: null },
         data: {
@@ -1343,6 +1340,7 @@ export async function updateRequestAction(id: string, input: CreateInput): Promi
 
     const byName = await nameOf(session.userId);
     const saved = await withRequestsTenant(orgId, async (tx) => {
+      if (old.kind === "ot") await assertNoOtClash(tx, orgId, f, id);
       const { lines, attachments, noReceipt, ...rest } = f;
       // แก้ได้เฉพาะตอนยังไม่มีใครตัดสิน — กันกดแก้พร้อมกับที่ HR กำลังอนุมัติ
       const res = await tx.moneyRequest.updateMany({
@@ -1544,17 +1542,24 @@ export async function cancelRequestAction(input: { id: string; reason: string })
     const realPaid = r.payments.some((p) => !p.voided && p.method !== "worker_ledger");
     if (realPaid) return { error: "ใบนี้จ่ายเงินไปแล้ว — ยกเลิกการจ่ายก่อน แล้วค่อยยกเลิกใบ" };
 
-    if (workerLedger && r.dwOtEntryId && r.employmentId) {
-      await updateStoreList<OtEntry>(orgId, OT_KEY, session.userId, (list) => list.filter((o) => o.id !== r.dwOtEntryId));
-      await logDw(orgId, { byUserId: session.userId, byName, action: "ot_delete", employmentIds: [r.employmentId], workDate: r.workDate, summary: `ยกเลิก OT จากคำขอ ${r.code} · ${reason}` });
-    }
-    await withRequestsTenant(orgId, async (tx) => {
-      await tx.moneyRequest.update({ where: { id: r.id }, data: { status: "cancelled", cancelledByName: byName, cancelledAt: new Date(), cancelReason: reason } });
+    // เปลี่ยนสถานะก่อน (เฉพาะถ้ายังเป็นสถานะที่เห็นบนจอ) แล้วค่อยถอน OT ออกจากบัญชีคนงาน — กันยกเลิกชนกับอนุมัติ/จ่ายเงินพร้อมกัน
+    const cancelled = await withRequestsTenant(orgId, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`req-pay:${r.id}`}))`;
+      const fresh = await loadOne(tx, orgId, r.id);
+      if (!fresh || fresh.status !== r.status || Math.abs(fresh.paidTotal - r.paidTotal) > 0.005) return false;
+      const res = await tx.moneyRequest.updateMany({ where: { orgId, id: r.id, status: r.status }, data: { status: "cancelled", cancelledByName: byName, cancelledAt: new Date(), cancelReason: reason } });
+      if (res.count === 0) return false;
       for (const p of r.payments.filter((x) => !x.voided && x.method === "worker_ledger")) {
         await tx.moneyRequestPayment.update({ where: { id: p.id }, data: { voidedAt: new Date(), voidedByName: byName, voidReason: `ยกเลิกใบ: ${reason}` } });
       }
       await insertEvent(tx, orgId, { requestId: r.id, byUserId: session.userId, byName, action: "cancel", summary: `ยกเลิก · ${reason}` });
+      return true;
     });
+    if (!cancelled) return { error: "ใบนี้เพิ่งเปลี่ยน — รีเฟรชแล้วตรวจอีกครั้ง" };
+    if (workerLedger && r.dwOtEntryId && r.employmentId) {
+      await updateStoreList<OtEntry>(orgId, OT_KEY, session.userId, (list) => list.filter((o) => o.id !== r.dwOtEntryId));
+      await logDw(orgId, { byUserId: session.userId, byName, action: "ot_delete", employmentIds: [r.employmentId], workDate: r.workDate, summary: `ยกเลิก OT จากคำขอ ${r.code} · ${reason}` });
+    }
     await clearActionNotifications(orgId, r.id, ["req_pending", "req_to_pay", "req_clear"]);
     if (r.createdBy !== session.userId) void notifyResult(orgId, brief(r), [r.createdBy, staffOnly(r)], "ยกเลิกแล้ว", reason);
     refresh(r.id);

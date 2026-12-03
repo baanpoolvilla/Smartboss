@@ -8,7 +8,8 @@ import { REQ_PERMS } from "../permissions";
 import { monthlySalaryOn } from "./data";
 import { dateOnly, insertEvent, readSettings, withRequestsTenant, withRequestsTenantAfter } from "./db";
 import { notifyApprovers, notifyPayers } from "./notify";
-import { FLAT_OT_RATE, baht, hoursText, otCalc, round2, routeFor, timesOverlap, type OtRate } from "./types";
+import { findOtClash, lockOtPerson } from "./ot-clash";
+import { FLAT_OT_RATE, baht, hoursText, otCalc, round2, routeFor, type OtRate } from "./types";
 
 import { ceoTitle } from "@/lib/ceo-title";
 /*
@@ -34,6 +35,8 @@ export interface HrOtApproval {
 }
 
 export type HrOtLinkResult = { created: string[] } | { skipped: string };
+
+class OtTaken extends Error {}
 
 const HOLIDAY_NORMAL_MINUTES = 8 * 60;
 
@@ -102,14 +105,10 @@ export async function createOtFromHrApproval(session: OrgSession, input: HrOtApp
   }
 
   // ใบที่ลงไว้แล้วของคนเดียวกันวันเดียวกัน เวลาทับ = ไม่สร้าง
-  const sameDay = await withRequestsTenant(orgId, (tx) =>
-    tx.moneyRequest.findMany({
-      where: { orgId, kind: "ot", beneficiaryUserId: user.id, workDate: dateOnly(input.workDate), status: { in: ["pending", "approved", "paid"] } },
-      select: { code: true, otStart: true, otEnd: true },
-    }),
-  );
-  const clash = sameDay.find((o) => o.otStart && o.otEnd && parts.some((p) => timesOverlap(p.start, p.end, o.otStart!, o.otEnd!)));
-  if (clash) return { skipped: `มีใบ ${clash.code} (${clash.otStart}–${clash.otEnd}) ลงไว้แล้ว` };
+  for (const part of parts) {
+    const clash = await withRequestsTenant(orgId, (tx) => findOtClash(tx, orgId, { userId: user.id, date: input.workDate, start: part.start, end: part.end }));
+    if (clash) return { skipped: `มีใบลงไว้แล้ว · ${clash.text}` };
+  }
 
   const salary = await monthlySalaryOn(orgId, input.employmentId, input.workDate);
   // ต้องมี orgId — findFirst ที่ไม่มี orgId ถูก tenant-guard บล็อกบนเครื่องจริง (strict) ทำให้ใบ OT ไม่ถูกสร้าง
@@ -133,6 +132,10 @@ export async function createOtFromHrApproval(session: OrgSession, input: HrOtApp
       (tx) => nextRequestCode(tx, orgId),
       async (tx, code) => {
   const ceo = await ceoTitle(orgId);
+        // กดอนุมัติซ้ำพร้อมกัน: ใบแรกสร้างช่วงนี้ไปแล้ว ไม่สร้างอีก (โยน error = เลขที่ใบไม่ถูกกิน)
+        await lockOtPerson(tx, orgId, user.id);
+        const dup = await findOtClash(tx, orgId, { userId: user.id, date: input.workDate, start: part.start, end: part.end });
+        if (dup) throw new OtTaken(dup.code);
         const r = await tx.moneyRequest.create({
           data: {
             orgId,
@@ -175,11 +178,16 @@ export async function createOtFromHrApproval(session: OrgSession, input: HrOtApp
         });
         return { id: r.id, code: r.code };
       },
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof OtTaken) return null;
+      throw error;
+    });
+    if (!row) continue;
     created.push(row.code);
     const brief = { id: row.id, code: row.code, kind: "ot" as const, title: `OT ${categoryText}`, netAmount: amount, beneficiaryName: user.name };
     if (toCeo) void notifyApprovers(orgId, brief, "ceo", [session.userId, user.id]);
     else if (done) void notifyPayers(orgId, brief, [session.userId, user.id]);
   }
+  if (created.length === 0) return { skipped: "มีใบลงไว้แล้ว" };
   return { created };
 }
