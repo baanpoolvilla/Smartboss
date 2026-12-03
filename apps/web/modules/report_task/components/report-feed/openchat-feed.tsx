@@ -23,6 +23,8 @@ import { getUser, departments, users as directoryUsers } from "@/modules/report_
 import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
 import { useDepartmentStore } from "@/modules/report_task/store/department-store";
 import { canSeeReportTopic } from "@/modules/report_task/lib/permissions";
+import { unreadSnapshot } from "@/modules/report_task/lib/report-unread";
+import { useOpenAtUnread } from "@/modules/report_task/lib/use-open-at-unread";
 import { groupByDay } from "@/modules/report_task/lib/format";
 import {
   htmlEditorToBulletsText,
@@ -57,6 +59,8 @@ const reactionEmojis = ["👍", "❤️", "🎉", "😂", "😮", "😢"];
 /** กางทีละชุดแทนที่จะกางทั้งห้อง — เหตุผลเดียวกับ report-feed.tsx
  * ห้องโหมดแชทสะสมข้อความเร็วกว่าห้องรายงานด้วยซ้ำ */
 const PAGE_SIZE = 40;
+/** เปิดมาที่ข้อความแรกที่ยังไม่อ่าน ย้อนได้ไกลสุดกี่ข้อความ */
+const OPEN_REACH = 300;
 const LOAD_OLDER_PX = 400;
 const NEAR_BOTTOM_PX = 120;
 // Consecutive messages from the same author within this window collapse
@@ -155,6 +159,19 @@ export function OpenchatFeed({
   const topics = useReportFeedStore((s) => s.topics);
 
   const messages = toMessages(topicPosts);
+  // ข้อความแรกที่ยังไม่อ่าน จดไว้ตอนเปิดห้อง (เปิดแล้วระบบล้างสถานะทันที) · ตอบเองต่อจากนั้นแล้ว = ไม่มีป้าย NEW
+  const firstUnreadId = () => {
+    const { unreadIds } = unreadSnapshot(topicPosts, viewingAsUserId);
+    return messages.find((m, i) => messages.length - i <= OPEN_REACH && unreadIds.has(m.id))?.id ?? null;
+  };
+  const [marker, setMarker] = useState(() => ({ topicId: topic.id, id: firstUnreadId() }));
+  let frozen = marker;
+  if (marker.topicId !== topic.id) {
+    frozen = { topicId: topic.id, id: firstUnreadId() };
+    setMarker(frozen);
+  }
+  const markerAt = frozen.id ? messages.findIndex((m) => m.id === frozen.id) : -1;
+  const markerId = markerAt >= 0 && !messages.slice(markerAt + 1).some((m) => m.authorId === viewingAsUserId) ? frozen.id : null;
   const scrollRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
@@ -372,10 +389,7 @@ export function OpenchatFeed({
     }
   }
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [topic.id]);
+  useOpenAtUnread(scrollRef, topic.id, false);
 
   const prevCount = useRef(messages.length);
   useEffect(() => {
@@ -493,6 +507,7 @@ export function OpenchatFeed({
     if (messages.length > countedLength) setVisibleCount((c) => c + (messages.length - countedLength));
     setCountedLength(messages.length);
   }
+  if (markerAt >= 0 && messages.length - markerAt > visibleCount) setVisibleCount(messages.length - markerAt);
   const olderCount = Math.max(0, messages.length - visibleCount);
   const visibleMessages = olderCount > 0 ? messages.slice(olderCount) : messages;
   const dayGroups = groupByDay(visibleMessages, (m) => m.createdAt);
@@ -520,15 +535,7 @@ export function OpenchatFeed({
   // first still-unread message on the first render for this room and hold the
   // line there. Unread lives per-post, so a message counts as new when its
   // post is unread; the earliest such message in the stream gets the line.
-  const dividerRef = useRef<{ topicId: string; beforeId: string | null }>({ topicId: "", beforeId: null });
-  if (dividerRef.current.topicId !== topic.id) {
-    const unreadPostIds = new Set(
-      topicPosts.filter((p) => p.unreadFor.includes(viewingAsUserId) && p.authorId !== viewingAsUserId).map((p) => p.id)
-    );
-    const firstNew = messages.find((m) => unreadPostIds.has(m.postId));
-    dividerRef.current = { topicId: topic.id, beforeId: firstNew ? firstNew.id : null };
-  }
-  const newDividerBeforeId = dividerRef.current.beforeId;
+  const newDividerBeforeId = markerId;
 
   return (
     <div className="relative flex-1 flex flex-col min-h-0 rounded-b-2xl overflow-hidden bg-[var(--bg)]">
@@ -570,7 +577,11 @@ export function OpenchatFeed({
                   // header) keeps the "same person, still talking" cue while
                   // making each message in the run its own visible line.
                   <Fragment key={m.id}>
-                    {m.id === newDividerBeforeId && <NewMessagesDivider />}
+                    {m.id === newDividerBeforeId && (
+                      <div data-unread-marker>
+                        <NewMessagesDivider />
+                      </div>
+                    )}
                     <div className={cn("group/msg relative flex gap-3 px-5 hover:bg-[var(--bg-soft)]", grouped ? "py-1" : "py-1.5")}>
                     {grouped ? (
                       // Empty avatar-width gutter — on hover shows the message's

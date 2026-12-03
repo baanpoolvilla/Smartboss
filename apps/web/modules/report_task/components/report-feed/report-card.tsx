@@ -233,6 +233,8 @@ export function ReportCard({
   highlightReplyId,
   topicBadge,
   onOpenTask,
+  newBeforeReplyId,
+  openReplies,
 }: {
   post: ReportPost;
   topic: ReportTopic;
@@ -247,6 +249,10 @@ export function ReportCard({
    * already linked to a task. Absent means the page hosting this card hasn't
    * wired up a task sheet, so the menu item silently no-ops. */
   onOpenTask?: (taskId: string) => void;
+  /** ป้าย NEW อยู่เหนือคำตอบนี้ — ทั้งห้องมีป้ายเดียว ฟีดเป็นคนบอกว่าอยู่ตรงไหน */
+  newBeforeReplyId?: string | null;
+  /** มีคำตอบใหม่ — กางเธรดให้ตั้งแต่เปิดห้อง */
+  openReplies?: boolean;
 }) {
   const ceo = useCeoTitle();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -739,28 +745,12 @@ export function ReportCard({
   const [replyFocused, setReplyFocused] = useState(false);
   // กล่องตอบ "กาง" = กำลังพิมพ์อยู่ หรือมีข้อความค้างไว้ (รูปทรง/การจัดวางต้องเหมือนกันทั้งสองกรณี)
   const replyExpanded = replyFocused || replyText.trim() !== "";
-  const [repliesExpanded, setRepliesExpanded] = useState(false);
-  // "ข้อความใหม่" divider for replies — frozen at mount, same reasoning as
-  // ReportFeed's own post-level divider (opening the room marks everything
-  // read almost immediately, so the first-still-unread id has to be captured
-  // on this component's very first render, before that read-clearing effect
-  // runs, or there'd be nothing left flagged by the time anyone looked).
-  // Deliberately NOT re-derived when `repliesExpanded` flips — a post's
-  // ReportCard instance is freshly mounted per room open (post lists are
-  // topic-scoped, so switching rooms remounts every card with a new key),
-  // so "first render" already means "first time this room was opened",
-  // whether or not the thread happens to be collapsed at that moment.
-  const replyDividerRef = useRef<string | null | undefined>(undefined);
-  if (replyDividerRef.current === undefined) {
-    const firstUnreadReply = post.replies.find((r) => r.unreadFor?.includes(viewingAsUserId) && r.authorId !== viewingAsUserId);
-    replyDividerRef.current = firstUnreadReply ? firstUnreadReply.id : null;
-  }
-  const newReplyDividerBeforeId = replyDividerRef.current;
+  const [repliesExpanded, setRepliesExpanded] = useState(!!openReplies);
   // คนอื่นตอบโพสต์ "ของเรา" — บรรทัดการตอบกลับเป็นสีแดง + ป้าย "ใหม่ N" จนกว่าจะกางเธรดอ่าน (ผู้ใช้ 10/11/2569)
   // จดตอนเปิดห้องว่าคำตอบไหนอ่านแล้ว (เปิดห้องแล้วระบบล้าง "ยังไม่อ่าน" ทันที ดูตรง ๆ จะไม่ทันเห็น) ·
   // คำตอบที่เข้ามาระหว่างเปิดห้องค้างไว้นับเป็นใหม่ด้วย · กางเธรดแล้ว = อ่านหมด
   const [seenReplyIds, setSeenReplyIds] = useState<Set<string>>(
-    () => new Set(post.replies.filter((r) => r.authorId === viewingAsUserId || !r.unreadFor?.includes(viewingAsUserId)).map((r) => r.id))
+    () => new Set(post.replies.filter((r) => openReplies || r.authorId === viewingAsUserId || !r.unreadFor?.includes(viewingAsUserId)).map((r) => r.id))
   );
   const newRepliesOnMine =
     post.authorId === viewingAsUserId ? post.replies.filter((r) => r.authorId !== viewingAsUserId && !seenReplyIds.has(r.id)).length : 0;
@@ -1974,7 +1964,11 @@ export function ReportCard({
                   <div className="space-y-2.5">
                     {post.replies.map((r) => (
                       <Fragment key={r.id}>
-                        {r.id === newReplyDividerBeforeId && <NewMessagesDivider />}
+                        {r.id === newBeforeReplyId && (
+                          <div data-unread-marker>
+                            <NewMessagesDivider />
+                          </div>
+                        )}
                         <ReportReply
                           reply={r}
                           allReplies={post.replies}

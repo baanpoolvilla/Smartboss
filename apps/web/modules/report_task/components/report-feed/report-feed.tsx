@@ -8,6 +8,8 @@ import { NewMessagesDivider } from "@/modules/report_task/components/report-feed
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { reportDayLabel } from "@/modules/report_task/components/report-feed/report-day-label";
 import type { ReportPost, ReportTopic } from "@/modules/report_task/store/report-feed-store";
+import { answeredAfter, unreadSnapshot, type UnreadSnapshot } from "@/modules/report_task/lib/report-unread";
+import { useOpenAtUnread } from "@/modules/report_task/lib/use-open-at-unread";
 import { groupByDay } from "@/modules/report_task/lib/format";
 import { ArrowDown, ArrowUp, MessageSquareText, MessagesSquare } from "lucide-react";
 
@@ -72,8 +74,8 @@ export function ReportFeed({
   // เก็บเป็น state แล้วปรับระหว่างเรนเดอร์ (แพตเทิร์น "state ที่รีเซ็ตเมื่อ prop
   // เปลี่ยน" ของ React) แทน ref — ได้จังหวะเดียวกันเป๊ะ แต่ค่าถูกอ่านได้อย่าง
   // ปลอดภัยระหว่างเรนเดอร์ ซึ่งจำเป็นเพราะตัวคำนวณหน้าต่างด้านล่างต้องใช้ค่านี้
-  const firstUnreadId = () =>
-    topicPosts.find((p) => p.unreadFor.includes(viewingAsUserId) && p.authorId !== viewingAsUserId)?.id ?? null;
+  // ห้องรวมดูเฉพาะโพสต์ของห้องนี้เอง — เปิดห้องรวมไม่ได้นับว่าอ่านห้องต้นทาง ของค้างเก่าจะพาย้อนไปไกลทุกครั้ง
+  const snapshot = () => unreadSnapshot(topicPosts.filter((p) => p.topicId === topic.id), viewingAsUserId);
   // "ตอบกลับใหม่ในโพสต์เก่า" — คอมเมนต์ที่คนอื่นตอบในโพสต์ (มักอยู่ไกลขึ้นไปข้างบน และเธรดพับไว้)
   // ไม่มีอะไรบอกเลย ต้องไล่ดูเวลาเอาเอง จดไว้ตอนเปิดห้องเหมือนเส้น "ข้อความใหม่" (เปิดห้องแล้ว
   // unreadFor ถูกล้างเกือบทันที) + คอมเมนต์ที่ไม่อยู่ในชุดที่เห็นตอนเปิดห้อง = เข้ามาระหว่างเปิดค้างไว้
@@ -84,24 +86,33 @@ export function ReportFeed({
   const allReplyIds = () => new Set(topicPosts.flatMap((p) => p.replies.map((r) => r.id)));
   const [divider, setDivider] = useState<{
     topicId: string;
-    beforeId: string | null;
+    unread: UnreadSnapshot;
+    /** เปิดจากลิงก์/แจ้งเตือน — ไปที่โพสต์นั้นแทน */
+    linked: boolean;
     unreadReplies: string[];
     knownReplies: Set<string>;
   }>(() => ({
     topicId: topic.id,
-    beforeId: firstUnreadId(),
+    unread: snapshot(),
+    linked: !!highlightPostId,
     unreadReplies: unreadReplyIds(),
     knownReplies: allReplyIds(),
   }));
-  let newDividerBeforeId = divider.beforeId;
   let replySnapshot = divider;
   if (divider.topicId !== topic.id) {
-    const next = { topicId: topic.id, beforeId: firstUnreadId(), unreadReplies: unreadReplyIds(), knownReplies: allReplyIds() };
+    const next = { topicId: topic.id, unread: snapshot(), linked: !!highlightPostId, unreadReplies: unreadReplyIds(), knownReplies: allReplyIds() };
     replySnapshot = next;
-    setDivider(next);
     // ใช้ค่าใหม่ในเรนเดอร์นี้เลย ไม่รอรอบถัดไป กันเส้นวางผิดที่ชั่วขณะ
-    newDividerBeforeId = next.beforeId;
+    setDivider(next);
   }
+  const { unread, linked } = replySnapshot;
+  // NEW มีที่เดียวในห้อง
+  const marker = unread.first && !answeredAfter(topicPosts, unread.first, viewingAsUserId) ? unread.first : null;
+  // เธรดที่มีคำตอบใหม่กางให้เลย อ่านไล่ลงมาต่อเนื่องได้ (ไกลเกินหน้าต่างไม่กาง ใช้ปุ่มข้างบน)
+  const firstAt = unread.first ? unread.targets.indexOf(unread.first) : -1;
+  const reading = firstAt < 0 ? [] : unread.targets.slice(firstAt);
+  const readingPosts = new Set(reading.map((t) => t.postId));
+  const openThreads = new Set(reading.filter((t) => topicPosts.find((p) => p.id === t.postId)?.replies.some((r) => unread.unreadIds.has(r.id))).map((t) => t.postId));
   // คอมเมนต์ที่กดไปดูแล้วจากปุ่มนี้ (id ของคนละห้องไม่ชนกัน ไม่ต้องล้างตอนเปลี่ยนห้อง)
   const [visitedReplies, setVisitedReplies] = useState<Set<string>>(() => new Set());
   const [replyJump, setReplyJump] = useState<{ postId: string; replyId: string } | null>(null);
@@ -112,7 +123,8 @@ export function ReportFeed({
       (r) =>
         r.authorId !== viewingAsUserId &&
         !visitedReplies.has(r.id) &&
-        (snapshotUnread.has(r.id) || !replySnapshot.knownReplies.has(r.id))
+        // เปิดมาที่จุดแรกแล้ว เลื่อนลงไปเจอเอง ไม่ต้องมีปุ่มเตือนซ้ำ
+        ((snapshotUnread.has(r.id) && (linked || !readingPosts.has(p.id))) || !replySnapshot.knownReplies.has(r.id))
     );
     return fresh.length > 0 ? [{ postId: p.id, replyIds: fresh.map((r) => r.id) }] : [];
   });
@@ -154,7 +166,7 @@ export function ReportFeed({
     const i = topicPosts.findIndex((p) => p.id === postId);
     return i >= 0 ? topicPosts.length - i : 0;
   };
-  const mustReach = Math.max(reachOf(highlightPostId), reachOf(newDividerBeforeId), reachOf(replyJump?.postId));
+  const mustReach = Math.max(reachOf(highlightPostId), reachOf(unread.first?.postId), reachOf(replyJump?.postId));
   if (mustReach > visibleCount) setVisibleCount(mustReach);
 
   const shownCount = Math.min(topicPosts.length, visibleCount);
@@ -173,10 +185,11 @@ export function ReportFeed({
     anchorFromBottomRef.current = null;
   }, [visibleCount]);
 
+  useOpenAtUnread(scrollRef, topic.id, linked);
+  // เปิดมาไม่ใช่ล่างสุด → มีปุ่มลงไปล่าสุดให้ (เลื่อนถึงล่างแล้วหายเอง)
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
+    setShowJumpToLatest(!!el && el.scrollHeight - el.scrollTop - el.clientHeight >= NEAR_BOTTOM_PX);
   }, [topic.id]);
 
   const prevCount = useRef(topicPosts.length);
@@ -265,7 +278,11 @@ export function ReportFeed({
                   const fromAnotherRoom = postTopic.id !== topic.id;
                   return (
                     <Fragment key={p.id}>
-                      {p.id === newDividerBeforeId && <NewMessagesDivider />}
+                      {marker?.postId === p.id && marker.replyId === null && (
+                        <div data-unread-marker>
+                          <NewMessagesDivider />
+                        </div>
+                      )}
                       <ReportCard
                         post={p}
                         topic={postTopic}
@@ -273,6 +290,8 @@ export function ReportFeed({
                         // ปุ่ม "ตอบกลับใหม่ในโพสต์เก่า" — กางเธรด เลื่อนไปหาคอมเมนต์ แล้วกะพริบ (กลไกเดียวกับลิงก์ ?reply=)
                         highlightReplyId={replyJump && replyJump.postId === p.id ? replyJump.replyId : highlightReplyId}
                         onOpenTask={onOpenTask}
+                        newBeforeReplyId={marker?.postId === p.id ? marker.replyId : null}
+                        openReplies={openThreads.has(p.id)}
                         topicBadge={
                           fromAnotherRoom && onJumpToTopic
                             ? { label: postTopic.name, onClick: () => onJumpToTopic(postTopic.id) }
@@ -309,7 +328,7 @@ export function ReportFeed({
           className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[var(--ink)] text-white text-xs font-medium px-3 py-1.5 shadow-lg hover:opacity-90"
         >
           <ArrowDown className="h-3.5 w-3.5" />
-          โพสต์ใหม่
+          ไปล่าสุด
         </button>
       )}
     </div>
