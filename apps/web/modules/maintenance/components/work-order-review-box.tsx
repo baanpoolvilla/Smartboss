@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { InlineDatePicker, thaiDateText } from "@/modules/maintenance/components/form-date-field";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { Button } from "@smartboss/ui/components/button";
 
 /**
@@ -95,27 +95,25 @@ export function WorkOrderReviewBox({
     <div className="mt-3 space-y-2 rounded-(--radius) border-2 border-(--brand-navy,#1b2537) p-3" data-testid="wo-review-box">
       <div>
         <p className="text-sm font-bold text-(--ink)">ตรวจงานนี้</p>
-        {!failing && <p className="text-xs text-(--ink-soft)">ผ่าน = {passText} · ไม่ผ่าน = ส่งกลับให้แก้ พร้อมกำหนดส่งใหม่</p>}
+        <p className="text-xs text-(--ink-soft)">ผ่าน = {passText} · ไม่ผ่าน = ส่งกลับให้แก้ พร้อมกำหนดส่งใหม่</p>
       </div>
       {failing && (
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-5">
-          <label className="flex flex-col text-xs font-semibold text-(--ink)">
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold text-(--ink)">
             เหตุผลที่ไม่ผ่าน
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              rows={3}
+              rows={2}
               maxLength={500}
               placeholder="เช่น น้ำยังซึมที่ข้อต่อ ขันใหม่อีกรอบ"
-              className="mt-1 block w-full rounded-md border border-(--line) bg-(--bg) px-2 py-1.5 text-sm font-normal sm:flex-1"
+              className="mt-1 block w-full rounded-md border border-(--line) bg-(--bg) px-2 py-1.5 text-sm font-normal"
               data-testid="wo-review-note"
             />
           </label>
           <div className="text-xs font-semibold text-(--ink)" data-testid="wo-review-due">
-            <div className="mb-1" aria-live="polite">
-              กำหนดส่งใหม่ <span className="font-normal text-(--ink-soft)">{due ? thaiDateText(due, true) : "กดวันที่ต้องการ"}</span>
-            </div>
-            <InlineDatePicker value={due} onChange={setDue} minDate={today} label="กำหนดส่งใหม่" />
+            <div className="mb-1">กำหนดส่งใหม่</div>
+            <FormDateField value={due} onChange={setDue} minDate={today} label="กำหนดส่งใหม่" />
           </div>
         </div>
       )}

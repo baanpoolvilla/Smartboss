@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
 import { ChevronDown } from "lucide-react";
-import { Calendar } from "@/modules/report_task/components/ui/calendar";
-import { th } from "date-fns/locale";
 import { cn } from "@/modules/report_task/lib/utils";
 
-/** "7 ธ.ค. 2569" — เดือนเป็นคำ อ่านสลับกับวันไม่ได้ (weekday = ใส่วันในสัปดาห์นำหน้า) */
-export function thaiDateText(ymd: string, weekday = false): string {
-  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString("th-TH", { ...(weekday ? { weekday: "long" as const } : {}), day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+/** "7 ธ.ค. 2569" — เดือนเป็นคำ อ่านสลับกับวันไม่ได้ */
+export function thaiDateText(ymd: string): string {
+  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 // ปฏิทินของแจ้งซ่อม: ช่องวันใหญ่ขึ้น ไม่โชว์วันของเดือนอื่น ปีเป็น พ.ศ. ตรงกับวันที่ที่โชว์ วันที่เลือกเป็นสีกรมท่า
@@ -18,31 +16,6 @@ const calendarProps = {
   showOutsideDays: false,
   formatters: { formatYearDropdown: (d: Date) => String(d.getFullYear() + 543) },
 };
-
-const END = new Date(2036, 11, 31);
-
-/** ปฏิทินกางไว้เลย กดวันได้ทันที ไม่ต้องกดเปิดก่อน */
-export function InlineDatePicker({ value, onChange, minDate, label }: { value: string; onChange: (ymd: string) => void; minDate: string; label: string }) {
-  const min = new Date(`${minDate}T00:00:00`);
-  const date = value ? new Date(`${value}T00:00:00`) : undefined;
-  return (
-    <div role="group" aria-label={label} className="mx-auto w-fit max-w-full font-normal">
-      <Calendar
-        mode="single"
-        {...calendarProps}
-        locale={th}
-        weekStartsOn={0}
-        captionLayout="dropdown"
-        startMonth={min}
-        endMonth={END}
-        selected={date}
-        defaultMonth={date}
-        disabled={{ before: min }}
-        onSelect={(d) => d && onChange(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`)}
-      />
-    </div>
-  );
-}
 
 /**
  * ช่องวันที่ในฟอร์มแจ้งซ่อม: กดเลือกจากปฏิทิน แสดงวันเป็นคำไทย
