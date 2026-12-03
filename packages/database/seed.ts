@@ -177,6 +177,15 @@ async function main() {
   });
   moduleIdByCode.set("ads", adsModule.id);
 
+  // โมดูลโปรเจกต์ — แยกจาก Project Management ใช้ภายในก่อน ไม่เปิดให้บริษัทไหนโดยอัตโนมัติ
+  // ใช้สิทธิ์ report_task.task.view เดิม จึงไม่มีสิทธิ์ของตัวเอง
+  const projectsModule = await prisma.module.upsert({
+    where: { code: "projects" },
+    update: { name: "โปรเจกต์", color: "#4F46E5", isEnabled: false, sortOrder: 10 },
+    create: { code: "projects", name: "โปรเจกต์", color: "#4F46E5", isEnabled: false, sortOrder: 10 },
+  });
+  moduleIdByCode.set("projects", projectsModule.id);
+
   await registerModulePerms("example", ["example.view", "example.manage"]);
   await registerModulePerms("maintenance", MAINT_PERMS);
   await registerModulePerms("hr", [...HR_PERMS, ...DAILY_WORKER_PERMS, DAILY_WORKER_PAY_PERM, ...REQUESTS_PERMS, ...SALARY_PERMS]);

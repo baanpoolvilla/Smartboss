@@ -8,6 +8,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { CHAT_PAGE_PATH } from "@/modules/chat/constants";
 import { ISSUE_REPORTS_BASE, REPORT_FEED_PATH, REPORT_TASK_BASE } from "../../constants";
 import { chatReportManifest } from "../../chat-report-manifest";
+import { projectsManifest } from "../../projects-manifest";
 import { reportTaskManifest } from "../../manifest";
 import { useEmployeeStore } from "../../store/employee-store";
 import { useWorkOrderAccessStore } from "@/modules/report_task/store/work-order-access-store";
@@ -86,7 +87,7 @@ export function ReportTaskScaffold({
   // เลือกเมนูที่ path ยาวที่สุดที่ยังเป็นคำนำหน้าของ pathname
   // ⇒ หน้าลูก (ถ้ามีในอนาคต) ยังได้ชื่อของหมวดตัวเอง ไม่ตกไปใช้ชื่อแดชบอร์ด
   // แชท/รายงาน (/chat-report) อยู่ในโมดูล "Chat & Report" แต่ใช้ scaffold นี้ห่อ — หาชื่อจากเมนูทั้งสองโมดูล
-  const match = [...reportTaskManifest.menus, ...chatReportManifest.menus]
+  const match = [...reportTaskManifest.menus, ...projectsManifest.menus, ...chatReportManifest.menus]
     .filter((m) => pathname === m.path || pathname.startsWith(`${m.path}/`))
     .sort((a, b) => b.path.length - a.path.length)[0];
 

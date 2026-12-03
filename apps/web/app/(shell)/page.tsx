@@ -14,6 +14,7 @@ import { iconByName } from "@/lib/icons";
 import { loadShellNav } from "@/lib/nav";
 import { AppTileReviewBadge } from "@/modules/report_task/components/shared/app-tile-review-badge";
 import { ChatReportTileBadge } from "@/modules/report_task/components/shared/chat-report-tile-badge";
+import { PROJECTS_CODE } from "@/modules/report_task/constants";
 import { NotifCountBadge } from "@/modules/notifications/notif-count-badge";
 
 interface AppTile {
@@ -120,6 +121,11 @@ export default async function HomePage() {
     });
   }
 
+  // โปรเจกต์ขึ้นท้ายสุดของฝั่งขวา (ต่อจากใช้รถบริษัท) — บริษัทที่ไม่ได้เปิดไม่มีไอคอนนี้
+  const projectsAt = tiles.findIndex((t) => t.code === PROJECTS_CODE);
+  if (projectsAt >= 0) tiles.push(...tiles.splice(projectsAt, 1));
+  const hasProjects = projectsAt >= 0;
+
   // ฝั่งซ้าย = โมดูลหลัก เรียงตามลำดับที่ตั้งไว้ (ไม่ใช่ลำดับใน tiles)
   const byCode = new Map(tiles.map((t) => [t.code, t]));
   const primary = PRIMARY_MODULE_CODES.map((code) => byCode.get(code)).filter(
@@ -180,7 +186,7 @@ export default async function HomePage() {
           <SectionLabel>โมดูลหลัก</SectionLabel>
           <div className="grid grid-cols-3 gap-x-2 gap-y-7 sm:gap-x-4">
             {primary.map((tile) => (
-              <AppIcon key={tile.code} tile={tile} size="lg" />
+              <AppIcon key={tile.code} tile={tile} size="lg" hasProjects={hasProjects} />
             ))}
           </div>
         </section>
@@ -214,7 +220,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** ไอคอนแอปหนึ่งช่อง — กดได้เมื่อบริษัทเปิดใช้และผู้ใช้มีสิทธิ์ */
-function AppIcon({ tile, size = "md" }: { tile: AppTile; size?: "md" | "lg" }) {
+function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; size?: "md" | "lg"; hasProjects?: boolean }) {
   const { href, icon: Icon } = tile;
 
   // โมดูลหลักไอคอนใหญ่กว่า เพื่อให้แยกออกจากฝั่งขวาแม้อยู่จอเดียวกัน
@@ -241,7 +247,9 @@ function AppIcon({ tile, size = "md" }: { tile: AppTile; size?: "md" | "lg" }) {
             opacity: href ? 1 : 0.4,
           }}
         />
-        {href && tile.code === "report_task" && <AppTileReviewBadge part="tasks" />}
+        {/* มีไอคอนโปรเจกต์แยก = งานในโปรเจกต์นับที่ไอคอนนั้น ไม่นับซ้ำสองไอคอน */}
+        {href && tile.code === "report_task" && <AppTileReviewBadge part={hasProjects ? "board" : "tasks"} />}
+        {href && tile.code === PROJECTS_CODE && <AppTileReviewBadge part="projects" />}
         {href && tile.code === "chat_report" && <ChatReportTileBadge />}
         {/* "อยากให้เห็นว่าตรงไหนมีแจ้งเตือนอะไรบ้าง...ทำให้หมดกับทุก module"
             — report_task's own badge above มีตรรกะพิเศษของตัวเอง (สแกน

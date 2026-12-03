@@ -9,7 +9,7 @@ import { readStoreVersion } from "@/modules/report_task/lib/db/org-store";
 import { readStorePayload } from "@/modules/report_task/lib/db/store-read";
 import { readTasksCached } from "@/modules/report_task/lib/db/task-cache";
 import { readTasksVersion } from "@/modules/report_task/lib/db/task-repo";
-import { countReportTileBadge, countTaskTileBadge } from "@/modules/report_task/lib/home-badge-count";
+import { countReportTileBadge, countTaskTileBadge, type TaskTileScope } from "@/modules/report_task/lib/home-badge-count";
 import { isOthersPersonalTask } from "@/modules/report_task/lib/personal-task";
 import type { AppNotification } from "@/modules/report_task/store/notification-store";
 import type { ReportPost, ReportTopic } from "@/modules/report_task/store/report-feed-store";
@@ -39,7 +39,9 @@ const MEMO_MAX = 5000;
 
 export async function GET(request: NextRequest) {
   const session = await requireOrg();
-  const part = request.nextUrl.searchParams.get("part") === "reports" ? "reports" : "tasks";
+  const asked = request.nextUrl.searchParams.get("part");
+  const part = asked === "reports" || asked === "board" || asked === "projects" ? asked : "tasks";
+  const scope: TaskTileScope = part === "board" || part === "projects" ? part : "all";
   const { orgId, userId } = session;
 
   const [employees, departments] = await Promise.all([listDirectory(orgId), listDepartmentsWithOverlay(orgId)]);
@@ -77,7 +79,8 @@ export async function GET(request: NextRequest) {
         tasks,
         (notif.payload as AppNotification[] | null) ?? [],
         userId,
-        (review.payload as TaskReviewSettings | null) ?? null
+        (review.payload as TaskReviewSettings | null) ?? null,
+        scope
       )
     );
   }

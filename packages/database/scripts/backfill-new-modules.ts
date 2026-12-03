@@ -29,6 +29,7 @@ const MODULE_DEFS = [
   { code: "chat", name: "แชท", color: "#7C3AED", sortOrder: 7 },
   { code: "company_files", name: "ไฟล์บริษัท", color: "#0EA5E9", sortOrder: 8 },
   { code: "ads", name: "Google Ads Report", color: "#1A73E8", sortOrder: 9 },
+  { code: "projects", name: "โปรเจกต์", color: "#4F46E5", sortOrder: 10 },
 ] as const;
 
 async function main() {

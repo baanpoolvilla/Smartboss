@@ -6,7 +6,6 @@ import { REPORT_TASK_BASE, REPORT_TASK_CODE } from "./constants";
 import { navItems } from "./lib/nav-config";
 import { ALL_REPORT_TASK_PERMS, REPORT_TASK_PERMS } from "./permissions";
 import { TaskReviewNavBadge } from "./components/shared/task-review-nav-badge";
-import { ProjectNavBadge } from "./components/shared/project-nav-badge";
 
 /**
  * โมดูลรายงานและงาน — เดิมพอร์ตมาจากแอป easyboss-workspace ที่เคยรันเดี่ยว ๆ
@@ -23,7 +22,6 @@ import { ProjectNavBadge } from "./components/shared/project-nav-badge";
 const MENU_PERMISSION: Record<string, string> = {
   [REPORT_TASK_BASE]: REPORT_TASK_PERMS.access,
   [`${REPORT_TASK_BASE}/tasks`]: REPORT_TASK_PERMS.taskView,
-  [`${REPORT_TASK_BASE}/projects`]: REPORT_TASK_PERMS.taskView,
   [`${REPORT_TASK_BASE}/calendar`]: REPORT_TASK_PERMS.calendarView,
   [`${REPORT_TASK_BASE}/activity-log`]: REPORT_TASK_PERMS.activityView,
   [`${REPORT_TASK_BASE}/settings`]: REPORT_TASK_PERMS.settingManage,
@@ -40,9 +38,7 @@ const menus: ModuleMenuItem[] = navItems.map((item) => ({
   badge:
     item.href === `${REPORT_TASK_BASE}/tasks`
       ? createElement(TaskReviewNavBadge)
-      : item.href === `${REPORT_TASK_BASE}/projects`
-        ? createElement(ProjectNavBadge)
-        : undefined,
+      : undefined,
 }));
 
 export const reportTaskManifest: ModuleManifest = {

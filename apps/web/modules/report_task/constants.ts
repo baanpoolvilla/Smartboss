@@ -12,6 +12,13 @@ export const REPORT_TASK_BASE = "/report-task";
 export const ISSUE_REPORTS_BASE = "/issue-reports";
 
 /**
+ * "โปรเจกต์" — โมดูลของตัวเอง (projects-manifest.ts) มีแถว Module ใน DB เปิดทีละบริษัทที่ /admin/modules
+ * ลิงก์ยังอยู่ใต้ /report-task เหมือนเดิม (แจ้งเตือน/ลิงก์เก่าใช้ได้ครบ) — แถบซ้ายเลือกโมดูลจาก basePath ที่ยาวสุด
+ */
+export const PROJECTS_CODE = "projects";
+export const PROJECTS_BASE = `${REPORT_TASK_BASE}/projects`;
+
+/**
  * "Chat & Report" — แชท + รายงาน แยกออกมาเป็นโมดูลหลักของตัวเอง (chat-report-manifest.ts)
  * เดิมอยู่ที่ /report-task/chat และ /report-task/report-feed — ลิงก์เก่า redirect มาที่นี่ (next.config)
  * ไม่มีแถว Module ใน DB ของ code นี้ — เปิดตามโมดูล report_task ของบริษัท (requiresModule)

@@ -12,6 +12,7 @@ import { dailyWorkerManifest } from "@/modules/daily_worker/manifest";
 import { maintenanceManifest } from "@/modules/maintenance/manifest";
 import { reportTaskManifest } from "@/modules/report_task/manifest";
 import { chatReportManifest } from "@/modules/report_task/chat-report-manifest";
+import { projectsManifest } from "@/modules/report_task/projects-manifest";
 import { issueReportSelfManifest } from "@/modules/report_task/issue-report-self-manifest";
 
 export interface ModuleMenuItem {
@@ -107,6 +108,8 @@ export const moduleRegistry: ModuleManifest[] = [
   companyFilesManifest,
   // รายงาน Google Ads — ใช้ภายในบริษัท ปิดใช้งานโดยดีฟอลต์ เปิดที่ /admin/modules
   adsManifest,
+  // โปรเจกต์ — ใช้ภายในก่อน ปิดโดยดีฟอลต์ เปิดที่ /admin/modules
+  projectsManifest,
 ];
 
 export interface VisibleModulesInput {

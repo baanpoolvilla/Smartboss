@@ -13,21 +13,34 @@ import type { Task } from "@/modules/report_task/types";
  * Reads permissions through directory.ts: the server wraps the call in withDirectory(...) to pass that company's employees and departments.
  */
 
+/**
+ * all = every task (company without the projects module) · board = tasks outside projects · projects = project tasks only.
+ * Same split as the two sidebar badges (TaskReviewNavBadge / ProjectNavBadge), so the tiles never count a task twice.
+ */
+export type TaskTileScope = "all" | "board" | "projects";
+
 /** "Projects and tasks" tile: tasks awaiting my review + unread comments/attachments/assignments on tasks */
 export function countTaskTileBadge(
   tasks: Task[],
   notifications: AppNotification[],
   viewingAsUserId: string,
-  reviewSettings: TaskReviewSettings | null
+  reviewSettings: TaskReviewSettings | null,
+  scope: TaskTileScope = "all"
 ): number {
+  const projectIds = new Set(tasks.filter((t) => t.project).map((t) => t.id));
+  const include = (id: string) => scope === "all" || projectIds.has(id) === (scope === "projects");
   const reviewCount = tasks.filter(
-    (t) => isAwaitingReview(t) && canReviewTaskRecord(t, viewingAsUserId, reviewSettings ?? undefined)
+    (t) => include(t.id) && isAwaitingReview(t) && canReviewTaskRecord(t, viewingAsUserId, reviewSettings ?? undefined)
   ).length;
 
   let unreadActivityCount = 0;
-  for (const n of unreadTaskCommentCounts(notifications, viewingAsUserId).values()) unreadActivityCount += n;
-  for (const n of unreadTaskAttachmentCounts(notifications, viewingAsUserId).values()) unreadActivityCount += n;
-  for (const n of unreadTaskAssignmentCounts(notifications, viewingAsUserId).values()) unreadActivityCount += n;
+  for (const counts of [
+    unreadTaskCommentCounts(notifications, viewingAsUserId),
+    unreadTaskAttachmentCounts(notifications, viewingAsUserId),
+    unreadTaskAssignmentCounts(notifications, viewingAsUserId),
+  ]) {
+    for (const [taskId, n] of counts) if (include(taskId)) unreadActivityCount += n;
+  }
   return reviewCount + unreadActivityCount;
 }
 

@@ -52,8 +52,9 @@ export function AppTileReviewBadge({
   extra = 0,
 }: {
   /** "tasks" = tile รายงานและงาน (งานรอตรวจ + ความเคลื่อนไหวของงาน) · "reports" = tile Chat & Report
+   * "board" = เฉพาะงานนอกโปรเจกต์ · "projects" = เฉพาะงานในโปรเจกต์ (บริษัทที่มีไอคอนโปรเจกต์แยก)
    * (ความเคลื่อนไหวในรายงานที่เกี่ยวกับเรา) — แชท/รายงานแยกเป็นโมดูลของตัวเองแล้ว ห้ามนับซ้ำสอง tile */
-  part?: "tasks" | "reports";
+  part?: "tasks" | "board" | "projects" | "reports";
   /** นับเพิ่มจากที่อื่น (tile Chat & Report ส่งจำนวนแชทยังไม่อ่านมา) */
   extra?: number;
 } = {}) {
@@ -68,14 +69,14 @@ export function AppTileReviewBadge({
       // tile งานไม่ใช้ฟีดรายงาน · tile Chat & Report ไม่ใช้งาน/การตั้งค่าตรวจงาน — ดึงเฉพาะที่ใช้
       const none = Promise.resolve(null);
       const [tasks, reportFeed, reviewSettings, notifications] = (await Promise.all([
-        part === "tasks" ? fetchShared("/api/report-task/tasks") : Promise.resolve([]),
+        part !== "reports" ? fetchShared("/api/report-task/tasks") : Promise.resolve([]),
         part === "reports" ? fetchShared("/api/report-task/store/report-feed") : none,
-        part === "tasks" ? fetchShared("/api/report-task/store/task-review-settings") : none,
-        part === "tasks" ? fetchShared("/api/report-task/store/notifications") : none,
+        part !== "reports" ? fetchShared("/api/report-task/store/task-review-settings") : none,
+        part !== "reports" ? fetchShared("/api/report-task/store/notifications") : none,
       ])) as [Task[], { topics?: ReportTopic[]; posts?: ReportPost[] } | null, TaskReviewSettings | null, AppNotification[] | null];
       const viewingAsUserId = useIdentityStore.getState().viewingAsUserId;
-      return part === "tasks"
-        ? countTaskTileBadge(tasks, notifications ?? [], viewingAsUserId, reviewSettings)
+      return part !== "reports"
+        ? countTaskTileBadge(tasks, notifications ?? [], viewingAsUserId, reviewSettings, part === "tasks" ? "all" : part)
         : countReportTileBadge(reportFeed, viewingAsUserId);
     }
 
