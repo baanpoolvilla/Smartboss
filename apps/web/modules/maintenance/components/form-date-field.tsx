@@ -13,7 +13,7 @@ export function thaiDateText(ymd: string, weekday = false): string {
 
 // ปฏิทินของแจ้งซ่อม: ช่องวันใหญ่ขึ้น ปีเป็น พ.ศ. ตรงกับวันที่ที่โชว์ วันที่เลือกเป็นสีกรมท่า
 const calendarProps = {
-  className: "[--cell-size:--spacing(10)] [&_[data-selected-single=true]]:bg-(--brand-navy,#1b2537) [&_[data-selected-single=true]]:text-white [&_[data-selected-single=true]]:font-bold",
+  className: "[--cell-size:--spacing(10)] [&_[data-selected-single=true]]:bg-(--brand-navy-fill,#1b2537) [&_[data-selected-single=true]]:text-white [&_[data-selected-single=true]]:font-bold",
   formatters: { formatYearDropdown: (d: Date) => String(d.getFullYear() + 543) },
 };
 
