@@ -1,5 +1,6 @@
 "use client";
 
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { PmDeleteButton } from "./pm-delete-button";
 import { PmEarlyRound } from "./pm-early-round";
 import { AssigneeAndCc } from "./multi-picker";
@@ -661,18 +662,12 @@ export function PmCalendar({
         >
           <form id="pm-schedule-next" action={scheduleNextAction}>
             <input type="hidden" name="id" value={scheduling.id} />
-            <label className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium text-(--ink)">
                 วันที่นัดครั้งถัดไป
               </span>
-              <input
-                type="date"
-                name="date"
-                required
-                min={todayBangkok()}
-                className="h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
-              />
-            </label>
+              <FormDateField name="date" required minDate={todayBangkok()} aboveModal label="วันที่นัดครั้งถัดไป" />
+            </div>
           </form>
         </Modal>
       )}
@@ -728,23 +723,23 @@ export function PmCalendar({
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium text-(--ink)">
                 {editing.firstOpenRoundInput ? "ครบกำหนดรอบนี้" : "วันกำหนดถัดไป"}
               </span>
-              <input
-                type="date"
+              <FormDateField
+                aboveModal
+                label="วันกำหนด"
                 name="nextDueDate"
                 defaultValue={editing.firstOpenRoundInput ?? editing.nextDueInput}
                 disabled={!!editing.firstOpenRoundInput && !editing.canMoveRounds}
                 // PM ที่เลยกำหนดอยู่แล้วต้องบันทึกวันเดิมได้ (แก้แค่ผู้รับผิดชอบ) — ห้ามแค่เลือกวันในอดีตใหม่
-                min={(editing.firstOpenRoundInput ?? editing.nextDueInput) < todayBangkok() ? (editing.firstOpenRoundInput ?? editing.nextDueInput) : todayBangkok()}
-                className="h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
+                minDate={(editing.firstOpenRoundInput ?? editing.nextDueInput) < todayBangkok() ? (editing.firstOpenRoundInput ?? editing.nextDueInput) : todayBangkok()}
               />
               {editing.openRoundLabels.length > 0 && (
                 <span className="text-xs text-(--ink-soft)" data-testid="pm-open-rounds-hint">{editing.canMoveRounds ? `ใบรอบ ${editing.openRoundLabels.join(", ")} เปิดอยู่ เปลี่ยนวันแล้วใบเลื่อนตาม รอบต่อไปนับจากวันที่เลือก` : editing.roundsHidden ? `ใบรอบ ${editing.openRoundLabels.join(", ")} เปิดอยู่ และมีใบที่คุณไม่มีสิทธิ์เห็น จึงแก้วันที่ไม่ได้ — ให้คนสร้างแผนหรือผู้ดูแลแก้ หรือให้ผู้รับผิดชอบกดขอเลื่อนในใบงาน` : `ใบรอบ ${editing.openRoundLabels.join(", ")} เปิดอยู่ แก้วันที่ได้เฉพาะคนสร้างแผนหรือผู้ดูแล ถ้าทำไม่ทันให้กดขอเลื่อนในใบงาน`}</span>
               )}
-            </label>
+            </div>
             <div className="flex flex-col gap-1" data-testid="pm-team">
               <AssigneeAndCc
                 users={userOptions}

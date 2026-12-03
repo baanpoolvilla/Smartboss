@@ -1,5 +1,7 @@
 "use client";
 
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
+import { TimePickerField } from "@/modules/report_task/components/shared/time-picker-field";
 import { SubmitButton } from "./submit-button";
 
 import { useActionState, useRef, useState } from "react";
@@ -115,7 +117,7 @@ export function ExpenseForm({
   const [aiRead, setAiRead] = useState<ReceiptData | null>(null);
   const dateWarning = receiptDateWarning(paidAt || null);
   // ช่องรายละเอียดพับไว้ (ผู้ใช้ 3/11/2569 "ไม่ต้องเยอะ") บรรทัดสรุปบอกว่าเติมอะไรแล้ว
-  const detailSummary = [payee, paidAt ? paidAt.replace("T", " ") : "", receiptNo ? `เลขที่ ${receiptNo}` : "", paymentMethodLabel(paymentMethod) ?? ""].filter(Boolean).join(" · ");
+  const detailSummary = [payee, paidAt ? `${paidAt.slice(0, 10).split("-").reverse().join("/")} ${paidAt.slice(11, 16)}` : "", receiptNo ? `เลขที่ ${receiptNo}` : "", paymentMethodLabel(paymentMethod) ?? ""].filter(Boolean).join(" · ");
   // อ่านใบเสร็จ: เติมลงช่องให้ คนตรวจแล้วกดบันทึกเอง (lib/receipt-read.ts) · เลือกรูปใหม่ระหว่างรอ = ทิ้งผลของรูปเก่า
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -495,10 +497,16 @@ export function ExpenseForm({
             <span className="text-sm font-medium text-(--ink)">ผู้จ่าย/ผู้โอน</span>
             <input name="payer" value={payer} onChange={(e) => setPayer(e.target.value)} maxLength={200} className={inputClass} />
           </label>
-          <label className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5" data-testid="expense-paid-at">
             <span className="text-sm font-medium text-(--ink)">วันเวลาที่จ่าย</span>
-            <input type="datetime-local" name="paidAt" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} className={inputClass} />
-          </label>
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <FormDateField clearable value={paidAt.slice(0, 10)} onChange={(d) => setPaidAt(d ? `${d}T${paidAt.slice(11, 16) || "12:00"}` : "")} startYear={2015} label="วันที่จ่าย" />
+              </div>
+              {paidAt && <TimePickerField value={paidAt.slice(11, 16)} onChange={(t) => setPaidAt(`${paidAt.slice(0, 10)}T${t}`)} className="h-11 w-28 shrink-0" />}
+            </div>
+            <input type="hidden" name="paidAt" value={paidAt} />
+          </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-(--ink)">เลขที่ใบเสร็จ/เลขอ้างอิง</span>
             <input name="receiptNo" value={receiptNo} onChange={(e) => setReceiptNo(e.target.value)} maxLength={100} className={inputClass} />

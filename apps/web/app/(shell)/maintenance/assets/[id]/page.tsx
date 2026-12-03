@@ -1,3 +1,4 @@
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { PmDeleteButton } from "@/modules/maintenance/components/pm-delete-button";
 import { AssigneeAndCc } from "@/modules/maintenance/components/multi-picker";
 import { readChecklistTemplate } from "@/modules/maintenance/lib/work-order-checklist";
@@ -186,14 +187,14 @@ export default async function AssetDetailPage({
                 <Input name="model" defaultValue={asset.model ?? ""} placeholder="รุ่น" />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="text-xs text-(--ink-soft)">
-                  วันติดตั้ง
-                  <Input name="installDate" type="date" defaultValue={dateInput(asset.installDate)} className="mt-1" />
-                </label>
-                <label className="text-xs text-(--ink-soft)">
-                  ประกันหมดอายุ
-                  <Input name="warrantyExpiry" type="date" defaultValue={dateInput(asset.warrantyExpiry)} className="mt-1" />
-                </label>
+                <div className="text-xs text-(--ink-soft)">
+                  <div className="mb-1">วันติดตั้ง</div>
+                  <FormDateField name="installDate" defaultValue={dateInput(asset.installDate)} clearable startYear={2000} label="วันติดตั้ง" />
+                </div>
+                <div className="text-xs text-(--ink-soft)">
+                  <div className="mb-1">ประกันหมดอายุ</div>
+                  <FormDateField name="warrantyExpiry" defaultValue={dateInput(asset.warrantyExpiry)} clearable startYear={2000} label="ประกันหมดอายุ" />
+                </div>
               </div>
               <Input name="notes" defaultValue={asset.notes ?? ""} placeholder="หมายเหตุ" />
               <label className="flex flex-col gap-1.5">
@@ -392,13 +393,13 @@ function PmEditForm({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+        <div className="flex flex-col gap-1 text-xs text-(--ink-soft)">
           {firstOpenRound ? "ครบกำหนดรอบนี้" : "วันกำหนดถัดไป"}
-          <input type="date" name="nextDueDate" defaultValue={due} min={due < today ? due : today} disabled={locked} className={fieldClass} />
+          <FormDateField name="nextDueDate" defaultValue={due} minDate={due < today ? due : today} disabled={locked} label="วันกำหนด" />
           {openRoundLabels.length > 0 && (
             <span data-testid="pm-open-rounds-hint">{locked && roundsHidden ? `ใบรอบ ${openRoundLabels.join(", ")} เปิดอยู่ และมีใบที่คุณไม่มีสิทธิ์เห็น จึงแก้วันที่ไม่ได้ — ให้คนสร้างแผนหรือผู้ดูแลแก้ หรือให้ผู้รับผิดชอบกดขอเลื่อนในใบงาน` : locked ? `ใบรอบ ${openRoundLabels.join(", ")} เปิดอยู่ แก้วันที่ได้เฉพาะคนสร้างแผนหรือผู้ดูแล ถ้าทำไม่ทันให้กดขอเลื่อนในใบงาน` : `ใบรอบ ${openRoundLabels.join(", ")} เปิดอยู่ เปลี่ยนวันแล้วใบเลื่อนตาม รอบต่อไปนับจากวันที่เลือก`}</span>
           )}
-        </label>
+        </div>
         <div className="flex flex-col gap-1 sm:col-span-2" data-testid="pm-team">
           <AssigneeAndCc
             users={users.map((u) => ({ id: u.id, label: u.name }))}

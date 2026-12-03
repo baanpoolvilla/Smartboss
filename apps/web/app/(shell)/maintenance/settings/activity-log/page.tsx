@@ -1,3 +1,4 @@
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { History, ChevronLeft, ChevronRight } from "lucide-react";
@@ -146,8 +147,8 @@ export default async function ActivityLogPage({
             </option>
           ))}
         </select>
-        <input id="al-from" type="date" name="from" defaultValue={sp.from ?? ""} className={field} aria-label="ตั้งแต่วันที่" />
-        <input id="al-to" type="date" name="to" defaultValue={sp.to ?? ""} className={field} aria-label="ถึงวันที่" />
+        <FormDateField name="from" defaultValue={sp.from ?? ""} clearable label="ตั้งแต่วันที่" placeholder="ตั้งแต่วันที่" />
+        <FormDateField name="to" defaultValue={sp.to ?? ""} clearable label="ถึงวันที่" placeholder="ถึงวันที่" />
         <input
           id="al-q"
           name="q"

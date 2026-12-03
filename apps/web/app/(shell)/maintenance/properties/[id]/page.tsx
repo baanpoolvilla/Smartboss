@@ -1,3 +1,4 @@
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import {
@@ -272,14 +273,14 @@ function AddAssetForm({ propertyId }: { propertyId: string }) {
             <Input name="model" placeholder="รุ่น" />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="text-xs text-(--ink-soft)">
-              วันติดตั้ง
-              <Input name="installDate" type="date" className="mt-1" />
-            </label>
-            <label className="text-xs text-(--ink-soft)">
-              ประกันหมดอายุ
-              <Input name="warrantyExpiry" type="date" className="mt-1" />
-            </label>
+            <div className="text-xs text-(--ink-soft)">
+              <div className="mb-1">วันติดตั้ง</div>
+              <FormDateField name="installDate" clearable startYear={2000} label="วันติดตั้ง" />
+            </div>
+            <div className="text-xs text-(--ink-soft)">
+              <div className="mb-1">ประกันหมดอายุ</div>
+              <FormDateField name="warrantyExpiry" clearable startYear={2000} label="ประกันหมดอายุ" />
+            </div>
           </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-xs text-(--ink-soft)">รูปอุปกรณ์</span>

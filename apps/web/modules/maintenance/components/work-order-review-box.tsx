@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { Button } from "@smartboss/ui/components/button";
 
 /**
@@ -110,17 +111,10 @@ export function WorkOrderReviewBox({
               data-testid="wo-review-note"
             />
           </label>
-          <label className="block text-xs font-semibold text-(--ink)">
-            กำหนดส่งใหม่
-            <input
-              type="date"
-              value={due}
-              min={today}
-              onChange={(e) => setDue(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-(--line) bg-(--bg) px-2 py-1.5 text-sm font-normal"
-              data-testid="wo-review-due"
-            />
-          </label>
+          <div className="text-xs font-semibold text-(--ink)" data-testid="wo-review-due">
+            <div className="mb-1">กำหนดส่งใหม่</div>
+            <FormDateField value={due} onChange={setDue} minDate={today} label="กำหนดส่งใหม่" />
+          </div>
         </div>
       )}
       <div className="flex gap-2">

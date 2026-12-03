@@ -1,3 +1,4 @@
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { redirect, notFound } from "next/navigation";
 import { Pencil, Star } from "lucide-react";
 import { requireOrg, hasPermission } from "@smartboss/auth";
@@ -145,7 +146,7 @@ export default async function ContractorDetailPage({
               <Input name="description" placeholder="รายละเอียดงาน *" required />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Input name="amount" inputMode="decimal" placeholder="ค่าใช้จ่าย (บาท)" />
-                <Input name="workDate" type="date" />
+                <FormDateField name="workDate" clearable startYear={2000} label="วันที่ทำงาน" />
                 <select name="rating" defaultValue="" className={selectClass}>
                   <option value="">เรตติ้ง</option>
                   {[1, 2, 3, 4, 5].map((n) => (

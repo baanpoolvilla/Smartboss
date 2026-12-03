@@ -37,6 +37,8 @@ export function DatePickerField({
   className,
   minDate,
   aboveModal = false,
+  startYear,
+  placeholder = "เลือกวันที่",
 }: {
   value: string;
   onChange: (ymd: string) => void;
@@ -45,6 +47,9 @@ export function DatePickerField({
   minDate?: string;
   /** ใช้ใน Modal (z-90): ปฏิทินต้องลอยเหนือหน้าต่าง ไม่งั้นเปิดอยู่ข้างหลังแล้วกดไม่ได้ */
   aboveModal?: boolean;
+  /** ปีแรกที่เลือกได้ (ไม่ใส่ = 2024) — เช่น วันติดตั้งของเก่า */
+  startYear?: number;
+  placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const date = value ? new Date(`${value}T00:00:00`) : undefined;
@@ -70,7 +75,7 @@ export function DatePickerField({
           >
             <CalendarDays className="h-4 w-4 text-[var(--ink-soft)] shrink-0" />
             <span className={cn("truncate", !date && "text-[var(--ink-soft)]")}>
-              {date ? formatLocal(date) : "เลือกวันที่"}
+              {date ? formatLocal(date) : placeholder}
             </span>
           </button>
         }
@@ -81,7 +86,7 @@ export function DatePickerField({
           locale={thDateFns}
           weekStartsOn={0}
           captionLayout="dropdown"
-          startMonth={minDateObj ?? PICKER_START}
+          startMonth={minDateObj ?? (startYear ? new Date(startYear, 0, 1) : PICKER_START)}
           endMonth={PICKER_END}
           selected={date}
           defaultMonth={date}

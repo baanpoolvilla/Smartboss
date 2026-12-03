@@ -1,5 +1,6 @@
 "use client";
 
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { SubmitButton } from "./submit-button";
 import { PmRulesNote } from "./pm-rules-note";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
@@ -244,11 +245,11 @@ export function PmForm({
           </label>
         )}
 
-        <label className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-(--ink)">
             วันกำหนดรอบแรก *
           </span>
-          <input name="nextDueDate" type="date" required min={todayBangkok()} value={due} onChange={(e) => setDue(e.target.value)} className={inputClass} />
+          <FormDateField name="nextDueDate" required minDate={todayBangkok()} value={due} onChange={setDue} label="วันกำหนดรอบแรก" />
           {dueDate && (
             <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">
               รอบแรก {fmtThaiDate(dueDate)}
@@ -258,7 +259,7 @@ export function PmForm({
                 : `${opensNow ? " · ใบงานขึ้นทันทีหลังกดสร้าง" : ` · ใบงานขึ้นวันที่ ${fmtThaiDate(opens)}`} · ทำให้เสร็จภายใน ${fmtThaiDate(finishBy)}`}
             </span>
           )}
-        </label>
+        </div>
 
         <div className="flex flex-col gap-1" data-testid="pm-team">
           <AssigneeAndCc users={users} withMemberDue={false} withChecklist />
