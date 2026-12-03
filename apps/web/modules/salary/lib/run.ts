@@ -454,6 +454,8 @@ export async function markPaid(orgId: string, actor: Actor, runId: string, paidO
     const lines = await tx.salaryRunLine.findMany({ where: { orgId, runId } });
     const otIds = lines.flatMap((l) => (l.info as unknown as LineInfo).refs?.ot ?? []);
     const advIds = lines.flatMap((l) => (l.info as unknown as LineInfo).refs?.advances ?? []);
+    // กันยกเลิก/จ่ายใบเดียวกันพร้อมกัน — ล็อกตัวเดียวกับปุ่มจ่าย/ยกเลิกในเบิกจ่าย (เรียงลำดับ ไม่ล็อกค้างกันเอง)
+    for (const id of [...new Set([...otIds, ...advIds].map((x) => x.id))].sort()) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`req-pay:${id}`}))`;
     const ots = await loadRequests(tx, orgId, { id: { in: otIds.map((x) => x.id) } }, 5000);
     const advs = await tx.moneyRequest.findMany({ where: { orgId, id: { in: advIds.map((x) => x.id) } } });
     const problems: string[] = [];

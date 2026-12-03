@@ -2071,6 +2071,8 @@ export async function markPayrollAction(input: { period: string; payIds: string[
     let done = 0;
     const told: { r: RequestView; title: string; body: string }[] = [];
     await withRequestsTenant(orgId, async (tx) => {
+      // กดซ้ำพร้อมกัน: ครั้งที่สองรอครั้งแรกจบแล้วอ่านใหม่ ไม่จ่ายซ้ำ
+      for (const id of [...new Set(input.payIds.slice(0, 500))].sort()) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`req-pay:${id}`}))`;
       const pays = await loadRequests(tx, orgId, { id: { in: input.payIds.slice(0, 500) }, status: "approved", beneficiaryKind: "staff", beneficiaryUserId: { not: null } }, 500);
       for (const r of pays) {
         if (r.beneficiaryUserId === session.userId) continue;

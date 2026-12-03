@@ -591,6 +591,70 @@ describe('device commands and biometric lifecycle', () => {
   });
 });
 
+describe('device scans to approved overtime', () => {
+  it('signed scans become a worked day with overtime, and HR approval keeps the scanned minutes', async () => {
+    await harness.createPrincipal(tenant, { subject: 'i|admin', roles: ['TENANT_ADMIN', 'HR_OFFICER'] });
+    await harness.createPrincipal(tenant, { subject: 'i|sup', roles: ['SUPERVISOR'] });
+    const adminToken = await harness.token('i|admin', tenant.tenantId);
+    const supervisorToken = await harness.token('i|sup', tenant.tenantId);
+    const post = async (path: string, token: string, payload: Record<string, unknown>) =>
+      call(harness, 'POST', path, { token, idempotencyKey: uuidv4(), payload });
+
+    const policy = await post('/work-policies', adminToken, {
+      company_id: tenant.companyId, code: 'OTSCAN', name: 'OT scan', late_mode: 'GRACE', grace_minutes: 15, ot_requires_approval: true, ot_on_workdays: true, effective_from: '2026-01-01',
+    });
+    expect(policy.status).toBe(201);
+    const shift = await post('/shifts', adminToken, {
+      company_id: tenant.companyId, code: 'OTDAY', name: 'กะวัน', start: '08:00', end: '17:00',
+      breaks: [{ start: '12:00', duration_minutes: 60, paid: false, auto_deduct: true }],
+    });
+    const shiftId = shift.body['id'];
+    const device = await provisionDevice('OT-01');
+    const employmentId = await createEmployment('โอทีจากเครื่อง');
+    await enroll(device, employmentId, 7);
+    const pattern = await post('/recurring-work-patterns', adminToken, {
+      employment_id: employmentId,
+      monday_shift_id: shiftId, tuesday_shift_id: shiftId, wednesday_shift_id: shiftId, thursday_shift_id: shiftId,
+      friday_shift_id: shiftId, saturday_shift_id: shiftId, sunday_shift_id: shiftId, effective_from: '2026-01-01',
+    });
+    expect(pattern.status).toBe(201);
+
+    // เข้า 08:00 · ออก 19:00 เวลาไทย — ส่งก้อนเดิมซ้ำเหมือนเน็ตหลุดแล้วส่งใหม่
+    const batch = {
+      batch_id: uuidv4(),
+      device_time: '2026-08-03T12:05:00.000Z',
+      events: [
+        event({ sequence: 1, template_slot: 7, captured_at: '2026-08-03T01:00:00.000Z' }),
+        event({ sequence: 2, template_slot: 7, captured_at: '2026-08-03T12:00:00.000Z' }),
+      ],
+    };
+    expect((await device.post('/device-ingestion/time-events:batch', batch)).status).toBe(201);
+    await device.post('/device-ingestion/time-events:batch', batch);
+
+    const recalculated = await post('/attendance-results:recalculate', hrToken, {
+      employment_id: employmentId, from: '2026-08-03', to: '2026-08-03',
+    });
+    expect(recalculated.status).toBeLessThan(300);
+    const results = await withTenant(harness.database.db, tenant.tenantId, async (tx) =>
+      tx.select().from(schema.attendanceResults).where(eq(schema.attendanceResults.employmentId, employmentId)),
+    );
+    const current = results.filter((r) => r.isCurrent);
+    expect(current).toHaveLength(1);
+    expect(current[0]?.actualOutAt?.toISOString()).toBe('2026-08-03T12:00:00.000Z');
+    expect(current[0]?.otCandidateMinutes).toBe(120);
+
+    const decide = (minutes: number) =>
+      post('/overtime-requests:decide', supervisorToken, {
+        employment_id: employmentId, work_date: '2026-08-03', decision: 'APPROVE', approved_minutes: minutes, reason: 'ทำจริง',
+      });
+    expect((await decide(121)).status).toBe(400);
+    const approved = await decide(60);
+    expect(approved.status).toBe(201);
+    expect(approved.body['approved_minutes']).toBe(60);
+    expect((await decide(60)).status).toBe(409);
+  });
+});
+
 describe('legacy adapter', () => {
   it('is disabled when no legacy key is configured', async () => {
     // harness ไม่ได้ตั้ง LEGACY_INGEST_KEY — adapter ต้องมองไม่เห็นเลย
