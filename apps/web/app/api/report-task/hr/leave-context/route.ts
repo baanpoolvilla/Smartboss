@@ -88,6 +88,7 @@ export async function GET(request: NextRequest) {
           leaveTypeId: r.leave_type_id,
           startsOn: r.starts_on,
           displayLabel: r.display_label,
+          forfeitsSwap: !!types?.items.find((t) => t.id === r.leave_type_id)?.forfeit_swap_since,
         })),
     });
   } catch (err) {

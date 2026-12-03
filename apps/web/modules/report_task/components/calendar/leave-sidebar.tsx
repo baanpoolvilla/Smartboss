@@ -31,6 +31,7 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { User, Plus, X, Pencil, Check, Repeat, ChevronLeft, ChevronRight, ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 import type { CalendarEvent } from "@/modules/report_task/types";
+import { swapForfeitWarning } from "@/modules/hr/lib/leave-type-choice";
 import { swapLeaveAction } from "@/app/(shell)/hr/actions";
 
 /** A single concrete day off for the month currently in view — either a
@@ -70,7 +71,7 @@ export function LeaveSidebar({
   // ไปฝ่ายบุคคลจริงแล้วรอผล จึงมี state/loading ของตัวเองแยกกัน
   const [leaveSwapContext, setLeaveSwapContext] = useState<{
     employmentId: string | null;
-    requests: { leaveTypeId: string; startsOn: string; displayLabel: string }[];
+    requests: { leaveTypeId: string; startsOn: string; displayLabel: string; forfeitsSwap?: boolean }[];
   } | null>(null);
   const [swappingLeaveDate, setSwappingLeaveDate] = useState<string | null>(null);
   const [leaveSwapTarget, setLeaveSwapTarget] = useState(todayIso());
@@ -323,7 +324,7 @@ export function LeaveSidebar({
       setSwappingLeaveDate(null);
       return;
     }
-    if (!window.confirm(`ขอสลับวันหยุดจาก ${fromDate} เป็น ${leaveSwapTarget} — ต้องรออนุมัติก่อนมีผล ดำเนินการ?`)) {
+    if (!window.confirm(`ขอสลับวันหยุดจาก ${fromDate} เป็น ${leaveSwapTarget} — ต้องรออนุมัติก่อนมีผล ดำเนินการ?${request.forfeitsSwap ? swapForfeitWarning(formatDate(fromDate), formatDate(leaveSwapTarget)) : ""}`)) {
       return;
     }
     startLeaveSwapTransition(async () => {

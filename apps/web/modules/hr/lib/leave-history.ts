@@ -12,7 +12,7 @@ export interface LeaveHistoryRow {
   occurredAt: string;
   /** วันที่ (เวลาไทย) ที่กด */
   occurredOn: string;
-  action: "submit" | "decide" | "cancel" | "relabel" | "other";
+  action: "submit" | "decide" | "cancel" | "relabel" | "forfeit" | "restore" | "other";
   actorName: string;
   /** คนกดคือเจ้าของวันหยุดเอง */
   byOwner: boolean;
@@ -69,6 +69,7 @@ export async function loadLeaveHistory(orgId: string, from: string, to: string):
          LEFT JOIN workforce.leave_types lt ON lt.id = lr.leave_type_id
          LEFT JOIN workforce.principals p ON p.id = a.actor_id
         WHERE a.resource_type = 'leave_request' AND a.outcome = 'SUCCESS'
+          AND a.action <> 'leave.request.swap_settled'
           AND lr.starts_on <= $2::date AND lr.ends_on >= $1::date
         ORDER BY a.occurred_at DESC
         LIMIT 500`,
@@ -77,7 +78,7 @@ export async function loadLeaveHistory(orgId: string, from: string, to: string):
     ),
   );
   const kind = (a: string): LeaveHistoryRow["action"] =>
-    a === "leave.request.submit" ? "submit" : a === "leave.request.decide" ? "decide" : a === "leave.request.cancel" ? "cancel" : a === "leave.request.relabel" ? "relabel" : "other";
+    a === "leave.request.submit" ? "submit" : a === "leave.request.decide" ? "decide" : a === "leave.request.cancel" ? "cancel" : a === "leave.request.relabel" ? "relabel" : a === "leave.request.swap_forfeited" ? "forfeit" : a === "leave.request.swap_restored" || a === "leave.request.swap_returned" ? "restore" : "other";
   return rows.map((r) => ({
     id: r.id,
     occurredAt: new Date(r.occurred_at).toISOString(),
@@ -147,7 +148,7 @@ export async function loadLeaveUsage(
       `SELECT id::text, employment_id::text, leave_type_id::text, to_char(starts_on,'YYYY-MM-DD') AS starts_on, to_char(ends_on,'YYYY-MM-DD') AS ends_on, total_minutes, status, to_char(swap_from_date,'YYYY-MM-DD') AS swap_from, created_at
          FROM workforce.leave_requests
         WHERE employment_id = ANY($1::uuid[]) AND leave_type_id = ANY($2::uuid[])
-          AND status IN ('SUBMITTED','APPROVED') AND starts_on <= $4::date AND ends_on >= $3::date`,
+          AND status IN ('SUBMITTED','APPROVED','FORFEITED') AND starts_on <= $4::date AND ends_on >= $3::date`,
       emps, types, from, to,
     );
     const yearlyTypes = [...new Set(reqs.filter((r) => r.yearly_entitlement).map((r) => r.leave_type_id))];
@@ -184,7 +185,7 @@ export async function loadLeaveUsage(
     swap.status === "SUBMITTED" && swap.swap_from !== null && swap.swap_from === old.starts_on && swap.swap_from.slice(0, 4) === swap.starts_on.slice(0, 4) &&
     swap.employment_id === old.employment_id && swap.leave_type_id === old.leave_type_id;
   for (const r of data.reqs) {
-    const counted = r.status === "SUBMITTED" || r.status === "APPROVED";
+    const counted = r.status === "SUBMITTED" || r.status === "APPROVED" || r.status === "FORFEITED";
     const yearly = r.yearly_entitlement;
     if (yearly && !opts.showYearly) continue;
     const period: "year" | "month" = yearly ? "year" : "month";

@@ -214,6 +214,8 @@ export interface LeaveType {
   yearly_entitlement?: boolean;
   /** ลงกระชั้นชิดต้องรออนุมัติ (ประเภทอนุมัติอัตโนมัติ) — ห่างจากวันนี้น้อยกว่า N วัน = รออนุมัติ · 0/ไม่มี = ปิด */
   approval_notice_days?: number;
+  /** สลับวันไม่อนุมัติแล้วไม่มาทำงาน = เสียวันเดิม — วันที่เปิดใช้ · null/ไม่มี = ปิด */
+  forfeit_swap_since?: string | null;
   /** เดือนแรกที่เริ่มนับสิทธิ์สะสม (YYYY-MM-01) — ก่อนหน้านี้ไม่นับย้อนหลัง · null = ยังไม่เคยเปิดใช้ */
   accrual_starts_on?: string | null;
   /**
@@ -274,7 +276,10 @@ export interface LeaveRequest {
   ends_on: string;
   total_minutes: number;
   /** SUBMITTED = รออนุมัติ (ชื่อสถานะภายในของ workforce) */
-  status: "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+  /** FORFEITED = วันหยุดที่ถูกตัด (ต้องมาทำงาน แต่ยังนับโควตา) */
+  status: "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED" | "FORFEITED";
+  /** ผลของคำขอสลับหลังวันนั้นจบ · null = ยังไม่ตัดสิน */
+  swap_outcome?: "RETURNED" | "FORFEITED" | "REVIEW" | "RESTORED" | null;
   reason: string | null;
   /** มีค่า = คำขอสลับวันหยุด — อนุมัติแล้ววันเดิมจะถูกยกเลิกให้อัตโนมัติ */
   swap_from_date: string | null;

@@ -28,6 +28,7 @@ import {
   Td,
 } from "@/modules/hr/components/ui";
 import { decideLeaveAction } from "./actions";
+import { RestoreDayOffButton } from "./restore-day-off-button";
 import { RejectLeaveButton } from "./reject-leave-button";
 import { canSeeYearlyEntitlements } from "@/modules/hr/lib/yearly-entitlement-access";
 import { fmtDays, yearlyText } from "@/modules/hr/lib/leave-type-choice";
@@ -124,7 +125,8 @@ export async function renderCalendarTab(
   // วันที่ตัวเองลงไปแล้วในเดือนนี้ต่อประเภท — ช่องเลือกประเภทขึ้น "ใช้ 4/6 วัน" (คำขอสลับที่รออนุมัติยังไม่นับ เหมือนฝั่ง workforce)
   const usedDaysByType = new Map<string, number>();
   for (const r of mine?.items ?? []) {
-    if (r.status !== "SUBMITTED" && r.status !== "APPROVED") continue;
+    // FORFEITED = วันหยุดที่ถูกตัด ยังนับว่าใช้สิทธิ์ไปแล้ว (ตรงกับฝั่ง workforce)
+    if (r.status !== "SUBMITTED" && r.status !== "APPROVED" && r.status !== "FORFEITED") continue;
     if (r.swap_from_date && r.status === "SUBMITTED") continue;
     const days =
       r.starts_on === r.ends_on
@@ -184,6 +186,10 @@ export async function renderCalendarTab(
     }
   }
 
+  const forfeitTypeIds = new Set((types?.items ?? []).filter((t) => t.forfeit_swap_since).map((t) => t.id));
+  const myForfeited = (mine?.items ?? []).filter((r) => r.status === "FORFEITED");
+  const teamForfeited = canApprove ? (everyone?.items ?? []).filter((r) => r.status === "FORFEITED") : [];
+
   // คำขอสลับวันหยุดที่ยังรออนุมัติยังไม่มีผล — ไม่ขึ้นที่วันใหม่ (วันเดิมยังเป็นวันหยุดอยู่
   // จนกว่าจะอนุมัติ) แต่ผูกไว้กับวันเดิมแทน คีย์ "employment:วันเดิม"
   const isPendingSwap = (e: { swap_from_date: string | null; status: string }) =>
@@ -213,7 +219,8 @@ export async function renderCalendarTab(
         // จากลาจริงแทนที่จะปนกันเป็น "ลา" เหมือนเดิม
         autoApprove: entry.leave_type_auto_approve === true,
         pendingSwapTo: swap?.starts_on,
-        pendingSwapRequestId: swap && isMine ? myRequestIdByDate.get(swap.starts_on) : undefined,
+        // ถึงวันที่ขอหยุดแล้ว ประเภทที่เปิดกติกาตัดวันหยุด ยกเลิกเองไม่ได้ — ไม่ขึ้นปุ่ม
+        pendingSwapRequestId: swap && isMine && !(swap.starts_on <= todayIso() && forfeitTypeIds.has(swap.leave_type_id ?? "")) ? myRequestIdByDate.get(swap.starts_on) : undefined,
       });
     }
   }
@@ -287,6 +294,7 @@ export async function renderCalendarTab(
             yearly: t.yearly_entitlement ? (myYearlyByType.get(t.id) ?? { entitled: 0, used: 0, available: 0 }) : null,
             usedDays: me.employment_id ? (usedDaysByType.get(t.id) ?? 0) : null,
             approvalNoticeDays: t.approval_notice_days ?? 0,
+            forfeitsSwap: !!t.forfeit_swap_since,
           }))}
           entriesByDate={entriesByDate}
           otByDate={otByDate}
@@ -340,6 +348,39 @@ export async function renderCalendarTab(
         />
       </SectionCard>
 
+      {myForfeited.length > 0 && (
+        <SectionCard title="วันหยุดของคุณที่ถูกตัด" description="วันเหล่านี้ไม่ใช่วันหยุดแล้ว ต้องมาทำงาน ถ้าไม่ถูกต้องให้แจ้ง HR">
+          <ul className="flex flex-col gap-1 text-sm text-(--ink)" data-testid="my-forfeited">
+            {myForfeited.map((r) => (
+              <li key={r.id}>
+                <span className="font-semibold">{shortThaiDate(r.starts_on)}</span> · {typeNameOf.get(r.leave_type_id) ?? "วันหยุด"}
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
+
+      {teamForfeited.length > 0 && (
+        <SectionCard
+          title={`วันหยุดที่ถูกตัดในเดือนนี้ ${teamForfeited.length} วัน`}
+          description="ขอย้ายวันหยุดแล้วไม่ได้รับอนุมัติ และไม่มาทำงานในวันที่ขอ"
+        >
+          <ul className="flex flex-col gap-2 text-sm text-(--ink)" data-testid="team-forfeited">
+            {teamForfeited.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <span className="font-semibold">{nameOf.get(r.employment_id) ?? "พนักงาน"}</span> · {typeNameOf.get(r.leave_type_id) ?? "วันหยุด"} ·{" "}
+                  {shortThaiDate(r.starts_on)}
+                </span>
+                {r.employment_id !== me.employment_id && (
+                  <RestoreDayOffButton requestId={r.id} name={nameOf.get(r.employment_id) ?? "พนักงาน"} dateLabel={shortThaiDate(r.starts_on)} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
+
       {canApprove && (
         <SectionCard
           title={`รออนุมัติ ${pending.length} ใบ`}
@@ -372,7 +413,7 @@ export async function renderCalendarTab(
                       return (
                         <span className={`block text-[11px] ${bal.available_days < 0 ? "text-(--danger)" : "text-(--ink-soft)"}`} data-testid="pending-leave-yearly">
                           {moveOnly && <span className="block">ย้ายวัน ไม่ได้ใช้วันลาเพิ่ม</span>}
-                          ใช้รวมที่รออนุมัติ {fmtDays(total)}/{fmtDays(bal.entitled_days)} วัน · {bal.available_days < 0 ? `เกินสิทธิ์ ${fmtDays(-bal.available_days)} วัน` : `เหลือ ${fmtDays(bal.available_days)}`}
+                          ใช้สิทธิ์ {fmtDays(total)} จาก {fmtDays(bal.entitled_days)} วัน (รวมที่รออนุมัติ) · {bal.available_days < 0 ? `เกินสิทธิ์ ${fmtDays(-bal.available_days)} วัน` : `เหลือ ${fmtDays(bal.available_days)}`}
                         </span>
                       );
                     })()}
@@ -394,7 +435,22 @@ export async function renderCalendarTab(
                     */}
                     {r.swap_from_date && (
                       <span className="ml-1 block font-sans text-[11px] text-(--ink-soft)">
-                        สลับมาจาก {r.swap_from_date}
+                        ย้ายจาก {shortThaiDate(r.swap_from_date)}
+                        {r.swap_outcome !== "FORFEITED" && ` · ถ้าอนุมัติ วันที่ ${shortThaiDate(r.swap_from_date)} จะกลับเป็นวันทำงาน`}
+                      </span>
+                    )}
+                    {r.swap_from_date && forfeitTypeIds.has(r.leave_type_id) && (
+                      <span
+                        className={`ml-1 block font-sans text-[11px] ${r.swap_outcome === "FORFEITED" ? "text-(--danger)" : "text-(--ink-soft)"}`}
+                        data-testid="pending-swap-forfeit"
+                      >
+                        {r.swap_outcome === "FORFEITED"
+                          ? `ไม่มาทำงานวันนั้น วันหยุด ${shortThaiDate(r.swap_from_date)} ถูกตัดแล้ว · ถ้าอนุมัติ วันที่ขอจะนับเป็นวันหยุดแทน`
+                          : r.swap_outcome === "REVIEW"
+                            ? "ระบบตัดสินเองไม่ได้ ให้ HR ตรวจ"
+                            : r.swap_outcome === "RESTORED"
+                              ? `HR คืนวันหยุด ${shortThaiDate(r.swap_from_date)} ให้แล้ว`
+                              : `ถ้าไม่อนุมัติและไม่มาทำงาน จะเสียวันหยุด ${shortThaiDate(r.swap_from_date)}`}
                       </span>
                     )}
                     {!r.swap_from_date && autoApproveTypeIds.has(r.leave_type_id) && (
@@ -569,6 +625,10 @@ function historyVerb(h: LeaveHistoryRow): string {
       return h.after?.status === "APPROVED" ? "อนุมัติ" : h.after?.status === "REJECTED" ? "ไม่อนุมัติ" : "ตัดสินใบลา";
     case "cancel":
       return h.byOwner ? "ยกเลิกเอง" : "ยกเลิกให้";
+    case "forfeit":
+      return "ตัดวันหยุด";
+    case "restore":
+      return "คืนวันหยุด";
     case "relabel":
       return "เปลี่ยนชื่อบนปฏิทิน";
     default:
@@ -585,5 +645,8 @@ function historyNote(h: LeaveHistoryRow): string {
   // วันเดิมของคำขอสลับที่อนุมัติแล้ว — workforce ใส่เหตุผลเป็นภาษาอังกฤษ (leave.service decideRequest)
   const swapped = h.reason?.match(/^swapped to (\d{4}-\d{2}-\d{2})$/);
   if (swapped) return `สลับไปวันที่ ${shortThaiDate(swapped[1]!)}`;
+  if (h.reason === "came to work on the requested day") return "มาทำงานในวันที่ขอหยุด วันหยุดเดิมยังอยู่";
+  if (h.reason === "the day off to swap from was forfeited") return "วันหยุดเดิมถูกตัดแล้ว";
+  if (h.action === "forfeit" && h.after?.swap_day) return `ขอย้ายไป ${shortThaiDate(String(h.after.swap_day))} ไม่ได้รับอนุมัติ และไม่มาทำงาน`;
   return h.reason ?? "";
 }

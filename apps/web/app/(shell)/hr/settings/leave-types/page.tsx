@@ -25,6 +25,7 @@ import {
   setLeaveTypeMonthlyQuotaAction,
   setYearlyEntitlementModeAction,
   setLeaveTypeApprovalNoticeAction,
+  setForfeitSwapAction,
 } from "../../actions";
 import { HolidayAllowances } from "./holiday-allowances";
 import { YearlyEntitlements } from "./yearly-entitlements";
@@ -212,6 +213,23 @@ export default async function LeaveTypesSettingsPage({
                               </select>
                               <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
                                 บันทึก
+                              </Button>
+                            </form>
+                          )}
+                          {/* สลับวันไม่อนุมัติแล้วไม่มาทำงาน = เสียวันเดิม — เฉพาะ Day-Off ปิดเป็นค่าเริ่มต้น (ผู้ใช้ 3/12/2569) */}
+                          {t.auto_approve && !t.requires_reports && !t.accrues_from_holidays && (
+                            <form action={setForfeitSwapAction}>
+                              <input type="hidden" name="leave_type_id" value={t.id} />
+                              <input type="hidden" name="enabled" value={t.forfeit_swap_since ? "0" : "1"} />
+                              <Button
+                                type="submit"
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-xs"
+                                data-testid="forfeit-swap-toggle"
+                                title="ขอย้ายวันหยุดแล้วไม่ได้รับอนุมัติ ถ้ามาทำงาน วันหยุดเดิมยังอยู่ ถ้าไม่มา เสียวันหยุดเดิม (ต้องมาทำงานวันนั้น) · ใช้กับคำขอที่ยื่นหลังเปิดเท่านั้น"
+                              >
+                                {t.forfeit_swap_since ? "ปิดการตัดวันหยุดที่ขอย้าย" : "เปิดการตัดวันหยุดที่ขอย้าย"}
                               </Button>
                             </form>
                           )}

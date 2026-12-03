@@ -16,6 +16,8 @@ import {
   setHolidayAccrualSchema,
   setYearlyEntitlementModeSchema,
   setLeaveTypeApprovalNoticeSchema,
+  setForfeitSwapSchema,
+  settleSwapsSchema,
   setHolidayValidMonthsSchema,
   setYearlyEntitlementSchema,
   setMonthAllowanceSchema,
@@ -33,6 +35,7 @@ import { Idempotent, RequirePermissions } from '../shared/decorators';
 import { zodPipe } from '../shared/zod-validation.pipe';
 import { LeaveService, type LeaveBalance } from './leave.service';
 import { OvertimeService } from './overtime.service';
+import { SwapForfeitService, type SettledSwap } from './swap-forfeit.service';
 import { TimesheetService } from './timesheet.service';
 
 function requireMonth(value: string | undefined, field: string): string {
@@ -52,7 +55,10 @@ function requireYear(value: string | undefined): number {
 
 @Controller()
 export class LeaveController {
-  constructor(private readonly service: LeaveService) {}
+  constructor(
+    private readonly service: LeaveService,
+    private readonly swapForfeit: SwapForfeitService,
+  ) {}
 
   @Post('leave-types')
   @HttpCode(201)
@@ -164,6 +170,47 @@ export class LeaveController {
     @Body(zodPipe(setLeaveTypeApprovalNoticeSchema)) body: z.infer<typeof setLeaveTypeApprovalNoticeSchema>,
   ): Promise<Record<string, unknown>> {
     return this.service.setApprovalNotice(requireUuid(leaveTypeId, 'leaveTypeId'), body.days);
+  }
+
+  /** สลับวันไม่อนุมัติแล้วไม่มาทำงาน = เสียวันหยุดเดิม — เปิด/ปิดรายประเภท */
+  @Post('leave-types/:leaveTypeId/forfeit-swap')
+  @HttpCode(200)
+  @RequirePermissions('workforce.leave.manage')
+  @Idempotent()
+  async setForfeitSwap(
+    @Param('leaveTypeId') leaveTypeId: string,
+    @Body(zodPipe(setForfeitSwapSchema)) body: z.infer<typeof setForfeitSwapSchema>,
+  ): Promise<Record<string, unknown>> {
+    return this.swapForfeit.setEnabled(requireUuid(leaveTypeId, 'leaveTypeId'), body.enabled);
+  }
+
+  /** คำขอสลับที่วันนั้นจบแล้วและยังไม่ตัดสินผล — งานประจำวันของเว็บ */
+  @Get('leave-swaps/due')
+  @RequirePermissions('workforce.leave.approve')
+  async dueSwaps(): Promise<{ items: { request_id: string; employment_id: string; starts_on: string }[] }> {
+    return this.swapForfeit.listDue();
+  }
+
+  @Post('leave-swaps/settle')
+  @HttpCode(200)
+  @RequirePermissions('workforce.leave.approve')
+  @Idempotent()
+  async settleSwaps(
+    @Body(zodPipe(settleSwapsSchema)) body: z.infer<typeof settleSwapsSchema>,
+  ): Promise<{ items: SettledSwap[]; waiting: number }> {
+    return this.swapForfeit.settle(body.request_ids);
+  }
+
+  /** HR คืนวันหยุดที่ถูกตัด */
+  @Post('leave-requests/:requestId/restore-forfeited')
+  @HttpCode(200)
+  @RequirePermissions('workforce.leave.approve')
+  @Idempotent()
+  async restoreForfeited(
+    @Param('requestId') requestId: string,
+    @Body(zodPipe(cancelLeaveSchema)) body: z.infer<typeof cancelLeaveSchema>,
+  ): Promise<Record<string, unknown>> {
+    return this.swapForfeit.restore(requireUuid(requestId, 'requestId'), body.reason);
   }
 
   /** เปิด/ปิดสิทธิ์รายคนรายปีของประเภทลา (ลาพักร้อน) — เปิดแล้วลงเกินจำนวนวันที่ HR ตั้งไม่ได้ */

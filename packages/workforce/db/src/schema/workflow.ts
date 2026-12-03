@@ -20,6 +20,8 @@ export const leaveTypes = workforce.table('leave_types', {
    * 1 = ลงของวันนี้ · 2 = วันนี้หรือพรุ่งนี้ · 0 = ปิด (migration 0022) · ต่างจาก advanceNoticeDays ที่ปฏิเสธไปเลย
    */
   approvalNoticeDays: integer('approval_notice_days').notNull().default(0),
+  /** สลับวันไม่อนุมัติแล้วไม่มาทำงาน = เสียวันเดิม · วันที่เปิดใช้ · null = ปิด (migration 0025) */
+  forfeitSwapSince: date('forfeit_swap_since'),
   /** true = อนุมัติทันทีตอนส่ง — ใช้กับสิทธิ์ที่ไม่ใช่คำขอ เช่นวันหยุดประจำเดือน */
   autoApprove: boolean('auto_approve').notNull().default(false),
   /** 0 = ไม่จำกัดรายเดือน · quota_minutes_per_year คุมรายเดือนไม่ได้ */
@@ -148,6 +150,9 @@ export const leaveRequests = workforce.table(
     attachmentObjectId: uuid('attachment_object_id'),
     /** มีค่า = ใบนี้คือคำขอ "สลับ" มาแทนวันนี้ ต้องยกเลิกใบเดิมพร้อมกันตอนอนุมัติ */
     swapFromDate: date('swap_from_date'),
+    /** ผลหลังวันที่ขอสลับจบ: RETURNED · FORFEITED · REVIEW · RESTORED (migration 0025) */
+    swapOutcome: text('swap_outcome'),
+    swapSettledAt: timestamp('swap_settled_at', { withTimezone: true }),
     status: text('status').notNull().default('DRAFT'),
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
     decidedAt: timestamp('decided_at', { withTimezone: true }),

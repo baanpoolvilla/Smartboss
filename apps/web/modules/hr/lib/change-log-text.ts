@@ -59,6 +59,7 @@ const FIELD: Record<string, string> = {
   total_minutes: "รวม",
   minutes: "จำนวน",
   entitled_days: "สิทธิ์ต่อปี (วัน)",
+  forfeit_swap_since: "เริ่มใช้กติกาตัดวันหยุดที่ขอย้าย",
   approval_notice_days: "ต้องแจ้งล่วงหน้า (วัน)",
   holiday_valid_months: "วันหยุดชดเชยใช้ได้ (เดือน)",
   holiday_year_carry_months: "ยกไปปีหน้าได้ (เดือน)",
@@ -87,6 +88,7 @@ const VALUE: Record<string, string> = {
   SUBMITTED: "รออนุมัติ",
   PENDING: "รออนุมัติ",
   CANCELLED: "ยกเลิก",
+  FORFEITED: "ถูกตัด",
   ACTIVE: "ทำงานอยู่",
   TERMINATED: "พ้นสภาพ",
   MONTHLY: "รายเดือน",
@@ -199,6 +201,11 @@ const ACTION_LABEL: Record<string, string> = {
   "leave.request.decide": "พิจารณาใบลา",
   "leave.request.relabel": "เปลี่ยนประเภทใบลา",
   "leave.request.submit": "ยื่นลา",
+  "leave.request.swap_forfeited": "ตัดวันหยุดที่ขอย้าย",
+  "leave.request.swap_restored": "คืนวันหยุดที่ถูกตัด",
+  "leave.request.swap_returned": "คืนวันหยุดที่ถูกตัด",
+  "leave.request.swap_settled": "สรุปผลคำขอย้ายวันหยุด",
+  "leave.type.forfeit_swap": "ตั้งกติกาตัดวันหยุดที่ขอย้าย",
   "leave.type.approval_notice": "ตั้งจำนวนวันที่ต้องแจ้งลาล่วงหน้า",
   "leave.type.archive": "เลิกใช้ประเภทลา",
   "leave.type.create": "เพิ่มประเภทลา",
@@ -291,6 +298,21 @@ export function describeWorkforce(
     case "leave.request.decide": {
       const s = str(a.status);
       text = `${s === "APPROVED" ? "อนุมัติ" : s === "REJECTED" ? "ไม่อนุมัติ" : "พิจารณา"}ใบลา${lt ? ` ${lt}` : ""}`;
+      details = [];
+      break;
+    }
+    case "leave.request.swap_forfeited":
+    case "leave.request.swap_restored":
+    case "leave.request.swap_returned": {
+      const day = str(a.starts_on);
+      const swapDay = str(a.swap_day);
+      text = `${actionLabel(action)}${day ? ` ${thaiDay(day)}` : ""}${swapDay ? ` (ขอย้ายไป ${thaiDay(swapDay)})` : ""}`;
+      details = [];
+      break;
+    }
+    case "leave.request.swap_settled": {
+      const o = str(a.swap_outcome);
+      text = `คำขอย้ายวันหยุด: ${o === "FORFEITED" ? "ไม่มาทำงาน ตัดวันเดิม" : o === "REVIEW" ? "ให้ HR ตรวจ" : "วันเดิมยังอยู่"}`;
       details = [];
       break;
     }

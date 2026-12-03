@@ -13,6 +13,7 @@ import { runReminderSweep } from "@/modules/report_task/lib/server/reminder-swee
 import { notifyLateArrivals } from "@/lib/attendance-late-alerts";
 import { postAttendanceToChat } from "@/lib/attendance-chat";
 import { notifyPendingOvertime } from "@/modules/hr/lib/hr-notify";
+import { settleUnapprovedSwaps } from "@/lib/swap-forfeit-run";
 import { syncPublicHolidays } from "@/lib/public-holiday-sync";
 import { prisma } from "@smartboss/database";
 import { claimSweep, releaseSweep } from "@/modules/report_task/lib/server/sweep-throttle";
@@ -47,6 +48,7 @@ export const runtime = "nodejs";
  *     พักประวัติหน้าที่แก้แล้วเงียบไป, ลบถาวรหน้าที่อยู่ในถังขยะเกิน 30 วัน
  *   - แจ้งเตือนใกล้ถึงกำหนด งาน/ประชุม/รีพอต ของทุกบริษัท (?task=reminders · พ่วงไปกับ attendance-chat ที่ crontab
  *     เรียกทุกนาทีอยู่แล้ว ไม่ต้องเพิ่มบรรทัด crontab) — ตัวเดียวกับที่แท็บที่เปิดอยู่เรียก ⇒ เตือนเช้าตรงเวลาแม้ไม่มีใครเปิดเว็บ
+ *   - ตัดสินคำขอสลับ Day-Off ที่ไม่ได้รับอนุมัติและวันนั้นจบแล้ว (?task=swap-forfeit — crontab 06:10 · ไม่อยู่ใน all)
  *   - ?task=all รันทั้งหมด
  * เรียกด้วย header `Authorization: Bearer $CRON_SECRET` เท่านั้น (ไม่รับ `?key=` แล้ว — รหัสจะค้างใน log)
  * route นี้อยู่นอก auth ของ proxy จึงกันด้วย CRON_SECRET เท่านั้น →
@@ -135,6 +137,9 @@ export async function GET(req: NextRequest) {
   }
   if (task === "late-alerts" || task === "all") {
     Object.assign(result, { lateAlerts: await notifyLateArrivals() });
+  }
+  if (task === "swap-forfeit") {
+    Object.assign(result, { swapForfeit: await settleUnapprovedSwaps() });
   }
   if (task === "attendance-chat") {
     Object.assign(result, { attendanceChat: await postAttendanceToChat() });

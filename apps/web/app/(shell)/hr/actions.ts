@@ -34,7 +34,7 @@ import {
 } from "@/lib/day-off-quota";
 import { saveCommissionEligibility, saveCommissionGradeShare, saveCommissionMethod, saveCommissionPool, saveCommissionRound, saveCommissionValues, saveCommissionWeights } from "@/modules/hr/lib/commission-data";
 import { syncAllUserNames, syncUserName } from "@/modules/hr/lib/name-sync";
-import { clearApprovalNotifications, notifyApprovers, notifyRequester } from "@/modules/hr/lib/hr-notify";
+import { clearApprovalNotifications, notifyApprovers, notifyLeaveOwner, notifyRequester } from "@/modules/hr/lib/hr-notify";
 import { dockAttendance } from "@/lib/attendance-performance";
 import { thaiHolidayEvents } from "@/modules/report_task/data/thai-holidays";
 import { createOtFromHrApproval } from "@/modules/requests/lib/hr-ot-link";
@@ -135,6 +135,16 @@ function leaveErrorMessage(raw: string): string {
   if (raw.includes("already has a swap request")) {
     return "วันนี้มีคำขอสลับรออนุมัติอยู่แล้ว — ยกเลิกคำขอเดิมก่อนถ้าจะเปลี่ยนวันใหม่";
   }
+  if (raw.includes("this swap can no longer be cancelled")) {
+    return "ยกเลิกคำขอนี้เองไม่ได้แล้ว เพราะถึงวันที่ขอหยุดหรือมีผลแล้ว ถ้ามาทำงาน วันหยุดเดิมยังอยู่ · มีปัญหาให้แจ้ง HR";
+  }
+  if (raw.includes("waiting for its swap result")) {
+    return "ยกเลิกวันนี้ยังไม่ได้ เพราะคำขอย้ายวันนี้กำลังรอสรุปผล · มีปัญหาให้แจ้ง HR";
+  }
+  if (raw.includes("forfeited day off must be restored")) return "วันหยุดนี้ถูกตัดแล้ว ให้ HR กด “คืนวันหยุด” ก่อน";
+  if (raw.includes("leave request is not forfeited")) return "วันหยุดนี้ไม่ได้ถูกตัด หรือคืนไปแล้ว";
+  if (raw.includes("another leave already covers this day")) return "วันนั้นมีวันหยุดหรือวันลาใบอื่นอยู่แล้ว จึงคืนซ้ำไม่ได้";
+  if (raw.includes("cannot restore your own")) return "คืนวันหยุดของตัวเองไม่ได้ ให้ HR คนอื่นกด";
   return raw;
 }
 
@@ -1440,6 +1450,52 @@ export async function setLeaveTypeApprovalNoticeAction(formData: FormData) {
 }
 
 /**
+ * ขอย้าย Day-Off แล้วไม่ได้รับอนุมัติ: มาทำงาน = วันเดิมยังอยู่ · ไม่มา = เสียวันเดิม (ผู้ใช้ 3/12/2569)
+ * ปิดเป็นค่าเริ่มต้น · ตัดสินโดยงานประจำวัน lib/swap-forfeit-run.ts
+ */
+export async function setForfeitSwapAction(formData: FormData) {
+  await guard(HR_PERMS.settingManage);
+  const leaveTypeId = String(formData.get("leave_type_id") ?? "");
+  if (!leaveTypeId) throw new Error("ไม่พบประเภทการลา");
+  try {
+    await wfFetch(`/leave-types/${leaveTypeId}/forfeit-swap`, {
+      method: "POST",
+      body: { enabled: String(formData.get("enabled")) === "1" },
+    });
+  } catch (error) {
+    throw new Error(toMessage(error));
+  }
+  revalidatePath("/hr");
+  revalidatePath("/hr/settings/leave-types");
+}
+
+/** HR คืนวันหยุดที่ถูกตัด — แจ้งเจ้าของ และคำนวณคะแนนใหม่ถ้าวันนั้นผ่านไปแล้ว */
+export async function restoreForfeitedDayAction(requestId: string, reason: string): Promise<{ error?: string }> {
+  const session = await requireOrg();
+  if (!hasPermission(session, HR_PERMS.leaveApprove)) return { error: "ไม่มีสิทธิ์อนุมัติใบลา" };
+  if (!requestId || !reason.trim()) return { error: "ใส่เหตุผลก่อน" };
+  let restored: { starts_on: string };
+  try {
+    restored = await wfFetch<{ starts_on: string }>(`/leave-requests/${requestId}/restore-forfeited`, {
+      method: "POST",
+      body: { reason: reason.trim() },
+    });
+  } catch (error) {
+    return { error: leaveErrorMessage(toMessage(error)) };
+  }
+  await clearApprovalNotifications(session.orgId, "hr_leave_decided", requestId);
+  void notifyLeaveOwner(session.orgId, requestId, {
+    title: `HR คืนวันหยุด ${dayLabel(restored.starts_on)} ให้แล้ว`,
+    body: `เหตุผล: ${reason.trim()}`,
+    type: "hr_leave_decided",
+    referenceId: requestId,
+  });
+  refreshAttendanceScores();
+  revalidatePath("/hr");
+  return {};
+}
+
+/**
  * ยกเลิกใบลาที่ยื่นไว้ — ใช้ตอนลงผิดวัน/เปลี่ยนใจ
  *
  * ไม่ต้องมี hr.* permission เหมือน submitLeaveAction — workforce ตรวจเองว่า
@@ -1459,7 +1515,7 @@ export async function cancelLeaveAction(formData: FormData) {
       },
     });
   } catch (error) {
-    throw new Error(toMessage(error));
+    throw new Error(leaveErrorMessage(toMessage(error)));
   }
   revalidatePath("/hr");
 }
@@ -1477,7 +1533,7 @@ export async function cancelLeaveForAction(requestId: string, reason: string): P
       body: { reason: reason.trim() || "ผู้อนุมัติยกเลิกจากปฏิทินทีม" },
     });
   } catch (error) {
-    return { error: toMessage(error) };
+    return { error: leaveErrorMessage(toMessage(error)) };
   }
   revalidatePath("/hr");
   return {};
@@ -1607,7 +1663,11 @@ export async function decideLeaveAction(formData: FormData) {
   }
   // ตัดสินแล้ว ไม่มีอะไรให้ใครอนุมัติ — เอาออกจากกระดิ่งของผู้อนุมัติทุกคน
   void clearApprovalNotifications(session.orgId, "hr_leave_submitted", id);
-  if (outcome === "APPROVED") refreshAttendanceScores();
+  if (outcome === "APPROVED") {
+    refreshAttendanceScores();
+    // อนุมัติทีหลังจากวันเดิมถูกตัด — เอาแจ้งเตือน "วันหยุดถูกตัด" ออกก่อนแจ้งผลใหม่
+    await clearApprovalNotifications(session.orgId, "hr_leave_decided", id);
+  }
   // แจ้งผลกลับไปหาคนที่ยื่นลา (กระดิ่ง + เด้ง/เสียง) — ไม่รอ ไม่ให้ช้า
   void notifyRequester(session.orgId, "leave", { id }, session.userId, outcome, { reason: reason || undefined });
   revalidatePath("/hr");

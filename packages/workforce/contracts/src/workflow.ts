@@ -60,6 +60,12 @@ export const setLeaveTypeApprovalNoticeSchema = z.object({
   days: z.number().int().min(0).max(30),
 });
 
+/** สลับวันไม่อนุมัติแล้วไม่มาทำงาน = เสียวันหยุดเดิม — ผู้ใช้ 3/12/2569 */
+export const setForfeitSwapSchema = z.object({ enabled: z.boolean() });
+
+/** ตัดสินผลคำขอสลับที่วันนั้นจบแล้ว — เฉพาะใบที่เพิ่งคำนวณผลลงเวลาใหม่ */
+export const settleSwapsSchema = z.object({ request_ids: z.array(z.string().uuid()).max(500) });
+
 /** Holiday แบบสะสม: สิทธิ์ของแต่ละเดือนใช้ได้กี่เดือน (นับรวมเดือนนั้น) — ผู้ใช้ 19/11/2569 */
 export const setHolidayValidMonthsSchema = z.object({
   months: z.number().int().min(1).max(12),

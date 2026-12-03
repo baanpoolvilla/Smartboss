@@ -5,7 +5,7 @@ import { Printer, SlidersHorizontal } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "@/components/module/dialog";
 import { typeHue } from "@/lib/leave-type-hue";
-import { leaveTypeDisabled, leaveTypeHint, needsLateNoticeApproval, usableLeaveTypes, yearlyOverMessage, type LeaveTypeChoice } from "@/modules/hr/lib/leave-type-choice";
+import { leaveTypeDisabled, leaveTypeHint, needsLateNoticeApproval, swapForfeitWarning, usableLeaveTypes, yearlyOverMessage, type LeaveTypeChoice } from "@/modules/hr/lib/leave-type-choice";
 import {
   cancelLeaveAction,
   cancelLeaveForAction,
@@ -379,7 +379,7 @@ export function LeaveCalendar({
     if (swapFrom === null) return;
     if (
       !window.confirm(
-        `ขอสลับวันหยุดจาก ${swapFrom.date} เป็น ${toDate} — ต้องรออนุมัติก่อนมีผล ดำเนินการ?`,
+        `ขอสลับวันหยุดจาก ${swapFrom.date} เป็น ${toDate} — ต้องรออนุมัติก่อนมีผล ดำเนินการ?${leaveTypes.find((t) => t.id === swapFrom.leaveTypeId)?.forfeitsSwap ? swapForfeitWarning(swapFrom.date, toDate) : ""}`,
       )
     ) {
       return;

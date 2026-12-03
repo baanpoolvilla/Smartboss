@@ -216,6 +216,25 @@ export async function notifyRequester(
   }
 }
 
+/** บัญชีของเจ้าของใบลา — ไม่ได้ผูกบัญชี = null */
+export async function leaveOwner(orgId: string, requestId: string): Promise<string | null> {
+  return (await resolveRequester(orgId, "leave", { id: requestId }))?.subject ?? null;
+}
+
+/** แจ้งเจ้าของใบลาเรื่องที่ระบบ/HR ทำกับใบนั้น — ไม่ throw */
+export async function notifyLeaveOwner(
+  orgId: string,
+  requestId: string,
+  input: { title: string; body?: string; type: string; referenceId?: string }
+): Promise<void> {
+  try {
+    const userId = await leaveOwner(orgId, requestId);
+    if (userId) await notifyUser(orgId, userId, input);
+  } catch (err) {
+    console.error("[hr-notify] notifyLeaveOwner failed", err);
+  }
+}
+
 /* ═══════════════════ OT รออนุมัติ (สรุปรายวัน) ═══════════════════ */
 
 /** ย้อนดูกี่วัน — เท่ากับแท็บ "OT รออนุมัติ" (app/(shell)/hr/home-overtime.tsx LOOKBACK_DAYS) */

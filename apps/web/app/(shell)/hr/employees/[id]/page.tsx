@@ -233,7 +233,10 @@ export default async function EmployeeDetailPage({
             ...resolved,
             // 0 จากค่าของประเภท = ไม่จำกัด · 0 ที่ HR ตั้งให้คนนี้ = ไม่ให้หยุดเลย
             limit: resolved.source === "type" && t.monthly_quota_days === 0 ? null : resolved.days,
-            used: dayOffEntries.filter((e) => e.leaveTypeId === t.id).length,
+            // วันที่ถูกตัดยังนับว่าใช้สิทธิ์ไปแล้ว
+            used:
+              dayOffEntries.filter((e) => e.leaveTypeId === t.id).length +
+              (leaveRequests?.items ?? []).filter((r) => r.leave_type_id === t.id && r.status === "FORFEITED").length,
           };
         });
 

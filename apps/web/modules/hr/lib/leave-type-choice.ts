@@ -18,6 +18,13 @@ export interface LeaveTypeChoice {
   yearly?: YearlyEntitlement | null;
   /** ลงกระชั้นชิดต้องรออนุมัติ — ห่างจากวันนี้น้อยกว่า N วัน (ประเภทอนุมัติอัตโนมัติ) · 0/ไม่มี = ปิด */
   approvalNoticeDays?: number;
+  /** สลับวันไม่อนุมัติแล้วไม่มาทำงาน = เสียวันเดิม */
+  forfeitsSwap?: boolean;
+}
+
+/** คำเตือนก่อนส่งคำขอสลับ ของประเภทที่เปิดกติกานี้ */
+export function swapForfeitWarning(fromDay: string, toDay: string): string {
+  return `\n\nถ้าไม่ได้รับอนุมัติ ต้องมาทำงานวันที่ ${toDay}\nถ้าไม่มา จะเสียวันหยุด ${fromDay} ด้วย (วันนั้นต้องมาทำงาน)`;
 }
 
 /** วันแรกที่เลือก ลงกระชั้นชิดจนต้องรออนุมัติไหม (daysAhead = วันแรก − วันนี้) */

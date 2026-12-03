@@ -5,6 +5,7 @@ import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { UnitOfWork } from '../infrastructure/unit-of-work';
 import { RequestContextService } from '../shared/request-context';
 import { CLOCK } from '../shared/tokens';
+import { SwapForfeitService } from './swap-forfeit.service';
 import {
   holidayAvailability,
   validMonthsOf,
@@ -51,6 +52,7 @@ export class LeaveService {
     private readonly uow: UnitOfWork,
     private readonly requestContext: RequestContextService,
     @Inject(CLOCK) private readonly clock: Clock,
+    private readonly swapForfeit: SwapForfeitService,
   ) {}
 
   async createLeaveType(input: {
@@ -1337,7 +1339,8 @@ export class LeaveService {
             and(
               eq(schema.leaveRequests.employmentId, input.employment_id),
               eq(schema.leaveRequests.leaveTypeId, input.leave_type_id),
-              inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED']),
+              // FORFEITED = วันหยุดที่ถูกตัด ยังนับว่าใช้โควตาไปแล้ว ลงวันใหม่แทนไม่ได้
+              inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED', 'FORFEITED']),
               sql`${schema.leaveRequests.startsOn} >= ${monthStart}`,
               sql`${schema.leaveRequests.startsOn} <= ${monthEnd}`,
             ),
@@ -1473,6 +1476,7 @@ export class LeaveService {
         .select()
         .from(schema.leaveRequests)
         .where(eq(schema.leaveRequests.id, requestId))
+        .for('update')
         .limit(1);
       const request = requests[0];
       if (request === undefined) throw AppError.notFound('leave request');
@@ -1493,6 +1497,7 @@ export class LeaveService {
           decidedAt: now,
           decidedBy: approverId,
           decisionReason: input.reason,
+          ...(input.outcome === 'APPROVED' && request.swapOutcome !== null ? { swapOutcome: null } : {}),
         })
         .where(eq(schema.leaveRequests.id, requestId));
 
@@ -1536,7 +1541,8 @@ export class LeaveService {
               eq(schema.leaveRequests.employmentId, request.employmentId),
               eq(schema.leaveRequests.leaveTypeId, request.leaveTypeId),
               eq(schema.leaveRequests.startsOn, request.swapFromDate),
-              inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED']),
+              // FORFEITED = อนุมัติทีหลังจากที่วันเดิมถูกตัดไปแล้ว → วันที่ขอกลายเป็นวันหยุดแทน
+              inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED', 'FORFEITED']),
             ),
           )
           .limit(1);
@@ -1554,7 +1560,7 @@ export class LeaveService {
             tenantId: uow.tenantId,
             employmentId: oldRequest.employmentId,
             leaveTypeId: oldRequest.leaveTypeId,
-            entryType: oldRequest.status === 'APPROVED' ? 'CONSUME' : 'RELEASE',
+            entryType: oldRequest.status === 'SUBMITTED' ? 'RELEASE' : 'CONSUME',
             minutes: oldRequest.totalMinutes,
             effectiveOn: oldRequest.startsOn,
             periodYear: oldPeriodYear,
@@ -1673,12 +1679,14 @@ export class LeaveService {
       const request = requests[0];
       if (request === undefined) throw AppError.notFound('leave request');
       if (request.status === 'CANCELLED') throw AppError.conflict('already cancelled');
+      if (request.status === 'FORFEITED') throw AppError.conflict('a forfeited day off must be restored first');
 
       const principal = this.requestContext.requirePrincipal();
       const isOwn = principal.employmentId !== null && principal.employmentId === request.employmentId;
       if (!isOwn && !principal.permissions.has('workforce.leave.approve')) {
         throw AppError.forbidden('cannot cancel another employment\'s leave request');
       }
+      if (isOwn) await this.swapForfeit.assertOwnerMayCancel(uow.tx, request);
 
       const periodYear = LocalDate.parse(request.startsOn).year;
 
@@ -1857,6 +1865,7 @@ export class LeaveService {
           holiday_year_carry_months: row.holidayYearCarryMonths,
           yearly_entitlement: row.yearlyEntitlement,
           approval_notice_days: row.approvalNoticeDays,
+          forfeit_swap_since: row.forfeitSwapSince,
           accrual_starts_on: row.accrualStartsOn,
           show_on_calendar: row.showOnCalendar,
           requires_reports: row.requiresReports,
@@ -2022,6 +2031,7 @@ export class LeaveService {
            */
           reason: row.reason,
           swap_from_date: row.swapFromDate,
+          swap_outcome: row.swapOutcome,
           display_label: row.displayLabel,
         })),
       };
