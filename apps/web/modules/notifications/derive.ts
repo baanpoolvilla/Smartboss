@@ -162,7 +162,7 @@ function moduleColorVar(mod: NotifModule): string {
 }
 
 const MODULE_LABEL: Record<NotifModule, string> = {
-  report: "Project Management",
+  report: "งาน / Task",
   maintenance: "แจ้งซ่อมบำรุง",
   hr: "ระบบบุคคล",
 };

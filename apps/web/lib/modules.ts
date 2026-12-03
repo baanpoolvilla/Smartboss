@@ -22,7 +22,7 @@ export interface ModuleCard {
 export const MODULE_CARDS: ModuleCard[] = [
   {
     code: "report_task",
-    name: "Project Management",
+    name: "งาน / Task",
     description: "ติดตามงานและสรุปรายงานประจำวัน",
     colorVar: "--mod-report",
     colorBgVar: "--mod-report-bg",

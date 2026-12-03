@@ -51,7 +51,7 @@ export interface NotifModuleDef {
 
 export const NOTIF_MODULES: NotifModuleDef[] = [
   {
-    id: "pm", name: "Project Management", icon: "ClipboardList", color: "#64748b", bg: "#eef1f5",
+    id: "pm", name: "งาน / Task", icon: "ClipboardList", color: "#64748b", bg: "#eef1f5",
     topics: [
       { id: "pm.assigned", label: "มอบหมายงานให้ฉัน", hint: "มีคนสั่งงานใหม่ หรือเพิ่มฉันเป็นผู้รับผิดชอบ", rank: 1 },
       { id: "pm.due_soon", label: "งานใกล้ถึงกำหนดส่ง", hint: "เตือนก่อนถึงกำหนด", rank: 1 },

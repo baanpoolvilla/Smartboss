@@ -43,7 +43,7 @@ const menus: ModuleMenuItem[] = navItems.map((item) => ({
 
 export const reportTaskManifest: ModuleManifest = {
   id: REPORT_TASK_CODE,
-  name: "Project Management",
+  name: "งาน / Task",
   // คนงานรายวัน (WORKER) ใช้แค่แชท & รีพอต กับคนงานรายวัน — โมดูลนี้ไม่ขึ้นให้คนงาน
   hideForRoles: [WORKER_ROLE_CODE],
   color: "#64748B",
