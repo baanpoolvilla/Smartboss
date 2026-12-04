@@ -178,6 +178,9 @@ export function matchesMaintenanceFilters(item: MaintenanceBoardItem, filters: T
   return true;
 }
 
+/** ใบสั่งซื้อค้างกี่วันถึงขึ้นบนคอลัมน์ (เหมือนเลยกำหนด) — ตรงกับสีแดงของป้ายวันค้างบนการ์ด */
+export const PO_STALE_DAYS = 7;
+
 export type BoardEntry = { type: "task"; task: Task } | { type: "mx"; item: MaintenanceBoardItem };
 
 /**
@@ -204,6 +207,20 @@ export function sortBoardEntries(entries: BoardEntry[]): BoardEntry[] {
     }
     const i = e.item;
     const done = i.column === "done" ? 1 : 0;
+    // ใบสั่งซื้อค้างไม่มีกำหนดส่ง — ถ้าไม่ปรับ จะจมท้ายคอลัมน์ทุกครั้ง · ค้างตั้งแต่ 7 วันขึ้นไปนับเหมือนเลยกำหนด (ขึ้นบน)
+    // ที่เหลือเรียงเหมือนมีกำหนด = วันเข้าขั้น + 7 วัน (ไม่โชว์วันนี้บนการ์ด ใช้เรียงอย่างเดียว)
+    if (i.kind === "po") {
+      return {
+        pin: 1,
+        expenseFirst: 1,
+        done,
+        overdue: (i.po?.waitingDays ?? 0) >= PO_STALE_DAYS ? 0 : 1,
+        reviewed: done,
+        pri: taskPriorityOrder.indexOf(i.priority),
+        due: new Date(i.createdAt).getTime() + PO_STALE_DAYS * 86_400_000,
+        created: new Date(i.createdAt).getTime(),
+      };
+    }
     return {
       // เดิมปักการ์ดรอบันทึกค่าใช้จ่ายไว้บนสุดเสมอ (3/11/2569) — ใบค้าง 50+ ใบดันงานด่วนจมลงไป
       // ผู้ใช้ 27/11/2569 "นับตามวันใกล้ถึงละกันจะได้เหมือนกับของงาน" ⇒ เรียงตามวันครบกำหนดรวมกับงาน · วันเดียวกันการ์ดลงบิลขึ้นก่อน (tie ด้านล่าง)

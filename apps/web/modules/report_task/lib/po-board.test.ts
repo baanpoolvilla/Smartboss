@@ -86,3 +86,20 @@ describe("ใบสั่งซื้อค้างบนบอร์ดงา�
     expect(sorted.map((e) => (e.type === "mx" ? e.item.id : ""))).toEqual(["po1", "po2"]);
   });
 });
+
+describe("เรียงใบสั่งซื้อค้างในคอลัมน์เดียวกับงาน", () => {
+  it("ค้าง 7 วันขึ้นไปขึ้นก่อนใบที่มีกำหนดแต่ยังไม่เลย · ค้างน้อยลงไปรวมตามวันเสมือน", async () => {
+    const { sortBoardEntries, PO_STALE_DAYS } = await import("./maintenance-board");
+    expect(PO_STALE_DAYS).toBe(7);
+    const stale = poToBoardItem(base, ctx)!; // 13 วัน
+    const fresh = poToBoardItem({ ...base, id: "po2", createdAt: new Date("2026-12-03T03:00:00Z") }, ctx)!; // 1 วัน
+    const dated = { ...fresh, id: "wo1", kind: "wo" as const, po: undefined, dueDate: "2026-12-30T03:00:00Z", createdAt: "2026-12-01T03:00:00Z" };
+    const order = sortBoardEntries([
+      { type: "mx", item: dated },
+      { type: "mx", item: fresh },
+      { type: "mx", item: stale },
+    ]).map((e) => (e.type === "mx" ? e.item.id : ""));
+    // ค้างนาน → ใบสั่งซื้อค้างน้อยวัน (วันเสมือน 10 ธ.ค.) → ใบงานที่ครบ 30 ธ.ค.
+    expect(order).toEqual(["po1", "po2", "wo1"]);
+  });
+});

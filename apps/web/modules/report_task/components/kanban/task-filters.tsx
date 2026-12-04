@@ -900,7 +900,7 @@ export function TaskFilters({
             <AlertTriangle className="h-3.5 w-3.5" />
             เลยกำหนด
           </button>
-          <span className="ml-auto flex gap-1">
+          <span className="ml-auto flex flex-wrap justify-end gap-1">
             {BOARD_KINDS.map((k) => {
               const on = boardKinds[k.id];
               return (
@@ -911,7 +911,7 @@ export function TaskFilters({
                   onClick={() => toggleBoardKind(k.id)}
                   title={on ? `ซ่อน${k.label}บนบอร์ด` : `แสดง${k.label}บนบอร์ด`}
                   className={cn(
-                    "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs transition-colors",
+                    "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-xs transition-colors",
                     on ? "border-[var(--line)] bg-white text-[var(--ink)]" : "border-dashed border-[var(--line)] bg-transparent text-[var(--ink-faint)] line-through"
                   )}
                 >
