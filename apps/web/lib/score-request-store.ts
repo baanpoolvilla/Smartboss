@@ -14,7 +14,7 @@ import { resolveActionNotifications } from "@/modules/maintenance/data/notify";
  * เขียนได้เฉพาะผ่านโค้ดฝั่งเซิร์ฟเวอร์) · อนุมัติ = event ตรงข้าม `<refType>_undo` (lib/score-requests.ts)
  */
 
-export const SCORE_REQUEST_CATEGORIES = ["task_late", "workorder_overdue", "pm_missed", "expense_overdue"] as const;
+export const SCORE_REQUEST_CATEGORIES = ["task_late", "workorder_overdue", "pm_missed", "expense_overdue", "po_overdue"] as const;
 export type ScoreRequestCategory = (typeof SCORE_REQUEST_CATEGORIES)[number];
 
 export type ScoreRequestStatus = "pending" | "approved" | "rejected" | "closed";
@@ -37,7 +37,7 @@ export interface ScoreRequest {
   day: string;
   /** "Hidden น้ำรั่ว" — ข้อความของ event */
   title: string;
-  target: { kind: "task" | "work_order" | "pm"; id: string; code: string | null };
+  target: { kind: "task" | "work_order" | "pm" | "purchase_order"; id: string; code: string | null };
   /** คนอนุมัติหลัก — null = ไม่มีคนอื่นอนุมัติได้ ⇒ แจ้ง CEO */
   approverId: string | null;
   approverRole: string;

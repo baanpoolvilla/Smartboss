@@ -47,6 +47,34 @@ export async function saveExpenseTrackingAction(formData: FormData) {
   revalidatePath("/maintenance/work-orders");
 }
 
+/**
+ * งานจาก PR/PO ที่ค้าง (modules/report_task/lib/po-board.ts) — วันของแต่ละขั้น + วันเริ่มหักคะแนน
+ * ไม่ใส่วันเริ่มหัก = ไม่หัก (ยังขึ้นเป็นงานพร้อมกำหนดส่งบนบอร์ดงาน) · ใบที่เข้าขั้นก่อนวันเริ่มหักไม่โดนหักย้อนหลัง
+ */
+export async function savePoTasksAction(formData: FormData) {
+  const orgId = await requireAdmin();
+  const num = (k: string) => Number(formData.get(k));
+  const [pending, approved, ordered] = [num("pending"), num("approved"), num("ordered")];
+  for (const n of [pending, approved, ordered]) if (!Number.isInteger(n) || n < 1 || n > 60) throw new Error("จำนวนวันต้องอยู่ระหว่าง 1–60");
+  const fromRaw = String(formData.get("dockFrom") ?? "").trim();
+  if (fromRaw && !/^\d{4}-\d{2}-\d{2}$/.test(fromRaw)) throw new Error("วันเริ่มหักไม่ถูกต้อง");
+  const data = {
+    poDaysPending: pending,
+    poDaysApproved: approved,
+    poDaysOrdered: ordered,
+    poDockFrom: fromRaw ? new Date(`${fromRaw}T00:00:00.000Z`) : null,
+  };
+  await prisma.performanceSetting.upsert({ where: { orgId }, create: { orgId, ...data }, update: data });
+  await logActivity(orgId, {
+    userId: (await requireOrg()).userId,
+    entity: "settings",
+    action: "update",
+    summary: `ตั้งงาน PR/PO ค้าง: รออนุมัติ ${pending} วัน · รอเริ่มซื้อ ${approved} วัน · กำลังซื้อ ${ordered} วัน · ${fromRaw ? `เริ่มหักคะแนน ${fromRaw}` : "ไม่หักคะแนน"}`,
+  });
+  revalidatePath("/maintenance/settings");
+  revalidatePath("/report-task/tasks");
+}
+
 /** ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ (data/expense-tracking.ts loadExpenseSimpleForm) — ค่าตั้งต้นปิด */
 export async function saveExpenseSimpleFormAction(formData: FormData) {
   const orgId = await requireAdmin();

@@ -43,6 +43,7 @@ const BASE_REF_TYPE: Record<ScoreRequestCategory, string> = {
   workorder_overdue: "work_order",
   pm_missed: "pm_schedule",
   expense_overdue: "work_order_expense",
+  po_overdue: "purchase_order",
 };
 
 const APPROVER_ROLE: Record<ScoreRequestCategory, string> = {
@@ -50,6 +51,7 @@ const APPROVER_ROLE: Record<ScoreRequestCategory, string> = {
   workorder_overdue: "คนเปิดใบงาน",
   pm_missed: "คนสร้างแผน PM",
   expense_overdue: "CEO",
+  po_overdue: "คนเปิดใบสั่งซื้อ",
 };
 
 export function isScoreRequestCategory(c: string): c is ScoreRequestCategory {
@@ -106,6 +108,16 @@ async function resolveTarget(
       target: { kind: "work_order", id: woId, code: wo?.code ?? null },
       approverId: null,
       title: wo ? `บันทึกค่าใช้จ่าย ${wo.code} · ${wo.title}` : null,
+    };
+  }
+  // งาน PR/PO เกินกำหนด: คนเปิดใบสั่งซื้ออนุมัติ (ไม่มี/เป็นคนโดนหักเอง → CEO) · refId = ใบสั่งซื้อ:ขั้น:ผู้รับผิดชอบ
+  if (category === "po_overdue") {
+    const poId = refId.split(":")[0]!;
+    const po = await prisma.purchaseOrder.findFirst({ where: { orgId, id: poId }, select: { code: true, title: true, createdBy: true } });
+    return {
+      target: { kind: "purchase_order", id: poId, code: po?.code ?? null },
+      approverId: await activeUserId(orgId, po?.createdBy, exclude),
+      title: po ? `${po.code} · ${po.title}` : null,
     };
   }
   const pmId = refId.split(":")[0]!;

@@ -43,6 +43,7 @@ export const PERFORMANCE_CATEGORIES = {
   workorder_overdue: "ใบงานเกินกำหนด",
   pm_missed: "ไม่ทำบำรุงรักษาตามรอบ",
   expense_overdue: "บันทึกค่าใช้จ่ายเลยกำหนด",
+  po_overdue: "งาน PR/PO เกินกำหนด",
 
   // ── ลงเวลา (workforce) ──
   attendance_late: "มาสาย",
@@ -60,6 +61,7 @@ export const DEFAULT_RULE_POINTS: Record<PerformanceCategory, number> = {
   workorder_overdue: -3,
   pm_missed: -1,
   expense_overdue: -3, // ไม่มีช่องตั้งแยก — ตอนหักใช้ค่าของ workorder_overdue (data/cron.ts)
+  po_overdue: -3, // ไม่มีช่องตั้งแยก — ตอนหักใช้ค่าของ workorder_overdue (ผู้ใช้ 4/12/2569 "หักเหมือนงาน")
   attendance_late: -1,
   attendance_absent: -5,
 };

@@ -14,12 +14,14 @@ import {
   AppScaffold,
   AppBarLink,
 } from "@/modules/maintenance/components/app-scaffold";
-import { saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, saveWoReviewAction } from "./actions";
+import { savePoTasksAction, saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, saveWoReviewAction } from "./actions";
 import { ExpenseTrackingForm } from "@/modules/maintenance/components/expense-tracking-form";
 import { prisma } from "@smartboss/database";
 import { todayIso } from "@/modules/hr/lib/date";
 import { loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
-import { ClipboardCheck, Receipt } from "lucide-react";
+import { ClipboardCheck, Receipt, ShoppingCart } from "lucide-react";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
+import { DEFAULT_PO_STAGE_DAYS } from "@/modules/report_task/lib/po-board";
 
 export default async function MaintenanceSettingsPage() {
   const session = await requireOrg();
@@ -45,6 +47,15 @@ export default async function MaintenanceSettingsPage() {
   const reviewOn = await loadWoReviewEnabled(session.orgId);
   const settleOn = await loadCloserSettle(session.orgId);
   const simpleFormOn = await loadExpenseSimpleForm(session.orgId);
+  const poSet = await prisma.performanceSetting.findUnique({
+    where: { orgId: session.orgId },
+    select: { poDockFrom: true, poDaysPending: true, poDaysApproved: true, poDaysOrdered: true },
+  });
+  const poDays = {
+    pending: poSet?.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
+    approved: poSet?.poDaysApproved ?? DEFAULT_PO_STAGE_DAYS.approved,
+    ordered: poSet?.poDaysOrdered ?? DEFAULT_PO_STAGE_DAYS.ordered,
+  };
 
   return (
     <AppScaffold
@@ -88,6 +99,40 @@ export default async function MaintenanceSettingsPage() {
             <input type="checkbox" name="enabled" value="1" defaultChecked={simpleFormOn} className="h-4 w-4" data-testid="expense-simple-enabled" />
             ใช้ฟอร์มแบบย่อ
           </label>
+          <Button type="submit" className="w-fit">บันทึก</Button>
+        </form>
+      </Card>
+
+      {/* ─── งานจาก PR/PO ที่ค้าง (4/12/2569) ─── */}
+      <Card className="mb-4 p-5" data-testid="po-tasks-settings">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-(--ink)">
+          <ShoppingCart className="h-4 w-4 text-(--brand-green)" /> งาน PR/PO ที่ค้าง
+        </h2>
+        <p className="mb-3 text-xs text-(--ink-soft)">
+          ใบสั่งซื้อที่ยังไม่จบขึ้นบอร์ดงานของคนที่ต้องทำ พร้อมกำหนดส่งของแต่ละขั้น (นับจากวันที่เข้าขั้นนั้น) เลยกำหนดแล้วหักคะแนนเหมือนงานปกติ
+          ใช้คะแนนค่าเดียวกับ &quot;ใบงานเกินกำหนด&quot; · ไม่ใส่วันเริ่มหัก = ยังไม่หักคะแนน · ใบที่เข้าขั้นก่อนวันเริ่มหักไม่โดนหักย้อนหลัง
+        </p>
+        <form action={savePoTasksAction} className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-4">
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+              รอ Boss อนุมัติ (วัน)
+              <input type="number" name="pending" min={1} max={60} defaultValue={poDays.pending} className="h-9 w-28 rounded-md border border-(--line) bg-white px-2 text-sm text-(--ink)" data-testid="po-days-pending" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+              PO ที่ได้รับ รอเริ่มซื้อ (วัน)
+              <input type="number" name="approved" min={1} max={60} defaultValue={poDays.approved} className="h-9 w-28 rounded-md border border-(--line) bg-white px-2 text-sm text-(--ink)" data-testid="po-days-approved" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+              กำลังซื้อของ (วัน)
+              <input type="number" name="ordered" min={1} max={60} defaultValue={poDays.ordered} className="h-9 w-28 rounded-md border border-(--line) bg-white px-2 text-sm text-(--ink)" data-testid="po-days-ordered" />
+            </label>
+          </div>
+          <div className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+            เริ่มหักคะแนนตั้งแต่วันที่ (เว้นว่าง = ไม่หัก)
+            <div className="w-56">
+              <FormDateField name="dockFrom" defaultValue={poSet?.poDockFrom ? poSet.poDockFrom.toISOString().slice(0, 10) : ""} clearable placeholder="ยังไม่หักคะแนน" />
+            </div>
+          </div>
           <Button type="submit" className="w-fit">บันทึก</Button>
         </form>
       </Card>

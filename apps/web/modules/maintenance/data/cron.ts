@@ -34,6 +34,7 @@ import {
   workOrderDockRevokeReason,
 } from "@/modules/maintenance/lib/dock-validity";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, poLapseAt, poResponsibleId } from "@/modules/report_task/lib/po-board";
 import { ceoTitle } from "@/lib/ceo-title";
 
 /**
@@ -892,6 +893,56 @@ export async function dockOverdueMaintenance(): Promise<{
     }
   }
 
+  // ── งาน PR/PO ที่ค้างเลยกำหนดของขั้นนั้น — หักคนรับผิดชอบเหมือนงานปกติ (ผู้ใช้ 4/12/2569 "หักเหมือนกันเลย") ──
+  // เริ่มหักตั้งแต่ po_dock_from (ไม่ตั้ง = ไม่หัก) · เข้าขั้นก่อนวันนั้นไม่หักย้อนหลัง · หักครั้งเดียวต่อใบต่อขั้นต่อคน
+  const poRows = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
+    prisma.performanceSetting.findMany({
+      where: { poDockFrom: { not: null } },
+      select: { orgId: true, poDockFrom: true, poDaysPending: true, poDaysApproved: true, poDaysOrdered: true },
+    }),
+  );
+  for (const row of poRows) {
+    const st = settingsByOrg.get(row.orgId);
+    if (!st?.enabled || !row.poDockFrom) continue;
+    const days = {
+      pending: row.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
+      approved: row.poDaysApproved ?? DEFAULT_PO_STAGE_DAYS.approved,
+      ordered: row.poDaysOrdered ?? DEFAULT_PO_STAGE_DAYS.ordered,
+    };
+    const from = new Date(`${row.poDockFrom.toISOString().slice(0, 10)}T00:00:00+07:00`);
+    const open = await prisma.purchaseOrder.findMany({
+      where: { orgId: row.orgId, status: { in: [...PO_OPEN_STATUSES] } },
+      select: {
+        id: true, code: true, title: true, status: true, createdAt: true, poCreatedAt: true, orderedAt: true,
+        createdBy: true, poCreatedBy: true, poAssignedTo: true, receiverAssignedTo: true, orderedBy: true,
+        isEmergencyPurchase: true, totalPrice: true, items: true, propertyId: true, workOrderId: true,
+      },
+    });
+    const due = open
+      .map((o) => ({ o, lapse: poLapseAt(o, days), userId: poResponsibleId(o) }))
+      .filter((x) => x.userId && x.lapse < now && x.lapse >= from && !isBacklog(x.lapse, now) && !(st.scoringStartDate && x.lapse < st.scoringStartDate));
+    if (due.length === 0) continue;
+    const active = new Set(
+      (await prisma.user.findMany({ where: { orgId: row.orgId, isActive: true, id: { in: [...new Set(due.map((x) => x.userId!))] } }, select: { id: true } })).map((u) => u.id),
+    );
+    for (const { o, lapse, userId } of due) {
+      if (!active.has(userId!)) continue;
+      woCodes.set(o.id, o.code);
+      events.push({
+        orgId: row.orgId,
+        userId: userId!,
+        source: "maintenance",
+        category: "po_overdue",
+        // คะแนนใช้ค่าเดียวกับ "ใบงานเกินกำหนด" ไม่มีช่องตั้งแยก
+        points: st.rulePoints.workorder_overdue,
+        occurredAt: now,
+        refType: "purchase_order",
+        refId: `${o.id}:${o.status}:${userId}`,
+        note: `${o.code} ${o.title} · ${PO_STAGE_TEXT[o.status] ?? o.status} ครบกำหนด ${fmtThaiDate(new Date(lapse.getTime() - 86_400_000))}`,
+      });
+    }
+  }
+
   // แจ้งเฉพาะที่ "เพิ่งหักรอบนี้" — cron รันทุกนาทีและส่งเหตุการณ์เดิมซ้ำทุกรอบ (unique กันหักซ้ำ)
   // ต้องเทียบกับแถวที่มีอยู่ก่อนบันทึก ไม่งั้นแจ้งซ้ำทุกนาที · ที่หักไปก่อนมีแจ้งเตือนก็ไม่แจ้งย้อนหลัง
   const fresh = await newMaintenanceDocks(events);
@@ -912,7 +963,7 @@ async function newMaintenanceDocks(events: PerformanceEventInput[]): Promise<Per
     prisma.performanceEvent.findMany({
       where: {
         source: "maintenance",
-        category: { in: ["workorder_overdue", "pm_missed", "expense_overdue"] },
+        category: { in: ["workorder_overdue", "pm_missed", "expense_overdue", "po_overdue"] },
         refId: { in: events.map((e) => e.refId!).filter(Boolean) },
       },
       select: { orgId: true, category: true, refType: true, refId: true },
@@ -936,6 +987,16 @@ async function notifyMaintenanceDocks(
   for (const e of fresh) {
     const pts = e.points ?? settingsByOrg.get(e.orgId)?.rulePoints[e.category];
     if (!pts) continue; // บริษัทตั้งหมวดนี้เป็น 0 = ไม่ได้หักจริง
+    if (e.category === "po_overdue") {
+      const poId = e.refId?.split(":")[0] ?? null;
+      await notifyUser(e.orgId, e.userId, {
+        title: `ระบบหักคะแนน ${fmtPoints(pts)} · งาน PR/PO ${woCodes.get(poId ?? "") ?? ""} เลยกำหนด`.replace("  ", " "),
+        body: e.note ?? null,
+        type: "purchase_order",
+        referenceId: poId,
+      });
+      continue;
+    }
     if (e.category === "expense_overdue") {
       const woId = e.refId?.split(":")[0] ?? null;
       await notifyUser(e.orgId, e.userId, {
@@ -963,6 +1024,7 @@ async function notifyMaintenanceDocks(
 }
 
 const DAY_MS = 86_400_000;
+const PO_STAGE_TEXT: Record<string, string> = { pending: "รอ Boss อนุมัติ", approved: "PO ที่ได้รับ รอเริ่มซื้อ", ordered: "กำลังดำเนินการซื้อ" };
 /** referenceId ของแจ้งเตือนสรุปงานรอบันทึก — ดู maintenanceHrefFor */
 const EXPENSE_TASKS_REF = "pending-tasks";
 /** เตือนผู้บันทึกเมื่อเหลือไม่เกินกี่วัน */

@@ -10,7 +10,7 @@ import type { MaintenanceBoardItem, MaintenanceColumn, WoType, WorkOrderReaction
 import { loadExpenseTracking, pendingExpenseWorkOrders, recordedExpenseWorkOrders, workingRecorders } from "@/modules/maintenance/data/expense-tracking";
 import { expenseDueAt, trackingActive } from "@/modules/maintenance/lib/expense-deadline";
 import { listWorkOrderReactions } from "./work-order-reactions";
-import { PO_OPEN_STATUSES, poToBoardItem } from "@/modules/report_task/lib/po-board";
+import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, poToBoardItem } from "@/modules/report_task/lib/po-board";
 import { poItemsFromJson } from "@/modules/maintenance/lib/po";
 import type { TaskPriority } from "@/modules/report_task/types";
 
@@ -261,6 +261,15 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
       take: LIMIT,
     });
     if (orders.length > 0) {
+      const ps = await prisma.performanceSetting.findUnique({
+        where: { orgId },
+        select: { poDaysPending: true, poDaysApproved: true, poDaysOrdered: true },
+      });
+      const days = {
+        pending: ps?.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
+        approved: ps?.poDaysApproved ?? DEFAULT_PO_STAGE_DAYS.approved,
+        ordered: ps?.poDaysOrdered ?? DEFAULT_PO_STAGE_DAYS.ordered,
+      };
       const propIds = [...new Set(orders.map((o) => o.propertyId).filter((x): x is string => !!x))];
       const woIds = [...new Set(orders.map((o) => o.workOrderId).filter((x): x is string => !!x))];
       const [props, wos] = await Promise.all([
@@ -276,6 +285,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
           placeName: o.propertyId ? (propName.get(o.propertyId) ?? null) : null,
           workOrderCode: o.workOrderId ? (woCode.get(o.workOrderId) ?? null) : null,
           itemCount: poItemsFromJson(o.items).length,
+          days,
         });
         if (item) items.push(item);
       }

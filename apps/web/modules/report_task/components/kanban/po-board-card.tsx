@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, MapPin, PackageCheck, ShoppingCart } from "lucide-react";
+import { CalendarDays, Clock, MapPin, PackageCheck, ShoppingCart } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { getUser } from "@/modules/report_task/lib/directory";
+import { formatShortDate } from "@/modules/report_task/lib/format";
 import type { MaintenanceBoardItem } from "@/modules/report_task/lib/maintenance-board";
 
 /** ค้างนานเท่าไหร่ถึงเริ่มเตือน — เหลือง 3 วัน · แดง 7 วัน (ไว้ตามงานค้าง) */
@@ -57,13 +58,24 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
         <span>{po.itemCount} รายการ{po.total > 0 ? ` · ฿${po.total.toLocaleString("th-TH")}` : ""}</span>
         {po.workOrderCode && <span>{po.workOrderCode}</span>}
       </div>
-      <div className="mt-2 flex items-center gap-2 border-t border-[var(--line)] px-3 py-2">
-        <span className="inline-flex h-6 items-center rounded-md px-1.5 text-[10px] font-medium" style={{ background: `${stageColor}1a`, color: stageColor }}>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--line)] px-3 py-2">
+        <span className="inline-flex h-6 items-center whitespace-nowrap rounded-md px-1.5 text-[10px] font-medium" style={{ background: `${stageColor}1a`, color: stageColor }}>
           {item.statusLabel}
         </span>
+        {item.dueDate && (
+          <span
+            data-testid="po-due"
+            className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[10px] font-semibold"
+            style={item.overdue ? { borderColor: "#fecaca", background: "#fee2e2", color: "#b91c1c" } : { borderColor: "var(--line)", color: "var(--ink-soft)" }}
+          >
+            <CalendarDays className="h-3 w-3" />
+            {item.overdue ? "เลย " : "ส่ง "}
+            {formatShortDate(item.dueDate)}
+          </span>
+        )}
         <span
           data-testid="po-wait"
-          className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[10px] font-semibold"
+          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold"
           style={{ background: tone.bg, color: tone.color }}
         >
           <Clock className="h-3 w-3" />

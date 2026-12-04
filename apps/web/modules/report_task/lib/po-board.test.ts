@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { poInvolvedIds, poResponsibleId, poStageSince, poToBoardItem, poWaitingDays, type PoBoardRow } from "./po-board";
+import { poInvolvedIds, poLapseAt, poResponsibleId, poStageSince, poToBoardItem, poWaitingDays, type PoBoardRow } from "./po-board";
 import { poWaitLabel, poWaitTone } from "../components/kanban/po-board-card";
 import { matchesMaintenanceFilters, sortBoardEntries } from "./maintenance-board";
 
@@ -24,8 +24,7 @@ describe("ใบสั่งซื้อค้างบนบอร์ดงา�
     expect(it.column).toBe("todo");
     expect(it.responsibleId).toBe("opener");
     expect(it.po!.waitingDays).toBe(13);
-    expect(it.dueDate).toBeNull();
-    expect(it.overdue).toBe(false);
+    expect(typeof it.dueDate).toBe("string");
     expect(it.score).toBeUndefined();
     expect(it.href).toBe("/maintenance/purchase-orders/po1");
   });
@@ -87,20 +86,39 @@ describe("ใบสั่งซื้อค้างบนบอร์ดงา�
   });
 });
 
-describe("เรียงใบสั่งซื้อค้างในคอลัมน์เดียวกับงาน", () => {
-  it("ค้าง 7 วันขึ้นไปขึ้นก่อนใบที่มีกำหนดแต่ยังไม่เลย · ค้างน้อยลงไปรวมตามวันเสมือน", async () => {
-    const { sortBoardEntries, PO_STALE_DAYS } = await import("./maintenance-board");
-    expect(PO_STALE_DAYS).toBe(7);
-    const stale = poToBoardItem(base, ctx)!; // 13 วัน
-    const fresh = poToBoardItem({ ...base, id: "po2", createdAt: new Date("2026-12-03T03:00:00Z") }, ctx)!; // 1 วัน
-    const dated = { ...fresh, id: "wo1", kind: "wo" as const, po: undefined, dueDate: "2026-12-30T03:00:00Z", createdAt: "2026-12-01T03:00:00Z" };
-    const order = sortBoardEntries([
-      { type: "mx", item: dated },
-      { type: "mx", item: fresh },
-      { type: "mx", item: stale },
-    ]).map((e) => (e.type === "mx" ? e.item.id : ""));
-    // ค้างนาน → ใบสั่งซื้อค้างน้อยวัน (วันเสมือน 10 ธ.ค.) → ใบงานที่ครบ 30 ธ.ค.
-    expect(order).toEqual(["po1", "po2", "wo1"]);
+describe("กำหนดส่งของงาน PR/PO", () => {
+  it("กำหนด = วันเข้าขั้น + วันของขั้น (ค่าเริ่มต้น 2/3/7) และเลยกำหนดนับเป็นวันไทย", () => {
+    const pend = poToBoardItem({ ...base, createdAt: new Date("2026-12-02T03:00:00Z") }, ctx)!; // เปิด 2 ธ.ค. +2 = 4 ธ.ค. ยังไม่เลย
+    expect(pend.dueDate).toBe("2026-12-04T03:00:00.000Z");
+    expect(pend.overdue).toBe(false);
+    const late = poToBoardItem({ ...base, createdAt: new Date("2026-12-01T03:00:00Z") }, ctx)!; // +2 = 3 ธ.ค. เลย
+    expect(late.overdue).toBe(true);
+    const appr = poToBoardItem({ ...base, status: "approved", poCreatedAt: new Date("2026-12-01T03:00:00Z"), poAssignedTo: "b" }, ctx)!; // +3 = 4 ธ.ค.
+    expect(appr.dueDate).toBe("2026-12-04T03:00:00.000Z");
+    expect(appr.overdue).toBe(false);
+    const ord = poToBoardItem({ ...base, status: "ordered", orderedAt: new Date("2026-11-23T03:00:00Z"), poAssignedTo: "b" }, ctx)!; // +7 = 30 พ.ย. เลย
+    expect(ord.overdue).toBe(true);
+  });
+
+  it("จุดเริ่มหักคะแนน = ต้นวันถัดจากวันกำหนด (เวลาไทย)", () => {
+    const d = { pending: 2, approved: 3, ordered: 7 };
+    // เปิด 1 ธ.ค. +2 = กำหนด 3 ธ.ค. → หักตั้งแต่ 4 ธ.ค. 00:00 ไทย
+    expect(poLapseAt({ ...base, createdAt: new Date("2026-12-01T03:00:00Z") }, d).toISOString()).toBe("2026-12-03T17:00:00.000Z");
+  });
+
+  it("ตั้งจำนวนวันเองได้", () => {
+    const it = poToBoardItem({ ...base, createdAt: new Date("2026-12-01T03:00:00Z") }, { ...ctx, days: { pending: 5, approved: 3, ordered: 7 } })!;
+    expect(it.dueDate).toBe("2026-12-06T03:00:00.000Z");
+    expect(it.overdue).toBe(false);
+  });
+
+  it("ใบที่เลยกำหนดขึ้นก่อนใบที่ยังไม่เลย แล้วเรียงตามกำหนด", async () => {
+    const { sortBoardEntries } = await import("./maintenance-board");
+    const a = poToBoardItem({ ...base, id: "a", createdAt: new Date("2026-11-20T03:00:00Z") }, ctx)!; // เลยนานสุด
+    const b = poToBoardItem({ ...base, id: "b", createdAt: new Date("2026-12-01T03:00:00Z") }, ctx)!; // เลย
+    const c = poToBoardItem({ ...base, id: "c", createdAt: new Date("2026-12-04T03:00:00Z") }, ctx)!; // ยังไม่เลย
+    const order = sortBoardEntries([c, b, a].map((item) => ({ type: "mx" as const, item }))).map((e) => (e.type === "mx" ? e.item.id : ""));
+    expect(order).toEqual(["a", "b", "c"]);
   });
 });
 

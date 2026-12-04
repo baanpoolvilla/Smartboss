@@ -17,6 +17,7 @@ const fmtDayTime = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", 
 
 function hrefOf(r: ScoreRequest): string | null {
   if (r.target.kind === "work_order") return `/maintenance/work-orders/${r.target.id}`;
+  if (r.target.kind === "purchase_order") return `/maintenance/purchase-orders/${r.target.id}`;
   if (r.target.kind === "task") return `/report-task/tasks?task=${encodeURIComponent(r.target.id)}`;
   return "/maintenance/pm";
 }

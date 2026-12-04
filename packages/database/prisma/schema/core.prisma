@@ -503,6 +503,16 @@ model PerformanceSetting {
   expenseTrackDays Int @default(14) @map("expense_track_days")
 
   /**
+   * งานจาก PR/PO ที่ค้าง (ผู้ใช้ 4/12/2569 "เปิดเป็นงานให้หมด ... หักเหมือนกัน")
+   * กำหนดส่งต่อขั้น = วันเข้าขั้น + จำนวนวันข้างล่าง · po_dock_from = เริ่มหักคะแนนตั้งแต่วันนี้ (null = ไม่หัก)
+   * ใบที่เข้าขั้นนั้นก่อนวันเริ่มหักไม่โดนหักย้อนหลัง — ดู apps/web/modules/report_task/lib/po-board.ts
+   */
+  poDockFrom      DateTime? @db.Date @map("po_dock_from")
+  poDaysPending   Int       @default(2) @map("po_days_pending")
+  poDaysApproved  Int       @default(3) @map("po_days_approved")
+  poDaysOrdered   Int       @default(7) @map("po_days_ordered")
+
+  /**
    * ผู้บันทึกค่าใช้จ่าย — งานขึ้นบอร์ดของคนเหล่านี้ เลยกำหนดโดนหักทุกคน
    */
   expenseRecorderIds String[] @map("expense_recorder_ids")
