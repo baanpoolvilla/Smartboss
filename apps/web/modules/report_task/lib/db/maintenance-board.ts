@@ -10,6 +10,8 @@ import type { MaintenanceBoardItem, MaintenanceColumn, WoType, WorkOrderReaction
 import { loadExpenseTracking, pendingExpenseWorkOrders, recordedExpenseWorkOrders, workingRecorders } from "@/modules/maintenance/data/expense-tracking";
 import { expenseDueAt, trackingActive } from "@/modules/maintenance/lib/expense-deadline";
 import { listWorkOrderReactions } from "./work-order-reactions";
+import { PO_OPEN_STATUSES, poToBoardItem } from "@/modules/report_task/lib/po-board";
+import { poItemsFromJson } from "@/modules/maintenance/lib/po";
 import type { TaskPriority } from "@/modules/report_task/types";
 
 /**
@@ -234,6 +236,49 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
         ...(otherDue ? { expenseTask: { recorderIds: otherRecorders, dueDate: otherDue.toISOString(), overdue: bangkokDay(otherDue) < today } } : {}),
         ...(extraSet.has(w.id) ? { expenseTaskOnly: true } : {}),
       });
+    }
+  }
+
+  // ใบสั่งซื้อที่ยังค้าง (รออนุมัติ / PO ที่ได้รับ / กำลังดำเนินการ) — การ์ดของคนที่ต้องตาม · ต้องมีสิทธิ์ดูใบสั่งซื้อ
+  // CEO/ผู้ดูแลสูงสุดเห็นทุกใบ (ไว้ตามงานค้าง) · คนอื่นเห็นเฉพาะใบที่เกี่ยวกับตัวเอง — เกณฑ์เดียวกับใบงาน
+  if (hasPermission(session, MAINT_PERMS.poView)) {
+    const seeAllPo = isSuperAdmin(session) || session.roles.includes("CEO");
+    const me = session.userId;
+    const orders = await prisma.purchaseOrder.findMany({
+      where: {
+        orgId,
+        status: { in: [...PO_OPEN_STATUSES] },
+        ...(seeAllPo
+          ? {}
+          : { OR: [{ createdBy: me }, { poCreatedBy: me }, { poAssignedTo: me }, { receiverAssignedTo: me }, { orderedBy: me }] }),
+      },
+      select: {
+        id: true, code: true, title: true, status: true, createdAt: true, poCreatedAt: true, orderedAt: true,
+        createdBy: true, poCreatedBy: true, poAssignedTo: true, receiverAssignedTo: true, orderedBy: true,
+        isEmergencyPurchase: true, totalPrice: true, items: true, propertyId: true, workOrderId: true,
+      },
+      orderBy: { createdAt: "asc" },
+      take: LIMIT,
+    });
+    if (orders.length > 0) {
+      const propIds = [...new Set(orders.map((o) => o.propertyId).filter((x): x is string => !!x))];
+      const woIds = [...new Set(orders.map((o) => o.workOrderId).filter((x): x is string => !!x))];
+      const [props, wos] = await Promise.all([
+        propIds.length > 0 ? prisma.property.findMany({ where: { orgId, id: { in: propIds } }, select: { id: true, name: true } }) : [],
+        woIds.length > 0 ? prisma.workOrder.findMany({ where: { orgId, id: { in: woIds } }, select: { id: true, code: true } }) : [],
+      ]);
+      const propName = new Map(props.map((p) => [p.id, p.name] as const));
+      const woCode = new Map(wos.map((w) => [w.id, w.code] as const));
+      const now = new Date();
+      for (const o of orders) {
+        const item = poToBoardItem(o, {
+          now,
+          placeName: o.propertyId ? (propName.get(o.propertyId) ?? null) : null,
+          workOrderCode: o.workOrderId ? (woCode.get(o.workOrderId) ?? null) : null,
+          itemCount: poItemsFromJson(o.items).length,
+        });
+        if (item) items.push(item);
+      }
     }
   }
 

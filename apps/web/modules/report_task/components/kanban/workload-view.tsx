@@ -128,7 +128,9 @@ export function WorkloadView() {
     () => tasks.filter((t) => matchesTaskFilters(t, filters.projectId === "none" ? { ...filters, projectId: "all" } : filters)),
     [tasks, filters]
   );
-  const { shownTasks, shownMx } = useBoardMaintenance(filtered, filters);
+  const { shownTasks, shownMx: shownMxAll } = useBoardMaintenance(filtered, filters);
+  // ใบสั่งซื้อค้าง (kind po) ไม่นับในภาระงาน — ภาระงานนับเฉพาะงานกับใบงานซ่อมเหมือนเดิม
+  const shownMx = useMemo(() => shownMxAll.filter((i) => i.kind === "wo"), [shownMxAll]);
 
   const rows = useMemo(() => {
     return usersInScope

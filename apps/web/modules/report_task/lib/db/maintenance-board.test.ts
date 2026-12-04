@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * บอร์ดงานแสดงเฉพาะใบงานซ่อมที่ "เกี่ยวกับตัวเอง" — ยกเว้นผู้ดูแลระบบสูงสุด และ CEO (ตั้งแต่ 19/10/2569 ไว้ดูภาระงาน)
  * ยกเว้นผู้ดูแลระบบสูงสุดคนเดียวที่เห็นทุกใบ ("ผู้ดูแลสูงสุดคือคนดูระบบ มันต้องเห็นได้หมด")
  * ("ถ้ามีอะไรเกี่ยวกับเค้าค่อยมาแสดงในนี้" · "ดูของคนอื่นๆด้วย ห้ามให้เกิดอีก") ใบอื่นไปดูที่โมดูลแจ้งซ่อม
- * และไม่มีใบสั่งซื้อ (PR/PO) บนบอร์ดเลย ไม่ว่าจะมีสิทธิ์อนุมัติหรือไม่
+ * ใบสั่งซื้อ (PR/PO) ที่ยังค้าง 3 ขั้นขึ้นบอร์ดด้วย (4/12/2569 — เดิมเอาออกทั้งหมด) · ต้องมีสิทธิ์ดูใบสั่งซื้อ
+ * CEO/ผู้ดูแลสูงสุดเห็นทุกใบ คนอื่นเห็นเฉพาะที่เกี่ยวกับตัวเอง
  */
 
 const queries: { model: string; where: unknown }[] = [];
@@ -122,8 +123,29 @@ describe("บอร์ดงาน — ใบงานซ่อมเฉพา�
     expectRelatedOnly();
   });
 
-  it("ไม่ดึงใบสั่งซื้อ (PR/PO) มาแสดงเลย แม้มีสิทธิ์อนุมัติ", async () => {
+  it("CEO เห็นใบสั่งซื้อค้างทุกใบ (ตัวกรองมีแค่ขั้นที่ยังไม่จบ ไม่มีกรองคน)", async () => {
     await listMaintenanceBoardItems(session(["CEO"], ALL_MAINT));
+    const po = queries.find((q) => q.model === "purchaseOrder");
+    expect(po).toBeDefined();
+    const json = JSON.stringify(po!.where);
+    expect(json).toContain('"orgId":"org"');
+    expect(json).toContain('"status":{"in":["pending","approved","ordered"]}');
+    expect(json).not.toContain('"createdBy":"me"');
+  });
+
+  it("ผู้ดูแลระบบสูงสุด เห็นใบสั่งซื้อค้างทุกใบ", async () => {
+    await listMaintenanceBoardItems(session(["SUPER_ADMIN"], ALL_MAINT, true));
+    expect(JSON.stringify(queries.find((q) => q.model === "purchaseOrder")!.where)).not.toContain('"createdBy":"me"');
+  });
+
+  it("พนักงานที่ดูใบสั่งซื้อได้ เห็นเฉพาะใบที่เกี่ยวกับตัวเอง (เปิด/สร้าง PO/ผู้ซื้อ/ผู้รับของ/ผู้ดำเนินการ)", async () => {
+    await listMaintenanceBoardItems(session(["SALE_ADMIN"], ALL_MAINT));
+    const json = JSON.stringify(queries.find((q) => q.model === "purchaseOrder")!.where);
+    for (const f of ["createdBy", "poCreatedBy", "poAssignedTo", "receiverAssignedTo", "orderedBy"]) expect(json).toContain(`"${f}":"me"`);
+  });
+
+  it("ไม่มีสิทธิ์ดูใบสั่งซื้อ = ไม่ query ใบสั่งซื้อเลย แม้ดูใบงานได้", async () => {
+    await listMaintenanceBoardItems(session(["CEO"], ["maintenance.workorder.view"]));
     expect(queries.some((q) => q.model === "purchaseOrder")).toBe(false);
   });
 

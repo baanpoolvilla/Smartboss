@@ -15,6 +15,7 @@ import { useNotificationStore } from "@/modules/report_task/store/notification-s
 import { WO_TYPES, WO_TYPE_TAG_BG, woTypesOf, type MaintenanceBoardItem } from "@/modules/report_task/lib/maintenance-board";
 import type { Sticker } from "@/modules/report_task/types";
 import { WoCard } from "@/modules/maintenance/components/wo-card";
+import { PoBoardCard } from "./po-board-card";
 
 /** ความสำคัญบนบอร์ดงาน (critical/high/medium/low) → ชุดสีของใบงาน */
 const WO_PRIORITY_BACK: Record<string, string> = { critical: "urgent" };
@@ -22,6 +23,7 @@ const WO_PRIORITY_BACK: Record<string, string> = { critical: "urgent" };
 /** สีประจำประเภท — ใบงานซ่อม = เขียวอมฟ้า (สีโมดูลแจ้งซ่อม) */
 export const MAINTENANCE_KIND = {
   wo: { icon: "🔧", label: "ใบงานซ่อม", color: "#0d9488", bg: "#e6f6f4" },
+  po: { icon: "🛒", label: "สั่งซื้อ (PR/PO)", color: "#4F46E5", bg: "#eef2ff" },
 } as const;
 
 /**
@@ -31,7 +33,12 @@ export const MAINTENANCE_KIND = {
  * ทำบนบอร์ดได้อย่างเดียวคือ **ติดสติกเกอร์** (หัวหน้าเท่านั้น เหมือนการ์ดงาน) — คะแนนเข้าผู้รับผิดชอบใบงาน
  * ("แค่ให้มาแสดงและหักคะแนนใส่สติกเกอร์ได้ จะทำอะไรให้กดไปในแจ้งซ่อมเหมือนเดิม") ดู lib/db/work-order-reactions.ts
  */
+/** ใบสั่งซื้อค้าง = การ์ด PO · นอกนั้นการ์ดใบงานเดิมทุกอย่าง */
 export function MaintenanceCard({ item }: { item: MaintenanceBoardItem }) {
+  return item.kind === "po" ? <PoBoardCard item={item} /> : <WoBoardCard item={item} />;
+}
+
+function WoBoardCard({ item }: { item: MaintenanceBoardItem }) {
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
   // คะแนนสติกเกอร์เข้าผู้รับผิดชอบจริงเท่านั้น (รูปบนการ์ดอาจเป็นคนเปิดใบ ถ้ายังไม่มอบหมาย)
   const assignee = item.assigneeId ? getUser(item.assigneeId) : undefined;

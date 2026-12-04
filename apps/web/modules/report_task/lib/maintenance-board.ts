@@ -15,7 +15,7 @@ import type { Task, TaskPriority } from "@/modules/report_task/types";
  * ข้อมูลมาจาก GET /api/report-task/maintenance-board (lib/db/maintenance-board.ts) — การ์ดเหล่านี้ไม่ใช่ Task
  * ไม่นับในตัวเลขสรุปด้านบนของบอร์ด/คะแนน/สถิติงาน ตัวกรองเดิมของบอร์ดใช้กับมันผ่าน matchesMaintenanceFilters
  */
-export type MaintenanceKind = "wo";
+export type MaintenanceKind = "wo" | "po";
 /** "project" = งานในโปรเจกต์ (ยังเป็น Task) — แยกช่องติ๊กจากงานทั่วไปให้เห็นชัด (ผู้ใช้ 23/11/2569) */
 export type BoardKind = "task" | "project" | MaintenanceKind;
 export type MaintenanceColumn = "todo" | "in_progress" | "review" | "done";
@@ -106,6 +106,17 @@ export interface MaintenanceBoardItem {
   expenseTask?: { recorderIds: string[]; dueDate: string; overdue: boolean };
   /** ใบรอบันทึกที่ปกติไม่อยู่บนบอร์ด (ปิดเกิน 7 วัน) — ขึ้นเฉพาะตอนกรองชื่อผู้บันทึก */
   expenseTaskOnly?: boolean;
+  /** kind = "po": ใบสั่งซื้อที่ยังค้าง (lib/po-board.ts) — ขั้นปัจจุบัน/ค้างกี่วัน/ใครซื้อ-รับ */
+  po?: {
+    status: "pending" | "approved" | "ordered";
+    waitingDays: number;
+    total: number;
+    itemCount: number;
+    buyerId: string | null;
+    receiverId: string | null;
+    emergency: boolean;
+    workOrderCode: string | null;
+  };
   /** ส่งงานแล้ว รอคนเปิดใบตรวจ (ตรวจงาน 10/11/2569) */
   awaitingReview?: boolean;
   /** คนที่ดูอยู่คือคนเปิดใบ — แถบแดง "รอคุณตรวจ" บนการ์ด */

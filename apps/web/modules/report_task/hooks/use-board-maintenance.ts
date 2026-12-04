@@ -47,10 +47,11 @@ export function useBoardMaintenance(filteredTasks: Task[], filters: TaskFilterSt
     setCounts({
       task: filteredTasks.filter((t) => !t.project).length,
       project: filteredTasks.filter((t) => !!t.project).length,
-      wo: mxTyped.length,
+      wo: mxTyped.filter((i) => i.kind === "wo").length,
+      po: mxTyped.filter((i) => i.kind === "po").length,
     });
     const typeCounts = Object.fromEntries(WO_TYPES.map((t) => [t.id, 0])) as Record<WoType, number>;
-    for (const i of mxFiltered) for (const t of woTypesOf(i)) typeCounts[t] += 1;
+    for (const i of mxFiltered) if (i.kind === "wo") for (const t of woTypesOf(i)) typeCounts[t] += 1;
     setWoTypeCounts(typeCounts);
   }, [filteredTasks, mxFiltered, mxTyped, setCounts, setWoTypeCounts]);
 

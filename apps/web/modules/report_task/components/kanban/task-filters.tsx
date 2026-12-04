@@ -45,6 +45,7 @@ const BOARD_KINDS: { id: BoardKind; icon: string; label: string }[] = [
   { id: "task", icon: "📋", label: "งาน" },
   { id: "project", icon: "📁", label: "งานโปรเจกต์" },
   { id: "wo", icon: "🔧", label: "ใบงานซ่อม" },
+  { id: "po", icon: "🛒", label: "สั่งซื้อ (PR/PO)" },
 ];
 
 /**
