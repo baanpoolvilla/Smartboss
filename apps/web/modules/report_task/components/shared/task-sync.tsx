@@ -205,6 +205,12 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
 
     async function flush(snapshot: Task[] | null, isUnload = false) {
       if (!snapshot) return;
+      // กำลังบันทึกอยู่ ⇒ ไม่ยิงซ้อน (ติ๊กรัว ๆ เคยทำให้ 2 คำขอชนกันเอง แล้ว merge เอาของเก่าทับของที่เพิ่งติ๊ก ⇒ งานเด้งไปมา)
+      // เก็บชุดล่าสุดรอไว้ แล้วส่งต่อทันทีที่รอบนี้จบ
+      if (!isUnload && savingRef.current > 0) {
+        pendingRef.current = snapshot;
+        return;
+      }
       pendingRef.current = null;
 
       // On page unload we get a single keepalive shot and can't do the
@@ -243,6 +249,7 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
       } finally {
         savingRef.current--;
         saveSeqRef.current++;
+        if (pendingRef.current && !timerRef.current && !cancelled) flushPending();
       }
     }
 
@@ -311,10 +318,14 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
                 l.taskId
               );
           }
-          if (!cancelled) applyRemoteTasks(merged);
+          // ระหว่างรอดึงของล่าสุด ผู้ใช้อาจติ๊กเพิ่มอีก (pendingRef) — ซ้อนของใหม่ทับผลรวม ไม่งั้นที่เพิ่งติ๊กถูกเขียนทับหาย
+          const newer = pendingRef.current;
+          const rebased = newer ? (mergeThreeWay(mine, newer, merged) as Task[]) : merged;
+          if (!cancelled) applyRemoteTasks(rebased);
           versionRef.current = latestVersion;
           baseRef.current = latest; // what the server had when we merged
           mine = merged;
+          if (newer) pendingRef.current = rebased;
           continue; // retry PUT with merged data + the latest version
         }
 
