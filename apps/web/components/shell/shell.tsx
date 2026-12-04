@@ -51,9 +51,10 @@ export type { ShellUser };
 
 /**
  * ช่องเมนูโมดูลบน bottom nav (ไม่นับช่อง "หน้าหลัก" ซ้ายสุด) — เกินนี้ใช้ช่องสุดท้ายเป็น
- * "เพิ่มเติม" แทน แถบจึงมีไม่เกิน 5 ช่องเสมอ
+ * "เพิ่มเติม" แทน แถบจึงมีไม่เกิน 6 ช่องเสมอ
+ * (เดิม 4 → 5 ช่อง: ผู้ใช้ "ปุ่มด้านล่างมีได้ถึง 6 ปุ่ม" 4 ธ.ค. 2569)
  */
-const MAX_TABS = 4;
+const MAX_TABS = 5;
 
 function findActiveModule(
   modules: ModuleManifest[],
@@ -97,6 +98,11 @@ export function Shell({
   useEffect(() => setEmojiRecentOwner(user.id), [user.id]);
   // เข้าแชทได้ = มีเมนูแชทในโมดูลที่เห็น (รายการโมดูล/เมนูถูกกรองตามสิทธิ์มาแล้ว)
   const hasChat = modules.some((m) => m.menus.some((i) => i.path.endsWith("/chat")));
+  const mainTabs: MainTabs = {
+    chatPath: modules.flatMap((m) => m.menus).find((i) => i.path.endsWith("/chat"))?.path ?? null,
+    reportPath: modules.flatMap((m) => m.menus).find((i) => i.path.endsWith("/report-feed"))?.path ?? null,
+    taskPath: modules.some((m) => m.basePath === "/report-task") ? "/report-task/tasks" : null,
+  };
 
   return (
     <ShellProvider user={user} unread={unread}>
@@ -137,14 +143,14 @@ export function Shell({
       {/* ชวนเปิดการแจ้งเตือนตอนเปิดแอปที่ติดตั้ง/บนคอม — ทุกหน้า */}
       <NotificationSetup />
       {activeModule ? (
-        <ModuleFrame module={activeModule} pathname={pathname}>
+        <ModuleFrame module={activeModule} pathname={pathname} tabs={mainTabs}>
           {children}
         </ModuleFrame>
       ) : (
         <LauncherFrame
           user={user}
           pathname={pathname}
-          chatPath={modules.flatMap((m) => m.menus).find((i) => i.path.endsWith("/chat"))?.path ?? null}
+          tabs={mainTabs}
         >
           {children}
         </LauncherFrame>
@@ -162,12 +168,12 @@ export function Shell({
 function LauncherFrame({
   user,
   pathname,
-  chatPath,
+  tabs,
   children,
 }: {
   user: ShellUser;
   pathname: string;
-  chatPath: string | null;
+  tabs: MainTabs;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -238,7 +244,7 @@ function LauncherFrame({
       {/* มือถือ: เว้นที่ด้านล่างให้แถบเมนูลอย (68px) + ระยะหายใจเดิม 24px */}
       <main data-bottom-nav-pad className="min-w-0 flex-1 p-6 pb-[92px] lg:pb-6">{children}</main>
 
-      <HomeBottomNav pathname={pathname} chatPath={chatPath} />
+      <HomeBottomNav pathname={pathname} tabs={tabs} />
     </div>
   );
 }
@@ -250,17 +256,14 @@ function LauncherFrame({
 function ModuleFrame({
   module,
   pathname,
+  tabs,
   children,
 }: {
   module: ModuleManifest;
   pathname: string;
+  tabs: MainTabs;
   children: React.ReactNode;
 }) {
-  // พอดีช่องก็โชว์ครบ ไม่ต้องมี "เพิ่มเติม" · เกินก็เก็บช่องสุดท้ายไว้ให้ "เพิ่มเติม"
-  const shown = module.menus.length <= MAX_TABS ? MAX_TABS : MAX_TABS - 1;
-  const primary = module.menus.slice(0, shown);
-  const overflow = module.menus.slice(shown);
-
   return (
     <div
       data-app={module.id}
@@ -276,15 +279,12 @@ function ModuleFrame({
           ที่นี่ — เปลี่ยนตรงนี้ตรงๆ จะกระทบทุกหน้าที่ยังไม่ได้ตรวจว่ามี scroll
           chain ของตัวเองรองรับมือถือหรือเปล่า */}
       <div data-bottom-nav-pad className="flex min-w-0 flex-1 flex-col pb-[68px] lg:h-dvh lg:overflow-hidden lg:pb-0">
+        <ModuleMenuStrip module={module} pathname={pathname} />
         {children}
       </div>
 
-      <ModuleBottomNav
-        module={module}
-        pathname={pathname}
-        primary={primary}
-        overflow={overflow}
-      />
+      {/* มือถือ: แถบล่างหน้าตาเดียวกันทั้งแอป (6 ปุ่ม) — เมนูย่อยของโมดูลอยู่ในแถบเลื่อนด้านบนแทน */}
+      <HomeBottomNav pathname={pathname} tabs={tabs} />
     </div>
   );
 }
@@ -505,8 +505,9 @@ function BottomNavItem({
         className={cn(
           "relative flex h-7 w-14 items-center justify-center rounded-full transition-colors",
           active && !dot && "bg-(--app-soft,#CCFBF1)",
-          // สีคงที่ ไม่ใช้ --brand-green — บางโมดูล (บุคคล) ตั้งตัวแปรนี้เป็นสีของโมดูลเอง ปุ่มหน้าหลักจะกลายเป็นสีฟ้า
-          home && "bg-[#e7f6e4]"
+          // แถบล่างหลัก: หน้าที่อยู่ = พื้นฟ้าเด่น (ขาว) / ฟ้าเข้ม (ดำ) — ตัวอักษรกับไอคอนสีเข้ากัน
+          active && dot && "sb-tab-on-pill",
+          // ปุ่มหน้าหลักไม่มีพื้นสี (เดิมพื้นเขียวอ่อน ดูเหมือนเป็นเมนูที่เลือกอยู่ ทั้งที่เป็นปุ่มออกจากโมดูล) — ตัวหนังสือเขียวอย่างเดียว
         )}
       >
         {icon ? <Icon name={icon} className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
@@ -515,7 +516,6 @@ function BottomNavItem({
         ) : null}
       </span>
       <span className="mt-0.5 truncate text-[11px] leading-tight">{label}</span>
-      {dot && active && <span className="absolute bottom-1 h-[5px] w-[5px] rounded-full bg-(--brand-green)" />}
     </>
   );
 
@@ -523,7 +523,7 @@ function BottomNavItem({
     "relative flex min-w-0 flex-1 flex-col items-center justify-center px-1",
     active
       ? dot
-        ? "font-bold text-(--brand-navy)"
+        ? "font-bold sb-tab-on-text"
         : "font-bold text-(--app-strong,var(--ink))"
       : home
         ? "font-semibold text-[#3a9a2f]"
@@ -571,23 +571,28 @@ function BottomBar({ children }: { children: React.ReactNode }) {
  * ปุ่มลงเวลาตรงกลาง (และไอคอนลงเวลาบนหน้าแรก) ย้ายเข้าไปเป็นหน้าแรกของระบบบุคคลแล้ว (/hr แท็บ "ลงเวลา")
  * — "เอาออกจากหน้านี้ ให้ไปอยู่ใน HR เป็นหัวข้อนึง"
  */
-function HomeBottomNav({ pathname, chatPath }: { pathname: string; chatPath: string | null }) {
+function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs }) {
   const { unread } = useShell();
+  const inChat = !!tabs.chatPath && (pathname === tabs.chatPath || pathname.startsWith(tabs.chatPath + "/"));
+  const inReport = !!tabs.reportPath && !inChat && pathname.startsWith("/chat-report");
+  const inTask = !!tabs.taskPath && pathname.startsWith("/report-task");
+  const inNotif = pathname.startsWith("/notifications");
+  const inAccount = pathname.startsWith("/account");
+  // หน้าอื่นทั้งหมด (โมดูลอื่น ๆ) นับเป็นของหน้าหลัก — จะได้มีปุ่มที่สว่างอยู่เสมอ
+  const inHome = !inChat && !inReport && !inTask && !inNotif && !inAccount;
 
-  const left = (
-    <>
-      <BottomNavItem dot label="หน้าหลัก" icon="Home" href="/" active={pathname === "/"} />
-      {chatPath && <BottomNavItem dot label="แชท" icon="MessageCircle" href={chatPath} active={false} />}
-    </>
-  );
-  const right = (
-    <>
+  return (
+    <BottomBar>
+      <BottomNavItem dot label="หน้าหลัก" icon="Home" href="/" active={inHome} />
+      {tabs.chatPath && <BottomNavItem dot label="แชท" icon="MessageCircle" href={tabs.chatPath} active={inChat} />}
+      {tabs.reportPath && <BottomNavItem dot label="รายงาน" icon="MessageSquareText" href={tabs.reportPath} active={inReport} />}
+      {tabs.taskPath && <BottomNavItem dot label="งาน" icon="KanbanSquare" href={tabs.taskPath} active={inTask} />}
       <BottomNavItem
         dot
         label="แจ้งเตือน"
         icon="Bell"
         href="/notifications"
-        active={pathname.startsWith("/notifications")}
+        active={inNotif}
         badge={
           unread > 0 ? (
             <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ef4444] px-1 text-[10px] font-bold leading-none text-white">
@@ -596,9 +601,39 @@ function HomeBottomNav({ pathname, chatPath }: { pathname: string; chatPath: str
           ) : null
         }
       />
-      <BottomNavItem dot label="บัญชี" icon="User" href="/account" active={pathname.startsWith("/account")} />
-    </>
+      <BottomNavItem dot label="บัญชี" icon="User" href="/account" active={inAccount} />
+    </BottomBar>
   );
+}
 
-  return <BottomBar>{left}{right}</BottomBar>;
+/** ปุ่มของแถบล่างที่ใช้ทั้งแอป — ปุ่มที่ไม่มีให้บริษัทนั้น (ปิดโมดูล) จะไม่โผล่ */
+interface MainTabs {
+  chatPath: string | null;
+  reportPath: string | null;
+  taskPath: string | null;
+}
+
+/** เมนูย่อยของโมดูลบนมือถือ — แถบเลื่อนด้านบนเนื้อหา (เดิมอยู่ในแถบล่าง) · โมดูลแชท/รายงานไม่ต้องมี เพราะอยู่ในแถบล่างแล้ว */
+function ModuleMenuStrip({ module, pathname }: { module: ModuleManifest; pathname: string }) {
+  if (module.menus.length < 2 || module.basePath === "/chat-report") return null;
+  return (
+    <nav className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto border-b border-(--line) bg-(--bg) px-3 py-2 lg:hidden" aria-label={module.name}>
+      {module.menus.map((menu) => {
+        const active = isMenuActive(pathname, menu, module);
+        return (
+          <IntentLink
+            key={menu.path}
+            href={menu.path}
+            className={cn(
+              "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] transition-colors",
+              active ? "bg-(--brand-navy) font-bold text-white" : "bg-(--bg-soft) text-(--ink-soft)"
+            )}
+          >
+            <span>{menu.label}</span>
+            {menu.badge}
+          </IntentLink>
+        );
+      })}
+    </nav>
+  );
 }

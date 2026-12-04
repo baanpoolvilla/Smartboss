@@ -166,3 +166,10 @@ h1, h2, h3, h4, h5, h6 {
   .sb-mascot-btn:hover .sb-life, .sb-mascot-btn:active .sb-life { transform: none; }
 }
 
+
+/* แถบล่างมือถือ — หน้าที่อยู่ตอนนี้: พื้นฟ้า (สว่าง) / ฟ้าเข้มตัวอักษรฟ้าอ่อน (มืด)
+   เขียนเป็นคลาสเองเพราะ utility สีแบบ [#hex] ถูกระบบธีมมืดแปลงเป็นเทาจาง ๆ */
+.sb-tab-on-pill { background-color: #dbeafe; }
+.sb-tab-on-text { color: #1d4ed8; }
+[data-theme="dark"] .sb-tab-on-pill { background-color: #1e40af; }
+[data-theme="dark"] .sb-tab-on-text { color: #dbeafe; }
