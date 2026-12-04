@@ -103,3 +103,14 @@ describe("เรียงใบสั่งซื้อค้างในคอ�
     expect(order).toEqual(["po1", "po2", "wo1"]);
   });
 });
+
+describe("กรองชื่อบนบอร์ด", () => {
+  it("กรองชื่อผู้ไปรับของ เจอใบที่กำลังซื้อ แต่ไม่เจอใบของคนอื่น", () => {
+    const o = { ...base, status: "ordered", poAssignedTo: "buyer", receiverAssignedTo: "recv", orderedAt: new Date("2026-11-23T03:00:00Z") };
+    const it = poToBoardItem(o, ctx)!;
+    const f = (assigneeId: string) => ({ assigneeId, assignedById: "all", departmentId: "all", priority: "all", projectId: "all", penalty: "all", preset: "all", quickView: "all" }) as never;
+    expect(matchesMaintenanceFilters(it, f("buyer"))).toBe(true);
+    expect(matchesMaintenanceFilters(it, f("recv"))).toBe(true);
+    expect(matchesMaintenanceFilters(it, f("other"))).toBe(false);
+  });
+});

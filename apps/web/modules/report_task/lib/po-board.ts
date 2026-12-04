@@ -80,6 +80,8 @@ export function poToBoardItem(
     overdue: false,
     responsibleId: responsible,
     assigneeId: responsible,
+    // ผู้ไปรับของ: กรองชื่อเขาบนบอร์ดแล้วต้องเจอใบนี้ด้วย (ต้องตามว่าของมาหรือยัง)
+    groupMemberIds: o.receiverAssignedTo && o.receiverAssignedTo !== responsible ? [o.receiverAssignedTo] : [],
     createdById: o.createdBy,
     involvedIds: poInvolvedIds(o),
     place: ctx.placeName,
