@@ -963,7 +963,7 @@ export function TaskDetailSheet({
     <Dialog open={!!taskId} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "w-full sm:max-w-5xl h-[88vh] max-h-[88vh] p-0 gap-0 flex flex-col overflow-hidden",
+          "w-full sm:max-w-6xl h-[88vh] max-h-[88vh] md:h-[92vh] md:max-h-[92vh] p-0 gap-0 flex flex-col overflow-hidden",
           // มือถือ: เปิดความคิดเห็นแล้วทั้งหน้าต่างเต็มจอ (เดิมแชทอยู่ในกล่อง 88vh เว้นขอบบนล่าง) — แผงแชทข้างใน fixed inset-0 จะเต็มจอจริง
           mobileCommentsOpen && "max-md:h-dvh max-md:max-h-dvh max-md:max-w-none max-md:rounded-none"
         )}

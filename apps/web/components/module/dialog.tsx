@@ -45,7 +45,7 @@ export function Modal({
     >
       <div
         className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[20px] border border-(--line) bg-(--bg) sm:rounded-[20px] ${
-          wide ? "sm:max-w-2xl" : "sm:max-w-md"
+          wide ? "sm:max-w-3xl" : "sm:max-w-lg"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
