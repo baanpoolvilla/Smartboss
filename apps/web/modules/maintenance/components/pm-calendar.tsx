@@ -42,7 +42,6 @@ import {
   shiftMonth,
   thaiMonthLabel,
   THAI_DOW,
-  THAI_MONTHS,
   type PmStatusKey,
   type YearMonth,
 } from "@/modules/maintenance/lib/pm-calendar";
@@ -173,15 +172,19 @@ function Chip({ icon, label }: { icon: React.ReactNode; label: string }) {
 }
 
 /** "03-03" → "3 มี.ค." */
+/** ตัวย่อเดือนมาตรฐาน (ม.ค. … ธ.ค.) — เดิมตัด 3 ตัวแรกของชื่อเต็ม ได้ "ธัน." "มีน." ไม่ตรงกับที่คนเขียนกัน */
+const TH_MON_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+
+/** "03-03" → "3 มี.ค." */
 function mdLabel(md: string): string {
   const p = parseIso(`2024-${md}`);
-  return `${p.day} ${THAI_MONTHS[p.month]!.slice(0, 3)}.`;
+  return `${p.day} ${TH_MON_SHORT[p.month]}`;
 }
 
 /** วันที่แบบสั้นสำหรับหัวรายการ เช่น "21 ส.ค. 2569" */
 function shortThaiDate(iso: string): string {
   const p = parseIso(iso);
-  return `${p.day} ${THAI_MONTHS[p.month]!.slice(0, 3)}. ${p.year + 543}`;
+  return `${p.day} ${TH_MON_SHORT[p.month]} ${p.year + 543}`;
 }
 
 export function PmCalendar({
