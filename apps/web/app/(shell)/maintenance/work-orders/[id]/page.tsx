@@ -452,8 +452,15 @@ export default async function WorkOrderDetailPage({
             stacked
           icon={<Info className="h-5 w-5" />}
           label="สถานะ"
-          value={wo.status === "completed" && wo.reviewState === "pending" ? "เสร็จ · รอตรวจ" : (STATUS_LABEL[wo.status] ?? wo.status)}
-          valueColor={STATUS_COLOR[wo.status]}
+          value={
+            // ป้ายสีแบบเดียวกับการ์ดงาน (ผู้ใช้ 6/12/2569 "ให้ไปในทางเดียวกันกับในงานทั่วไป เช่นมีสีแสดงสถานะ")
+            <span
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              style={{ color: STATUS_COLOR[wo.status], backgroundColor: `${STATUS_COLOR[wo.status] ?? "#566479"}1a` }}
+            >
+              {wo.status === "completed" && wo.reviewState === "pending" ? "เสร็จ · รอตรวจ" : (STATUS_LABEL[wo.status] ?? wo.status)}
+            </span>
+          }
         />
         <InfoRow
             stacked

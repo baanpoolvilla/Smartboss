@@ -389,12 +389,12 @@ async function notifyStatusChanged(
   const st = { emoji: opts.emoji ?? base.emoji, label: opts.label ?? base.label };
   const property = await getProperty(orgId, wo.propertyId);
   const propertyName = property?.name ?? "-";
-  const targets = new Set<string>([
-    ...workOrderMemberIds(wo),
-    ...(wo.createdBy ? [wo.createdBy] : []),
-    ...wo.ccUserIds,
-    ...(await propertyCaretaker(orgId, wo.propertyId)),
-  ]);
+  // ผู้ใช้ 6/12/2569 "ถ้าแค่สถานะเปลี่ยนแต่ไม่มี action ใดให้เข้าไปทำ ไม่ต้องแจ้งเตือน เตือนเฉพาะที่ต้องการให้ action"
+  // เสร็จ/ยกเลิก/ผ่านตรวจ/ส่งตรวจ = ข่าวบอกต่อ ไม่ส่ง (คนที่ต้องตรวจได้ "รอคุณตรวจ" แยกต่างหากอยู่แล้ว ·
+  // ไม่ผ่านตรวจ ผู้รับผิดชอบได้แจ้งเตือนเฉพาะของมันอยู่แล้ว) · เปิดกลับ/เปลี่ยนเป็นกำลังดำเนินการ =
+  // ผู้รับผิดชอบต้องลงมือทำ แจ้งเฉพาะคนนั้น ไม่แจ้งผู้สร้าง/cc/ผู้ดูแลบ้านที่ไม่มีอะไรต้องทำ
+  if (opts.label || status === "completed" || status === "cancelled") return;
+  const targets = new Set<string>(workOrderMemberIds(wo));
   targets.delete(actorId);
   for (const id of opts.skip ?? []) targets.delete(id);
   await notifyUsers(orgId, await withoutUninvolvedCeos(orgId, targets, wo), {

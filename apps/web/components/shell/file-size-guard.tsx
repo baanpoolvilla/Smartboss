@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { FORM_UPLOAD_MAX_BYTES, MB, firstTooLarge, totalTooLargeMessage } from "@/lib/file-limits";
+import { FORM_UPLOAD_MAX_BYTES, MB, firstTooLarge, formatBytes, totalTooLargeMessage } from "@/lib/file-limits";
+import { compressImage, shouldCompress } from "@/lib/image-compress";
 
 /**
  * ตัวกันไฟล์ใหญ่เกินของ "ฟอร์มที่ส่งไฟล์ไปกับการกดบันทึก" ทุกหน้าในที่เดียว (งานซ่อม, ใบสั่งซื้อ,
@@ -29,10 +30,36 @@ function guarded(input: HTMLInputElement): boolean {
 
 export function FileSizeGuard() {
   useEffect(() => {
+    // ช่องที่ย่อรูปเสร็จแล้วและกำลังส่ง change ซ้ำ — ไม่ย่ออีกรอบ
+    const compressedInputs = new WeakSet<HTMLInputElement>();
     // capture: ทำงานก่อนตัวจัดการของ React — ล้างช่องก่อนหน้าเว็บจะไปทำพรีวิวรูปที่ใช้ไม่ได้
     function onChange(e: Event) {
       const input = e.target;
       if (!(input instanceof HTMLInputElement) || !guarded(input) || !input.files?.length) return;
+      // รูปใหญ่ → ย่อให้เองก่อน (ผู้ใช้ 6/12/2569) แล้วส่ง change ใหม่ให้หน้าเว็บทำพรีวิว/เช็กขนาดต่อด้วยไฟล์ที่ย่อแล้ว
+      // เหตุการณ์เดิมถูกกั้นไว้ก่อนถึงตัวจัดการของหน้านั้น จึงไม่เห็นไฟล์ใหญ่ ๆ เลย
+      if (!compressedInputs.has(input) && Array.from(input.files).some(shouldCompress)) {
+        e.stopImmediatePropagation();
+        const original = Array.from(input.files);
+        const tid = toast.loading("กำลังย่อรูปให้เล็กลง…");
+        void Promise.all(original.map(compressImage)).then((out) => {
+          const before = original.reduce((n, f) => n + f.size, 0);
+          const after = out.reduce((n, f) => n + f.size, 0);
+          try {
+            const dt = new DataTransfer();
+            out.forEach((f) => dt.items.add(f));
+            input.files = dt.files;
+          } catch {
+            // ตั้งไฟล์กลับไม่ได้ (เบราว์เซอร์เก่า) — ปล่อยไฟล์เดิม ให้ตัวเช็กขนาดทำงานตามปกติ
+          }
+          toast.dismiss(tid);
+          if (after < before) toast.success(`ย่อรูปแล้ว ${formatBytes(before)} → ${formatBytes(after)}`);
+          compressedInputs.add(input);
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          compressedInputs.delete(input);
+        });
+        return;
+      }
       const max = limitOf(input, limitOf(input.form, FORM_UPLOAD_MAX_BYTES));
       const message = firstTooLarge(Array.from(input.files), max);
       if (!message) return;
