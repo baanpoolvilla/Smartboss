@@ -42,7 +42,7 @@ import { getAsset } from "@/modules/maintenance/data/assets";
 import { userNameMap } from "@/modules/maintenance/data/users";
 import { WorkOrderReviewBox } from "@/modules/maintenance/components/work-order-review-box";
 import { canReviewOrder, needsReview } from "@/modules/maintenance/lib/work-order-review";
-import { loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
+import { loadWoReviewEnabled, pmReviewCtx } from "@/modules/maintenance/data/work-order-review";
 import { workOrderMentionPeople } from "@/modules/maintenance/data/wo-mentions";
 import { listExpenses } from "@/modules/maintenance/data/expenses";
 import { listPurchaseOrdersForWorkOrder } from "@/modules/maintenance/data/purchase-orders";
@@ -314,7 +314,8 @@ export default async function WorkOrderDetailPage({
     : closeTotal > 0
       ? `ลงค่าใช้จ่าย ฿${closeTotal.toLocaleString()} แล้วจบงาน`
       : "ส่งต่อไปบันทึกค่าใช้จ่าย";
-  const settleReview = needsReview(wo, await loadWoReviewEnabled(orgId));
+  const pmReview = await pmReviewCtx(orgId, wo);
+  const settleReview = needsReview(wo, await loadWoReviewEnabled(orgId), pmReview);
   const settleInfo = isOpenOrRunning ? await closerSettleFor(orgId, wo) : null;
   const noExpenseYet = expenseOn && wo.status === "completed" && wo.reviewState !== "pending" && wo.requiresExpense && !wo.isPrivate && !hasExpense;
   const expenseLink = noExpenseYet ? (await expenseLinks(orgId, [id])).get(id) : undefined;
@@ -433,8 +434,8 @@ export default async function WorkOrderDetailPage({
           <WorkOrderReviewBox
             id={wo.id}
             state={wo.reviewState === "pending" ? "pending" : (wo.reviewState as "passed" | "failed")}
-            canReview={canReviewOrder(wo, session.userId, canViewAll(session))}
-            reviewerName={wo.createdBy ? (names[wo.createdBy] ?? "คนเปิดใบ") : "คนเปิดใบ"}
+            canReview={canReviewOrder(wo, session.userId, canViewAll(session), pmReview?.owner)}
+            reviewerName={(wo.createdBy ?? pmReview?.owner) ? (names[(wo.createdBy ?? pmReview?.owner)!] ?? "คนเปิดใบ") : "คนเปิดใบ"}
             reviewedByName={wo.reviewedBy ? (names[wo.reviewedBy] ?? null) : null}
             reviewedAtLabel={wo.reviewedAt ? fmtThaiDateTime(wo.reviewedAt) : null}
             note={wo.reviewNote}

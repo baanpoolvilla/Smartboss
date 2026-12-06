@@ -16,19 +16,33 @@ export interface ReviewableOrder {
   createdBy: string | null;
 }
 
+/**
+ * ใบ PM (ระบบเปิดตามรอบ / ทำรอบล่วงหน้า) ตรวจด้วยสวิตช์ของตัวเอง และคนตรวจ = คนเปิดใบ ถ้าไม่มี = คนสร้างแผน PM
+ * (ผู้ใช้ 6/12/2569 "ใบงาน PM ที่เปิดอัตโนมัติ ปิดแล้วผ่านตลอด เปลี่ยนเป็นส่งมาให้ตรวจตีกลับได้ตามระบบ task")
+ * pm ไม่ส่ง/ปิดสวิตช์ = เหมือนเดิมทุกประการ (ใบ PM ข้ามขั้นตรวจ)
+ */
+export interface PmReviewCtx {
+  enabled: boolean;
+  /** คนสร้างแผน PM — ใบที่ระบบเปิดเองไม่มี createdBy */
+  owner: string | null;
+}
+
 /** ใบนี้ต้องให้คนเปิดใบตรวจก่อนไปขั้นค่าใช้จ่ายไหม */
-export function needsReview(wo: ReviewableOrder, enabled: boolean): boolean {
-  return enabled && !wo.autoCreated && !wo.pmRoundDate && !wo.isPrivate && !!wo.createdBy;
+export function needsReview(wo: ReviewableOrder, enabled: boolean, pm?: PmReviewCtx): boolean {
+  if (wo.autoCreated || wo.pmRoundDate) {
+    return !!pm?.enabled && !wo.isPrivate && !!(wo.createdBy ?? pm.owner);
+  }
+  return enabled && !wo.isPrivate && !!wo.createdBy;
 }
 
-/** คนที่ได้แจ้งเตือนให้ตรวจ (คนเปิดใบ) */
-export function reviewerOf(wo: { createdBy: string | null }): string | null {
-  return wo.createdBy;
+/** คนที่ได้แจ้งเตือนให้ตรวจ (คนเปิดใบ · ใบ PM อัตโนมัติ = คนสร้างแผน) */
+export function reviewerOf(wo: { createdBy: string | null }, pmOwner?: string | null): string | null {
+  return wo.createdBy ?? pmOwner ?? null;
 }
 
-/** กด ผ่าน/ไม่ผ่าน ได้ไหม — คนเปิดใบ หรือบอส (เห็นทุกใบ) */
-export function canReviewOrder(wo: { createdBy: string | null }, userId: string, isBoss: boolean): boolean {
-  return wo.createdBy === userId || isBoss;
+/** กด ผ่าน/ไม่ผ่าน ได้ไหม — คนเปิดใบ (ใบ PM อัตโนมัติ = คนสร้างแผน) หรือบอส (เห็นทุกใบ) */
+export function canReviewOrder(wo: { createdBy: string | null }, userId: string, isBoss: boolean, pmOwner?: string | null): boolean {
+  return (wo.createdBy ?? pmOwner ?? null) === userId || isBoss;
 }
 
 /** ส่งงานแล้ว รอตรวจ */

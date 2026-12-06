@@ -17,7 +17,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission, canViewAll } from "@smartboss/auth";
 import { canReviewOrder, isAwaitingReview, needsReview, reviewerOf, validRedoDate } from "@/modules/maintenance/lib/work-order-review";
-import { loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
+import { loadWoReviewEnabled, pmReviewCtx } from "@/modules/maintenance/data/work-order-review";
 import { isWorkOrderSourceLink } from "@/modules/maintenance/lib/report-prefill";
 import { postWorkOrderCard } from "@/modules/chat/data/task-cards";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
@@ -312,9 +312,10 @@ export async function updateStatusAction(formData: FormData) {
   if (status === "completed" && !canManage && waitingOnMembers(wo, s.userId).length > 0) {
     throw new Error("ยังปิดไม่ได้ รอสมาชิกในกลุ่มทำส่วนของตัวเองให้เสร็จก่อน");
   }
+  if (status === "completed") await assertPmEvidence(s.orgId, wo, 0);
   const changed = await updateWorkOrderStatus(s.orgId, id, status);
   // ตรวจงาน (10/11/2569): ปิดผ่านช่องสถานะก็ต้องรอคนเปิดใบตรวจเหมือนกดยืนยันงานเสร็จ
-  if (changed && status === "completed" && needsReview(wo, await loadWoReviewEnabled(s.orgId))) {
+  if (changed && status === "completed" && needsReview(wo, await loadWoReviewEnabled(s.orgId), await pmReviewCtx(s.orgId, wo))) {
     await submitForReview(s, wo, { advancePm: pmNotAdvancedYet(wo), names: [], prices: [], quickNone: false });
     revalidatePath(`/maintenance/work-orders/${id}`);
     revalidatePath("/maintenance/work-orders");
@@ -551,6 +552,7 @@ export async function completeWorkOrderAction(formData: FormData) {
   const files = formData
     .getAll("afterPhotos")
     .filter((f): f is File => f instanceof File);
+  await assertPmEvidence(s.orgId, wo, files.filter((f) => f.size > 0).length);
   const afterPhotoUrls = await putFiles(`${s.orgId}/maintenance/work-orders/after`, files);
 
   await updateWorkOrder(s.orgId, id, {
@@ -578,7 +580,7 @@ export async function completeWorkOrderAction(formData: FormData) {
   const changed = await updateWorkOrderStatus(s.orgId, id, "completed");
 
   // ตรวจงาน (ผู้ใช้ 10/11/2569): ใบที่คนเปิด รอคนเปิดใบกด ผ่าน/ไม่ผ่าน ก่อน — ยังไม่เดิน PM ไม่ลงค่าใช้จ่าย
-  if (changed && needsReview(wo, await loadWoReviewEnabled(s.orgId))) {
+  if (changed && needsReview(wo, await loadWoReviewEnabled(s.orgId), await pmReviewCtx(s.orgId, wo))) {
     await submitForReview(s, wo, close, afterPhotoUrls.length);
     revalidatePath(`/maintenance/work-orders/${id}`);
     revalidatePath("/maintenance/work-orders");
@@ -701,6 +703,23 @@ async function postSettle(orgId: string, wo: NonNullable<Awaited<ReturnType<type
 }
 
 /**
+ * ใบ PM ที่ต้องส่งตรวจ ต้องมีหลักฐานก่อน — รูปหลังแก้ไขอย่างน้อย 1 รูป หรือความคิดเห็นของคนทำอย่างน้อย 1 อัน
+ * (ผู้ใช้ 6/12/2569 "ตรวจค่าน้ำแต่ไม่มีรูปแนบไม่พิมพ์อะไรเลย แบบนี้ผ่านตลอด") ใบอื่นไม่ถูกตรวจเรื่องนี้
+ */
+async function assertPmEvidence(
+  orgId: string,
+  wo: NonNullable<Awaited<ReturnType<typeof getWorkOrder>>>,
+  newPhotos: number,
+): Promise<void> {
+  const pm = await pmReviewCtx(orgId, wo);
+  if (!pm || !needsReview(wo, false, pm)) return;
+  if (newPhotos > 0 || wo.afterPhotoUrls.length > 0) return;
+  const comments = await prisma.workOrderComment.count({ where: { orgId, workOrderId: wo.id, kind: null } });
+  if (comments > 0) return;
+  throw new Error("ใบ PM ต้องแนบรูปหลังแก้ไข หรือเขียนความคิดเห็นอย่างน้อย 1 อย่างก่อนส่งงาน");
+}
+
+/**
  * ส่งงานเข้ารอตรวจ — สถานะเป็น "เสร็จแล้ว" แต่ยังไม่ไปขั้นค่าใช้จ่าย (ไม่เดิน PM ไม่ลงยอด) จนกว่าคนเปิดใบกด "ผ่าน"
  * แจ้งเตือน: คนเปิดใบได้ "รอคุณตรวจ" (ค้างจนกดตรวจ + LINE) ถ้าไม่ได้เป็นคนส่งเอง · คนอื่นในใบได้ "ส่งงานแล้ว รอตรวจ"
  * บอสไม่ได้แจ้งเตือน (ยกเว้นเป็นคนเปิดใบ) แต่เข้ามาตรวจได้ (ผู้ใช้ 10/11/2569)
@@ -717,7 +736,7 @@ async function submitForReview(
   });
   // ไม่ผ่านรอบก่อน — ส่งงานใหม่แล้ว แจ้งเตือน "ไม่ผ่าน" ไม่ต้องค้าง
   await resolveActionNotifications(wo.id, "work_order", ["งานไม่ผ่าน"]);
-  const reviewer = reviewerOf(wo);
+  const reviewer = reviewerOf(wo, (await pmReviewCtx(s.orgId, wo))?.owner);
   const who = (await notifyActorName(s.userId)) ?? "ผู้รับผิดชอบ";
   if (reviewer && reviewer !== s.userId) {
     const property = await getProperty(s.orgId, wo.propertyId);
@@ -747,7 +766,7 @@ export async function reviewWorkOrderAction(formData: FormData): Promise<{ error
   const wo = id ? await getWorkOrder(s.orgId, id) : null;
   if (!wo || !canSeeWorkOrder(await workOrderAccess(s), wo)) return { error: "ไม่พบใบงานนี้" };
   if (!isAwaitingReview(wo)) return { error: "ใบนี้ไม่ได้รอตรวจแล้ว" };
-  if (!canReviewOrder(wo, s.userId, canViewAll(s))) return { error: "ตรวจได้เฉพาะคนเปิดใบ" };
+  if (!canReviewOrder(wo, s.userId, canViewAll(s), (await pmReviewCtx(s.orgId, wo))?.owner)) return { error: "ตรวจได้เฉพาะคนเปิดใบ (ใบ PM = คนสร้างแผน PM)" };
   const now = new Date();
 
   if (decision === "pass") {

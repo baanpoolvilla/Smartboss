@@ -14,11 +14,11 @@ import {
   AppScaffold,
   AppBarLink,
 } from "@/modules/maintenance/components/app-scaffold";
-import { savePoTasksAction, saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, saveWoReviewAction } from "./actions";
+import { savePoTasksAction, saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, savePmReviewAction, saveWoReviewAction } from "./actions";
 import { ExpenseTrackingForm } from "@/modules/maintenance/components/expense-tracking-form";
 import { prisma } from "@smartboss/database";
 import { todayIso } from "@/modules/hr/lib/date";
-import { loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
+import { loadPmReviewEnabled, loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
 import { ClipboardCheck, Receipt, ShoppingCart } from "lucide-react";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { DEFAULT_PO_STAGE_DAYS } from "@/modules/report_task/lib/po-board";
@@ -45,6 +45,7 @@ export default async function MaintenanceSettingsPage() {
   const todayBkk = todayIso();
   const pendingCount = (await pendingExpenseWorkOrders(session.orgId)).length;
   const reviewOn = await loadWoReviewEnabled(session.orgId);
+  const pmReviewOn = await loadPmReviewEnabled(session.orgId);
   const settleOn = await loadCloserSettle(session.orgId);
   const simpleFormOn = await loadExpenseSimpleForm(session.orgId);
   const poSet = await prisma.performanceSetting.findUnique({
@@ -74,12 +75,30 @@ export default async function MaintenanceSettingsPage() {
         </h2>
         <p className="mb-3 text-xs text-(--ink-soft)">
           ใบแจ้งซ่อมที่คนเปิด เมื่อช่างกดยืนยันงานเสร็จ จะไปรอให้คนเปิดใบกด ผ่าน / ไม่ผ่าน ก่อน (แบบงานบนบอร์ด) ผ่านแล้วถึงไปขั้นบันทึกค่าใช้จ่าย
-          · ใบ PM อัตโนมัติและใบส่วนตัวไม่ต้องตรวจ · ปิดแล้วใบที่รอตรวจอยู่ยังรอตรวจต่อจนกว่าจะกด
+          · ใบส่วนตัวไม่ต้องตรวจ · ใบ PM อัตโนมัติตั้งแยกด้านล่าง · ปิดแล้วใบที่รอตรวจอยู่ยังรอตรวจต่อจนกว่าจะกด
         </p>
         <form action={saveWoReviewAction} className="flex flex-col gap-3">
           <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">
             <input type="checkbox" name="enabled" value="1" defaultChecked={reviewOn} className="h-4 w-4" data-testid="wo-review-enabled" />
             เปิดใช้การตรวจใบงาน
+          </label>
+          <Button type="submit" className="w-fit">บันทึก</Button>
+        </form>
+      </Card>
+
+      {/* ─── ใบ PM อัตโนมัติส่งตรวจ (6/12/2569 · ค่าตั้งต้นปิด) ─── */}
+      <Card className="mb-4 p-5" data-testid="pm-review-settings">
+        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-(--ink)">
+          <ClipboardCheck className="h-4 w-4 text-(--brand-green)" /> ใบงาน PM ส่งตรวจก่อนปิด
+        </h2>
+        <p className="mb-3 text-xs text-(--ink-soft)">
+          เมื่อผู้รับผิดชอบกดยืนยันงานเสร็จ ใบ PM ที่ระบบเปิดตามรอบจะไปรอให้ <strong>คนสร้างแผน PM</strong> กด ผ่าน / ไม่ผ่าน ก่อน (ไม่ผ่านกลับไปแก้พร้อมกำหนดส่งใหม่) ·
+          ต้องแนบรูปหลังแก้ไข หรือเขียนความคิดเห็นอย่างน้อย 1 อย่างก่อนส่งงาน · แผนเก่าที่ไม่มีคนสร้างจะไม่ถูกตรวจ · ปิดแล้วใบที่รอตรวจอยู่ยังรอตรวจต่อจนกว่าจะกด
+        </p>
+        <form action={savePmReviewAction} className="flex flex-col gap-3">
+          <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">
+            <input type="checkbox" name="enabled" value="1" defaultChecked={pmReviewOn} className="h-4 w-4" data-testid="pm-review-enabled" />
+            ให้ใบ PM ส่งตรวจ
           </label>
           <Button type="submit" className="w-fit">บันทึก</Button>
         </form>

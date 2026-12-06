@@ -524,6 +524,8 @@ model PerformanceSetting {
   closerSettle        Boolean @default(false) @map("closer_settle")
   /// ใบแจ้งซ่อมที่คนเปิด ต้องให้คนเปิดใบตรวจ ผ่าน/ไม่ผ่าน ก่อนไปบันทึกค่าใช้จ่าย (ผู้ใช้ 10/11/2569 · ค่าตั้งต้นเปิด เหมือนงาน)
   woReviewEnabled Boolean @default(true) @map("wo_review_enabled")
+  /// ใบงาน PM ที่ระบบเปิดตามรอบ ต้องส่งตรวจ ผ่าน/ไม่ผ่าน โดยคนสร้างแผน PM (ผู้ใช้ 6/12/2569 · ปิด = ปิดแล้วผ่านเลยแบบเดิม)
+  pmReviewEnabled Boolean @default(false) @map("pm_review_enabled")
 
   /**
    * ย้อนดูผลลงเวลากี่วันในแต่ละรอบ cron

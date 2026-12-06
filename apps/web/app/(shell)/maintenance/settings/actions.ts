@@ -119,6 +119,20 @@ export async function saveCloserSettleAction(formData: FormData) {
   revalidatePath("/maintenance/work-orders");
 }
 
+/** ใบ PM อัตโนมัติส่งตรวจ ผ่าน/ไม่ผ่าน โดยคนสร้างแผน PM (ผู้ใช้ 6/12/2569) — ค่าตั้งต้นปิด */
+export async function savePmReviewAction(formData: FormData) {
+  const orgId = await requireAdmin();
+  const enabled = formData.get("enabled") === "1";
+  await prisma.performanceSetting.upsert({ where: { orgId }, create: { orgId, pmReviewEnabled: enabled }, update: { pmReviewEnabled: enabled } });
+  await logActivity(orgId, {
+    userId: (await requireOrg()).userId,
+    entity: "settings",
+    action: "update",
+    summary: `${enabled ? "เปิด" : "ปิด"}การส่งตรวจใบงาน PM (คนสร้างแผน PM เป็นคนตรวจ)`,
+  });
+  revalidatePath("/maintenance/settings");
+}
+
 /** ตรวจใบงานก่อนบันทึกค่าใช้จ่าย (lib/work-order-review.ts) — ค่าตั้งต้นเปิด */
 export async function saveWoReviewAction(formData: FormData) {
   const orgId = await requireAdmin();
