@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Pencil, X } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
-import { EditedBadge, type EditRecord } from "@/components/edited-badge";
+import { EditedBadge } from "@/components/edited-badge";
 import { CommentTextarea } from "./comment-textarea";
 import { MentionText } from "./mention-text";
 import { PhotoStrip } from "./photos";
@@ -21,7 +21,6 @@ export function PoCommentItem({
   content,
   imageUrls,
   editedAt,
-  edits,
   canEdit,
   editAction,
   deleteButton,
@@ -33,7 +32,6 @@ export function PoCommentItem({
   content: string;
   imageUrls: string[];
   editedAt: string | null;
-  edits: EditRecord[];
   canEdit: boolean;
   editAction: Action;
   /** ปุ่มลบเดิม (ฝั่งเซิร์ฟเวอร์ตัดสินว่าใครลบได้) */
@@ -55,7 +53,7 @@ export function PoCommentItem({
           <span className="text-sm font-bold text-(--ink)">{author}</span>
           <span className="text-[11px] text-(--ink-soft)">{timeLabel}</span>
           {editedAt && !editing && (
-            <EditedBadge editedAt={editedAt} edits={edits} current={isPhotoOnly ? null : content} className="text-[11px] text-(--ink-soft)" />
+            <EditedBadge editedAt={editedAt} className="text-[11px] text-(--ink-soft)" />
           )}
           {canEdit && !editing && (
             <button

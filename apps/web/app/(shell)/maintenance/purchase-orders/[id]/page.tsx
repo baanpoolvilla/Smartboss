@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { PoCommentItem } from "@/modules/maintenance/components/po-comment-item";
-import { readEditHistory } from "@/lib/edit-history";
 import { redirect, notFound } from "next/navigation";
 import {
   ClipboardList,
@@ -463,7 +462,6 @@ export default async function PoDetailPage({
                   content={c.content}
                   imageUrls={c.imageUrls}
                   editedAt={c.editedAt?.toISOString() ?? null}
-                  edits={readEditHistory(c.editHistory)}
                   // แก้ได้เฉพาะของตัวเอง (action เช็คซ้ำ) · ลบ: เจ้าของ หรือผู้อนุมัติลบของใครก็ได้
                   canEdit={c.userId === session.userId}
                   editAction={editPoCommentAction.bind(null, id)}

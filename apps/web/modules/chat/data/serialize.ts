@@ -357,7 +357,8 @@ export async function hydrateMessages(orgId: string, rows: MessageRow[]): Promis
       reactions: deleted ? [] : (reactions.get(row.id) ?? []),
       clientId: row.clientId,
       deleted,
-      ...(row.editedAt && !deleted ? { editedAt: row.editedAt.toISOString(), edits: readEdits(row.editHistory) } : {}),
+      // ข้อความเดิมก่อนแก้เก็บไว้ในฐานข้อมูลเท่านั้น ไม่ส่งออกไปหน้าจอ (ผู้ใช้ 6/12: เหลือแค่ "แก้ไขแล้ว · เวลา")
+      ...(row.editedAt && !deleted ? { editedAt: row.editedAt.toISOString() } : {}),
       createdAt: row.createdAt.toISOString(),
     };
   });

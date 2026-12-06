@@ -2611,7 +2611,7 @@ export function TaskDetailSheet({
                     {(mine || c.editedAt) && editingCommentId !== c.id && (
                       // แถวล่างแถวเดียว: ป้าย "แก้ไขแล้ว" (ทุกคนเห็น) + ปุ่มแก้/ลบของตัวเอง (คอม: โผล่ตอนชี้ · จอสัมผัส: โชว์ไว้เลย)
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-[var(--ink-soft)]">
-                        {c.editedAt && <EditedBadge editedAt={c.editedAt} edits={c.edits ?? []} current={c.message || null} />}
+                        {c.editedAt && <EditedBadge editedAt={c.editedAt} />}
                         {mine && (
                       <span className="flex items-center gap-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(pointer:coarse)]:opacity-100">
                         {c.message !== undefined && !c.attachments?.some((a) => a.sticker) && (

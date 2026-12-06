@@ -1,5 +1,5 @@
 import "server-only";
-import { appendEditHistory, readEditHistory } from "@/lib/edit-history";
+import { appendEditHistory } from "@/lib/edit-history";
 import { prisma } from "@smartboss/database";
 import { rateLimit } from "@smartboss/auth/ratelimit";
 
@@ -106,7 +106,6 @@ export async function getNote(actor: ChatActor, noteId: string): Promise<{ note:
       canDelete: c.authorId === actor.userId || note.authorId === actor.userId || access.canManage,
       canEdit: c.authorId === actor.userId,
       editedAt: c.editedAt?.toISOString() ?? null,
-      edits: readEditHistory(c.editHistory),
     })),
   };
 }
@@ -255,7 +254,6 @@ export async function editComment(actor: ChatActor, noteId: string, commentId: s
     canDelete: true, // เจ้าของคอมเมนต์ลบของตัวเองได้เสมอ
     canEdit: true,
     editedAt: row.editedAt?.toISOString() ?? null,
-    edits: readEditHistory(row.editHistory),
   };
 }
 

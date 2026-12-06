@@ -495,7 +495,7 @@ export function NoteViewer({
                   </div>
                   <p className="mt-0.5 flex flex-wrap gap-x-3 px-2 text-[11px] text-(--ink-soft)">
                     {formatDayLabel(c.createdAt)} {formatClock(c.createdAt)}
-                    {c.editedAt && editingCommentId !== c.id && <EditedBadge editedAt={c.editedAt} edits={c.edits ?? []} current={c.body} />}
+                    {c.editedAt && editingCommentId !== c.id && <EditedBadge editedAt={c.editedAt} />}
                     {c.canEdit && editingCommentId !== c.id && (
                       <button type="button" onClick={() => setEditingCommentId(c.id)} className="hover:text-(--ink) hover:underline">
                         แก้ไข
