@@ -1,4 +1,5 @@
 import "server-only";
+import { appendEditHistory } from "@/lib/edit-history";
 import { prisma, Prisma } from "@smartboss/database";
 
 import { nextWorkOrderCode } from "@/lib/document-code";
@@ -331,9 +332,20 @@ export async function updateWorkOrderComment(
   userId: string,
   content: string
 ): Promise<boolean> {
+  const row = await prisma.workOrderComment.findFirst({
+    where: { id: commentId, orgId, userId, kind: null },
+    select: { content: true, editHistory: true },
+  });
+  if (!row || row.content === content) return false;
+  // เก็บข้อความเดิมไว้ — ป้าย "แก้ไขแล้ว" บอกว่าแก้เมื่อไร เดิมเขียนว่าอะไร ("📷" = เดิมมีแต่รูป)
+  const now = new Date();
   const res = await prisma.workOrderComment.updateMany({
     where: { id: commentId, orgId, userId, kind: null },
-    data: { content },
+    data: {
+      content,
+      editedAt: now,
+      editHistory: appendEditHistory(row.editHistory, row.content === "📷" ? null : row.content, now),
+    },
   });
   return res.count > 0;
 }

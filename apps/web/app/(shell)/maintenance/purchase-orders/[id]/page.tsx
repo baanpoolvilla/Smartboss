@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PoCommentItem } from "@/modules/maintenance/components/po-comment-item";
+import { readEditHistory } from "@/lib/edit-history";
 import { redirect, notFound } from "next/navigation";
 import {
   ClipboardList,
@@ -54,6 +56,7 @@ import {
   cancelOrderedAction,
   addPoCommentAction,
   deletePoCommentAction,
+  editPoCommentAction,
   deletePoAction,
   updatePoItemsAction,
 } from "../actions";
@@ -452,43 +455,29 @@ export default async function PoDetailPage({
             comments.map((c) => {
               const author = c.userId ? (names[c.userId] ?? "ไม่ทราบ") : "ไม่ทราบ";
               return (
-                <div key={c.id} className="flex items-start gap-2">
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                    style={{ backgroundColor: "#0D948826", color: "#0D9488" }}
-                  >
-                    {author.charAt(0).toUpperCase() || "?"}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-(--ink)">
-                        {author}
-                      </span>
-                      <span className="text-[11px] text-(--ink-soft)">
-                        {fmtThaiDateTime(c.createdAt)}
-                      </span>
-                      {/* เจ้าของความเห็นลบของตัวเองได้ ผู้อนุมัติลบของใครก็ได้
-                          — ฝั่ง action เช็คซ้ำเสมอ ไม่เชื่อการซ่อนปุ่มอย่างเดียว */}
-                      {(c.userId === session.userId || canManagePo) && (
-                        <CommentDeleteButton
-                          commentId={c.id}
-                          action={deletePoCommentAction.bind(null, id)}
-                          hasImages={c.imageUrls.length > 0}
-                        />
-                      )}
-                    </p>
-                    <div className="mt-1 rounded-[8px] bg-(--bg-soft) px-2.5 py-2">
-                      {c.content !== "📷" && (
-                        <MentionText text={c.content} names={mentionPeople.map((p) => p.name)} />
-                      )}
-                      {c.imageUrls.length > 0 && (
-                        <div className="mt-1.5">
-                          <PhotoStrip urls={c.imageUrls} size={160} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                <PoCommentItem
+                  key={c.id}
+                  commentId={c.id}
+                  author={author}
+                  timeLabel={fmtThaiDateTime(c.createdAt)}
+                  content={c.content}
+                  imageUrls={c.imageUrls}
+                  editedAt={c.editedAt?.toISOString() ?? null}
+                  edits={readEditHistory(c.editHistory)}
+                  // แก้ได้เฉพาะของตัวเอง (action เช็คซ้ำ) · ลบ: เจ้าของ หรือผู้อนุมัติลบของใครก็ได้
+                  canEdit={c.userId === session.userId}
+                  editAction={editPoCommentAction.bind(null, id)}
+                  mentionPeople={mentionPeople}
+                  deleteButton={
+                    (c.userId === session.userId || canManagePo) && (
+                      <CommentDeleteButton
+                        commentId={c.id}
+                        action={deletePoCommentAction.bind(null, id)}
+                        hasImages={c.imageUrls.length > 0}
+                      />
+                    )
+                  }
+                />
               );
             })
           )}

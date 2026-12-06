@@ -1,4 +1,5 @@
 import { workOrderScoreChips } from "@/modules/maintenance/data/work-order-score-chips";
+import { readEditHistory } from "@/lib/edit-history";
 import { loadPerformanceSettings } from "@/lib/performance";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -1031,6 +1032,8 @@ export default async function WorkOrderDetailPage({
                   authorName={c.userId ? (names[c.userId] ?? "ผู้ใช้") : "ผู้ใช้"}
                   timeLabel={fmtThaiDateTime(c.createdAt)}
                   content={c.content}
+                  editedAt={c.editedAt?.toISOString() ?? null}
+                  edits={readEditHistory(c.editHistory)}
                   imageUrls={commentImages(c)}
                   kind={c.kind}
                   canSeeRemoved={canManage}

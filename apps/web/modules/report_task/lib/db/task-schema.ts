@@ -51,6 +51,9 @@ const commentSchema = z.object({
   message: z.string(),
   createdAt: z.string(),
   attachments: z.array(attachmentSchema).optional(),
+  // ไม่ใส่ = zod ตัดทิ้งตอนบันทึก ป้าย "แก้ไขแล้ว" จะหายหลังโหลดใหม่ (ดูหมายเหตุ sticker ข้างบน)
+  editedAt: z.string().optional(),
+  edits: z.array(z.object({ at: z.string(), body: z.string().nullable() })).optional(),
 });
 
 const checklistItemSchema = z.object({

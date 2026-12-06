@@ -24,6 +24,7 @@ import {
 import { uuid } from "@/modules/report_task/lib/uuid";
 import { useProjectStore } from "@/modules/report_task/store/project-store";
 import { isPersonalTask } from "@/modules/report_task/lib/personal-task";
+import { applyCommentEdit } from "@/modules/report_task/lib/comment-edit";
 import { finishedTaskOnTime, penaltyDueDate } from "@/modules/report_task/lib/task-penalty-sweep";
 
 /**
@@ -470,6 +471,8 @@ interface TaskStore {
   /** mentionIds: คนที่ถูก @แท็กในความคิดเห็น — ได้แจ้งเตือน "แท็กคุณ" แทนแจ้งเตือนความคิดเห็นทั่วไป */
   addComment: (taskId: string, message: string, authorId: string, attachments?: Attachment[], mentionIds?: string[]) => void;
   removeComment: (taskId: string, commentId: string) => void;
+  /** เจ้าของแก้ข้อความความเห็นของตัวเอง — เก็บข้อความเดิมไว้ในประวัติ ไม่แจ้งเตือนใคร (แก้ = log เท่านั้น) */
+  editComment: (taskId: string, commentId: string, editorId: string, message: string) => boolean;
   /** แนบไฟล์ทีละชุด (เลือกหลายไฟล์พร้อมกัน) — เพิ่มทีละไฟล์ได้ แต่แจ้งเตือนครั้งเดียวต่อชุด */
   addAttachments: (taskId: string, attachments: Attachment[]) => void;
   removeAttachment: (taskId: string, attachmentId: string) => void;
@@ -1409,6 +1412,19 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         };
       }),
     })),
+  editComment: (taskId, commentId, editorId, message) => {
+    let ok = false;
+    set((s) => ({
+      tasks: s.tasks.map((t) => {
+        if (t.id !== taskId) return t;
+        const comments = applyCommentEdit(t.comments, commentId, editorId, message, new Date().toISOString());
+        if (comments === t.comments) return t;
+        ok = true;
+        return { ...t, comments };
+      }),
+    }));
+    return ok;
+  },
   removeComment: (taskId, commentId) =>
     set((s) => ({
       tasks: s.tasks.map((t) =>

@@ -115,6 +115,10 @@ export interface ChatNoteCommentDTO {
   createdAt: string;
   /** ลบได้ (คนคอมเมนต์ คนเขียนโน้ต หรือแอดมินห้อง) */
   canDelete: boolean;
+  /** แก้ได้ — เฉพาะคนคอมเมนต์เอง */
+  canEdit?: boolean;
+  editedAt?: string | null;
+  edits?: { at: string; body: string | null }[];
 }
 
 /** การ์ดอัลบั้มในห้อง (ChatMessage kind "album") — "X เพิ่มรูป N รูปในอัลบั้ม …" แบบ LINE · กดแล้วเปิดอัลบั้ม */

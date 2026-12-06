@@ -1,5 +1,7 @@
 "use client";
 
+import { EditedBadge } from "@/components/edited-badge";
+import { CommentEditBox } from "@/components/comment-edit-box";
 import { markTaskSheetOpen } from "@/modules/report_task/components/shared/task-sync";
 import { useDismissKeyboardOnDrag } from "@/lib/dismiss-keyboard-on-drag";
 import { ReactionPicker } from "@/components/emoji-picker";
@@ -309,6 +311,8 @@ export function TaskDetailSheet({
   const reviseAllAssigneeDueDates = useTaskStore((s) => s.reviseAllAssigneeDueDates);
   const addComment = useTaskStore((s) => s.addComment);
   const removeComment = useTaskStore((s) => s.removeComment);
+  const editComment = useTaskStore((s) => s.editComment);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const addAttachments = useTaskStore((s) => s.addAttachments);
   const removeAttachment = useTaskStore((s) => s.removeAttachment);
   const addChecklistItem = useTaskStore((s) => s.addChecklistItem);
@@ -2561,7 +2565,19 @@ export function TaskDetailSheet({
                       <span className="text-xs font-medium">{mine ? "คุณ" : author?.name}</span>
                       <TimeAgo date={c.createdAt} className="text-[10px] text-[var(--ink-soft)]" />
                     </div>
-                    {c.message && <p className="text-sm mt-0.5 whitespace-pre-wrap break-words">{renderMentions(c.message)}</p>}
+                    {editingCommentId === c.id ? (
+                      <CommentEditBox
+                        initial={c.message}
+                        hasFiles={(c.attachments?.length ?? 0) > 0}
+                        onCancel={() => setEditingCommentId(null)}
+                        onSave={(text) => {
+                          if (editComment(task.id, c.id, viewingAsUserId, text)) toast.success("แก้ไขความเห็นแล้ว");
+                          setEditingCommentId(null);
+                        }}
+                      />
+                    ) : (
+                      c.message && <p className="text-sm mt-0.5 whitespace-pre-wrap break-words">{renderMentions(c.message)}</p>
+                    )}
                     {c.attachments && c.attachments.length > 0 && (
                       <div className="mt-1.5 space-y-1">
                         {c.attachments.map((a, attIndex) => {
@@ -2592,13 +2608,27 @@ export function TaskDetailSheet({
                         })}
                       </div>
                     )}
-                    {mine && (
-                      <button
-                        onClick={() => removeComment(task.id, c.id)}
-                        className="text-[10px] text-[var(--ink-soft)] hover:text-[var(--chart-red)] mt-1 opacity-0 group-hover:opacity-100"
-                      >
-                        ลบ
-                      </button>
+                    {(mine || c.editedAt) && editingCommentId !== c.id && (
+                      // แถวล่างแถวเดียว: ป้าย "แก้ไขแล้ว" (ทุกคนเห็น) + ปุ่มแก้/ลบของตัวเอง (คอม: โผล่ตอนชี้ · จอสัมผัส: โชว์ไว้เลย)
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-[var(--ink-soft)]">
+                        {c.editedAt && <EditedBadge editedAt={c.editedAt} edits={c.edits ?? []} current={c.message || null} />}
+                        {mine && (
+                      <span className="flex items-center gap-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(pointer:coarse)]:opacity-100">
+                        {c.message !== undefined && !c.attachments?.some((a) => a.sticker) && (
+                          <button type="button" onClick={() => setEditingCommentId(c.id)} className="text-[10px] text-[var(--ink-soft)] hover:text-[var(--ink)]">
+                            แก้ไข
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeComment(task.id, c.id)}
+                          className="text-[10px] text-[var(--ink-soft)] hover:text-[var(--chart-red)]"
+                        >
+                          ลบ
+                        </button>
+                      </span>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>

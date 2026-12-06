@@ -175,6 +175,10 @@ model WorkOrderComment {
   /// null = ความคิดเห็นปกติ · "log" = บันทึกของระบบ (ลบรูป/ลบความคิดเห็น/เปลี่ยนบ้าน)
   kind        String?
   createdAt   DateTime @default(now()) @map("created_at")
+  /// แก้ข้อความล่าสุดเมื่อไร (เจ้าของแก้เอง) · null = ไม่เคยแก้
+  editedAt    DateTime? @map("edited_at")
+  /// ข้อความก่อนแก้แต่ละครั้ง [{ at, body }] เก่าสุดก่อน เก็บ 20 ครั้งล่าสุด
+  editHistory Json      @default("[]") @map("edit_history")
 
   workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
 
@@ -417,6 +421,10 @@ model PurchaseOrderComment {
   content         String
   imageUrls       String[] @map("image_urls")
   createdAt       DateTime @default(now()) @map("created_at")
+  /// แก้ข้อความล่าสุดเมื่อไร (เจ้าของแก้เอง) · null = ไม่เคยแก้
+  editedAt        DateTime? @map("edited_at")
+  /// ข้อความก่อนแก้แต่ละครั้ง [{ at, body }] เก่าสุดก่อน เก็บ 20 ครั้งล่าสุด
+  editHistory     Json      @default("[]") @map("edit_history")
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 

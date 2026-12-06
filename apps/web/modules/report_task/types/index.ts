@@ -119,6 +119,10 @@ export interface Comment {
   message: string;
   createdAt: string;
   attachments?: Attachment[];
+  /** แก้ไขครั้งล่าสุดเมื่อไร (เจ้าของแก้เอง) — ไม่มี = ไม่เคยแก้ */
+  editedAt?: string;
+  /** ข้อความก่อนแก้แต่ละครั้ง (เก่าสุดก่อน, เก็บ 20 ครั้งล่าสุด) — ป้าย "แก้ไขแล้ว" เปิดดูได้ */
+  edits?: { at: string; body: string | null }[];
 }
 
 export interface ChecklistItem {

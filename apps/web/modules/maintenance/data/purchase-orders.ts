@@ -1,4 +1,5 @@
 import "server-only";
+import { appendEditHistory } from "@/lib/edit-history";
 import { prisma } from "@smartboss/database";
 
 import { nextPurchaseOrderCode } from "@/lib/document-code";
@@ -160,6 +161,21 @@ export async function deletePoComment(
   if (!row) return [];
   await prisma.purchaseOrderComment.delete({ where: { id: row.id } });
   return row.imageUrls;
+}
+
+/** แก้ข้อความความเห็น PO — **เจ้าของเท่านั้น** · เก็บข้อความเดิมไว้ในประวัติ (ป้าย "แก้ไขแล้ว") */
+export async function updatePoComment(orgId: string, commentId: string, userId: string, content: string): Promise<boolean> {
+  const row = await prisma.purchaseOrderComment.findFirst({
+    where: { id: commentId, orgId, userId },
+    select: { content: true, editHistory: true },
+  });
+  if (!row || row.content === content) return false;
+  const now = new Date();
+  const res = await prisma.purchaseOrderComment.updateMany({
+    where: { id: commentId, orgId, userId },
+    data: { content, editedAt: now, editHistory: appendEditHistory(row.editHistory, row.content === "📷" ? null : row.content, now) },
+  });
+  return res.count > 0;
 }
 
 export function addPoComment(

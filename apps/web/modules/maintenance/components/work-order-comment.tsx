@@ -7,6 +7,7 @@ import { PhotoStrip } from "./photos";
 import { CommentDeleteButton } from "./comment-delete-button";
 import { CommentTextarea } from "./comment-textarea";
 import { MentionText } from "./mention-text";
+import { EditedBadge, type EditRecord } from "@/components/edited-badge";
 
 type Action = (formData: FormData) => void | Promise<void>;
 
@@ -22,6 +23,8 @@ export function WorkOrderComment({
   authorName,
   timeLabel,
   content,
+  editedAt = null,
+  edits = [],
   imageUrls,
   kind,
   canSeeRemoved = false,
@@ -37,6 +40,10 @@ export function WorkOrderComment({
   authorName: string;
   timeLabel: string;
   content: string;
+  /** แก้ล่าสุดเมื่อไร (ISO) · null = ไม่เคยแก้ */
+  editedAt?: string | null;
+  /** ข้อความก่อนแก้แต่ละครั้ง */
+  edits?: EditRecord[];
   /** รูปทั้งหมดของความคิดเห็น (commentImages) · แถว log = รูปที่ถูกลบ */
   imageUrls: string[];
   /** "log" = บันทึกของระบบ (ลบรูป/ลบความคิดเห็น/เปลี่ยนบ้าน) — แสดงเป็นบรรทัดเทา ไม่มีปุ่มแก้/ลบ */
@@ -82,6 +89,9 @@ export function WorkOrderComment({
         <UserCircle2 className="h-4 w-4 text-(--ink-soft)" />
         <span className="text-[13px] font-bold text-(--ink)">{authorName}</span>
         <span className="text-[11px] text-(--ink-soft)">{timeLabel}</span>
+        {editedAt && !editing && (
+          <EditedBadge editedAt={editedAt} edits={edits} current={isPhotoOnly ? null : content} className="text-[11px] text-(--ink-soft)" />
+        )}
         <span className="ml-auto flex items-center">
           {canEdit && !editing && (
             <button

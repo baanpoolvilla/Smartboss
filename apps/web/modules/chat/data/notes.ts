@@ -1,4 +1,5 @@
 import "server-only";
+import { appendEditHistory, readEditHistory } from "@/lib/edit-history";
 import { prisma } from "@smartboss/database";
 import { rateLimit } from "@smartboss/auth/ratelimit";
 
@@ -103,6 +104,9 @@ export async function getNote(actor: ChatActor, noteId: string): Promise<{ note:
       body: c.body,
       createdAt: c.createdAt.toISOString(),
       canDelete: c.authorId === actor.userId || note.authorId === actor.userId || access.canManage,
+      canEdit: c.authorId === actor.userId,
+      editedAt: c.editedAt?.toISOString() ?? null,
+      edits: readEditHistory(c.editHistory),
     })),
   };
 }
@@ -224,7 +228,35 @@ export async function addComment(actor: ChatActor, noteId: string, bodyInput: un
     }
   })();
 
-  return { id: comment.id, authorId: comment.authorId, body: comment.body, createdAt: comment.createdAt.toISOString(), canDelete: true };
+  return { id: comment.id, authorId: comment.authorId, body: comment.body, createdAt: comment.createdAt.toISOString(), canDelete: true, canEdit: true };
+}
+
+/** แก้คอมเมนต์ของตัวเอง — เก็บข้อความเดิมไว้ (ป้าย "แก้ไขแล้ว") · ไม่แจ้งเตือนใคร */
+export async function editComment(actor: ChatActor, noteId: string, commentId: string, bodyInput: unknown): Promise<ChatNoteCommentDTO> {
+  const { note } = await noteWithAccess(actor, noteId);
+  const body = cleanBody(bodyInput, MAX_COMMENT_LENGTH, "พิมพ์คอมเมนต์ก่อน");
+  const comment = await prisma.chatNoteComment.findFirst({ where: { id: commentId, noteId, orgId: actor.orgId } });
+  if (!comment) throw new ChatError("ไม่พบคอมเมนต์นี้ (อาจถูกลบไปแล้ว)", 404);
+  if (comment.authorId !== actor.userId) throw new ChatError("แก้ได้เฉพาะคอมเมนต์ของตัวเอง", 403);
+  let row = comment;
+  if (body !== comment.body) {
+    const now = new Date();
+    row = await prisma.chatNoteComment.update({
+      where: { id: comment.id },
+      data: { body, editedAt: now, editHistory: appendEditHistory(comment.editHistory, comment.body, now) },
+    });
+    await broadcastToChannel(actor.orgId, note.channelId, { type: "chat.note", channelId: note.channelId, noteId });
+  }
+  return {
+    id: row.id,
+    authorId: row.authorId,
+    body: row.body,
+    createdAt: row.createdAt.toISOString(),
+    canDelete: true, // เจ้าของคอมเมนต์ลบของตัวเองได้เสมอ
+    canEdit: true,
+    editedAt: row.editedAt?.toISOString() ?? null,
+    edits: readEditHistory(row.editHistory),
+  };
 }
 
 export async function deleteComment(actor: ChatActor, noteId: string, commentId: string): Promise<void> {

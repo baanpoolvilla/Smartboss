@@ -1,5 +1,7 @@
 "use client";
 
+import { EditedBadge, formatEditWhen } from "@/components/edited-badge";
+import { CommentEditBox } from "@/components/comment-edit-box";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Heart, ImagePlus, Loader2, MessageCircle, MoreHorizontal, NotebookPen, Pencil, SendHorizontal, Trash2, X } from "lucide-react";
@@ -250,6 +252,7 @@ export function NoteViewer({
   const [missing, setMissing] = useState(false);
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -310,6 +313,16 @@ export function NoteViewer({
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "ลบโน้ตไม่สำเร็จ");
+    }
+  }
+
+  async function saveCommentEdit(c: ChatNoteCommentDTO, text: string) {
+    try {
+      const { comment: next } = await api.editNoteComment(noteId, c.id, text);
+      setData((d) => (d ? { ...d, comments: d.comments.map((x) => (x.id === next.id ? { ...x, ...next } : x)) } : d));
+      setEditingCommentId(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "แก้คอมเมนต์ไม่สำเร็จ");
     }
   }
 
@@ -382,7 +395,7 @@ export function NoteViewer({
               <p className="truncate text-sm font-semibold text-(--ink)">{authorName(users, note.authorId, meId)}</p>
               <p className="text-[12px] text-(--ink-soft)">
                 {formatDayLabel(note.createdAt)} {formatClock(note.createdAt)}
-                {note.edited && " · แก้ไขแล้ว"}
+                {note.edited && ` · แก้ไขแล้ว ${formatEditWhen(note.updatedAt)}`}
               </p>
             </div>
             {note.canEdit && (
@@ -467,13 +480,28 @@ export function NoteViewer({
                 <div className="min-w-0 flex-1">
                   <div className="rounded-2xl rounded-tl-md bg-(--bg-soft) px-3 py-2">
                     <p className="text-[12px] font-semibold text-(--ink)">{authorName(users, c.authorId, meId)}</p>
-                    <p className="whitespace-pre-wrap break-words text-[13.5px] text-(--ink) [overflow-wrap:anywhere]">
-                      <MessageText body={c.body} mentions={[]} users={users} meId={meId} />
-                    </p>
+                    {editingCommentId === c.id ? (
+                      <CommentEditBox
+                        initial={c.body}
+                        hasFiles={false}
+                        onCancel={() => setEditingCommentId(null)}
+                        onSave={(text) => void saveCommentEdit(c, text)}
+                      />
+                    ) : (
+                      <p className="whitespace-pre-wrap break-words text-[13.5px] text-(--ink) [overflow-wrap:anywhere]">
+                        <MessageText body={c.body} mentions={[]} users={users} meId={meId} />
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-0.5 flex gap-3 px-2 text-[11px] text-(--ink-soft)">
+                  <p className="mt-0.5 flex flex-wrap gap-x-3 px-2 text-[11px] text-(--ink-soft)">
                     {formatDayLabel(c.createdAt)} {formatClock(c.createdAt)}
-                    {c.canDelete && (
+                    {c.editedAt && editingCommentId !== c.id && <EditedBadge editedAt={c.editedAt} edits={c.edits ?? []} current={c.body} />}
+                    {c.canEdit && editingCommentId !== c.id && (
+                      <button type="button" onClick={() => setEditingCommentId(c.id)} className="hover:text-(--ink) hover:underline">
+                        แก้ไข
+                      </button>
+                    )}
+                    {c.canDelete && editingCommentId !== c.id && (
                       <button type="button" onClick={() => void removeComment(c)} className="hover:text-(--danger) hover:underline">
                         ลบ
                       </button>

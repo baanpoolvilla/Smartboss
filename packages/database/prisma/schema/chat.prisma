@@ -248,6 +248,10 @@ model ChatNoteComment {
   authorId  String   @map("author_id")
   body      String
   createdAt DateTime @default(now()) @map("created_at")
+  /// แก้ล่าสุดเมื่อไร (เจ้าของแก้เอง) · null = ไม่เคยแก้
+  editedAt    DateTime? @map("edited_at")
+  /// ข้อความก่อนแก้แต่ละครั้ง [{ at, body }] เก็บ 20 ครั้งล่าสุด
+  editHistory Json      @default("[]") @map("edit_history")
 
   note ChatNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
 

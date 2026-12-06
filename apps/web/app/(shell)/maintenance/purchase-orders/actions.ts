@@ -14,6 +14,7 @@ import {
   deletePurchaseOrder,
   addPoComment,
   deletePoComment,
+  updatePoComment,
 } from "@/modules/maintenance/data/purchase-orders";
 import {
   createEquipmentReturn,
@@ -730,6 +731,20 @@ export async function addPoCommentAction(poId: string, formData: FormData) {
       `แสดงความคิดเห็น${content ? ` "${content.length > 60 ? `${content.slice(0, 60)}…` : content}"` : ""}${imageUrls.length > 0 ? ` (รูป ${imageUrls.length} รูป)` : ""} ใน`,
       { content, images: imageUrls.length }
     );
+  }
+  revalidatePath(`/maintenance/purchase-orders/${poId}`);
+}
+
+/** แก้ข้อความความเห็นของตัวเองใน PO — ว่าง = ไม่แก้ (ลบใช้ปุ่มลบ) · มีบันทึกในประวัติ PO */
+export async function editPoCommentAction(poId: string, formData: FormData) {
+  const s = await requireOrg();
+  if (!hasPermission(s, MAINT_PERMS.poView)) return;
+  const commentId = String(formData.get("commentId") ?? "");
+  const content = tidyThaiMarks(String(formData.get("content") ?? "").trim());
+  if (!commentId || !content) return;
+  if (await updatePoComment(s.orgId, commentId, s.userId, content)) {
+    const po = await getPurchaseOrder(s.orgId, poId);
+    if (po) await poLog(s, po, "comment", `แก้ความเห็นเป็น "${content.length > 60 ? `${content.slice(0, 60)}…` : content}" ใน`, { commentId, content });
   }
   revalidatePath(`/maintenance/purchase-orders/${poId}`);
 }

@@ -250,6 +250,10 @@ export function addNoteComment(noteId: string, body: string): Promise<{ comment:
   return send(`${note(noteId)}/comments`, "POST", { body });
 }
 
+export function editNoteComment(noteId: string, commentId: string, body: string): Promise<{ comment: ChatNoteCommentDTO }> {
+  return send(`${note(noteId)}/comments/${encodeURIComponent(commentId)}`, "PATCH", { body });
+}
+
 export function deleteNoteComment(noteId: string, commentId: string): Promise<{ ok: true }> {
   return send(`${note(noteId)}/comments/${encodeURIComponent(commentId)}`, "DELETE");
 }
