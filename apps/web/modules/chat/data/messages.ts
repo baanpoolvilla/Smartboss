@@ -8,7 +8,7 @@ import { rateLimit } from "@smartboss/auth/ratelimit";
 
 import { isAdsBotChannelId, type ChatAttachment, type ChatMessageDTO, type ChatReactionDTO } from "../types";
 import { broadcastToChannel, channelMemberIds, getChannelAccess, orgChannelId } from "./channels";
-import { ChatError, hydrateMessages, reactionsFor, type ChatActor } from "./serialize";
+import { ChatError, hydrateMessages, reactionsFor, readEdits, type ChatActor } from "./serialize";
 import { autoKeepOwnMessage } from "./keep";
 import { tidyThaiMarks } from "@/modules/shared-text/tidy-thai";
 
@@ -247,6 +247,43 @@ export async function deleteMessage(actor: ChatActor, channelId: string, message
     prisma.chatChannel.updateMany({ where: { orgId: actor.orgId, id: channelId, announcementId: messageId }, data: { announcementId: null } }),
   ]);
   await broadcastToChannel(actor.orgId, channelId, { type: "chat.message.deleted", channelId, messageId });
+}
+
+const MAX_EDIT_HISTORY = 20;
+
+/**
+ * แก้ไขข้อความ (ผู้ใช้ 6/12/2569 "แก้ข้อความที่พิมพ์ผิดไม่ได้ มีแต่ยกเลิก ... บอกว่าแก้ตอนไหน แบบไหน")
+ * เฉพาะข้อความของตัวเอง (แอดมินห้องลบของคนอื่นได้ แต่แก้คำพูดของคนอื่นไม่ได้) — ข้อความธรรมดา/มีรูปหรือไฟล์ก็แก้คำอธิบายได้
+ * เก็บข้อความเดิมทุกครั้งไว้ใน edit_history (ไม่เกิน 20 ครั้ง) + เวลาที่แก้ · ไม่แจ้งเตือน/ไม่นับยังไม่อ่านซ้ำ · ส่งข้อความใหม่ไปทุกเครื่องทางท่อสด
+ */
+export async function editMessage(actor: ChatActor, channelId: string, messageId: string, input: { body?: unknown }): Promise<ChatMessageDTO> {
+  const access = await getChannelAccess(actor, channelId);
+  if (access.type === "group" && (await isChannelClosed(actor.orgId, channelId))) {
+    throw new ChatError("ห้องนี้ปิดแล้ว — แก้ไขข้อความไม่ได้", 403);
+  }
+  const message = await prisma.chatMessage.findFirst({ where: { id: messageId, orgId: actor.orgId, channelId } });
+  if (!message || message.deletedAt) throw new ChatError("ไม่พบข้อความนี้", 404);
+  if (message.kind !== "text") throw new ChatError("แก้ไขได้เฉพาะข้อความธรรมดา", 400);
+  if (message.authorId !== actor.userId) throw new ChatError("แก้ไขได้เฉพาะข้อความที่ตัวเองส่ง", 403);
+
+  const limited = await rateLimit(`chat:edit:${actor.userId}`, SEND_LIMIT.count, SEND_LIMIT.windowSeconds);
+  if (!limited.allowed) throw new ChatError("แก้ไขเร็วเกินไป รอสักครู่แล้วลองใหม่", 429);
+
+  const body = tidyThaiMarks(typeof input.body === "string" ? input.body.trim().slice(0, MAX_BODY_LENGTH) : "") || null;
+  const hasFiles = Array.isArray(message.attachments) && message.attachments.length > 0;
+  if (!body && !hasFiles) throw new ChatError("ข้อความว่างไม่ได้ — ถ้าไม่ต้องการแล้วให้กดยกเลิกข้อความ", 400);
+  if ((body ?? "") === (message.body ?? "")) throw new ChatError("ข้อความยังไม่เปลี่ยน", 400);
+
+  const now = new Date();
+  const history = [...readEdits(message.editHistory), { at: now.toISOString(), body: message.body ?? "" }].slice(-MAX_EDIT_HISTORY);
+  // คนที่ถูกแท็กแล้วแต่ข้อความใหม่ไม่มีชื่อนั้น — ปล่อยไว้ (ไม่แจ้งเตือนซ้ำ) แต่ไม่เพิ่มแท็กใหม่จากการแก้
+  const row = await prisma.chatMessage.update({
+    where: { id: messageId },
+    data: { body, editedAt: now, editHistory: history },
+  });
+  const [dto] = await hydrateMessages(actor.orgId, [row]);
+  await broadcastToChannel(actor.orgId, channelId, { type: "chat.message.updated", channelId, message: dto! });
+  return dto!;
 }
 
 /** กดอีโมจิ — กดซ้ำอันเดิม = เอาออก */

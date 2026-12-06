@@ -261,6 +261,18 @@ export function discardFailed(channelId: string, clientId: string): void {
   get().removeLocal(channelId, clientId);
 }
 
+/** แก้ไขข้อความของตัวเอง — สำเร็จแล้วฟองข้อความเปลี่ยนทันที (ทุกเครื่องได้ทางท่อสด) */
+export async function editMessageBody(channelId: string, messageId: string, body: string): Promise<boolean> {
+  try {
+    const { message } = await api.editMessage(channelId, messageId, body);
+    get().receiveMessage(message, false);
+    return true;
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : "แก้ไขข้อความไม่สำเร็จ");
+    return false;
+  }
+}
+
 export async function unsendMessage(channelId: string, messageId: string): Promise<void> {
   try {
     await api.deleteMessage(channelId, messageId);

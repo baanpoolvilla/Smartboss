@@ -291,7 +291,19 @@ export interface ChatMessageDTO {
   clientId: string | null;
   /** ยกเลิกข้อความแล้ว — เหลือแค่ร่องรอย "ยกเลิกข้อความ" ไม่มีเนื้อหา */
   deleted: boolean;
+  /** แก้ไขล่าสุดเมื่อไร (ISO) · ไม่มี = ไม่เคยแก้ */
+  editedAt?: string | null;
+  /** ข้อความเดิมก่อนแก้แต่ละครั้ง เก่า → ใหม่ */
+  edits?: ChatMessageEdit[];
   createdAt: string;
+}
+
+/** ข้อความเดิมก่อนถูกแก้ 1 ครั้ง */
+export interface ChatMessageEdit {
+  /** เวลาที่แก้ (ISO) */
+  at: string;
+  /** ข้อความก่อนแก้ครั้งนั้น (ว่าง = ก่อนแก้ไม่มีข้อความ มีแต่ไฟล์) */
+  body: string;
 }
 
 export interface ChatChannelSummary {

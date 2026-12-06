@@ -129,6 +129,10 @@ export function sendMessage(
   return send(`${ch(channelId)}/messages`, "POST", input);
 }
 
+export function editMessage(channelId: string, messageId: string, body: string): Promise<{ message: ChatMessageDTO }> {
+  return send(`${ch(channelId)}/messages/${encodeURIComponent(messageId)}`, "PATCH", { body });
+}
+
 export function deleteMessage(channelId: string, messageId: string): Promise<{ ok: true }> {
   return send(`${ch(channelId)}/messages/${encodeURIComponent(messageId)}`, "DELETE");
 }

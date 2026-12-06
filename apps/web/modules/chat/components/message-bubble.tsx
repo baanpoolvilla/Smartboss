@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Bookmark, ClipboardList, Clock, Copy, CornerUpLeft, Download, FileText, Hourglass, ImageOff, Megaphone, MicOff, MoreHorizontal, Pause, Play, RotateCw, SmilePlus, Trash2, X, Wrench } from "lucide-react";
+import { AlertCircle, Bookmark, ClipboardList, Clock, Copy, CornerUpLeft, Download, FileText, Hourglass, ImageOff, Megaphone, MicOff, MoreHorizontal, Pause, Pencil, Play, RotateCw, SmilePlus, Trash2, X, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@smartboss/ui/cn";
 import { REACTION_CHIP_CLASS, ReactionPicker } from "@/components/emoji-picker";
@@ -24,6 +24,7 @@ import { AdsProposalCard } from "@/modules/ads/components/proposal-card";
 import { canOpenAsTask, requestCreateTask, requestCreateWorkOrder } from "./chat-task";
 import { useWorkOrderAccessStore } from "@/modules/report_task/store/work-order-access-store";
 import { MessageText } from "./message-text";
+import { EditedBadge, MessageEditBox } from "./message-edit";
 import { useBackToClose, useBackToCloseOnTouch } from "@/lib/back-to-close";
 
 // ─── ไฟล์แนบ ───────────────────────────────────────────────────────────────
@@ -301,6 +302,7 @@ function ActionMenu({
   onReply,
   onUnsend,
   onPin,
+  onEdit,
 }: {
   message: RoomMessage;
   mine: boolean;
@@ -313,6 +315,8 @@ function ActionMenu({
   onReply: () => void;
   onUnsend: () => void;
   onPin: () => void;
+  /** แก้ไขข้อความของตัวเอง — ไม่ส่ง = ไม่มีปุ่ม */
+  onEdit?: () => void;
 }) {
   const [confirmUnsend, setConfirmUnsend] = useState(false);
   const canOpenWorkOrder = useWorkOrderAccessStore((s) => s.canOpen);
@@ -422,6 +426,11 @@ function ActionMenu({
             }}
           >
             <Wrench className="h-4 w-4 text-(--ink-soft)" /> เปิดใบแจ้งซ่อม
+          </button>
+        )}
+        {onEdit && (
+          <button type="button" className={item} onClick={() => { onEdit(); onClose(); }}>
+            <Pencil className="h-4 w-4 text-(--ink-soft)" /> แก้ไขข้อความ
           </button>
         )}
         {canPin && (
@@ -598,6 +607,7 @@ function ReactionChip({
 export const MessageBubble = memo(function MessageBubble(props: MessageBubbleProps) {
   const { message: m, meId, users, firstInGroup, readLabel, highlighted } = props;
   const [menuOpen, setMenuOpenState] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   /** at = จุดที่กด (ปุ่ม ⋯ / ตำแหน่งคลิกขวา) — แนวตั้งยึดจุดนี้ แนวนอนยึดขอบฟองเหมือนเดิม
@@ -663,6 +673,7 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
           {readLabel}
         </button>
       )}
+      {!local && m.editedAt && !editing && <EditedBadge editedAt={m.editedAt} edits={m.edits ?? []} current={m.body} />}
       {!local && <span>{formatClock(m.createdAt)}</span>}
     </div>
   );
@@ -681,7 +692,7 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
               <AdsProposalCard key="ads" proposal={m.adsProposal ?? null} viewerId={meId} />
             ) : m.body && !m.replyTo && isJumboEmoji(m.body) ? (
               <p key="emoji" className="px-1 text-[44px] leading-tight">{m.body.trim()}</p>
-            ) : (m.body || m.replyTo) && (
+            ) : (m.body || m.replyTo || editing) && (
               <div
                 key="text"
                 className={cn(
@@ -704,7 +715,15 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
                     </span>
                   </button>
                 )}
-                {m.body && (
+                {editing ? (
+                  <MessageEditBox
+                    channelId={m.channelId}
+                    messageId={m.id}
+                    initial={m.body ?? ""}
+                    hasFiles={m.attachments.length > 0}
+                    onDone={() => setEditing(false)}
+                  />
+                ) : m.body && (
                   <p
                     // anywhere อย่างเดียว — ใส่ break-words ซ้อนแล้วตัวนั้นชนะ ตัดสตริงยาวไม่มีเว้นวรรคไม่ได้
                     className="whitespace-pre-wrap [overflow-wrap:anywhere]"
@@ -793,6 +812,7 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
                 onReply={() => props.onReply(m)}
                 onUnsend={() => props.onUnsend(m)}
                 onPin={() => props.onPin(m)}
+                onEdit={mine && m.kind === "text" && !m.deleted && !local ? () => setEditing(true) : undefined}
               />
             )}
           </div>

@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
 
-import type { ChatAttachment, ChatAttachmentKind, ChatMessageDTO, ChatNotePreview, ChatReactionDTO, ChatReplyPreview, ChatAlbumCard, ChatTaskCard } from "../types";
+import type { ChatAttachment, ChatAttachmentKind, ChatMessageDTO, ChatMessageEdit, ChatNotePreview, ChatReactionDTO, ChatReplyPreview, ChatAlbumCard, ChatTaskCard } from "../types";
 import { EXPIRING_KINDS, mediaExpiresAt } from "../lib/retention";
 import { isKeepChannelId } from "../types";
 import { proposalViewer } from "@/modules/ads/data/proposal-view";
@@ -42,6 +42,8 @@ export interface MessageRow {
   mentions: string[];
   clientId: string | null;
   deletedAt: Date | null;
+  editedAt?: Date | null;
+  editHistory?: unknown;
   createdAt: Date;
   /** การ์ดอัลบั้ม (kind "album") — { albumId, count, created, items } */
   meta?: unknown;
@@ -209,6 +211,14 @@ function approvalOf(v: unknown): ChatApprovalInfo | null {
   };
 }
 
+/** ประวัติการแก้ไขที่เก็บเป็น JSON → รายการที่ใช้ได้ (ตัดค่าเพี้ยน) */
+export function readEdits(raw: unknown): ChatMessageEdit[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((e): e is { at: string; body: string } => !!e && typeof e === "object" && typeof (e as { at?: unknown }).at === "string" && typeof (e as { body?: unknown }).body === "string")
+    .map((e) => ({ at: e.at, body: e.body }));
+}
+
 export async function hydrateMessages(orgId: string, rows: MessageRow[]): Promise<ChatMessageDTO[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
@@ -347,6 +357,7 @@ export async function hydrateMessages(orgId: string, rows: MessageRow[]): Promis
       reactions: deleted ? [] : (reactions.get(row.id) ?? []),
       clientId: row.clientId,
       deleted,
+      ...(row.editedAt && !deleted ? { editedAt: row.editedAt.toISOString(), edits: readEdits(row.editHistory) } : {}),
       createdAt: row.createdAt.toISOString(),
     };
   });

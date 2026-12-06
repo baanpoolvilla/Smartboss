@@ -123,6 +123,10 @@ model ChatMessage {
   /// รหัสที่เครื่องผู้ส่งสร้างเอง — ส่งซ้ำตอนเน็ตแย่แล้วได้ข้อความเดิม ไม่เด้งซ้ำ
   clientId    String?   @map("client_id")
   deletedAt   DateTime? @map("deleted_at")
+  /// แก้ไขล่าสุดเมื่อไร (ผู้ใช้ 6/12/2569 "บอกว่าแก้ตอนไหน แบบไหน") · null = ไม่เคยแก้
+  editedAt    DateTime? @map("edited_at")
+  /// ข้อความเดิมก่อนแก้แต่ละครั้ง [{ at, body }] เก่า → ใหม่ (เก็บไม่เกิน 20 ครั้ง)
+  editHistory Json      @default("[]") @map("edit_history")
   createdAt   DateTime  @default(now()) @map("created_at")
 
   channel   ChatChannel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
