@@ -35,8 +35,55 @@ const RECENT_KEY_BASE = "sb_emoji_recent_v1";
  * Shell ตั้งค่าเจ้าของตอนล็อกอินอยู่ (setEmojiRecentOwner) · ยังไม่รู้ว่าใคร = ใช้ key กลางแบบเดิม
  */
 let recentOwner: string | null = null;
+/**
+ * จำบนเซิร์ฟเวอร์ด้วย (ผู้ใช้ 6/12/2569 "FB/LINE ยังจำได้") — เครื่องไหนก็เห็นชุดเดียวกัน และไม่หายเมื่อเบราว์เซอร์
+ * ล้างข้อมูล (LINE / โหมดส่วนตัว / ตั้งล้างตอนปิด) · ในเครื่องยังเก็บไว้ด้วยให้เปิดตัวเลือกได้ทันทีไม่ต้องรอเน็ต
+ */
+let synced: string | null = null;
 export function setEmojiRecentOwner(userId: string | null): void {
   recentOwner = userId;
+  if (!userId || synced === userId || typeof window === "undefined") return;
+  synced = userId;
+  void fetch("/api/me/emoji-recent", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: { emojis?: unknown } | null) => {
+      if (recentOwner !== userId || !d || !Array.isArray(d.emojis)) return;
+      const server = d.emojis.filter((e): e is string => typeof e === "string");
+      const local = readRecent();
+      // ของบนเซิร์ฟเวอร์มาก่อน (ใช้จากเครื่องอื่นล่าสุด) แล้วต่อด้วยที่เครื่องนี้มีแต่เซิร์ฟเวอร์ยังไม่มี
+      const merged = Array.from(new Set([...server, ...local])).slice(0, RECENT_MAX);
+      writeLocal(merged);
+      if (merged.some((e, i) => server[i] !== e) || merged.length !== server.length) saveServerSoon(merged);
+    })
+    .catch(() => {});
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSave: string[] | null = null;
+function flushServer(): void {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  const emojis = pendingSave;
+  pendingSave = null;
+  if (!emojis || !recentOwner) return;
+  void fetch("/api/me/emoji-recent", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ emojis }),
+    keepalive: true,
+  }).catch(() => {});
+}
+/** รวบกดหลายตัวติดกันเป็นครั้งเดียว · ปิดแท็บ/สลับแอประหว่างรอก็ยังส่ง (keepalive) */
+function saveServerSoon(emojis: string[]): void {
+  pendingSave = emojis;
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushServer, 1500);
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushServer);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushServer();
+  });
 }
 function recentKey(): string {
   return recentOwner ? `${RECENT_KEY_BASE}:${recentOwner}` : RECENT_KEY_BASE;
@@ -55,22 +102,32 @@ function loadEmojiData(): Promise<EmojiData> {
   return loading;
 }
 
+/** สำรองในหน่วยความจำ — เครื่องที่ localStorage ใช้ไม่ได้ยังจำได้ตลอดที่เปิดหน้าอยู่ */
+let memory: string[] = [];
 function readRecent(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = JSON.parse(localStorage.getItem(recentKey()) ?? "[]");
-    return Array.isArray(raw) ? raw.filter((e): e is string => typeof e === "string").slice(0, RECENT_MAX) : [];
+    const raw = JSON.parse(localStorage.getItem(recentKey()) ?? "null");
+    if (Array.isArray(raw)) return raw.filter((e): e is string => typeof e === "string").slice(0, RECENT_MAX);
   } catch {
-    return [];
+    // ตกไปใช้ในหน่วยความจำ
   }
+  return memory;
+}
+
+function writeLocal(list: string[]): void {
+  try {
+    localStorage.setItem(recentKey(), JSON.stringify(list));
+  } catch {
+    // localStorage ใช้ไม่ได้ (โหมดส่วนตัว ฯลฯ) — ยังมีของบนเซิร์ฟเวอร์
+  }
+  memory = list;
 }
 
 function pushRecent(emoji: string): void {
-  try {
-    localStorage.setItem(recentKey(), JSON.stringify([emoji, ...readRecent().filter((e) => e !== emoji)].slice(0, RECENT_MAX)));
-  } catch {
-    // localStorage ใช้ไม่ได้ (โหมดส่วนตัว ฯลฯ) — แค่ไม่จำ "ใช้ล่าสุด"
-  }
+  const next = [emoji, ...readRecent().filter((e) => e !== emoji)].slice(0, RECENT_MAX);
+  writeLocal(next);
+  saveServerSoon(next);
 }
 
 export function EmojiPicker({

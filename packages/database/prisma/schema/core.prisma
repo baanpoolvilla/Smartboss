@@ -761,3 +761,14 @@ model EmployeeDayOffQuota {
   @@map("employee_day_off_quotas")
   @@schema("core")
 }
+
+/// อิโมจิ "ใช้ล่าสุด" รายคน — ของคน ไม่ผูกบริษัท (เหมือน NotificationPreference) · ทุกเครื่องของคนนั้นเห็นชุดเดียวกัน
+/// emojis = string[] ล่าสุดอยู่หน้า สูงสุด 24 ตัว (components/emoji-picker.tsx)
+model UserEmojiRecent {
+  userId    String   @id @map("user_id")
+  emojis    Json     @default("[]")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("user_emoji_recent")
+  @@schema("core")
+}
