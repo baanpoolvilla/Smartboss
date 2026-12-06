@@ -285,7 +285,25 @@ export async function createWorkOrderAction(formData: FormData) {
   redirect("/maintenance/work-orders");
 }
 
-export async function updateStatusAction(formData: FormData) {
+/**
+ * ข้อความเตือนที่ให้คนกดเห็น (ไม่ใช่ระบบพัง) — ปุ่มเปลี่ยนสถานะส่งกลับเป็น { error } ให้หน้าจอขึ้นแถบเตือน
+ * เดิม throw ตรง ๆ: ไม่มีหน้ารับ error ⇒ บนเซิร์ฟเวอร์จริงขึ้นจอขาว "Application error" (Next ซ่อนข้อความ) ทั้งที่แค่จะบอก
+ * "แนบรูปก่อน" (เจอตอนเทสหน้าจอจริง 6/12/2569)
+ */
+class UserFacingError extends Error {}
+
+/** ปุ่มเปลี่ยนสถานะ/เริ่มงานในหน้าใบงาน — คืน { error } เมื่อทำไม่ได้ (หน้าจอขึ้นแถบเตือน) */
+export async function updateStatusAction(formData: FormData): Promise<{ error?: string }> {
+  try {
+    await updateStatus(formData);
+    return {};
+  } catch (err) {
+    if (err instanceof UserFacingError) return { error: err.message };
+    throw err;
+  }
+}
+
+async function updateStatus(formData: FormData) {
   const s = await requireOrg();
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
@@ -297,20 +315,20 @@ export async function updateStatusAction(formData: FormData) {
   // เห็นใบนี้ไม่ได้ ก็แตะไม่ได้ — สิทธิ์ workorder.manage บอกแค่ว่า "จัดการ
   // ใบงานเป็น" ไม่ได้แปลว่าเป็นเจ้าของทุกใบในบริษัท (ดู data/work-order-access.ts)
   if (!canSeeWorkOrder(await workOrderAccess(s), wo)) {
-    throw new Error("ไม่มีสิทธิ์เปลี่ยนสถานะใบงานนี้");
+    throw new UserFacingError("ไม่มีสิทธิ์เปลี่ยนสถานะใบงานนี้");
   }
   const canManage = hasPermission(s, MAINT_PERMS.workorderManage);
   const isOwnJob = isWorkOrderMember(wo, s.userId) || wo.createdBy === s.userId;
   const canCompleteOwn =
     hasPermission(s, MAINT_PERMS.workorderComplete) && isOwnJob;
   if (!canManage && !canCompleteOwn) {
-    throw new Error("ไม่มีสิทธิ์เปลี่ยนสถานะใบงานนี้");
+    throw new UserFacingError("ไม่มีสิทธิ์เปลี่ยนสถานะใบงานนี้");
   }
 
   // changed = คำขอนี้เป็นคนเปลี่ยนสถานะจริง — กดซ้ำ/กดพร้อมกันได้ false (ดู updateWorkOrderStatus)
   // ใบกลุ่มแบบครบทุกคน: ปิดได้เมื่อทุกคนทำส่วนตัวเองเสร็จ · ผู้จัดการใบงานปิดแทนได้
   if (status === "completed" && !canManage && waitingOnMembers(wo, s.userId).length > 0) {
-    throw new Error("ยังปิดไม่ได้ รอสมาชิกในกลุ่มทำส่วนของตัวเองให้เสร็จก่อน");
+    throw new UserFacingError("ยังปิดไม่ได้ รอสมาชิกในกลุ่มทำส่วนของตัวเองให้เสร็จก่อน");
   }
   if (status === "completed") await assertPmEvidence(s.orgId, wo, 0);
   const changed = await updateWorkOrderStatus(s.orgId, id, status);
@@ -716,7 +734,7 @@ async function assertPmEvidence(
   if (newPhotos > 0 || wo.afterPhotoUrls.length > 0) return;
   const comments = await prisma.workOrderComment.count({ where: { orgId, workOrderId: wo.id, kind: null } });
   if (comments > 0) return;
-  throw new Error("ใบ PM ต้องแนบรูปหลังแก้ไข หรือเขียนความคิดเห็นอย่างน้อย 1 อย่างก่อนส่งงาน");
+  throw new UserFacingError("ใบ PM ต้องแนบรูปหลังแก้ไข หรือเขียนความคิดเห็นอย่างน้อย 1 อย่างก่อนส่งงาน");
 }
 
 /**

@@ -3,6 +3,7 @@
 import { SubmitButton } from "./submit-button";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   CheckCircle2,
   PlayCircle,
@@ -25,6 +26,14 @@ import { CloseCostFields } from "./close-cost-fields";
 import { QuickExpenseFields } from "./quick-expense-fields";
 
 type Action = (formData: FormData) => void | Promise<void>;
+/** ปุ่มเปลี่ยนสถานะคืน { error } ได้ (ข้อความเตือนสำหรับคนกด) */
+type StatusAction = (formData: FormData) => Promise<{ error?: string } | void>;
+const errorOf = (res: { error?: string } | void): string | undefined => (res && typeof res === "object" ? res.error : undefined);
+/**
+ * สองฟอร์มนี้ปิดข้อความกลาง (data-save-toast="off") แล้วบอกผลเอง — ข้อความกลางนับคำตอบ 200 ว่าสำเร็จ
+ * จะขึ้น "เสร็จแล้ว ✓" คู่กับแถบเตือน "ใบ PM ต้องแนบรูป…" ซึ่งขัดกัน · สำเร็จ = ข้อความเดียวกับที่ระบบกลางเคยขึ้น
+ */
+const okLabel = (text: string) => (/(สำเร็จ|แล้ว)$/.test(text) ? text : `${text}สำเร็จ`);
 
 /** ปุ่ม "รับงาน — เริ่มดำเนินการ" (เต็มความกว้าง สูง 52 สีเขียว) */
 export function StartJobButton({
@@ -32,10 +41,17 @@ export function StartJobButton({
   action,
 }: {
   id: string;
-  action: Action;
+  action: StatusAction;
 }) {
   return (
-    <form action={action}>
+    <form
+      data-save-toast="off"
+      action={async (fd) => {
+        const error = errorOf(await action(fd));
+        if (error) toast.error(error);
+        else toast.success(okLabel("รับงาน — เริ่มดำเนินการ"));
+      }}
+    >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value="in_progress" />
       <SubmitButton
@@ -270,7 +286,7 @@ export function ChangeStatusButton({
 }: {
   id: string;
   current: string;
-  action: Action;
+  action: StatusAction;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -282,7 +298,19 @@ export function ChangeStatusButton({
         <Modal title="เปลี่ยนสถานะ" onClose={() => setOpen(false)}>
           <div className="flex flex-col">
             {STATUSES.map((s) => (
-              <form key={s.value} action={action}>
+              <form
+                key={s.value}
+                data-save-toast="off"
+                action={async (fd) => {
+                  // ทำไม่ได้ (เช่น ใบ PM ยังไม่มีรูป/ความเห็น) — แถบเตือน ไม่ปิดหน้าต่าง ให้ไปแก้แล้วกดใหม่
+                  const error = errorOf(await action(fd));
+                  if (error) toast.error(error);
+                  else {
+                    toast.success(okLabel(s.label));
+                    setOpen(false);
+                  }
+                }}
+              >
                 <input type="hidden" name="id" value={id} />
                 <input type="hidden" name="status" value={s.value} />
                 <button
