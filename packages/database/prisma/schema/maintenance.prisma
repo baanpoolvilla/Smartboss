@@ -283,6 +283,8 @@ model PmSchedule {
   nextDueDate       DateTime  @map("next_due_date") @db.Date
   anchorDate        DateTime? @map("anchor_date") @db.Date
   roundsPerYear     Int?      @map("rounds_per_year")
+  /// ล็อกวันเองจากปฏิทิน: ["03-03","09-03","12-03"] = เดือน-วัน ซ้ำทุกปี · ว่าง = ใช้ความถี่ตามปกติ
+  fixedDates        String[]  @default([]) @map("fixed_dates")
   totalRounds       Int?      @map("total_rounds")
   roundsDone        Int       @default(0) @map("rounds_done")
   awaitingSchedule  Boolean   @default(false) @map("awaiting_schedule")

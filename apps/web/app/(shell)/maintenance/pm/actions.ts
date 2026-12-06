@@ -19,11 +19,11 @@ import {
 import { getProperty } from "@/modules/maintenance/data/properties";
 import { logActivity, type ActivityKind } from "@/modules/maintenance/data/activity";
 import { getAsset } from "@/modules/maintenance/data/assets";
-import { roundsPerYearOptions } from "@/modules/maintenance/lib/pm-schedule";
+import { cleanFixedDates, firstLockedRound, roundsPerYearOptions } from "@/modules/maintenance/lib/pm-schedule";
 import { deleteNotificationsByReference } from "@/modules/maintenance/data/notify";
 import { isPastDay } from "@/modules/maintenance/lib/no-past-date";
 import { loadRoundOrg, openEarlyRound, openRoundsNow, openRoundsOfPm, pmIsRoundMode, roundsFromDate } from "@/modules/maintenance/data/pm-rounds";
-import { DEFAULT_PM_LEAD_DAYS, ROUND_DESC_RE, roundDescLine, roundDueAt } from "@/modules/maintenance/lib/pm-rounds";
+import { DEFAULT_PM_LEAD_DAYS, ROUND_DESC_RE, roundDescLine, roundDueAt, todayBkkDate } from "@/modules/maintenance/lib/pm-rounds";
 import { canEditDueDate } from "@/modules/maintenance/lib/due-request-access";
 import { canSeeWorkOrder, workOrderAccess } from "@/modules/maintenance/data/work-order-access";
 import { getWorkOrder } from "@/modules/maintenance/data/work-orders";
@@ -222,7 +222,7 @@ export async function updatePmAction(formData: FormData) {
   if (!assignedTo) throw new Error("เลือกผู้รับผิดชอบของแผน PM");
   const before = await prisma.pmSchedule.findFirst({
     where: { orgId, id },
-    select: { nextDueDate: true, frequency: true, roundsPerYear: true, assignedTo: true, title: true, propertyId: true, createdBy: true },
+    select: { nextDueDate: true, frequency: true, roundsPerYear: true, fixedDates: true, assignedTo: true, title: true, propertyId: true, createdBy: true },
   });
 
   // ใบเปิดอยู่: แก้วันที่แล้วใบเลื่อนตาม (ผู้ใช้ 4/11/2569) สิทธิ์เดียวกับปุ่มแก้กำหนดส่ง — คนทำงานต้องขอเลื่อนในใบงาน
@@ -283,7 +283,7 @@ export async function updatePmAction(formData: FormData) {
     // กติกา 10/11/2569: กำหนดส่งของใบรอบ = วันของรอบ + เวลาทำ (ไม่ใช่วันของรอบ)
     const windowDays = (await loadRoundOrg(orgId))?.pmLeadDays ?? DEFAULT_PM_LEAD_DAYS;
     const plan = roundsFromDate(
-      { frequency: frequency || before!.frequency, roundsPerYear: before!.roundsPerYear },
+      { frequency: frequency || before!.frequency, roundsPerYear: before!.roundsPerYear, fixedDates: before!.fixedDates },
       parseDate(nextDueDate),
       openRounds.length,
     );
@@ -309,6 +309,57 @@ export async function updatePmAction(formData: FormData) {
   revalidatePath("/maintenance/pm");
   // แก้จากหน้าอุปกรณ์ด้วย (assets/[id]) — ให้หน้านั้นเห็นค่าใหม่ทันที
   revalidatePath("/maintenance/assets/[id]", "page");
+}
+
+/**
+ * ล็อกวันของแผน PM จากปฏิทิน (ผู้ใช้ 6/12/2569 "ล้างแอร์ 3 ครั้งต่อปี ล็อก 3 มี.ค. 3 ก.ย. 3 ธ.ค. ซ้ำทุกปี")
+ * dates = JSON ["MM-DD", …] · ว่าง = ยกเลิกล็อก กลับไปใช้ความถี่เดิม (ไม่แตะวันกำหนดถัดไป)
+ * ใบที่เปิดอยู่แล้วไม่ถูกแตะ — รอบถัดไปคือวันที่ล็อกไว้วันแรกตั้งแต่วันนี้ที่ยังไม่มีใบ
+ */
+export async function setPmFixedDatesAction(formData: FormData): Promise<{ error?: string }> {
+  const orgId = await requirePmManage();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "ไม่พบแผน PM" };
+  let raw: unknown = [];
+  try {
+    raw = JSON.parse(String(formData.get("dates") ?? "[]"));
+  } catch {
+    return { error: "รูปแบบวันไม่ถูกต้อง" };
+  }
+  const fixed = cleanFixedDates(Array.isArray(raw) ? raw.map(String) : []);
+  const before = await prisma.pmSchedule.findFirst({
+    where: { orgId, id },
+    select: { id: true, title: true, propertyId: true, nextDueDate: true, fixedDates: true, isActive: true, totalRounds: true },
+  });
+  if (!before || !before.isActive) return { error: "ไม่พบแผน PM" };
+  if (before.totalRounds != null) return { error: "แผนแบบจำกัดจำนวนครั้งใช้การนัดวันทีละครั้ง ล็อกวันซ้ำทุกปีไม่ได้" };
+
+  const data: { fixedDates: string[]; nextDueDate?: Date; anchorDate?: Date } = { fixedDates: fixed };
+  if (fixed.length > 0) {
+    const today = todayBkkDate();
+    const taken = await prisma.workOrder.findMany({
+      where: {
+        orgId,
+        status: { not: "cancelled" },
+        pmRoundDate: { gte: today },
+        OR: [{ pmScheduleId: id }, { pmScheduleIds: { has: id } }],
+      },
+      select: { pmRoundDate: true },
+    });
+    const next = firstLockedRound(fixed, today, new Set(taken.map((t) => t.pmRoundDate!.toISOString().slice(0, 10))));
+    data.nextDueDate = next;
+    data.anchorDate = next;
+  }
+  await updatePmSchedule(orgId, id, data);
+
+  const session = await requireOrg();
+  const changes = { fixedDates: { from: before.fixedDates, to: fixed }, nextDueDate: data.nextDueDate ? { from: fmtDay(before.nextDueDate), to: fmtDay(data.nextDueDate) } : undefined };
+  await audit({ userId: session.userId, action: "PM_UPDATED", targetId: id, detail: { title: before.title, ...changes } });
+  await pmLog(orgId, { id, title: before.title, propertyId: before.propertyId }, "update", fixed.length > 0 ? "ล็อกวัน PM จากปฏิทิน" : "ยกเลิกล็อกวัน PM", changes);
+  if (fixed.length > 0) await openRoundsNow(orgId, [id]);
+  revalidatePath("/maintenance/pm");
+  revalidatePath("/maintenance/assets/[id]", "page");
+  return {};
 }
 
 export async function completePmAction(formData: FormData) {

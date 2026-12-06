@@ -35,6 +35,7 @@ import {
   deletePmAction,
   earlyRoundAction,
   scheduleNextAction,
+  setPmFixedDatesAction,
   updatePmAction,
 } from "./actions";
 import { earlyRoundOptions, loadRoundOrg } from "@/modules/maintenance/data/pm-rounds";
@@ -158,6 +159,7 @@ export default async function PmListPage({
     roundsDone: s.roundsDone,
     totalRounds: s.totalRounds,
     roundsPerYear: s.roundsPerYear,
+    fixedDates: s.fixedDates,
     awaitingSchedule: s.awaitingSchedule,
     daysUntilDue: daysUntil(s.nextDueDate),
     nextDueLabel: fmtThaiDate(s.nextDueDate),
@@ -238,6 +240,7 @@ export default async function PmListPage({
         }))}
         userOptions={orgUsers.map((u) => ({ id: u.id, label: u.name }))}
         earlyRoundAction={earlyRoundAction}
+        lockDatesAction={setPmFixedDatesAction}
         windowDays={perf.pmLeadDays}
       />
     </AppScaffold>

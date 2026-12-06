@@ -4,7 +4,7 @@ import { FormDateField } from "@/modules/maintenance/components/form-date-field"
 import { PmDeleteButton } from "./pm-delete-button";
 import { PmEarlyRound } from "./pm-early-round";
 import { AssigneeAndCc } from "./multi-picker";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 import {
@@ -20,6 +20,7 @@ import {
   Hash,
   Home as HomeIcon,
   Layers,
+  Lock,
   Pencil,
   Plus,
   Repeat,
@@ -104,6 +105,8 @@ export interface PmRow {
   roundsDone: number;
   totalRounds: number | null;
   roundsPerYear: number | null;
+  /** ล็อกวันเอง (MM-DD ซ้ำทุกปี) — ว่าง = ใช้ความถี่ */
+  fixedDates: string[];
   awaitingSchedule: boolean;
   daysUntilDue: number;
   nextDueLabel: string;
@@ -169,6 +172,12 @@ function Chip({ icon, label }: { icon: React.ReactNode; label: string }) {
   );
 }
 
+/** "03-03" → "3 มี.ค." */
+function mdLabel(md: string): string {
+  const p = parseIso(`2024-${md}`);
+  return `${p.day} ${THAI_MONTHS[p.month]!.slice(0, 3)}.`;
+}
+
 /** วันที่แบบสั้นสำหรับหัวรายการ เช่น "21 ส.ค. 2569" */
 function shortThaiDate(iso: string): string {
   const p = parseIso(iso);
@@ -186,6 +195,7 @@ export function PmCalendar({
   frequencyOptions,
   userOptions,
   earlyRoundAction,
+  lockDatesAction,
   windowDays = 14,
 }: {
   schedules: PmRow[];
@@ -207,6 +217,8 @@ export function PmCalendar({
   userOptions: { id: string; label: string }[];
   /** ทำรอบล่วงหน้า (คนตั้ง PM) */
   earlyRoundAction?: (formData: FormData) => Promise<{ error?: string; id?: string }>;
+  /** ล็อกวันของแผนจากปฏิทิน (ผู้ที่แก้แผนได้) */
+  lockDatesAction?: (formData: FormData) => Promise<{ error?: string }>;
   /** เวลาทำของใบรอบ (วัน) */
   windowDays?: number;
 }) {
@@ -219,6 +231,28 @@ export function PmCalendar({
   const [editing, setEditing] = useState<PmRow | null>(null);
   const [scheduling, setScheduling] = useState<PmRow | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
+  // โหมดล็อกวัน: กดวันบนปฏิทินเพื่อเลือก/เอาออก (เก็บเป็น MM-DD ซ้ำทุกปี) แล้วกดบันทึก
+  const [locking, setLocking] = useState<{ id: string; title: string; dates: string[] } | null>(null);
+  const [lockError, setLockError] = useState<string | null>(null);
+  const [lockPending, startLock] = useTransition();
+  const toggleLockDay = (iso: string) => {
+    const md = iso.slice(5);
+    setLocking((cur) => (cur ? { ...cur, dates: cur.dates.includes(md) ? cur.dates.filter((d) => d !== md) : [...cur.dates, md].sort() } : cur));
+  };
+  const saveLock = (dates: string[]) => {
+    if (!locking || !lockDatesAction) return;
+    const fd = new FormData();
+    fd.set("id", locking.id);
+    fd.set("dates", JSON.stringify(dates));
+    startLock(async () => {
+      const r = await lockDatesAction(fd);
+      if (r?.error) setLockError(r.error);
+      else {
+        setLocking(null);
+        setLockError(null);
+      }
+    });
+  };
 
   const { groups, propertiesInGroup } = useMemo(() => {
     const map = new Map<string, { id: string; name: string }[]>();
@@ -463,6 +497,49 @@ export function PmCalendar({
         </div>
       )}
 
+      {locking && (
+        <Card className="mb-3 flex flex-col gap-2 p-3" style={{ borderColor: "#1D4ED8", backgroundColor: "#E8EFFD" }}>
+          <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: "#1D4ED8" }}>
+            <Lock className="h-4 w-4" aria-hidden="true" /> ล็อกวันของ “{locking.title}”
+          </div>
+          <p className="text-xs text-(--ink-soft)">
+            กดวันบนปฏิทินเพื่อเลือกหรือเอาออก วันที่เลือกจะซ้ำทุกปีตามเดือน-วันนั้น (เช่น ล้างแอร์ 3 ครั้งต่อปี เลือก 3 มี.ค. · 3 ก.ย. · 3 ธ.ค.) เปลี่ยนเดือนดูได้ตามปกติ
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {locking.dates.length === 0 ? (
+              <span className="text-xs text-(--ink-soft)">ยังไม่ได้เลือกวัน</span>
+            ) : (
+              locking.dates.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => toggleLockDay(`2024-${d}`)}
+                  className="rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                  style={{ color: "#1D4ED8", borderColor: "#1D4ED8", backgroundColor: "#fff" }}
+                  aria-label={`เอาวัน ${mdLabel(d)} ออก`}
+                >
+                  {mdLabel(d)} ✕
+                </button>
+              ))
+            )}
+          </div>
+          {lockError && <p className="text-xs" style={{ color: "#B91C1C" }}>{lockError}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" disabled={lockPending || locking.dates.length === 0} onClick={() => saveLock(locking.dates)}>
+              {lockPending ? "กำลังบันทึก…" : `บันทึก (${locking.dates.length} วัน/ปี)`}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={lockPending} onClick={() => { setLocking(null); setLockError(null); }}>
+              ยกเลิก
+            </Button>
+            {schedules.find((r) => r.id === locking.id)?.fixedDates.length ? (
+              <Button type="button" size="sm" variant="outline" disabled={lockPending} onClick={() => saveLock([])}>
+                เลิกล็อก กลับไปใช้ความถี่เดิม
+              </Button>
+            ) : null}
+          </div>
+        </Card>
+      )}
+
       {/* ─── ตารางเดือน ─── */}
       <Card className="overflow-hidden p-0">
         <div className="grid grid-cols-7 border-b border-(--line) bg-(--bg-soft)">
@@ -490,6 +567,7 @@ export function PmCalendar({
             const occs = occByDate.get(cell.iso) ?? [];
             const isToday = cell.iso === todayIso;
             const isPicked = cell.iso === selectedIso;
+            const locked = !!locking && locking.dates.includes(cell.iso.slice(5));
             // วันที่ผ่านไปแล้ว — ยังแสดงรอบของวันนั้น แต่จางลง
             // ใบที่ยังเปิดค้างไม่จาง — ยังเป็นงานที่ต้องทำ
             const isPast = cell.iso < todayIso;
@@ -498,8 +576,8 @@ export function PmCalendar({
               <button
                 key={cell.iso}
                 type="button"
-                onClick={() => setPick({ kind: "day", iso: cell.iso })}
-                aria-pressed={isPicked}
+                onClick={() => (locking ? toggleLockDay(cell.iso) : setPick({ kind: "day", iso: cell.iso }))}
+                aria-pressed={locking ? locking.dates.includes(cell.iso.slice(5)) : isPicked}
                 aria-label={`${shortThaiDate(cell.iso)} — ${occs.length} งาน PM`}
                 className={`flex min-h-[62px] flex-col gap-1 p-1.5 text-left transition-colors sm:min-h-[94px] ${
                   i % 7 !== 0 ? "border-l border-(--line)" : ""
@@ -507,8 +585,8 @@ export function PmCalendar({
                   isPicked ? "" : "hover:bg-(--bg-soft)"
                 }`}
                 style={{
-                  backgroundColor: isPicked ? "var(--app-pale)" : undefined,
-                  boxShadow: isPicked ? "inset 0 0 0 2px var(--app)" : undefined,
+                  backgroundColor: locked ? "#E8EFFD" : isPicked && !locking ? "var(--app-pale)" : undefined,
+                  boxShadow: locked ? "inset 0 0 0 2px #1D4ED8" : isPicked && !locking ? "inset 0 0 0 2px var(--app)" : undefined,
                 }}
               >
                 <span
@@ -521,6 +599,11 @@ export function PmCalendar({
                 >
                   {cell.day}
                 </span>
+                {locked && (
+                  <span className="flex items-center gap-0.5 text-[10px] font-semibold leading-none" style={{ color: "#1D4ED8" }}>
+                    <Lock className="h-3 w-3" aria-hidden="true" /> <span className="hidden sm:inline">ล็อก</span>
+                  </span>
+                )}
 
                 {/* มือถือ: จุดสีพอ — ชิปตัวหนังสือในช่องกว้าง 50px อ่านไม่ออกอยู่ดี */}
                 {occs.length > 0 && (
@@ -630,6 +713,7 @@ export function PmCalendar({
               deleteAction={deleteAction}
               onEdit={() => setEditing(s)}
               onSchedule={() => setScheduling(s)}
+              onLock={lockDatesAction && s.mode !== "limitedCount" ? () => { setLockError(null); setLocking({ id: s.id, title: s.title, dates: [...s.fixedDates] }); } : undefined}
               earlyRoundAction={earlyRoundAction}
               windowDays={windowDays}
             />
@@ -834,6 +918,7 @@ function PmDetailCard({
   deleteAction,
   onEdit,
   onSchedule,
+  onLock,
   earlyRoundAction,
   windowDays,
 }: {
@@ -843,6 +928,7 @@ function PmDetailCard({
   deleteAction: (formData: FormData) => void | Promise<void>;
   onEdit: () => void;
   onSchedule: () => void;
+  onLock?: () => void;
   earlyRoundAction?: (formData: FormData) => Promise<{ error?: string; id?: string }>;
   windowDays: number;
 }) {
@@ -978,6 +1064,18 @@ function PmDetailCard({
             มีใบงานรอดำเนินการอยู่แล้ว
           </p>
         )
+      )}
+
+      {s.fixedDates.length > 0 && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs" style={{ color: "#1D4ED8" }}>
+          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>ล็อกวันไว้: {s.fixedDates.map(mdLabel).join(" · ")} (ซ้ำทุกปี)</span>
+        </p>
+      )}
+      {canManage && onLock && (
+        <Button type="button" variant="outline" className="mt-2 w-full" onClick={onLock}>
+          <Lock className="h-4 w-4" /> {s.fixedDates.length > 0 ? "แก้วันที่ล็อกจากปฏิทิน" : "ล็อกวันจากปฏิทิน"}
+        </Button>
       )}
 
       {earlyRoundAction && (s.earlyRounds?.length ?? 0) > 0 && (

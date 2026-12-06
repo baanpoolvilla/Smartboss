@@ -168,6 +168,8 @@ export interface PmCalendarSource {
   /** รหัสความถี่ (monthly, weekly, …) */
   frequency: string;
   roundsPerYear: number | null;
+  /** ล็อกวันเอง (MM-DD ซ้ำทุกปี) — ว่าง = ใช้ความถี่ */
+  fixedDates?: string[];
   /** YYYY-MM-DD | null */
   anchorInput: string | null;
   mode: "continuous" | "yearlyRounds" | "limitedCount";
@@ -187,7 +189,7 @@ const isoOfDate = (d: Date) => d.toISOString().slice(0, 10);
 export function plannedRounds(src: PmCalendarSource, lastIso: string, max = 120): string[] {
   if (src.awaitingSchedule || !/^\d{4}-\d{2}-\d{2}$/.test(src.nextDueInput)) return [];
   const out: string[] = [];
-  let cur = { nextDueDate: utc(src.nextDueInput), anchorDate: src.anchorInput ? utc(src.anchorInput) : null, frequency: src.frequency, roundsPerYear: src.roundsPerYear };
+  let cur = { nextDueDate: utc(src.nextDueInput), anchorDate: src.anchorInput ? utc(src.anchorInput) : null, frequency: src.frequency, roundsPerYear: src.roundsPerYear, fixedDates: src.fixedDates };
   // แผนจำกัดจำนวนครั้ง — นัดวันทีละครั้ง ไม่มีรอบถัดไปให้ทาย
   const single = src.mode === "limitedCount";
   for (let i = 0; i < max; i++) {

@@ -15,6 +15,7 @@ export interface PmInput {
   nextDueDate: Date;
   anchorDate?: Date | null;
   roundsPerYear?: number | null;
+  fixedDates?: string[];
   totalRounds?: number | null;
   assignedTo?: string | null;
   /** แผนแบบกลุ่ม: คนที่เหลือนอกจาก assignedTo · ว่าง = เดี่ยว */

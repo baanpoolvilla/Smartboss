@@ -97,6 +97,7 @@ export interface RoundPm {
   anchorDate: Date | null;
   frequency: string;
   roundsPerYear: number | null;
+  fixedDates?: string[] | null;
 }
 
 /** รอบถัดจากรอบนี้ตามแผน (ไม่ขึ้นกับว่าทำเสร็จวันไหน) */

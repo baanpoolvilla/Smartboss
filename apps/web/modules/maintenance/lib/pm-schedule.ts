@@ -162,6 +162,64 @@ export function addInterval(base: Date, frequency: string): Date {
 }
 
 /**
+ * ล็อกวันเองจากปฏิทิน — เก็บเป็น "MM-DD" ซ้ำทุกปี (เช่น ล้างแอร์ 3 ครั้ง: 03-03, 09-03, 12-03)
+ * คืนเฉพาะค่าที่เป็นวันจริง (29 ก.พ. ใช้ได้ ปีไม่อธิกสุรทินเลื่อนเป็น 28) เรียงตามปฏิทิน ไม่ซ้ำ
+ */
+export function cleanFixedDates(input: readonly string[] | null | undefined): string[] {
+  const out = new Set<string>();
+  for (const v of input ?? []) {
+    const m = /^(\d{2})-(\d{2})$/.exec(v);
+    if (!m) continue;
+    const mo = Number(m[1]);
+    const d = Number(m[2]);
+    if (mo < 1 || mo > 12 || d < 1) continue;
+    if (d > new Date(Date.UTC(2024, mo, 0)).getUTCDate()) continue; // 2024 = ปีอธิกสุรทิน
+    out.add(v);
+  }
+  return [...out].sort();
+}
+
+/** วันที่ล็อกไว้ของปี year (29 ก.พ. ในปีไม่อธิกสุรทิน = 28 ก.พ.) */
+function fixedDatesInYear(fixed: string[], year: number): Date[] {
+  return fixed.map((v) => {
+    const mo = Number(v.slice(0, 2));
+    const d = Number(v.slice(3, 5));
+    const last = new Date(Date.UTC(year, mo, 0)).getUTCDate();
+    return new Date(Date.UTC(year, mo - 1, Math.min(d, last)));
+  });
+}
+
+/**
+ * รอบถัดไปหลังล็อกวัน: วันที่ล็อกไว้วันแรกที่ตั้งแต่ today เป็นต้นไป และยังไม่มีใบของวันนั้น (taken = YYYY-MM-DD)
+ * ใช้ตอนกดบันทึกวันจากปฏิทิน — รอบที่เปิดใบไปแล้วไม่ถูกเปิดซ้ำ
+ */
+export function firstLockedRound(fixed: string[], today: Date, taken: ReadonlySet<string> = new Set()): Date {
+  const from = dateOnlyUTC(today);
+  const slots = fixedSlotsBetween(fixed, from, addMonthsClamped(from, 36));
+  return slots.find((d) => !taken.has(d.toISOString().slice(0, 10))) ?? nextFixedSlot(fixed, from);
+}
+
+/** วันที่ล็อกไว้วันแรกที่อยู่ "หลัง" after (ข้ามปีได้) — fixed ต้องผ่าน cleanFixedDates แล้ว */
+export function nextFixedSlot(fixed: string[], after: Date): Date {
+  const x = dateOnlyUTC(after);
+  for (let y = x.getUTCFullYear(); y <= x.getUTCFullYear() + 2; y++) {
+    for (const d of fixedDatesInYear(fixed, y)) if (isAfter(d, x)) return d;
+  }
+  return addMonthsClamped(x, 12); // ไม่มีทางถึง — fixed ว่างถูกกันไว้ก่อนเรียก
+}
+
+/** ทุกวันที่ล็อกไว้ในช่วง [from, to] (รวมปลาย) เรียงตามวัน — ใช้วาดบนปฏิทิน */
+export function fixedSlotsBetween(fixed: string[], from: Date, to: Date): Date[] {
+  const out: Date[] = [];
+  const a = dateOnlyUTC(from);
+  const b = dateOnlyUTC(to);
+  for (let y = a.getUTCFullYear(); y <= b.getUTCFullYear(); y++) {
+    for (const d of fixedDatesInYear(fixed, y)) if (!isAfter(a, d) && !isAfter(d, b)) out.push(d);
+  }
+  return out.sort((p, q) => p.getTime() - q.getTime());
+}
+
+/**
  * วันกำหนดของรอบถัดไป เมื่อรอบปัจจุบันเพิ่งถูกปิด (+ anchor ใหม่ที่ต้องเก็บ)
  *
  * ยึดวันที่ตั้งไว้เสมอ ปิดวันไหนรอบไม่ขยับ (ผู้ใช้ 4/11/2569 "ปิดวันไหนนับต่อไม่เอาแล้ว") — แทนกติกาเดิมที่ปิดช้าแล้วนับจากวันที่ทำจริง
@@ -180,12 +238,20 @@ export function nextDueAfterCompletion(
     nextDueDate: Date;
     frequency: string;
     roundsPerYear: number | null;
+    /** ล็อกวันเอง (MM-DD ซ้ำทุกปี) — มีค่า = ใช้แทนความถี่ทั้งหมด · ไม่ส่ง/ว่าง = เหมือนเดิมทุกประการ */
+    fixedDates?: string[] | null;
   },
   completedOn: Date
 ): { nextDue: Date; anchor: Date } {
   const due = dateOnlyUTC(pm.nextDueDate);
   const done = toDateOnly(completedOn);
   const base = isAfter(done, due) ? done : due;
+
+  // ล็อกวันเอง: รอบถัดไป = วันที่ล็อกไว้วันแรกหลังวันกำหนด/วันปิด (ปิดช้าก็ไม่ย้อนมาซ้ำวันเดิม)
+  const fixed = cleanFixedDates(pm.fixedDates);
+  if (fixed.length > 0) {
+    return { nextDue: nextFixedSlot(fixed, base), anchor: dateOnlyUTC(pm.anchorDate ?? due) };
+  }
 
   if (pm.roundsPerYear == null || pm.roundsPerYear <= 0) {
     // anchor ไม่ขยับตามรอบ — สิ้นเดือนจะได้ไม่หดตาม (31 ม.ค. → 28 ก.พ. → 31 มี.ค.)

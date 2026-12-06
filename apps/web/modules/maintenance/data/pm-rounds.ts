@@ -173,12 +173,12 @@ export function openRoundsOfPm(orgId: string, pmId: string) {
  * คืนรอบถัดไปให้แผนด้วย ใบที่เปิดแล้วจึงไม่ถูกเปิดซ้ำอีกรอบ
  */
 export function roundsFromDate(
-  pm: { frequency: string; roundsPerYear: number | null },
+  pm: { frequency: string; roundsPerYear: number | null; fixedDates?: string[] | null },
   start: Date,
   count: number,
 ): { rounds: Date[]; nextDueDate: Date; anchorDate: Date } {
   const rounds: Date[] = [];
-  let cur = { nextDueDate: start, anchorDate: start as Date | null, frequency: pm.frequency, roundsPerYear: pm.roundsPerYear };
+  let cur = { nextDueDate: start, anchorDate: start as Date | null, frequency: pm.frequency, roundsPerYear: pm.roundsPerYear, fixedDates: pm.fixedDates };
   for (let i = 0; i < count; i++) {
     rounds.push(cur.nextDueDate);
     const n = nextRound(cur);
@@ -377,7 +377,7 @@ function hasWorkStarted(wo: {
 /** รอบถัดไปของแผนที่คนตั้ง PM เลือกทำก่อนได้ — ไม่รวมรอบที่มีใบแล้ว (ทุกสถานะ) */
 export async function earlyRoundOptions(
   orgId: string,
-  pm: { id: string; nextDueDate: Date; anchorDate: Date | null; frequency: string; roundsPerYear: number | null },
+  pm: { id: string; nextDueDate: Date; anchorDate: Date | null; frequency: string; roundsPerYear: number | null; fixedDates?: string[] | null },
   count = 6,
 ): Promise<Date[]> {
   const taken = await prisma.workOrder.findMany({
