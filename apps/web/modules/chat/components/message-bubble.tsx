@@ -673,7 +673,7 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
           {readLabel}
         </button>
       )}
-      {!local && m.editedAt && !editing && <EditedBadge editedAt={m.editedAt} />}
+      {!local && m.editedAt && !editing && <EditedBadge editedAt={m.editedAt} short />}
       {!local && <span>{formatClock(m.createdAt)}</span>}
     </div>
   );

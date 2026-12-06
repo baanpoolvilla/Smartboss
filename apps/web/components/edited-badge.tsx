@@ -19,8 +19,10 @@ export function formatEditWhen(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : WHEN.format(d);
 }
 
-/** ป้าย "แก้ไขแล้ว · 6 ธ.ค. 11:52" ใต้ข้อความ — แค่บอกว่าแก้เมื่อไร ไม่มีประวัติให้กดดู */
-export function EditedBadge({ editedAt, className }: { editedAt: string; className?: string }) {
+/** ป้าย "แก้ไขแล้ว · 6 ธ.ค. 11:52" ใต้ข้อความ — แค่บอกว่าแก้เมื่อไร ไม่มีประวัติให้กดดู
+ *  short = แค่ "แก้ไขแล้ว" (ฟองแชท — "ขึ้นแก้ไขพอ ไม่ต้องเอาเวลา ในแชทมันดูรกและยาวเกินไป") เวลายังดูได้ตอนชี้เมาส์ */
+export function EditedBadge({ editedAt, className, short = false }: { editedAt: string; className?: string; short?: boolean }) {
   const when = formatEditWhen(editedAt);
+  if (short) return <span className={cn("whitespace-nowrap", className)} title={when ? `แก้ไขเมื่อ ${when}` : undefined}>แก้ไขแล้ว</span>;
   return <span className={cn("whitespace-nowrap", className)}>แก้ไขแล้ว{when ? ` · ${when}` : ""}</span>;
 }
