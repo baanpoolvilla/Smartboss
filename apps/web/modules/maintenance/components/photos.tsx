@@ -77,7 +77,9 @@ export function FilePreviewInput({
   const [previews, setPreviews] = useState<string[]>([]);
 
   return (
-    <div className="flex flex-col gap-2">
+    // min-w-0: อยู่ในแถว flex (ไอคอนคลิป + ช่องนี้) — ไม่ใส่ แถบพรีวิวรูปดันความกว้างทั้งหน้าเกินจอมือถือ
+    // หน้าเลื่อนไปทางขวา และกล่อง/ปุ่มที่ตรึงกับขอบจอ (เลือกบ้าน → ตกลง) หลุดขอบ
+    <div className="flex min-w-0 flex-col gap-2">
       {previews.length > 0 && (
         <div className="flex gap-2 overflow-x-auto">
           {previews.map((src, i) => (

@@ -1122,7 +1122,7 @@ export function NewTaskDialog({
   return (
     <Dialog open={open} onOpenChange={requestClose}>
       <DialogContent
-        className="sm:max-w-lg max-h-[92vh] overflow-y-auto overflow-x-hidden p-0 gap-0"
+        className="sm:max-w-lg md:max-w-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden p-0 gap-0"
         // แคปหน้าจอแล้ว Ctrl+V วางเป็นไฟล์แนบได้เลย ไม่ต้องบันทึกไฟล์แล้วกดแนบ (ผู้ใช้ขอ 26/10/2569)
         // มีข้อความในคลิปบอร์ด (พิมพ์ชื่องาน/รายละเอียด, ตารางจาก Excel) = วางเป็นข้อความตามปกติ
         onPaste={(e) => {
