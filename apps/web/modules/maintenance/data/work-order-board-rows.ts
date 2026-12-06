@@ -38,7 +38,9 @@ export async function buildBoardRows(
   const dueReqsOf = new Map<string, typeof dueReqCounts>();
   for (const r of dueReqCounts) dueReqsOf.set(r.workOrderId, [...(dueReqsOf.get(r.workOrderId) ?? []), r]);
   // ใบ PM อัตโนมัติไม่มีคนเปิด คนอนุมัติคือคนสร้างแผน (เหมือน workOrderOwnerId)
-  const planIds = [...new Set(orders.filter((o) => dueReqsOf.has(o.id) && !o.createdBy && o.autoCreated && o.pmScheduleId).map((o) => o.pmScheduleId!))];
+  // คนตรวจใบ PM อัตโนมัติที่ส่งงานแล้ว ก็คือคนสร้างแผนเหมือนกัน (ผู้ใช้ 6/12/2569 ใบ PM ส่งตรวจ)
+  const awaitingReview = (o: (typeof orders)[number]) => o.status === "completed" && o.reviewState === "pending";
+  const planIds = [...new Set(orders.filter((o) => (dueReqsOf.has(o.id) || awaitingReview(o)) && !o.createdBy && o.autoCreated && o.pmScheduleId).map((o) => o.pmScheduleId!))];
   const planOwner = new Map(
     planIds.length > 0
       ? (await prisma.pmSchedule.findMany({ where: { orgId, id: { in: planIds } }, select: { id: true, createdBy: true } })).map((p) => [p.id, p.createdBy] as const)
@@ -83,7 +85,7 @@ export async function buildBoardRows(
       expenseDeadlineIso: pendingClock.has(o.id) ? expenseDueAt({ ...o, clockFrom: pendingClock.get(o.id) }, tracking).toISOString() : null,
       expenseHeld: trackingOn && o.status === "completed" && o.reviewState !== "pending" && o.requiresExpense && !o.isPrivate && !expenseSet.has(o.id) && !pendingClock.has(o.id),
       reviewState: o.reviewState,
-      reviewWaitsMe: !!viewerId && o.status === "completed" && o.reviewState === "pending" && o.createdBy === viewerId,
+      reviewWaitsMe: !!viewerId && awaitingReview(o) && (o.createdBy ?? (o.autoCreated && o.pmScheduleId ? (planOwner.get(o.pmScheduleId) ?? null) : null)) === viewerId,
       commentCount: commentsBy.get(o.id) ?? 0,
       photoCount: o.photoUrls.length + o.afterPhotoUrls.length,
       pendingDue: dueReqsOf.get(o.id)?.length ?? 0,

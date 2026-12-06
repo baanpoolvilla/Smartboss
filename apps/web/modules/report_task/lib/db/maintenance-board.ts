@@ -150,8 +150,11 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
               autoCreated: true,
               createdBy: null,
               pmScheduleId: { in: myPlanIds },
-              status: { in: ["open", "in_progress"] },
-              dueRequests: { some: { status: "pending", kind: null, requestedBy: { not: session.userId } } },
+              OR: [
+                { status: { in: ["open", "in_progress"] }, dueRequests: { some: { status: "pending", kind: null, requestedBy: { not: session.userId } } } },
+                // ใบ PM ส่งงานแล้ว รอคนสร้างแผนตรวจ (ผู้ใช้ 6/12/2569 "ใบ PM ส่งตรวจ") — ขึ้นคอลัมน์รอตรวจสอบของเขา
+                { status: "completed", reviewState: "pending" },
+              ],
             },
             select,
           })
@@ -171,7 +174,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
     const tracking = pendingIds.length > 0 ? await loadExpenseTracking(orgId) : null;
     const clockFrom = new Map(tracking ? (await pendingExpenseWorkOrders(orgId)).map((o) => [o.id, o.clockFrom] as const) : []);
     // ใบ PM อัตโนมัติไม่มีคนเปิด เจ้าของคำขอคือคนสร้างแผน (เหมือน workOrderOwnerId)
-    const planIds = [...new Set([...pendingRows, ...rows, ...awaitingMe].filter((w) => w.dueRequests.length > 0 && !w.createdBy && w.autoCreated && w.pmScheduleId).map((w) => w.pmScheduleId!))];
+    const planIds = [...new Set([...pendingRows, ...rows, ...awaitingMe].filter((w) => (w.dueRequests.length > 0 || (w.status === "completed" && w.reviewState === "pending")) && !w.createdBy && w.autoCreated && w.pmScheduleId).map((w) => w.pmScheduleId!))];
     const planOwner = new Map(
       planIds.length > 0
         ? (await prisma.pmSchedule.findMany({ where: { orgId, id: { in: planIds } }, select: { id: true, createdBy: true } })).map((p) => [p.id, p.createdBy] as const)
@@ -232,7 +235,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
         expenseRecordedTotal,
         // ตรวจงาน — แบบเดียวกับบอร์ดแจ้งซ่อม (data/work-order-board-rows.ts): ป้ายรอตรวจ + แถบแดงเฉพาะคนเปิดใบ
         awaitingReview: w.status === "completed" && w.reviewState === "pending",
-        reviewWaitsMe: w.status === "completed" && w.reviewState === "pending" && w.createdBy === session.userId,
+        reviewWaitsMe: w.status === "completed" && w.reviewState === "pending" && dueOwner === session.userId,
         ...(otherDue ? { expenseTask: { recorderIds: otherRecorders, dueDate: otherDue.toISOString(), overdue: bangkokDay(otherDue) < today } } : {}),
         ...(extraSet.has(w.id) ? { expenseTaskOnly: true } : {}),
       });

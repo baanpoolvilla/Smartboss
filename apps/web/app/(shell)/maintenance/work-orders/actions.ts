@@ -769,7 +769,7 @@ async function submitForReview(
     await postWorkOrderReviewCard(s.orgId, { workOrderId: wo.id, submitterId: s.userId, reviewerId: reviewer });
   }
   await notifyStatusChanged(s.orgId, wo, "completed", s.userId, { emoji: "📨", label: "ส่งงานแล้ว · รอตรวจ", skip: reviewer ? [reviewer] : [] });
-  await addWorkOrderComment(s.orgId, wo.id, s.userId, "ส่งงานแล้ว · รอคนเปิดใบตรวจ", null, { kind: "log" });
+  await addWorkOrderComment(s.orgId, wo.id, s.userId, wo.createdBy ? "ส่งงานแล้ว · รอคนเปิดใบตรวจ" : "ส่งงานแล้ว · รอคนสร้างแผน PM ตรวจ", null, { kind: "log" });
   await woLog(s, wo, "status", `ส่งงานรอตรวจ${photos > 0 ? ` (รูปหลังแก้ไข ${photos} รูป)` : ""}`);
 }
 
