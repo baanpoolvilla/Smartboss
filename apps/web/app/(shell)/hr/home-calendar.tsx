@@ -33,6 +33,7 @@ import { RejectLeaveButton } from "./reject-leave-button";
 import { canSeeYearlyEntitlements } from "@/modules/hr/lib/yearly-entitlement-access";
 import { fmtDays, yearlyText } from "@/modules/hr/lib/leave-type-choice";
 import { loadOtMarks } from "./calendar-ot";
+import { outingsInRange } from "@/modules/hr/lib/outing-days";
 import { loadLeaveHistory, loadLeaveUsage, type LeaveHistoryRow, type LeaveUsage } from "@/modules/hr/lib/leave-history";
 import { ScrollToElement } from "./scroll-to-element";
 import { LeaveHistoryTable } from "./leave-history-table";
@@ -241,6 +242,17 @@ export async function renderCalendarTab(
     calendarName.get(id) ?? nameOf.get(id) ?? (fallback || "ไม่ทราบชื่อ"),
   );
 
+  // วันหยุดพิเศษบริษัท (ระบบบุคคล › ตั้งค่า › วันหยุดพิเศษบริษัท) — แถบม่วงบนสุดของวัน ทุกคนเห็น · อ่านไม่ได้ = ไม่ขึ้น ไม่ทำให้หน้าพัง
+  const specialByDate: Record<string, string> = {};
+  const WHO = { staff: " (พนักงาน)", worker: " (คนงาน)", all: "" } as const;
+  for (const o of await outingsInRange(session.orgId, from, to).catch(() => [])) {
+    for (const date of datesBetween(o.startsOn, o.endsOn)) {
+      if (date < from || date > to) continue;
+      const label = `หยุดพิเศษ · ${o.name}${WHO[o.appliesTo] ?? ""}`;
+      specialByDate[date] = specialByDate[date] ? `${specialByDate[date]} / ${label}` : label;
+    }
+  }
+
   const pending = requests?.items ?? [];
   const typeNameOf = new Map((types?.items ?? []).map((t) => [t.id, t.name]));
   // ประเภทที่ปกติอนุมัติทันที (Day-Off) — ใบที่ยังรออยู่และไม่ใช่คำขอสลับ = ลงกระชั้นชิด (approval_notice_days)
@@ -298,6 +310,7 @@ export async function renderCalendarTab(
           }))}
           entriesByDate={entriesByDate}
           otByDate={otByDate}
+          specialByDate={specialByDate}
           people={legend}
           // แถบเครื่องมือแถวเดียวแบบ Google Calendar / Teams: วันนี้ ‹ › ชื่อเดือน ทางซ้าย · ตัวกรอง/พิมพ์ ทางขวา (ใน LeaveCalendar)
           toolbarStart={

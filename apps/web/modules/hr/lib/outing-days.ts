@@ -162,17 +162,17 @@ export async function outingsInRange(
   orgId: string,
   from: string,
   to: string,
-): Promise<{ startsOn: string; endsOn: string; name: string; employmentIds: string[] | null }[]> {
+): Promise<{ startsOn: string; endsOn: string; name: string; employmentIds: string[] | null; appliesTo: OutingAudience }[]> {
   if (!(await outingTableReady(orgId))) return [];
   const rows = await withWorkforceTenant(orgId, (tx) =>
-    tx.$queryRaw<{ starts_on: string; ends_on: string; name: string; employment_ids: string[] | null }[]>`
+    tx.$queryRaw<{ starts_on: string; ends_on: string; name: string; employment_ids: string[] | null; applies_to: OutingAudience }[]>`
       SELECT to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, name,
-             employment_ids::text[] AS employment_ids
+             employment_ids::text[] AS employment_ids, applies_to
         FROM workforce.outing_days
        WHERE ends_on >= ${from}::date AND starts_on <= ${to}::date
     `,
   );
-  return rows.map((r) => ({ startsOn: r.starts_on, endsOn: r.ends_on, name: r.name, employmentIds: r.employment_ids }));
+  return rows.map((r) => ({ startsOn: r.starts_on, endsOn: r.ends_on, name: r.name, employmentIds: r.employment_ids, appliesTo: r.applies_to }));
 }
 
 /** ชื่อวันหยุดพิเศษของคนนี้ในวันนั้น (ไม่มี = undefined) */

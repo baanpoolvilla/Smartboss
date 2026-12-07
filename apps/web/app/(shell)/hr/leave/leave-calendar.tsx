@@ -61,6 +61,9 @@ export interface OtMark {
   times: string | null;
 }
 
+/** วันหยุดพิเศษบริษัท — แถบม่วง ไม่ชนกับเขียว (Day-Off/Holiday) ฟ้า (OT) และประเภทลา */
+const SPECIAL_STYLE = { borderLeft: "3px solid hsl(270 60% 50%)", backgroundColor: "hsl(270 80% 94%)", color: "hsl(270 55% 30%)" } as const;
+
 /** สีของแถบ OT — ฟ้า (เดิมส้ม 28 ดูคล้ายลาพักร้อนจนงง ผู้ใช้ 31/10/2569) ไม่ชนกับเขียว (Day-Off/Holiday) / ประเภทลา */
 const OT_HUE = 205;
 
@@ -141,9 +144,11 @@ function printMonth(
   title: string,
   grid: { iso: string; day: number; inMonth: boolean }[],
   entriesOf: (iso: string) => DayEntry[],
+  specialOf: (iso: string) => string | undefined = () => undefined,
 ) {
   const cellHtml = (cell: { iso: string; day: number; inMonth: boolean }) => {
-    const rows = entriesOf(cell.iso)
+    const special = specialOf(cell.iso);
+    const rows = (special ? `<div class="e" style="border-left-color:hsl(270 60% 50%);background:hsl(270 80% 94%);color:hsl(270 55% 25%);font-weight:700">${escapeHtml(special)}</div>` : "") + entriesOf(cell.iso)
       .map((entry) => {
         const hue = typeHue(entry.leaveTypeName, entry.autoApprove);
         const waiting = entry.status === "PENDING";
@@ -277,6 +282,7 @@ export function LeaveCalendar({
   leaveTypes,
   entriesByDate,
   otByDate = {},
+  specialByDate = {},
   people,
   toolbarStart,
 }: {
@@ -291,6 +297,8 @@ export function LeaveCalendar({
   entriesByDate: Record<string, DayEntry[]>;
   /** OT ที่อนุมัติแล้วรายวัน — ใครมาทำ OT วันไหน (คนลง Day-Off แต่มาทำก็ขึ้น) */
   otByDate?: Record<string, OtMark[]>;
+  /** วันหยุดพิเศษบริษัท — วันที่ → ข้อความบนแถบ ("หยุดพิเศษ · เที่ยวประจำปี (พนักงาน)") */
+  specialByDate?: Record<string, string>;
   people: PersonLegend[];
 }) {
   const [state, formAction, pending] = useActionState(submitLeaveAction, EMPTY);
@@ -528,6 +536,7 @@ export function LeaveCalendar({
                 (entriesByDate[iso] ?? []).filter(
                   (e) => !hidden.has(e.employmentId) && !hiddenTypes.has(e.leaveTypeName ?? UNNAMED_TYPE),
                 ),
+              (iso) => specialByDate[iso],
             )
           }
         >
@@ -568,6 +577,11 @@ export function LeaveCalendar({
                   {dayEntries.some((e) => e.mine) ? "จัดการวันหยุด" : canRequest ? "+ ลงวันหยุด" : "ดูรายละเอียด"}
                 </Button>
               </div>
+              {specialByDate[selectedDay] && (
+                <div className="rounded-sm px-2 py-1 text-sm font-bold" style={SPECIAL_STYLE}>
+                  {specialByDate[selectedDay]}
+                </div>
+              )}
               {dayEntries.map((entry, index) => {
                 const hue = typeHue(entry.leaveTypeName, entry.autoApprove);
                 const waiting = entry.status === "PENDING";
@@ -717,6 +731,9 @@ export function LeaveCalendar({
                       (full-calendar-view.tsx) — จุดละหนึ่งคนที่หยุด สีตามประเภท เกินที่วางได้ขึ้น "+N"
                       แตะวันเพื่อดูว่าใครหยุด · ช่องวันกว้างราว 50px ใส่ชื่อแล้วอ่านยากและรก ("ลอกมาเลย")
                     */}
+                    {specialByDate[cell.iso] && (
+                      <span className="mx-0.5 h-1 shrink-0 rounded-full sm:hidden" style={{ backgroundColor: "hsl(270 60% 50%)" }} title={specialByDate[cell.iso]} />
+                    )}
                     {entries.length + ots.length > 0 && (
                       <span className="flex max-w-full flex-nowrap items-center justify-center gap-px overflow-hidden px-0.5 pb-0.5 sm:hidden">
                         {entries.slice(0, entries.length > MOBILE_DOT_CAP ? MOBILE_DOT_CAP - 1 : MOBILE_DOT_CAP).map((entry, index) => (
@@ -746,6 +763,11 @@ export function LeaveCalendar({
                     )}
 
                     <span className="hidden sm:contents">
+                    {specialByDate[cell.iso] && (
+                      <span title={specialByDate[cell.iso]} className="truncate rounded-sm px-1.5 text-[10.5px] font-bold leading-[18px]" style={SPECIAL_STYLE}>
+                        {specialByDate[cell.iso]}
+                      </span>
+                    )}
                     {entries.slice(0, MAX_PER_DAY_WIDE).map((entry, index) => {
                       // สีตามประเภท (ชิปกรองด้านบนใช้สีเดียวกัน) — ใครหยุดดูจากชื่อบนรายการและรายชื่อทางซ้าย
                       const hue = typeHue(entry.leaveTypeName, entry.autoApprove);
