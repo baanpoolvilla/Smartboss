@@ -39,12 +39,12 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
     <Link
       href={`${item.href}?from=tasks`}
       data-testid="po-board-card"
-      className="block overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-sm transition-colors hover:bg-[var(--bg-soft)]"
+      className="block shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-sm transition-colors hover:bg-[var(--bg-soft)]"
       style={{ boxShadow: `inset 3px 0 0 ${stageColor}` }}
     >
       <div className="flex items-center gap-1.5 px-3 pt-2 text-[10.5px] font-semibold" style={{ color: stageColor }}>
-        <Icon className="h-3 w-3" />
-        <span>🛒 สั่งซื้อ · {item.code}</span>
+        <Icon className="h-3 w-3 shrink-0" />
+        <span>สั่งซื้อ · {item.code}</span>
         {po.emergency && <span className="rounded bg-[#fee2e2] px-1 text-[10px] text-[#b91c1c]">ด่วน</span>}
       </div>
       <p className="m-0 px-3 pt-0.5 text-[13.5px] font-semibold leading-snug text-[var(--ink)]">{item.title}</p>
