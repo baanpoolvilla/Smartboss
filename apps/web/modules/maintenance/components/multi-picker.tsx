@@ -6,7 +6,7 @@ import { useRef, useState, useEffect } from "react";
 import { Check, ChevronDown, ChevronRight, ListChecks, Plus, Search, UserPlus, X } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
-import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 
 /** รายการเกินเท่านี้ถึงมีช่องค้นหา */
@@ -640,13 +640,16 @@ export function AssigneeAndCc({
               <div key={id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2" data-testid="member-due-row">
                 <span className="truncate text-sm text-(--ink)">{users.find((u) => u.id === id)?.label ?? id}</span>
                 <div className="flex min-w-0 items-center gap-1">
-                  <DatePickerField
-                    aboveModal
-                    value={dueDraft[id] ?? ""}
-                    minDate={todayBangkok()}
-                    onChange={(v) => setDueDraft((m) => ({ ...m, [id]: v }))}
-                    className="h-9 min-w-0 flex-1 text-(--ink)"
-                  />
+                  {/* ห่อ div flex-1 — ช่องวันที่มี div ครอบของตัวเอง ใส่ flex-1 ที่ปุ่มข้างในแล้วไม่ยืด (หดเหลือแค่ไอคอน) */}
+                  <div className="min-w-0 flex-1">
+                    <FormDateField
+                      aboveModal
+                      value={dueDraft[id] ?? ""}
+                      minDate={todayBangkok()}
+                      onChange={(v) => setDueDraft((m) => ({ ...m, [id]: v }))}
+                      className="h-9 min-w-0 text-(--ink)"
+                    />
+                  </div>
                   {dueDraft[id] && (
                     <button
                       type="button"

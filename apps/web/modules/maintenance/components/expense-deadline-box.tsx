@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { CalendarClock, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
-import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 import { expenseDaysLabel } from "@/modules/maintenance/lib/expense-deadline";
 import {
@@ -115,7 +115,7 @@ export function ExpenseDeadlineBox({
           <p className="text-xs text-(--ink-soft)">ส่งให้ {ceo} อนุมัติ · ถ้าเลยกำหนดไปก่อนอนุมัติ ระบบหักคะแนนตามปกติ</p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-(--ink)">ขอเลื่อนเป็นวันที่</span>
-            <DatePickerField value={date} minDate={minDate} onChange={setDate} className="h-9 max-w-56 text-(--ink)" />
+            <FormDateField value={date} minDate={minDate} onChange={setDate} className="h-9 max-w-56 text-(--ink)" />
           </div>
           <textarea
             value={reason}

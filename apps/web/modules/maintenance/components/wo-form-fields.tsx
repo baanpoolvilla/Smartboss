@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ChevronDown, Flag, Lock, SlidersHorizontal } from "lucide-react";
 
 import { MultiPicker, type PickOption } from "@/modules/maintenance/components/multi-picker";
-import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/modules/report_task/components/ui/select";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
@@ -169,8 +169,8 @@ export function WoDueDateField({ defaultValue, minDate }: { defaultValue?: strin
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-xs text-(--ink-soft)">วันที่เปิด</span>
-          <div inert className="opacity-70" data-testid="wo-open-date">
-            <DatePickerField value={minDate} onChange={() => {}} className="h-10 px-2 text-[13px] text-(--ink) max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm" />
+          <div data-testid="wo-open-date">
+            <FormDateField value={minDate} disabled label="วันที่เปิด" className="h-10 gap-1.5 whitespace-nowrap px-2 text-[13px] max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm [&>svg:last-child]:hidden sm:[&>svg:last-child]:block" />
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-1" data-wo-field="due">
@@ -182,7 +182,7 @@ export function WoDueDateField({ defaultValue, minDate }: { defaultValue?: strin
               </button>
             )}
           </span>
-          <DatePickerField value={value} minDate={minDate} onChange={setValue} className="h-10 px-2 text-[13px] text-(--ink) max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm" />
+          <FormDateField value={value} minDate={minDate} onChange={setValue} label="กำหนดส่ง" className="h-10 gap-1.5 whitespace-nowrap px-2 text-[13px] max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm [&>svg:last-child]:hidden sm:[&>svg:last-child]:block" />
         </div>
       </div>
       <input type="hidden" name="dueDate" value={value} />

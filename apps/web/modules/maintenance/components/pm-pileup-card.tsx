@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Layers } from "lucide-react";
 
-import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { decidePileupAction, mergePileupAction, type MergeScore } from "@/app/(shell)/maintenance/pm/rounds/actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
@@ -150,7 +150,7 @@ export function PmPileupCard({
           <b className="text-sm">รวบ {rounds.length} รอบเป็นใบเดียว: ช่างทำครั้งเดียว ใบเดิมยกเลิกและชี้ไปใบรวม</b>
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-xs text-(--ink-soft)">กำหนดส่งใบรวม</span>
-            <DatePickerField value={due} minDate={minDate} onChange={setDue} className="h-10 max-w-56" />
+            <FormDateField value={due} minDate={minDate} onChange={setDue} className="h-10 max-w-56" />
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs text-(--ink-soft)">หักคะแนน {rounds.length} รอบที่ค้าง</span>

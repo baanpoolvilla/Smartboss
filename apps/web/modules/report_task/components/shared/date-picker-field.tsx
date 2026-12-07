@@ -54,7 +54,7 @@ export function DatePickerField({
   startYear?: number;
   placeholder?: string;
   /** ข้อความแทน dd/mm/yyyy เมื่อเลือกวันแล้ว */
-  display?: string;
+  display?: ReactNode;
   /** ป้ายท้ายช่อง เช่น "เลือกวัน" */
   trailing?: ReactNode;
   /** หน้าตาปฏิทิน (ไม่ใส่ = แบบเดิม) */

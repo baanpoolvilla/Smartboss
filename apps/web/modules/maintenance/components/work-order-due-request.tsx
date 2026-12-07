@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { CalendarClock, Pencil } from "lucide-react";
 import { toast } from "sonner";
-import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
+import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 import {
   cancelDueRequestAction,
@@ -147,7 +147,7 @@ export function WorkOrderDueRequest({
           <b className="text-[13.5px]">แก้กำหนดส่ง</b>
           <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">
             กำหนดส่งใหม่ (ไม่ก่อนวันนี้)
-            <DatePickerField value={editDate} minDate={today} onChange={(v) => v && setEditDate(v)} className="text-(--ink)" />
+            <FormDateField value={editDate} minDate={today} onChange={(v) => v && setEditDate(v)} className="text-(--ink)" />
           </label>
           {isGroup && <DueTargetPicker members={members!} value={editFor} onChange={setEditFor} label="ใช้กับใคร" />}
           <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">
@@ -179,7 +179,7 @@ export function WorkOrderDueRequest({
           <b className="text-[13.5px]">ขอเลื่อนกำหนดส่ง</b>
           <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">
             กำหนดส่งใหม่ (ต้องหลัง {th(dueDate)})
-            <DatePickerField value={date} minDate={addDay(dueDate, 1)} onChange={(v) => v && setDate(v)} className="text-(--ink)" />
+            <FormDateField value={date} minDate={addDay(dueDate, 1)} onChange={(v) => v && setDate(v)} className="text-(--ink)" />
           </label>
           {isGroup && (
             <>
