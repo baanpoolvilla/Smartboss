@@ -204,8 +204,9 @@ export function WoCard(p: WoCardProps) {
         topBand
       )}
       {/* แถบหัวสีแจ้งซ่อม — มองไกลก็รู้ว่าเป็นใบของแจ้งซ่อม ไม่ใช่งาน */}
-      <div className="flex items-center justify-between gap-2 bg-[#0d9488] px-3 py-0.5 text-[10.5px] font-semibold leading-4 text-white">
-        <span className="inline-flex min-w-0 items-center gap-1">
+      {/* ป้ายเยอะ (PM + อัตโนมัติ) ในคอลัมน์แคบ: เลขใบงานขึ้นบรรทัดสองชิดขวา ไม่ทับป้าย (ผู้ใช้ 7/12/2569 "มันซ้อนกัน") */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 bg-[#0d9488] px-3 py-0.5 text-[10.5px] font-semibold leading-4 text-white">
+        <span className="inline-flex shrink-0 items-center gap-1">
           <span className="whitespace-nowrap">🔧 ใบงานซ่อม</span>
           {p.tags.map((t) => (
             <span key={t.label} className="whitespace-nowrap rounded px-1 text-[9px] font-bold leading-[13px] text-white ring-1 ring-white/40" style={{ backgroundColor: t.bg }}>
@@ -214,7 +215,7 @@ export function WoCard(p: WoCardProps) {
             </span>
           ))}
         </span>
-        <span className="min-w-0 truncate font-medium opacity-90">{p.code}</span>
+        <span className="ml-auto min-w-0 truncate font-medium opacity-90">{p.code}</span>
       </div>
 
       <div className="p-3 sm:px-4 sm:py-3">
