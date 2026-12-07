@@ -17,6 +17,7 @@ import { useCalendarVisibilityStore } from "@/modules/report_task/store/calendar
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useCalendarScopeStore } from "@/modules/report_task/store/calendar-scope-store";
 import { useEventColorStore } from "@/modules/report_task/store/event-color-store";
+import { useHolidayStore } from "@/modules/report_task/store/holiday-store";
 import { priorityMeta, statusMeta } from "@/modules/report_task/lib/task-meta";
 import { dueUrgency } from "@/modules/report_task/lib/task-flags";
 import { canSeeTask, canSeeTaskOnCalendar, canSeeMeetingOnCalendar } from "@/modules/report_task/lib/permissions";
@@ -88,6 +89,8 @@ export function RangeSummaryDialog({
   const taskScope = useCalendarScopeStore((s) => s.scope);
   const canBroadenScope = canManage(viewingAsUserId);
   const meetingColor = useEventColorStore((s) => s.colors.meeting);
+  // วันหยุดพิเศษบริษัท — แยกเป็นกล่องบนสุด (เดิมปนในรายการ "วันหยุด · ลา" ดูเหมือนมีคนลา งง) · อ่านจาก store ตรง ขึ้นแม้ปิดแสดงวันหยุดไว้
+  const outings = useHolidayStore((s) => s.outings);
 
   const data = useMemo(() => {
     if (!range) return null;
@@ -109,7 +112,20 @@ export function RangeSummaryDialog({
       })
       .sort((a, b) => a.start.localeCompare(b.start));
     // ใบลาหลายวันต้องขึ้นทุกวันที่คาบเกี่ยว ไม่ใช่แค่วันแรก (`end` ไม่รวมวันนั้น)
+    const overlaps = (e: CalendarEvent) => {
+      const s0 = e.start.slice(0, 10);
+      return s0 < end && (s0 >= start || (e.end ?? "").slice(0, 10) > start);
+    };
+    const rangeSpecial = outings.filter(overlaps).map((e) => ({
+      id: e.id,
+      name: e.title.replace(/^หยุดพิเศษ · /, ""),
+      start: e.start,
+      end: e.end,
+      // ไม่มีรายชื่อ = ทุกคน
+      mine: !e.attendeeIds || e.attendeeIds.includes(viewingAsUserId),
+    }));
     const rangeSchedule = (scheduleEvents ?? [])
+      .filter((e) => !e.id.startsWith("wf-outing-"))
       .filter((e) => {
         const s0 = e.start.slice(0, 10);
         return s0 < end && (s0 >= start || (e.end ?? "").slice(0, 10) > start);
@@ -127,11 +143,12 @@ export function RangeSummaryDialog({
       tasks: rangeTasks,
       meetings: rangeMeetings,
       schedule: rangeSchedule,
+      special: rangeSpecial,
       todos: rangeTodos,
       done: rangeTasks.filter((t) => t.status === "done").length,
       overdue: rangeTasks.filter((t) => dueUrgency(t) === "overdue").length,
     };
-  }, [range, tasks, meetings, scheduleEvents, todos, todoScope, hiddenUserIds, viewingAsUserId, taskScope, canBroadenScope]);
+  }, [range, tasks, meetings, scheduleEvents, outings, todos, todoScope, hiddenUserIds, viewingAsUserId, taskScope, canBroadenScope]);
 
   if (!range || !data) return null;
 
@@ -168,6 +185,27 @@ export function RangeSummaryDialog({
                 Adding a 5th tile for to-dos when that section is showing
                 keeps the header honest about everything actually listed
                 below it. */}
+            {data.special.map((o) => (
+              <div
+                key={o.id}
+                data-testid="special-holiday-box"
+                className="rounded-lg px-3 py-2.5"
+                style={{ borderLeft: "4px solid hsl(270 60% 50%)", backgroundColor: "hsl(270 80% 95%)", color: "hsl(270 55% 25%)" }}
+              >
+                <p className="text-sm font-bold">วันหยุดพิเศษบริษัท: {o.name}</p>
+                <p className="mt-0.5 text-[12.5px]">
+                  {o.mine
+                    ? "วันนี้คุณได้หยุด ได้ค่าจ้างตามปกติ ไม่ต้องยื่นลา ไม่ต้องลงเวลา และไม่ต้องส่งรายงานประจำวัน"
+                    : "วันนี้คุณไม่ได้อยู่ในกลุ่มที่หยุด ทำงานตามปกติ"}
+                </p>
+                {!isSingleDay && (
+                  <p className="mt-0.5 text-[11px] opacity-80">
+                    {formatDate(o.start)}
+                    {o.end && o.end.slice(0, 10) !== o.start.slice(0, 10) ? ` – ${formatDate(new Date(new Date(`${o.end.slice(0, 10)}T00:00:00`).getTime() - 86_400_000).toISOString())}` : ""}
+                  </p>
+                )}
+              </div>
+            ))}
             <div className={cn("grid grid-cols-2 gap-2", showTodos ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
               <Stat label="งานครบกำหนด" value={data.tasks.length} />
               <Stat label="เสร็จสิ้น" value={data.done} tone="good" />
@@ -177,7 +215,7 @@ export function RangeSummaryDialog({
             </div>
 
             <div className="max-h-72 overflow-y-auto space-y-3 mt-1">
-              {data.tasks.length === 0 && data.meetings.length === 0 && (!showTodos || data.todos.length === 0) && data.schedule.length === 0 && (
+              {data.tasks.length === 0 && data.meetings.length === 0 && (!showTodos || data.todos.length === 0) && data.schedule.length === 0 && data.special.length === 0 && (
                 <p className="text-sm text-[var(--ink-soft)] text-center py-4">{scheduleEvents ? "ไม่มีงาน/ประชุม/วันหยุดในช่วงนี้" : "ไม่มีงาน/ประชุมในช่วงนี้"}</p>
               )}
 
@@ -328,7 +366,7 @@ export function RangeSummaryDialog({
                 <CalendarPlus className="h-4 w-4" /> เพิ่มสิ่งที่ต้องทำ / สร้างประชุม
               </Button>
             )}
-            {scheduleEvents && onSubmitLeave && (
+            {scheduleEvents && onSubmitLeave && !data?.special.some((o) => o.mine) && (
               <Button variant="outline" className="flex-1" onClick={() => onSubmitLeave(range.start)}>
                 <CalendarPlus className="h-4 w-4" /> ยื่นวันลา
               </Button>

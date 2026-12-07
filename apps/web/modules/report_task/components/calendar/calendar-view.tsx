@@ -54,6 +54,9 @@ import { TeamLeaveRoster } from "./team-leave-roster";
 import { CalendarHolidaysCard } from "./calendar-holidays-card";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+/** วันหยุดพิเศษบริษัท — ม่วง ไม่ชนเขียว (Day-Off/Holiday) ฟ้า (OT) */
+const SPECIAL_HOLIDAY_COLOR = "#7c3aed";
+
 /** จำว่าติ๊ก "วันหยุด · ลา" ไว้หรือไม่ — ต่อเครื่อง */
 const SHOW_SCHEDULE_KEY = "pm-calendar-show-schedule";
 const RAIL_OPEN_KEY = "pm-calendar-rail-open";
@@ -748,6 +751,7 @@ export function CalendarView() {
   // ที่ติ๊กออก (ตัวนับในเมนูเลือกประเภทต้องเห็นครบ)
   const scheduleEvents = useMemo(() => {
     const groupOf = (e: CalendarEvent): { key: string; label: string; color: string } => {
+      if (e.id.startsWith("wf-outing-")) return { key: "special", label: "วันหยุดพิเศษบริษัท", color: SPECIAL_HOLIDAY_COLOR };
       if (e.type === "holiday") return { key: "holiday", label: eventTypeLabels.holiday, color: colors.holiday };
       if (e.type === "ot") return { key: "ot", label: eventTypeLabels.ot, color: colors.ot };
       // วันหยุดประจำที่เลือกเองในโมดูลนี้ (routine-dayoff-store) ไม่ใช่ใบจาก HR
@@ -762,7 +766,20 @@ export function CalendarView() {
       const owner = e.userId ? getUser(e.userId)?.name.split(" ")[0] : undefined;
       return owner && !e.authoredTitle ? `${owner} - ${e.title}` : e.title;
     };
-    return [...visibleLeaves, ...visibleOvertime, ...holidays, ...outings, ...dayoffEvents].map((e) => {
+    // วันหยุดพิเศษ = แถบสีแบบ Holiday/Day-Off (type dayoff) ไม่ใช่ตัวเอียงเทาข้างเลขวันแบบวันหยุดราชการ (ผู้ใช้ 7/12/2569)
+    // แยกเป็นวันละแถบเหมือนใบลา — แถบเดียวคลุมหลายวันถูกตัดเหลือแค่ช่องแรกในมุมมองเดือน
+    const specialDays = outings.flatMap((e) => {
+      const out: CalendarEvent[] = [];
+      const last = (e.end ?? e.start).slice(0, 10);
+      for (let d = new Date(`${e.start.slice(0, 10)}T00:00:00Z`); out.length < 62; d.setUTCDate(d.getUTCDate() + 1)) {
+        const day = d.toISOString().slice(0, 10);
+        if (out.length > 0 && day >= last) break;
+        const next = new Date(d.getTime() + 86_400_000).toISOString().slice(0, 10);
+        out.push({ ...e, id: `${e.id}:${day}`, type: "dayoff", start: day, end: next });
+      }
+      return out;
+    });
+    return [...visibleLeaves, ...visibleOvertime, ...holidays, ...specialDays, ...dayoffEvents].map((e) => {
       const g = groupOf(e);
       const own = e.id.startsWith("dayoff-");
       return {
