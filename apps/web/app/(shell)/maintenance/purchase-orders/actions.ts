@@ -937,7 +937,7 @@ export async function deleteReturnAction(formData: FormData) {
 
 type PoActionResult = { ok: true } | { ok: false; error: string };
 
-const PO_DUE_STAGES = ["pending", "approved", "ordered"];
+const PO_DUE_STAGES = ["approved", "ordered"]; // รอ Boss อนุมัติไม่มีกำหนดส่ง (เหมือนงานที่รอตรวจ)
 const STAGE_NAME: Record<string, string> = { pending: "รออนุมัติ", approved: "รอเริ่มซื้อ", ordered: "กำลังซื้อ" };
 
 async function poDueAllowed(orgId: string) {

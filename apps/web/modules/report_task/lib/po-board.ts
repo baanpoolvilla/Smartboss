@@ -67,6 +67,14 @@ export interface PoBoardRow {
   inspectStatus?: string | null;
 }
 
+/**
+ * ขั้นนี้มีกำหนดส่ง/หักคะแนนไหม — "รอ Boss อนุมัติ" ไม่มี (ผู้ใช้ 7/12/2569 "ทำให้เหมือน task"):
+ * คนเปิด PR ส่งเรื่องแล้ว รอคนอนุมัติ = เหมือนงานที่ส่งแล้วรอตรวจ ไม่มีใครโดนหักระหว่างรอ · ยังขึ้นบอร์ดบอกค้างกี่วัน
+ */
+export function poStageHasDue(status: string): boolean {
+  return status === "approved" || status === "ordered";
+}
+
 /** รับของแล้วรอตรวจรับ — การ์ดคอลัมน์รอตรวจของคนเปิด PR (เปิดสวิตช์ตรวจรับของ) */
 export function poAwaitsInspection(o: Pick<PoBoardRow, "status" | "inspectStatus">): boolean {
   return o.status === "received" && o.inspectStatus === "pending";
@@ -167,9 +175,9 @@ export function poToBoardItem(
     column: stage.column,
     statusLabel: stage.label,
     priority: o.isEmergencyPurchase ? "critical" : "medium",
-    dueDate: due.toISOString(),
+    dueDate: poStageHasDue(o.status) ? due.toISOString() : null,
     createdAt: since.toISOString(),
-    overdue: bangkokDayOf(due) < bangkokDayOf(ctx.now),
+    overdue: poStageHasDue(o.status) && bangkokDayOf(due) < bangkokDayOf(ctx.now),
     responsibleId: responsible,
     assigneeId: responsible,
     // ผู้ไปรับของ: กรองชื่อเขาบนบอร์ดแล้วต้องเจอใบนี้ด้วย (ต้องตามว่าของมาหรือยัง)

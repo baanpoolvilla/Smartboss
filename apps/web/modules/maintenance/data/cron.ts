@@ -34,7 +34,7 @@ import {
   workOrderDockRevokeReason,
 } from "@/modules/maintenance/lib/dock-validity";
 import { ceoText } from "@/lib/ceo-title-shared";
-import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, bangkokDayOf, poDueAt, poLapseAt, poResponsibleId } from "@/modules/report_task/lib/po-board";
+import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, bangkokDayOf, poDueAt, poLapseAt, poResponsibleId, poStageHasDue } from "@/modules/report_task/lib/po-board";
 import { ceoTitle } from "@/lib/ceo-title";
 
 /**
@@ -921,7 +921,7 @@ export async function dockOverdueMaintenance(): Promise<{
     });
     const due = open
       .map((o) => ({ o, lapse: poLapseAt(o, days), userId: poResponsibleId(o) }))
-      .filter((x) => x.userId && x.lapse < now && x.lapse >= from && !isBacklog(x.lapse, now) && !(st.scoringStartDate && x.lapse < st.scoringStartDate));
+      .filter((x) => poStageHasDue(x.o.status) && x.userId && x.lapse < now && x.lapse >= from && !isBacklog(x.lapse, now) && !(st.scoringStartDate && x.lapse < st.scoringStartDate));
     if (due.length === 0) continue;
     const active = new Set(
       (await prisma.user.findMany({ where: { orgId: row.orgId, isActive: true, id: { in: [...new Set(due.map((x) => x.userId!))] } }, select: { id: true } })).map((u) => u.id),
@@ -1295,7 +1295,7 @@ export async function remindPoDueSoon(now = new Date()): Promise<{ poReminded: n
     });
     for (const o of open) {
       const userId = poResponsibleId(o);
-      if (!userId) continue;
+      if (!userId || !poStageHasDue(o.status)) continue;
       const dueDay = bangkokDayOf(poDueAt(o, days));
       if (dueDay !== today && dueDay !== tomorrow) continue;
       if (poLapseAt(o, days) < from) continue;

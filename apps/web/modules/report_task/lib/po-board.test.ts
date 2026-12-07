@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bangkokDayOf, poDueAt, poDueRequestOf, poInvolvedIds, poLapseAt, poResponsibleId, poStageSince, poToBoardItem, poWaitingDays, type PoBoardRow } from "./po-board";
+import { bangkokDayOf, poDueAt, poStageHasDue, poDueRequestOf, poInvolvedIds, poLapseAt, poResponsibleId, poStageSince, poToBoardItem, poWaitingDays, type PoBoardRow } from "./po-board";
 import { poWaitLabel, poWaitTone } from "../components/kanban/po-board-card";
 import { matchesMaintenanceFilters, sortBoardEntries } from "./maintenance-board";
 
@@ -24,7 +24,12 @@ describe("ใบสั่งซื้อค้างบนบอร์ดงา�
     expect(it.column).toBe("todo");
     expect(it.responsibleId).toBe("opener");
     expect(it.po!.waitingDays).toBe(13);
-    expect(typeof it.dueDate).toBe("string");
+    // รอ Boss อนุมัติ = เหมือนงานที่ส่งแล้วรอตรวจ — ไม่มีกำหนด ไม่เลยกำหนด ไม่หัก (7/12/2569)
+    expect(it.dueDate).toBeNull();
+    expect(it.overdue).toBe(false);
+    expect(poStageHasDue("pending")).toBe(false);
+    expect(poStageHasDue("approved")).toBe(true);
+    expect(poStageHasDue("ordered")).toBe(true);
     expect(it.score).toBeUndefined();
     expect(it.href).toBe("/maintenance/purchase-orders/po1");
   });
@@ -88,11 +93,10 @@ describe("ใบสั่งซื้อค้างบนบอร์ดงา�
 
 describe("กำหนดส่งของงาน PR/PO", () => {
   it("กำหนด = วันเข้าขั้น + วันของขั้น (ค่าเริ่มต้น 2/3/7) และเลยกำหนดนับเป็นวันไทย", () => {
-    const pend = poToBoardItem({ ...base, createdAt: new Date("2026-12-02T03:00:00Z") }, ctx)!; // เปิด 2 ธ.ค. +2 = 4 ธ.ค. ยังไม่เลย
-    expect(pend.dueDate).toBe("2026-12-04T03:00:00.000Z");
-    expect(pend.overdue).toBe(false);
-    const late = poToBoardItem({ ...base, createdAt: new Date("2026-12-01T03:00:00Z") }, ctx)!; // +2 = 3 ธ.ค. เลย
-    expect(late.overdue).toBe(true);
+    // รอ Boss อนุมัติไม่มีกำหนด (7/12/2569 "เหมือน task") — ค้างนานแค่ไหนก็ไม่เลยกำหนด
+    const late = poToBoardItem({ ...base, createdAt: new Date("2026-11-01T03:00:00Z") }, ctx)!;
+    expect(late.dueDate).toBeNull();
+    expect(late.overdue).toBe(false);
     const appr = poToBoardItem({ ...base, status: "approved", poCreatedAt: new Date("2026-12-01T03:00:00Z"), poAssignedTo: "b" }, ctx)!; // +3 = 4 ธ.ค.
     expect(appr.dueDate).toBe("2026-12-04T03:00:00.000Z");
     expect(appr.overdue).toBe(false);
@@ -107,7 +111,7 @@ describe("กำหนดส่งของงาน PR/PO", () => {
   });
 
   it("ตั้งจำนวนวันเองได้", () => {
-    const it = poToBoardItem({ ...base, createdAt: new Date("2026-12-01T03:00:00Z") }, { ...ctx, days: { pending: 5, approved: 3, ordered: 7 } })!;
+    const it = poToBoardItem({ ...base, status: "approved", poAssignedTo: "b", poCreatedAt: new Date("2026-12-01T03:00:00Z") }, { ...ctx, days: { pending: 2, approved: 5, ordered: 7 } })!;
     expect(it.dueDate).toBe("2026-12-06T03:00:00.000Z");
     expect(it.overdue).toBe(false);
   });

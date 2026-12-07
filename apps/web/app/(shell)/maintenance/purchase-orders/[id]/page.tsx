@@ -391,7 +391,7 @@ export default async function PoDetailPage({
       )}
 
       {/* ─── กำหนดส่งของขั้นนี้ + ขอเลื่อน (7/12/2569) ─── */}
-      {["pending", "approved", "ordered"].includes(po.status) && (() => {
+      {["approved", "ordered"].includes(po.status) && (() => {
         const dueDay = bangkokDayOf(poDueAt(po, poDays));
         const req = poDueRequestOf(po.dueRequest);
         const live = req && req.stage === po.status ? req : null;
@@ -399,7 +399,7 @@ export default async function PoDetailPage({
         return (
           <PoDuePanel
             id={id}
-            stageLabel={po.status === "pending" ? `รอ${ceo}อนุมัติ` : po.status === "approved" ? "รอเริ่มซื้อ" : "กำลังซื้อ"}
+            stageLabel={po.status === "approved" ? "รอเริ่มซื้อ" : "กำลังซื้อ"}
             dueDay={dueDay}
             overdue={dueDay < bangkokDayOf(new Date())}
             extended={!!po.stageDueOn}

@@ -129,15 +129,14 @@ export default async function MaintenanceSettingsPage() {
         </h2>
         <p className="mb-3 text-xs text-(--ink-soft)">
           ใบสั่งซื้อที่ยังไม่จบขึ้นบอร์ดงานของคนที่ต้องทำ พร้อมกำหนดส่งของแต่ละขั้น (นับจากวันที่เข้าขั้นนั้น) เลยกำหนดแล้วหักคะแนนเหมือนงานปกติ
+          · ขั้นรออนุมัติไม่มีกำหนดและไม่หักใคร เหมือนงานที่ส่งแล้วรอตรวจ (ขึ้นบอร์ดบอกว่าค้างกี่วัน)
           ใช้คะแนนค่าเดียวกับ &quot;ใบงานเกินกำหนด&quot; · ไม่ใส่วันเริ่มหัก = ยังไม่หักคะแนน · ใบที่เข้าขั้นก่อนวันเริ่มหักไม่โดนหักย้อนหลัง
           · เมื่อเริ่มหักแล้ว ระบบเตือนคนรับผิดชอบก่อนครบกำหนด 1 วัน · ทำไม่ทันกด &quot;ขอเลื่อนกำหนดส่ง&quot; ในใบได้ คนที่อนุมัติ PR ได้เป็นคนอนุมัติ
         </p>
         <form action={savePoTasksAction} className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-4">
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              รอ Boss อนุมัติ (วัน)
-              <input type="number" name="pending" min={1} max={60} defaultValue={poDays.pending} className="h-9 w-28 rounded-md border border-(--line) bg-white px-2 text-sm text-(--ink)" data-testid="po-days-pending" />
-            </label>
+            {/* รอ Boss อนุมัติไม่มีกำหนดส่ง/ไม่หัก (7/12/2569 "เหมือน task") — เก็บค่าเดิมไว้ ไม่ให้แก้ */}
+            <input type="hidden" name="pending" value={poDays.pending} />
             <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
               PO ที่ได้รับ รอเริ่มซื้อ (วัน)
               <input type="number" name="approved" min={1} max={60} defaultValue={poDays.approved} className="h-9 w-28 rounded-md border border-(--line) bg-white px-2 text-sm text-(--ink)" data-testid="po-days-approved" />
