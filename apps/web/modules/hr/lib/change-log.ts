@@ -339,7 +339,7 @@ async function loadCore(orgId: string, q: ChangeLogQuery): Promise<{ entries: Ch
       continue;
     }
     if (l.action === "OUTING_DAY_CREATED" || l.action === "OUTING_DAY_DELETED") {
-      // วัน outing ทั้งบริษัท (/hr/settings/outings) — ไม่ผูกกับพนักงานคนใด
+      // วันหยุดพิเศษ ทั้งบริษัท (/hr/settings/outings) — ไม่ผูกกับพนักงานคนใด
       const span = d.startsOn === d.endsOn ? `${d.startsOn ?? ""}` : `${d.startsOn ?? ""} ถึง ${d.endsOn ?? ""}`;
       const who = d.appliesTo === "worker" ? "เฉพาะคนงานรายวัน" : d.appliesTo === "all" ? "ทุกคน" : "เฉพาะพนักงาน";
       entries.push({
@@ -347,8 +347,8 @@ async function loadCore(orgId: string, q: ChangeLogQuery): Promise<{ entries: Ch
         category: "settings",
         text:
           l.action === "OUTING_DAY_CREATED"
-            ? `เพิ่มวัน outing "${typeof d.name === "string" ? d.name : ""}" ${span} (${who})`
-            : `ลบวัน outing "${typeof d.name === "string" ? d.name : ""}" ${span}`,
+            ? `เพิ่มวันหยุดพิเศษ "${typeof d.name === "string" ? d.name : ""}" ${span} (${who})`
+            : `ลบวันหยุดพิเศษ "${typeof d.name === "string" ? d.name : ""}" ${span}`,
         target: null,
         details: [],
       });

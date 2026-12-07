@@ -79,8 +79,8 @@ export type AuditAction =
 /** ป้ายไทยของ action — ใช้บนหน้า /admin/audit */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOGIN_SUCCESS: "เข้าสู่ระบบสำเร็จ",
-  OUTING_DAY_CREATED: "เพิ่มวัน outing บริษัท",
-  OUTING_DAY_DELETED: "ลบวัน outing บริษัท",
+  OUTING_DAY_CREATED: "เพิ่มวันหยุดพิเศษบริษัท",
+  OUTING_DAY_DELETED: "ลบวันหยุดพิเศษบริษัท",
   LOGIN_FAILED: "เข้าสู่ระบบไม่สำเร็จ",
   ACCOUNT_LOCKED: "บัญชีถูกล็อก",
   LOGOUT: "ออกจากระบบ",

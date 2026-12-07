@@ -67,7 +67,7 @@ export function OutingForm({ defaultDate }: { defaultDate: string }) {
         </div>
         <div>
           <Button type="submit" disabled={pending}>
-            {pending ? "กำลังบันทึก…" : "บันทึกวัน outing"}
+            {pending ? "กำลังบันทึก…" : "บันทึกวันหยุดพิเศษ"}
           </Button>
         </div>
       </form>

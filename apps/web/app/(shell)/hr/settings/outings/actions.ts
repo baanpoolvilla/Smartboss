@@ -24,7 +24,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 async function guardOuting() {
   const session = await requireOrg();
   if (!canManageOutings(session)) {
-    throw new Error(`เฉพาะ ${await ceoTitle(session.orgId)} และผู้ดูแลระบบสูงสุดเท่านั้นที่ตั้งวัน outing ได้`);
+    throw new Error(`เฉพาะ ${await ceoTitle(session.orgId)} และผู้ดูแลระบบสูงสุดเท่านั้นที่ตั้งวันหยุดพิเศษ ได้`);
   }
   return session;
 }
@@ -91,7 +91,7 @@ export async function addOutingAction(_prev: OutingState, formData: FormData): P
   }
 
   revalidatePath("/hr/settings/outings");
-  return { ok: true, message: `บันทึกวัน outing "${name}" ${days} วันแล้ว` };
+  return { ok: true, message: `บันทึกวันหยุดพิเศษ "${name}" ${days} วันแล้ว` };
 }
 
 export async function deleteOutingAction(formData: FormData): Promise<void> {

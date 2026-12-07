@@ -76,7 +76,7 @@ const SETTINGS_NAV: { href: string; label: string }[] = [
   { href: "/hr/settings/attendance", label: "การลงเวลา" },
   { href: "/hr/settings/devices", label: "อุปกรณ์" },
   { href: "/hr/settings/holidays", label: "วันหยุดบริษัท" },
-  { href: "/hr/settings/outings", label: "วัน outing บริษัท" },
+  { href: "/hr/settings/outings", label: "วันหยุดพิเศษบริษัท" },
   { href: "/hr/settings/leave-types", label: "ประเภทการลา" },
   { href: "/hr/settings/names", label: "รูปแบบชื่อที่แสดง" },
   // ข้อมูลเป็นของระบบผลงานกลาง (core.performance_settings) — หน้านี้ใช้ฟอร์มตัวเดียวกับ

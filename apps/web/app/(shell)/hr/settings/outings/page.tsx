@@ -18,7 +18,7 @@ import { deleteOutingAction } from "./actions";
 import { OutingForm } from "./outing-form";
 
 /**
- * วัน outing ทั้งบริษัท — Boss / ผู้ดูแลระบบสูงสุดตั้งและลบได้ · HR (ตั้งค่าบุคคล) เปิดดูได้อย่างเดียว
+ * วันหยุดพิเศษ ทั้งบริษัท — Boss / ผู้ดูแลระบบสูงสุดตั้งและลบได้ · HR (ตั้งค่าบุคคล) เปิดดูได้อย่างเดียว
  */
 export default async function OutingDaysPage() {
   const session = await requireOrg();
@@ -35,32 +35,32 @@ export default async function OutingDaysPage() {
   const dayCount = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 
   return (
-    <AppScaffold title="วัน outing บริษัท" width="max-w-none">
+    <AppScaffold title="วันหยุดพิเศษบริษัท" width="max-w-none">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <SettingsSubnav active="/hr/settings/outings" />
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <SectionCard
-            title="เพิ่มวัน outing"
-            description="วันที่บริษัทพาไปเที่ยว/ทำกิจกรรมด้วยกัน — คนที่ได้ไปหยุดโดยได้ค่าจ้าง ไม่นับขาดงาน และไม่ต้องส่งรายงาน"
+            title="เพิ่มวันหยุดพิเศษ"
+            description="วันที่ทั้งบริษัทหยุดพร้อมกัน เช่นพาไปเที่ยว ทำบุญ งานเลี้ยง — คนที่ได้หยุดได้ค่าจ้าง ไม่นับขาดงาน และไม่ต้องส่งรายงาน"
           >
             {!ready ? (
               <p className="text-sm text-(--danger)">ระบบยังไม่พร้อม — ต้องอัปเดตฐานข้อมูลระบบบุคคลก่อน</p>
             ) : canManage ? (
               <OutingForm defaultDate={today} />
             ) : (
-              <p className="text-sm text-(--ink-soft)">เฉพาะ {ceo} และผู้ดูแลระบบสูงสุดเท่านั้นที่เพิ่มหรือลบวัน outing ได้</p>
+              <p className="text-sm text-(--ink-soft)">เฉพาะ {ceo} และผู้ดูแลระบบสูงสุดเท่านั้นที่เพิ่มหรือลบวันหยุดพิเศษ ได้</p>
             )}
             <ul className="mt-4 list-disc space-y-1 pl-5 text-xs text-(--ink-soft)">
-              <li>วัน outing ไม่ใช่วันหยุดบริษัท จึงไม่เพิ่มสิทธิ์ Holiday ให้ใคร</li>
-              <li>คนที่ได้ไป ไม่ต้องลงเวลา ไม่ถูกนับขาดงาน และไม่ต้องส่งรายงานวันนั้น</li>
-              <li>งานและใบแจ้งซ่อมที่ครบกำหนดวันนั้น ยังหักคะแนนตามปกติ — ควรเลื่อนกำหนดส่งก่อนไป</li>
+              <li>วันหยุดพิเศษไม่เพิ่มสิทธิ์ Holiday ให้ใคร (ต่างจากเมนูวันหยุดบริษัท)</li>
+              <li>คนที่ได้หยุด ไม่ต้องลงเวลา ไม่ถูกนับขาดงาน และไม่ต้องส่งรายงานวันนั้น</li>
+              <li>งานและใบแจ้งซ่อมที่ครบกำหนดวันนั้น ยังหักคะแนนตามปกติ — ควรเลื่อนกำหนดส่งก่อน</li>
               <li>รายชื่อคนที่ได้หยุดคิดตอนกดบันทึก — ถ้ามีคนเข้าใหม่หลังจากนั้น ให้ลบแล้วเพิ่มใหม่</li>
             </ul>
           </SectionCard>
 
-          <SectionCard title="รายการวัน outing">
+          <SectionCard title="รายการวันหยุดพิเศษ">
             {outings.length === 0 ? (
-              <EmptyState>ยังไม่มีวัน outing</EmptyState>
+              <EmptyState>ยังไม่มีวันหยุดพิเศษ</EmptyState>
             ) : (
               <DataTable head={canManage ? ["วันที่", "ชื่อ", "ใครได้หยุด", "ตั้งโดย", "ลบ"] : ["วันที่", "ชื่อ", "ใครได้หยุด", "ตั้งโดย"]}>
                 {outings.map((o) => (

@@ -245,7 +245,7 @@ export async function listHolidayCalendar(
   }));
 }
 
-/** วัน outing ทั้งบริษัท (workforce.outing_days) ที่คาบช่วงวันที่ — ดู outingEventsTx */
+/** วันหยุดพิเศษ ทั้งบริษัท (workforce.outing_days) ที่คาบช่วงวันที่ — ดู outingEventsTx */
 export async function listOutingEvents(orgId: string, from: string, to: string): Promise<CalendarEvent[]> {
   return withWorkforceTenant(orgId, (tx) => outingEventsTx(tx, from, to));
 }
@@ -258,11 +258,11 @@ interface OutingRow {
   user_ids: string[] | null;
 }
 
-/** ตาราง outing_days มาจาก migration 0026 — ยังไม่ได้รัน wf:migrate = ไม่มีวัน outing (ไม่ทำให้ทั้ง transaction พัง) */
+/** ตาราง outing_days มาจาก migration 0026 — ยังไม่ได้รัน wf:migrate = ไม่มีวันหยุดพิเศษ (ไม่ทำให้ทั้ง transaction พัง) */
 let outingTableSeen = false;
 
 /**
- * วัน outing ทั้งบริษัท — หยุดจริง ไม่ต้องส่งรายงาน แม้บริษัทใช้ Holiday สะสม
+ * วันหยุดพิเศษ ทั้งบริษัท — หยุดจริง ไม่ต้องส่งรายงาน แม้บริษัทใช้ Holiday สะสม
  *
  * แยกจาก holidayEventsTx เพราะตัวนับสิทธิ์ Holiday (hr/holiday-balance) นับจากรายการนั้น — outing ไม่เพิ่มสิทธิ์
  * attendeeIds = คนที่ได้หยุด (user id) · ไม่มี = ทุกคน
@@ -282,7 +282,7 @@ async function outingEventsTx(tx: PrismaTx, from: string, to: string): Promise<C
   `;
   return rows.map((r) => ({
     id: `wf-outing-${r.id}`,
-    title: `Outing · ${r.name}`,
+    title: `หยุดพิเศษ · ${r.name}`,
     type: "holiday",
     start: iso(r.starts_on),
     end: endExclusive(r.ends_on),
