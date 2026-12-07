@@ -3,6 +3,7 @@ import { prisma } from "@smartboss/database";
 
 import { readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
 import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
+import { outingNameOn, outingsInRange } from "@/modules/hr/lib/outing-days";
 import { readPaymentsDb, readPayRatesDb, readSettingsDb, readTimeEditsDb } from "./db";
 import { WORKER_ROLE_CODE } from "../permissions";
 import {
@@ -169,6 +170,8 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
   const today = bangkokToday(now);
   const workers = await listWorkerUsers(orgId);
   const subjects = workers.map((w) => w.userId);
+  // วันหยุดพิเศษบริษัทที่ให้คนงานหยุดด้วย (เลือก "เฉพาะคนงาน"/"ทุกคน") — หยุดได้ค่าแรงเต็มวัน ไม่ขึ้นไม่มา
+  const outings = await outingsInRange(orgId, from, to).catch(() => []);
 
   const wf =
     subjects.length === 0
@@ -388,6 +391,14 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
           cell.s = leave.is_day_off ? "o" : "l";
         } else if (r?.rest_day) {
           cell.s = "r";
+        } else if (outingNameOn(outings, emp.employment_id, date) !== undefined) {
+          cell.s = "r";
+          cell.special = outingNameOn(outings, emp.employment_id, date);
+          const wage = wageOn(emp.employment_id, date);
+          if (wage !== null) {
+            cell.pay = dayPay(wage, 0, 0, otPercentOn(emp.employment_id, date), null, dayHoursOn(emp.employment_id, date));
+            cell.rate = rateSourceOn(emp.employment_id, date);
+          }
         } else if (ov) {
           // ไม่ได้ลงเวลา (ลืมลง/ลงไม่ติด) แต่ผู้ดูแลยืนยันว่ามา (แบบเดิม) = มาเต็มวัน
           cell.s = "m";

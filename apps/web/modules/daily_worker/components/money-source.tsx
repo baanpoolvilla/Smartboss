@@ -104,6 +104,8 @@ export function MoneySource({
           </>
         ) : cell?.s === "x" ? (
           <span>ขาด (ลงเข้า {cell.inAt ?? "--:--"} แต่ไม่ลงออก) ไม่ได้ค่าแรง</span>
+        ) : cell?.special ? (
+          <span>หยุดพิเศษ · {cell.special} (ยังไม่ได้ตั้งค่าแรง)</span>
         ) : cell?.s === "o" || cell?.s === "l" || cell?.s === "r" ? (
           <span>หยุด/ลา</span>
         ) : cell?.s === "m" || cell?.s === "s" ? (

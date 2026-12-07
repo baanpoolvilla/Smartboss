@@ -37,6 +37,8 @@ export interface DayCell {
   ot?: { id: string; start: string; end: string; minutes: number; note: string; byName: string; amount?: number; amountByName?: string; amountNote?: string; percent?: number };
   override?: { reason: string; byName: string; at: string };
   leave?: { id: string; name: string; dayOff: boolean; byName: string | null; at: string };
+  /** วันหยุดพิเศษบริษัท (/hr/settings/outings) ที่รวมคนงาน — s = "r" (หยุด ไม่นับไม่มา) ได้ค่าแรงเต็มวัน */
+  special?: string;
 }
 
 export interface WorkerMonth {

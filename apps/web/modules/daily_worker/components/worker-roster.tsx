@@ -42,7 +42,7 @@ function describe(c: DayCell | undefined): string {
   if (c.s === "n") parts.push("ไม่มา");
   if (c.s === "o") parts.push("หยุด");
   if (c.s === "l") parts.push(c.leave?.name ?? "ลา");
-  if (c.s === "r") parts.push("วันหยุดตามกะ");
+  if (c.s === "r") parts.push(c.special ? `หยุดพิเศษ · ${c.special}` : "วันหยุดตามกะ");
   if (c.inAt) parts.push(`เข้า ${c.inAt}${c.outAt ? ` · ออก ${c.outAt}` : ""}`);
   if (c.early) parts.push(`กลับก่อน${c.earlyMin ? ` ${c.earlyMin} นาที` : ""}`);
   if (c.edit) parts.push(`แก้เวลาโดย ${c.edit.byName} · ${c.edit.reason} (สแกนจริง ${c.edit.scannedIn ?? "--:--"}–${c.edit.scannedOut ?? "--:--"})`);
@@ -350,7 +350,7 @@ export function WorkerRoster({ data, canManage, canOverride }: { data: MonthData
                               on && "bg-sky-100 text-sky-700 shadow-[inset_0_0_0_2px_#2563eb] dark:bg-sky-900/50 dark:text-sky-100",
                             )}
                           >
-                            {c?.s === "m" && c.override ? "แก้" : CELL_LABEL[c?.s ?? ""]}
+                            {c?.s === "m" && c.override ? "แก้" : c?.special ? "พิเศษ" : CELL_LABEL[c?.s ?? ""]}
                             {c?.ot && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-violet-600" />}
                           </button>
                         </td>

@@ -101,7 +101,8 @@ export default async function DailyWorkersTodayPage({ searchParams }: { searchPa
             </div>
             <ul className="flex flex-col gap-2">
               {data.rows.map((r) => {
-                const st = STATUS[r.status]!;
+                // วันหยุดพิเศษบริษัท (รวมคนงาน) — ป้ายของตัวเอง แทน "หยุดตามกะ"
+                const st = r.cell?.special ? { ...STATUS.r!, text: `หยุดพิเศษ · ${r.cell.special}` } : STATUS[r.status]!;
                 const fixable = canFix && !!r.employmentId && !["o", "l", "r", "ns", "none"].includes(r.status);
                 return (
                   <li key={r.userId} className="flex flex-col gap-2 rounded-xl border border-(--line) px-3 py-2.5">
