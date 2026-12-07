@@ -43,6 +43,8 @@ export interface ExportContext {
   leaveOf: (key: string) => { name: string; dayOff: boolean } | undefined;
   /** null = อ่านการตัดสิน OT ไม่ได้ (ไม่มีสิทธิ์) — ไม่บอกสถานะแทนที่จะบอกผิด */
   overtimeOf: ((key: string) => ExportOvertimeDecision | undefined) | null;
+  /** key จาก dayKey → ชื่อวันหยุดพิเศษบริษัท (/hr/settings/outings) · ไม่มี = วันหยุดนักขัตฤกษ์ตามเดิม */
+  outingOf?: (key: string) => string | undefined;
 }
 
 type DayKind = "work" | "leave" | "dayoff" | "rest" | "holiday";
@@ -202,7 +204,10 @@ export function classifyDay(r: ExportAttendanceResult, ctx: ExportContext): Clas
   const otMinutes = r.ot_candidate_minutes;
 
   const tags: StatusTag[] = [];
-  if (kind === "holiday") tags.push({ label: "วันหยุดนักขัตฤกษ์", tone: "muted" });
+  if (kind === "holiday") {
+    const outing = ctx.outingOf?.(key);
+    tags.push({ label: outing ? `หยุดพิเศษ · ${outing}` : "วันหยุดนักขัตฤกษ์", tone: "muted" });
+  }
   if (kind === "rest") tags.push({ label: "วันหยุด", tone: "muted" });
   if (kind === "dayoff" || kind === "leave") tags.push({ label: leave?.name ?? "ลา", tone: "muted" });
   if (offDay && scanned) tags.push({ label: "มาทำงาน", tone: "info" });

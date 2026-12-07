@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { computeReminders } from "@/modules/report_task/lib/reminder-sweep";
+import { buildDateExemptions } from "@/modules/report_task/lib/report-feed-exemptions";
+import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
 import { defaultReminderSettings, type ReminderSettings } from "@/modules/report_task/store/reminder-settings-store";
 import type { CalendarEvent, Task } from "@/modules/report_task/types";
 
@@ -301,5 +303,47 @@ describe("งานกลุ่มเลื่อนกำหนดส่งร�
     const r = run({ tasks: [group({ assigneeDueDates: undefined })] });
     expect(r.notifications.map((n) => n.recipients)).toEqual([["sia", "nam"]]);
     expect(r.newSentKeys).toContain("taskr:qa:2026-11-30T:d0");
+  });
+});
+
+describe("วันหยุดพิเศษบริษัท — ไม่เตือนส่งรีพอตคนที่ได้หยุด (7/12/2569)", () => {
+  const people = { mode: "people" as const, userIds: ["u1", "u2"] };
+  // 30/09 14:59 (NOW) · รอบ 15:30 เหลือ 31 นาที → อยู่ในช่วงเตือนค่าเริ่มต้น
+  const topic = {
+    id: "daily", name: "daily-report", createdAt: "2026-09-01T00:00:00.000Z", cutoffs: [],
+    submissionRounds: [{ id: "e", label: "Evening", time: "15:30", submitters: people }],
+  } as unknown as Parameters<typeof computeReminders>[0]["topics"][number];
+  const outing = (attendeeIds?: string[]): CalendarEvent => ({
+    id: "wf-outing-1", title: "หยุดพิเศษ · เที่ยว", type: "holiday", start: "2026-09-30", end: "2026-10-01", allDay: true,
+    ...(attendeeIds ? { attendeeIds } : {}),
+  });
+  const reportRun = (exemptions?: ReturnType<typeof buildDateExemptions>) =>
+    computeReminders({
+      tasks: [],
+      meetings: [],
+      todos: [],
+      topics: [topic],
+      posts: [],
+      settings: { ...defaultReminderSettings, report: { ...defaultReminderSettings.report, enabled: true, notifyPending: true, leadMinutes: [60] } },
+      alreadySent: new Set(),
+      exemptions,
+    });
+  const remindedUsers = (r: ReturnType<typeof computeReminders>) =>
+    r.notifications.filter((n) => n.message.startsWith("ยังไม่ได้ส่งรีพอต")).flatMap((n) => n.recipients).sort();
+  const noRoutine = { pickedDates: {}, rules: [], ruleExceptions: {} };
+  beforeEach(() => {
+    useEmployeeStore.setState({
+      employees: ["u1", "u2"].map((id) => ({ id, name: id, email: `${id}@x`, avatar: "U", role: "พนักงาน", departmentId: "d1" })) as never,
+    });
+  });
+
+  it("ไม่มีวันหยุดพิเศษ = เตือนทุกคนเหมือนเดิม", () => {
+    expect(remindedUsers(reportRun())).toEqual(["u1", "u2"]);
+  });
+  it("หยุดพิเศษทุกคน = ไม่มีใครถูกเตือน", () => {
+    expect(remindedUsers(reportRun(buildDateExemptions([], [], noRoutine, 0, false, [], [outing()])))).toEqual([]);
+  });
+  it("หยุดพิเศษเฉพาะ u1 = เตือนแค่ u2", () => {
+    expect(remindedUsers(reportRun(buildDateExemptions([], [], noRoutine, 0, false, [], [outing(["u1"])])))).toEqual(["u2"]);
   });
 });

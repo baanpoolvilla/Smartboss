@@ -2,6 +2,7 @@ import { departments, users, isOwner } from "@/modules/report_task/lib/directory
 import { meetingLink } from "@/modules/report_task/lib/meeting-link";
 import { calendarDateOf, localDateStr, now, todayIso } from "@/modules/report_task/lib/now";
 import { pendingToday } from "@/modules/report_task/lib/report-feed-compliance";
+import type { DateExemptions } from "@/modules/report_task/lib/report-feed-exemptions";
 import {
   effectiveRoundsOf,
   roundRunsOnDay,
@@ -209,6 +210,11 @@ export function computeReminders(input: {
   groups?: SubmitterGroup[];
   /** รอบรายสัปดาห์/รายเดือนส่งล่วงหน้าได้กี่วัน — คนที่ส่งล่วงหน้าแล้วไม่ถูกเตือน */
   earlySubmitDays?: EarlySubmitDays;
+  /**
+   * วันหยุดพิเศษบริษัทเท่านั้น (ไม่ใช่วันลา/วันหยุดอื่น — ดูหมายเหตุด้านบน) — คนที่ได้หยุดวันนี้ไม่ถูกเตือนส่งรีพอตของวันนี้
+   * ไม่ส่งมา = เหมือนเดิมทุกอย่าง
+   */
+  exemptions?: DateExemptions;
 }): ReminderSweepResult {
   const {
     tasks,
@@ -220,6 +226,7 @@ export function computeReminders(input: {
     alreadySent,
     groups = [],
     earlySubmitDays = DEFAULT_EARLY_SUBMIT_DAYS,
+    exemptions,
   } = input;
   const notifications: ReminderNotification[] = [];
   const newSentKeys: string[] = [];
@@ -398,7 +405,7 @@ export function computeReminders(input: {
     const today = todayIso();
     const nowMinutes = now().getHours() * 60 + now().getMinutes();
     const topicById = new Map(topics.map((t) => [t.id, t]));
-    const pending = pendingToday(topics, posts, undefined, earlySubmitDays);
+    const pending = pendingToday(topics, posts, exemptions, earlySubmitDays);
     // Group by (room, round) so a manager summary counts each round once,
     // and the per-person countdown below uses that round's own cutoff time.
     const pendingByTopicRound = new Map<string, typeof pending>();

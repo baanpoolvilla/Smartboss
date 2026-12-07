@@ -176,3 +176,20 @@ describe("วันลาแยกประเภท", () => {
     expect([vals[at], vals[at + 1], vals[at + 2]]).toEqual(["3", "2", "1"]);
   });
 });
+
+describe("วันหยุดพิเศษบริษัท (outing) ในรายงานลงเวลา", () => {
+  const off = day({ actual_in_at: null, actual_out_at: null, worked_minutes: 0, is_holiday: true });
+
+  it("ไม่มา ไม่ยื่นลา → ป้าย หยุดพิเศษ · ชื่อ ไม่ใช่ขาดงาน และนับเป็นวันหยุด", () => {
+    const d = classifyDay(off, ctx({ outingOf: (k) => (k === "e1|2026-09-02" ? "เที่ยวบริษัท" : undefined) }));
+    const labels = d.tags.map((t) => t.label);
+    expect(labels).toContain("หยุดพิเศษ · เที่ยวบริษัท");
+    expect(labels).not.toContain("ขาดงาน");
+    expect(labels).not.toContain("วันหยุดนักขัตฤกษ์");
+    expect(summarizeDays([d]).offDays).toBe(1);
+  });
+
+  it("วันหยุดนักขัตฤกษ์ปกติ ป้ายเหมือนเดิม", () => {
+    expect(classifyDay(off, ctx()).tags.map((t) => t.label)).toContain("วันหยุดนักขัตฤกษ์");
+  });
+});

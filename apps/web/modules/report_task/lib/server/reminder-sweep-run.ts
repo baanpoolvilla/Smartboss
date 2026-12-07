@@ -6,6 +6,9 @@ import { createStoreIfAbsent, readStore, writeStore } from "@/modules/report_tas
 import { readTasksCached } from "@/modules/report_task/lib/db/task-cache";
 import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
 import { computeReminders } from "@/modules/report_task/lib/reminder-sweep";
+import { listOutingEvents } from "@/modules/report_task/lib/db/workforce-calendar";
+import { buildDateExemptions } from "@/modules/report_task/lib/report-feed-exemptions";
+import { todayIso } from "@/modules/report_task/lib/now";
 import { normalizeEarlySubmitDays } from "@/modules/report_task/lib/submission-rounds";
 import { defaultReminderSettings, type ReminderSettings } from "@/modules/report_task/store/reminder-settings-store";
 import type { ReportAlbum, ReportPost, ReportTopic, SubmitterGroup } from "@/modules/report_task/store/report-feed-store";
@@ -57,6 +60,14 @@ export async function runReminderSweep(orgId: string, actorId: string | null) {
     submissionLock: { ...defaultReminderSettings.submissionLock, ...settingsRaw?.submissionLock },
   };
 
+  // วันหยุดพิเศษบริษัทของวันนี้ — คนที่ได้หยุดไม่ถูกเตือนส่งรีพอต (ไม่มี = เหมือนเดิม)
+  const today = todayIso();
+  const outings = await listOutingEvents(orgId, today, today).catch(() => []);
+  const exemptions =
+    outings.length > 0
+      ? buildDateExemptions([], [], { pickedDates: {}, rules: [], ruleExceptions: {} }, 0, false, [], outings)
+      : undefined;
+
   const { data: sentLog, version: sentVersion } = await readStore<string[]>(orgId, SENT_LOG_KEY);
   const alreadySent = new Set(sentLog ?? []);
 
@@ -70,6 +81,7 @@ export async function runReminderSweep(orgId: string, actorId: string | null) {
     alreadySent,
     groups: reportFeed?.submitterGroups ?? [],
     earlySubmitDays: normalizeEarlySubmitDays(earlyRaw),
+    exemptions,
   });
 
   if (result.newSentKeys.length === 0) {

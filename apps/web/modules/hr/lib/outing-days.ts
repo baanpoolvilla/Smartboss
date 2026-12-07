@@ -153,3 +153,35 @@ export async function deleteOuting(
   const row = rows[0];
   return row ? { startsOn: row.starts_on, endsOn: row.ends_on, name: row.name, employmentIds: row.employment_ids } : null;
 }
+
+/**
+ * วันหยุดพิเศษที่คาบช่วงวันที่ — ใช้ติดป้าย "หยุดพิเศษ" ในหน้าลงเวลา/รายงาน (ผลลงเวลาบอกแค่ is_holiday)
+ * employmentIds = null ⇒ ทุกคน · ตารางยังไม่มี (ยังไม่ได้รัน wf:migrate) ⇒ []
+ */
+export async function outingsInRange(
+  orgId: string,
+  from: string,
+  to: string,
+): Promise<{ startsOn: string; endsOn: string; name: string; employmentIds: string[] | null }[]> {
+  if (!(await outingTableReady(orgId))) return [];
+  const rows = await withWorkforceTenant(orgId, (tx) =>
+    tx.$queryRaw<{ starts_on: string; ends_on: string; name: string; employment_ids: string[] | null }[]>`
+      SELECT to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, name,
+             employment_ids::text[] AS employment_ids
+        FROM workforce.outing_days
+       WHERE ends_on >= ${from}::date AND starts_on <= ${to}::date
+    `,
+  );
+  return rows.map((r) => ({ startsOn: r.starts_on, endsOn: r.ends_on, name: r.name, employmentIds: r.employment_ids }));
+}
+
+/** ชื่อวันหยุดพิเศษของคนนี้ในวันนั้น (ไม่มี = undefined) */
+export function outingNameOn(
+  outings: { startsOn: string; endsOn: string; name: string; employmentIds: string[] | null }[],
+  employmentId: string,
+  date: string,
+): string | undefined {
+  return outings.find(
+    (o) => o.startsOn <= date && o.endsOn >= date && (o.employmentIds === null || o.employmentIds.includes(employmentId)),
+  )?.name;
+}

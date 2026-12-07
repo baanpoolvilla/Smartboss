@@ -15,6 +15,7 @@ let harness: TestHarness;
 let tenant: TestTenant;
 let hrToken: string;
 let adminToken: string;
+let supervisorToken: string;
 let dayShiftId: string;
 let restShiftId: string;
 
@@ -71,13 +72,41 @@ async function addOuting(startsOn: string, endsOn: string, employmentIds: string
 let a: string;
 let b: string;
 
+async function addEvent(employmentId: string, capturedAt: string, intent: string): Promise<void> {
+  await withTenant(harness.database.db, tenant.tenantId, async (tx) => {
+    await tx.insert(schema.rawTimeEvents).values({
+      id: uuidv7(),
+      tenantId: tenant.tenantId,
+      companyId: tenant.companyId,
+      employmentId,
+      sourceType: 'MANUAL',
+      eventIntent: intent,
+      capturedAt: new Date(capturedAt),
+      timeZone: 'Asia/Bangkok',
+      payloadHash: Buffer.alloc(32),
+      evidence: {},
+      clientContext: {},
+      status: 'ACCEPTED',
+    });
+  });
+}
+
+const exceptionsOn = (employmentId: string, day: string) =>
+  withTenant(harness.database.db, tenant.tenantId, async (tx) =>
+    (await tx.select().from(schema.attendanceExceptions).where(eq(schema.attendanceExceptions.employmentId, employmentId)))
+      .filter((x) => x.workDate === day)
+      .map((x) => x.code),
+  );
+
 beforeAll(async () => {
   harness = await createTestHarness();
   tenant = await harness.createTenant('outing');
   await harness.createPrincipal(tenant, { subject: 'o|hr', roles: ['HR_OFFICER'] });
   await harness.createPrincipal(tenant, { subject: 'o|admin', roles: ['TENANT_ADMIN', 'HR_OFFICER'] });
+  await harness.createPrincipal(tenant, { subject: 'o|sup', roles: ['SUPERVISOR'] });
   hrToken = await harness.token('o|hr', tenant.tenantId);
   adminToken = await harness.token('o|admin', tenant.tenantId);
+  supervisorToken = await harness.token('o|sup', tenant.tenantId);
 
   await post(adminToken, '/work-policies', {
     company_id: tenant.companyId,
@@ -168,5 +197,76 @@ describe('วัน outing ทั้งบริษัท', () => {
     const rb = await result(b, '2026-08-18');
     expect(rb.isHoliday).toBe(false);
     expect(rb.absenceMinutes).toBeGreaterThan(0);
+  });
+
+  it('ไม่ลงเวลาเลย ไม่ยื่นลา → ไม่มีสาย ไม่มีขาด ไม่มีรายการผิดปกติให้ HR ตาม', async () => {
+    const c = await createEmployee('ซี');
+    await addOuting('2026-08-20', '2026-08-21', null);
+    for (const d of ['2026-08-20', '2026-08-21']) {
+      const r = await result(c, d);
+      expect(r.isHoliday).toBe(true);
+      expect(r.isOnLeave).toBe(false);
+      expect(r.lateMinutes).toBe(0);
+      expect(r.absenceMinutes).toBe(0);
+      expect(r.earlyOutMinutes).toBe(0);
+      expect(r.hasBlockingException).toBe(false);
+      expect(await exceptionsOn(c, d)).toEqual([]);
+    }
+  });
+
+  it('ใบลงเวลาทั้งงวด: วันหยุดพิเศษไม่นับเป็นวันต้องมา และไม่มีนาทีขาดงาน', async () => {
+    const d = await createEmployee('ดี');
+    await addOuting('2026-08-25', '2026-08-26', [d]);
+    const period = await post(hrToken, '/timesheet-periods', {
+      company_id: tenant.companyId,
+      name: `งวดหยุดพิเศษ ${uuidv4().slice(0, 6)}`,
+      starts_on: '2026-08-24',
+      ends_on: '2026-08-28',
+    });
+    expect(period.status).toBe(201);
+    const periodId = period.body['id'] as string;
+    // มาทำงาน จ. 24, พฤ. 27, ศ. 28 ตรงเวลา · อ. 25–พ. 26 หยุดพิเศษ ไม่ได้มา
+    for (const day of ['2026-08-24', '2026-08-27', '2026-08-28']) {
+      await addEvent(d, `${day}T00:55:00Z`, 'CLOCK_IN');
+      await addEvent(d, `${day}T10:05:00Z`, 'CLOCK_OUT');
+    }
+    for (const day of ['2026-08-24', '2026-08-25', '2026-08-26', '2026-08-27', '2026-08-28']) await result(d, day);
+    await post(hrToken, `/timesheet-periods/${periodId}/generate`, {});
+    const sheets = await call(harness, 'GET', `/timesheet-periods/${periodId}/timesheets`, { token: hrToken });
+    const sheet = (sheets.body['items'] as Record<string, unknown>[]).find((i) => i['employment_id'] === d)!;
+    expect(sheet['scheduled_days']).toBe(3);
+    expect(sheet['worked_days']).toBe(3);
+    expect(sheet['absence_minutes']).toBe(0);
+    expect(sheet['late_minutes']).toBe(0);
+  });
+
+  it('ใครมาทำงานในวันหยุดพิเศษ → ไม่สาย เวลาที่มาเป็น OT วันหยุด (ต้องอนุมัติเหมือนเดิม)', async () => {
+    const e = await createEmployee('อี');
+    await addOuting('2026-08-31', '2026-08-31', [e]);
+    await addEvent(e, '2026-08-31T02:30:00Z', 'CLOCK_IN'); // 09:30 สายถ้าเป็นวันทำงาน
+    await addEvent(e, '2026-08-31T06:30:00Z', 'CLOCK_OUT');
+    const r = await result(e, '2026-08-31');
+    expect(r.isHoliday).toBe(true);
+    expect(r.lateMinutes).toBe(0);
+    expect(r.otCandidateMinutes).toBeGreaterThan(0);
+    const decided = await call(harness, 'POST', '/overtime-requests:decide', {
+      token: supervisorToken,
+      idempotencyKey: uuidv4(),
+      payload: { employment_id: e, work_date: '2026-08-31', decision: 'APPROVE', approved_minutes: null, reason: 'เฝ้าออฟฟิศ' },
+    });
+    expect(decided.status).toBe(201);
+    expect(decided.body['ot_category']).toBe('PUBLIC_HOLIDAY');
+  });
+
+  it('ลบวันหยุดพิเศษแล้วคำนวณใหม่ → กลับเป็นวันทำงาน (ไม่มา = ขาด)', async () => {
+    const f = await createEmployee('เอฟ');
+    await addOuting('2026-09-01', '2026-09-01', [f]);
+    expect((await result(f, '2026-09-01')).isHoliday).toBe(true);
+    await withTenant(harness.database.db, tenant.tenantId, async (tx) => {
+      await tx.delete(schema.outingDays).where(eq(schema.outingDays.startsOn, '2026-09-01'));
+    });
+    const r = await result(f, '2026-09-01');
+    expect(r.isHoliday).toBe(false);
+    expect(r.absenceMinutes).toBeGreaterThan(0);
   });
 });

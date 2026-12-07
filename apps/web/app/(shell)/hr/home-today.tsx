@@ -24,6 +24,7 @@ import { getTimeEventOriginAction } from "./actions";
 import { formatDate } from "@/modules/hr/lib/labels";
 import { requireOrg } from "@smartboss/auth";
 import { workerEmploymentIds } from "@/modules/daily_worker/lib/data";
+import { outingNameOn, outingsInRange } from "@/modules/hr/lib/outing-days";
 
 /** ช่วงที่สั่งคำนวณย้อนหลัง — คงที่ทุกครั้ง ไม่ผูกกับวันที่กำลังดูอยู่ */
 const RECALC_DAYS = 30;
@@ -116,6 +117,8 @@ export async function renderTodayTab(
   // (ไม่งั้นคนเดียวกันขึ้นสถานะไม่ตรงกันสองหน้า) · พนักงานประจำแสดงเหมือนเดิมทุกอย่าง
   const session = await requireOrg();
   const workerIds = await workerEmploymentIds(session.orgId);
+  // วันหยุดพิเศษบริษัท (/hr/settings/outings) — คนที่ได้หยุดไม่ใช่คนขาดงาน (ไม่มี = ทุกอย่างเหมือนเดิม)
+  const outings = await outingsInRange(session.orgId, viewDate, viewDate).catch(() => []);
   if (workerIds.size > 0) {
     if (employments) employments.items = employments.items.filter((e) => !workerIds.has(e.id));
     if (board) board.items = board.items.filter((a) => !workerIds.has(a.employment_id));
@@ -226,10 +229,13 @@ export async function renderTodayTab(
       shiftId = open ? open[todayDowField].id : null;
     }
     const leaveName = leaveByEmployment.get(e.id);
-    const status: "ABSENT" | "REST_DAY" | "NO_SHIFT" | "ON_LEAVE" =
+    const outingName = outingNameOn(outings, e.id, viewDate);
+    const status: "ABSENT" | "REST_DAY" | "NO_SHIFT" | "ON_LEAVE" | "OUTING" =
       leaveName !== undefined
         ? "ON_LEAVE"
-        : shiftId === null
+        : outingName !== undefined
+          ? "OUTING"
+          : shiftId === null
           ? "NO_SHIFT"
           : restShiftIds.has(shiftId)
             ? "REST_DAY"
@@ -240,6 +246,7 @@ export async function renderTodayTab(
       employee_code: e.employee_code,
       status,
       leave_name: leaveName ?? null,
+      outing_name: outingName ?? null,
       scheduled_start_minutes: shiftId === null ? null : (startMinutesByShift.get(shiftId) ?? null),
     };
   });
@@ -286,7 +293,14 @@ export async function renderTodayTab(
       code: m.employee_code,
       category: (m.status === "ABSENT" ? "absent" : m.status === "NO_SHIFT" ? "noshift" : "off") as RosterRow["category"],
       scheduledStartMinutes: m.scheduled_start_minutes,
-      offLabel: m.status === "ON_LEAVE" ? (m.leave_name ?? "ลา") : m.status === "REST_DAY" ? "วันหยุด" : undefined,
+      offLabel:
+        m.status === "ON_LEAVE"
+          ? (m.leave_name ?? "ลา")
+          : m.status === "OUTING"
+            ? `หยุดพิเศษ · ${m.outing_name ?? ""}`
+            : m.status === "REST_DAY"
+              ? "วันหยุด"
+              : undefined,
     })),
   ];
 

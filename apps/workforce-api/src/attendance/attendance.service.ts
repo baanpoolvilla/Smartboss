@@ -437,9 +437,8 @@ export class AttendanceService {
     const { shiftId } = await this.repository.resolveShiftId(uow.tx, employmentId, workDateText);
     const shiftData = shiftId === null ? undefined : await this.repository.findShiftWithBreaks(uow.tx, shiftId);
     // วัน outing ทั้งบริษัทมาก่อน (หยุดจริงแม้บริษัทใช้ Holiday สะสม) · ไม่มี = วันหยุดบริษัทตามเดิม
-    const holiday =
-      (await this.repository.findOuting(uow.tx, employmentId, workDateText)) ??
-      (await this.repository.findHoliday(uow.tx, employment.companyId, workDateText));
+    const outing = await this.repository.findOuting(uow.tx, employmentId, workDateText);
+    const holiday = outing ?? (await this.repository.findHoliday(uow.tx, employment.companyId, workDateText));
 
     const { punches, adjustmentPunchIds } = await this.collectPunches(uow.tx, {
       employmentId,
@@ -476,9 +475,11 @@ export class AttendanceService {
 
     // วันหยุดตามสิทธิ์ (ใบลาประเภทอนุมัติอัตโนมัติ เช่น Day-Off) คิดเหมือนวันหยุด —
     // มาทำงานวันนั้นเป็น OT ทั้งหมด ไม่ใช่วันทำงานปกติที่มีใบลาแปะอยู่
-    const dayOff = (
-      await this.leave.dayOffDates(uow.tx, employmentId, workDateText, workDateText)
-    ).has(workDateText);
+    // วันหยุดพิเศษบริษัท (outing) คิดเหมือน Day-Off ด้วย: ใครมาทำงานวันนั้นไม่มีสาย/กลับก่อน เวลาที่มาเป็น OT ทั้งหมด
+    // (วันหยุดบริษัทปกติคงกติกาเดิม — ไม่แตะ)
+    const dayOff =
+      outing !== undefined ||
+      (await this.leave.dayOffDates(uow.tx, employmentId, workDateText, workDateText)).has(workDateText);
 
     const employmentActive =
       LocalDate.parse(employment.hiredOn).isOnOrBefore(workDate) &&

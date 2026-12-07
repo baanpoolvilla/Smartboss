@@ -15,6 +15,7 @@ import {
   type ExportOvertimeDecision,
 } from "./attendance-export";
 
+import { outingNameOn, outingsInRange } from "@/modules/hr/lib/outing-days";
 import { withSalaryTenant } from "@/modules/salary/lib/db";
 import { DEFAULT_SETTINGS, periodDates, periodOfDate } from "@/modules/salary/lib/types";
 
@@ -108,7 +109,7 @@ export async function loadAttendanceReport(
   from: string,
   to: string,
 ): Promise<AttendanceReportData | null> {
-  const [companies, employments, results, leaves, leaveTypes, overtime, settings] = await Promise.all([
+  const [companies, employments, results, leaves, leaveTypes, overtime, settings, outings] = await Promise.all([
     wfTry<Paged<Company>>("/companies"),
     wfTry<Paged<Employment>>("/employments"),
     wfTry<{ items: ExportAttendanceResult[] }>(`/attendance-results?from=${from}&to=${to}`),
@@ -118,6 +119,8 @@ export async function loadAttendanceReport(
     wfTry<Paged<LeaveType>>("/leave-types"),
     wfTry<{ items: OvertimeRequestRow[] }>(`/overtime-requests?from=${from}&to=${to}`),
     loadPerformanceSettings(orgId),
+    // วันหยุดพิเศษบริษัท — ผลลงเวลาเป็น is_holiday เหมือนวันหยุดนักขัตฤกษ์ ต้องรู้ชื่อถึงติดป้ายถูก
+    outingsInRange(orgId, from, to).catch(() => []),
   ]);
   if (results === null) return null;
 
@@ -160,6 +163,10 @@ export async function loadAttendanceReport(
       personOf: (id) => people.get(id) ?? { code: "", name: "ไม่ทราบชื่อ", timeZone: "Asia/Bangkok" },
       leaveOf: (key) => leaveByDay.get(key),
       overtimeOf: overtime === null ? null : (key) => decisionByDay.get(key),
+      outingOf: (key) => {
+        const [employmentId, date] = key.split("|");
+        return employmentId && date ? outingNameOn(outings, employmentId, date) : undefined;
+      },
     },
   };
 }
