@@ -56,3 +56,28 @@ describe("approved OT on a day off = a working day (ผู้ใช้ขอ 19/
     expect(isOtOnDayOff(ex, "u1", "2026-10-14")).toBe(false);
   });
 });
+
+describe("company outing days (ผู้ใช้ 7/12/2569)", () => {
+  const outing = (attendeeIds?: string[]): CalendarEvent => ({
+    id: "wf-outing-1", title: "Outing · เที่ยวบริษัท", type: "holiday", start: "2026-12-09", end: "2026-12-11", allDay: true,
+    ...(attendeeIds ? { attendeeIds } : {}),
+  });
+
+  it("exempts only the people it covers, both days, even when holidays are Holiday credit", () => {
+    const ex = buildDateExemptions([], [], noRoutine, 3, true, [], [outing(["u1"])]);
+    expect(isExemptDate(ex, "u1", "2026-12-09")).toBe(true);
+    expect(isExemptDate(ex, "u1", "2026-12-10")).toBe(true);
+    expect(isExemptDate(ex, "u1", "2026-12-11")).toBe(false);
+    expect(isExemptDate(ex, "u2", "2026-12-09")).toBe(false);
+  });
+
+  it("no attendee list = everyone", () => {
+    const ex = buildDateExemptions([], [], noRoutine, 3, true, [], [outing()]);
+    expect(isExemptDate(ex, "anyone", "2026-12-10")).toBe(true);
+  });
+
+  it("no outings = same result as before", () => {
+    const ex = buildDateExemptions([], [], noRoutine, 3, true, []);
+    expect(isExemptDate(ex, "u1", "2026-12-09")).toBe(false);
+  });
+});

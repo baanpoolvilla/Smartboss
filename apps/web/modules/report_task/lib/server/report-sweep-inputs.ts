@@ -5,7 +5,7 @@ import { prisma } from "@smartboss/database";
 import { loadPerformanceSettings } from "@/lib/performance";
 import { readStore } from "@/modules/report_task/lib/db/org-store";
 import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
-import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
+import { listOutingEvents, withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
 
 /**
  * "มีอะไรที่ตัวหักคะแนนรายงานใช้ เปลี่ยนไปไหม" — ให้ reports/sweep รู้ว่าต้องรันทันที หรือเว้นไปได้
@@ -66,7 +66,9 @@ async function feedPart(orgId: string): Promise<{ key: string; times: string[] }
 
 /** ลายนิ้วมือของทุกอย่างที่ตัวหักคะแนนใช้ — เปลี่ยน = ต้องรันใหม่ · คืนเวลาปิดรอบไว้ใช้กับ crossedClockBoundary ด้วย */
 export async function reportSweepInputs(orgId: string): Promise<{ key: string; times: string[] }> {
-  const [feed, stores, perf, hr] = await Promise.all([
+  const outingFrom = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10);
+  const outingTo = new Date(Date.now() + 400 * 86_400_000).toISOString().slice(0, 10);
+  const [feed, stores, perf, hr, outings] = await Promise.all([
     feedPart(orgId),
     prisma.reportTaskStore.findMany({ where: { orgId, key: { in: SETTING_KEYS } }, select: { key: true, version: true } }),
     loadPerformanceSettings(orgId),
@@ -82,6 +84,8 @@ export async function reportSweepInputs(orgId: string): Promise<{ key: string; t
              FROM workforce.holiday_dates WHERE holiday_date >= current_date - 60) AS h
       `
     ),
+    // วัน outing ทั้งบริษัท — เพิ่ม/ลบ = ผลยกเว้นการส่งรายงานเปลี่ยน
+    listOutingEvents(orgId, outingFrom, outingTo),
   ]);
   const { data: reminder } = await readStore<{ submissionLock?: { time?: string } }>(orgId, "reminder-settings");
   const times = [...feed.times];
@@ -90,7 +94,7 @@ export async function reportSweepInputs(orgId: string): Promise<{ key: string; t
     .map((s) => `${s.key}=${s.version}`)
     .sort()
     .join(",");
-  const key = [feed.key, storePart, hashOf([JSON.stringify(perf)]), JSON.stringify(hr[0] ?? {})].join("|");
+  const key = [feed.key, storePart, hashOf([JSON.stringify(perf)]), JSON.stringify(hr[0] ?? {}), hashOf(outings.map((o) => `${o.id}:${o.start}:${o.end}:${o.attendeeIds?.length ?? "all"}`))].join("|");
   return { key, times };
 }
 

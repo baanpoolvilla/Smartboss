@@ -237,10 +237,57 @@ export async function listHolidayCalendar(
   orgId: string,
   from: string,
   to: string
-): Promise<{ holidays: CalendarEvent[]; holidaysAreLeaveCredit: boolean }> {
+): Promise<{ holidays: CalendarEvent[]; holidaysAreLeaveCredit: boolean; outings: CalendarEvent[] }> {
   return withWorkforceTenant(orgId, async (tx) => ({
     holidays: await holidayEventsTx(tx, from, to),
     holidaysAreLeaveCredit: await holidaysAreLeaveCreditTx(tx),
+    outings: await outingEventsTx(tx, from, to),
+  }));
+}
+
+/** วัน outing ทั้งบริษัท (workforce.outing_days) ที่คาบช่วงวันที่ — ดู outingEventsTx */
+export async function listOutingEvents(orgId: string, from: string, to: string): Promise<CalendarEvent[]> {
+  return withWorkforceTenant(orgId, (tx) => outingEventsTx(tx, from, to));
+}
+
+interface OutingRow {
+  id: string;
+  starts_on: Date;
+  ends_on: Date;
+  name: string;
+  user_ids: string[] | null;
+}
+
+/** ตาราง outing_days มาจาก migration 0026 — ยังไม่ได้รัน wf:migrate = ไม่มีวัน outing (ไม่ทำให้ทั้ง transaction พัง) */
+let outingTableSeen = false;
+
+/**
+ * วัน outing ทั้งบริษัท — หยุดจริง ไม่ต้องส่งรายงาน แม้บริษัทใช้ Holiday สะสม
+ *
+ * แยกจาก holidayEventsTx เพราะตัวนับสิทธิ์ Holiday (hr/holiday-balance) นับจากรายการนั้น — outing ไม่เพิ่มสิทธิ์
+ * attendeeIds = คนที่ได้หยุด (user id) · ไม่มี = ทุกคน
+ */
+async function outingEventsTx(tx: PrismaTx, from: string, to: string): Promise<CalendarEvent[]> {
+  if (!outingTableSeen) {
+    const [reg] = await tx.$queryRaw<{ t: string | null }[]>`SELECT to_regclass('workforce.outing_days')::text AS t`;
+    if (!reg?.t) return [];
+    outingTableSeen = true;
+  }
+  const rows = await tx.$queryRaw<OutingRow[]>`
+    SELECT o.id::text AS id, o.starts_on, o.ends_on, o.name, o.user_ids
+    FROM workforce.outing_days o
+    WHERE o.ends_on >= ${from}::date AND o.starts_on <= ${to}::date
+    ORDER BY o.starts_on
+    LIMIT 200
+  `;
+  return rows.map((r) => ({
+    id: `wf-outing-${r.id}`,
+    title: `Outing · ${r.name}`,
+    type: "holiday",
+    start: iso(r.starts_on),
+    end: endExclusive(r.ends_on),
+    allDay: true,
+    ...(r.user_ids ? { attendeeIds: r.user_ids } : {}),
   }));
 }
 

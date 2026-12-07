@@ -142,6 +142,20 @@ export const holidayDates = workforce.table('holiday_dates', {
   createdBy: uuid('created_by'),
 });
 
+/** วัน outing ทั้งบริษัท (migration 0026) — แยกจาก holiday_dates: ไม่นับเป็นสิทธิ์ Holiday สะสม */
+export const outingDays = workforce.table('outing_days', {
+  id: uuid('id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  startsOn: date('starts_on').notNull(),
+  endsOn: date('ends_on').notNull(),
+  name: text('name').notNull(),
+  appliesTo: text('applies_to').notNull().default('all'),
+  employmentIds: uuid('employment_ids').array(),
+  userIds: text('user_ids').array(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdBy: text('created_by'),
+});
+
 export const timeEventAdjustments = workforce.table(
   'time_event_adjustments',
   {
@@ -284,6 +298,7 @@ export const attendanceTables = {
   shiftAssignments,
   holidayCalendars,
   holidayDates,
+  outingDays,
   timeEventAdjustments,
   attendanceResults,
   attendanceResultPunches,

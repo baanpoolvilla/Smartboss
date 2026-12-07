@@ -60,6 +60,8 @@ export type AuditAction =
   | "SALARY_EXPORTED"
   | "HR_LOG_EXPORTED"
   | "DAY_OFF_QUOTA_UPDATED"
+  | "OUTING_DAY_CREATED"
+  | "OUTING_DAY_DELETED"
   | "SALARY_ACCESS_BLOCKED_IP"
   // ── เงินเดือน ──
   | "PAYROLL_RUN_CREATED"
@@ -77,6 +79,8 @@ export type AuditAction =
 /** ป้ายไทยของ action — ใช้บนหน้า /admin/audit */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOGIN_SUCCESS: "เข้าสู่ระบบสำเร็จ",
+  OUTING_DAY_CREATED: "เพิ่มวัน outing บริษัท",
+  OUTING_DAY_DELETED: "ลบวัน outing บริษัท",
   LOGIN_FAILED: "เข้าสู่ระบบไม่สำเร็จ",
   ACCOUNT_LOCKED: "บัญชีถูกล็อก",
   LOGOUT: "ออกจากระบบ",

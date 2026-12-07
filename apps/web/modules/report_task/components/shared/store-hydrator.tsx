@@ -224,7 +224,7 @@ export function StoreHydrator() {
         apiKey="holidays"
         pollMs={SLOW_POLL_MS}
         store={useHolidayStore}
-        select={(s) => ({ holidays: s.holidays, selectedByUser: s.selectedByUser, holidaysAreLeaveCredit: s.holidaysAreLeaveCredit })}
+        select={(s) => ({ holidays: s.holidays, selectedByUser: s.selectedByUser, holidaysAreLeaveCredit: s.holidaysAreLeaveCredit, outings: s.outings })}
         // The server row is whatever was last saved — if it predates a fixed
         // Thai holiday being added to thai-holidays.ts (e.g. the 2026 dates),
         // it silently overwrites the code's up-to-date seed with a stale,
@@ -239,6 +239,7 @@ export function StoreHydrator() {
             ...slice,
             holidays: [...slice.holidays, ...missingBuiltIns],
             holidaysAreLeaveCredit: slice.holidaysAreLeaveCredit === true,
+            outings: Array.isArray(slice.outings) ? slice.outings : [],
           };
         }}
       />

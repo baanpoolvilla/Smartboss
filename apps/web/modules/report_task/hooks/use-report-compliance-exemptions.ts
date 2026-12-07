@@ -23,9 +23,11 @@ export function useReportComplianceExemptions(): DateExemptions {
   const ruleExceptions = useRoutineDayOffStore((s) => s.ruleExceptions);
   // OT อนุมัติแล้ว = วันทำงาน ต้องส่งรีพอร์ตแม้เป็นวันหยุด (report-feed-exemptions.ts otDates)
   const overtime = useOvertimeStore((s) => s.overtime);
+  // วัน outing ทั้งบริษัท — หยุดจริง ไม่ต้องส่งรายงาน (report-feed-exemptions.ts outings)
+  const outings = useHolidayStore((s) => s.outings);
 
   return useMemo(
-    () => buildDateExemptions(leaves, holidays, { pickedDates, rules, ruleExceptions }, undefined, holidaysAreLeaveCredit, overtime),
-    [leaves, holidays, pickedDates, rules, ruleExceptions, holidaysAreLeaveCredit, overtime]
+    () => buildDateExemptions(leaves, holidays, { pickedDates, rules, ruleExceptions }, undefined, holidaysAreLeaveCredit, overtime, outings),
+    [leaves, holidays, pickedDates, rules, ruleExceptions, holidaysAreLeaveCredit, overtime, outings]
   );
 }

@@ -70,9 +70,9 @@ export async function readStorePayload(
   if (WORKFORCE_KEYS.has(key)) {
     const { from, to } = defaultRange();
     if (key === "holidays") {
-      const { holidays, holidaysAreLeaveCredit } = await listHolidayCalendar(orgId, from, to);
+      const { holidays, holidaysAreLeaveCredit, outings } = await listHolidayCalendar(orgId, from, to);
       // holidays store เก็บเป็น { holidays, selectedByUser, ... } ส่วน leaves/overtime เป็นอาร์เรย์ตรง ๆ
-      return { payload: { holidays, selectedByUser: {}, holidaysAreLeaveCredit }, version: 1 };
+      return { payload: { holidays, selectedByUser: {}, holidaysAreLeaveCredit, outings }, version: 1 };
     }
     const events =
       key === "leaves" ? await listLeaveEvents(orgId, from, to) : await listOvertimeEvents(orgId, from, to);

@@ -436,7 +436,10 @@ export class AttendanceService {
     );
     const { shiftId } = await this.repository.resolveShiftId(uow.tx, employmentId, workDateText);
     const shiftData = shiftId === null ? undefined : await this.repository.findShiftWithBreaks(uow.tx, shiftId);
-    const holiday = await this.repository.findHoliday(uow.tx, employment.companyId, workDateText);
+    // วัน outing ทั้งบริษัทมาก่อน (หยุดจริงแม้บริษัทใช้ Holiday สะสม) · ไม่มี = วันหยุดบริษัทตามเดิม
+    const holiday =
+      (await this.repository.findOuting(uow.tx, employmentId, workDateText)) ??
+      (await this.repository.findHoliday(uow.tx, employment.companyId, workDateText));
 
     const { punches, adjustmentPunchIds } = await this.collectPunches(uow.tx, {
       employmentId,

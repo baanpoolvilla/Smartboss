@@ -215,6 +215,8 @@ export function CalendarView() {
   const removeTodo = useTodoStore((s) => s.removeTodo);
   const allHolidays = useHolidayStore((s) => s.holidays);
   const holidaySelections = useHolidayStore((s) => s.selectedByUser);
+  // วัน outing ทั้งบริษัท — ขึ้นปฏิทินทุกคน (ไม่ผูกกับการเลือกแหล่งวันหยุดของแต่ละคน)
+  const outings = useHolidayStore((s) => s.outings);
   const routinePickedDates = useRoutineDayOffStore((s) => s.pickedDates);
   const routineRules = useRoutineDayOffStore((s) => s.rules);
   const routineRuleExceptions = useRoutineDayOffStore((s) => s.ruleExceptions);
@@ -760,7 +762,7 @@ export function CalendarView() {
       const owner = e.userId ? getUser(e.userId)?.name.split(" ")[0] : undefined;
       return owner && !e.authoredTitle ? `${owner} - ${e.title}` : e.title;
     };
-    return [...visibleLeaves, ...visibleOvertime, ...holidays, ...dayoffEvents].map((e) => {
+    return [...visibleLeaves, ...visibleOvertime, ...holidays, ...outings, ...dayoffEvents].map((e) => {
       const g = groupOf(e);
       const own = e.id.startsWith("dayoff-");
       return {
@@ -776,7 +778,7 @@ export function CalendarView() {
         group: g,
       };
     });
-  }, [visibleLeaves, visibleOvertime, holidays, dayoffEvents, colors.holiday, colors.ot, colors.dayoff, viewingAsUserId]);
+  }, [visibleLeaves, visibleOvertime, holidays, outings, dayoffEvents, colors.holiday, colors.ot, colors.dayoff, viewingAsUserId]);
 
   // หนึ่งแถวต่อประเภทในเมนู ▾ — ประเภทที่มีในเดือนนี้ก่อน (มากไปน้อย) แล้วตามด้วย
   // ประเภทลาที่ HR ตั้งไว้แต่เดือนนี้ไม่มีใครใช้ (ให้กรองไว้ล่วงหน้าได้)

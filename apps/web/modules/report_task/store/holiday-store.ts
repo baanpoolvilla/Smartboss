@@ -32,6 +32,8 @@ interface HolidayStore {
   selectedByUser: Record<string, string[]>;
   /** true = บริษัทแปลงวันหยุดราชการเป็นสิทธิ์ Holiday ให้แต่ละคนลงเอง (ประเภทลา accrues_from_holidays ใน HR) — วันในปฏิทินวันหยุดจึงไม่ใช่วันที่ทุกคนหยุด ไม่ยกเว้นการส่งรายงานให้ทุกคน */
   holidaysAreLeaveCredit: boolean;
+  /** วัน outing ทั้งบริษัท (อ่านอย่างเดียว จาก workforce.outing_days) — แยกจาก holidays เพื่อไม่ถูกนับเป็นสิทธิ์ Holiday */
+  outings: CalendarEvent[];
   addHoliday: (h: CalendarEvent) => void;
   /** Bulk import (e.g. from a public-holiday API) — skips ids already present. */
   addManyHolidays: (items: CalendarEvent[]) => number;
@@ -78,6 +80,7 @@ export const useHolidayStore = create<HolidayStore>()(
       holidays: thaiHolidayEvents,
       selectedByUser: {},
       holidaysAreLeaveCredit: false,
+      outings: [],
       addHoliday: (h) => set((s) => ({ holidays: [h, ...s.holidays] })),
       addManyHolidays: (items) => {
         const existingIds = new Set(get().holidays.map((h) => h.id));

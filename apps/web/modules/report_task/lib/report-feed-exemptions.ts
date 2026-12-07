@@ -65,7 +65,12 @@ export function buildDateExemptions(
   },
   monthsBack = 3,
   holidaysAreLeaveCredit = false,
-  overtime: CalendarEvent[] = []
+  overtime: CalendarEvent[] = [],
+  /**
+   * วัน outing ทั้งบริษัท (workforce-calendar.ts outingEventsTx) — หยุดจริง ยกเว้นการส่งรายงานเสมอ
+   * แม้บริษัทใช้ Holiday สะสม · attendeeIds = เฉพาะคนที่ได้หยุด (เช่นพนักงานแต่ไม่รวมคนงาน) · ไม่มี = ทุกคน
+   */
+  outings: CalendarEvent[] = []
 ): DateExemptions {
   const personalDates = new Map<string, Set<string>>();
 
@@ -104,6 +109,13 @@ export function buildDateExemptions(
     for (const date of eachDateExclusiveEnd(holiday.start, holiday.end)) {
       if (!holidaysAreLeaveCredit) companyDates.add(date);
       else if (date < HOLIDAY_CREDIT_RULE_FROM) legacyHolidayDates.add(date);
+    }
+  }
+
+  for (const outing of outings) {
+    for (const date of eachDateExclusiveEnd(outing.start, outing.end)) {
+      if (!outing.attendeeIds) companyDates.add(date);
+      else for (const userId of outing.attendeeIds) addPersonal(userId, date);
     }
   }
 

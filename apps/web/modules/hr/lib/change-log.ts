@@ -298,7 +298,7 @@ async function loadCore(orgId: string, q: ChangeLogQuery): Promise<{ entries: Ch
   const nameById = new Map([...users, ...platform].map((u) => [u.id, u.name]));
   const logs = await prisma.auditLog.findMany({
     where: {
-      action: { in: [...Object.keys(CORE_ACTIONS), "DAY_OFF_QUOTA_UPDATED", "USER_DISABLED", "USER_UPDATED"] },
+      action: { in: [...Object.keys(CORE_ACTIONS), "DAY_OFF_QUOTA_UPDATED", "USER_DISABLED", "USER_UPDATED", "OUTING_DAY_CREATED", "OUTING_DAY_DELETED"] },
       createdAt: { gte: q.from, lt: q.to },
       OR: [
         { userId: { in: users.map((u) => u.id) } },
@@ -335,6 +335,22 @@ async function loadCore(orgId: string, q: ChangeLogQuery): Promise<{ entries: Ch
         target: emp ? { id: emp, name: "", code: "" } : null,
         details: d.kind === "month" ? [{ label: "วันต่อเดือน", before: quotaText(d.before) ?? "ตามค่าของประเภท", after: quotaText(d.after) ?? "ตามค่าของประเภท" }] : [],
         reason: typeof d.note === "string" && d.note ? d.note : null,
+      });
+      continue;
+    }
+    if (l.action === "OUTING_DAY_CREATED" || l.action === "OUTING_DAY_DELETED") {
+      // วัน outing ทั้งบริษัท (/hr/settings/outings) — ไม่ผูกกับพนักงานคนใด
+      const span = d.startsOn === d.endsOn ? `${d.startsOn ?? ""}` : `${d.startsOn ?? ""} ถึง ${d.endsOn ?? ""}`;
+      const who = d.appliesTo === "worker" ? "เฉพาะคนงานรายวัน" : d.appliesTo === "all" ? "ทุกคน" : "เฉพาะพนักงาน";
+      entries.push({
+        ...base,
+        category: "settings",
+        text:
+          l.action === "OUTING_DAY_CREATED"
+            ? `เพิ่มวัน outing "${typeof d.name === "string" ? d.name : ""}" ${span} (${who})`
+            : `ลบวัน outing "${typeof d.name === "string" ? d.name : ""}" ${span}`,
+        target: null,
+        details: [],
       });
       continue;
     }

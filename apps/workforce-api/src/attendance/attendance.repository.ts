@@ -324,6 +324,32 @@ export class AttendanceRepository {
   }
 
   /**
+   * วัน outing ทั้งบริษัท (workforce.outing_days) ที่ครอบคลุมคนนี้ในวันนั้น — คิดเหมือนวันหยุดได้ค่าจ้าง
+   *
+   * ต่างจาก findHoliday: ใช้ได้ทั้งบริษัทที่หยุดตามวันและบริษัทที่ใช้ Holiday สะสม (outing = หยุดจริงทุกคน
+   * ไม่ใช่ตัวนับสิทธิ์) · employment_ids NULL = ทุกคน · ไม่มีแถว = undefined (ผลเหมือนเดิมทุกอย่าง)
+   */
+  async findOuting(
+    tx: Tx,
+    employmentId: string,
+    workDate: string,
+  ): Promise<{ name: string; paid: boolean } | undefined> {
+    const rows = await tx
+      .select({ name: schema.outingDays.name })
+      .from(schema.outingDays)
+      .where(
+        and(
+          sql`${schema.outingDays.startsOn} <= ${workDate}::date`,
+          sql`${schema.outingDays.endsOn} >= ${workDate}::date`,
+          sql`(${schema.outingDays.employmentIds} IS NULL OR ${employmentId}::uuid = ANY(${schema.outingDays.employmentIds}))`,
+        ),
+      )
+      .limit(1);
+    const row = rows[0];
+    return row === undefined ? undefined : { name: row.name, paid: true };
+  }
+
+  /**
    * raw event ของวันทำงานหนึ่ง
    *
    * ใช้หน้าต่างกว้างกว่าหนึ่งวันเพราะกะข้ามคืน: punch ตอนตี 6 ของวันถัดไป
