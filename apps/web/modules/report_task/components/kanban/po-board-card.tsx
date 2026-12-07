@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Clock, MapPin, PackageCheck, ShoppingCart } from "lucide-react";
+import { CalendarDays, ClipboardCheck, Clock, MapPin, PackageCheck, ShoppingCart } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { getUser } from "@/modules/report_task/lib/directory";
 import { formatShortDate } from "@/modules/report_task/lib/format";
@@ -16,7 +16,7 @@ export function poWaitLabel(days: number): string {
   return days <= 0 ? "วันนี้" : `ค้างมา ${days} วัน`;
 }
 
-const STAGE_COLOR = { pending: "#EA580C", approved: "#2563EB", ordered: "#4F46E5" } as const;
+const STAGE_COLOR = { pending: "#EA580C", approved: "#2563EB", ordered: "#4F46E5", inspect: "#0D9488" } as const;
 const TONE_STYLE = {
   ok: { color: "var(--ink-soft)", bg: "var(--bg-soft)" },
   warn: { color: "#b45309", bg: "#fef3c7" },
@@ -34,7 +34,7 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
   const receiver = po.receiverId && po.receiverId !== item.responsibleId ? getUser(po.receiverId) : undefined;
   const tone = TONE_STYLE[poWaitTone(po.waitingDays)];
   const stageColor = STAGE_COLOR[po.status];
-  const Icon = po.status === "ordered" ? PackageCheck : ShoppingCart;
+  const Icon = po.status === "inspect" ? ClipboardCheck : po.status === "ordered" ? PackageCheck : ShoppingCart;
   return (
     <Link
       href={`${item.href}?from=tasks`}
@@ -71,6 +71,16 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
             <CalendarDays className="h-3 w-3" />
             {item.overdue ? "เลย " : "ส่ง "}
             {formatShortDate(item.dueDate)}
+          </span>
+        )}
+        {po.dueRequested && (
+          <span data-testid="po-due-requested" className="inline-flex h-6 items-center whitespace-nowrap rounded-md bg-[#fef3c7] px-1.5 text-[10px] font-semibold text-[#b45309]">
+            ขอเลื่อน · รออนุมัติ
+          </span>
+        )}
+        {!po.dueRequested && po.dueExtended && (
+          <span className="inline-flex h-6 items-center whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 text-[10px] font-medium text-[var(--ink-soft)]">
+            เลื่อนแล้ว
           </span>
         )}
         <span

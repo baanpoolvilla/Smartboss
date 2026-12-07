@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   dockOverdueMaintenance,
+  remindPoDueSoon,
   generateWorkOrdersForDuePms,
   notifyDuePmSchedules,
   notifyExpenseDeadlines,
@@ -127,6 +128,11 @@ export async function GET(req: NextRequest) {
 
   if (task === "work-orders" || task === "all") {
     Object.assign(result, await generateWorkOrdersForDuePms());
+    try {
+      Object.assign(result, await remindPoDueSoon());
+    } catch (error) {
+      Object.assign(result, { poReminded: { error: error instanceof Error ? error.message : String(error) } });
+    }
   }
   if (task === "pm-notify" || task === "all") {
     Object.assign(result, await notifyDuePmSchedules());

@@ -250,7 +250,8 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
     const orders = await prisma.purchaseOrder.findMany({
       where: {
         orgId,
-        status: { in: [...PO_OPEN_STATUSES] },
+        // + รับของแล้วรอตรวจรับ (สวิตช์ตรวจรับของ) — การ์ดคอลัมน์รอตรวจของคนเปิด PR
+        AND: [{ OR: [{ status: { in: [...PO_OPEN_STATUSES] } }, { status: "received", inspectStatus: "pending" }] }],
         ...(seeAllPo
           ? {}
           : { OR: [{ createdBy: me }, { poCreatedBy: me }, { poAssignedTo: me }, { receiverAssignedTo: me }, { orderedBy: me }] }),
@@ -259,6 +260,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
         id: true, code: true, title: true, status: true, createdAt: true, poCreatedAt: true, orderedAt: true,
         createdBy: true, poCreatedBy: true, poAssignedTo: true, receiverAssignedTo: true, orderedBy: true,
         isEmergencyPurchase: true, totalPrice: true, items: true, propertyId: true, workOrderId: true,
+        stageDueOn: true, dueRequest: true, receivedAt: true, inspectStatus: true,
       },
       orderBy: { createdAt: "asc" },
       take: LIMIT,

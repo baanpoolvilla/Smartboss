@@ -398,6 +398,17 @@ model PurchaseOrder {
   orderedAt           DateTime? @map("ordered_at")
   receivedBy          String?   @map("received_by")
   receivedAt          DateTime? @map("received_at")
+  /// กำหนดส่งของขั้นปัจจุบันที่อนุมัติให้เลื่อนแล้ว (ผู้ใช้ 7/12/2569) · null = ตามจำนวนวันของขั้น · เปลี่ยนขั้นแล้วล้าง
+  stageDueOn          DateTime? @db.Date @map("stage_due_on")
+  /// คำขอเลื่อนกำหนดส่งที่รออนุมัติ { date, reason, by, at, status } · null = ไม่มี
+  dueRequest          Json?     @map("due_request")
+  /// เตือนใกล้ครบกำหนดของขั้น/วันนี้ไปแล้ว ("ordered:2026-12-10") — กันเตือนซ้ำ (cron รันทุกนาที)
+  remindedKey         String?   @map("reminded_key")
+  /// ตรวจรับของ (เปิดสวิตช์ poInspectEnabled): pending | passed | failed · null = ไม่ต้องตรวจ (ใบเดิม/ปิดสวิตช์)
+  inspectStatus       String?   @map("inspect_status")
+  inspectedBy         String?   @map("inspected_by")
+  inspectedAt         DateTime? @map("inspected_at")
+  inspectNote         String?   @map("inspect_note")
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 

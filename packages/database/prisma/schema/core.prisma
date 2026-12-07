@@ -511,6 +511,8 @@ model PerformanceSetting {
   poDaysPending   Int       @default(2) @map("po_days_pending")
   poDaysApproved  Int       @default(3) @map("po_days_approved")
   poDaysOrdered   Int       @default(7) @map("po_days_ordered")
+  /// รับของแล้วต้องให้คนเปิด PR ตรวจรับ ผ่าน/ไม่ผ่าน ก่อนจบ (ผู้ใช้ 7/12/2569) · ปิด = รับของแล้วจบเลยแบบเดิม
+  poInspectEnabled Boolean @default(false) @map("po_inspect_enabled")
 
   /**
    * ผู้บันทึกค่าใช้จ่าย — งานขึ้นบอร์ดของคนเหล่านี้ เลยกำหนดโดนหักทุกคน

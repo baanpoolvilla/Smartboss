@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { prisma } from "@smartboss/database";
+import { prisma, Prisma } from "@smartboss/database";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
@@ -623,6 +623,7 @@ export async function receiveAction(formData: FormData) {
     receivedAt: new Date(),
   });
   if (!changed && urls.length > 0) await deleteFiles(urls).catch(() => 0);
+  if (changed) await startInspection(s, po);
   if (changed) {
     await poLog(s, po, "status", `รับของ${urls.length > 0 ? ` (ใบเสร็จ ${urls.length} รูป)` : ""}`);
     await notifyPoParties(s.orgId, po, [po.createdBy, po.poAssignedTo], s.userId, {
@@ -673,6 +674,7 @@ export async function selfReceiveAction(formData: FormData) {
   });
   if (changed) {
     await poExpense(s.orgId, po, total, s.userId, "(ซื้อเอง)");
+    await startInspection(s, po);
     await poLog(s, po, "status", `ซื้อเองและรับของ ยอด ฿${total.toLocaleString()}`, { items });
     await notifyPoParties(s.orgId, po, [po.createdBy, po.poAssignedTo], s.userId, {
       emoji: "📥",
@@ -927,4 +929,120 @@ export async function deleteReturnAction(formData: FormData) {
   }
   revalidatePath("/maintenance/purchase-orders");
   redirect("/maintenance/purchase-orders?tab=returns");
+}
+
+// ─── ใบสั่งซื้อครบวงจรแบบงาน (ผู้ใช้ 7/12/2569): ขอเลื่อนกำหนดส่ง · ตรวจรับของ ────────────────
+// คำขอเลื่อน: คนที่ต้องทำขั้นนี้ขอ → คนที่อนุมัติ PR ได้ (Boss) อนุมัติ/ไม่อนุมัติ · ไม่คุ้มกันการหักระหว่างรอ
+// (ตัดสินตอนอนุมัติ เหมือนขอเลื่อนงาน — ขอตอนใกล้หมดเวลาแล้วอนุมัติช้า ก็หักตามกำหนดเดิม)
+
+type PoActionResult = { ok: true } | { ok: false; error: string };
+
+const PO_DUE_STAGES = ["pending", "approved", "ordered"];
+const STAGE_NAME: Record<string, string> = { pending: "รออนุมัติ", approved: "รอเริ่มซื้อ", ordered: "กำลังซื้อ" };
+
+async function poDueAllowed(orgId: string) {
+  const ps = await prisma.performanceSetting.findUnique({
+    where: { orgId },
+    select: { poDaysPending: true, poDaysApproved: true, poDaysOrdered: true, poInspectEnabled: true },
+  });
+  return {
+    days: { pending: ps?.poDaysPending ?? 2, approved: ps?.poDaysApproved ?? 3, ordered: ps?.poDaysOrdered ?? 7 },
+    inspect: ps?.poInspectEnabled ?? false,
+  };
+}
+
+export async function requestPoDueAction(input: { id: string; date: string; reason: string }): Promise<PoActionResult> {
+  const s = await requireOrg();
+  const reason = tidyThaiMarks(String(input.reason ?? "")).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return { ok: false, error: "เลือกวันที่ต้องการ" };
+  if (!reason) return { ok: false, error: "บอกเหตุผลที่ขอเลื่อน" };
+  const po = await getPurchaseOrder(s.orgId, input.id);
+  if (!po || !PO_DUE_STAGES.includes(po.status)) return { ok: false, error: "ใบนี้ไม่ได้อยู่ในขั้นที่มีกำหนดส่ง" };
+  const { poResponsibleId, poDueAt, bangkokDayOf } = await import("@/modules/report_task/lib/po-board");
+  const involved = [po.createdBy, po.poAssignedTo, po.receiverAssignedTo, poResponsibleId(po)];
+  if (!involved.includes(s.userId)) return { ok: false, error: "ขอเลื่อนได้เฉพาะคนที่รับผิดชอบใบนี้" };
+  const { days } = await poDueAllowed(s.orgId);
+  const currentDue = bangkokDayOf(poDueAt(po, days));
+  if (input.date <= currentDue) return { ok: false, error: "วันที่ขอต้องหลังกำหนดเดิม" };
+  const request = { date: input.date, reason, by: s.userId, at: new Date().toISOString(), stage: po.status };
+  const res = await prisma.purchaseOrder.updateMany({ where: { orgId: s.orgId, id: po.id, status: po.status }, data: { dueRequest: request } });
+  if (res.count === 0) return { ok: false, error: "ใบนี้เปลี่ยนขั้นไปแล้ว ลองเปิดใหม่" };
+  await poLog(s, po, "update", `ขอเลื่อนกำหนดส่ง (${STAGE_NAME[po.status]}) ${currentDue} → ${input.date}`, { reason });
+  const approvers = (await usersWithPermission(s.orgId, MAINT_PERMS.poApprove)).filter((u) => u !== s.userId);
+  const who = await notifyActorName(s.userId);
+  await notifyUsers(s.orgId, approvers, {
+    title: `🗓️ ขอเลื่อนกำหนดส่ง: ${po.code} ${po.title}`,
+    body: `${who} ขอเลื่อนเป็น ${fmtDay(input.date)} · ${reason}`,
+    type: "purchase_order",
+    referenceId: po.id,
+    line: `🗓️ ขอเลื่อนกำหนดส่งใบสั่งซื้อ\n📝 ${po.code} ${po.title}\n${who} ขอเลื่อนเป็น ${fmtDay(input.date)}\nเหตุผล: ${reason}`,
+  });
+  revalidatePath(`/maintenance/purchase-orders/${po.id}`);
+  return { ok: true };
+}
+
+export async function decidePoDueAction(input: { id: string; approve: boolean }): Promise<PoActionResult> {
+  const s = await requireOrg();
+  if (!hasPermission(s, MAINT_PERMS.poApprove)) return { ok: false, error: `เฉพาะ ${await ceoTitle()} หรือคนที่อนุมัติ PR ได้` };
+  const po = await getPurchaseOrder(s.orgId, input.id);
+  const { poDueRequestOf } = await import("@/modules/report_task/lib/po-board");
+  const req = po ? poDueRequestOf(po.dueRequest) : null;
+  if (!po || !req || req.stage !== po.status) return { ok: false, error: "ไม่มีคำขอเลื่อนที่รออยู่" };
+  const res = await prisma.purchaseOrder.updateMany({
+    where: { orgId: s.orgId, id: po.id, status: po.status },
+    data: input.approve
+      ? { stageDueOn: new Date(`${req.date}T00:00:00Z`), dueRequest: Prisma.DbNull, remindedKey: null }
+      : { dueRequest: Prisma.DbNull },
+  });
+  if (res.count === 0) return { ok: false, error: "ใบนี้เปลี่ยนขั้นไปแล้ว" };
+  await poLog(s, po, "update", `${input.approve ? "อนุมัติ" : "ไม่อนุมัติ"}ขอเลื่อนกำหนดส่งเป็น ${req.date}`);
+  await notifyUser(s.orgId, req.by === s.userId ? null : req.by, {
+    title: input.approve ? `✅ อนุมัติให้เลื่อนกำหนดส่ง: ${po.code} ${po.title}` : `❌ ไม่อนุมัติขอเลื่อน: ${po.code} ${po.title}`,
+    body: input.approve ? `กำหนดส่งใหม่ ${fmtDay(req.date)}` : "กำหนดส่งเดิมยังมีผล",
+    type: "purchase_order",
+    referenceId: po.id,
+  });
+  await resolveActionNotifications(po.id, "purchase_order", ["ขอเลื่อนกำหนดส่ง"]);
+  revalidatePath(`/maintenance/purchase-orders/${po.id}`);
+  return { ok: true };
+}
+
+export async function inspectPoAction(input: { id: string; pass: boolean; note: string }): Promise<PoActionResult> {
+  const s = await requireOrg();
+  const note = tidyThaiMarks(String(input.note ?? "")).trim();
+  if (!input.pass && !note) return { ok: false, error: "บอกว่าของมีปัญหาอะไร" };
+  const po = await getPurchaseOrder(s.orgId, input.id);
+  if (!po || po.status !== "received" || po.inspectStatus !== "pending") return { ok: false, error: "ใบนี้ไม่ได้รอตรวจรับของ" };
+  if (po.createdBy !== s.userId && !hasPermission(s, MAINT_PERMS.poApprove) && !hasPermission(s, MAINT_PERMS.admin)) {
+    return { ok: false, error: "ตรวจรับได้เฉพาะคนเปิด PR" };
+  }
+  const res = await prisma.purchaseOrder.updateMany({
+    where: { orgId: s.orgId, id: po.id, status: "received", inspectStatus: "pending" },
+    data: { inspectStatus: input.pass ? "passed" : "failed", inspectedBy: s.userId, inspectedAt: new Date(), inspectNote: note || null },
+  });
+  if (res.count === 0) return { ok: false, error: "มีคนตรวจไปแล้ว" };
+  await poLog(s, po, "status", input.pass ? "ตรวจรับของ: ผ่าน" : `ตรวจรับของ: ไม่ผ่าน · ${note}`);
+  await notifyPoParties(s.orgId, po, [po.poAssignedTo, po.receivedBy, po.receiverAssignedTo], s.userId, input.pass
+    ? { emoji: "✅", text: "ตรวจรับของผ่าน" }
+    : { emoji: "⚠️", text: "ตรวจรับของไม่ผ่าน", body: note });
+  await resolveActionNotifications(po.id, "purchase_order", ["รอตรวจรับของ"]);
+  revalidatePath(`/maintenance/purchase-orders/${po.id}`);
+  return { ok: true };
+}
+
+/** "2026-12-10" → "10 ธ.ค. 2569" */
+function fmtDay(ymd: string): string {
+  return new Date(`${ymd}T12:00:00+07:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
+}
+
+/** รับของแล้ว (สวิตช์ตรวจรับของเปิด) → รอคนเปิด PR ตรวจรับ + แจ้งเขา */
+async function startInspection(s: { orgId: string; userId: string }, po: { id: string; code: string; title: string; createdBy: string | null }) {
+  if (!(await poDueAllowed(s.orgId)).inspect) return;
+  await prisma.purchaseOrder.updateMany({ where: { orgId: s.orgId, id: po.id, status: "received", inspectStatus: null }, data: { inspectStatus: "pending" } });
+  await notifyUser(s.orgId, po.createdBy === s.userId ? null : po.createdBy, {
+    title: `📋 รอตรวจรับของ: ${po.code} ${po.title}`,
+    body: "ของมาถึงแล้ว ตรวจว่าครบและใช้ได้ แล้วกดผ่านหรือไม่ผ่านในใบ",
+    type: "purchase_order",
+    referenceId: po.id,
+  });
 }

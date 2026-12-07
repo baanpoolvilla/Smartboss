@@ -14,7 +14,9 @@ export function bangkokDayOf(d: Date): string {
 }
 
 /** กำหนดส่งของงาน PR/PO ในขั้นนี้ = วันเข้าขั้น + จำนวนวันของขั้น */
-export function poDueAt(o: Pick<PoBoardRow, "status" | "createdAt" | "poCreatedAt" | "orderedAt">, days: PoStageDays): Date {
+export function poDueAt(o: Pick<PoBoardRow, "status" | "createdAt" | "poCreatedAt" | "orderedAt"> & { stageDueOn?: Date | null }, days: PoStageDays): Date {
+  // อนุมัติให้เลื่อนแล้ว (ขอเลื่อนกำหนดส่ง) — ใช้วันนั้นแทนจำนวนวันของขั้น
+  if (o.stageDueOn) return new Date(`${o.stageDueOn.toISOString().slice(0, 10)}T12:00:00+07:00`);
   const n = o.status === "ordered" ? days.ordered : o.status === "approved" ? days.approved : days.pending;
   return new Date(poStageSince(o).getTime() + Math.max(0, n) * 86_400_000);
 }
@@ -23,7 +25,7 @@ export function poDueAt(o: Pick<PoBoardRow, "status" | "createdAt" | "poCreatedA
  * ขั้นนี้ "เลยกำหนด" ตั้งแต่เมื่อไหร่ — ต้นวันถัดจากวันกำหนด (ตามวันไทย) ตรงกับที่การ์ดขึ้นแดง
  * cron หักคะแนนใช้ค่านี้: lapse < ตอนนี้ = เลยแล้ว
  */
-export function poLapseAt(o: Pick<PoBoardRow, "status" | "createdAt" | "poCreatedAt" | "orderedAt">, days: PoStageDays): Date {
+export function poLapseAt(o: Pick<PoBoardRow, "status" | "createdAt" | "poCreatedAt" | "orderedAt"> & { stageDueOn?: Date | null }, days: PoStageDays): Date {
   const day = bangkokDayOf(poDueAt(o, days));
   return new Date(new Date(`${day}T00:00:00+07:00`).getTime() + 86_400_000);
 }
@@ -56,6 +58,33 @@ export interface PoBoardRow {
   items: unknown;
   propertyId: string | null;
   workOrderId: string | null;
+  /** กำหนดส่งที่อนุมัติให้เลื่อนแล้ว (ไม่มี = ตามจำนวนวันของขั้น) */
+  stageDueOn?: Date | null;
+  /** มีคำขอเลื่อนรออนุมัติ */
+  dueRequest?: unknown;
+  /** รับของแล้ว · ตรวจรับของ (pending = รอคนเปิด PR ตรวจ) */
+  receivedAt?: Date | null;
+  inspectStatus?: string | null;
+}
+
+/** รับของแล้วรอตรวจรับ — การ์ดคอลัมน์รอตรวจของคนเปิด PR (เปิดสวิตช์ตรวจรับของ) */
+export function poAwaitsInspection(o: Pick<PoBoardRow, "status" | "inspectStatus">): boolean {
+  return o.status === "received" && o.inspectStatus === "pending";
+}
+
+/** คำขอเลื่อนกำหนดส่งที่รออนุมัติอยู่ */
+export interface PoDueRequest {
+  date: string;
+  reason: string;
+  by: string;
+  at: string;
+  /** ขั้นที่ขอ — เปลี่ยนขั้นแล้วคำขอเดิมไม่มีผล */
+  stage: string;
+}
+export function poDueRequestOf(v: unknown): PoDueRequest | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Partial<PoDueRequest>;
+  return typeof r.date === "string" && typeof r.by === "string" ? { date: r.date, reason: String(r.reason ?? ""), by: r.by, at: String(r.at ?? ""), stage: String(r.stage ?? "") } : null;
 }
 
 /** ผู้ที่ "เกี่ยวกับใบนี้" — ใช้คัดว่าคนทั่วไปเห็นใบไหนบนบอร์ดงาน (CEO/ผู้ดูแลสูงสุดเห็นทุกใบ) */
@@ -65,7 +94,7 @@ export function poInvolvedIds(o: Pick<PoBoardRow, "createdBy" | "poCreatedBy" | 
 
 /** คนที่ต้องตามใบนี้ในขั้นนี้ — รอ Boss = คนเปิด PR · รอเริ่มซื้อ/กำลังซื้อ = ผู้ซื้อ (ไม่มี = คนที่เปิด) */
 export function poResponsibleId(o: PoBoardRow): string | null {
-  if (o.status === "pending") return o.createdBy;
+  if (o.status === "pending" || o.status === "received") return o.createdBy;
   return o.poAssignedTo ?? o.poCreatedBy ?? o.createdBy;
 }
 
@@ -92,6 +121,39 @@ export function poToBoardItem(
   o: PoBoardRow,
   ctx: { now: Date; placeName: string | null; workOrderCode: string | null; itemCount: number; days?: PoStageDays },
 ): MaintenanceBoardItem | null {
+  if (poAwaitsInspection(o)) {
+    const since = o.receivedAt ?? o.createdAt;
+    return {
+      kind: "po",
+      id: o.id,
+      code: o.code,
+      title: o.title,
+      column: "review",
+      statusLabel: "รับของแล้ว · รอตรวจรับ",
+      priority: o.isEmergencyPurchase ? "critical" : "medium",
+      dueDate: null,
+      createdAt: since.toISOString(),
+      overdue: false,
+      responsibleId: o.createdBy,
+      assigneeId: o.createdBy,
+      groupMemberIds: [],
+      createdById: o.createdBy,
+      involvedIds: poInvolvedIds(o),
+      place: ctx.placeName,
+      href: `/maintenance/purchase-orders/${o.id}`,
+      reactions: [],
+      po: {
+        status: "inspect",
+        waitingDays: poWaitingDays(since, ctx.now),
+        total: Number(o.totalPrice ?? 0),
+        itemCount: ctx.itemCount,
+        buyerId: o.poAssignedTo,
+        receiverId: o.receiverAssignedTo,
+        emergency: o.isEmergencyPurchase,
+        workOrderCode: ctx.workOrderCode,
+      },
+    };
+  }
   if (!(PO_OPEN_STATUSES as readonly string[]).includes(o.status)) return null;
   const stage = STAGE[o.status as PoOpenStatus];
   const since = poStageSince(o);
@@ -126,6 +188,8 @@ export function poToBoardItem(
       receiverId: o.receiverAssignedTo,
       emergency: o.isEmergencyPurchase,
       workOrderCode: ctx.workOrderCode,
+      dueRequested: poDueRequestOf(o.dueRequest)?.stage === o.status,
+      dueExtended: !!o.stageDueOn,
     },
   };
 }

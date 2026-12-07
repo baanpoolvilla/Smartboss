@@ -14,7 +14,7 @@ import {
   AppScaffold,
   AppBarLink,
 } from "@/modules/maintenance/components/app-scaffold";
-import { savePoTasksAction, saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, savePmReviewAction, saveWoReviewAction } from "./actions";
+import { savePoInspectAction, savePoTasksAction, saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, savePmReviewAction, saveWoReviewAction } from "./actions";
 import { ExpenseTrackingForm } from "@/modules/maintenance/components/expense-tracking-form";
 import { prisma } from "@smartboss/database";
 import { todayIso } from "@/modules/hr/lib/date";
@@ -50,7 +50,7 @@ export default async function MaintenanceSettingsPage() {
   const simpleFormOn = await loadExpenseSimpleForm(session.orgId);
   const poSet = await prisma.performanceSetting.findUnique({
     where: { orgId: session.orgId },
-    select: { poDockFrom: true, poDaysPending: true, poDaysApproved: true, poDaysOrdered: true },
+    select: { poDockFrom: true, poDaysPending: true, poDaysApproved: true, poDaysOrdered: true, poInspectEnabled: true },
   });
   const poDays = {
     pending: poSet?.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
@@ -130,6 +130,7 @@ export default async function MaintenanceSettingsPage() {
         <p className="mb-3 text-xs text-(--ink-soft)">
           ใบสั่งซื้อที่ยังไม่จบขึ้นบอร์ดงานของคนที่ต้องทำ พร้อมกำหนดส่งของแต่ละขั้น (นับจากวันที่เข้าขั้นนั้น) เลยกำหนดแล้วหักคะแนนเหมือนงานปกติ
           ใช้คะแนนค่าเดียวกับ &quot;ใบงานเกินกำหนด&quot; · ไม่ใส่วันเริ่มหัก = ยังไม่หักคะแนน · ใบที่เข้าขั้นก่อนวันเริ่มหักไม่โดนหักย้อนหลัง
+          · เมื่อเริ่มหักแล้ว ระบบเตือนคนรับผิดชอบก่อนครบกำหนด 1 วัน · ทำไม่ทันกด &quot;ขอเลื่อนกำหนดส่ง&quot; ในใบได้ คนที่อนุมัติ PR ได้เป็นคนอนุมัติ
         </p>
         <form action={savePoTasksAction} className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-4">
@@ -152,6 +153,18 @@ export default async function MaintenanceSettingsPage() {
               <FormDateField name="dockFrom" defaultValue={poSet?.poDockFrom ? poSet.poDockFrom.toISOString().slice(0, 10) : ""} clearable placeholder="ยังไม่หักคะแนน" />
             </div>
           </div>
+          <Button type="submit" className="w-fit">บันทึก</Button>
+        </form>
+        <form action={savePoInspectAction} className="mt-4 flex flex-col gap-2 border-t border-(--line) pt-4">
+          <p className="text-sm font-semibold text-(--ink)">ตรวจรับของ</p>
+          <p className="text-xs text-(--ink-soft)">
+            เปิดแล้ว กดรับของแล้วใบยังไม่จบ ขึ้นคอลัมน์รอตรวจของคนเปิด PR ให้กดผ่านหรือไม่ผ่าน (ไม่ผ่าน = บอกว่ามีปัญหาอะไร แล้วเปิดคืนของต่อได้)
+            · ไม่หักคะแนนขั้นนี้ · ใบที่รับของก่อนเปิดไม่ต้องตรวจ
+          </p>
+          <label className="flex w-fit items-center gap-2 text-sm text-(--ink)">
+            <input type="checkbox" name="enabled" value="1" defaultChecked={!!poSet?.poInspectEnabled} className="h-4 w-4" data-testid="po-inspect-enabled" />
+            เปิดใช้
+          </label>
           <Button type="submit" className="w-fit">บันทึก</Button>
         </form>
       </Card>

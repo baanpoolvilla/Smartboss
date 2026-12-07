@@ -108,7 +108,8 @@ export interface MaintenanceBoardItem {
   expenseTaskOnly?: boolean;
   /** kind = "po": ใบสั่งซื้อที่ยังค้าง (lib/po-board.ts) — ขั้นปัจจุบัน/ค้างกี่วัน/ใครซื้อ-รับ */
   po?: {
-    status: "pending" | "approved" | "ordered";
+    /** inspect = รับของแล้ว รอคนเปิด PR ตรวจรับ */
+    status: "pending" | "approved" | "ordered" | "inspect";
     waitingDays: number;
     total: number;
     itemCount: number;
@@ -116,6 +117,10 @@ export interface MaintenanceBoardItem {
     receiverId: string | null;
     emergency: boolean;
     workOrderCode: string | null;
+    /** มีคำขอเลื่อนกำหนดส่งรออนุมัติ */
+    dueRequested?: boolean;
+    /** กำหนดส่งขั้นนี้ถูกเลื่อนแล้ว */
+    dueExtended?: boolean;
   };
   /** ส่งงานแล้ว รอคนเปิดใบตรวจ (ตรวจงาน 10/11/2569) */
   awaitingReview?: boolean;

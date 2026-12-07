@@ -1,6 +1,6 @@
 import "server-only";
 import { appendEditHistory } from "@/lib/edit-history";
-import { prisma } from "@smartboss/database";
+import { prisma, Prisma } from "@smartboss/database";
 
 import { nextPurchaseOrderCode } from "@/lib/document-code";
 import { poItemsToJson, type PoItem } from "@/modules/maintenance/lib/po";
@@ -115,7 +115,9 @@ export async function transitionPurchaseOrder(
   from: string[],
   data: Record<string, unknown>
 ): Promise<boolean> {
-  const res = await prisma.purchaseOrder.updateMany({ where: { orgId, id, status: { in: from } }, data });
+  // เปลี่ยนขั้นแล้ว กำหนดส่งที่เลื่อนไว้/คำขอเลื่อนของขั้นเดิมไม่มีผลอีก (ผู้ใช้ 7/12/2569)
+  const next = "status" in data ? { stageDueOn: null, dueRequest: Prisma.DbNull, ...data } : data;
+  const res = await prisma.purchaseOrder.updateMany({ where: { orgId, id, status: { in: from } }, data: next });
   return res.count > 0;
 }
 

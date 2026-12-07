@@ -61,6 +61,9 @@ import {
 } from "../actions";
 import { PoItemsEditButton } from "@/modules/maintenance/components/po-items-editor";
 import { ceoTitle } from "@/lib/ceo-title";
+import { prisma } from "@smartboss/database";
+import { PoDuePanel, PoInspectPanel } from "@/modules/maintenance/components/po-stage-panel";
+import { DEFAULT_PO_STAGE_DAYS, bangkokDayOf, poDueAt, poDueRequestOf, poResponsibleId } from "@/modules/report_task/lib/po-board";
 import { MentionText } from "@/modules/maintenance/components/mention-text";
 import { orgMentionPeople } from "@/modules/maintenance/data/wo-mentions";
 
@@ -132,6 +135,8 @@ export default async function PoDetailPage({
     po.receiverAssignedTo,
     po.orderedBy,
     po.receivedBy,
+    po.inspectedBy,
+    poDueRequestOf(po.dueRequest)?.by ?? null,
     ...comments.map((c) => c.userId),
   ]);
 
@@ -152,6 +157,15 @@ export default async function PoDetailPage({
   // แก้รายการอุปกรณ์ได้เฉพาะตอนรออนุมัติ — คนเปิด PR หรือคนจัดการ PR/PO (action เช็คซ้ำ)
   const canEditItems = po.status === "pending" && (po.createdBy === session.userId || canManagePo);
 
+  const poSet = await prisma.performanceSetting.findUnique({
+    where: { orgId },
+    select: { poDaysPending: true, poDaysApproved: true, poDaysOrdered: true },
+  });
+  const poDays = {
+    pending: poSet?.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
+    approved: poSet?.poDaysApproved ?? DEFAULT_PO_STAGE_DAYS.approved,
+    ordered: poSet?.poDaysOrdered ?? DEFAULT_PO_STAGE_DAYS.ordered,
+  };
   const meta = poStatusMeta(po.status, ceo);
   const items = poItemsFromJson(po.items);
   const total = Number(po.totalPrice);
@@ -374,6 +388,36 @@ export default async function PoDetailPage({
         <SectionCard className="mb-4" title="รูปใบเสร็จ">
           <PhotoStrip urls={receiptUrls} />
         </SectionCard>
+      )}
+
+      {/* ─── กำหนดส่งของขั้นนี้ + ขอเลื่อน (7/12/2569) ─── */}
+      {["pending", "approved", "ordered"].includes(po.status) && (() => {
+        const dueDay = bangkokDayOf(poDueAt(po, poDays));
+        const req = poDueRequestOf(po.dueRequest);
+        const live = req && req.stage === po.status ? req : null;
+        const me = session.userId;
+        return (
+          <PoDuePanel
+            id={id}
+            stageLabel={po.status === "pending" ? `รอ${ceo}อนุมัติ` : po.status === "approved" ? "รอเริ่มซื้อ" : "กำลังซื้อ"}
+            dueDay={dueDay}
+            overdue={dueDay < bangkokDayOf(new Date())}
+            extended={!!po.stageDueOn}
+            request={live ? { date: live.date, reason: live.reason, byName: names[live.by] ?? "ไม่ทราบชื่อ" } : null}
+            canRequest={[po.createdBy, po.poAssignedTo, po.receiverAssignedTo, poResponsibleId(po)].includes(me)}
+            canDecide={isCeo}
+          />
+        );
+      })()}
+
+      {/* ─── ตรวจรับของ (สวิตช์ตรวจรับของ 7/12/2569) ─── */}
+      {po.inspectStatus && ["pending", "passed", "failed"].includes(po.inspectStatus) && (
+        <PoInspectPanel
+          id={id}
+          status={po.inspectStatus as "pending" | "passed" | "failed"}
+          canInspect={po.createdBy === session.userId || canManagePo}
+          result={po.inspectedBy ? { byName: names[po.inspectedBy] ?? "ไม่ทราบชื่อ", at: fmtThaiDateTime(po.inspectedAt), note: po.inspectNote } : null}
+        />
       )}
 
       {/* ─── ปุ่มดำเนินการตามสถานะ ─── */}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { poInvolvedIds, poLapseAt, poResponsibleId, poStageSince, poToBoardItem, poWaitingDays, type PoBoardRow } from "./po-board";
+import { bangkokDayOf, poDueAt, poDueRequestOf, poInvolvedIds, poLapseAt, poResponsibleId, poStageSince, poToBoardItem, poWaitingDays, type PoBoardRow } from "./po-board";
 import { poWaitLabel, poWaitTone } from "../components/kanban/po-board-card";
 import { matchesMaintenanceFilters, sortBoardEntries } from "./maintenance-board";
 
@@ -130,5 +130,48 @@ describe("กรองชื่อบนบอร์ด", () => {
     expect(matchesMaintenanceFilters(it, f("buyer"))).toBe(true);
     expect(matchesMaintenanceFilters(it, f("recv"))).toBe(true);
     expect(matchesMaintenanceFilters(it, f("other"))).toBe(false);
+  });
+});
+
+describe("ใบสั่งซื้อครบวงจร: ขอเลื่อน + ตรวจรับของ (7/12/2569)", () => {
+  const days = { pending: 2, approved: 3, ordered: 7 };
+  const ordered = { ...base, status: "ordered", orderedAt: new Date("2026-12-01T03:00:00Z"), poAssignedTo: "buyer" };
+
+  it("ไม่ได้เลื่อน: กำหนด = วันเข้าขั้น + จำนวนวันของขั้น", () => {
+    expect(bangkokDayOf(poDueAt(ordered, days))).toBe("2026-12-08");
+  });
+
+  it("อนุมัติให้เลื่อนแล้ว: ใช้วันใหม่ทั้งกำหนดและวันเริ่มหัก", () => {
+    const o = { ...ordered, stageDueOn: new Date("2026-12-15T00:00:00Z") };
+    expect(bangkokDayOf(poDueAt(o, days))).toBe("2026-12-15");
+    expect(poLapseAt(o, days).toISOString()).toBe("2026-12-15T17:00:00.000Z"); // ต้นวัน 16 ธ.ค. เวลาไทย
+    const card = poToBoardItem(o, { ...ctx, now: new Date("2026-12-10T03:00:00Z"), days })!;
+    expect(card.overdue).toBe(false);
+    expect(card.po!.dueExtended).toBe(true);
+  });
+
+  it("มีคำขอเลื่อนของขั้นนี้ = ป้ายรออนุมัติ · คำขอของขั้นก่อนไม่นับ", () => {
+    const req = { date: "2026-12-20", reason: "ของเข้าช้า", by: "buyer", at: "2026-12-05T03:00:00Z", stage: "ordered" };
+    expect(poToBoardItem({ ...ordered, dueRequest: req }, ctx)!.po!.dueRequested).toBe(true);
+    expect(poToBoardItem({ ...ordered, dueRequest: { ...req, stage: "approved" } }, ctx)!.po!.dueRequested).toBe(false);
+    expect(poDueRequestOf(null)).toBeNull();
+    expect(poDueRequestOf({ reason: "x" })).toBeNull();
+  });
+
+  it("รับของแล้วรอตรวจรับ: การ์ดคอลัมน์รอตรวจของคนเปิด PR ไม่มีกำหนด ไม่เลยกำหนด", () => {
+    const o = { ...ordered, status: "received", inspectStatus: "pending", receivedAt: new Date("2026-12-03T03:00:00Z") };
+    const card = poToBoardItem(o, ctx)!;
+    expect(card.column).toBe("review");
+    expect(card.responsibleId).toBe("opener");
+    expect(card.po!.status).toBe("inspect");
+    expect(card.dueDate).toBeNull();
+    expect(card.overdue).toBe(false);
+    expect(card.po!.waitingDays).toBe(1);
+  });
+
+  it("รับของแล้วไม่ต้องตรวจ / ตรวจแล้ว: ไม่ขึ้นบอร์ด", () => {
+    expect(poToBoardItem({ ...ordered, status: "received", inspectStatus: null }, ctx)).toBeNull();
+    expect(poToBoardItem({ ...ordered, status: "received", inspectStatus: "passed" }, ctx)).toBeNull();
+    expect(poToBoardItem({ ...ordered, status: "received", inspectStatus: "failed" }, ctx)).toBeNull();
   });
 });

@@ -34,7 +34,7 @@ import {
   workOrderDockRevokeReason,
 } from "@/modules/maintenance/lib/dock-validity";
 import { ceoText } from "@/lib/ceo-title-shared";
-import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, poLapseAt, poResponsibleId } from "@/modules/report_task/lib/po-board";
+import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, bangkokDayOf, poDueAt, poLapseAt, poResponsibleId } from "@/modules/report_task/lib/po-board";
 import { ceoTitle } from "@/lib/ceo-title";
 
 /**
@@ -916,6 +916,7 @@ export async function dockOverdueMaintenance(): Promise<{
         id: true, code: true, title: true, status: true, createdAt: true, poCreatedAt: true, orderedAt: true,
         createdBy: true, poCreatedBy: true, poAssignedTo: true, receiverAssignedTo: true, orderedBy: true,
         isEmergencyPurchase: true, totalPrice: true, items: true, propertyId: true, workOrderId: true,
+        stageDueOn: true,
       },
     });
     const due = open
@@ -1258,4 +1259,61 @@ async function revokeInvalidMaintenanceDocks(
     });
   }
   return result.count;
+}
+
+/**
+ * เตือนใบสั่งซื้อใกล้ครบกำหนด (ผู้ใช้ 7/12/2569 "ครบวงจรแบบงาน") — วันก่อนครบ/วันครบ ครั้งเดียวต่อขั้นต่อวันกำหนด
+ * รันกับ task work-orders (08:00) · เฉพาะบริษัทที่เปิดหักคะแนน PR/PO · เข้าขั้นก่อนวันเริ่มหักไม่เตือน (ไม่หักอยู่แล้ว)
+ * เลื่อนกำหนดแล้ว = วันใหม่ เตือนใหม่ · remindedKey กันส่งซ้ำ
+ */
+export async function remindPoDueSoon(now = new Date()): Promise<{ poReminded: number }> {
+  let sent = 0;
+  const rows = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
+    prisma.performanceSetting.findMany({
+      where: { poDockFrom: { not: null } },
+      select: { orgId: true, poDockFrom: true, poDaysPending: true, poDaysApproved: true, poDaysOrdered: true },
+    }),
+  );
+  const today = bangkokDayOf(now);
+  const tomorrow = bangkokDayOf(new Date(now.getTime() + 86_400_000));
+  for (const row of rows) {
+    if (!row.poDockFrom) continue;
+    const days = {
+      pending: row.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
+      approved: row.poDaysApproved ?? DEFAULT_PO_STAGE_DAYS.approved,
+      ordered: row.poDaysOrdered ?? DEFAULT_PO_STAGE_DAYS.ordered,
+    };
+    const from = new Date(`${row.poDockFrom.toISOString().slice(0, 10)}T00:00:00+07:00`);
+    const open = await prisma.purchaseOrder.findMany({
+      where: { orgId: row.orgId, status: { in: [...PO_OPEN_STATUSES] } },
+      select: {
+        id: true, code: true, title: true, status: true, createdAt: true, poCreatedAt: true, orderedAt: true,
+        createdBy: true, poCreatedBy: true, poAssignedTo: true, receiverAssignedTo: true, orderedBy: true,
+        isEmergencyPurchase: true, totalPrice: true, items: true, propertyId: true, workOrderId: true,
+        stageDueOn: true, remindedKey: true,
+      },
+    });
+    for (const o of open) {
+      const userId = poResponsibleId(o);
+      if (!userId) continue;
+      const dueDay = bangkokDayOf(poDueAt(o, days));
+      if (dueDay !== today && dueDay !== tomorrow) continue;
+      if (poLapseAt(o, days) < from) continue;
+      const key = `${o.status}:${dueDay}`;
+      if (o.remindedKey === key) continue;
+      // จองก่อนส่ง — สองรอบซ้อนกันไม่ส่งซ้ำ
+      const claimed = await prisma.purchaseOrder.updateMany({
+        where: { orgId: row.orgId, id: o.id, status: o.status, OR: [{ remindedKey: null }, { remindedKey: { not: key } }] },
+        data: { remindedKey: key },
+      });
+      if (claimed.count === 0) continue;
+      const when = dueDay === today ? "วันนี้" : "พรุ่งนี้";
+      const title = `⏰ ใบสั่งซื้อครบกำหนด${when}: ${o.code} ${o.title}`;
+      const body = `${PO_STAGE_TEXT[o.status] ?? o.status} · ครบ ${fmtThaiDate(new Date(`${dueDay}T12:00:00+07:00`))} · ทำไม่ทันกด "ขอเลื่อนกำหนดส่ง" ในใบได้`;
+      await notifyUser(row.orgId, userId, { title, body, type: "purchase_order", referenceId: o.id, line: `${title}
+${body}` });
+      sent++;
+    }
+  }
+  return { poReminded: sent };
 }

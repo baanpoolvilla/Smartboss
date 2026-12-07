@@ -162,3 +162,17 @@ export async function saveLineConfigAction(formData: FormData) {
   });
   revalidatePath("/maintenance/settings");
 }
+
+/** รับของแล้วต้องให้คนเปิด PR ตรวจรับ ผ่าน/ไม่ผ่าน (ผู้ใช้ 7/12/2569) — ค่าตั้งต้นปิด */
+export async function savePoInspectAction(formData: FormData) {
+  const orgId = await requireAdmin();
+  const enabled = formData.get("enabled") === "1";
+  await prisma.performanceSetting.upsert({ where: { orgId }, create: { orgId, poInspectEnabled: enabled }, update: { poInspectEnabled: enabled } });
+  await logActivity(orgId, {
+    userId: (await requireOrg()).userId,
+    entity: "settings",
+    action: "update",
+    summary: `${enabled ? "เปิด" : "ปิด"}การตรวจรับของใบสั่งซื้อ (คนเปิด PR เป็นคนตรวจ)`,
+  });
+  revalidatePath("/maintenance/settings");
+}
