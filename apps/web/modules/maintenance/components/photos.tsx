@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Paperclip } from "lucide-react";
 import { Lightbox } from "@/modules/chat/components/lightbox";
 
@@ -47,14 +48,18 @@ export function PhotoStrip({
       </div>
 
       {/* หน้าดูรูปตัวเดียวกับแชท/รายงาน — เต็มจอ ปัดซ้ายขวาเปลี่ยนรูป ปัดขึ้น/ลงเพื่อปิด ดาวน์โหลดได้ */}
-      {open !== null && (
-        <Lightbox
-          onTop
-          items={(viewerUrls ?? urls).map((url, i) => ({ url, name: `รูปที่ ${i + 1}`, mime: "image/jpeg", size: 0, kind: "image" as const }))}
-          index={viewerUrls ? viewerStart + open : open}
-          onClose={() => setOpen(null)}
-        />
-      )}
+      {/* ส่งออกไปวางที่ body — วางในหน้าใบงานแล้วแถบหัว "รายละเอียดใบงาน" ทับแถบปุ่ม (ซูม/ดาวน์โหลด/ปิด)
+          รูปเลยดูเหมือนเปิดค้างเต็มหน้าไม่มีปุ่มอะไร ไม่เหมือนหน้าดูรูปของงาน (13/12/2569) */}
+      {open !== null &&
+        createPortal(
+          <Lightbox
+            onTop
+            items={(viewerUrls ?? urls).map((url, i) => ({ url, name: `รูปที่ ${i + 1}`, mime: "image/jpeg", size: 0, kind: "image" as const }))}
+            index={viewerUrls ? viewerStart + open : open}
+            onClose={() => setOpen(null)}
+          />,
+          document.body,
+        )}
     </>
   );
 }
