@@ -1779,7 +1779,7 @@ export class LeaveService {
             eq(schema.leaveRequests.status, 'SUBMITTED'),
           ),
         );
-      const swapReason = `original day off ${request.startsOn} cancelled`;
+      const swapReason = `ยกเลิกอัตโนมัติ เพราะวันหยุดเดิม ${request.startsOn} ถูกยกเลิกแล้ว`;
       for (const swap of orphanSwaps) {
         await uow.tx.insert(schema.leaveBalanceLedger).values({
           id: uuidv7(),
@@ -2087,8 +2087,35 @@ export class LeaveService {
         .where(conditions.length > 0 ? and(...conditions) : undefined)
         .limit(500);
 
+      /*
+       * คำขอสลับที่รออนุมัติแต่วันเดิมไม่มีแล้ว (ยกเลิกไปก่อนมีกติกายกเลิกตาม) — อนุมัติไม่ได้ (decideRequest)
+       * หน้าจอใช้ซ่อนปุ่มอนุมัติ เหลือแค่ไม่อนุมัติ แทนที่จะกดแล้วเจอหน้า error (ผู้ใช้ 13/12/2569)
+       */
+      const pendingSwaps = rows.filter((row) => isPendingSwap(row));
+      const activeOriginals = new Set<string>();
+      if (pendingSwaps.length > 0) {
+        const originals = await uow.tx
+          .select({
+            employmentId: schema.leaveRequests.employmentId,
+            leaveTypeId: schema.leaveRequests.leaveTypeId,
+            startsOn: schema.leaveRequests.startsOn,
+          })
+          .from(schema.leaveRequests)
+          .where(
+            and(
+              inArray(schema.leaveRequests.employmentId, [...new Set(pendingSwaps.map((row) => row.employmentId))]),
+              inArray(schema.leaveRequests.startsOn, [...new Set(pendingSwaps.map((row) => row.swapFromDate!))]),
+              inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED', 'FORFEITED']),
+            ),
+          );
+        for (const o of originals) activeOriginals.add(`${o.employmentId}|${o.leaveTypeId}|${o.startsOn}`);
+      }
+
       return {
         items: rows.map((row) => ({
+          ...(isPendingSwap(row)
+            ? { swap_original_gone: !activeOriginals.has(`${row.employmentId}|${row.leaveTypeId}|${row.swapFromDate}`) }
+            : {}),
           id: row.id,
           employment_id: row.employmentId,
           leave_type_id: row.leaveTypeId,

@@ -449,10 +449,15 @@ export async function renderCalendarTab(
                     {r.swap_from_date && (
                       <span className="ml-1 block font-sans text-[11px] text-(--ink-soft)">
                         ย้ายจาก {shortThaiDate(r.swap_from_date)}
-                        {r.swap_outcome !== "FORFEITED" && ` · ถ้าอนุมัติ วันที่ ${shortThaiDate(r.swap_from_date)} จะกลับเป็นวันทำงาน`}
+                        {r.swap_outcome !== "FORFEITED" && !r.swap_original_gone && ` · ถ้าอนุมัติ วันที่ ${shortThaiDate(r.swap_from_date)} จะกลับเป็นวันทำงาน`}
                       </span>
                     )}
-                    {r.swap_from_date && forfeitTypeIds.has(r.leave_type_id) && (
+                    {r.swap_original_gone && (
+                      <span className="ml-1 block font-sans text-[11px] font-medium text-(--danger)" data-testid="pending-swap-gone">
+                        วันหยุด {shortThaiDate(r.swap_from_date!)} ถูกยกเลิกไปแล้ว ไม่มีวันให้สลับ · อนุมัติไม่ได้ กด “ไม่อนุมัติ”
+                      </span>
+                    )}
+                    {r.swap_from_date && !r.swap_original_gone && forfeitTypeIds.has(r.leave_type_id) && (
                       <span
                         className={`ml-1 block font-sans text-[11px] ${r.swap_outcome === "FORFEITED" ? "text-(--danger)" : "text-(--ink-soft)"}`}
                         data-testid="pending-swap-forfeit"
@@ -478,11 +483,13 @@ export async function renderCalendarTab(
                   </Td>
                   <Td className="max-sm:p-0 max-sm:pt-1.5">
                     <div className="flex gap-2">
-                      <form action={decideLeaveAction} className="max-sm:flex-1">
-                        <input type="hidden" name="requestId" value={r.id} />
-                        <input type="hidden" name="outcome" value="APPROVED" />
-                        <Button type="submit" size="sm" className="max-sm:h-10 max-sm:w-full">อนุมัติ</Button>
-                      </form>
+                      {!r.swap_original_gone && (
+                        <form action={decideLeaveAction} className="max-sm:flex-1">
+                          <input type="hidden" name="requestId" value={r.id} />
+                          <input type="hidden" name="outcome" value="APPROVED" />
+                          <Button type="submit" size="sm" className="max-sm:h-10 max-sm:w-full">อนุมัติ</Button>
+                        </form>
+                      )}
                       <div className="max-sm:flex-1">
                         <RejectLeaveButton
                           requestId={r.id}

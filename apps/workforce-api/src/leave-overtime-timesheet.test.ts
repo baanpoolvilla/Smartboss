@@ -762,6 +762,11 @@ describe('leave swap', () => {
       tx.update(schema.leaveRequests).set({ status: 'CANCELLED' }).where(eq(schema.leaveRequests.id, original.body['id'] as string)),
     );
 
+    // รายการรออนุมัติบอกหน้าจอว่าวันเดิมหายแล้ว (ซ่อนปุ่มอนุมัติ)
+    const list = await call(harness, 'GET', `/leave-requests?employment_id=${employee.employmentId}&status=SUBMITTED`, { token: hrToken });
+    const listed = (list.body['items'] as { id: string; swap_original_gone?: boolean }[]).find((r) => r.id === swapId);
+    expect(listed?.swap_original_gone).toBe(true);
+
     const approve = await call(harness, 'POST', `/leave-requests/${swapId}/decide`, {
       token: hrToken,
       idempotencyKey: uuidv4(),
@@ -784,7 +789,12 @@ describe('leave swap', () => {
     expect((await dayOff(employee, '2026-09-24')).status).toBe(400);
 
     // คำขอสลับมาวันที่ 25 รออนุมัติ — ลงวันที่ 25 ซ้ำไม่ได้
-    expect((await dayOff(employee, '2026-09-25', '2026-09-24')).status).toBe(201);
+    const swap = await dayOff(employee, '2026-09-25', '2026-09-24');
+    expect(swap.status).toBe(201);
+    // วันเดิมยังอยู่ = อนุมัติได้ตามปกติ
+    const list = await call(harness, 'GET', `/leave-requests?employment_id=${employee.employmentId}&status=SUBMITTED`, { token: hrToken });
+    const listed = (list.body['items'] as { id: string; swap_original_gone?: boolean }[]).find((r) => r.id === swap.body['id']);
+    expect(listed?.swap_original_gone).toBe(false);
     const dup = await dayOff(employee, '2026-09-25');
     expect(dup.status).toBe(400);
     expect(JSON.stringify(dup.body)).toContain('this day already has the same leave type');

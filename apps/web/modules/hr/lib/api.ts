@@ -283,6 +283,8 @@ export interface LeaveRequest {
   reason: string | null;
   /** มีค่า = คำขอสลับวันหยุด — อนุมัติแล้ววันเดิมจะถูกยกเลิกให้อัตโนมัติ */
   swap_from_date: string | null;
+  /** คำขอสลับรออนุมัติแต่วันเดิมถูกยกเลิกไปแล้ว — อนุมัติไม่ได้ เหลือแค่ไม่อนุมัติ */
+  swap_original_gone?: boolean;
   /** ชื่อที่ขึ้นบนปฏิทิน ตั้งเองได้ · `""` = ให้ปฏิทินประกอบให้เอง */
   display_label: string;
 }
