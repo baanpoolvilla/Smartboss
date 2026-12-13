@@ -121,6 +121,7 @@ function WoBoardCard({ item }: { item: MaintenanceBoardItem }) {
         reviewWaitsMe={item.reviewWaitsMe}
         score={item.score}
         look="task"
+        checklist={item.checklist}
         isPrivate={item.isPrivate}
         // ปุ่มสติกเกอร์วางทับนอกลิงก์ (ด้านล่าง) — เว้นที่ไว้ข้างรูปคน
         footerSlot={canSticker ? <span className="inline-block h-6 w-6" aria-hidden="true" /> : undefined}

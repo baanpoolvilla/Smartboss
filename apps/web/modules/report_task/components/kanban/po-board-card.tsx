@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardCheck, Clock, MapPin, PackageCheck, ShoppingCart } from "lucide-react";
+import { Clock, MapPin, MessageSquare } from "lucide-react";
+import { Progress } from "@/modules/report_task/components/ui/progress";
+import { priorityMeta } from "@/modules/report_task/lib/task-meta";
 import { DueBadge } from "@/modules/maintenance/components/wo-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { getUser } from "@/modules/report_task/lib/directory";
@@ -16,7 +18,8 @@ export function poWaitLabel(days: number): string {
   return days <= 0 ? "วันนี้" : `ค้างมา ${days} วัน`;
 }
 
-const STAGE_COLOR = { pending: "#EA580C", approved: "#2563EB", ordered: "#4F46E5", inspect: "#0D9488" } as const;
+/** 4 ขั้นของใบสั่งซื้อ — แถบความคืบหน้าบนการ์ด */
+const PO_STEPS = ["รออนุมัติ", "รอเริ่มซื้อ", "กำลังซื้อ", "ตรวจรับของ"] as const;
 const TONE_STYLE = {
   ok: { color: "var(--ink-soft)", bg: "var(--bg-soft)" },
   warn: { color: "#b45309", bg: "#fef3c7" },
@@ -33,8 +36,8 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
   const receiver = po.receiverId && po.receiverId !== item.responsibleId ? getUser(po.receiverId) : undefined;
   const tone = TONE_STYLE[poWaitTone(po.waitingDays)];
-  const stageColor = STAGE_COLOR[po.status];
-  const Icon = po.status === "inspect" ? ClipboardCheck : po.status === "ordered" ? PackageCheck : ShoppingCart;
+  const stageNo = { pending: 1, approved: 2, ordered: 3, inspect: 4 }[po.status];
+  const prio = priorityMeta[item.priority as keyof typeof priorityMeta] ?? priorityMeta.medium;
   // ขอเลื่อนกำหนดส่ง — หน้าตาเดียวกับการ์ดใบงาน (wo-card): คนอนุมัติเห็นแถบแดงบนสุด · คนอื่นเห็นป้ายแดง "ขอเลื่อน d/m · รออนุมัติ"
   const dueTo = item.pendingDueTo ? `${Number(item.pendingDueTo.slice(8, 10))}/${Number(item.pendingDueTo.slice(5, 7))}` : null;
   // หน้าตาเดียวกับการ์ดงาน (ผู้ใช้ 13/12/2569 "ทำให้เหมือนของ task เลย") — ไม่มีบรรทัด "สั่งซื้อ · เลขใบ" (บอกในหน้ารายละเอียด)
@@ -72,11 +75,28 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
           {poWaitLabel(po.waitingDays)}
         </span>
       </div>
-      {po.emergency && (
-        <div className="-mb-1 mt-1.5 flex items-center">
-          <span className="text-[10px] font-semibold leading-none text-[#b91c1c]">ด่วน</span>
-        </div>
-      )}
+      {/* แถบความคืบหน้าแบบเช็กลิสต์ของงาน — ขั้นที่ถึงแล้วจาก 4 ขั้น (แทนป้ายชื่อขั้น · ผู้ใช้ 13/12/2569) */}
+      <div className="mt-1.5 flex items-center gap-2 sm:mt-2" data-testid="po-stage-bar" title={`ขั้น${item.statusLabel} (${stageNo}/4: ${PO_STEPS.join(" → ")})`}>
+        <Progress value={(stageNo / 4) * 100} className="flex-1" />
+        <span className="shrink-0 text-[11px] font-medium tabular-nums text-[var(--ink)]">
+          {stageNo}/4
+        </span>
+      </div>
+      {/* ความสำคัญซ้าย · ความคิดเห็นขวา — แถวเดียวกับการ์ดงาน */}
+      <div className="-mb-1 mt-1.5 flex items-center justify-end gap-2 sm:-mb-1.5">
+        <span
+          className="mr-auto shrink-0 whitespace-nowrap text-[10px] font-semibold leading-none"
+          style={{ color: `color-mix(in srgb, ${prio.accentColor} var(--pill-ink-mix, 62%), var(--mix-ink, black))` }}
+          title={`ความสำคัญ: ${prio.label}`}
+        >
+          {prio.label}
+        </span>
+        {(item.commentCount ?? 0) > 0 && (
+          <span className="flex items-center gap-0.5 text-[10px] font-medium text-[var(--chart-gray)]" title="ความคิดเห็น">
+            <MessageSquare className="h-2.5 w-2.5" /> {item.commentCount}
+          </span>
+        )}
+      </div>
       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--line)]/60 pt-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
           {item.dueDate && (
@@ -92,11 +112,6 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
           {!po.dueRequested && po.dueExtended && (
             <span className="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 text-[10px] font-medium text-[var(--ink-soft)]">เลื่อนแล้ว</span>
           )}
-          {/* ขั้นของใบ — แบบป้ายสถานะของงาน */}
-          <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold" style={{ background: `${stageColor}1a`, color: stageColor }}>
-            <Icon className="h-2.5 w-2.5" />
-            {item.statusLabel}
-          </span>
         </div>
         <span className="flex shrink-0 items-center gap-1">
           {receiver && (

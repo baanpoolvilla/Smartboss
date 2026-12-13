@@ -12,6 +12,7 @@ import { expenseDueAt, trackingActive } from "@/modules/maintenance/lib/expense-
 import { listWorkOrderReactions } from "./work-order-reactions";
 import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, poToBoardItem } from "@/modules/report_task/lib/po-board";
 import { poItemsFromJson } from "@/modules/maintenance/lib/po";
+import { readChecklist } from "@/modules/maintenance/lib/work-order-checklist";
 import type { TaskPriority } from "@/modules/report_task/types";
 
 /**
@@ -92,6 +93,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
       photoUrls: true,
       afterPhotoUrls: true,
       reviewState: true,
+      checklist: true,
       _count: {
         select: {
           purchaseOrders: { where: { status: { not: "cancelled" } } },
@@ -221,6 +223,10 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
         reactions: reactionsByWo.get(w.id) ?? [],
         woTypes,
         commentCount: w._count?.comments ?? 0,
+        ...(() => {
+          const list = readChecklist(w.checklist);
+          return list.length > 0 ? { checklist: { done: list.filter((c) => c.done).length, total: list.length } } : {};
+        })(),
         photoCount: w.photoUrls.length + w.afterPhotoUrls.length,
         pendingDue: w._count?.dueRequests ?? 0,
         pendingDueAt: w.dueRequests[0]?.createdAt.toISOString() ?? null,
@@ -261,6 +267,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
         createdBy: true, poCreatedBy: true, poAssignedTo: true, receiverAssignedTo: true, orderedBy: true,
         isEmergencyPurchase: true, totalPrice: true, items: true, propertyId: true, workOrderId: true,
         stageDueOn: true, dueRequest: true, receivedAt: true, inspectStatus: true,
+        _count: { select: { comments: { where: { OR: [{ kind: null }, { kind: { not: "log" } }] } } } },
       },
       orderBy: { createdAt: "asc" },
       take: LIMIT,
@@ -293,7 +300,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
           days,
           viewer: { userId: session.userId, approver: hasPermission(session, MAINT_PERMS.poApprove) },
         });
-        if (item) items.push(item);
+        if (item) items.push({ ...item, commentCount: o._count?.comments ?? 0 });
       }
     }
   }

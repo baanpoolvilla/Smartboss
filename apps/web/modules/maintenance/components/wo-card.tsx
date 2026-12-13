@@ -1,5 +1,6 @@
 "use client";
 
+import { Progress } from "@/modules/report_task/components/ui/progress";
 import type { WorkOrderScoreChip } from "@/modules/maintenance/data/work-order-score-chips";
 import Link from "next/link";
 import { CalendarClock, CalendarDays, CalendarX2, Check, Clock, Lock, MapPin, MessageSquare, Paperclip } from "lucide-react";
@@ -88,6 +89,8 @@ export interface WoCardProps {
    * ไม่ส่ง = แบบเดิม (บอร์ดแจ้งซ่อม)
    */
   look?: "task";
+  /** แบบงาน: แถบเช็กลิสต์ ติ๊กแล้วกี่ข้อ (ไม่มีเช็กลิสต์ = ไม่มีแถบ) */
+  checklist?: { done: number; total: number };
 }
 
 function bkkDay(d: Date): number {
@@ -216,7 +219,10 @@ export function WoCard(p: WoCardProps) {
         {p.score.kind === "docked" ? `−${p.score.points}` : "ยกเว้นคะแนน"}
       </span>
     ) : null;
-  const showMetaRow = (open && !p.autoCreated) || p.pendingDue > 0 || p.commentCount > 0 || unreadComments > 0 || (!taskLook && !!scoreChip) || !!p.stickers;
+  // แบบงาน: ความสำคัญขึ้นทุกใบที่ยังเปิด (ใบอัตโนมัติด้วย) แบบการ์ดงาน · ไม่มีป้าย "อัตโนมัติ" บนการ์ด (ผู้ใช้ 13/12/2569)
+  const showPriority = open && (taskLook || !p.autoCreated);
+  const footerTags = taskLook ? p.tags.filter((t) => t.label !== "อัตโนมัติ") : [];
+  const showMetaRow = showPriority || p.pendingDue > 0 || p.commentCount > 0 || unreadComments > 0 || (!taskLook && !!scoreChip) || !!p.stickers;
 
   return (
     <Link
@@ -293,12 +299,22 @@ export function WoCard(p: WoCardProps) {
           </div>
         </div>
 
+        {/* แบบงาน: แถบเช็กลิสต์ใต้หัวข้อ ตำแหน่งเดียวกับการ์ดงาน */}
+        {taskLook && p.checklist && p.checklist.total > 0 && (
+          <div className="mt-1.5 flex items-center gap-2 sm:mt-2" data-testid="wo-checklist-bar">
+            <Progress value={(p.checklist.done / p.checklist.total) * 100} className="flex-1" />
+            <span className="shrink-0 text-[11px] font-medium tabular-nums text-(--ink)">
+              {p.checklist.done}/{p.checklist.total}
+            </span>
+          </div>
+        )}
+
         {p.extraRow && <div className="mt-2">{p.extraRow}</div>}
 
         {/* แถวเหนือเส้นคั่น: จุดความสำคัญซ้าย · ขอเลื่อนรออนุมัติ + ความคิดเห็นขวา (แบบการ์ดงาน) */}
         {showMetaRow && (
           <div className="-mb-1 mt-1.5 flex items-center justify-end gap-2">
-            {open && !p.autoCreated && (
+            {showPriority && (
               // ตัวหนังสือแทนจุด — แบบเดียวกับการ์ดงานบนบอร์ดเดียวกัน (ผู้ใช้ 8/11/2569)
               <span
                 title={`ความสำคัญ: ${dot.label}`}
@@ -309,7 +325,7 @@ export function WoCard(p: WoCardProps) {
               </span>
             )}
             {/* ไม่มีป้ายความสำคัญ (ปิดแล้ว/ใบอัตโนมัติ) ก็ยังชิดขวาเหมือนเดิม */}
-            {p.stickers && <span className={open && !p.autoCreated ? "" : "ml-auto"}>{p.stickers}</span>}
+            {p.stickers && <span className={showPriority ? "" : "ml-auto"}>{p.stickers}</span>}
             {/* คืนคะแนนแล้ว ไม่โชว์บนการ์ด — ดูในหน้ารายละเอียดใบงาน (ผู้ใช้ 27/11/2569 แบบการ์ดงาน) · แบบงาน = อยู่แถวล่างต่อจากวันส่ง */}
             {!taskLook && scoreChip}
             {p.pendingDue > 0 && !p.pendingDueWaitsMe && (
@@ -339,7 +355,7 @@ export function WoCard(p: WoCardProps) {
             {taskLook && scoreChip}
             {/* แบบงาน: ป้ายประเภท (PM/อัตโนมัติ/ส่วนตัว) อยู่แถวล่างแบบป้าย "ทำซ้ำ/ส่วนตัว" ของงาน */}
             {taskLook &&
-              p.tags.map((t) => (
+              footerTags.map((t) => (
                 <span key={t.label} className="inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold text-white" style={{ backgroundColor: t.bg }}>
                   {t.label === "ส่วนตัว" && <Lock className="h-2.5 w-2.5" aria-hidden="true" />}
                   {t.label}
