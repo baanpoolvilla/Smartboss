@@ -16,6 +16,7 @@ import { AppTileReviewBadge } from "@/modules/report_task/components/shared/app-
 import { ChatReportTileBadge } from "@/modules/report_task/components/shared/chat-report-tile-badge";
 import { PROJECTS_CODE } from "@/modules/report_task/constants";
 import { NotifCountBadge } from "@/modules/notifications/notif-count-badge";
+import { OnboardingHomeCard } from "@/components/shell/onboarding-home-card";
 
 interface AppTile {
   code: string;
@@ -179,6 +180,9 @@ export default async function HomePage() {
         </h1>
         <p className="mt-1 text-sm text-(--ink-soft)">{thaiToday()}</p>
       </header>
+
+      {/* เริ่มต้นใช้งาน / วันแรกของคุณ (13/12/2569) */}
+      {session?.orgId && <OnboardingHomeCard session={{ ...session, orgId: session.orgId }} />}
 
       {/* จอเล็กเรียงบนล่าง (เส้นคั่นเป็นขีดแนวนอน) — md ขึ้นไปแยกซ้าย-ขวา */}
       <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-0">

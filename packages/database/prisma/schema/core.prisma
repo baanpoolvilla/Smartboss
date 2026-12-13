@@ -61,6 +61,17 @@ model Organization {
   /// เพดานพื้นที่ไฟล์คลังกลางของบริษัทนี้ (หน่วย MB) — null = ใช้ค่ากลางจาก env
   /// (แพ็กเกจเสริม) ตั้งที่ /admin/storage โดย SUPER_ADMIN เท่านั้น
   storageQuotaMb Int?  @map("storage_quota_mb")
+  /// เจ้าของบริษัท (13/12/2569) — 1 คนเสมอ คนสมัครคนแรก โอนให้สมาชิกคนอื่นได้ (OwnershipTransfer)
+  /// null = บริษัทเก่าที่ยังไม่ได้ตั้ง (SUPER_ADMIN ตั้งให้ หรือ CEO กดรับเองได้ตอนยังว่าง)
+  ownerUserId    String?  @map("owner_user_id")
+  /// ทดลองใช้ฟรีถึงเมื่อไร (บริษัทที่สมัครเอง) — null = ไม่ใช่ช่วงทดลอง
+  trialEndsAt    DateTime? @map("trial_ends_at")
+  /// "self" = สมัครเองจากหน้าเว็บ · "admin" / null = ทีมเราเปิดให้
+  signupSource   String?  @map("signup_source")
+  /// ประเภทธุรกิจที่เลือกตอนสมัคร (ใช้เลือกชุดแผนกตั้งต้น)
+  businessType   String?  @map("business_type")
+  /// สถานะหน้าเริ่มต้นใช้งาน เช่น { dismissed: true, practiced: true }
+  onboarding     Json?
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -772,5 +783,63 @@ model UserEmojiRecent {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("user_emoji_recent")
+  @@schema("core")
+}
+
+/// คำเชิญเข้าบริษัท (13/12/2569) — ทางอีเมล (kind "email" ใช้ได้ครั้งเดียว) หรือลิงก์ส่งในกลุ่ม LINE (kind "link" หลายคน)
+/// เก็บแค่ hash ของ token · หาด้วย token ก่อนล็อกอิน (crossOrg auth:lookup-by-globally-unique-external-id)
+model OrgInvitation {
+  id           String    @id @default(uuid())
+  orgId        String    @map("org_id")
+  kind         String    // email | link
+  email        String?
+  roleCode     String    @map("role_code")
+  departmentId String?   @map("department_id")
+  tokenHash    String    @unique @map("token_hash")
+  invitedBy    String    @map("invited_by")
+  status       String    @default("pending") // pending | revoked
+  maxUses      Int       @default(1) @map("max_uses")
+  uses         Int       @default(0)
+  expiresAt    DateTime  @map("expires_at")
+  lastSentAt   DateTime? @map("last_sent_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([orgId])
+  @@map("org_invitations")
+  @@schema("core")
+}
+
+/// คำขอโอนความเป็นเจ้าของบริษัท — มีผลเมื่อคนรับกดยอมรับ (pending → accepted | cancelled | declined)
+model OwnershipTransfer {
+  id         String    @id @default(uuid())
+  orgId      String    @map("org_id")
+  fromUserId String    @map("from_user_id")
+  toUserId   String    @map("to_user_id")
+  status     String    @default("pending")
+  expiresAt  DateTime  @map("expires_at")
+  decidedAt  DateTime? @map("decided_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([orgId])
+  @@index([toUserId])
+  @@map("ownership_transfers")
+  @@schema("core")
+}
+
+/// รหัสยืนยัน 6 หลักทางอีเมล (สมัครใช้งาน / ลืมรหัสผ่าน) — ระดับแพลตฟอร์ม ยังไม่มีบริษัท
+/// เก็บแค่ hash · payload = ข้อมูลที่รอใช้หลังยืนยัน (ชื่อ, hash รหัสผ่าน)
+model EmailCode {
+  id         String    @id @default(uuid())
+  email      String
+  purpose    String    // signup | reset
+  codeHash   String    @map("code_hash")
+  payload    Json?
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([email, purpose])
+  @@map("email_codes")
   @@schema("core")
 }

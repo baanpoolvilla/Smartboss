@@ -56,6 +56,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "WorkOrderDueRequest",
   // report notes
   "ReportNoteSection", "ReportNotePage", "ReportNoteUpdate", "ReportNoteVersion",
+  // สมัครใช้งาน/เจ้าของบริษัท (13/12/2569)
+  "OrgInvitation", "OwnershipTransfer",
 ]);
 
 /**

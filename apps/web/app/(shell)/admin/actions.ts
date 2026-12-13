@@ -44,6 +44,12 @@ import { normalizeCeoTitle } from "@/lib/ceo-title-shared";
 import { readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
 import { tidyThaiMarks } from "@/modules/shared-text/tidy-thai";
 
+/** คนนี้เป็นเจ้าของบริษัทไหม (13/12/2569) */
+async function isOrgOwner(orgId: string, userId: string): Promise<boolean> {
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { ownerUserId: true } });
+  return org?.ownerUserId === userId;
+}
+
 /** ทุก action ต้องผ่านด่านนี้ก่อน — คืน session ที่มี orgId แน่นอน */
 async function guard(permission: string) {
   const session = await requireOrg();
@@ -289,6 +295,10 @@ export async function setUserActiveAction(formData: FormData) {
   if (userId === session.userId && !isActive) {
     throw new Error("ปิดการใช้งานบัญชีตัวเองไม่ได้");
   }
+  // เจ้าของบริษัทต้องมีอยู่เสมอ (13/12/2569) — โอนเจ้าของให้คนอื่นก่อนถึงปิดบัญชีได้
+  if (!isActive && target.orgId && (await isOrgOwner(target.orgId, userId))) {
+    throw new Error("คนนี้เป็นเจ้าของบริษัท — โอนความเป็นเจ้าของให้คนอื่นก่อน ถึงจะปิดบัญชีได้");
+  }
 
   await prisma.user.update({
     where: { id: userId },
@@ -352,7 +362,10 @@ export async function deleteUserAction(formData: FormData) {
   const session = await guard(ADMIN_PERMS.userManage);
   const userId = String(formData.get("userId") ?? "");
   if (userId === session.userId) throw new Error("ลบบัญชีตัวเองไม่ได้");
-  await assertManageableUser(session, userId);
+  const delTarget = await assertManageableUser(session, userId);
+  if (delTarget.orgId && (await isOrgOwner(delTarget.orgId, userId))) {
+    throw new Error("คนนี้เป็นเจ้าของบริษัท — โอนความเป็นเจ้าของให้คนอื่นก่อน ถึงจะลบได้");
+  }
 
   // ลบ user ที่เป็นหัวหน้าแผนกอยู่ยังทำได้ (คนอื่นในแผนกไม่ได้หายไปด้วย) แต่
   // department_heads แถวนั้นจะถูก cascade ทิ้งไปเงียบๆ — เตือนไว้ก่อนลบจริง

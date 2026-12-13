@@ -4,6 +4,17 @@ export type AuditAction =
   // ── auth ──
   | "LOGIN_SUCCESS"
   | "LOGIN_FAILED"
+  // ── สมัครใช้งานเอง / คำเชิญ / เจ้าของบริษัท (13/12/2569) ──
+  | "SIGNUP_COMPLETED"
+  | "INVITE_CREATED"
+  | "INVITE_REVOKED"
+  | "INVITE_ACCEPTED"
+  | "PASSWORD_RESET_BY_EMAIL"
+  | "OWNERSHIP_TRANSFER_REQUESTED"
+  | "OWNERSHIP_TRANSFER_CANCELLED"
+  | "OWNERSHIP_TRANSFER_DECLINED"
+  | "OWNERSHIP_TRANSFERRED"
+  | "OWNER_SET"
   | "ACCOUNT_LOCKED"
   | "LOGOUT"
   | "TOKEN_REFRESH"
@@ -79,6 +90,16 @@ export type AuditAction =
 /** ป้ายไทยของ action — ใช้บนหน้า /admin/audit */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOGIN_SUCCESS: "เข้าสู่ระบบสำเร็จ",
+  SIGNUP_COMPLETED: "สมัครใช้งานและสร้างบริษัท",
+  INVITE_CREATED: "ส่งคำเชิญเข้าบริษัท",
+  INVITE_REVOKED: "ยกเลิกคำเชิญ",
+  INVITE_ACCEPTED: "รับคำเชิญเข้าบริษัท",
+  PASSWORD_RESET_BY_EMAIL: "ตั้งรหัสผ่านใหม่ด้วยรหัสทางอีเมล",
+  OWNERSHIP_TRANSFER_REQUESTED: "ขอโอนความเป็นเจ้าของบริษัท",
+  OWNERSHIP_TRANSFER_CANCELLED: "ยกเลิกคำขอโอนเจ้าของ",
+  OWNERSHIP_TRANSFER_DECLINED: "ปฏิเสธการรับเป็นเจ้าของ",
+  OWNERSHIP_TRANSFERRED: "โอนความเป็นเจ้าของบริษัทแล้ว",
+  OWNER_SET: "ตั้งเจ้าของบริษัท",
   OUTING_DAY_CREATED: "เพิ่มวันหยุดพิเศษบริษัท",
   OUTING_DAY_DELETED: "ลบวันหยุดพิเศษบริษัท",
   LOGIN_FAILED: "เข้าสู่ระบบไม่สำเร็จ",

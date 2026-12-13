@@ -12,6 +12,9 @@ import {
 } from "@/modules/admin/components/ui";
 import { updateCeoTitleAction, updateOrganizationAction } from "../actions";
 import { ceoTitle } from "@/lib/ceo-title";
+import { prisma } from "@smartboss/database";
+import { countControllers, loadOwnership } from "@/modules/admin/data/ownership";
+import { OwnerCard } from "@/modules/admin/components/owner-card";
 
 export default async function AdminOrganizationPage() {
   const session = await requireOrg();
@@ -23,10 +26,28 @@ export default async function AdminOrganizationPage() {
   ]);
   const title = await ceoTitle(session.orgId);
   if (!org) notFound();
+  // เจ้าของบริษัท (13/12/2569)
+  const ownership = await loadOwnership(session.orgId);
+  const members = await prisma.user.findMany({ where: { orgId: session.orgId, isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const controllers = await countControllers(session.orgId, ownership.ownerUserId);
+  const canClaim = !ownership.owner && (session.roles.includes("CEO") || session.roles.includes("ADMIN"));
 
   return (
     <AppScaffold title="ข้อมูลบริษัท" width="max-w-none">
       <div className="flex flex-col gap-4">
+        <SectionCard title="เจ้าของบริษัท">
+          <OwnerCard
+            view={{
+              owner: ownership.owner,
+              pending: ownership.pending ? { ...ownership.pending, expiresAt: ownership.pending.expiresAt.toISOString() } : null,
+            }}
+            meId={session.userId}
+            members={members}
+            canClaim={canClaim}
+            controllers={controllers}
+          />
+        </SectionCard>
+
         <SectionCard title="ข้อมูลทั่วไป">
           <form action={updateOrganizationAction} className="flex flex-col gap-3">
             <Field label="ชื่อบริษัท *">

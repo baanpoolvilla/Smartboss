@@ -16,6 +16,8 @@ import { AvatarForm } from "./avatar-form";
 import { OwnNameForm } from "./own-name-form";
 import { loadOwnNameParts } from "@/modules/hr/lib/own-name";
 import { PasswordInput } from "@/components/password-input";
+import { loadOwnership } from "@/modules/admin/data/ownership";
+import { IncomingTransferCard, OwnerCard } from "@/modules/admin/components/owner-card";
 
 /**
  * บัญชีของฉัน — ทุกคนที่ล็อกอินได้เข้าหน้านี้ได้ ไม่ต้องมีสิทธิ์อะไรเพิ่ม
@@ -49,9 +51,21 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   // ต้องตรงกับที่ changeOwnPasswordAction ใช้ตรวจจริง (ตั้งได้ที่ /admin/security)
   const { passwordMinLength, requireCurrentPassword } = await loadSecuritySettings(session.orgId ?? null);
 
+  // เจ้าของบริษัท (13/12/2569): คำขอโอนที่ส่งมาหาเรา · บริษัทที่ยังไม่มีเจ้าของ = CEO กดรับได้ที่นี่ (CEO ไม่มีหน้าข้อมูลบริษัท)
+  const ownership = session.orgId ? await loadOwnership(session.orgId) : null;
+  const incoming = ownership?.pending && ownership.pending.toUserId === session.userId ? ownership.pending : null;
+  const canClaim = !!ownership && !ownership.owner && session.roles.includes("CEO");
+
   return (
     <LauncherPage title="บัญชีของฉัน" width="max-w-none">
       <AccountTabs active="/account" />
+
+      {incoming && <IncomingTransferCard id={incoming.id} fromName={incoming.fromName} expiresAt={incoming.expiresAt.toISOString()} />}
+      {canClaim && (
+        <SectionCard title="เจ้าของบริษัท">
+          <OwnerCard view={{ owner: null, pending: null }} meId={session.userId} members={[]} canClaim controllers={2} />
+        </SectionCard>
+      )}
 
       <SectionCard title="ข้อมูลบัญชี">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

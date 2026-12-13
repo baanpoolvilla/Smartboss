@@ -1,4 +1,5 @@
 import { prisma } from "@smartboss/database";
+import { CORE_PERMS } from "@smartboss/database/defaults";
 
 export interface AuthUser {
   id: string;
@@ -8,6 +9,8 @@ export interface AuthUser {
   avatarUrl: string | null;
   roles: string[];
   permissions: string[];
+  /** เป็นเจ้าของบริษัท (Organization.ownerUserId) — ได้ CORE_PERMS เพิ่มใน permissions แล้ว */
+  isOwner?: boolean;
   /**
    * แผนกที่ user คนนี้เป็นหัวหน้าอยู่ — ใช้คุม data scope (เห็น/แก้ข้อมูลของทั้ง
    * แผนก) เท่านั้น ไม่ใช่สิทธิ์การใช้งานเมนู/ฟีเจอร์ (นั่นมาจาก Role อย่างเดียว)
@@ -33,6 +36,7 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
         },
       },
       headOf: { select: { departmentId: true } },
+      organization: { select: { ownerUserId: true } },
     },
   });
 
@@ -44,8 +48,14 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
   const roles = user.roles.map((ur) => ur.role.code);
   // สิทธิ์การใช้งานระบบมาจาก Role อย่างเดียว — แผนก/ตำแหน่งไม่มีสิทธิ์ของตัวเอง
   // อีกต่อไป (ดู DepartmentHead ที่คุม data scope แยกต่างหาก แทน)
+  // เจ้าของบริษัท (13/12/2569) ได้สิทธิ์จัดการบริษัททั้งหมดเพิ่มจากบทบาท (ผู้ใช้ ตั้งค่า โมดูล บทบาท ความปลอดภัย ดูทั้งบริษัท)
+  // — เจ้าของที่เป็น Boss (CEO) ใช้งานคนเดียวได้ตั้งแต่วันแรก · ไม่รวมเงินเดือน (มาจากบทบาทเท่านั้น)
+  const isOwner = !!user.orgId && user.organization?.ownerUserId === user.id;
   const permissions = Array.from(
-    new Set(user.roles.flatMap((ur) => ur.role.permissions.map((rp) => rp.permission.code)))
+    new Set([
+      ...user.roles.flatMap((ur) => ur.role.permissions.map((rp) => rp.permission.code)),
+      ...(isOwner ? CORE_PERMS : []),
+    ])
   );
 
   return {
@@ -56,6 +66,7 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
     avatarUrl: user.avatarUrl,
     roles,
     permissions,
+    isOwner,
     headOfDepartmentIds: user.headOf.map((h) => h.departmentId),
   };
 }

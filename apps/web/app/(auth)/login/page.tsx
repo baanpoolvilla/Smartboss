@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@smartboss/auth";
 import { Logo } from "@/components/logo";
@@ -35,8 +36,20 @@ export default async function LoginPage({
 
           <LoginForm next={next} notice={notice} />
 
-          <p className="mt-6 text-center text-xs text-(--ink-soft)">
-            ติดต่อผู้ดูแลระบบเพื่อขอบัญชี
+          {/* สมัครเอง + ลืมรหัสผ่าน (13/12/2569) */}
+          <div className="mt-5 flex flex-col items-center gap-2 text-sm">
+            <Link href="/forgot-password" className="text-(--ink-soft) underline" data-testid="login-forgot">
+              ลืมรหัสผ่าน?
+            </Link>
+            <p className="m-0 text-(--ink-soft)">
+              ยังไม่มีบัญชีบริษัท?{" "}
+              <Link href="/signup" className="font-semibold text-(--brand-navy) underline" data-testid="login-signup">
+                สมัครใช้งานฟรี
+              </Link>
+            </p>
+          </div>
+          <p className="mt-3 text-center text-xs text-(--ink-soft)">
+            พนักงาน: ขอลิงก์เชิญจากผู้ดูแลบริษัทของคุณ
           </p>
         </div>
 

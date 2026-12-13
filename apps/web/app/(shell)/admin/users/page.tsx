@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, ChevronRight, Plus, ShieldCheck, UserX } from "lucide-react";
+import { Building2, ChevronRight, Plus, ShieldCheck, UserPlus, UserX } from "lucide-react";
 import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Avatar } from "@smartboss/ui/components/avatar";
@@ -45,6 +45,21 @@ export default async function AdminUsersPage({
       width="max-w-none"
       fab={canManage ? <Fab href="/admin/users/new" label="เพิ่มผู้ใช้" /> : null}
     >
+      {/* เชิญคน (13/12/2569) — คนรับตั้งชื่อ/รหัสผ่านเอง ส่งลิงก์ใน LINE หรืออีเมล · ปุ่มเพิ่มผู้ใช้เดิมยังอยู่ */}
+      {canManage && !superAdmin && (
+        <Link
+          href="/admin/users/invite"
+          data-testid="users-invite-link"
+          className="mb-3 flex items-center gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 hover:bg-(--bg-soft)"
+        >
+          <UserPlus className="h-5 w-5 shrink-0 text-(--brand-navy)" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-(--ink)">เชิญคนเข้าบริษัท</span>
+            <span className="block text-xs text-(--ink-soft)">ส่งลิงก์ในกลุ่ม LINE หรือทางอีเมล คนรับตั้งรหัสผ่านเอง</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />
+        </Link>
+      )}
       {superAdmin && (
         <Card className="mb-3 p-4">
           <form method="GET" className="flex flex-wrap items-end gap-3">
