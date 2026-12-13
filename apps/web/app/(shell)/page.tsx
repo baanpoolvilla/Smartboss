@@ -17,6 +17,8 @@ import { ChatReportTileBadge } from "@/modules/report_task/components/shared/cha
 import { PROJECTS_CODE } from "@/modules/report_task/constants";
 import { NotifCountBadge } from "@/modules/notifications/notif-count-badge";
 import { OnboardingHomeCard } from "@/components/shell/onboarding-home-card";
+import { prisma } from "@smartboss/database";
+import { configuredSupportOrg, isSupportOrg } from "@/modules/admin/support-org";
 
 interface AppTile {
   code: string;
@@ -72,8 +74,16 @@ export default async function HomePage() {
   const firstName = nav.user.name.split(/\s+/)[0] ?? "ผู้ใช้งาน";
   const visible = new Map(nav.modules.map((m) => [m.id, m]));
 
+  // การ์ด "เร็ว ๆ นี้" และเว็บใช้ภายในของทีมเรา (งานขาย/การตลาด/ใช้รถบริษัท) เป็นของบริษัทเราเท่านั้น (ผู้ใช้ 13/12/2569
+  // "คนอื่นบริษัทอื่นจะเห็นแค่นี้") — บริษัทเรา = ISSUE_SUPPORT_ORG · ยังไม่ตั้ง env = ซ่อนเฉพาะบริษัทที่สมัครเอง (ของเดิมเห็นเหมือนเดิม)
+  const homeSession = await getSession();
+  const homeOrg = homeSession?.orgId
+    ? await prisma.organization.findUnique({ where: { id: homeSession.orgId }, select: { code: true, slug: true, signupSource: true } })
+    : null;
+  const ourCompanyExtras = configuredSupportOrg() ? isSupportOrg(homeOrg) : homeOrg?.signupSource !== "self";
+
   // 6 โมดูลที่วางแผนไว้ (เปิดแล้ว = กดได้ / ยังไม่เปิด = "เร็ว ๆ นี้")
-  const tiles: AppTile[] = MODULE_CARDS.map((mod) => ({
+  const tiles: AppTile[] = MODULE_CARDS.filter((mod) => ourCompanyExtras || visible.has(mod.code)).map((mod) => ({
     code: mod.code,
     name: mod.name,
     description: mod.description,
@@ -82,7 +92,7 @@ export default async function HomePage() {
     colorBg: `var(${mod.colorBgVar})`,
     // "งานขาย" / "การตลาด": ยังไม่มีโมดูลจริง = เปิดรายการเว็บของทีมนั้น (Baanpool-Chat / Multi Post
     // — lib/external-apps.ts) แทนการ์ด "เร็ว ๆ นี้" · บริษัทที่เปิดโมดูลจริงแล้ว การ์ดพาไปโมดูลตามเดิม
-    href: landingPath(visible.get(mod.code)) ?? externalAppsHref(mod.code),
+    href: landingPath(visible.get(mod.code)) ?? (ourCompanyExtras ? externalAppsHref(mod.code) : undefined),
   }));
 
   // โมดูลที่ติดตั้งเพิ่มภายหลัง (ไม่อยู่ใน 6 การ์ด) — ดึงหน้าตาจาก manifest
@@ -105,7 +115,7 @@ export default async function HomePage() {
 
   // เว็บใช้ภายในที่ไม่อยู่ใต้การ์ดทีมไหน (lib/external-apps.ts group "home") — ไอคอนของตัวเอง
   // ฝั่งขวา กดแล้วเปิดไว้ข้างใน SmartBoss (/sales-marketing/app/<key>) แบบเดียวกับเว็บของทีมขาย/การตลาด
-  for (const app of appsInGroup("home")) {
+  for (const app of ourCompanyExtras ? appsInGroup("home") : []) {
     // เปิดในกรอบข้างใน SmartBoss ได้ก็ต่อเมื่อ "ล็อกอินให้เลย" พร้อมแล้ว (ตั้ง secret ของแอปนั้น = ฝั่งแอปทำ /sso
     // + cookie สำหรับกรอบแล้ว) — ยังไม่พร้อม เปิดเว็บนั้นในหน้าต่างของมันเองแทน: ล็อกอินเองในกรอบไม่ติด
     // เพราะเบราว์เซอร์ (โดยเฉพาะ iPhone) ไม่ส่ง cookie แบบปกติของเว็บอื่นในกรอบ ⇒ ล็อกอินผ่านแล้วเด้งกลับ
