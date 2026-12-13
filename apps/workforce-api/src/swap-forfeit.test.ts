@@ -357,7 +357,15 @@ describe('ไม่มาทำงาน', () => {
   it('ขอสลับวันเดียวกันสองใบ ตัดครั้งเดียว', async () => {
     const s = await scene();
     const o2 = await book(s.e, '2026-08-21');
-    const w2 = await book(s.e, DAY, '2026-08-21');
+    // ตั้งแต่ 13/12/2569 ยื่นสลับมาวันที่มีคำขอค้างอยู่แล้วไม่ได้ (ชื่อซ้ำในปฏิทิน)
+    const blocked = await book(s.e, DAY, '2026-08-21');
+    expect(blocked.status).toBe(400);
+    expect(JSON.stringify(blocked.body)).toContain('this day already has the same leave type');
+    // ข้อมูลเก่าก่อนกันซ้ำ — ยื่นไปวันอื่นแล้วย้ายมาวันเดียวกันตรงในฐานข้อมูล ยังต้องตัดครั้งเดียว
+    const w2 = await book(s.e, '2026-08-05', '2026-08-21');
+    await withTenant(harness.database.db, tenant.tenantId, async (tx) =>
+      tx.update(schema.leaveRequests).set({ startsOn: DAY, endsOn: DAY }).where(eq(schema.leaveRequests.id, w2.body['id'] as string)),
+    );
     await at(NEXT_MORNING);
     await recalc(s.e.employmentId, DAY);
     await settle([s.swapId, w2.body['id'] as string]);

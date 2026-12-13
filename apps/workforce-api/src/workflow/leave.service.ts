@@ -1226,6 +1226,32 @@ export class LeaveService {
       const endsOn = LocalDate.parse(input.ends_on);
       if (endsOn.isBefore(startsOn)) throw AppError.validation('ends_on must not be before starts_on');
 
+      /*
+       * ประเภทเดียวกันซ้ำวันที่มีอยู่แล้ว (รออนุมัติ/อนุมัติแล้ว) — ผู้ใช้ 13/12/2569 เจอ "ชื่อซ้ำ" ในปฏิทิน:
+       * ขอสลับมาวันที่ 11 ค้างอยู่ แล้วลงวันที่ 11 ซ้ำอีกใบ อนุมัติทั้งคู่ = โควตาเดือนนับ 2 วันทั้งที่หยุดวันเดียว
+       * ครึ่งวันไม่ตรวจ (เช้า + บ่ายวันเดียวกันเป็นสองใบได้)
+       */
+      if (!input.half_day_start && !input.half_day_end) {
+        const overlapping = await uow.tx
+          .select({ id: schema.leaveRequests.id })
+          .from(schema.leaveRequests)
+          .where(
+            and(
+              eq(schema.leaveRequests.employmentId, input.employment_id),
+              eq(schema.leaveRequests.leaveTypeId, input.leave_type_id),
+              inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED']),
+              eq(schema.leaveRequests.halfDayStart, false),
+              eq(schema.leaveRequests.halfDayEnd, false),
+              sql`${schema.leaveRequests.startsOn} <= ${input.ends_on}`,
+              sql`${schema.leaveRequests.endsOn} >= ${input.starts_on}`,
+            ),
+          )
+          .limit(1);
+        if (overlapping.length > 0) {
+          throw AppError.validation('this day already has the same leave type');
+        }
+      }
+
       if (leaveType.advanceNoticeDays > 0) {
         const today = LocalDate.fromInstant(this.clock.now(), employment.timeZone);
         if (today.daysUntil(startsOn) < leaveType.advanceNoticeDays) {
@@ -1547,8 +1573,12 @@ export class LeaveService {
           )
           .limit(1);
         const oldRequest = olds[0];
-        // ถ้าใบเดิมหายไปแล้ว (เช่นถูกยกเลิกเองระหว่างรออนุมัติ) ไม่ต้องทำอะไรต่อ
-        if (oldRequest !== undefined) {
+        // ใบเดิมถูกยกเลิกไปแล้ว = ไม่มีวันหยุดให้สลับ (ผู้ใช้ 13/12/2569 "คำขอเปลี่ยนวันต้องไม่ขึ้นแล้ว")
+        // เดิมปล่อยอนุมัติผ่าน = ได้วันหยุดเพิ่มโดยไม่ผ่านโควตา · ไม่อนุมัติยังกดได้ตามปกติ
+        if (oldRequest === undefined) {
+          throw AppError.conflict('the day off to swap from has been cancelled');
+        }
+        {
           const oldPeriodYear = LocalDate.parse(oldRequest.startsOn).year;
           // ใบเดิมอนุมัติแล้ว = ตัดสิทธิ์ไปแล้ว ต้อง "ยกเลิกการตัด" ไม่ใช่โปะคืน
           // เข้าโควตา — การสลับไม่ได้ทำให้ได้วันเพิ่ม แค่ย้ายวันเท่านั้น ถ้าใช้
@@ -1734,7 +1764,52 @@ export class LeaveService {
         after: { status: 'CANCELLED' },
       });
 
-      return { id: requestId, status: 'CANCELLED' };
+      /*
+       * คำขอสลับที่รออนุมัติจากวันนี้ — วันเดิมไม่มีแล้ว ไม่มีอะไรให้สลับ ยกเลิกตามไปด้วย
+       * (ผู้ใช้ 13/12/2569: ยกเลิกวันหยุดแล้วคำขอสลับยังค้างในรายการอนุมัติ)
+       */
+      const orphanSwaps = await uow.tx
+        .select()
+        .from(schema.leaveRequests)
+        .where(
+          and(
+            eq(schema.leaveRequests.employmentId, request.employmentId),
+            eq(schema.leaveRequests.leaveTypeId, request.leaveTypeId),
+            eq(schema.leaveRequests.swapFromDate, request.startsOn),
+            eq(schema.leaveRequests.status, 'SUBMITTED'),
+          ),
+        );
+      const swapReason = `original day off ${request.startsOn} cancelled`;
+      for (const swap of orphanSwaps) {
+        await uow.tx.insert(schema.leaveBalanceLedger).values({
+          id: uuidv7(),
+          tenantId: uow.tenantId,
+          employmentId: swap.employmentId,
+          leaveTypeId: swap.leaveTypeId,
+          entryType: 'RELEASE',
+          minutes: swap.totalMinutes,
+          effectiveOn: swap.startsOn,
+          periodYear: LocalDate.parse(swap.startsOn).year,
+          leaveRequestId: swap.id,
+          reason: swapReason,
+        });
+        await uow.tx
+          .update(schema.leaveRequests)
+          .set({ status: 'CANCELLED', decisionReason: swapReason, decidedAt: this.clock.now() })
+          .where(eq(schema.leaveRequests.id, swap.id));
+        await uow.audit({
+          action: 'leave.request.cancel',
+          resourceType: 'leave_request',
+          resourceId: swap.id,
+          outcome: 'SUCCESS',
+          companyId: swap.companyId,
+          reason: swapReason,
+          before: { status: swap.status },
+          after: { status: 'CANCELLED' },
+        });
+      }
+
+      return { id: requestId, status: 'CANCELLED', cancelled_swap_ids: orphanSwaps.map((s) => s.id) };
     });
   }
 

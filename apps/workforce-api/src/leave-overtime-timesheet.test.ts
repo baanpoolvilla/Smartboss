@@ -703,6 +703,95 @@ describe('leave swap', () => {
     });
     expect(swap.status).toBe(201);
   });
+
+  // ผู้ใช้ 13/12/2569 — ยกเลิกวันหยุดเดิมแล้วคำขอสลับยังค้าง + ลงวันเดียวกันซ้ำได้ ("ชื่อซ้ำ" ในปฏิทิน)
+  const dayOff = (employee: Employee, day: string, swapFrom?: string) =>
+    call(harness, 'POST', '/leave-requests', {
+      token: employee.token,
+      idempotencyKey: uuidv4(),
+      payload: {
+        employment_id: employee.employmentId,
+        leave_type_id: dayOffLeaveTypeId,
+        starts_on: day,
+        ends_on: day,
+        total_minutes: 480,
+        reason: swapFrom ? 'ขอสลับ' : 'วันหยุด',
+        ...(swapFrom ? { swap_from_date: swapFrom } : {}),
+      },
+    });
+  const statusOf = async (employee: Employee) => {
+    const rows = await withTenant(harness.database.db, tenant.tenantId, async (tx) =>
+      tx.select().from(schema.leaveRequests).where(eq(schema.leaveRequests.employmentId, employee.employmentId)),
+    );
+    return new Map(rows.map((r) => [r.id, r.status]));
+  };
+
+  it('cancels a pending swap when its original day off is cancelled', async () => {
+    const employee = await createEmployee('สลับวันหยุด5');
+    const original = await dayOff(employee, '2026-09-20');
+    const swap = await dayOff(employee, '2026-09-21', '2026-09-20');
+    expect(swap.body['status']).toBe('SUBMITTED');
+
+    const cancel = await call(harness, 'POST', `/leave-requests/${original.body['id'] as string}/cancel`, {
+      token: employee.token,
+      idempotencyKey: uuidv4(),
+      payload: { reason: 'ไม่หยุดแล้ว' },
+    });
+    expect(cancel.status).toBe(200);
+    expect(cancel.body['cancelled_swap_ids']).toEqual([swap.body['id']]);
+
+    const byId = await statusOf(employee);
+    expect(byId.get(original.body['id'] as string)).toBe('CANCELLED');
+    expect(byId.get(swap.body['id'] as string)).toBe('CANCELLED');
+
+    // คำขอสลับที่ถูกยกเลิกตามต้องปลดการจองด้วย ไม่งั้นยอด "จองไว้" ค้างตลอด
+    const balance = await call(harness, 'GET', `/leave-balances?employment_id=${employee.employmentId}&period_year=2026`, { token: hrToken });
+    const row = (balance.body['items'] as { leave_type_id: string; reserved_minutes: number }[]).find(
+      (r) => r.leave_type_id === dayOffLeaveTypeId,
+    );
+    expect(row?.reserved_minutes ?? 0).toBe(0);
+  });
+
+  it('refuses to approve a swap whose original day off is already gone, but still allows rejecting it', async () => {
+    const employee = await createEmployee('สลับวันหยุด6');
+    const original = await dayOff(employee, '2026-09-22');
+    const swap = await dayOff(employee, '2026-09-23', '2026-09-22');
+    const swapId = swap.body['id'] as string;
+    // ใบเดิมหายไปแบบที่ไม่ผ่าน cancelRequest (ข้อมูลเก่าก่อนแก้) — ตั้งตรงในฐานข้อมูล
+    await withTenant(harness.database.db, tenant.tenantId, async (tx) =>
+      tx.update(schema.leaveRequests).set({ status: 'CANCELLED' }).where(eq(schema.leaveRequests.id, original.body['id'] as string)),
+    );
+
+    const approve = await call(harness, 'POST', `/leave-requests/${swapId}/decide`, {
+      token: hrToken,
+      idempotencyKey: uuidv4(),
+      payload: { outcome: 'APPROVED', reason: 'อนุมัติ' },
+    });
+    expect(approve.status).toBe(409);
+    expect((await statusOf(employee)).get(swapId)).toBe('SUBMITTED');
+
+    const reject = await call(harness, 'POST', `/leave-requests/${swapId}/decide`, {
+      token: hrToken,
+      idempotencyKey: uuidv4(),
+      payload: { outcome: 'REJECTED', reason: 'วันเดิมไม่มีแล้ว' },
+    });
+    expect(reject.status).toBe(200);
+  });
+
+  it('refuses a second day off of the same type on a day that already has one (approved or pending swap)', async () => {
+    const employee = await createEmployee('สลับวันหยุด7');
+    await dayOff(employee, '2026-09-24');
+    expect((await dayOff(employee, '2026-09-24')).status).toBe(400);
+
+    // คำขอสลับมาวันที่ 25 รออนุมัติ — ลงวันที่ 25 ซ้ำไม่ได้
+    expect((await dayOff(employee, '2026-09-25', '2026-09-24')).status).toBe(201);
+    const dup = await dayOff(employee, '2026-09-25');
+    expect(dup.status).toBe(400);
+    expect(JSON.stringify(dup.body)).toContain('this day already has the same leave type');
+
+    // วันอื่นยังลงได้ตามปกติ
+    expect((await dayOff(employee, '2026-09-26')).status).toBe(201);
+  });
 });
 
 describe('leave and attendance', () => {

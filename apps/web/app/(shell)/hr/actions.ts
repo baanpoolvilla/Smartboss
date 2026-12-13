@@ -132,6 +132,12 @@ function leaveErrorMessage(raw: string): string {
   if (raw.includes("swap from was not found")) {
     return "วันเดิมที่จะสลับไม่มีผลแล้ว (อาจถูกยกเลิกไปก่อน) — รีเฟรชหน้าแล้วลองใหม่";
   }
+  if (raw.includes("this day already has the same leave type")) {
+    return "วันนั้นมีวันหยุดประเภทนี้อยู่แล้ว (รวมคำขอที่รออนุมัติ) — ยกเลิกใบเดิมก่อนถ้าจะลงใหม่";
+  }
+  if (raw.includes("swap from has been cancelled")) {
+    return "อนุมัติไม่ได้ เพราะวันหยุดเดิมที่ขอสลับถูกยกเลิกไปแล้ว — กด “ไม่อนุมัติ” แทน";
+  }
   if (raw.includes("already has a swap request")) {
     return "วันนี้มีคำขอสลับรออนุมัติอยู่แล้ว — ยกเลิกคำขอเดิมก่อนถ้าจะเปลี่ยนวันใหม่";
   }
@@ -1507,8 +1513,9 @@ export async function cancelLeaveAction(formData: FormData) {
   const id = String(formData.get("requestId") ?? "");
   if (!id) throw new Error("ไม่พบคำขอ");
 
+  let res: { cancelled_swap_ids?: string[] } | null = null;
   try {
-    await wfFetch(`/leave-requests/${id}/cancel`, {
+    res = await wfFetch<{ cancelled_swap_ids?: string[] }>(`/leave-requests/${id}/cancel`, {
       method: "POST",
       body: {
         reason: String(formData.get("reason") ?? "").trim() || "ยกเลิกจากปฏิทินวันหยุด",
@@ -1517,6 +1524,7 @@ export async function cancelLeaveAction(formData: FormData) {
   } catch (error) {
     throw new Error(leaveErrorMessage(toMessage(error)));
   }
+  await clearCancelledSwapNotifications(res?.cancelled_swap_ids);
   revalidatePath("/hr");
 }
 
@@ -1527,14 +1535,16 @@ export async function cancelLeaveAction(formData: FormData) {
 export async function cancelLeaveForAction(requestId: string, reason: string): Promise<{ error?: string }> {
   await requireOrg();
   if (!requestId) return { error: "ไม่พบใบนี้" };
+  let res: { cancelled_swap_ids?: string[] } | null = null;
   try {
-    await wfFetch(`/leave-requests/${requestId}/cancel-for`, {
+    res = await wfFetch<{ cancelled_swap_ids?: string[] }>(`/leave-requests/${requestId}/cancel-for`, {
       method: "POST",
       body: { reason: reason.trim() || "ผู้อนุมัติยกเลิกจากปฏิทินทีม" },
     });
   } catch (error) {
     return { error: leaveErrorMessage(toMessage(error)) };
   }
+  await clearCancelledSwapNotifications(res?.cancelled_swap_ids);
   revalidatePath("/hr");
   return {};
 }
@@ -1640,6 +1650,16 @@ export async function relabelLeaveAction(input: {
   return { ok: true };
 }
 
+/**
+ * ยกเลิกวันหยุดแล้ว workforce ยกเลิกคำขอสลับที่รออนุมัติจากวันนั้นให้ด้วย (ไม่มีวันให้สลับแล้ว)
+ * — เอา "รออนุมัติ" ของคำขอพวกนั้นออกจากกระดิ่งผู้อนุมัติ
+ */
+async function clearCancelledSwapNotifications(ids: string[] | undefined): Promise<void> {
+  if (!ids || ids.length === 0) return;
+  const { orgId } = await requireOrg();
+  await Promise.all(ids.map((swapId) => clearApprovalNotifications(orgId, "hr_leave_submitted", swapId)));
+}
+
 /** อนุมัติ/ไม่อนุมัติคำขอลา — ต้องมี workforce.leave.approve (SUPERVISOR ขึ้นไป) */
 export async function decideLeaveAction(formData: FormData) {
   const session = await requireOrg();
@@ -1659,7 +1679,7 @@ export async function decideLeaveAction(formData: FormData) {
       },
     });
   } catch (error) {
-    throw new Error(toMessage(error));
+    throw new Error(leaveErrorMessage(toMessage(error)));
   }
   // ตัดสินแล้ว ไม่มีอะไรให้ใครอนุมัติ — เอาออกจากกระดิ่งของผู้อนุมัติทุกคน
   void clearApprovalNotifications(session.orgId, "hr_leave_submitted", id);
