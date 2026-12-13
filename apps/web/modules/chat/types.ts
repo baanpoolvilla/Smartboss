@@ -144,8 +144,8 @@ export interface ChatTaskCard {
   /** YYYY-MM-DD หรือ ISO — null = ไม่รู้ (อ่านงานไม่ได้ตอนโพสต์) */
   dueDate: string | null;
   link: string;
-  /** "work_order" = การ์ดใบแจ้งซ่อม (taskId คือ id ใบงาน) · ไม่มี = การ์ดงาน */
-  target?: "work_order";
+  /** "work_order" = การ์ดใบแจ้งซ่อม (taskId คือ id ใบงาน) · "purchase_order" = PR/PO (taskId คือ id ใบ) · ไม่มี = การ์ดงาน */
+  target?: "work_order" | "purchase_order";
   /** เลขที่ให้คนอ่าน (WO-2569-0064 / T-2569-0012) — การ์ดเก่าไม่มี */
   code?: string;
   /** ป้ายประเภท เช่น PM / อัตโนมัติ / โปรเจกต์ (ผู้ใช้ 2/11/2569 "บอกด้วยว่าใบงานอะไร") — การ์ดเก่าไม่มี */
@@ -183,8 +183,11 @@ export interface ChatReviewInfo {
  * status/decided* อ่านสดจากคำขอจริงตอนโหลดข้อความ (data/approval-cards.ts) ไม่ใช่ค่าที่เก็บตอนโพสต์
  */
 export interface ChatApprovalInfo {
-  /** task = ขอเลื่อนงานบนบอร์ด · work_order = ขอเลื่อนส่งใบแจ้งซ่อม · expense = ขอเลื่อนบันทึกค่าใช้จ่ายของใบแจ้งซ่อม */
-  source: "task" | "work_order" | "expense";
+  /**
+   * task = ขอเลื่อนงานบนบอร์ด · work_order = ขอเลื่อนส่งใบแจ้งซ่อม · expense = ขอเลื่อนบันทึกค่าใช้จ่ายของใบแจ้งซ่อม
+   * purchase_order = ขอเลื่อนกำหนดส่ง PR/PO (13/12/2569) — requestId = `${poId}:${เวลาที่ขอ}`
+   */
+  source: "task" | "work_order" | "expense" | "purchase_order";
   requestId: string;
   requesterId: string;
   requesterName?: string;

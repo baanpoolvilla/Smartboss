@@ -104,16 +104,19 @@ export async function reactionsFor(orgId: string, messageId: string): Promise<Ch
 /** การ์ดงาน (kind "task") — meta ที่ data/task-cards.ts เขียนไว้ · ข้อมูลไม่ครบ = null (การ์ดขึ้นเป็นข้อความธรรมดา) */
 /** ชื่อ/กำหนดส่ง/ชื่อโปรเจกต์ล่าสุดของการ์ดงาน — อ่านรวมครั้งเดียวต่อชุดข้อความ · หาไม่เจอ (ลบแล้ว) = คงค่าเดิม */
 async function refreshCardLabels(orgId: string, list: ChatTaskCard[]): Promise<void> {
-  const taskIds = [...new Set(list.filter((c) => c.target !== "work_order").map((c) => c.taskId))];
+  const taskIds = [...new Set(list.filter((c) => !c.target).map((c) => c.taskId))];
+  const poIds = [...new Set(list.filter((c) => c.target === "purchase_order").map((c) => c.taskId))];
   const woIds = [...new Set(list.filter((c) => c.target === "work_order").map((c) => c.taskId))];
-  const [tasks, wos] = await Promise.all([
+  const [tasks, wos, pos] = await Promise.all([
     taskIds.length
       ? prisma.reportTask.findMany({ where: { orgId, id: { in: taskIds } }, select: { id: true, title: true, dueDate: true, data: true } })
       : Promise.resolve([]),
     woIds.length
       ? prisma.workOrder.findMany({ where: { orgId, id: { in: woIds } }, select: { id: true, title: true, dueDate: true } })
       : Promise.resolve([]),
+    poIds.length ? prisma.purchaseOrder.findMany({ where: { orgId, id: { in: poIds } }, select: { id: true, title: true } }) : Promise.resolve([]),
   ]);
+  const poById = new Map(pos.map((p) => [p.id, p]));
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const woById = new Map(wos.map((w) => [w.id, w]));
   const needProjects = list.some((c) => c.project);
@@ -122,6 +125,11 @@ async function refreshCardLabels(orgId: string, list: ChatTaskCard[]): Promise<v
     ? await readStore<P[]>(orgId, "projects").then((r) => (Array.isArray(r.data) ? r.data : [])).catch(() => [] as P[])
     : [];
   for (const c of list) {
+    if (c.target === "purchase_order") {
+      const po = poById.get(c.taskId);
+      if (po?.title) c.title = po.title;
+      continue;
+    }
     if (c.target === "work_order") {
       const w = woById.get(c.taskId);
       if (!w) continue;
@@ -154,7 +162,7 @@ function taskCard(row: MessageRow): ChatTaskCard | null {
     title: m.title,
     dueDate: typeof m.dueDate === "string" ? m.dueDate : null,
     link,
-    ...(m.target === "work_order" ? { target: "work_order" as const } : {}),
+    ...(m.target === "work_order" || m.target === "purchase_order" ? { target: m.target } : {}),
     ...(typeof m.code === "string" && m.code ? { code: m.code.slice(0, 40) } : {}),
     ...(Array.isArray(m.tags) ? { tags: m.tags.filter((t): t is string => typeof t === "string").slice(0, 4) } : {}),
     ...(m.project && typeof m.project === "object" && typeof m.project.id === "string" && typeof m.project.name === "string"
@@ -194,7 +202,7 @@ function reviewOf(v: unknown): ChatReviewInfo | null {
 function approvalOf(v: unknown): ChatApprovalInfo | null {
   if (!v || typeof v !== "object") return null;
   const a = v as Partial<ChatApprovalInfo>;
-  if (a.source !== "task" && a.source !== "work_order" && a.source !== "expense") return null;
+  if (a.source !== "task" && a.source !== "work_order" && a.source !== "expense" && a.source !== "purchase_order") return null;
   if (typeof a.requestId !== "string" || typeof a.requesterId !== "string" || typeof a.newDate !== "string") return null;
   return {
     source: a.source,

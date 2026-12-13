@@ -979,10 +979,17 @@ export async function requestPoDueAction(input: { id: string; date: string; reas
   const res = await prisma.purchaseOrder.updateMany({ where: { orgId: s.orgId, id: po.id, status: po.status }, data: { dueRequest: request } });
   if (res.count === 0) return { ok: false, error: "ใบนี้เปลี่ยนขั้นไปแล้ว ลองเปิดใหม่" };
   await poLog(s, po, "update", `ขอเลื่อนกำหนดส่ง (${STAGE_NAME[po.status]}) ${currentDue} → ${input.date}`, { reason });
-  // คนอนุมัติ = คนที่อนุมัติ PR ได้ + คนเปิด PR (เหมือนใบงาน: CEO หรือคนเปิดใบ)
-  const approvers = [...new Set([...(await usersWithPermission(s.orgId, MAINT_PERMS.poApprove)), po.createdBy])].filter(
-    (u): u is string => !!u && u !== s.userId
-  );
+  await addPoComment(s.orgId, po.id, s.userId, `ขอเลื่อนกำหนดส่ง ${fmtDay(currentDue)} → ${fmtDay(input.date)} · ${reason}`, [], { kind: "log" });
+  // แจ้งแบบใบงาน: คนเปิด PR (อนุมัติเองได้) · ไม่มีคนเปิด/ปิดบัญชีแล้ว/คนเปิดคือคนขอเอง = คนที่อนุมัติ PR ได้ (Boss)
+  // Boss ยังเข้าไปอนุมัติเองได้เหมือนเดิม (poDueAccess)
+  const opener =
+    po.createdBy && po.createdBy !== s.userId
+      ? await prisma.user.findFirst({ where: { orgId: s.orgId, id: po.createdBy, isActive: true }, select: { id: true } })
+      : null;
+  const approvers = [...new Set(opener ? [opener.id] : await usersWithPermission(s.orgId, MAINT_PERMS.poApprove))].filter((u) => u !== s.userId);
+  // การ์ดในห้อง "คำขออนุมัติ" ของคนเดียวกับที่ได้กระดิ่ง (เหมือนใบงาน) — ไม่ throw
+  const { postPoDueRequestCards } = await import("@/modules/chat/data/approval-cards");
+  await postPoDueRequestCards(s.orgId, { poId: po.id, approverIds: approvers });
   const who = await notifyActorName(s.userId);
   await notifyUsers(s.orgId, approvers, {
     title: `🗓️ ขอเลื่อนกำหนดส่ง: ${po.code} ${po.title}`,
@@ -995,14 +1002,15 @@ export async function requestPoDueAction(input: { id: string; date: string; reas
   return { ok: true };
 }
 
-export async function decidePoDueAction(input: { id: string; approve: boolean; note?: string }): Promise<PoActionResult> {
+/** at = เวลาที่ขอ (การ์ดในแชทส่งมา) — คำขอเปลี่ยนไปแล้ว = ไม่ตัดสินคำขอใหม่แทนคำขอเก่า */
+export async function decidePoDueAction(input: { id: string; approve: boolean; note?: string; at?: string }): Promise<PoActionResult> {
   const s = await requireOrg();
   const note = tidyThaiMarks(String(input.note ?? "")).trim();
   if (!input.approve && !note) return { ok: false, error: "ใส่เหตุผลก่อนกดไม่อนุมัติ" };
   const po = await getPurchaseOrder(s.orgId, input.id);
   const { poDueRequestOf } = await import("@/modules/report_task/lib/po-board");
   const req = po ? poDueRequestOf(po.dueRequest) : null;
-  if (!po || !req || req.stage !== po.status) return { ok: false, error: "ไม่มีคำขอเลื่อนที่รออยู่" };
+  if (!po || !req || req.stage !== po.status || (input.at && req.at !== input.at)) return { ok: false, error: "คำขอนี้ถูกตัดสินไปแล้ว" };
   if (!(await poDueRole(s, po)).canDecide(req.by)) {
     return { ok: false, error: req.by === s.userId ? "อนุมัติคำขอของตัวเองไม่ได้" : `อนุมัติได้เฉพาะ ${await ceoTitle()} หรือคนเปิด PR` };
   }
@@ -1016,12 +1024,23 @@ export async function decidePoDueAction(input: { id: string; approve: boolean; n
   if (res.count === 0) return { ok: false, error: "ใบนี้เปลี่ยนขั้นไปแล้ว" };
   await poLog(s, po, "update", `${input.approve ? "อนุมัติ" : "ไม่อนุมัติ"}ขอเลื่อนกำหนดส่งเป็น ${req.date}${note ? ` · ${note}` : ""}`, {
     dueKind: "decided",
+    requestAt: req.at,
     status: input.approve ? "approved" : "rejected",
     requestedBy: req.by,
     from,
     to: req.date,
     note: note || null,
   });
+  await addPoComment(
+    s.orgId,
+    po.id,
+    s.userId,
+    input.approve
+      ? `อนุมัติเลื่อนกำหนดส่ง ${from ? `${fmtDay(from)} → ` : ""}${fmtDay(req.date)}${note ? ` · ${note}` : ""}`
+      : `ไม่อนุมัติเลื่อนกำหนดส่ง (ขอ ${fmtDay(req.date)})${note ? ` · ${note}` : ""}`,
+    [],
+    { kind: "log" }
+  );
   await notifyUser(s.orgId, req.by === s.userId ? null : req.by, {
     title: input.approve ? `✅ อนุมัติให้เลื่อนกำหนดส่ง: ${po.code} ${po.title}` : `❌ ไม่อนุมัติขอเลื่อน: ${po.code} ${po.title}`,
     body: `${input.approve ? `กำหนดส่งใหม่ ${fmtDay(req.date)}` : "กำหนดส่งเดิมยังมีผล"}${note ? ` · ${note}` : ""}`,
@@ -1043,7 +1062,8 @@ export async function cancelPoDueAction(input: { id: string }): Promise<PoAction
   if (req.by !== s.userId) return { ok: false, error: "ยกเลิกได้เฉพาะคนที่ขอ" };
   const res = await prisma.purchaseOrder.updateMany({ where: { orgId: s.orgId, id: po.id, status: po.status }, data: { dueRequest: Prisma.DbNull } });
   if (res.count === 0) return { ok: false, error: "ใบนี้เปลี่ยนขั้นไปแล้ว" };
-  await poLog(s, po, "update", `ยกเลิกคำขอเลื่อนกำหนดส่ง (${req.date})`);
+  await poLog(s, po, "update", `ยกเลิกคำขอเลื่อนกำหนดส่ง (${req.date})`, { dueKind: "cancelled", requestAt: req.at });
+  await addPoComment(s.orgId, po.id, s.userId, "ยกเลิกคำขอเลื่อนกำหนดส่ง", [], { kind: "log" });
   await resolveActionNotifications(po.id, "purchase_order", ["ขอเลื่อนกำหนดส่ง"]);
   revalidatePath(`/maintenance/purchase-orders/${po.id}`);
   return { ok: true };
@@ -1076,7 +1096,11 @@ export async function editPoDueAction(input: { id: string; date: string; reason?
   });
   if (res.count === 0) return { ok: false, error: "ใบนี้เปลี่ยนขั้นไปแล้ว ลองเปิดใหม่" };
   const range = `${fmtDay(currentDue)} → ${fmtDay(input.date)}`;
-  await poLog(s, po, "update", `แก้กำหนดส่ง (${STAGE_NAME[po.status]}) ${currentDue} → ${input.date}${why ? ` · ${why}` : ""}`, why ? { reason: why } : undefined);
+  await poLog(s, po, "update", `แก้กำหนดส่ง (${STAGE_NAME[po.status]}) ${currentDue} → ${input.date}${why ? ` · ${why}` : ""}`, {
+    ...(why ? { reason: why } : {}),
+    ...(hadPending ? { dueKind: "closed", requestAt: req!.at } : {}),
+  });
+  await addPoComment(s.orgId, po.id, s.userId, `แก้กำหนดส่ง ${range}${why ? ` · ${why}` : ""}`, [], { kind: "log" });
   if (hadPending) {
     await resolveActionNotifications(po.id, "purchase_order", ["ขอเลื่อนกำหนดส่ง"]);
     if (req!.by !== s.userId) {

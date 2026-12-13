@@ -179,6 +179,43 @@ export async function postWorkOrderDueRequestCards(orgId: string, input: { reque
   }
 }
 
+/** ขอเลื่อนกำหนดส่ง PR/PO (13/12/2569 "ทำให้เหมือนใบงาน") — เรียกหลังบันทึกคำขอ ส่งถึงคนเดียวกับที่ได้กระดิ่ง */
+export async function postPoDueRequestCards(orgId: string, input: { poId: string; approverIds: string[] }): Promise<void> {
+  try {
+    const po = await prisma.purchaseOrder.findFirst({ where: { orgId, id: input.poId }, select: { id: true, code: true, title: true, dueRequest: true } });
+    const r = po?.dueRequest && typeof po.dueRequest === "object" ? (po.dueRequest as { at?: unknown; by?: unknown; date?: unknown; from?: unknown; reason?: unknown }) : null;
+    if (!po || !r || typeof r.at !== "string" || typeof r.by !== "string" || typeof r.date !== "string") return;
+    const requesterId = r.by;
+    const names = await namesOf(orgId, [requesterId]);
+    const from = typeof r.from === "string" ? r.from : null;
+    const approval: ChatApprovalInfo = {
+      source: "purchase_order",
+      requestId: `${po.id}:${r.at}`,
+      requesterId,
+      ...(names.get(requesterId) ? { requesterName: names.get(requesterId) } : {}),
+      previousDate: from,
+      newDate: r.date,
+      reason: String(r.reason ?? "").slice(0, 500),
+      status: "pending",
+    };
+    const card: ChatTaskCard = {
+      taskId: po.id,
+      title: po.title.slice(0, 200),
+      dueDate: from,
+      link: `/maintenance/purchase-orders/${po.id}`,
+      target: "purchase_order",
+      ...(po.code ? { code: po.code } : {}),
+      approval,
+    };
+    for (const approverId of new Set(input.approverIds)) {
+      if (approverId === requesterId) continue;
+      await postCard(orgId, approverId, { authorId: requesterId, body: `ขอเลื่อนกำหนดส่ง PR/PO "${po.title.slice(0, 120)}"`, card });
+    }
+  } catch (err) {
+    console.error("[chat] purchase order approval card failed", err);
+  }
+}
+
 /**
  * งานบนบอร์ดส่งแล้ว รอตรวจ (ผู้ใช้ 19/11/2569) — เรียกจากแจ้งเตือน "ส่งงาน … แล้ว รอคุณตรวจ" (org-store)
  * ⇒ ส่งถึงคนเดียวกับที่ได้กระดิ่ง (notifyReviewReady ใน task-store เป็นคนเลือก)

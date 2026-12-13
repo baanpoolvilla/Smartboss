@@ -157,6 +157,7 @@ export async function deletePoComment(
       id: commentId,
       orgId,
       ...(canManageAll ? {} : { userId }),
+      kind: null, // บรรทัดบันทึกระบบลบไม่ได้ (แบบใบแจ้งซ่อม)
     },
     select: { id: true, imageUrls: true },
   });
@@ -168,7 +169,7 @@ export async function deletePoComment(
 /** แก้ข้อความความเห็น PO — **เจ้าของเท่านั้น** · เก็บข้อความเดิมไว้ในประวัติ (ป้าย "แก้ไขแล้ว") */
 export async function updatePoComment(orgId: string, commentId: string, userId: string, content: string): Promise<boolean> {
   const row = await prisma.purchaseOrderComment.findFirst({
-    where: { id: commentId, orgId, userId },
+    where: { id: commentId, orgId, userId, kind: null },
     select: { content: true, editHistory: true },
   });
   if (!row || row.content === content) return false;
@@ -185,9 +186,10 @@ export function addPoComment(
   poId: string,
   userId: string | null,
   content: string,
-  imageUrls: string[] = []
+  imageUrls: string[] = [],
+  opts?: { kind?: "log" }
 ) {
   return prisma.purchaseOrderComment.create({
-    data: { orgId, purchaseOrderId: poId, userId, content, imageUrls },
+    data: { orgId, purchaseOrderId: poId, userId, content, imageUrls, kind: opts?.kind ?? null },
   });
 }

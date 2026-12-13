@@ -2,12 +2,13 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, Check, ClipboardList, Wrench, X } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, ClipboardList, ShoppingCart, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@smartboss/ui/cn";
 
 import { decideDueRequestAction } from "@/app/(shell)/maintenance/work-orders/due-request-actions";
 import { decideExpenseExtensionAction } from "@/app/(shell)/maintenance/work-orders/expense-deadline-actions";
+import { decidePoDueAction } from "@/app/(shell)/maintenance/purchase-orders/actions";
 import { canDecideTaskDueRequest } from "@/modules/report_task/lib/pending-due-request";
 import { getUser } from "@/modules/report_task/lib/directory";
 import { formatShortDate } from "@/modules/report_task/lib/format";
@@ -71,9 +72,11 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
     }
     startTransition(async () => {
       const res =
-        a.source === "expense"
-          ? await decideExpenseExtensionAction(a.requestId, approve, memo)
-          : await decideDueRequestAction(a.requestId, approve, memo);
+        a.source === "purchase_order"
+          ? await decidePoDueAction({ id: card.taskId, approve, note: memo, at: a.requestId.slice(card.taskId.length + 1) }).then((r) => (r.ok ? {} : { error: r.error ?? "บันทึกไม่สำเร็จ" }))
+          : a.source === "expense"
+            ? await decideExpenseExtensionAction(a.requestId, approve, memo)
+            : await decideDueRequestAction(a.requestId, approve, memo);
       if (res.error) {
         toast.error(res.error);
         // คนอื่นกดไปก่อน — ปิดปุ่ม (สถานะจริงขึ้นตอนโหลดห้องใหม่)
@@ -104,12 +107,18 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
       )}
     >
       <div className={cn("flex items-center gap-2 px-3 py-2 text-xs font-semibold", open ? "bg-[#fdecea] text-[#a3261b]" : "bg-(--bg-soft) text-(--ink-soft)")}>
-        {isWo ? <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />}
+        {a.source === "purchase_order" ? (
+          <ShoppingCart className="h-4 w-4 shrink-0" aria-hidden="true" />
+        ) : isWo ? (
+          <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+        )}
         <span className="min-w-0 truncate">
           {kindLabel}
           {open && canDecide ? " · รอคุณอนุมัติ" : ""}
         </span>
-        <span className="ml-auto shrink-0 rounded border border-current px-1 text-[10px] leading-4">{isWo ? "ใบแจ้งซ่อม" : "Task"}</span>
+        <span className="ml-auto shrink-0 rounded border border-current px-1 text-[10px] leading-4">{a.source === "purchase_order" ? "PR/PO" : isWo ? "ใบแจ้งซ่อม" : "Task"}</span>
       </div>
 
       <div className="flex flex-col gap-2 px-3 py-2.5">

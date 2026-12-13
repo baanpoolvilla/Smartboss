@@ -10,7 +10,8 @@ import { taskRequestStatus, type ApprovalStatusPart } from "../lib/approval";
  */
 export async function liveApprovalStatuses(orgId: string, cards: ChatTaskCard[]): Promise<Map<string, ApprovalStatusPart>> {
   const out = new Map<string, ApprovalStatusPart>();
-  const woIds = [...new Set(cards.filter((c) => c.approval && c.approval.source !== "task").map((c) => c.approval!.requestId))];
+  const woIds = [...new Set(cards.filter((c) => c.approval && (c.approval.source === "work_order" || c.approval.source === "expense")).map((c) => c.approval!.requestId))];
+  const poCards = cards.filter((c) => c.approval?.source === "purchase_order");
   const taskIds = [...new Set(cards.filter((c) => c.approval?.source === "task").map((c) => c.taskId))];
   const [woRows, taskRows] = await Promise.all([
     woIds.length
@@ -30,12 +31,62 @@ export async function liveApprovalStatuses(orgId: string, cards: ChatTaskCard[])
       ...(r.decisionNote ? { decisionNote: r.decisionNote } : {}),
     });
   }
+  if (poCards.length) for (const [k, v] of await livePoStatuses(orgId, poCards)) out.set(k, v);
   const dataById = new Map(taskRows.map((t) => [t.id, t.data]));
   for (const c of cards) {
     if (c.approval?.source !== "task") continue;
     const s = taskRequestStatus(dataById.get(c.taskId), c.approval.requestId);
     // งานถูกลบ/คำขอหายไปแล้ว = ปิดการ์ด (กดไม่ได้)
     out.set(`task:${c.approval.requestId}`, s ?? { status: "cancelled" });
+  }
+  return out;
+}
+
+/**
+ * PR/PO: คำขอเก็บใน purchase_orders.due_request ทีละคำขอ (ตัดสินแล้วล้าง) — การ์ดชี้คำขอด้วยเวลาที่ขอ
+ * ยังเป็นคำขอปัจจุบัน = รออนุมัติ · ไม่ใช่แล้ว = ดูผลจาก Log การใช้งาน (dueKind + requestAt) · ไม่เจอ = ปิดการ์ด
+ */
+async function livePoStatuses(orgId: string, cards: ChatTaskCard[]): Promise<Map<string, ApprovalStatusPart>> {
+  const out = new Map<string, ApprovalStatusPart>();
+  const ids = [...new Set(cards.map((c) => c.taskId))];
+  const [pos, logs] = await Promise.all([
+    prisma.purchaseOrder.findMany({ where: { orgId, id: { in: ids } }, select: { id: true, status: true, dueRequest: true } }).catch(() => []),
+    prisma.maintenanceActivity
+      .findMany({
+        where: {
+          orgId,
+          entity: "purchase_order",
+          entityId: { in: ids },
+          OR: ["decided", "cancelled", "closed"].map((k) => ({ detail: { path: ["dueKind"], equals: k } })),
+        },
+        select: { entityId: true, userId: true, createdAt: true, detail: true },
+      })
+      .catch(() => []),
+  ]);
+  const poById = new Map(pos.map((p) => [p.id, p]));
+  for (const c of cards) {
+    const a = c.approval!;
+    const at = a.requestId.slice(c.taskId.length + 1);
+    const po = poById.get(c.taskId);
+    const req = po?.dueRequest && typeof po.dueRequest === "object" ? (po.dueRequest as { at?: unknown; stage?: unknown }) : null;
+    const key = `purchase_order:${a.requestId}`;
+    if (po && req && req.at === at && req.stage === po.status) {
+      out.set(key, { status: "pending" });
+      continue;
+    }
+    const hit = logs.find((l) => l.entityId === c.taskId && (l.detail as { requestAt?: unknown } | null)?.requestAt === at);
+    const d = (hit?.detail ?? {}) as { dueKind?: string; status?: string; note?: string | null };
+    if (hit && d.dueKind === "decided") {
+      out.set(key, {
+        status: d.status === "approved" ? "approved" : "rejected",
+        ...(hit.userId ? { decidedBy: hit.userId } : {}),
+        decidedAt: hit.createdAt.toISOString(),
+        ...(d.note ? { decisionNote: d.note } : {}),
+      });
+    } else {
+      // ยกเลิกเอง / แก้กำหนดส่งตรง / ใบเปลี่ยนขั้นหรือถูกลบ = ปิดการ์ด
+      out.set(key, { status: "cancelled" });
+    }
   }
   return out;
 }

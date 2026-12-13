@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Pencil, X } from "lucide-react";
+import { History, Pencil, X } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { EditedBadge } from "@/components/edited-badge";
 import { CommentTextarea } from "./comment-textarea";
@@ -25,6 +25,7 @@ export function PoCommentItem({
   editAction,
   deleteButton,
   mentionPeople,
+  kind,
 }: {
   commentId: string;
   author: string;
@@ -37,9 +38,21 @@ export function PoCommentItem({
   /** ปุ่มลบเดิม (ฝั่งเซิร์ฟเวอร์ตัดสินว่าใครลบได้) */
   deleteButton?: ReactNode;
   mentionPeople: { id: string; name: string }[];
+  /** "log" = บรรทัดบันทึกระบบสีเทา แก้/ลบไม่ได้ (หน้าตาเดียวกับใบแจ้งซ่อม) */
+  kind?: string | null;
 }) {
   const [editing, setEditing] = useState(false);
   const isPhotoOnly = content === "📷";
+  if (kind === "log") {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-(--ink-soft)" data-testid="po-comment-log">
+        <History className="h-3.5 w-3.5" />
+        <b className="font-semibold">{author}</b>
+        <span className="min-w-0 break-words">{content}</span>
+        <span>· {timeLabel}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex items-start gap-2">
       <span

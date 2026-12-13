@@ -436,6 +436,8 @@ model PurchaseOrderComment {
   editedAt        DateTime? @map("edited_at")
   /// ข้อความก่อนแก้แต่ละครั้ง [{ at, body }] เก่าสุดก่อน เก็บ 20 ครั้งล่าสุด
   editHistory     Json      @default("[]") @map("edit_history")
+  /// "log" = บรรทัดบันทึกระบบสีเทา (แก้/ขอเลื่อนกำหนดส่ง) แบบความเห็นใบแจ้งซ่อม · null = ความเห็นปกติ
+  kind            String?
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 

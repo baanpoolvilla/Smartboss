@@ -526,6 +526,7 @@ export default async function PoDetailPage({
                 <PoCommentItem
                   key={c.id}
                   commentId={c.id}
+                  kind={c.kind}
                   author={author}
                   timeLabel={fmtThaiDateTime(c.createdAt)}
                   content={c.content}
