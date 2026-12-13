@@ -137,8 +137,13 @@ export function GeneralSettingsForm({ initial }: { initial: SettingsInput }) {
           <label className={radio(v.approvalMode === "ceo")}><input type="radio" className="h-4 w-4" checked={v.approvalMode === "ceo"} onChange={() => set({ approvalMode: "ceo" })} /> {ceo} อนุมัติทุกงวด (แนะนำ)</label>
           <label className={radio(v.approvalMode === "ceo_on_change")}>
             <input type="radio" className="h-4 w-4" checked={v.approvalMode === "ceo_on_change"} onChange={() => set({ approvalMode: "ceo_on_change" })} />
-            {ceo} อนุมัติเฉพาะเมื่อยอดต่างจากงวดก่อนเกิน
-            <input aria-label="เปอร์เซ็นต์" inputMode="decimal" className={`${field} h-9 w-20`} value={v.changeThreshold} onChange={(e) => set({ changeThreshold: Number(e.target.value) || 0 })} />% หรือ HR เพิ่ม/ปรับรายการเอง
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span>{ceo} อนุมัติเฉพาะเมื่อยอดต่างจากงวดก่อนเกิน</span>
+              <span className="inline-flex w-28 items-center gap-1.5">
+                <input aria-label="เปอร์เซ็นต์" inputMode="decimal" className={`${field} h-9`} value={v.changeThreshold} onChange={(e) => set({ changeThreshold: Number(e.target.value) || 0 })} />%
+              </span>
+              <span>หรือ HR เพิ่ม/ปรับรายการเอง</span>
+            </span>
           </label>
           <label className={radio(v.approvalMode === "hr")}><input type="radio" className="h-4 w-4" checked={v.approvalMode === "hr"} onChange={() => set({ approvalMode: "hr" })} /> HR อนุมัติเอง ({ceo} ได้แจ้งเตือน)</label>
         </div>

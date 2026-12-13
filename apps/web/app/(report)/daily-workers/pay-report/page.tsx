@@ -48,6 +48,7 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
         .doc th, .doc td { border: 1px solid #d4dbd7; padding: 4px 6px; }
         .doc th { background: #eef3f0; font-weight: 600; }
         .doc td.n, .doc th.n { text-align: right; font-variant-numeric: tabular-nums; }
+        @media screen and (max-width: 640px) { .doc table { display: block; overflow-x: auto; white-space: nowrap; } }
       `}</style>
       <div className="border-b border-(--line) bg-(--bg) print:hidden">
         <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-3 px-4 py-3">

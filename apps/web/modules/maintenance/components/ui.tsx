@@ -168,7 +168,7 @@ export function SectionCard({
   return (
     <Card className={`p-4 sm:p-5 ${className}`}>
       {title && (
-        <div className="mb-3 flex items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           {icon}
           <h2
             className="text-sm font-semibold text-(--ink)"

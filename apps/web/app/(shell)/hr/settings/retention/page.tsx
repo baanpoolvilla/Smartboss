@@ -117,10 +117,10 @@ export default async function HrRetentionPage() {
               <SectionCard title="ระยะเวลาเก็บที่ใช้อยู่">
                 <div className="flex flex-col gap-2">
                   {RULES.map((r) => (
-                    <div key={r.what} className="flex flex-col gap-0.5 border-b border-(--line) pb-2 last:border-0 last:pb-0 sm:flex-row sm:gap-3">
-                      <span className="text-sm font-medium text-(--ink) sm:w-56 sm:shrink-0">{r.what}</span>
-                      <span className="text-sm text-(--ink) sm:w-48 sm:shrink-0">{r.keep}</span>
-                      <span className="text-xs text-(--ink-soft)">{r.note}</span>
+                    <div key={r.what} className="flex flex-col gap-0.5 border-b border-(--line) pb-2 last:border-0 last:pb-0 xl:flex-row xl:gap-3">
+                      <span className="text-sm font-medium text-(--ink) xl:w-56 xl:shrink-0">{r.what}</span>
+                      <span className="text-sm text-(--ink) xl:w-48 xl:shrink-0">{r.keep}</span>
+                      <span className="min-w-0 text-xs text-(--ink-soft)">{r.note}</span>
                     </div>
                   ))}
                 </div>
