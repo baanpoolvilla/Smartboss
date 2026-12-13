@@ -13,7 +13,8 @@ import {
   PackageCheck,
   Info,
 } from "lucide-react";
-import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
+import { requireOrg, hasPermission, isSuperAdmin, canViewAll } from "@smartboss/auth";
+import { poDueAccess } from "@/modules/maintenance/lib/due-request-access";
 import { Card } from "@smartboss/ui/components/card";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import {
@@ -129,7 +130,22 @@ export default async function PoDetailPage({
       ? getWorkOrder(orgId, po.workOrderId)
       : Promise.resolve(null),
   ]);
+  // ประวัติอนุมัติ/ไม่อนุมัติคำขอเลื่อน 3 ครั้งล่าสุด (เหมือนใบงาน) — จาก Log การใช้งาน ไม่ต้องมีตารางใหม่
+  const dueHistory = ["approved", "ordered"].includes(po.status)
+    ? (
+        await prisma.maintenanceActivity.findMany({
+          where: { orgId, entity: "purchase_order", entityId: id, detail: { path: ["dueKind"], equals: "decided" } },
+          orderBy: { createdAt: "desc" },
+          take: 3,
+          select: { userId: true, detail: true },
+        })
+      ).map((a) => {
+        const d = (a.detail ?? {}) as { status?: string; requestedBy?: string; from?: string | null; to?: string; note?: string | null };
+        return { status: d.status === "approved" ? ("approved" as const) : ("rejected" as const), by: String(d.requestedBy ?? ""), from: d.from ?? null, to: String(d.to ?? ""), note: d.note ?? null, decidedBy: a.userId };
+      })
+    : [];
   const names = await userNameMap(orgId, [
+    ...dueHistory.flatMap((h) => [h.by, h.decidedBy]),
     po.createdBy,
     po.poAssignedTo,
     po.receiverAssignedTo,
@@ -395,7 +411,13 @@ export default async function PoDetailPage({
         const dueDay = bangkokDayOf(poDueAt(po, poDays));
         const req = poDueRequestOf(po.dueRequest);
         const live = req && req.stage === po.status ? req : null;
+        const liveFrom = live && typeof (po.dueRequest as { from?: unknown }).from === "string" ? String((po.dueRequest as { from: string }).from) : null;
         const me = session.userId;
+        // กติกาเดียวกับใบงาน (ผู้ใช้ 13/12/2569)
+        const access = poDueAccess(
+          { userId: me, viewAll: canViewAll(session), approver: isCeo },
+          { createdBy: po.createdBy, memberIds: [po.poAssignedTo, po.receiverAssignedTo, poResponsibleId(po)] }
+        );
         return (
           <PoDuePanel
             id={id}
@@ -403,9 +425,12 @@ export default async function PoDetailPage({
             dueDay={dueDay}
             overdue={dueDay < bangkokDayOf(new Date())}
             extended={!!po.stageDueOn}
-            request={live ? { date: live.date, reason: live.reason, byName: names[live.by] ?? "ไม่ทราบชื่อ" } : null}
-            canRequest={[po.createdBy, po.poAssignedTo, po.receiverAssignedTo, poResponsibleId(po)].includes(me)}
-            canDecide={isCeo}
+            request={live ? { date: live.date, from: liveFrom, reason: live.reason, by: live.by, byName: names[live.by] ?? "ไม่ทราบชื่อ" } : null}
+            canEdit={access.canEdit}
+            canRequest={access.canRequest}
+            canDecide={live ? access.canDecide(live.by) : false}
+            myId={me}
+            history={dueHistory.map((h) => ({ ...h, byName: names[h.by] ?? "ไม่ทราบชื่อ", decidedByName: (h.decidedBy && names[h.decidedBy]) || "ไม่ทราบชื่อ" }))}
           />
         );
       })()}

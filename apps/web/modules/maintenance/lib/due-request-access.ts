@@ -30,3 +30,20 @@ export function canEditDueDate(
 export function mustRequestDueChange(me: { userId: string }, wo: { createdBy: string | null }, isMember: boolean): boolean {
   return isMember && !!wo.createdBy && wo.createdBy !== me.userId;
 }
+
+/**
+ * กำหนดส่งของ PR/PO (ขั้นรอเริ่มซื้อ/กำลังซื้อ) — กติกาเดียวกับใบงาน (ผู้ใช้ 13/12/2569 "เทียบจุดต่อจุดแล้วทำให้เหมือนกัน")
+ * "คนเปิดใบ" = คนเปิด PR · Boss = ดูข้อมูลทั้งบริษัท หรือคนที่อนุมัติ PR ได้ (เดิมเป็นคนอนุมัติคำขอเลื่อนอยู่แล้ว)
+ * แก้เองได้: Boss / คนเปิด PR — ยกเว้นเป็นผู้ซื้อ/ผู้รับของในใบที่คนอื่นเปิด ต้องขอเลื่อนเหมือนใบงาน
+ * ขอเลื่อน: คนที่เกี่ยวกับใบที่แก้เองไม่ได้ · อนุมัติ: Boss / คนเปิด PR แต่ไม่ใช่คนขอเอง
+ */
+export function poDueAccess(
+  me: { userId: string; viewAll: boolean; approver: boolean },
+  po: { createdBy: string | null; memberIds: (string | null)[] }
+): { canEdit: boolean; canRequest: boolean; canDecide: (requestedBy: string) => boolean } {
+  const boss = me.viewAll || me.approver || po.createdBy === me.userId;
+  const isMember = po.memberIds.includes(me.userId);
+  const canEdit = boss && !mustRequestDueChange(me, po, isMember);
+  const involved = isMember || po.createdBy === me.userId;
+  return { canEdit, canRequest: involved && !canEdit, canDecide: (by) => boss && by !== me.userId };
+}
