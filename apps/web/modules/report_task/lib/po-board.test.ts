@@ -162,6 +162,25 @@ describe("ใบสั่งซื้อครบวงจร: ขอเลื�
     expect(poDueRequestOf({ reason: "x" })).toBeNull();
   });
 
+  it("ขอเลื่อนบนการ์ด = ช่องเดียวกับใบงาน · แถบรอคุณอนุมัติเฉพาะคนเปิด PR (ไม่มีคนเปิด/คนเปิดขอเอง = คนอนุมัติ PR)", () => {
+    const req = { date: "2026-12-20", reason: "ของเข้าช้า", by: "buyer", at: "2026-12-05T03:00:00Z", stage: "ordered" };
+    const o = { ...ordered, createdBy: "opener", dueRequest: req };
+    const as = (userId: string, approver = false) => poToBoardItem(o, { ...ctx, viewer: { userId, approver } })!;
+    const card = as("opener");
+    expect(card.pendingDue).toBe(1);
+    expect(card.pendingDueTo).toBe("2026-12-20");
+    expect(card.pendingDueAt).toBe("2026-12-05T03:00:00Z");
+    expect(card.pendingDueWaitsMe).toBe(true);
+    expect(as("boss", true).pendingDueWaitsMe).toBe(false);
+    expect(as("buyer").pendingDueWaitsMe).toBe(false);
+    // คนเปิด PR เป็นคนขอเอง → คนอนุมัติ PR เห็นแถบ
+    const own = { ...o, createdBy: "buyer" };
+    expect(poToBoardItem(own, { ...ctx, viewer: { userId: "boss", approver: true } })!.pendingDueWaitsMe).toBe(true);
+    expect(poToBoardItem(own, { ...ctx, viewer: { userId: "buyer", approver: true } })!.pendingDueWaitsMe).toBe(false);
+    // ไม่มีคำขอ = เหมือนเดิม
+    expect(poToBoardItem({ ...ordered }, { ...ctx, viewer: { userId: "opener", approver: true } })!.pendingDue).toBe(0);
+  });
+
   it("รับของแล้วรอตรวจรับ: การ์ดคอลัมน์รอตรวจของคนเปิด PR ไม่มีกำหนด ไม่เลยกำหนด", () => {
     const o = { ...ordered, status: "received", inspectStatus: "pending", receivedAt: new Date("2026-12-03T03:00:00Z") };
     const card = poToBoardItem(o, ctx)!;

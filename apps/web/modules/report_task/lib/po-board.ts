@@ -127,7 +127,15 @@ const STAGE: Record<PoOpenStatus, { label: string; column: "todo" | "in_progress
 
 export function poToBoardItem(
   o: PoBoardRow,
-  ctx: { now: Date; placeName: string | null; workOrderCode: string | null; itemCount: number; days?: PoStageDays },
+  ctx: {
+    now: Date;
+    placeName: string | null;
+    workOrderCode: string | null;
+    itemCount: number;
+    days?: PoStageDays;
+    /** คนที่ดูบอร์ด — แถบแดง "รอคุณอนุมัติ" เหมือนการ์ดใบงาน (ไม่ส่ง = ไม่มีแถบ) */
+    viewer?: { userId: string; approver: boolean };
+  },
 ): MaintenanceBoardItem | null {
   if (poAwaitsInspection(o)) {
     const since = o.receivedAt ?? o.createdAt;
@@ -167,6 +175,13 @@ export function poToBoardItem(
   const since = poStageSince(o);
   const responsible = poResponsibleId(o);
   const due = poDueAt(o, ctx.days ?? DEFAULT_PO_STAGE_DAYS);
+  // คำขอเลื่อนรออนุมัติ — ช่องเดียวกับใบงาน: เด้งขึ้นบน + นับหัวคอลัมน์ + แถบแดงของคนอนุมัติ (13/12/2569)
+  // คนอนุมัติ = คนเปิด PR (ไม่มีคนเปิด/คนเปิดขอเอง = คนที่อนุมัติ PR ได้) ตรงกับคนที่ได้แจ้งเตือน
+  const req = poDueRequestOf(o.dueRequest);
+  const live = req && req.stage === o.status ? req : null;
+  const me = ctx.viewer?.userId;
+  const waitsMe =
+    !!live && !!me && live.by !== me && (o.createdBy && o.createdBy !== live.by ? o.createdBy === me : !!ctx.viewer?.approver);
   return {
     kind: "po",
     id: o.id,
@@ -187,6 +202,10 @@ export function poToBoardItem(
     place: ctx.placeName,
     href: `/maintenance/purchase-orders/${o.id}`,
     reactions: [],
+    pendingDue: live ? 1 : 0,
+    pendingDueAt: live?.at || null,
+    pendingDueTo: live?.date ?? null,
+    pendingDueWaitsMe: waitsMe,
     po: {
       status: o.status as PoOpenStatus,
       waitingDays: poWaitingDays(since, ctx.now),
@@ -196,7 +215,7 @@ export function poToBoardItem(
       receiverId: o.receiverAssignedTo,
       emergency: o.isEmergencyPurchase,
       workOrderCode: ctx.workOrderCode,
-      dueRequested: poDueRequestOf(o.dueRequest)?.stage === o.status,
+      dueRequested: !!live,
       dueExtended: !!o.stageDueOn,
     },
   };

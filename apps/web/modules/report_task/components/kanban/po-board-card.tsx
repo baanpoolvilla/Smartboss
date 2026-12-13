@@ -35,6 +35,8 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
   const tone = TONE_STYLE[poWaitTone(po.waitingDays)];
   const stageColor = STAGE_COLOR[po.status];
   const Icon = po.status === "inspect" ? ClipboardCheck : po.status === "ordered" ? PackageCheck : ShoppingCart;
+  // ขอเลื่อนกำหนดส่ง — หน้าตาเดียวกับการ์ดใบงาน (wo-card): คนอนุมัติเห็นแถบแดงบนสุด · คนอื่นเห็นป้ายแดง "ขอเลื่อน d/m · รออนุมัติ"
+  const dueTo = item.pendingDueTo ? `${Number(item.pendingDueTo.slice(8, 10))}/${Number(item.pendingDueTo.slice(5, 7))}` : null;
   return (
     <Link
       href={`${item.href}?from=tasks`}
@@ -42,6 +44,15 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
       className="block shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-sm transition-colors hover:bg-[var(--bg-soft)]"
       style={{ boxShadow: `inset 3px 0 0 ${stageColor}` }}
     >
+      {item.pendingDueWaitsMe && (
+        <div
+          className="flex items-center gap-1 bg-[#fde3e3] px-3 py-1 text-[11px] font-bold leading-4 text-[#b91c1c]"
+          title="มีคนขอเลื่อนกำหนดส่ง · เปิดใบแล้วกด อนุมัติ / ไม่อนุมัติ"
+          data-testid="po-due-wait"
+        >
+          <span className="truncate">⏰ {dueTo ? `ขอเลื่อนกำหนดส่งเป็น ${dueTo}` : "ขอเลื่อนกำหนดส่ง"} · รอคุณอนุมัติ</span>
+        </div>
+      )}
       <div className="flex items-center gap-1.5 px-3 pt-2 text-[10.5px] font-semibold" style={{ color: stageColor }}>
         <Icon className="h-3 w-3 shrink-0" />
         <span>สั่งซื้อ · {item.code}</span>
@@ -73,9 +84,9 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
             {formatShortDate(item.dueDate)}
           </span>
         )}
-        {po.dueRequested && (
-          <span data-testid="po-due-requested" className="inline-flex h-6 items-center whitespace-nowrap rounded-md bg-[#fef3c7] px-1.5 text-[10px] font-semibold text-[#b45309]">
-            ขอเลื่อน · รออนุมัติ
+        {po.dueRequested && !item.pendingDueWaitsMe && (
+          <span data-testid="po-due-requested" className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md bg-(--danger) px-1.5 text-[10px] font-bold text-white" title="มีคำขอเลื่อนกำหนดส่งรออนุมัติ">
+            <Clock className="h-2.5 w-2.5" /> {dueTo ? `ขอเลื่อน ${dueTo}` : "ขอเลื่อน"} · รออนุมัติ
           </span>
         )}
         {!po.dueRequested && po.dueExtended && (

@@ -291,6 +291,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
           workOrderCode: o.workOrderId ? (woCode.get(o.workOrderId) ?? null) : null,
           itemCount: poItemsFromJson(o.items).length,
           days,
+          viewer: { userId: session.userId, approver: hasPermission(session, MAINT_PERMS.poApprove) },
         });
         if (item) items.push(item);
       }
