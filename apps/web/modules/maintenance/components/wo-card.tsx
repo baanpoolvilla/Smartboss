@@ -221,7 +221,8 @@ export function WoCard(p: WoCardProps) {
     ) : null;
   // แบบงาน: ความสำคัญขึ้นทุกใบที่ยังเปิด (ใบอัตโนมัติด้วย) แบบการ์ดงาน · ไม่มีป้าย "อัตโนมัติ" บนการ์ด (ผู้ใช้ 13/12/2569)
   const showPriority = open && (taskLook || !p.autoCreated);
-  const footerTags = taskLook ? p.tags.filter((t) => t.label !== "อัตโนมัติ") : [];
+  // แบบงาน: ไม่มีป้ายประเภท (PM/อัตโนมัติ/ส่วนตัว) บนการ์ด — กดเข้าไปดูในหน้ารายละเอียด (ผู้ใช้ 13/12/2569 "pm อะไรไม่ต้องมี")
+  const footerTags: WoCardTag[] = [];
   const showMetaRow = showPriority || p.pendingDue > 0 || p.commentCount > 0 || unreadComments > 0 || (!taskLook && !!scoreChip) || !!p.stickers;
 
   return (

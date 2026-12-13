@@ -62,6 +62,8 @@ export interface BoardOrder {
   pendingDue?: number;
   /** ป้ายคะแนนแบบการ์ดงาน */
   score?: WorkOrderScoreChip;
+  /** เช็กลิสต์ ติ๊กแล้ว/ทั้งหมด — แถบความคืบหน้าแบบการ์ดงาน (ไม่มีเช็กลิสต์ = ไม่ส่ง) */
+  checklist?: { done: number; total: number };
   /** ขอเลื่อนเป็นวันไหน (YYYY-MM-DD) เมื่อมีคำขอเดียว */
   pendingDueTo?: string | null;
   /** คนที่ดูอยู่ต้องอนุมัติ — แถบแดงค้างจนกว่าจะตัดสิน */
@@ -299,6 +301,9 @@ function OrderCard({
       score={wo.score}
       isPrivate={wo.isPrivate}
       subline={wo.pmRound ? <>รอบ {wo.pmRound.label}</> : undefined}
+      // หน้าตาเดียวกับการ์ดงาน เหมือนบอร์ดงาน (ผู้ใช้ 13/12/2569 "ในนี้ด้วยนะให้เหมือน task เลย") — ประเภท/เลขใบดูในหน้ารายละเอียด
+      look="task"
+      checklist={wo.checklist}
       avatar={
         assigneeName ? (
           <span className="flex items-center gap-1">

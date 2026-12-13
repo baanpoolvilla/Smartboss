@@ -20,11 +20,6 @@ export function poWaitLabel(days: number): string {
 
 /** 4 ขั้นของใบสั่งซื้อ — แถบความคืบหน้าบนการ์ด */
 const PO_STEPS = ["รออนุมัติ", "รอเริ่มซื้อ", "กำลังซื้อ", "ตรวจรับของ"] as const;
-const TONE_STYLE = {
-  ok: { color: "var(--ink-soft)", bg: "var(--bg-soft)" },
-  warn: { color: "#b45309", bg: "#fef3c7" },
-  late: { color: "#b91c1c", bg: "#fee2e2" },
-} as const;
 
 /**
  * การ์ดใบสั่งซื้อ (PR/PO) ที่ยังค้างบนบอร์ดงาน — แสดงอย่างเดียว กดไปทำต่อในหน้าใบสั่งซื้อ
@@ -35,7 +30,6 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
   if (!po) return null;
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
   const receiver = po.receiverId && po.receiverId !== item.responsibleId ? getUser(po.receiverId) : undefined;
-  const tone = TONE_STYLE[poWaitTone(po.waitingDays)];
   const stageNo = { pending: 1, approved: 2, ordered: 3, inspect: 4 }[po.status];
   const prio = priorityMeta[item.priority as keyof typeof priorityMeta] ?? priorityMeta.medium;
   // ขอเลื่อนกำหนดส่ง — หน้าตาเดียวกับการ์ดใบงาน (wo-card): คนอนุมัติเห็นแถบแดงบนสุด · คนอื่นเห็นป้ายแดง "ขอเลื่อน d/m · รออนุมัติ"
@@ -76,10 +70,6 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
               </span>
             )}
             <span>{po.itemCount} รายการ{po.total > 0 ? ` · ฿${po.total.toLocaleString("th-TH")}` : ""}</span>
-            <span data-testid="po-wait" className="inline-flex items-center gap-0.5 font-semibold" style={{ color: tone.color === "var(--ink-soft)" ? undefined : tone.color }}>
-              <Clock className="h-3 w-3" />
-              {poWaitLabel(po.waitingDays)}
-            </span>
           </div>
         </div>
       </div>

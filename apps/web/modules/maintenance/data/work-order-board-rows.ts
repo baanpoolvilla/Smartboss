@@ -2,6 +2,7 @@ import { workOrderScoreChips } from "@/modules/maintenance/data/work-order-score
 import { earliestPendingDue } from "@/modules/maintenance/lib/work-order-members";
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { readChecklist } from "@/modules/maintenance/lib/work-order-checklist";
 import type { BoardOrder } from "@/modules/maintenance/components/work-order-board";
 import { loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
 import type { listWorkOrders } from "@/modules/maintenance/data/work-orders";
@@ -96,6 +97,10 @@ export async function buildBoardRows(
         (o.createdBy ?? (o.autoCreated && o.pmScheduleId ? (planOwner.get(o.pmScheduleId) ?? null) : null)) === viewerId &&
         (dueReqsOf.get(o.id) ?? []).some((r) => r.kind === null && r.requestedBy !== viewerId),
       score: scoreChips.get(o.id),
+      ...(() => {
+        const list = readChecklist(o.checklist);
+        return list.length > 0 ? { checklist: { done: list.filter((c) => c.done).length, total: list.length } } : {};
+      })(),
       due: dueTag(earliestPendingDue(o), o.status),
     }));
 }

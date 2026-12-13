@@ -34,9 +34,13 @@ export function CommentTextarea({
   const ref = useRef<HTMLTextAreaElement>(null);
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   const [active, setActive] = useState(0);
+  // ที่ด้านบนช่องพิมพ์ไม่พอ (ช่องอยู่ใกล้หัวจอ) = เปิดรายชื่อลงด้านล่างแทน ไม่โดนหัวจอบัง
+  const [below, setBelow] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  // ทุกคนที่ตรง ไม่ตัดที่ 8 คนแล้ว — รายชื่อเลื่อนดูได้ (ผู้ใช้ 13/12/2569 "@ แล้วชื่อมาไม่ครบทุกคน")
   const matches =
     mention && mentionPeople
-      ? mentionPeople.filter((p) => p.name.toLowerCase().includes(mention.query.toLowerCase())).slice(0, 8)
+      ? mentionPeople.filter((p) => p.name.toLowerCase().includes(mention.query.toLowerCase()))
       : [];
 
   /** สูงตามจำนวนบรรทัดจริง แต่ไม่เกิน max-h (CSS) แล้วค่อยเลื่อนเอา */
@@ -51,8 +55,10 @@ export function CommentTextarea({
   function detectMention(el: HTMLTextAreaElement) {
     if (!mentionPeople?.length) return;
     const caret = el.selectionStart ?? el.value.length;
-    const m = /(^|\s)@([^\s@]{0,30})$/.exec(el.value.slice(0, caret));
+    // พิมพ์ชื่อ + เว้นวรรค + นามสกุลต่อได้ (เดิมเว้นวรรคแล้วรายชื่อปิด) · ไม่มีใครตรง = รายชื่อไม่ขึ้นเอง
+    const m = /(^|\s)@([^@\n]{0,30})$/.exec(el.value.slice(0, caret));
     setMention(m ? { start: caret - m[2]!.length - 1, query: m[2]! } : null);
+    if (m) setBelow(el.getBoundingClientRect().top < 280);
     setActive(0);
   }
 
@@ -73,7 +79,12 @@ export function CommentTextarea({
     if (matches.length > 0) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        setActive((i) => (i + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length);
+        setActive((i) => {
+          const next = (i + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length;
+          // ลูกศรเลื่อนลงเกินที่เห็น — เลื่อนรายชื่อตาม
+          listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
+          return next;
+        });
         return;
       }
       if (e.key === "Enter" || e.key === "Tab") {
@@ -104,9 +115,12 @@ export function CommentTextarea({
     <div className="relative">
       {matches.length > 0 && (
         <ul
+          ref={listRef}
           role="listbox"
           aria-label="แท็กคน"
-          className="absolute bottom-full left-0 z-20 mb-1 max-h-56 w-64 overflow-y-auto rounded-(--radius) border border-(--line) bg-(--bg) py-1 shadow-lg"
+          // กดแถบเลื่อนของรายชื่อแล้วช่องพิมพ์ไม่หลุดโฟกัส (เดิมหลุดแล้วรายชื่อปิด เลื่อนดูคนท้าย ๆ ไม่ได้)
+          onMouseDown={(e) => e.preventDefault()}
+          className={`absolute left-0 z-20 max-h-56 w-64 overflow-y-auto ${below ? "top-full mt-1" : "bottom-full mb-1"} rounded-(--radius) border border-(--line) bg-(--bg) py-1 shadow-lg`}
         >
           {matches.map((p, i) => (
             <li key={p.id}>
