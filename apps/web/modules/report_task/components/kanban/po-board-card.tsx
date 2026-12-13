@@ -25,7 +25,17 @@ const PO_STEPS = ["รออนุมัติ", "รอเริ่มซื้
  * การ์ดใบสั่งซื้อ (PR/PO) ที่ยังค้างบนบอร์ดงาน — แสดงอย่างเดียว กดไปทำต่อในหน้าใบสั่งซื้อ
  * บอกขั้นปัจจุบัน + ค้างมากี่วัน + ใครต้องซื้อ/ไปรับ เพื่อให้ตามงานได้ · ไม่มีกำหนดส่ง ไม่หักคะแนน ไม่มีสติกเกอร์
  */
-export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
+export function PoBoardCard({
+  item,
+  stickers,
+  footerSlot,
+}: {
+  item: MaintenanceBoardItem;
+  /** สติกเกอร์ที่ติดแล้ว — แถวความสำคัญ แบบการ์ดงาน */
+  stickers?: React.ReactNode;
+  /** ที่ว่างให้ปุ่มสติกเกอร์ที่วางทับ (ข้างรูปคน) */
+  footerSlot?: React.ReactNode;
+}) {
   const po = item.po;
   if (!po) return null;
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
@@ -89,6 +99,7 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
         >
           {prio.label}
         </span>
+        {stickers}
         {(item.commentCount ?? 0) > 0 && (
           <span className="flex items-center gap-0.5 text-[10px] font-medium text-[var(--chart-gray)]" title="ความคิดเห็น">
             <MessageSquare className="h-2.5 w-2.5" /> {item.commentCount}
@@ -111,7 +122,8 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
             <span className="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 text-[10px] font-medium text-[var(--ink-soft)]">เลื่อนแล้ว</span>
           )}
         </div>
-        <span className="flex shrink-0 items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1.5">
+          {footerSlot}
           {receiver && (
             <Avatar className="h-5 w-5 opacity-70" title={`ผู้รับของ: ${receiver.name}`}>
               <AvatarImage src={receiver.avatarUrl ?? undefined} alt={receiver.name} />

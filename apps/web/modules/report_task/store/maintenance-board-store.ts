@@ -28,7 +28,8 @@ interface MaintenanceBoardState {
   toggleKind: (kind: BoardKind) => void;
   setCounts: (counts: Record<BoardKind, number>) => void;
   /** ติดสติกเกอร์บนใบงานซ่อม — คืนข้อความ error (ไม่ผ่าน) หรือ null (สำเร็จ) */
-  react: (workOrderId: string, stickerId: string) => Promise<string | null>;
+  /** kind "po" = การ์ด PR/PO (13/12/2569) · ไม่ส่ง = ใบงานเหมือนเดิม */
+  react: (workOrderId: string, stickerId: string, kind?: "wo" | "po") => Promise<string | null>;
   /** ยกเลิกสติกเกอร์ (กดผิด) — คืนคะแนนให้ */
   unreact: (reactionId: string) => Promise<string | null>;
 }
@@ -83,18 +84,18 @@ export const useMaintenanceBoardStore = create<MaintenanceBoardState>()(
           if (!next.task && !next.project && !next.wo && !next.po) return s;
           return { kinds: next };
         }),
-      react: async (workOrderId, stickerId) => {
+      react: async (workOrderId, stickerId, kind = "wo") => {
         try {
           const res = await fetch("/api/report-task/maintenance-board/reactions", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ workOrderId, stickerId }),
+            body: JSON.stringify(kind === "po" ? { purchaseOrderId: workOrderId, stickerId } : { workOrderId, stickerId }),
           });
           if (!res.ok) return await errorOf(res);
           const { reaction } = (await res.json()) as { reaction: WorkOrderReaction };
           set((s) => ({
             items: s.items.map((i) =>
-              i.kind === "wo" && i.id === workOrderId ? { ...i, reactions: [...(i.reactions ?? []), reaction] } : i
+              i.kind === kind && i.id === workOrderId ? { ...i, reactions: [...(i.reactions ?? []), reaction] } : i
             ),
           }));
           return null;

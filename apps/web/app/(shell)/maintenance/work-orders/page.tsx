@@ -24,6 +24,11 @@ import {
   WorkOrderFilteredList,
 } from "@/modules/maintenance/components/work-order-board";
 import { ClearFilterLink } from "@/modules/maintenance/components/work-order-detail-actions";
+import { WoStickerProvider } from "@/modules/maintenance/components/wo-sticker-context";
+import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
+import { readStore } from "@/modules/report_task/lib/db/org-store";
+import { defaultStickers } from "@/modules/report_task/data/stickers";
+import type { Sticker } from "@/modules/report_task/types";
 
 /** โหมดกรองจากแดชบอร์ด: today | urgent | no-expense */
 function titleFor(
@@ -56,6 +61,13 @@ export default async function WorkOrdersPage({
   const isFilterMode = filter === "today" || filter === "urgent" || filter === "no-expense";
 
   const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);
+  // สติกเกอร์บนการ์ด (13/12/2569) — ให้ได้เฉพาะคนที่ติ๊ก "เจ้าของ/หัวหน้า" ในรายชื่อพนักงาน เหมือนบอร์ดงาน (server ตรวจซ้ำ)
+  const [directory, customStickers] = await Promise.all([listDirectory(orgId), readStore<Sticker[]>(orgId, "stickers")]);
+  const stickerConfig = {
+    canSticker: directory.some((u) => u.id === session.userId && u.isOwner),
+    stickers: customStickers.data ?? defaultStickers,
+    viewerId: session.userId,
+  };
   // ใครเห็นใบไหน — กติกากลางอยู่ที่ data/work-order-access.ts (หน้ารายละเอียด
   // ใช้ตัวเดียวกัน) ผู้ดูแลบ้านต้องรู้ก่อนว่าดูแลบ้านหลังไหนบ้าง จึงต้อง await
   // ก่อนจะ query ใบงาน
@@ -155,6 +167,7 @@ export default async function WorkOrdersPage({
         ) : null
       }
     >
+      <WoStickerProvider value={stickerConfig}>
       {!hasRows ? (
         <div className="mx-auto h-full overflow-y-auto p-4 sm:p-5">
           <EmptyState>
@@ -193,6 +206,7 @@ export default async function WorkOrdersPage({
         </div>
         </div>
       )}
+      </WoStickerProvider>
     </AppScaffold>
   );
 }

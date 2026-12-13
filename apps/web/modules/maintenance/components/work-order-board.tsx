@@ -10,6 +10,9 @@ import { FilterButton, FilterSheet } from "./wo-filter-sheet";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { InitialAvatar, WoCard } from "./wo-card";
+import type { WorkOrderReaction } from "@/modules/report_task/lib/maintenance-board";
+import { STICKER_OVERLAY_CLASS, STICKER_SLOT, useCardStickers } from "@/modules/report_task/components/kanban/card-stickers";
+import { useWoStickerConfig } from "./wo-sticker-context";
 import { RefreshCw, ReceiptText, Check, CheckCircle2, Clock, MessageCircle, Search, X } from "lucide-react";
 import { useUnreadCommentCounts } from "@/modules/notifications/pending-for-you";
 import type { NotifCategory } from "@/modules/notifications/types";
@@ -62,6 +65,8 @@ export interface BoardOrder {
   pendingDue?: number;
   /** ป้ายคะแนนแบบการ์ดงาน */
   score?: WorkOrderScoreChip;
+  /** สติกเกอร์ที่ติดแล้ว (ชุดเดียวกับบอร์ดงาน) */
+  reactions?: WorkOrderReaction[];
   /** เช็กลิสต์ ติ๊กแล้ว/ทั้งหมด — แถบความคืบหน้าแบบการ์ดงาน (ไม่มีเช็กลิสต์ = ไม่ส่ง) */
   checklist?: { done: number; total: number };
   /** ขอเลื่อนเป็นวันไหน (YYYY-MM-DD) เมื่อมีคำขอเดียว */
@@ -268,7 +273,51 @@ function OrderCard({
 }) {
   // การ์ดแบบการ์ดงาน ตัวเดียวกับบอร์ดงาน (ผู้ใช้ 3/11/2569) — wo-card.tsx
   const settled = wo.hasExpense || !wo.requiresExpense;
+  // สติกเกอร์ (13/12/2569) — ชิ้นเดียวกับบอร์ดงาน · ติด/ยกเลิกแล้วอัปเดตบนการ์ดนี้ทันที แจ้งผู้รับจากเซิร์ฟเวอร์
+  const cfg = useWoStickerConfig();
+  const [reactions, setReactions] = useState<WorkOrderReaction[]>(wo.reactions ?? []);
+  const { chips, button, dialog } = useCardStickers({
+    reactions,
+    canSticker: !!cfg?.canSticker && wo.status !== "cancelled",
+    stickers: cfg?.stickers ?? [],
+    viewerId: cfg?.viewerId ?? "",
+    recipientName: wo.assignedTo ? (assigneeName ?? "ผู้รับผิดชอบ") : null,
+    noRecipientText: "ใบงานนี้ยังไม่มีผู้รับผิดชอบ — มอบหมายก่อนถึงจะให้คะแนนได้",
+    title: `${wo.code} ${wo.title}`,
+    itemLabel: "ใบงาน",
+    onReact: async (stickerId) => {
+      try {
+        const res = await fetch("/api/report-task/maintenance-board/reactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workOrderId: wo.id, stickerId, notify: true }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { reaction?: WorkOrderReaction; error?: string };
+        if (!res.ok || !body.reaction) return body.error ?? "บันทึกสติกเกอร์ไม่สำเร็จ";
+        setReactions((list) => [...list, body.reaction!]);
+        return null;
+      } catch {
+        return "ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง";
+      }
+    },
+    onUnreact: async (reactionId) => {
+      try {
+        const res = await fetch("/api/report-task/maintenance-board/reactions", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reactionId }),
+        });
+        if (!res.ok) return ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "ยกเลิกไม่สำเร็จ";
+        setReactions((list) => list.filter((r) => r.id !== reactionId));
+        return null;
+      } catch {
+        return "ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง";
+      }
+    },
+  });
   return (
+    <>
+    <div className="relative">
     <WoCard
       id={wo.id}
       href={`/maintenance/work-orders/${wo.id}`}
@@ -304,6 +353,8 @@ function OrderCard({
       // หน้าตาเดียวกับการ์ดงาน เหมือนบอร์ดงาน (ผู้ใช้ 13/12/2569 "ในนี้ด้วยนะให้เหมือน task เลย") — ประเภท/เลขใบดูในหน้ารายละเอียด
       look="task"
       checklist={wo.checklist}
+      stickers={chips}
+      footerSlot={button ? STICKER_SLOT : undefined}
       avatar={
         assigneeName ? (
           <span className="flex items-center gap-1">
@@ -313,6 +364,10 @@ function OrderCard({
         ) : undefined
       }
     />
+    {button && <div className={STICKER_OVERLAY_CLASS}>{button}</div>}
+    </div>
+    {dialog}
+    </>
   );
 }
 

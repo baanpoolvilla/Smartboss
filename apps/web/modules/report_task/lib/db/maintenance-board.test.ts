@@ -48,7 +48,7 @@ vi.mock("@/modules/maintenance/data/work-order-access", async (orig) => {
     ),
   };
 });
-vi.mock("./work-order-reactions", () => ({ listWorkOrderReactions: vi.fn(async () => []) }));
+vi.mock("./work-order-reactions", () => ({ listWorkOrderReactions: vi.fn(async () => []), listPurchaseOrderReactions: vi.fn(async () => []) }));
 
 const { listMaintenanceBoardItems } = await import("./maintenance-board");
 

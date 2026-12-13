@@ -1,21 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
-import { SmilePlus, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
-import { StickerConfirmDialog } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
 import { getUser, isOwner } from "@/modules/report_task/lib/directory";
-import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
 import { useStickerStore } from "@/modules/report_task/store/sticker-store";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useMaintenanceBoardStore } from "@/modules/report_task/store/maintenance-board-store";
 import { useNotificationStore } from "@/modules/report_task/store/notification-store";
 import { WO_TYPES, WO_TYPE_TAG_BG, woTypesOf, type MaintenanceBoardItem } from "@/modules/report_task/lib/maintenance-board";
-import type { Sticker } from "@/modules/report_task/types";
 import { WoCard } from "@/modules/maintenance/components/wo-card";
 import { PoBoardCard } from "./po-board-card";
+import { STICKER_OVERLAY_CLASS, STICKER_SLOT, useCardStickers } from "./card-stickers";
 
 /** ความสำคัญบนบอร์ดงาน (critical/high/medium/low) → ชุดสีของใบงาน */
 const WO_PRIORITY_BACK: Record<string, string> = { critical: "urgent" };
@@ -35,64 +29,66 @@ export const MAINTENANCE_KIND = {
  */
 /** ใบสั่งซื้อค้าง = การ์ด PO · นอกนั้นการ์ดใบงานเดิมทุกอย่าง */
 export function MaintenanceCard({ item }: { item: MaintenanceBoardItem }) {
-  return item.kind === "po" ? <PoBoardCard item={item} /> : <WoBoardCard item={item} />;
+  return item.kind === "po" ? <PoBoardCardWithStickers item={item} /> : <WoBoardCard item={item} />;
+}
+
+/** สติกเกอร์บนการ์ดบนบอร์ดงาน — ใบงาน: คะแนนเข้าผู้รับผิดชอบ · PR/PO: เข้าผู้รับผิดชอบใบในขั้นนั้น (13/12/2569) */
+function useBoardStickers(item: MaintenanceBoardItem, recipientId: string | null | undefined) {
+  const stickers = useStickerStore((s) => s.stickers);
+  const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
+  const react = useMaintenanceBoardStore((s) => s.react);
+  const unreact = useMaintenanceBoardStore((s) => s.unreact);
+  const recipient = recipientId ? getUser(recipientId) : undefined;
+  const isPo = item.kind === "po";
+  return useCardStickers({
+    reactions: item.reactions ?? [],
+    canSticker: isOwner(viewingAsUserId),
+    stickers,
+    viewerId: viewingAsUserId,
+    recipientName: recipient?.name ?? null,
+    noRecipientText: isPo ? "ใบนี้ยังไม่มีผู้รับผิดชอบ" : "ใบงานนี้ยังไม่มีผู้รับผิดชอบ — มอบหมายในแจ้งซ่อมก่อนถึงจะให้คะแนนได้",
+    title: `${item.code} ${item.title}`,
+    itemLabel: isPo ? "PR/PO" : "ใบงาน",
+    onReact: (stickerId) => react(item.id, stickerId, item.kind),
+    onUnreact: (id) => unreact(id),
+    // แจ้งผู้รับผิดชอบที่โดนหัก/ได้คะแนน — แบบเดียวกับสติกเกอร์บนงาน (task-store addReaction)
+    onGiven: (sticker) => {
+      if (!recipientId || recipientId === viewingAsUserId) return;
+      const actorName = getUser(viewingAsUserId)?.name ?? "มีคน";
+      const pts = sticker.points;
+      useNotificationStore.getState().notify({
+        userId: recipientId,
+        byUserId: viewingAsUserId,
+        message: `${actorName} ติดสติกเกอร์ "${sticker.emoji} ${sticker.label}" ให้${isPo ? " PR/PO" : "ใบงาน"} ${item.code} "${item.title}"${
+          pts !== 0 ? ` (${pts > 0 ? `+${pts}` : pts} คะแนน)` : ""
+        }`,
+        link: item.href,
+      });
+    },
+  });
+}
+
+function PoBoardCardWithStickers({ item }: { item: MaintenanceBoardItem }) {
+  const { chips, button, dialog } = useBoardStickers(item, item.responsibleId);
+  return (
+    <>
+      <div className="relative">
+        <PoBoardCard item={item} stickers={chips} footerSlot={button ? STICKER_SLOT : undefined} />
+        {/* นอก <Link> — กดสติกเกอร์แล้วไม่ทะลุไปเปิดหน้าใบ */}
+        {button && <div className={STICKER_OVERLAY_CLASS}>{button}</div>}
+      </div>
+      {dialog}
+    </>
+  );
 }
 
 function WoBoardCard({ item }: { item: MaintenanceBoardItem }) {
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
   // คะแนนสติกเกอร์เข้าผู้รับผิดชอบจริงเท่านั้น (รูปบนการ์ดอาจเป็นคนเปิดใบ ถ้ายังไม่มอบหมาย)
-  const assignee = item.assigneeId ? getUser(item.assigneeId) : undefined;
   const done = item.column === "done";
-  const stickers = useStickerStore((s) => s.stickers);
-  const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
-  const react = useMaintenanceBoardStore((s) => s.react);
-  const unreact = useMaintenanceBoardStore((s) => s.unreact);
-  const canSticker = isOwner(viewingAsUserId);
-  const [pending, setPending] = useState<Sticker | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { chips, button, dialog } = useBoardStickers(item, item.assigneeId);
 
-  const reactions = item.reactions ?? [];
-  const counts = new Map<string, number>();
-  for (const r of reactions) counts.set(r.stickerId, (counts.get(r.stickerId) ?? 0) + 1);
-  const mine = reactions.filter((r) => r.byUserId === viewingAsUserId);
-
-  async function confirm() {
-    if (!pending || busy) return;
-    const sticker = pending;
-    setPending(null);
-    setBusy(true);
-    const err = await react(item.id, sticker.id);
-    setBusy(false);
-    if (err) {
-      toast.error(err);
-      return;
-    }
-    showStickerToast(sticker, `${item.code} ${item.title}`, "ใบงาน");
-    // แจ้งผู้รับผิดชอบที่โดนหัก/ได้คะแนน — แบบเดียวกับสติกเกอร์บนงาน (task-store addReaction)
-    if (item.assigneeId && item.assigneeId !== viewingAsUserId) {
-      const actorName = getUser(viewingAsUserId)?.name ?? "มีคน";
-      const pts = sticker.points;
-      useNotificationStore.getState().notify({
-        userId: item.assigneeId,
-        byUserId: viewingAsUserId,
-        message: `${actorName} ติดสติกเกอร์ "${sticker.emoji} ${sticker.label}" ให้ใบงาน ${item.code} "${item.title}"${
-          pts !== 0 ? ` (${pts > 0 ? `+${pts}` : pts} คะแนน)` : ""
-        }`,
-        link: item.href,
-      });
-    }
-  }
-
-  async function undo(reactionId: string) {
-    setBusy(true);
-    const err = await unreact(reactionId);
-    setBusy(false);
-    if (err) toast.error(err);
-    else toast.success("ยกเลิกสติกเกอร์แล้ว คืนคะแนนให้แล้ว");
-  }
-
-  // การ์ดแบบการ์ดงาน ตัวเดียวกับบอร์ดแจ้งซ่อม (ผู้ใช้ 3/11/2569) — maintenance/components/wo-card.tsx
-  // แถบหัวสีเขียว "ใบงานซ่อม" ยังอยู่ ให้รู้ว่าเป็นใบของแจ้งซ่อม · ทำอะไรต่อ กดไปทำในแจ้งซ่อมเหมือนเดิม
+  // การ์ดแบบการ์ดงาน ตัวเดียวกับบอร์ดแจ้งซ่อม — maintenance/components/wo-card.tsx (look="task")
   const status = item.status ?? (done ? "completed" : item.column === "in_progress" ? "in_progress" : "open");
   return (
     <>
@@ -124,29 +120,9 @@ function WoBoardCard({ item }: { item: MaintenanceBoardItem }) {
         checklist={item.checklist}
         isPrivate={item.isPrivate}
         // ปุ่มสติกเกอร์วางทับนอกลิงก์ (ด้านล่าง) — เว้นที่ไว้ข้างรูปคน
-        footerSlot={canSticker ? <span className="inline-block h-6 w-6" aria-hidden="true" /> : undefined}
-        // สติกเกอร์อยู่แถวเดียวกับป้ายความสำคัญ ไม่มีพื้นหลัง — แบบเดียวกับการ์ดงาน (เดิมเป็นแถวแยก การ์ดสูงขึ้น · ผู้ใช้ 8/11/2569)
-        stickers={
-          counts.size > 0 ? (
-            <span className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5" data-testid="wo-card-stickers">
-              {[...counts].slice(0, 3).map(([stickerId, count]) => {
-                const sticker = stickers.find((s) => s.id === stickerId);
-                if (!sticker) return null;
-                return (
-                  <span
-                    key={stickerId}
-                    title={`${sticker.label} (${sticker.points > 0 ? `+${sticker.points}` : sticker.points})`}
-                    className="-my-0.5 flex h-3.5 items-center gap-0.5 text-[12px] leading-none"
-                  >
-                    <span className="leading-none">{sticker.emoji}</span>
-                    {count > 1 && <span className="text-[10px] font-semibold text-[var(--ink-soft)]">{count}</span>}
-                  </span>
-                );
-              })}
-              {counts.size > 3 && <span className="text-[10px] font-semibold text-[var(--ink-soft)]">+{counts.size - 3}</span>}
-            </span>
-          ) : undefined
-        }
+        footerSlot={button ? STICKER_SLOT : undefined}
+        // สติกเกอร์อยู่แถวเดียวกับป้ายความสำคัญ — แบบเดียวกับการ์ดงาน
+        stickers={chips}
         avatar={
           person ? (
             <span className="flex items-center gap-1">
@@ -159,86 +135,11 @@ function WoBoardCard({ item }: { item: MaintenanceBoardItem }) {
           ) : undefined
         }
       />
-      {canSticker && (
-        // นอก <Link> — เดิมวางในลิงก์ของการ์ด กดสติกเกอร์แล้วการกดทะลุไปเปิดหน้าใบงาน (กันด้วย preventDefault ไม่อยู่)
-        // วางทับมุมขวาล่างของการ์ด ข้างรูปผู้รับผิดชอบ
-        <div className="absolute bottom-3 right-[46px] sm:right-[54px]">
-          <Popover>
-            <PopoverTrigger
-              render={
-                <button
-                  type="button"
-                  disabled={busy}
-                  className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[var(--ink-soft)] ring-1 ring-inset ring-[var(--line)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--brand-green-dark)] hover:ring-[var(--brand-green)] disabled:opacity-50 data-[popup-open]:bg-[var(--accent)]"
-                  title={assignee ? `ติดสติกเกอร์ / ให้คะแนน ${assignee.name}` : "ติดสติกเกอร์ / ให้คะแนน"}
-                  aria-label="ติดสติกเกอร์ / ให้คะแนน"
-                >
-                  <SmilePlus className="h-3.5 w-3.5" />
-                </button>
-              }
-            />
-            <PopoverContent align="end" className="w-auto p-1.5">
-              {!assignee ? (
-                <p className="max-w-56 px-1.5 py-1 text-xs text-[var(--ink-soft)]">
-                  ใบงานนี้ยังไม่มีผู้รับผิดชอบ — มอบหมายในแจ้งซ่อมก่อนถึงจะให้คะแนนได้
-                </p>
-              ) : (
-                <>
-                  <div className="flex gap-1">
-                    {stickers.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => setPending(s)}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-base transition-colors hover:bg-[var(--bg-soft)]"
-                        title={`${s.label} (${s.points > 0 ? `+${s.points}` : s.points})`}
-                      >
-                        {s.emoji}
-                      </button>
-                    ))}
-                  </div>
-                  {/* ยกเลิกของที่ตัวเองติดไว้ (กดผิด) — คืนคะแนนให้ */}
-                  {mine.length > 0 && (
-                    <div className="mt-1.5 flex flex-col gap-0.5 border-t border-[var(--line)] pt-1.5">
-                      <span className="px-1 text-[10.5px] text-[var(--ink-soft)]">ที่คุณติดไว้</span>
-                      {mine.map((r) => {
-                        const s = stickers.find((x) => x.id === r.stickerId);
-                        return (
-                          <button
-                            key={r.id}
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void undo(r.id)}
-                            className="flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-[var(--bg-soft)] disabled:opacity-50"
-                          >
-                            <span>
-                              {s?.emoji} {s?.label ?? r.stickerId}
-                            </span>
-                            <span className="inline-flex items-center gap-0.5 text-[var(--chart-red)]">
-                              <X className="h-3 w-3" /> ยกเลิก
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-            </PopoverContent>
-          </Popover>
-        </div>
-      )}
+      {/* นอก <Link> — เดิมวางในลิงก์ของการ์ด กดสติกเกอร์แล้วการกดทะลุไปเปิดหน้าใบงาน */}
+      {button && <div className={STICKER_OVERLAY_CLASS}>{button}</div>}
       </div>
       {/* นอก <Link> — ปุ่มในหน้าต่างยืนยันต้องไม่ไปกดลิงก์การ์ดต่อ */}
-      <StickerConfirmDialog
-        open={!!pending}
-        onOpenChange={(open) => !open && setPending(null)}
-        sticker={pending}
-        recipientName={assignee?.name ?? "ผู้รับผิดชอบ"}
-        taskTitle={`${item.code} ${item.title}`}
-        itemLabel="ใบงาน"
-        onConfirm={() => void confirm()}
-      />
+      {dialog}
     </>
   );
 }

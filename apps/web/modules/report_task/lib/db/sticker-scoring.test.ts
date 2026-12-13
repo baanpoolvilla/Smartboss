@@ -17,6 +17,7 @@ interface Ev {
 const recorded: Ev[] = [];
 const stores = new Map<string, { data: unknown; version: number }>();
 let workOrder: { id: string; code: string; title: string; assignedTo: string | null; status: string } | null = null;
+let purchaseOrder: { id: string; code: string; title: string; status: string; createdBy: string | null; poAssignedTo: string | null; poCreatedBy: string | null } | null = null;
 
 vi.mock("@/lib/performance", () => ({
   recordPerformanceEvents: vi.fn(async (evs: Ev[]) => {
@@ -37,6 +38,7 @@ vi.mock("@smartboss/database", () => ({
       }),
     },
     workOrder: { findFirst: vi.fn(async () => workOrder) },
+    purchaseOrder: { findFirst: vi.fn(async () => purchaseOrder) },
   },
 }));
 vi.mock("./org-store", () => ({
@@ -63,7 +65,7 @@ vi.mock("./employee-directory", () => ({
 }));
 
 const { recordReportStickerEvents } = await import("./report-feed-performance");
-const { addWorkOrderReaction, removeWorkOrderReaction, ReactionError } = await import("./work-order-reactions");
+const { addWorkOrderReaction, addPurchaseOrderReaction, removeWorkOrderReaction, ReactionError } = await import("./work-order-reactions");
 
 // หัวร้อนตั้งไว้ -2 ในบริษัทนี้ (แบบในรูปจริง) · ด่วนมาก 0
 const STICKERS = [
@@ -231,5 +233,41 @@ describe("สติกเกอร์บนการ์ดใบงานซ่�
     const saved = stores.get("work-order-reactions")!.data as { reactions: unknown[] };
     expect(saved.reactions).toHaveLength(2);
     expect(recorded.map((e) => e.points)).toEqual([-2, 3]);
+  });
+});
+
+describe("สติกเกอร์บนการ์ด PR/PO (13/12/2569)", () => {
+  beforeEach(() => {
+    purchaseOrder = { id: "po1", code: "PO-2568-0025", title: "ถุงใส่ฝ้า", status: "approved", createdBy: "author", poAssignedTo: "aui", poCreatedBy: "head" };
+  });
+
+  it("หัวหน้าติด → หักผู้ซื้อ (ผู้รับผิดชอบขั้นนี้) · เก็บก้อนแยกจากใบงาน", async () => {
+    const reaction = await addPurchaseOrderReaction("org", "head", "po1", "angry");
+    expect(recorded[0]).toMatchObject({ userId: "aui", points: -2, refType: "purchase_order_reaction", refId: reaction.id });
+    expect(recorded[0]!.note).toContain("PO-2568-0025");
+    expect((stores.get("purchase-order-reactions")!.data as { reactions: unknown[] }).reactions).toHaveLength(1);
+    expect(stores.get("work-order-reactions")).toBeUndefined();
+  });
+
+  it("รออนุมัติ → คะแนนเข้าคนเปิด PR", async () => {
+    purchaseOrder = { ...purchaseOrder!, status: "pending" };
+    await addPurchaseOrderReaction("org", "head", "po1", "star");
+    expect(recorded[0]).toMatchObject({ userId: "author", points: 3 });
+  });
+
+  it("ไม่ใช่หัวหน้า / ใบยกเลิก → ปฏิเสธ ไม่หัก", async () => {
+    await expect(addPurchaseOrderReaction("org", "staff", "po1", "angry")).rejects.toBeInstanceOf(ReactionError);
+    purchaseOrder = { ...purchaseOrder!, status: "cancelled" };
+    await expect(addPurchaseOrderReaction("org", "head", "po1", "angry")).rejects.toBeInstanceOf(ReactionError);
+    expect(recorded).toHaveLength(0);
+  });
+
+  it("ยกเลิก → คืนแต้มคนเดิม ลงวันเดิม (ปุ่มยกเลิกเดียวกับใบงาน)", async () => {
+    const reaction = await addPurchaseOrderReaction("org", "head", "po1", "angry");
+    purchaseOrder = { ...purchaseOrder!, poAssignedTo: "staff" };
+    await removeWorkOrderReaction("org", "head", reaction.id);
+    expect(recorded[1]).toMatchObject({ userId: "aui", points: 2, refType: "purchase_order_reaction_undo", refId: reaction.id });
+    expect(recorded[1]!.occurredAt).toEqual(recorded[0]!.occurredAt);
+    expect((stores.get("purchase-order-reactions")!.data as { reactions: unknown[] }).reactions).toHaveLength(0);
   });
 });

@@ -9,7 +9,7 @@ import { canSeeWorkOrder, ownPmPlanIds, workOrderAccess, workOrderVisibilityWher
 import type { MaintenanceBoardItem, MaintenanceColumn, WoType, WorkOrderReaction } from "@/modules/report_task/lib/maintenance-board";
 import { loadExpenseTracking, pendingExpenseWorkOrders, recordedExpenseWorkOrders, workingRecorders } from "@/modules/maintenance/data/expense-tracking";
 import { expenseDueAt, trackingActive } from "@/modules/maintenance/lib/expense-deadline";
-import { listWorkOrderReactions } from "./work-order-reactions";
+import { listPurchaseOrderReactions, listWorkOrderReactions } from "./work-order-reactions";
 import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, poToBoardItem } from "@/modules/report_task/lib/po-board";
 import { poItemsFromJson } from "@/modules/maintenance/lib/po";
 import { readChecklist } from "@/modules/maintenance/lib/work-order-checklist";
@@ -291,6 +291,9 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
       const propName = new Map(props.map((p) => [p.id, p.name] as const));
       const woCode = new Map(wos.map((w) => [w.id, w.code] as const));
       const now = new Date();
+      // สติกเกอร์บนการ์ด PR/PO (13/12/2569) — workOrderId ของรายการ = id ใบสั่งซื้อ
+      const reactionsByPo = new Map<string, WorkOrderReaction[]>();
+      for (const r of await listPurchaseOrderReactions(orgId)) reactionsByPo.set(r.workOrderId, [...(reactionsByPo.get(r.workOrderId) ?? []), r]);
       for (const o of orders) {
         const item = poToBoardItem(o, {
           now,
@@ -300,7 +303,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
           days,
           viewer: { userId: session.userId, approver: hasPermission(session, MAINT_PERMS.poApprove) },
         });
-        if (item) items.push({ ...item, commentCount: o._count?.comments ?? 0 });
+        if (item) items.push({ ...item, commentCount: o._count?.comments ?? 0, reactions: reactionsByPo.get(o.id) ?? [] });
       }
     }
   }

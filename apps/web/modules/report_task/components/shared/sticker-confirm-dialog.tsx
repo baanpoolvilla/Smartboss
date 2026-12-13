@@ -49,7 +49,7 @@ export function StickerConfirmDialog({
   sticker: Sticker | null;
   recipientName: string;
   taskTitle: string;
-  itemLabel?: "งาน" | "โพสต์" | "ใบงาน";
+  itemLabel?: "งาน" | "โพสต์" | "ใบงาน" | "PR/PO";
   targets?: StickerTarget[];
   /** เลือกคนอย่างเดียว ไม่มี "ทั้งกลุ่ม" (โพสต์ — เลือกจากเจ้าของโพสต์/คนที่ถูกแท็ก/คนที่ตอบ) · defaultIds = ติ๊กไว้ก่อน */
   pickPeople?: { defaultIds: string[] };
@@ -86,7 +86,7 @@ function StickerConfirmBody({
   sticker: Sticker | null;
   recipientName: string;
   taskTitle: string;
-  itemLabel: "งาน" | "โพสต์" | "ใบงาน";
+  itemLabel: "งาน" | "โพสต์" | "ใบงาน" | "PR/PO";
   targets?: StickerTarget[];
   pickPeople?: { defaultIds: string[] };
   onConfirm: (targetUserIds?: string[]) => void;
@@ -110,7 +110,7 @@ function StickerConfirmBody({
           <span className="text-xl">{sticker?.emoji}</span> ส่งสติกเกอร์
         </AlertDialogTitle>
         <AlertDialogDescription>
-          ส่ง &ldquo;{sticker?.emoji} {sticker?.label}&rdquo; ให้ <span className="font-medium text-[var(--ink)]">{recipient}</span> สำหรับ{itemLabel}
+          ส่ง &ldquo;{sticker?.emoji} {sticker?.label}&rdquo; ให้ <span className="font-medium text-[var(--ink)]">{recipient}</span> สำหรับ{itemLabel === "PR/PO" ? " PR/PO " : itemLabel}
           &ldquo;{taskTitle}&rdquo;?
           {!!sticker && sticker.points !== 0 && (
             <span className="block mt-2 text-[var(--chart-red-dark)]">
