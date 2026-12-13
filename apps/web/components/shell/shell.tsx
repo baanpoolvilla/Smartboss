@@ -143,7 +143,7 @@ export function Shell({
       {/* ชวนเปิดการแจ้งเตือนตอนเปิดแอปที่ติดตั้ง/บนคอม — ทุกหน้า */}
       <NotificationSetup />
       {activeModule ? (
-        <ModuleFrame module={activeModule} pathname={pathname} tabs={mainTabs}>
+        <ModuleFrame module={activeModule} pathname={pathname}>
           {children}
         </ModuleFrame>
       ) : (
@@ -256,14 +256,19 @@ function LauncherFrame({
 function ModuleFrame({
   module,
   pathname,
-  tabs,
   children,
 }: {
   module: ModuleManifest;
   pathname: string;
-  tabs: MainTabs;
   children: React.ReactNode;
 }) {
+  // มือถือ: เข้าโมดูลแล้วแถบล่างเปลี่ยนเป็นเมนูของโมดูลนั้น (หน้าหลัก ← ซ้ายสุด + เมนูย่อย + "เพิ่มเติม")
+  // เดิม (4 ธ.ค.) ใช้แถบหลัก 6 ปุ่มทุกหน้า + เมนูย่อยเป็นแถบเลื่อนด้านบน — Boss: "กดไประบบบุคคลแถบก็จะเปลี่ยนเป็น
+  // เมนูของระบบบุคคล … ตัวเลือกย่อยอยู่ข้างล่าง ไม่ใช่ไปอยู่หัว" (13/12/2569) · หน้าหลักยังเป็นแถบหลักเหมือนเดิม
+  const shown = module.menus.length <= MAX_TABS ? MAX_TABS : MAX_TABS - 1;
+  const primary = module.menus.slice(0, shown);
+  const overflow = module.menus.slice(shown);
+
   return (
     <div
       data-app={module.id}
@@ -279,12 +284,10 @@ function ModuleFrame({
           ที่นี่ — เปลี่ยนตรงนี้ตรงๆ จะกระทบทุกหน้าที่ยังไม่ได้ตรวจว่ามี scroll
           chain ของตัวเองรองรับมือถือหรือเปล่า */}
       <div data-bottom-nav-pad className="flex min-w-0 flex-1 flex-col pb-[68px] lg:h-dvh lg:overflow-hidden lg:pb-0">
-        <ModuleMenuStrip module={module} pathname={pathname} />
         {children}
       </div>
 
-      {/* มือถือ: แถบล่างหน้าตาเดียวกันทั้งแอป (6 ปุ่ม) — เมนูย่อยของโมดูลอยู่ในแถบเลื่อนด้านบนแทน */}
-      <HomeBottomNav pathname={pathname} tabs={tabs} />
+      <ModuleBottomNav module={module} pathname={pathname} primary={primary} overflow={overflow} />
     </div>
   );
 }
@@ -402,6 +405,7 @@ function ModuleBottomNav({
         <BottomNavItem label="หน้าหลัก" icon="Home" href="/" active={false} home />
         {primary.map((menu) => (
           <BottomNavItem
+            dot
             key={menu.path}
             label={menu.label}
             icon={menu.icon}
@@ -413,6 +417,7 @@ function ModuleBottomNav({
 
         {overflow.length > 0 && (
           <BottomNavItem
+            dot
             label="เพิ่มเติม"
             active={overflowActive}
             onClick={() => setSheetOpen(true)}
@@ -421,7 +426,8 @@ function ModuleBottomNav({
       </BottomBar>
 
       {sheetOpen && overflow.length > 0 && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        // z-[65]: เหนือน้องมาสคอต AI (z-[60]) ที่เคยลอยทับรายการเมนู · ใต้หน้าต่างแชท AI (z-[70])
+        <div className="fixed inset-0 z-[65] lg:hidden">
           <div
             className="absolute inset-0 bg-black/30"
             onClick={() => setSheetOpen(false)}
@@ -457,7 +463,7 @@ function ModuleBottomNav({
                     className={cn(
                       "flex items-center gap-3 px-5 py-3.5 text-sm",
                       active
-                        ? "bg-(--app-pale,var(--bg-soft)) font-bold text-(--app-strong,var(--ink))"
+                        ? "bg-(--bg-soft) font-bold sb-tab-on-text"
                         : "text-(--ink)"
                     )}
                   >
@@ -611,29 +617,4 @@ interface MainTabs {
   chatPath: string | null;
   reportPath: string | null;
   taskPath: string | null;
-}
-
-/** เมนูย่อยของโมดูลบนมือถือ — แถบเลื่อนด้านบนเนื้อหา (เดิมอยู่ในแถบล่าง) · โมดูลแชท/รายงานไม่ต้องมี เพราะอยู่ในแถบล่างแล้ว */
-function ModuleMenuStrip({ module, pathname }: { module: ModuleManifest; pathname: string }) {
-  if (module.menus.length < 2 || module.basePath === "/chat-report") return null;
-  return (
-    <nav className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto border-b border-(--line) bg-(--bg) px-3 py-2 lg:hidden" aria-label={module.name}>
-      {module.menus.map((menu) => {
-        const active = isMenuActive(pathname, menu, module);
-        return (
-          <IntentLink
-            key={menu.path}
-            href={menu.path}
-            className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] transition-colors",
-              active ? "bg-(--brand-navy) font-bold text-white" : "bg-(--bg-soft) text-(--ink-soft)"
-            )}
-          >
-            <span>{menu.label}</span>
-            {menu.badge}
-          </IntentLink>
-        );
-      })}
-    </nav>
-  );
 }
