@@ -484,3 +484,40 @@ export function InstallAppButton({ className = "" }: { className?: string }) {
     </button>
   );
 }
+
+/**
+ * แถว "ติดตั้งแอปลงเครื่อง" ในหน้าบัญชี — มือถือเอาปุ่มดาวน์โหลดออกจากแถบบนแล้ว (หัวรก 13/12/2569)
+ * ติดตั้งแล้ว (เปิดจากไอคอนแอป) = ไม่แสดงทั้งกล่อง
+ */
+export function InstallAppRow() {
+  const isClient = useIsClient();
+  const [canPrompt, setCanPrompt] = useState(false);
+  useEffect(() => onInstallAvailable(setCanPrompt), []);
+  if (!isClient || isStandalone()) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-(--ink)">ติดตั้งแอปลงเครื่อง</p>
+        <p className="mt-0.5 text-xs text-(--ink-soft)">เปิด SmartBoss จากไอคอนบนหน้าจอได้เลย ไม่ต้องเข้าเว็บ และรับแจ้งเตือนได้</p>
+      </div>
+      <button
+        type="button"
+        onClick={async () => {
+          if (canPrompt) {
+            const ok = await promptInstall().catch(() => false);
+            if (ok) {
+              markInstalled();
+              toast.success("ติดตั้ง SmartBoss แล้ว — เปิดจากไอคอนได้เลย");
+            }
+            return;
+          }
+          openInstallGuide();
+        }}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-(--brand-navy) px-4 text-sm font-semibold text-white hover:brightness-110"
+      >
+        <Download className="h-4 w-4" />
+        ติดตั้งแอป
+      </button>
+    </div>
+  );
+}

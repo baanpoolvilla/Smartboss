@@ -78,6 +78,7 @@ export function AppScaffold({
   children: React.ReactNode;
 }) {
   const noTitle = flush || flushMobile || hideTitle;
+  const longTitle = typeof title === "string" && title.length > 20;
   const header = (
     <header className="shrink-0 border-b border-(--line) bg-(--bg)">
       <div className={`flex items-center gap-1 px-2 sm:px-3 ${flush ? "h-[52px] lg:h-12" : flushMobile ? "h-[52px] sm:h-[60px]" : "h-[60px]"}`}>
@@ -95,7 +96,8 @@ export function AppScaffold({
         {/* มือถือ: ชื่อโมดูลตัวเล็กเหนือชื่อหน้า — แถบล่างเป็นเมนูของโมดูล เลยต้องรู้ว่าอยู่โมดูลไหน (13/12/2569) */}
         <div className={`min-w-0 px-1 ${noTitle ? "hidden" : ""}`}>
           <ModuleCrumb title={title} />
-          <h1 className={`min-w-0 truncate text-center font-bold text-(--ink) ${noTitle ? "hidden" : "text-lg max-[359px]:text-base sm:text-xl"}`}>
+          {/* ชื่อยาว (พื้นที่จัดเก็บไฟล์ (ทุกบริษัท)) บนมือถือ: ขึ้น 2 บรรทัดตัวเล็กลงแทนโดนตัดเป็น … — แถบบนมีไอคอนขวา 3 อัน */}
+          <h1 className={`min-w-0 truncate text-center font-bold text-(--ink) ${noTitle ? "hidden" : longTitle ? "text-[15px] leading-tight max-sm:line-clamp-2 max-sm:whitespace-normal sm:text-xl sm:leading-normal" : "text-lg max-[359px]:text-base sm:text-xl"}`}>
             {title}
           </h1>
         </div>

@@ -4,15 +4,22 @@ import { useState } from "react";
 import { clearChatCache } from "@/modules/chat/lib/offline-cache";
 import { LogOut, Loader2 } from "lucide-react";
 import { cn } from "@smartboss/ui/cn";
+import { Button } from "@smartboss/ui/components/button";
+import { Modal } from "@/components/module/dialog";
 
 export function LogoutButton({
   className,
   variant = "sidebar",
+  confirm = false,
 }: {
   className?: string;
-  variant?: "sidebar" | "menu";
+  /** page = ปุ่มใหญ่สีแดงท้ายหน้าบัญชี (มือถือออกจากระบบได้ที่นี่ที่เดียว) */
+  variant?: "sidebar" | "menu" | "page";
+  /** true = ถามยืนยันก่อนออก (หน้าบัญชี) · ไม่ส่ง = ออกทันทีแบบเดิม */
+  confirm?: boolean;
 }) {
   const [loading, setLoading] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   async function onLogout() {
     setLoading(true);
@@ -30,15 +37,18 @@ export function LogoutButton({
   }
 
   return (
+    <>
     <button
       type="button"
-      onClick={onLogout}
+      onClick={confirm ? () => setAsking(true) : onLogout}
       disabled={loading}
       className={cn(
         "flex items-center gap-2 text-sm transition-colors disabled:opacity-60",
         variant === "sidebar"
           ? "w-full rounded-(--radius) border border-(--line) px-3 py-2 text-(--ink) hover:bg-(--bg-soft)"
-          : "w-full rounded-[calc(var(--radius)-4px)] px-3 py-2 text-(--danger) hover:bg-(--danger-bg)",
+          : variant === "page"
+            ? "min-h-12 w-full justify-center rounded-(--radius-lg) border border-(--danger)/40 bg-(--danger-bg) px-4 py-3 text-[15px] font-semibold text-(--danger) hover:brightness-95"
+            : "w-full rounded-[calc(var(--radius)-4px)] px-3 py-2 text-(--danger) hover:bg-(--danger-bg)",
         className
       )}
     >
@@ -49,5 +59,23 @@ export function LogoutButton({
       )}
       ออกจากระบบ
     </button>
+    {asking && (
+      <Modal
+        title="ยืนยันการออกจากระบบ"
+        onClose={() => setAsking(false)}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setAsking(false)} disabled={loading}>ยกเลิก</Button>
+            <Button variant="danger" onClick={onLogout} disabled={loading} className="gap-2">
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              ออกจากระบบ
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-(--ink)">คุณต้องการออกจากระบบหรือไม่?</p>
+      </Modal>
+    )}
+    </>
   );
 }

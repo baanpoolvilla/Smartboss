@@ -204,12 +204,22 @@ function LauncherFrame({
               count below — this header needs its own copy of both. */}
           {/* คนงาน: เลือกภาษา (พม่า/ไทย/อังกฤษ) มุมขวาบน */}
           {user.workerLang && <WorkerLangToggle lang={user.workerLang} />}
-          <InstallAppButton />
-          <ThemeToggleButton className="hidden sm:inline-flex" />
+          {/* มือถือ: เหลือแจ้งบัค + รูปโปรไฟล์ (กด = หน้าบัญชี) · ติดตั้งแอป/ธีม/ออกจากระบบอยู่ในหน้าบัญชี
+              กระดิ่งมีในแถบล่างแล้ว ("ตรงที่วงมันดูรกไป" 13/12/2569) · คอมเหมือนเดิม */}
+          <span className="hidden sm:contents">
+            <InstallAppButton />
+            <ThemeToggleButton />
+          </span>
           <IssueReportBarButton />
           <ReportNotificationSync />
-          <NotificationBellPopover />
+          <span className="hidden sm:contents">
+            <NotificationBellPopover />
+          </span>
 
+          <Link href="/account" aria-label="บัญชีของฉัน" className="rounded-full sm:hidden">
+            <Avatar name={user.name} src={user.avatarUrl} />
+          </Link>
+          <div className="hidden sm:block">
           <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
             <DropdownMenuTrigger className="gap-2 rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/40">
               <Avatar name={user.name} src={user.avatarUrl} />
@@ -239,6 +249,7 @@ function LauncherFrame({
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </div>
       </header>
 

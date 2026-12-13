@@ -12,6 +12,8 @@ import { NotificationBellPopover } from "@/modules/report_task/components/shared
 import { useShell } from "@/components/shell/shell-context";
 import { WorkerLangToggle } from "@/modules/daily_worker/components/lang-toggle";
 import { ThemeToggleButton } from "@/components/shell/theme-picker";
+import Link from "next/link";
+import { Avatar } from "@smartboss/ui/components/avatar";
 
 /**
  * ปุ่มขวาสุดของ AppBar — NotificationBell + ปุ่มออกจากระบบ (พร้อมกล่องยืนยัน)
@@ -21,7 +23,8 @@ import { ThemeToggleButton } from "@/components/shell/theme-picker";
  */
 export function AppBarActions() {
   const [confirming, setConfirming] = useState(false);
-  const workerLang = useShell().user.workerLang ?? null;
+  const { user } = useShell();
+  const workerLang = user.workerLang ?? null;
   const [loading, setLoading] = useState(false);
 
   async function onLogout() {
@@ -44,9 +47,13 @@ export function AppBarActions() {
           บนจอแคบมีไอคอนแน่นอยู่แล้ว ใส่เพิ่มจะเบียดชื่อหน้า จึงโชว์ตั้งแต่จอกลางขึ้นไป */}
       {/* คนงาน: เลือกภาษา (พม่า/ไทย/อังกฤษ) มุมขวาบน */}
       {workerLang && <WorkerLangToggle lang={workerLang} />}
-      <InstallAppButton className="hidden sm:inline-flex" />
-      {/* ธีมสว่าง/มืด — มือถือเปลี่ยนที่ บัญชีของฉัน (แถบบนแคบ) */}
-      <ThemeToggleButton className="hidden sm:inline-flex" />
+      {/* มือถือ: ติดตั้งแอป/ธีม/ออกจากระบบ อยู่ในหน้าบัญชี (กดรูปโปรไฟล์ขวาสุด) — แถบบนเหลือแจ้งบัค กระดิ่ง รูป
+          ("ตรงที่วงมันดูรกไป" 13/12/2569) · ครอบด้วย span แทน className="hidden sm:inline-flex" เพราะปุ่มมี
+          inline-flex ของตัวเองซึ่งชนะ hidden ปุ่มเลยยังโผล่บนมือถือ */}
+      <span className="hidden sm:contents">
+        <InstallAppButton />
+        <ThemeToggleButton />
+      </span>
       <IssueReportBarButton />
       <ReportNotificationSync />
 
@@ -57,10 +64,13 @@ export function AppBarActions() {
         onClick={() => setConfirming(true)}
         title="ออกจากระบบ"
         aria-label="ออกจากระบบ"
-        className="rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
+        className="hidden rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft) sm:block"
       >
         <LogOut className="h-5 w-5" />
       </button>
+      <Link href="/account" aria-label="บัญชีของฉัน" title="บัญชีของฉัน" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:hidden">
+        <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
+      </Link>
 
       {confirming && (
         <Modal

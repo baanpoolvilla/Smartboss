@@ -7,6 +7,8 @@ import { Avatar } from "@smartboss/ui/components/avatar";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { Field, SectionCard, inputClass } from "@/modules/admin/components/ui";
 import { ThemePicker } from "@/components/shell/theme-picker";
+import { InstallAppRow } from "@/components/shell/app-install";
+import { LogoutButton } from "@/components/shell/logout-button";
 import { loadSecuritySettings } from "@/lib/security-settings";
 import { AccountTabs } from "./account-tabs";
 import { changeOwnPasswordAction, removeOwnAvatarAction, updateOwnProfileAction } from "./actions";
@@ -70,6 +72,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <SectionCard title="ธีมหน้าจอ" description="สว่าง · มืด · หรือตามที่ตั้งไว้ในเครื่อง (มือถือ/คอมสลับโหมดเองตามเวลา) — จำไว้ในเครื่องนี้">
         <ThemePicker />
       </SectionCard>
+
+      {/* มือถือ: ติดตั้งแอป + ออกจากระบบ ย้ายมาจากแถบบน (กดรูปโปรไฟล์มาหน้านี้) — ติดตั้งแล้วกล่องนี้ไม่ขึ้น */}
+      <InstallAppRow />
 
       {/* ทางเข้าหน้าตั้งค่าแจ้งเตือนอีกทาง (มือถือ: แท็บ "บัญชี") — ระดับปัจจุบันอยู่ในหน้านั้น */}
       <SectionCard title="การแจ้งเตือน" description="เลือกว่าจะให้เตือนเรื่องอะไรบ้าง ทีละโมดูลหรือทีละหัวข้อ">
@@ -205,6 +210,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </Button>
         </SectionCard>
       </form>
+
+      {/* ออกจากระบบ — ปุ่มใหญ่ท้ายหน้า ถามยืนยันก่อน (มือถือไม่มีปุ่มนี้บนแถบบนแล้ว) */}
+      <div className="mt-6">
+        <LogoutButton variant="page" confirm />
+      </div>
     </LauncherPage>
   );
 }
