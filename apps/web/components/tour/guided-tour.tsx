@@ -82,7 +82,7 @@ type Status = "idle" | "searching" | "found" | "missing" | "blocked";
 
 const MANAGE_TOURS = ["start", "module:hr", "module:report_task", "module:maintenance", "module:chat", "departments", "invite", "try", "owner"];
 
-export function GuidedTour({ role, canManage }: { role: GuideRole | null; canManage: boolean }) {
+export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; canManage: boolean; /** รับเฉพาะทัวร์ที่ id ขึ้นต้นแบบนี้ (หน้าสมัคร) */ only?: string }) {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const [tour, setTour] = useState<TourState | null>(null);
@@ -98,6 +98,8 @@ export function GuidedTour({ role, canManage }: { role: GuideRole | null; canMan
   const navRef = useRef<{ from: string } | null>(null);
   /** การเปลี่ยนจุดมาจากปุ่มทัวร์ (ให้พาไปหน้าได้) — ตอนเปิดเว็บใหม่แล้วทัวร์ค้างอยู่ จะหยุดรอแทนการพาไปเอง */
   const moveRef = useRef(false);
+  /** เพิ่งมาถึงหน้าของจุดนี้เมื่อไร — ถูกเด้งออกทันที (ไม่มีสิทธิ์) ≠ ผู้ใช้กดไปเอง */
+  const arrivedRef = useRef(0);
 
   const flat = useMemo(() => (tour ? flatten(tour.id) : []), [tour?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const point = tour ? flat[tour.i] : undefined;
@@ -120,10 +122,13 @@ export function GuidedTour({ role, canManage }: { role: GuideRole | null; canMan
 
   // โหลดทัวร์ที่ค้างไว้ + ฟังคำสั่งเริ่มทัวร์จากปุ่ม "สอนฉัน"
   useEffect(() => {
-    setTour(readTour());
-    const onSync = (e: Event) => setTour((e as CustomEvent<TourState | null>).detail);
+    // หน้าสมัครรับเฉพาะทัวร์สมัคร · ในระบบไม่รับทัวร์สมัครที่ค้างมา
+    const mine = (s: TourState | null) => (!s ? null : only ? (s.id.startsWith(only) ? s : null) : s.id.startsWith("signup-") ? null : s);
+    setTour(mine(readTour()));
+    const onSync = (e: Event) => setTour(mine((e as CustomEvent<TourState | null>).detail));
     const onStart = (e: Event) => {
       const d = (e as CustomEvent<{ id: string; step: number; returnTo?: string }>).detail;
+      if (only && !d.id.startsWith(only)) return;
       const pts = flatten(d.id);
       if (!pts.length) return;
       const i = Math.max(0, pts.findIndex((p) => p.step >= d.step));
@@ -143,7 +148,7 @@ export function GuidedTour({ role, canManage }: { role: GuideRole | null; canMan
       window.removeEventListener(`${TOUR_EVENT}:start`, onStart);
       window.removeEventListener("resize", onSize);
     };
-  }, [go]);
+  }, [go, only]);
 
   // เปิดครั้งแรก: หน้าเริ่มต้นใช้งาน (คนตั้งค่าบริษัท) / วันแรกของคุณ (ทุกคน) → เริ่มทัวร์ให้เอง 1 ครั้งต่อเครื่อง
   useEffect(() => {
@@ -203,8 +208,14 @@ export function GuidedTour({ role, canManage }: { role: GuideRole | null; canMan
   useEffect(() => {
     if (!tour || !point) return;
     if (pathname === point.path) {
+      if (navRef.current) arrivedRef.current = Date.now();
       navRef.current = null;
       setPaused(false);
+      return;
+    }
+    if (arrivedRef.current && Date.now() - arrivedRef.current < 4000) {
+      arrivedRef.current = 0;
+      setStatus("blocked");
       return;
     }
     if (navRef.current) {
@@ -322,8 +333,10 @@ export function GuidedTour({ role, canManage }: { role: GuideRole | null; canMan
 
   const name = tourName(tour.id);
   const total = flat.length;
-  const last = tour.i >= total - 1;
-  const next = () => (last ? finish() : go({ ...tour, i: tour.i + 1 }));
+  // เปิดหน้านี้ไม่ได้ → ข้ามทุกจุดของหน้านี้ทีเดียว
+  const nextIndex = status === "blocked" ? flat.findIndex((p, k) => k > tour.i && p.path !== point.path) : tour.i + 1;
+  const last = nextIndex < 0 || nextIndex >= total;
+  const next = () => (last ? finish() : go({ ...tour, i: nextIndex }));
   const back = () => tour.i > 0 && go({ ...tour, i: tour.i - 1 });
 
   if (paused) {
@@ -399,7 +412,7 @@ export function GuidedTour({ role, canManage }: { role: GuideRole | null; canMan
 
   const note =
     status === "blocked"
-      ? "เปิดหน้านี้ไม่ได้ (บัญชีของคุณอาจยังไม่มีสิทธิ์) กดถัดไปเพื่อข้ามขั้นนี้"
+      ? "บัญชีของคุณเปิดหน้านี้ไม่ได้ ขั้นนี้ต้องให้คนที่มีสิทธิ์ทำ (เช่น Boss หรือฝ่ายบุคคล) กดถัดไปเพื่อข้าม"
       : status === "missing" && point.target
         ? "ยังไม่เห็นจุดนี้บนจอ (อาจยังไม่มีข้อมูล หรือต้องเลื่อนหน้า) อ่านคำอธิบายแล้วกดถัดไปได้"
         : null;
@@ -432,7 +445,11 @@ export function GuidedTour({ role, canManage }: { role: GuideRole | null; canMan
   } else {
     const left = Math.min(Math.max(12, rect.left), vw - W - 12);
     const below = rect.bottom + 14;
-    if (below + 230 < vh) calloutStyle = { left, top: below, width: W };
+    const sideTop = Math.min(Math.max(12, rect.top), vh - 260);
+    // ข้างขวา/ซ้ายก่อน (ไม่บังช่องถัดไปของฟอร์ม) · ไม่มีที่ค่อยล่าง/บน
+    if (rect.right + 18 + W + 12 <= vw) calloutStyle = { left: rect.right + 18, top: sideTop, width: W };
+    else if (rect.left - 18 - W >= 12) calloutStyle = { left: rect.left - 18 - W, top: sideTop, width: W };
+    else if (below + 230 < vh) calloutStyle = { left, top: below, width: W };
     else if (rect.top - 14 > 230) calloutStyle = { left, bottom: vh - rect.top + 14, width: W };
     else calloutStyle = { right: 24, bottom: 24, width: W };
   }

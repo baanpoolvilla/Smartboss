@@ -3,6 +3,7 @@ import { getSession } from "@smartboss/auth";
 import { Logo } from "@/components/logo";
 import { SignupWizard } from "./signup-wizard";
 import { SECURITY_DEFAULTS } from "@/lib/security-settings";
+import { GuidedTour } from "@/components/tour/guided-tour";
 
 /** สมัครใช้งาน SmartBoss (13/12/2569) — สร้างบัญชี → ยืนยันอีเมล → ข้อมูลบริษัท → เข้าใช้งานทันที */
 export const dynamic = "force-dynamic";
@@ -17,6 +18,8 @@ export default async function SignupPage() {
         </div>
         <SignupWizard minPassword={SECURITY_DEFAULTS.passwordMinLength} />
       </div>
+      {/* ทัวร์ชี้ทีละช่องของหน้าสมัคร (ไม่รับทัวร์ที่ค้างจากบัญชีอื่นในเครื่องนี้) */}
+      <GuidedTour role={null} canManage={false} only="signup-" />
     </main>
   );
 }

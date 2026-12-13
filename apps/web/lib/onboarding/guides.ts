@@ -336,8 +336,29 @@ export const ROLE_FIRST_DAY: Record<GuideRole, { title: string; intro: string; s
   },
 };
 
-/** ทัวร์ที่ไม่ใช่ของโมดูล: หน้าเริ่มต้นใช้งาน / แผนก / เชิญทีม / โอนเจ้าของ */
+const signupStep = (points: TourPoint[]): GuideStep[] => [{ title: "สมัครใช้งาน", why: "", href: "/signup", action: "", points }];
+
+/** ทัวร์ที่ไม่ใช่ของโมดูล: สมัครใช้งาน 3 ขั้น / หน้าเริ่มต้นใช้งาน / แผนก / เชิญทีม / โอนเจ้าของ */
 export const EXTRA_TOURS: Record<string, GuideStep[]> = {
+  // หน้าสมัคร (ยังไม่เข้าระบบ) — ขึ้นเองครั้งแรกของแต่ละขั้น (signup-wizard.tsx) สร้างบริษัทเสร็จแล้วต่อด้วยทัวร์ "start"
+  "signup-1": signupStep([
+    { target: { css: "ol[aria-label='ขั้นตอนสมัคร']" }, title: "สมัครใช้งาน 3 ขั้น", body: "สร้างบัญชี → ยืนยันอีเมล → สร้างบริษัท ใช้เวลาประมาณ 3 นาที เสร็จแล้วเข้าใช้งานได้ทันที ทดลองฟรี 30 วัน" },
+    { target: { css: "[data-testid='signup-name']" }, title: "ชื่อของคุณ", body: "ชื่อนี้ขึ้นให้ทีมเห็นเวลาคุณสั่งงานหรือแชท แก้ทีหลังได้" },
+    { target: { css: "[data-testid='signup-email']" }, title: "อีเมลที่ใช้เข้าสู่ระบบ", body: "ใช้อีเมลที่เปิดอ่านได้ตอนนี้ ระบบจะส่งรหัสยืนยัน 6 หลักไปที่อีเมลนี้" },
+    { target: { css: "[data-testid='signup-password']" }, title: "ตั้งรหัสผ่าน", body: "ยาวอย่างน้อยตามที่บอกเหนือช่อง ผสมตัวอักษรกับตัวเลขจะปลอดภัยกว่า กดรูปตาเพื่อดูสิ่งที่พิมพ์" },
+    { target: { css: "[data-testid='signup-next']" }, title: "ติ๊กยอมรับ แล้วกดถัดไป", body: "ระบบส่งรหัสไปที่อีเมลของคุณ แล้วพาไปขั้นยืนยันอีเมล" },
+  ]),
+  "signup-2": signupStep([
+    { target: { css: "[data-testid='signup-code']" }, title: "ใส่รหัส 6 หลักจากอีเมล", body: "เปิดอีเมลที่เพิ่งส่งไป (ไม่เห็นให้ดูในจดหมายขยะ) รหัสใช้ได้ 15 นาที ใส่ครบ 6 ตัวแล้วกดยืนยัน" },
+    { target: { btn: "ส่งรหัสอีกครั้ง" }, title: "ไม่ได้รับรหัส?", body: "รอสักครู่แล้วกดส่งรหัสอีกครั้ง หรือกด \"แก้อีเมล\" ถ้าพิมพ์อีเมลผิด" },
+  ]),
+  "signup-3": signupStep([
+    { target: { css: "[data-testid='signup-company']" }, title: "สร้างบริษัทของคุณ", body: "ขั้นสุดท้าย ใส่ชื่อบริษัทหรือร้าน ทุกข้อในหน้านี้แก้ทีหลังได้" },
+    { target: { css: "[data-testid='signup-biz']" }, title: "ประเภทธุรกิจ", body: "ระบบสร้างแผนกตั้งต้นให้ตามประเภทที่เลือก (ดูชื่อแผนกใต้ปุ่ม) เพิ่มหรือแก้แผนกได้ทีหลัง" },
+    { target: { css: "[data-testid='signup-roles']" }, title: "คุณเป็นใครในบริษัท", body: "เจ้าของกิจการ = เห็นทุกอย่าง อนุมัติได้ทุกเรื่อง · IT ที่มาตั้งระบบ = ตั้งค่าและเชิญทีมก่อน แล้วโอนความเป็นเจ้าของให้หัวหน้าทีหลัง" },
+    { target: { css: "[data-testid='signup-boss-title']" }, title: "ชื่อเรียกหัวหน้าสูงสุด", body: "ใช้แสดงทั้งระบบ เช่น \"รอ Boss อนุมัติ\" เลือกหรือพิมพ์เองได้" },
+    { target: { css: "[data-testid='signup-complete']" }, title: "กดสร้างบริษัท", body: "ระบบสร้างบริษัท แผนกตั้งต้น และเปิด 4 โมดูลให้ แล้วพาไปหน้าเริ่มต้นใช้งาน ซึ่งจะสอนต่อทีละขั้น" },
+  ]),
   start: [
     {
       title: "เริ่มต้นใช้งาน",
@@ -433,5 +454,5 @@ export function tourSteps(id: string): GuideStep[] {
 export function tourName(id: string): string {
   if (id.startsWith("module:")) return `ตั้งค่า${MODULE_GUIDES.find((g) => g.code === id.slice(7))?.name ?? ""}`;
   if (id.startsWith("role:")) return ROLE_FIRST_DAY[id.slice(5) as GuideRole]?.title ?? "";
-  return { start: "เริ่มต้นใช้งาน", departments: "ตรวจแผนก", invite: "เชิญทีม", try: "ลองใช้งานจริง", owner: "โอนเจ้าของ" }[id] ?? "";
+  return { "signup-1": "สมัคร: สร้างบัญชี", "signup-2": "สมัคร: ยืนยันอีเมล", "signup-3": "สมัคร: สร้างบริษัท", start: "เริ่มต้นใช้งาน", departments: "ตรวจแผนก", invite: "เชิญทีม", try: "ลองใช้งานจริง", owner: "โอนเจ้าของ" }[id] ?? "";
 }

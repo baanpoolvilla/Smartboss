@@ -6,9 +6,11 @@ import { Check, Crown, Laptop } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { PasswordInput } from "@/components/password-input";
 import { BUSINESS_TYPES, TRIAL_DAYS_LABEL } from "@/lib/onboarding/business-types";
+import { readTour, startGuidedTour, writeTour } from "@/components/tour/tour-client";
+import { TeachButton } from "@/components/tour/teach-button";
 
 const input = "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
-const STEPS = ["สร้างบัญชี", "ยืนยันอีเมล", "ข้อมูลบริษัท"];
+const STEPS = ["สร้างบัญชี", "ยืนยันอีเมล", "สร้างบริษัท"];
 const BOSS_TITLES = ["Boss", "CEO", "เจ้าของ", "ผู้จัดการ"];
 
 async function post(body: Record<string, unknown>) {
@@ -37,6 +39,28 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+
+  // ทัวร์ชี้ทีละช่อง: ขึ้นเองครั้งแรกของแต่ละขั้น (ต่อเครื่อง) · กด "สอนฉัน" ดูซ้ำได้
+  useEffect(() => {
+    // ทัวร์ของขั้นก่อนยังเปิดอยู่ → ปิด (ช่องของขั้นนั้นไม่อยู่บนจอแล้ว)
+    const open = readTour();
+    if (open?.id.startsWith("signup-") && open.id !== `signup-${step + 1}`) writeTour(null);
+    const key = `sb-tour-seen:signup-${step + 1}`;
+    try {
+      if (localStorage.getItem(key)) return;
+    } catch {
+      return;
+    }
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(key, "1");
+      } catch {
+        /* ไม่เป็นไร */
+      }
+      startGuidedTour(`signup-${step + 1}`);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [step]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -73,6 +97,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
       setBusy(false);
       return setError(r.error ?? "สร้างบริษัทไม่สำเร็จ");
     }
+    writeTour(null);
     window.location.href = r.next ?? "/start";
   }
 
@@ -101,7 +126,10 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
           }}
         >
           <div>
-            <h1 className="m-0 text-lg font-semibold text-(--ink)">สมัครใช้งาน SmartBoss</h1>
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="m-0 text-lg font-semibold text-(--ink)">สมัครใช้งาน SmartBoss</h1>
+              <TeachButton tour="signup-1" testid="signup-teach" />
+            </div>
             <p className="m-0 mt-1 text-sm text-(--ink-soft)">ทดลองใช้ฟรี {TRIAL_DAYS_LABEL} วัน ไม่ต้องใช้บัตรเครดิต</p>
           </div>
           <label className="grid gap-1 text-sm text-(--ink-soft)">
@@ -142,7 +170,10 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
           }}
         >
           <div>
-            <h1 className="m-0 text-lg font-semibold text-(--ink)">ยืนยันอีเมล</h1>
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="m-0 text-lg font-semibold text-(--ink)">ยืนยันอีเมล</h1>
+              <TeachButton tour="signup-2" testid="signup-teach" />
+            </div>
             <p className="m-0 mt-1 text-sm text-(--ink-soft)">
               เราส่งรหัส 6 หลักไปที่ <b className="text-(--ink)">{email}</b> แล้ว เปิดอีเมลแล้วใส่รหัสด้านล่าง (ถ้าไม่เห็น ลองดูในโฟลเดอร์จดหมายขยะ)
             </p>
@@ -186,15 +217,18 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
           }}
         >
           <div>
-            <h1 className="m-0 text-lg font-semibold text-(--ink)">ข้อมูลบริษัท</h1>
-            <p className="m-0 mt-1 text-sm text-(--ink-soft)">ขั้นสุดท้าย แก้ไขทีหลังได้ทุกข้อ</p>
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="m-0 text-lg font-semibold text-(--ink)">สร้างบริษัท</h1>
+              <TeachButton tour="signup-3" testid="signup-teach" />
+            </div>
+            <p className="m-0 mt-1 text-sm text-(--ink-soft)">ขั้นสุดท้าย บัญชีของคุณพร้อมแล้ว ใส่ข้อมูลบริษัทเพื่อสร้างบริษัท แก้ไขทีหลังได้ทุกข้อ</p>
           </div>
           <label className="grid gap-1 text-sm text-(--ink-soft)">
             ชื่อบริษัท / ร้าน
             <input value={company} onChange={(e) => setCompany(e.target.value)} required className={input} data-testid="signup-company" />
           </label>
 
-          <div className="grid gap-2">
+          <div className="grid gap-2" data-testid="signup-biz">
             <span className="text-sm text-(--ink-soft)">ประเภทธุรกิจ (ใช้ตั้งแผนกเริ่มต้นให้)</span>
             <div className="grid grid-cols-2 gap-2">
               {BUSINESS_TYPES.map((b) => (
@@ -212,7 +246,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
             {biz && <p className="m-0 text-xs text-(--ink-soft)">แผนกเริ่มต้น: {BUSINESS_TYPES.find((b) => b.code === biz)?.departments.join(", ")}</p>}
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid gap-2" data-testid="signup-roles">
             <span className="text-sm text-(--ink-soft)">คุณเป็นใครในบริษัท</span>
             {(
               [
@@ -236,7 +270,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
             ))}
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid gap-2" data-testid="signup-boss-title">
             <span className="text-sm text-(--ink-soft)">เรียกหัวหน้าสูงสุดว่าอะไร (ใช้แสดงทั้งระบบ เช่น “รอ Boss อนุมัติ”)</span>
             <div className="flex flex-wrap gap-2">
               {BOSS_TITLES.map((t) => (
