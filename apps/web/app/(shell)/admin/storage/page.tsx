@@ -104,7 +104,7 @@ export default async function StorageAdminPage() {
                     <HardDrive className="h-5 w-5 text-(--app-strong)" />
                   </div>
 
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-56">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-(--ink)">
                       {r.name}
                       {r.id === session.orgId && (
@@ -145,7 +145,7 @@ export default async function StorageAdminPage() {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-col items-end gap-2">
+                  <div className="flex shrink-0 flex-col items-end gap-2 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
                     <Pill color={barColor}>
                       {r.over ? "เต็มแล้ว" : r.near ? "ใกล้เต็ม" : "ปกติ"}
                     </Pill>
