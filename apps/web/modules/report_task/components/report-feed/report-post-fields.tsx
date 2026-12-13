@@ -681,6 +681,19 @@ export function ReportPostFields({
     const br = document.createElement("br");
     range.insertNode(br);
     range.setStartAfter(br);
+    // <br> ตัวสุดท้ายของกล่องเบราว์เซอร์ไม่วาดเป็นบรรทัดใหม่ — ขึ้นบรรทัดตอนอยู่ท้ายข้อความเลยต้องกด 2 ครั้ง
+    // แล้วพอพิมพ์ต่อก็ได้บรรทัดว่างเกินมา 1 บรรทัด ("Shift+Enter ต้องกด 2 ครั้ง บางทีกระโดดข้าม" 13/12/2569)
+    // ท้ายกล่องจึงวาง <br> สำรองไว้อีกตัวให้บรรทัดใหม่โผล่ทันที (บรรทัดว่างท้ายสุดถูกตัดตอนโพสต์อยู่แล้ว)
+    if (!prefix) {
+      const rest = document.createRange();
+      rest.setStartAfter(br);
+      rest.setEnd(el, el.childNodes.length);
+      const tail = rest.cloneContents();
+      if (!tail.textContent && !tail.querySelector("br, img")) {
+        rest.collapse(false);
+        rest.insertNode(document.createElement("br"));
+      }
+    }
     if (prefix) {
       const textNode = document.createTextNode(prefix);
       range.insertNode(textNode);
