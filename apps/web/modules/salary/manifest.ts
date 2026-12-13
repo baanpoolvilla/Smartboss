@@ -23,23 +23,23 @@ export const SALARY_CODE = "salary";
 export const SETTINGS_GROUP = "ตั้งค่า & อื่น ๆ";
 
 export const MONEY_MENUS: ModuleMenuItem[] = [
-    { group: "การเงิน · ทำทุกเดือน", label: "ทำเงินเดือน", path: "/salary", permission: SALARY_EDIT_MENU, icon: "Banknote", activeFor: ["/salary/runs"], hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · ทำทุกเดือน", label: "ทำเงินเดือน", shortLabel: "เงินเดือน", path: "/salary", permission: SALARY_EDIT_MENU, icon: "Banknote", activeFor: ["/salary/runs"], hideForRoles: [WORKER_ROLE_CODE] },
     { group: "การเงิน · ทำทุกเดือน", label: "ค่าคอม", path: "/salary/commission", permission: SALARY_EDIT_MENU, icon: "HandCoins", hideForRoles: [WORKER_ROLE_CODE] },
 
-    { group: "การเงิน · คำขอเงิน", label: "OT & เบิกจ่าย", path: "/requests", permission: REQ_PERMS.access, icon: "ClipboardList", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · คำขอเงิน", label: "OT & เบิกจ่าย", shortLabel: "OT/เบิก", path: "/requests", permission: REQ_PERMS.access, icon: "ClipboardList", hideForRoles: [WORKER_ROLE_CODE] },
     { group: "การเงิน · คำขอเงิน", label: "ยื่นคำขอ", path: "/requests/new", permission: REQ_PERMS.access, icon: "PenLine", hideForRoles: [WORKER_ROLE_CODE] },
-    { group: "การเงิน · คำขอเงิน", label: "เงินสดย่อย", path: "/requests/petty-cash", permission: REQ_PERMS.pettyCash, anyPermission: PETTY_PAGE_PERMS, icon: "Wallet", hideForRoles: [WORKER_ROLE_CODE] },
-    { group: "การเงิน · คำขอเงิน", label: "ส่งเข้าเงินเดือน", path: "/requests/payroll", permission: REQ_PERMS.pay, icon: "ScrollText", hideForRoles: [WORKER_ROLE_CODE] },
-    { group: "การเงิน · คำขอเงิน", label: "ช่าง/ร้านภายนอก", path: "/requests/vendors", permission: REQ_PERMS.pettyCash, anyPermission: VENDOR_PERMS, icon: "Contact", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · คำขอเงิน", label: "เงินสดย่อย", shortLabel: "สดย่อย", path: "/requests/petty-cash", permission: REQ_PERMS.pettyCash, anyPermission: PETTY_PAGE_PERMS, icon: "Wallet", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · คำขอเงิน", label: "ส่งเข้าเงินเดือน", shortLabel: "ส่งเงินเดือน", path: "/requests/payroll", permission: REQ_PERMS.pay, icon: "ScrollText", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · คำขอเงิน", label: "ช่าง/ร้านภายนอก", shortLabel: "ช่างนอก", path: "/requests/vendors", permission: REQ_PERMS.pettyCash, anyPermission: VENDOR_PERMS, icon: "Contact", hideForRoles: [WORKER_ROLE_CODE] },
 
-    { group: "การเงิน · ข้อมูล", label: "เงินเดือนรายคน", path: "/salary/employees", permission: SALARY_EDIT_MENU, icon: "Users", hideForRoles: [WORKER_ROLE_CODE] },
-    { group: "การเงิน · ข้อมูล", label: "รายงานเบิกจ่าย", path: "/requests/report", permission: REQ_PERMS.viewAll, icon: "ChartColumn", hideForRoles: [WORKER_ROLE_CODE] },
-    { group: "การเงิน · ข้อมูล", label: "สรุปรายคน (OT/ยืม)", path: "/requests/people", permission: REQ_PERMS.viewAll, icon: "Users", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · ข้อมูล", label: "เงินเดือนรายคน", shortLabel: "รายคน", path: "/salary/employees", permission: SALARY_EDIT_MENU, icon: "Users", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · ข้อมูล", label: "รายงานเบิกจ่าย", shortLabel: "รายงาน", path: "/requests/report", permission: REQ_PERMS.viewAll, icon: "ChartColumn", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · ข้อมูล", label: "สรุปรายคน (OT/ยืม)", shortLabel: "สรุปรายคน", path: "/requests/people", permission: REQ_PERMS.viewAll, icon: "Users", hideForRoles: [WORKER_ROLE_CODE] },
 
-    { group: SETTINGS_GROUP, label: "ตั้งค่าเงินเดือน", path: "/salary/settings", permission: SALARY_EDIT_MENU, icon: "Settings", hideForRoles: [WORKER_ROLE_CODE] },
-    { group: SETTINGS_GROUP, label: "ตั้งค่าเบิกจ่าย", path: "/requests/settings", permission: REQ_PERMS.settings, icon: "Settings", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: SETTINGS_GROUP, label: "ตั้งค่าเงินเดือน", shortLabel: "ตั้งค่า", path: "/salary/settings", permission: SALARY_EDIT_MENU, icon: "Settings", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: SETTINGS_GROUP, label: "ตั้งค่าเบิกจ่าย", shortLabel: "ตั้งค่าเบิก", path: "/requests/settings", permission: REQ_PERMS.settings, icon: "Settings", hideForRoles: [WORKER_ROLE_CODE] },
     { group: SETTINGS_GROUP, label: "คู่มือ", path: "/salary/guide", permission: SALARY_EDIT_MENU, icon: "BookOpen", hideForRoles: [WORKER_ROLE_CODE] },
-    { group: SETTINGS_GROUP, label: "สลิปของฉัน", path: "/salary/my", permission: SALARY_PERMS.access, icon: "ReceiptText", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: SETTINGS_GROUP, label: "สลิปของฉัน", shortLabel: "สลิป", path: "/salary/my", permission: SALARY_PERMS.access, icon: "ReceiptText", hideForRoles: [WORKER_ROLE_CODE] },
 ];
 
 export const salaryManifest: ModuleManifest = {

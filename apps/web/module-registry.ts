@@ -17,6 +17,8 @@ import { issueReportSelfManifest } from "@/modules/report_task/issue-report-self
 
 export interface ModuleMenuItem {
   label: string;
+  /** ชื่อสั้นบนแถบล่างมือถือ (6 ปุ่ม ช่องละ ~65px) — ไม่ใส่ = ใช้ label · แผ่น "เพิ่มเติม" และเมนูซ้ายบนคอมใช้ label เต็มเสมอ */
+  shortLabel?: string;
   path: string;
   permission: string; // เมนูแสดงเมื่อ user มี permission นี้
   /** มีสิทธิ์ข้อใดข้อหนึ่งในนี้ก็เห็นเมนู (นอกจาก permission ข้างบน) */

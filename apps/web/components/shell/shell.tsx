@@ -44,6 +44,7 @@ import { ChatNotifyListener } from "@/modules/chat/components/chat-nav-badge";
 import { CallManager } from "@/modules/chat/components/call-manager";
 import { MarkReadOnRoute } from "@/modules/notifications/mark-read-on-route";
 import { ShellProvider, useShell, type ShellUser } from "./shell-context";
+import { ActiveModuleProvider } from "./active-module";
 import { WorkerLangToggle } from "@/modules/daily_worker/components/lang-toggle";
 import { useBackToClose, useBackToCloseOnTouch, whenHistorySettled } from "@/lib/back-to-close";
 
@@ -284,7 +285,7 @@ function ModuleFrame({
           ที่นี่ — เปลี่ยนตรงนี้ตรงๆ จะกระทบทุกหน้าที่ยังไม่ได้ตรวจว่ามี scroll
           chain ของตัวเองรองรับมือถือหรือเปล่า */}
       <div data-bottom-nav-pad className="flex min-w-0 flex-1 flex-col pb-[68px] lg:h-dvh lg:overflow-hidden lg:pb-0">
-        {children}
+        <ActiveModuleProvider value={module.name}>{children}</ActiveModuleProvider>
       </div>
 
       <ModuleBottomNav module={module} pathname={pathname} primary={primary} overflow={overflow} />
@@ -407,7 +408,7 @@ function ModuleBottomNav({
           <BottomNavItem
             dot
             key={menu.path}
-            label={menu.label}
+            label={menu.shortLabel ?? menu.label}
             icon={menu.icon}
             href={menu.path}
             badge={menu.badge}

@@ -94,7 +94,7 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
           name: WORKER_MODULE_KEYS[m.id] ? tr(workerLang, WORKER_MODULE_KEYS[m.id]!) : m.name,
           menus: m.menus.map((menu) => {
             const key = WORKER_MENU_KEYS[menu.path] ?? (menu.path.endsWith("/chat") ? "menuChat" : menu.path.endsWith("/report-feed") ? "menuReport" : undefined);
-            return key ? { ...menu, label: tr(workerLang, key) } : menu;
+            return key ? { ...menu, label: tr(workerLang, key), shortLabel: undefined } : menu; // แปลแล้วใช้ชื่อแปล ไม่ใช่ชื่อสั้นภาษาไทย
           }),
         }));
 

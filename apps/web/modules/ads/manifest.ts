@@ -20,8 +20,8 @@ export const adsManifest: ModuleManifest = {
   menus: [
     { label: "แดชบอร์ด", path: ADS_BASE, permission: ADS_PERMS.access, icon: "LayoutDashboard" },
     { label: "คำขอปรับ", path: `${ADS_BASE}/proposals`, permission: ADS_PERMS.access, icon: "ClipboardCheck" },
-    { label: "เกณฑ์ KPI และกฎ", path: `${ADS_BASE}/settings/benchmarks`, permission: ADS_PERMS.settingManage, icon: "SlidersHorizontal" },
-    { label: "การเชื่อมต่อ n8n", path: `${ADS_BASE}/settings/connection`, permission: ADS_PERMS.admin, icon: "PlugZap" },
+    { label: "เกณฑ์ KPI และกฎ", shortLabel: "KPI", path: `${ADS_BASE}/settings/benchmarks`, permission: ADS_PERMS.settingManage, icon: "SlidersHorizontal" },
+    { label: "การเชื่อมต่อ n8n", shortLabel: "n8n", path: `${ADS_BASE}/settings/connection`, permission: ADS_PERMS.admin, icon: "PlugZap" },
   ],
   permissions: ALL_ADS_PERMS,
 };

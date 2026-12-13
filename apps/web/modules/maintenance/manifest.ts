@@ -34,7 +34,7 @@ export const maintenanceManifest: ModuleManifest = {
       badge: createElement(NotifCountBadge, { categories: ["work_order"], className: RAIL_BADGE_CLASS }),
     },
     {
-      label: "สั่งซื้ออุปกรณ์",
+      label: "สั่งซื้ออุปกรณ์", shortLabel: "สั่งซื้อ",
       path: "/maintenance/purchase-orders",
       permission: MAINT_PERMS.poView,
       icon: "ShoppingCart",
@@ -58,11 +58,11 @@ export const maintenanceManifest: ModuleManifest = {
     { label: "Contact", path: "/maintenance/contractors", permission: MAINT_PERMS.contractorView, icon: "Contact" },
     // เดิมชื่อ "จัดการ Roles" ตาม ChangYai — ตอนนี้ผู้ใช้/บทบาทย้ายไป /admin แล้ว
     // หน้านี้เหลือเฉพาะตั้งค่า LINE ของโมดูล จึงเปลี่ยนชื่อให้ตรงกับสิ่งที่ทำจริง
-    { label: "ตั้งค่าโมดูล", path: "/maintenance/settings", permission: MAINT_PERMS.admin, icon: "Settings" },
+    { label: "ตั้งค่าโมดูล", shortLabel: "ตั้งค่า", path: "/maintenance/settings", permission: MAINT_PERMS.admin, icon: "Settings" },
     { label: "Log LINE", path: "/maintenance/settings/line-log", permission: MAINT_PERMS.admin, icon: "History" },
     // ใครทำอะไรในโมดูลนี้ เมื่อไหร่ — Super admin / CEO เท่านั้น (หน้าเช็คซ้ำ ดู activity-log/page.tsx)
     {
-      label: "Log การใช้งาน",
+      label: "Log การใช้งาน", shortLabel: "Log",
       path: "/maintenance/settings/activity-log",
       permission: MAINT_PERMS.access,
       onlyForRoles: ["SUPER_ADMIN", "CEO"],

@@ -29,6 +29,7 @@ const MENU_PERMISSION: Record<string, string> = {
 
 const menus: ModuleMenuItem[] = navItems.map((item) => ({
   label: item.label,
+  shortLabel: item.shortLabel,
   path: item.href,
   permission: MENU_PERMISSION[item.href] ?? REPORT_TASK_PERMS.access,
   icon: item.iconName,

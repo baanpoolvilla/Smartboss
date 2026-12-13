@@ -10,6 +10,7 @@ import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
 import { AppBarActions } from "./app-bar-actions";
 import { BackLink } from "./back-link";
+import { ModuleCrumb } from "@/components/shell/active-module";
 
 export function AppScaffold({
   title,
@@ -91,9 +92,13 @@ export function AppScaffold({
 
         {/* flushMobile (บอร์ดงาน): ไม่มีชื่อหน้าทุกขนาดจอ — แท็บมุมมอง + ปุ่มตัวกรองใน `leading` ใช้แถบนี้แทน
             แบบหน้ารายงาน ("เคลีย space ของ task ... อยากได้แบบของ report") */}
-        <h1 className={`min-w-0 truncate px-1 text-center font-bold text-(--ink) ${noTitle ? "hidden" : "text-lg max-[359px]:text-base sm:text-xl"}`}>
-          {title}
-        </h1>
+        {/* มือถือ: ชื่อโมดูลตัวเล็กเหนือชื่อหน้า — แถบล่างเป็นเมนูของโมดูล เลยต้องรู้ว่าอยู่โมดูลไหน (13/12/2569) */}
+        <div className={`min-w-0 px-1 ${noTitle ? "hidden" : ""}`}>
+          <ModuleCrumb title={title} />
+          <h1 className={`min-w-0 truncate text-center font-bold text-(--ink) ${noTitle ? "hidden" : "text-lg max-[359px]:text-base sm:text-xl"}`}>
+            {title}
+          </h1>
+        </div>
 
         {/* มือถือ: กล่องขวาไม่บีบเล็กกว่าไอคอน ไม่งั้นไอคอนล้นทับชื่อหน้า · มีผลเฉพาะตอนที่จะซ้อนกันเท่านั้น */}
         <div className={`flex items-center justify-end gap-0.5 sm:min-w-[110px] ${noTitle ? "min-w-[44px] shrink-0" : `flex-1 ${actions || !hideDefaultActions ? "min-w-fit" : "min-w-[44px]"}`}`}>

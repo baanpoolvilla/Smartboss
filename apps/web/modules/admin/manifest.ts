@@ -18,20 +18,20 @@ export const adminManifest: ModuleManifest = {
   menus: [
     { label: "ภาพรวม", path: "/admin", permission: ADMIN_PERMS.access, icon: "LayoutDashboard" },
     { label: "ผู้ใช้งาน", path: "/admin/users", permission: ADMIN_PERMS.userView, icon: "Users" },
-    { label: "บทบาท & สิทธิ์", path: "/admin/roles", permission: ADMIN_PERMS.roleView, icon: "KeyRound" },
+    { label: "บทบาท & สิทธิ์", shortLabel: "สิทธิ์", path: "/admin/roles", permission: ADMIN_PERMS.roleView, icon: "KeyRound" },
     { label: "แผนก", path: "/admin/departments", permission: ADMIN_PERMS.departmentView, icon: "Network" },
     { label: "โมดูล", path: "/admin/modules", permission: ADMIN_PERMS.moduleManage, icon: "Boxes" },
-    { label: "ข้อมูลบริษัท", path: "/admin/organization", permission: ADMIN_PERMS.orgManage, icon: "Building2" },
+    { label: "ข้อมูลบริษัท", shortLabel: "บริษัท", path: "/admin/organization", permission: ADMIN_PERMS.orgManage, icon: "Building2" },
     // เมนูนี้โผล่เฉพาะ SUPER_ADMIN เพราะไม่มีบทบาทไหนถือ core.org.create
-    { label: "บริษัททั้งหมด", path: "/admin/organizations", permission: ADMIN_PERMS.orgCreate, icon: "Building" },
+    { label: "บริษัททั้งหมด", shortLabel: "ทุกบริษัท", path: "/admin/organizations", permission: ADMIN_PERMS.orgCreate, icon: "Building" },
     // "แจ้งปัญหาระบบ (ทุกบริษัท)" ย้ายออกไปเป็นเมนูหลักแยกของตัวเองแล้ว — ดู
     // issue-report-manifest.ts ("อยากให้ไปอยู่ในเมนูแยกเลยอะ") ไม่ซ้อนอยู่ใต้
     // "หลังบ้าน" ที่นี่อีก
     // เมนูนี้โผล่เฉพาะ SUPER_ADMIN — คุมเพดานพื้นที่ไฟล์รายบริษัท (แพ็กเกจเสริม)
-    { label: "พื้นที่จัดเก็บไฟล์ (ทุกบริษัท)", path: "/admin/storage", permission: ADMIN_PERMS.orgCreate, icon: "HardDrive" },
-    { label: "ผลงานรายคน", path: "/admin/performance", permission: ADMIN_PERMS.performanceView, icon: "ChartColumn" },
-    { label: "ความปลอดภัย", path: "/admin/security", permission: ADMIN_PERMS.securitySettingManage, icon: "ShieldCheck" },
-    { label: "ประวัติการใช้งาน", path: "/admin/audit", permission: ADMIN_PERMS.auditView, icon: "History" },
+    { label: "พื้นที่จัดเก็บไฟล์ (ทุกบริษัท)", shortLabel: "พื้นที่ไฟล์", path: "/admin/storage", permission: ADMIN_PERMS.orgCreate, icon: "HardDrive" },
+    { label: "ผลงานรายคน", shortLabel: "ผลงาน", path: "/admin/performance", permission: ADMIN_PERMS.performanceView, icon: "ChartColumn" },
+    { label: "ความปลอดภัย", shortLabel: "ปลอดภัย", path: "/admin/security", permission: ADMIN_PERMS.securitySettingManage, icon: "ShieldCheck" },
+    { label: "ประวัติการใช้งาน", shortLabel: "ประวัติ", path: "/admin/audit", permission: ADMIN_PERMS.auditView, icon: "History" },
   ],
   permissions: Object.values(ADMIN_PERMS),
 };
