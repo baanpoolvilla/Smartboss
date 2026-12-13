@@ -8,6 +8,7 @@ import { roleLabel } from "@/lib/roles";
 import { unreadCount } from "@/modules/maintenance/data/notify";
 import { getIssueConsoleAccess } from "@/modules/admin/data/issue-console-access";
 import { ADMIN_ISSUE_REPORT_CODE } from "@/modules/admin/issue-report-manifest";
+import { DAILY_WORKER_CODE } from "@/modules/daily_worker/manifest";
 import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
 import { WORKER_MENU_KEYS, WORKER_MODULE_KEYS, tr, type WorkerLang } from "@/modules/daily_worker/i18n";
 import { workerLangFor } from "@/modules/daily_worker/lang-server";
@@ -15,6 +16,7 @@ import { salaryAccess } from "@/modules/salary/lib/access";
 import { SALARY_EDIT_MENU } from "@/modules/salary/permissions";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { isPettyHolder } from "@/modules/requests/lib/holders";
+import { guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
 
 export interface ShellNavUser {
   /** ใช้ฝั่งเบราว์เซอร์แยกของที่จำในเครื่องรายคน (เช่น อีโมจิที่ใช้ล่าสุด) — ไม่ใช่เส้นแบ่งสิทธิ์ */
@@ -32,6 +34,8 @@ export interface ShellNav {
   /** โมดูลที่ผู้ใช้เห็นได้จริง (บริษัทเปิดใช้ + มีสิทธิ์) */
   modules: ModuleManifest[];
   unread: number;
+  /** ทัวร์สอนใช้งานบนหน้าจริง: บทบาทของคู่มือ (null = ไม่มีทัวร์ เช่น คนงาน) + จัดการบริษัทได้ไหม (เห็นทัวร์ตั้งค่า) */
+  tour: { role: GuideRole | null; canManage: boolean };
 }
 
 /**
@@ -62,6 +66,9 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
   // แผนก IT (คนแก้) และ CEO/ADMIN (แค่รู้) ของ "บริษัทของเรา" เห็นเมนูคอนโซลแจ้งบัคด้วย —
   // query เฉพาะเมื่อตั้ง ISSUE_SUPPORT_ORG แล้ว (ดู getSupportRole)
   // ไม่มีสิทธิ์เข้าคอนโซล (เช่น Super Admin ของบริษัทอื่น) → ซ่อนโมดูลนี้ทั้งอัน ไม่ให้โผล่แล้วกดเข้าไม่ได้
+  const selfSignup = user.orgId
+    ? (await prisma.organization.findUnique({ where: { id: user.orgId }, select: { signupSource: true } }))?.signupSource === "self"
+    : false;
   const consoleAccess = await getIssueConsoleAccess({ userId: user.id, orgId: user.orgId, roles: user.roles });
   const supportStaff = consoleAccess?.kind === "home";
 
@@ -85,7 +92,9 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
   })
     .map((m) => (salaryEditor ? m : { ...m, menus: m.menus.filter((menu) => menu.permission !== SALARY_EDIT_MENU) }))
     .filter((m) => m.menus.length > 0)
-    .filter((m) => m.id !== ADMIN_ISSUE_REPORT_CODE || consoleAccess !== null);
+    .filter((m) => m.id !== ADMIN_ISSUE_REPORT_CODE || consoleAccess !== null)
+    // คนงานรายวัน: บริษัทที่สมัครเองยังไม่เห็น (ผู้ใช้ 13/12/2569 "ซ่อนไว้ก่อน เดี๋ยวจะเอาไปรวมใน HR") — บริษัทเดิมเห็นเหมือนเดิม
+    .filter((m) => m.id !== DAILY_WORKER_CODE || !selfSignup);
   const modules =
     workerLang === null
       ? visible
@@ -109,5 +118,9 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
     },
     modules,
     unread: await unreadCount(user.id),
+    tour: {
+      role: user.roles.includes(WORKER_ROLE_CODE) ? null : guideRoleOf(user.roles),
+      canManage: user.permissions.includes("core.org.manage"),
+    },
   };
 });

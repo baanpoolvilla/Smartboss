@@ -6,6 +6,7 @@ import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { ROLE_FIRST_DAY, guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
 import { ceoTitle } from "@/lib/ceo-title";
+import { TeachButton } from "@/components/tour/teach-button";
 
 /**
  * วันแรกของคุณ (13/12/2569) — คู่มือสั้นตามบทบาท ทำตามทีละข้อ (คนรับคำเชิญมาที่หน้านี้ทันที)
@@ -38,6 +39,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           <p className="m-0 mt-1 text-sm text-(--ink-soft)">
             {guide.title} · {guide.intro}
           </p>
+          <div className="mt-3">
+            <TeachButton tour={`role:${show}`} label="พาฉันทำทีละข้อ" primary testid="welcome-teach-all" />
+          </div>
         </div>
         {canBrowse && (
           <div className="flex flex-wrap gap-2" data-testid="welcome-role-tabs">
@@ -60,9 +64,12 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
                 <span className="block text-sm font-semibold text-(--ink)">{s.title}</span>
                 <span className="block text-xs text-(--ink-soft)">{s.why}</span>
               </span>
-              <Link href={s.href} className="inline-flex items-center gap-1 rounded-(--radius) border border-(--line) px-3 py-1.5 text-sm font-semibold text-(--brand-navy) hover:bg-(--bg-soft)">
-                {s.action} <ChevronRight className="h-4 w-4" />
-              </Link>
+              <span className="flex flex-wrap items-center gap-2">
+                {s.points?.length ? <TeachButton tour={`role:${show}`} step={i + 1} testid="welcome-teach" /> : null}
+                <Link href={s.href} className="inline-flex items-center gap-1 rounded-(--radius) px-2 py-1.5 text-sm font-semibold text-(--ink-soft) hover:bg-(--bg-soft)">
+                  {s.action} <ChevronRight className="h-4 w-4" />
+                </Link>
+              </span>
             </li>
           ))}
         </ol>

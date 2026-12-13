@@ -7,6 +7,7 @@ import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { MODULE_GUIDES } from "@/lib/onboarding/guides";
 import { loadOnboarding } from "@/lib/onboarding/progress";
 import { ModuleDoneButton } from "./module-done-button";
+import { TeachButton } from "@/components/tour/teach-button";
 
 /** ตัวช่วยตั้งค่าโมดูลทีละขั้น (13/12/2569) — แต่ละขั้นบอกว่าทำไปเพื่ออะไร และพาไปหน้าตั้งค่าจริง */
 export const dynamic = "force-dynamic";
@@ -22,7 +23,12 @@ export default async function ModuleSetupPage({ params }: { params: Promise<{ mo
   return (
     <LauncherPage title={`ตั้งค่า${guide.name}`} width="max-w-3xl" backHref="/start" backLabel="เริ่มต้นใช้งาน">
       <div className="flex flex-col gap-4">
-        <p className="m-0 text-sm text-(--ink-soft)">{guide.summary} — ทำตามทีละขั้น ข้อที่บอกว่า &quot;ถ้าใช้&quot; ข้ามได้</p>
+        <div className="flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:flex-row sm:items-center">
+          <p className="m-0 flex-1 text-sm text-(--ink-soft)">
+            {guide.summary} — กด &quot;สอนฉันทีละขั้น&quot; ระบบจะพาไปหน้าตั้งค่าจริงและชี้ว่าต้องกรอกตรงไหน ข้อที่บอกว่า &quot;ถ้าใช้&quot; ข้ามได้
+          </p>
+          <TeachButton tour={`module:${guide.code}`} label="สอนฉันทีละขั้น" primary testid="module-teach-all" />
+        </div>
         <ol className="m-0 flex list-none flex-col gap-2 p-0" data-testid="module-steps">
           {guide.steps.map((s, i) => (
             <li key={s.title} className="flex flex-wrap items-center gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
@@ -31,9 +37,12 @@ export default async function ModuleSetupPage({ params }: { params: Promise<{ mo
                 <span className="block text-sm font-semibold text-(--ink)">{s.title}</span>
                 <span className="block text-xs text-(--ink-soft)">{s.why}</span>
               </span>
-              <Link href={s.href} className="inline-flex items-center gap-1 rounded-(--radius) border border-(--line) px-3 py-1.5 text-sm font-semibold text-(--brand-navy) hover:bg-(--bg-soft)">
-                {s.action} <ChevronRight className="h-4 w-4" />
-              </Link>
+              <span className="flex flex-wrap items-center gap-2">
+                {s.points?.length ? <TeachButton tour={`module:${guide.code}`} step={i} testid="module-teach" /> : null}
+                <Link href={s.href} className="inline-flex items-center gap-1 rounded-(--radius) px-2 py-1.5 text-sm font-semibold text-(--ink-soft) hover:bg-(--bg-soft)">
+                  {s.action} <ChevronRight className="h-4 w-4" />
+                </Link>
+              </span>
             </li>
           ))}
         </ol>

@@ -5,6 +5,7 @@ import { ceoTitle } from "@/lib/ceo-title";
 import { CeoTitleProvider } from "@/lib/ceo-title-client";
 import { loadSecurityGuards } from "@/lib/security-guards";
 import { SecurityGuards } from "@/components/shell/security-guards";
+import { GuidedTour } from "@/components/tour/guided-tour";
 
 export default async function ShellLayout({
   children,
@@ -23,6 +24,8 @@ export default async function ShellLayout({
       <Shell user={nav.user} modules={nav.modules} unread={nav.unread}>
         {children}
       </Shell>
+      {/* ทัวร์สอนใช้งานบนหน้าจริง + ปุ่ม "สอนการใช้หน้านี้" (หน้าที่มีคู่มือ) */}
+      <GuidedTour role={nav.tour.role} canManage={nav.tour.canManage} />
       {(guards.idleMinutes > 0 || guards.mustSetupTwoFactor) && (
         <SecurityGuards idleMinutes={guards.idleMinutes} mustSetupTwoFactor={guards.mustSetupTwoFactor} />
       )}
