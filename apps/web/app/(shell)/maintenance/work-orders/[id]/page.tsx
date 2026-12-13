@@ -394,6 +394,10 @@ export default async function WorkOrderDetailPage({
       <Card className="mb-4 p-4 sm:p-5">
         {/* หัวใบแบบหน้ารายละเอียดงาน (ผู้ใช้ 2/11/2569 "แปลงเป็นแบบ task"): ป้าย · เลขที่ → หัวข้อ → รายละเอียด → ข้อมูล 2 คอลัมน์ */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {/* บอกประเภทใบ — การ์ดบนบอร์ดงานไม่มีแถบประเภทแล้ว เปิดเข้ามาต้องรู้ว่าเป็นงานแจ้งซ่อม (ผู้ใช้ 13/12/2569) */}
+          <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0d9488] px-2 py-0.5 font-semibold text-white">
+            🔧 งานแจ้งซ่อม
+          </span>
           {/* งานอัตโนมัติไม่แสดงความเร่งด่วน — ดูเหตุผลใน components/work-order-board.tsx */}
           <span
             className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-semibold"

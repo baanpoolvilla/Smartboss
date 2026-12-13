@@ -202,6 +202,13 @@ export default async function PoDetailPage({
 
       {/* ─── หัวการ์ด ─── */}
       <Card className="mb-4 p-4 sm:p-5">
+        {/* บอกประเภทใบ + เลขใบ — การ์ดบนบอร์ดงานไม่มีบรรทัดนี้แล้ว (ผู้ใช้ 13/12/2569) */}
+        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
+          <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#2563eb] px-2 py-0.5 font-semibold text-white">
+            🛒 PR/PO สั่งซื้ออุปกรณ์
+          </span>
+          <span className="font-mono text-(--ink-soft)">{po.code}</span>
+        </div>
         <div className="flex flex-wrap items-start gap-2">
           <h1 className="flex-1 text-xl font-bold text-(--ink)">{po.title}</h1>
           <span

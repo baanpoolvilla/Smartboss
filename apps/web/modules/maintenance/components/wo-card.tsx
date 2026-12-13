@@ -82,6 +82,12 @@ export interface WoCardProps {
   reviewWaitsMe?: boolean;
   /** ตรวจแล้วไม่ผ่าน กลับมาแก้ (ยังไม่ส่งใหม่) */
   reviewFailed?: boolean;
+  /**
+   * "task" = หน้าตาเดียวกับการ์ดงานบนบอร์ดงาน (ผู้ใช้ 13/12/2569 "ทำให้เหมือนของ task เลย"):
+   * ไม่มีแถบหัว "ใบงานซ่อม" (บอกประเภทในหน้ารายละเอียดแทน) · ป้ายคะแนนต่อจากวันส่งแบบงาน · ป้าย PM/อัตโนมัติไปอยู่แถวล่าง
+   * ไม่ส่ง = แบบเดิม (บอร์ดแจ้งซ่อม)
+   */
+  look?: "task";
 }
 
 function bkkDay(d: Date): number {
@@ -94,7 +100,8 @@ function shortDate(d: Date): string {
   return `${day}/${m}/${y}`;
 }
 
-function DueBadge({ due, open, showLeft = false }: { due: Date; open: boolean; showLeft?: boolean }) {
+/** ป้ายวันส่ง — ใช้ร่วมกับการ์ด PR/PO บนบอร์ดงาน ให้หน้าตาเดียวกัน */
+export function DueBadge({ due, open, showLeft = false }: { due: Date; open: boolean; showLeft?: boolean }) {
   const days = Math.round((bkkDay(due) - bkkDay(new Date())) / 86_400_000);
   const date = shortDate(due);
   if (!open || days > 2) {
@@ -184,14 +191,39 @@ export function WoCard(p: WoCardProps) {
       : doneTone === "gray"
         ? "bg-(--bg-soft) text-(--ink-soft) ring-(--line)"
         : "bg-[color-mix(in_srgb,var(--brand-green)_14%,var(--mix-paper,white))] text-[var(--brand-green-dark)] ring-transparent";
-  const showMetaRow = (open && !p.autoCreated) || p.pendingDue > 0 || p.commentCount > 0 || unreadComments > 0 || (!!p.score && p.score.kind !== "refunded") || !!p.stickers;
+  const taskLook = p.look === "task";
+  const scoreChip =
+    p.score && p.score.kind !== "refunded" ? (
+      <span
+        data-testid="wo-score-chip"
+        title={
+          p.score.kind === "docked"
+            ? `โดนหักคะแนน ${p.score.points} คะแนนแล้ว (เลยกำหนด)`
+            : "ยกเว้นคะแนนใบนี้ · เลยกำหนดก็ไม่หัก แต่ยังต้องทำและปิดงานตามปกติ"
+        }
+        className={
+          taskLook
+            ? // แบบป้ายคะแนนการ์ดงาน (PenaltyChip)
+              `inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold ${
+                p.score.kind === "docked" ? "bg-red-600 text-white shadow-[0_1px_2px_rgba(220,38,38,0.4)]" : "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
+              }`
+            : `inline-flex h-4 shrink-0 items-center whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold ring-1 ring-inset ${
+                p.score.kind === "docked" ? "bg-red-50 text-red-700 ring-red-200" : "bg-emerald-50 text-emerald-700 ring-emerald-200"
+              }`
+        }
+      >
+        {taskLook && p.score.kind === "docked" && <span className="h-1.5 w-1.5 rounded-full bg-white/80" />}
+        {p.score.kind === "docked" ? `−${p.score.points}` : "ยกเว้นคะแนน"}
+      </span>
+    ) : null;
+  const showMetaRow = (open && !p.autoCreated) || p.pendingDue > 0 || p.commentCount > 0 || unreadComments > 0 || (!taskLook && !!scoreChip) || !!p.stickers;
 
   return (
     <Link
       href={p.href}
       prefetch={false}
       className={`group block overflow-hidden rounded-xl border shadow-[0_4px_14px_rgba(16,24,40,0.13),0_1px_3px_rgba(16,24,40,0.10)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(16,24,40,0.22)] sm:rounded-2xl ${
-        pending.length > 0 || dueWaitBand || reviewBand ? "border-[#f3a4a4] bg-[#fdecec]" : "border-[#b7e3dd] bg-white"
+        pending.length > 0 || dueWaitBand || reviewBand ? "border-[#f3a4a4] bg-[#fdecec]" : taskLook ? "border-[var(--line)] bg-white" : "border-[#b7e3dd] bg-white"
       } ${done ? "opacity-90" : ""}`}
       aria-label={`ใบงานซ่อม ${p.code} ${p.title}`}
     >
@@ -205,6 +237,7 @@ export function WoCard(p: WoCardProps) {
       )}
       {/* แถบหัวสีแจ้งซ่อม — มองไกลก็รู้ว่าเป็นใบของแจ้งซ่อม ไม่ใช่งาน */}
       {/* ป้ายเยอะ (PM + อัตโนมัติ) ในคอลัมน์แคบ: เลขใบงานขึ้นบรรทัดสองชิดขวา ไม่ทับป้าย (ผู้ใช้ 7/12/2569 "มันซ้อนกัน") */}
+      {!taskLook && (
       <div className="flex flex-wrap items-center justify-between gap-x-2 bg-[#0d9488] px-3 py-0.5 text-[10.5px] font-semibold leading-4 text-white">
         <span className="inline-flex shrink-0 items-center gap-1">
           <span className="whitespace-nowrap">🔧 ใบงานซ่อม</span>
@@ -217,6 +250,7 @@ export function WoCard(p: WoCardProps) {
         </span>
         <span className="ml-auto min-w-0 truncate font-medium opacity-90">{p.code}</span>
       </div>
+      )}
 
       <div className="p-3 sm:px-4 sm:py-3">
         {done && p.awaitingReview ? (
@@ -276,22 +310,8 @@ export function WoCard(p: WoCardProps) {
             )}
             {/* ไม่มีป้ายความสำคัญ (ปิดแล้ว/ใบอัตโนมัติ) ก็ยังชิดขวาเหมือนเดิม */}
             {p.stickers && <span className={open && !p.autoCreated ? "" : "ml-auto"}>{p.stickers}</span>}
-            {/* คืนคะแนนแล้ว ไม่โชว์บนการ์ด — ดูในหน้ารายละเอียดใบงาน (ผู้ใช้ 27/11/2569 แบบการ์ดงาน) */}
-            {p.score && p.score.kind !== "refunded" && (
-              <span
-                data-testid="wo-score-chip"
-                title={
-                  p.score.kind === "docked"
-                    ? `โดนหักคะแนน ${p.score.points} คะแนนแล้ว (เลยกำหนด)`
-                    : "ยกเว้นคะแนนใบนี้ · เลยกำหนดก็ไม่หัก แต่ยังต้องทำและปิดงานตามปกติ"
-                }
-                className={`inline-flex h-4 shrink-0 items-center whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold ring-1 ring-inset ${
-                  p.score.kind === "docked" ? "bg-red-50 text-red-700 ring-red-200" : "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                }`}
-              >
-                {p.score.kind === "docked" ? `−${p.score.points}` : "ยกเว้นคะแนน"}
-              </span>
-            )}
+            {/* คืนคะแนนแล้ว ไม่โชว์บนการ์ด — ดูในหน้ารายละเอียดใบงาน (ผู้ใช้ 27/11/2569 แบบการ์ดงาน) · แบบงาน = อยู่แถวล่างต่อจากวันส่ง */}
+            {!taskLook && scoreChip}
             {p.pendingDue > 0 && !p.pendingDueWaitsMe && (
               <span className="flex h-4 items-center gap-1 rounded-full bg-(--danger) px-1.5 text-[10px] font-bold text-white" title="มีคำขอเลื่อนกำหนดส่งรออนุมัติ">
                 <Clock className="h-2.5 w-2.5" /> {p.pendingDue > 1 ? `ขอเลื่อน ${p.pendingDue}` : dueTo ? `ขอเลื่อน ${dueTo}` : "ขอเลื่อน"} · รออนุมัติ
@@ -316,6 +336,15 @@ export function WoCard(p: WoCardProps) {
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-(--ink)">
             {/* สถานะไม่ขึ้นบนการ์ด — คอลัมน์บอกอยู่แล้ว แบบการ์ดงาน (ใบที่ปิดแล้วมีป้ายด้านบนแทน) */}
             {due && <DueBadge due={due} open={open || !!expenseDue} showLeft={!!expenseDue} />}
+            {taskLook && scoreChip}
+            {/* แบบงาน: ป้ายประเภท (PM/อัตโนมัติ/ส่วนตัว) อยู่แถวล่างแบบป้าย "ทำซ้ำ/ส่วนตัว" ของงาน */}
+            {taskLook &&
+              p.tags.map((t) => (
+                <span key={t.label} className="inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold text-white" style={{ backgroundColor: t.bg }}>
+                  {t.label === "ส่วนตัว" && <Lock className="h-2.5 w-2.5" aria-hidden="true" />}
+                  {t.label}
+                </span>
+              ))}
             {p.photoCount > 0 && (
               <span className="flex items-center gap-0.5 text-xs font-medium" title="รูปแนบ">
                 <Paperclip className="h-3.5 w-3.5" /> {p.photoCount}

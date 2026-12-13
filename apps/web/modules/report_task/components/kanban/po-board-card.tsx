@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, ClipboardCheck, Clock, MapPin, PackageCheck, ShoppingCart } from "lucide-react";
+import { ClipboardCheck, Clock, MapPin, PackageCheck, ShoppingCart } from "lucide-react";
+import { DueBadge } from "@/modules/maintenance/components/wo-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { getUser } from "@/modules/report_task/lib/directory";
-import { formatShortDate } from "@/modules/report_task/lib/format";
 import type { MaintenanceBoardItem } from "@/modules/report_task/lib/maintenance-board";
 
 /** ค้างนานเท่าไหร่ถึงเริ่มเตือน — เหลือง 3 วัน · แดง 7 วัน (ไว้ตามงานค้าง) */
@@ -37,72 +37,68 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
   const Icon = po.status === "inspect" ? ClipboardCheck : po.status === "ordered" ? PackageCheck : ShoppingCart;
   // ขอเลื่อนกำหนดส่ง — หน้าตาเดียวกับการ์ดใบงาน (wo-card): คนอนุมัติเห็นแถบแดงบนสุด · คนอื่นเห็นป้ายแดง "ขอเลื่อน d/m · รออนุมัติ"
   const dueTo = item.pendingDueTo ? `${Number(item.pendingDueTo.slice(8, 10))}/${Number(item.pendingDueTo.slice(5, 7))}` : null;
+  // หน้าตาเดียวกับการ์ดงาน (ผู้ใช้ 13/12/2569 "ทำให้เหมือนของ task เลย") — ไม่มีบรรทัด "สั่งซื้อ · เลขใบ" (บอกในหน้ารายละเอียด)
+  // ชื่อ → รายละเอียด (บ้าน · รายการ · ยอด · ค้างกี่วัน) → ด่วน → แถวล่าง: วันส่ง · ขอเลื่อน · ขั้น | รูปคน
+  const red = !!item.pendingDueWaitsMe;
   return (
     <Link
       href={`${item.href}?from=tasks`}
       data-testid="po-board-card"
-      className="block shrink-0 overflow-hidden rounded-xl border border-[var(--line)] bg-white shadow-sm transition-colors hover:bg-[var(--bg-soft)]"
-      style={{ boxShadow: `inset 3px 0 0 ${stageColor}` }}
+      aria-label={`PR/PO ${item.code} ${item.title}`}
+      className={`group block shrink-0 overflow-hidden rounded-xl border p-3 shadow-[0_4px_14px_rgba(16,24,40,0.13),0_1px_3px_rgba(16,24,40,0.10)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(16,24,40,0.22)] sm:rounded-2xl sm:px-4 sm:py-3 ${
+        red ? "border-[#f3a4a4] bg-[#fdecec]" : "border-[var(--line)] bg-white"
+      }`}
     >
-      {item.pendingDueWaitsMe && (
+      {red && (
         <div
-          className="flex items-center gap-1 bg-[#fde3e3] px-3 py-1 text-[11px] font-bold leading-4 text-[#b91c1c]"
+          className="-mx-3 -mt-3 mb-2 flex items-center gap-1 bg-[#fde3e3] px-3 py-1 text-[11px] font-bold leading-4 text-[#b91c1c] sm:-mx-4 sm:-mt-3 sm:mb-2.5 sm:px-4"
           title="มีคนขอเลื่อนกำหนดส่ง · เปิดใบแล้วกด อนุมัติ / ไม่อนุมัติ"
           data-testid="po-due-wait"
         >
           <span className="truncate">⏰ {dueTo ? `ขอเลื่อนกำหนดส่งเป็น ${dueTo}` : "ขอเลื่อนกำหนดส่ง"} · รอคุณอนุมัติ</span>
         </div>
       )}
-      <div className="flex items-center gap-1.5 px-3 pt-2 text-[10.5px] font-semibold" style={{ color: stageColor }}>
-        <Icon className="h-3 w-3 shrink-0" />
-        <span>สั่งซื้อ · {item.code}</span>
-        {po.emergency && <span className="rounded bg-[#fee2e2] px-1 text-[10px] text-[#b91c1c]">ด่วน</span>}
-      </div>
-      <p className="m-0 px-3 pt-0.5 text-[13.5px] font-semibold leading-snug text-[var(--ink)]">{item.title}</p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pt-1 text-[11px] text-[var(--ink-soft)]">
+      <p className="m-0 line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--ink)]">{item.title}</p>
+      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--ink-soft)]">
         {item.place && (
-          <span className="inline-flex items-center gap-0.5">
+          <span className="inline-flex items-center gap-0.5 font-medium text-[#0f766e]">
             <MapPin className="h-3 w-3" />
             {item.place}
           </span>
         )}
         <span>{po.itemCount} รายการ{po.total > 0 ? ` · ฿${po.total.toLocaleString("th-TH")}` : ""}</span>
-        {po.workOrderCode && <span>{po.workOrderCode}</span>}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--line)] px-3 py-2">
-        <span className="inline-flex h-6 items-center whitespace-nowrap rounded-md px-1.5 text-[10px] font-medium" style={{ background: `${stageColor}1a`, color: stageColor }}>
-          {item.statusLabel}
-        </span>
-        {item.dueDate && (
-          <span
-            data-testid="po-due"
-            className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[10px] font-semibold"
-            style={item.overdue ? { borderColor: "#fecaca", background: "#fee2e2", color: "#b91c1c" } : { borderColor: "var(--line)", color: "var(--ink-soft)" }}
-          >
-            <CalendarDays className="h-3 w-3" />
-            {item.overdue ? "เลย " : "ส่ง "}
-            {formatShortDate(item.dueDate)}
-          </span>
-        )}
-        {po.dueRequested && !item.pendingDueWaitsMe && (
-          <span data-testid="po-due-requested" className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md bg-(--danger) px-1.5 text-[10px] font-bold text-white" title="มีคำขอเลื่อนกำหนดส่งรออนุมัติ">
-            <Clock className="h-2.5 w-2.5" /> {dueTo ? `ขอเลื่อน ${dueTo}` : "ขอเลื่อน"} · รออนุมัติ
-          </span>
-        )}
-        {!po.dueRequested && po.dueExtended && (
-          <span className="inline-flex h-6 items-center whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 text-[10px] font-medium text-[var(--ink-soft)]">
-            เลื่อนแล้ว
-          </span>
-        )}
-        <span
-          data-testid="po-wait"
-          className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold"
-          style={{ background: tone.bg, color: tone.color }}
-        >
+        <span data-testid="po-wait" className="inline-flex items-center gap-0.5 font-semibold" style={{ color: tone.color === "var(--ink-soft)" ? undefined : tone.color }}>
           <Clock className="h-3 w-3" />
           {poWaitLabel(po.waitingDays)}
         </span>
-        <span className="ml-auto flex items-center gap-1">
+      </div>
+      {po.emergency && (
+        <div className="-mb-1 mt-1.5 flex items-center">
+          <span className="text-[10px] font-semibold leading-none text-[#b91c1c]">ด่วน</span>
+        </div>
+      )}
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--line)]/60 pt-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+          {item.dueDate && (
+            <span data-testid="po-due" className="inline-flex">
+              <DueBadge due={new Date(item.dueDate)} open />
+            </span>
+          )}
+          {po.dueRequested && !red && (
+            <span data-testid="po-due-requested" className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md bg-(--danger) px-1.5 text-[10px] font-bold text-white" title="มีคำขอเลื่อนกำหนดส่งรออนุมัติ">
+              <Clock className="h-2.5 w-2.5" /> {dueTo ? `ขอเลื่อน ${dueTo}` : "ขอเลื่อน"} · รออนุมัติ
+            </span>
+          )}
+          {!po.dueRequested && po.dueExtended && (
+            <span className="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 text-[10px] font-medium text-[var(--ink-soft)]">เลื่อนแล้ว</span>
+          )}
+          {/* ขั้นของใบ — แบบป้ายสถานะของงาน */}
+          <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold" style={{ background: `${stageColor}1a`, color: stageColor }}>
+            <Icon className="h-2.5 w-2.5" />
+            {item.statusLabel}
+          </span>
+        </div>
+        <span className="flex shrink-0 items-center gap-1">
           {receiver && (
             <Avatar className="h-5 w-5 opacity-70" title={`ผู้รับของ: ${receiver.name}`}>
               <AvatarImage src={receiver.avatarUrl ?? undefined} alt={receiver.name} />
