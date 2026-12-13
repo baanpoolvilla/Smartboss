@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, MapPin, MessageSquare } from "lucide-react";
+import { Circle, Clock, MapPin, MessageSquare } from "lucide-react";
 import { Progress } from "@/modules/report_task/components/ui/progress";
 import { priorityMeta } from "@/modules/report_task/lib/task-meta";
 import { DueBadge } from "@/modules/maintenance/components/wo-card";
@@ -61,19 +61,27 @@ export function PoBoardCard({ item }: { item: MaintenanceBoardItem }) {
           <span className="truncate">⏰ {dueTo ? `ขอเลื่อนกำหนดส่งเป็น ${dueTo}` : "ขอเลื่อนกำหนดส่ง"} · รอคุณอนุมัติ</span>
         </div>
       )}
-      <p className="m-0 line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--ink)]">{item.title}</p>
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--ink-soft)]">
-        {item.place && (
-          <span className="inline-flex items-center gap-0.5 font-medium text-[#0f766e]">
-            <MapPin className="h-3 w-3" />
-            {item.place}
-          </span>
-        )}
-        <span>{po.itemCount} รายการ{po.total > 0 ? ` · ฿${po.total.toLocaleString("th-TH")}` : ""}</span>
-        <span data-testid="po-wait" className="inline-flex items-center gap-0.5 font-semibold" style={{ color: tone.color === "var(--ink-soft)" ? undefined : tone.color }}>
-          <Clock className="h-3 w-3" />
-          {poWaitLabel(po.waitingDays)}
+      <div className="flex items-start gap-2">
+        {/* วงกลมหน้าชื่อแบบการ์ดงาน — ดูอย่างเดียว (ทำต่อในหน้าใบสั่งซื้อ) */}
+        <span aria-hidden="true" data-testid="po-card-circle" className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full text-[var(--line)]">
+          <Circle className="h-4 w-4" />
         </span>
+        <div className="min-w-0 flex-1">
+          <p className="m-0 line-clamp-2 text-[14px] font-semibold leading-snug text-[var(--ink)]">{item.title}</p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--ink-soft)]">
+            {item.place && (
+              <span className="inline-flex items-center gap-0.5 font-medium text-[#0f766e]">
+                <MapPin className="h-3 w-3" />
+                {item.place}
+              </span>
+            )}
+            <span>{po.itemCount} รายการ{po.total > 0 ? ` · ฿${po.total.toLocaleString("th-TH")}` : ""}</span>
+            <span data-testid="po-wait" className="inline-flex items-center gap-0.5 font-semibold" style={{ color: tone.color === "var(--ink-soft)" ? undefined : tone.color }}>
+              <Clock className="h-3 w-3" />
+              {poWaitLabel(po.waitingDays)}
+            </span>
+          </div>
+        </div>
       </div>
       {/* แถบความคืบหน้าแบบเช็กลิสต์ของงาน — ขั้นที่ถึงแล้วจาก 4 ขั้น (แทนป้ายชื่อขั้น · ผู้ใช้ 13/12/2569) */}
       <div className="mt-1.5 flex items-center gap-2 sm:mt-2" data-testid="po-stage-bar" title={`ขั้น${item.statusLabel} (${stageNo}/4: ${PO_STEPS.join(" → ")})`}>

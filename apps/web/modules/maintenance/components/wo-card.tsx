@@ -3,7 +3,7 @@
 import { Progress } from "@/modules/report_task/components/ui/progress";
 import type { WorkOrderScoreChip } from "@/modules/maintenance/data/work-order-score-chips";
 import Link from "next/link";
-import { CalendarClock, CalendarDays, CalendarX2, Check, Clock, Lock, MapPin, MessageSquare, Paperclip } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarX2, Check, Clock, Lock, MapPin, MessageSquare, Paperclip, Circle } from "lucide-react";
 
 import { expenseDaysLeft } from "@/modules/maintenance/lib/expense-deadline";
 import { isCommentNotif, PendingBand, splitNotifTitle, usePendingFor } from "@/modules/notifications/pending-for-you";
@@ -287,6 +287,16 @@ export function WoCard(p: WoCardProps) {
           </div>
         ) : null}
         <div className="flex items-start gap-2">
+          {/* แบบงาน: วงกลมหน้าชื่อตำแหน่งเดียวกับการ์ดงาน — ดูอย่างเดียว (ปิดใบงานทำในหน้ารายละเอียด) · ปิดแล้ว = ติ๊กเขียว */}
+          {taskLook && (
+            <span
+              aria-hidden="true"
+              data-testid="wo-card-circle"
+              className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full ${done ? "bg-[var(--chart-green)] text-white" : "text-[var(--line)]"}`}
+            >
+              {done ? <Check className="h-3 w-3" /> : <Circle className="h-4 w-4" />}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <p className={`line-clamp-2 text-[14px] font-semibold leading-snug text-(--ink)`}>{p.title}</p>
             {p.place && (
