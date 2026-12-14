@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { IntentLink } from "@/components/shell/intent-link";
 import { usePathname, useRouter } from "next/navigation";
@@ -24,6 +24,7 @@ import { ThaiMarkGuard } from "@/components/shell/thai-mark-guard";
 import { Icon } from "@/components/icon";
 import { IssueReportBarButton } from "@/modules/report_task/components/issue-report/issue-report-bar-button";
 import { TourButton } from "@/components/tour/tour-button";
+import { badgePart, watchBadgeParts } from "@/lib/app-badge";
 import { ReportNotificationSync } from "@/modules/report_task/components/shared/report-notification-sync";
 import { NotificationBellPopover } from "@/modules/report_task/components/shared/notification-bell-popover";
 import type { ModuleManifest, ModuleMenuItem } from "@/module-registry";
@@ -592,7 +593,10 @@ function BottomBar({ children }: { children: React.ReactNode }) {
  * — "เอาออกจากหน้านี้ ให้ไปอยู่ใน HR เป็นหัวข้อนึง"
  */
 function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs }) {
-  const { unread } = useShell();
+  const shell = useShell();
+  // เลขเดียวกับกระดิ่งบนแถบหัว (รวมทุกแหล่ง) — ก่อนกระดิ่งโหลดเสร็จใช้เลขที่เซิร์ฟเวอร์ส่งมา
+  const bell = useSyncExternalStore(watchBadgeParts, () => badgePart("bell"), () => undefined);
+  const unread = bell ?? shell.unread;
   const inChat = !!tabs.chatPath && (pathname === tabs.chatPath || pathname.startsWith(tabs.chatPath + "/"));
   const inReport = !!tabs.reportPath && !inChat && pathname.startsWith("/chat-report");
   const inTask = !!tabs.taskPath && pathname.startsWith("/report-task");

@@ -38,6 +38,9 @@ for (const h of neutrals) {
 }
 // ขาว/ดำ: พื้นขาว = พื้นการ์ด · ตัวดำ = ตัวหนังสือหลัก · ตัวขาวไม่แตะ (อยู่บนปุ่มสีอยู่แล้ว)
 rule(["bg-white", "hover:bg-white", "sm:bg-white", "md:bg-white", "lg:bg-white"], "background-color: var(--bg);");
+// คลาสเฉพาะจอเล็ก (เช่น แผงความเห็นเต็มจอบนมือถือ) ต้องอยู่ใน media ของมันเอง ไม่งั้นทับพื้นบนจอใหญ่
+for (const [bp, max] of [["max-sm", "639.98px"], ["max-md", "767.98px"], ["max-lg", "1023.98px"]])
+  out.push(`@media (max-width: ${max}) { ${D} ${cls(`${bp}:bg-white`)}${NP} { background-color: var(--bg); } }`);
 for (const a of [50, 60, 70, 80, 85, 90, 95]) rule([`bg-white/${a}`], `background-color: color-mix(in oklab, var(--bg) ${a}%, transparent);`);
 rule(["text-black"], "color: var(--ink);");
 rule(["border-white"], "border-color: var(--bg);");

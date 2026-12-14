@@ -162,6 +162,27 @@ function contentTypeFor(key: string): string {
   }
 }
 
+/** แปลงไม่ได้ = คืน null แล้วเก็บไฟล์เดิม (ยังดาวน์โหลดได้) */
+// แปลงทีละรูป — ตัวแปลงกินหน่วยความจำมาก ส่งมาพร้อมกัน 10 รูปบนเครื่องจริงอาจทำเซิร์ฟเวอร์หน่วยความจำเต็ม
+let heicQueue: Promise<unknown> = Promise.resolve();
+
+/** .heic/.heif (รูปจาก iPhone) → JPEG · แปลงไม่สำเร็จคืน null (ผู้เรียกเก็บไฟล์เดิม) */
+export function heicToJpeg(buf: Buffer): Promise<Buffer | null> {
+  const run = heicQueue.then(() => convertHeic(buf));
+  heicQueue = run.catch(() => {});
+  return run;
+}
+
+async function convertHeic(buf: Buffer): Promise<Buffer | null> {
+  try {
+    const { default: convert } = await import("heic-convert");
+    return Buffer.from(await convert({ buffer: buf, format: "JPEG", quality: 0.85 }));
+  } catch (err) {
+    console.error("[storage] แปลง HEIC ไม่สำเร็จ เก็บไฟล์เดิม", err);
+    return null;
+  }
+}
+
 /**
  * อัปโหลดไฟล์ คืน URL (/api/files/<key>)
  *
@@ -176,8 +197,16 @@ export async function putFile(
   file: File,
   opts?: { ext?: string }
 ): Promise<string> {
-  const buf = Buffer.from(await file.arrayBuffer());
-  const ext = opts?.ext ?? safeExt(file.name);
+  let buf: Buffer = Buffer.from(await file.arrayBuffer());
+  let ext = opts?.ext ?? safeExt(file.name);
+  // รูป HEIC จาก iPhone เบราว์เซอร์เปิดไม่ได้ (ผู้ใช้ 14/12/2569) → เก็บเป็น JPG · คลังไฟล์บริษัทเก็บต้นฉบับ
+  if ((ext === "heic" || ext === "heif") && !prefix.includes("company-files")) {
+    const jpg = await heicToJpeg(buf);
+    if (jpg) {
+      buf = jpg;
+      ext = "jpg";
+    }
+  }
   const key = `${prefix}/${Date.now()}-${randomBytes(8).toString("hex")}.${ext}`;
 
   if (isRemoteStorage()) {

@@ -41,6 +41,9 @@ const GUARD_PATTERNS = [
 /** route ที่ตั้งใจไม่มี guard ตัวไหนเลยข้างบน — ต้องมีเหตุผลกำกับทุกตัว เพิ่ม
  * ใหม่ = ต้องมาแก้ที่นี่โดยตั้งใจ (เหมือน CROSS_ORG_REASONS) ห้ามเงียบ ๆ */
 const PUBLIC_OR_SECRET_ROUTES: Record<string, string> = {
+  "auth/join/route.ts": "pre-login: รับคำเชิญด้วย token เฉพาะใบ (acceptInvite ตรวจเอง), rate-limited — ยังไม่มีบัญชีให้เช็ค",
+  "auth/reset/route.ts": "pre-login: ลืมรหัสผ่าน ยืนยันด้วยรหัสทางอีเมล (ผิดได้ 5 ครั้ง), rate-limited",
+  "auth/signup/route.ts": "pre-login: สมัครใช้งานเอง ยืนยันอีเมลด้วยรหัส + ticket, rate-limited",
   "auth/line/link/route.ts":
     "pre-login: ยืนยัน LINE ID token + รหัสผ่านเอง, rate-limited — ยังไม่มี session ให้เช็ค",
   "auth/line/route.ts":

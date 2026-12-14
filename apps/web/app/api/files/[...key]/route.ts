@@ -6,6 +6,7 @@ import {
   readStoredFile,
 } from "@/modules/maintenance/lib/storage";
 import { signedUrlCacheSeconds } from "@/lib/storage";
+import { previewPage } from "@/lib/doc-preview-server";
 
 export const runtime = "nodejs";
 
@@ -66,6 +67,25 @@ export async function GET(
   // ชั้นที่สอง — สิทธิ์ละเอียดกว่าระดับบริษัท (ห้อง / ใบเบิก / ใบเสร็จ) ดู lib/file-access.ts
   if (ownedByOrg && !(await canServeOwnedFileKey(session, joined))) {
     return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  /*
+   * รูป .heic (iPhone) ที่เก็บไว้ก่อนระบบแปลงตอนอัปโหลด — เบราว์เซอร์คอม/Android วาดใน <img> ไม่ได้ (ขึ้นช่องว่าง)
+   * ส่ง JPEG ให้แทนเฉพาะตอนถูกขอเป็น "รูป" (แปลงครั้งเดียวแล้วเก็บไว้) · ปุ่มดาวน์โหลดยังได้ไฟล์เดิม
+   */
+  if (/\.(heic|heif)$/i.test(joined) && !downloadFileName && _req.headers.get("sec-fetch-dest") === "image") {
+    for (let attempt = 0; attempt < 15; attempt++) {
+      const jpg = await previewPage(joined, 1);
+      if (jpg === "busy") {
+        // ตัวแปลงกำลังทำรูปอื่นอยู่ (หน้าเดียวมีหลายรูป) — รอคิว
+        await new Promise((r) => setTimeout(r, 600));
+        continue;
+      }
+      if (typeof jpg === "string") break; // แปลงไม่ได้ — ส่งไฟล์เดิมตามทางปกติ
+      return new NextResponse(new Uint8Array(jpg), {
+        headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400" },
+      });
+    }
   }
 
   const signedUrl = await getSignedFileUrl(joined, { downloadFileName, inlineFileName });

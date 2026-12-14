@@ -496,7 +496,8 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
   const [previews, setPreviews] = useState<string[]>([]);
 
   function add(list: FileList | null) {
-    const picked = Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
+    // Windows มักไม่บอกชนิดของ .heic (รูปจาก iPhone) — ดูนามสกุลด้วย ไม่งั้นรูปหายเงียบ
+    const picked = Array.from(list ?? []).filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
     if (picked.length === 0) return;
     const room = MAX_COMMENT_IMAGES - files.length;
     const take = picked.slice(0, Math.max(0, room));
@@ -534,7 +535,16 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
             {previews.map((url, i) => (
               <div key={url} className="relative h-16 w-16 overflow-hidden rounded-(--radius) border border-(--line)">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={`รูปที่ ${i + 1}`} className="h-full w-full object-cover" />
+                {/\.(heic|heif)$/i.test(files[i]?.name ?? "") ? (
+                  // .heic จาก iPhone — เบราว์เซอร์คอม/Android วาดตัวอย่างไม่ได้ (ขึ้นรูปแตก) โชว์ป้ายแทน เซิร์ฟเวอร์แปลงเป็น JPEG ตอนส่ง
+                  <span data-testid="heic-tile" className="flex h-full w-full flex-col items-center justify-center bg-(--bg-soft) text-(--ink-soft)">
+                    <ImageIcon className="h-5 w-5" />
+                    <span className="mt-0.5 text-[10px]">รูป HEIC</span>
+                  </span>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={url} alt={`รูปที่ ${i + 1}`} className="h-full w-full object-cover" />
+                )}
                 <button
                   type="button"
                   onClick={() => removeAt(i)}
@@ -563,7 +573,7 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
           {/* ไม่มี name — รูปไปกับฟอร์มผ่าน state ตอนส่ง (ดู action ข้างบน) */}
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             multiple
             disabled={full}
             className="hidden"
@@ -580,7 +590,7 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
           <Camera className="h-5 w-5" />
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             capture="environment"
             disabled={full}
             className="hidden"

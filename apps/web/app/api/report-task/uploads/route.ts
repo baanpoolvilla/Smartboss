@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { requireOrg } from "@smartboss/auth";
 
 import { putFile } from "@/modules/maintenance/lib/storage";
+import { heicToJpeg } from "@/lib/storage";
 import { storeDocThumbnail } from "@/modules/report_task/lib/thumbnail/store-doc-thumbnail";
 import { sniffMime } from "@/modules/report_task/lib/upload-sniff";
 import { containerFormatExt } from "@/lib/upload-file-kind";
@@ -113,10 +114,19 @@ export async function POST(request: Request) {
       return Response.json({ error: fileTooLargeMessage(file, claimedMaxBytes) }, { status: 413 });
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const rawSniffed = sniffMime(bytes, file.type);
+    let bytes: Uint8Array<ArrayBuffer> = new Uint8Array(await file.arrayBuffer());
+    let rawSniffed = sniffMime(bytes, file.type);
     // .ods/.odt/.heic ฯลฯ ที่เปลือกเหมือน zip/mp4 — เก็บเป็นไฟล์ทั่วไปตามนามสกุลจริง (lib/upload-file-kind.ts)
-    const container = containerFormatExt(file.name, rawSniffed, bytes);
+    let container = containerFormatExt(file.name, rawSniffed, bytes);
+    // รูป .heic จาก iPhone: แปลงเป็น JPEG ตั้งแต่ตอนรับ จะได้ขึ้นเป็นรูป (มีตัวอย่าง) ไม่ใช่ไฟล์แนบที่เปิดดูไม่ได้
+    if (container === "heic" || container === "heif") {
+      const photo = await heicToJpeg(Buffer.from(bytes));
+      if (photo) {
+        bytes = new Uint8Array(photo);
+        rawSniffed = "image/jpeg";
+        container = null;
+      }
+    }
     const sniffed = container ? null : rawSniffed;
     const meta = sniffed ? ALLOWED_TYPES[sniffed] : null;
     // Recognized signature → use it (existing behavior: proper Content-Type,

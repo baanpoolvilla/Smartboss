@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { Paperclip } from "lucide-react";
-import { Lightbox } from "@/modules/chat/components/lightbox";
+import { ReportImageLightbox } from "@/modules/report_task/components/report-feed/report-image-lightbox";
 
 /**
  * แถวรูปเลื่อนแนวนอน + แตะเพื่อดูเต็มจอ
@@ -47,19 +46,16 @@ export function PhotoStrip({
         ))}
       </div>
 
-      {/* หน้าดูรูปตัวเดียวกับแชท/รายงาน — เต็มจอ ปัดซ้ายขวาเปลี่ยนรูป ปัดขึ้น/ลงเพื่อปิด ดาวน์โหลดได้ */}
-      {/* ส่งออกไปวางที่ body — วางในหน้าใบงานแล้วแถบหัว "รายละเอียดใบงาน" ทับแถบปุ่ม (ซูม/ดาวน์โหลด/ปิด)
-          รูปเลยดูเหมือนเปิดค้างเต็มหน้าไม่มีปุ่มอะไร ไม่เหมือนหน้าดูรูปของงาน (13/12/2569) */}
-      {open !== null &&
-        createPortal(
-          <Lightbox
-            onTop
-            items={(viewerUrls ?? urls).map((url, i) => ({ url, name: `รูปที่ ${i + 1}`, mime: "image/jpeg", size: 0, kind: "image" as const }))}
-            index={viewerUrls ? viewerStart + open : open}
-            onClose={() => setOpen(null)}
-          />,
-          document.body,
-        )}
+      {/* หน้าดูรูปตัวเดียวกับงาน — ปุ่ม/ท่าทางชุดเดียวกัน (ซูม คัดลอกลิงก์ วาดบนรูป ดาวน์โหลด ปัดปิด)
+          "การกดดูภาพ ใน task กับ แจ้งซ่อมทำงานได้ไม่เหมือนกัน" — ตัวนี้วางที่ body เอง แถบหัวใบงานไม่ทับ */}
+      {open !== null && (
+        <ReportImageLightbox
+          images={(viewerUrls ?? urls).map((url, i) => ({ id: `${url}-${i}`, url, name: `รูปที่ ${i + 1}.jpg`, mime: "image/jpeg" }))}
+          index={viewerUrls ? viewerStart + open : open}
+          onIndexChange={(i) => setOpen(viewerUrls ? i - viewerStart : i)}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </>
   );
 }

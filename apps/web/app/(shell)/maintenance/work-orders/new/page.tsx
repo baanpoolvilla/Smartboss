@@ -188,9 +188,10 @@ export default async function NewWorkOrderPage({
             <WoDueDateField defaultValue={sp.dueDate} minDate={todayBangkok()} />
           </Row>
 
-          {/* เช็กลิสต์และรูปภาพอยู่ในตัวเลือกขั้นสูง (ผู้ใช้ 6/11/2569) — ใบส่วนตัวยังแนบรูป/ใส่เช็กลิสต์ได้ */}
+          {/* เช็กลิสต์เห็นในฟอร์มเลยแบบงาน (ผู้ใช้ 14/12/2569 "ต้องกดเข้าไปดู") · รูปภาพยังอยู่ในตัวเลือกขั้นสูง (6/11/2569) */}
+          <div id="wo-checklist-slot" className="flex flex-col pl-8 empty:hidden" />
           <div className="pl-8">
-            <WoAdvancedOptions canOpenPr={canOpenPr} defaultNoExpense={defaultNoExpense} ccOptions={userOptions} checklistSlotId="wo-checklist-slot">
+            <WoAdvancedOptions canOpenPr={canOpenPr} defaultNoExpense={defaultNoExpense} ccOptions={userOptions}>
               <div className="flex min-w-0 items-start gap-2">
                 <Paperclip className="mt-1 h-4 w-4 shrink-0 text-(--ink-soft)" aria-hidden="true" />
                 <FilePreviewInput name="photos" label="รูปภาพ" attachStyle />

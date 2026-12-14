@@ -27,6 +27,7 @@ interface FlatPoint {
   step: number;
   target?: TourTarget;
   click?: boolean;
+  optional?: boolean;
   title: string;
   body: string;
 }
@@ -42,7 +43,7 @@ function flatten(id: string, menus: string[]): FlatPoint[] {
   tourSteps(id).forEach((s, step) => {
     const path = pathOnly(s.href);
     if (filtered && !canOpen(s.href, menus)) return;
-    if (s.points?.length) for (const p of s.points) out.push({ path, href: s.href, step, target: p.target, click: p.click, title: p.title, body: p.body });
+    if (s.points?.length) for (const p of s.points) out.push({ path, href: s.href, step, target: p.target, click: p.click, optional: p.optional, title: p.title, body: p.body });
     else out.push({ path, href: s.href, step, title: s.title, body: s.why });
   });
   return out;
@@ -179,6 +180,8 @@ export function GuidedTour({
   const moveRef = useRef(false);
   /** เพิ่งมาถึงหน้าของจุดนี้เมื่อไร — ถูกเด้งออกทันที (ไม่มีสิทธิ์) ≠ ผู้ใช้กดไปเอง */
   const arrivedRef = useRef(0);
+  /** ทิศที่ผู้ใช้กดล่าสุด (ถัดไป = 1 · ย้อนกลับ = -1) — จุด optional ที่หาไม่เจอข้ามต่อไปทางเดิม */
+  const dirRef = useRef(1);
 
   const flat = useMemo(() => (tour ? flatten(tour.id, menusRef.current) : []), [tour?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const point = tour ? flat[tour.i] : undefined;
@@ -355,7 +358,15 @@ export function GuidedTour({
     const tick = () => {
       const el = findTarget(target);
       if (el) return show(el);
-      if (Date.now() - started > limit) return show(null);
+      if (Date.now() - started > limit) {
+        if (point.optional) {
+          // จุด optional ที่ติดกันอยู่ในหน้าต่างเดียวกัน — จุดแรกไม่เจอก็ข้ามทั้งชุดทีเดียว ไม่ให้รอทีละจุด
+          let j = i + dirRef.current;
+          while (flat[j]?.optional) j += dirRef.current;
+          if (j >= 0 && j < flat.length) return go({ ...tour, i: j });
+        }
+        return show(null);
+      }
       timer = window.setTimeout(tick, 100);
     };
     timer = window.setTimeout(tick, 60);
@@ -415,6 +426,7 @@ export function GuidedTour({
   const last = nextIndex < 0 || nextIndex >= total;
   const next = () => {
     if (!tour) return;
+    dirRef.current = 1;
     if (!last) return go({ ...tour, i: nextIndex });
     const id = tour.id;
     if (id === "basics" || id.startsWith("packs:")) {
@@ -426,7 +438,11 @@ export function GuidedTour({
     }
     finish();
   };
-  const back = () => tour && tour.i > 0 && go({ ...tour, i: tour.i - 1 });
+  const back = () => {
+    if (!tour || tour.i <= 0) return;
+    dirRef.current = -1;
+    go({ ...tour, i: tour.i - 1 });
+  };
   const nextRef = useRef(next);
   nextRef.current = next;
 

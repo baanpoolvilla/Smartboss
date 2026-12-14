@@ -324,10 +324,13 @@ export function AssigneeAndCc({
   const [group, setGroup] = useState(defaultMembers.length > 0);
   const [rule, setRule] = useState<"all" | "any" | "shared">(defaultRule === "any" || defaultRule === "shared" ? defaultRule : "all");
   const [checklist, setChecklist] = useState<DraftItem[]>(defaultChecklist);
-  const [checkDraft, setCheckDraft] = useState<DraftItem[]>([]);
-  const [checkOpen, setCheckOpen] = useState(false);
   const [newItem, setNewItem] = useState("");
   const perOwner = group && rule !== "shared";
+  const addItem = () => {
+    if (!newItem.trim() || checklist.length >= 40) return;
+    setChecklist((d) => [...d, { text: newItem.trim(), ownerId: picked[0] ?? null }]);
+    setNewItem("");
+  };
   // กล่องปลายทางอยู่ในฟอร์มเดียวกัน ช่องซ่อนจึงยังถูกส่งไปกับฟอร์ม
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -479,81 +482,43 @@ export function AssigneeAndCc({
         </div>
       )}
 
-      {/* เช็กลิสต์ (ไม่บังคับ) — แถวเดียวแบบวันรายคน กดแล้วแก้ในหน้าต่าง */}
+      {/* เช็กลิสต์ (ไม่บังคับ) — เห็นและแก้ในฟอร์มเลย ไม่ต้องกดเข้าหน้าต่าง (ผู้ใช้ 14/12/2569 "ไม่แสดงให้เห็นเลย") */}
       {withChecklist && (!checklistSlotId || slot) && renderInto(slot, <>
-          <button
-            type="button"
-            onClick={() => {
-              setCheckDraft(checklist);
-              setNewItem("");
-              setCheckOpen(true);
-            }}
-            data-testid="checklist-open"
-            className="mt-0.5 flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-(--line) px-2.5 text-left text-xs text-(--ink) hover:bg-(--bg-soft)"
-          >
-            <span className="flex min-w-0 items-center gap-1.5 truncate">
-              <ListChecks className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />
-              เช็กลิสต์
-            </span>
-            <span className="flex shrink-0 items-center gap-0.5 text-(--ink-soft)" data-testid="checklist-summary">
-              {checklist.length > 0 ? `${checklist.length} ข้อ` : "ไม่บังคับ"}
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </button>
-          <input
-            type="hidden"
-            name="checklist"
-            value={checklist.length > 0 ? JSON.stringify(checklist.map((c) => ({ text: c.text, ownerId: perOwner ? (picked.includes(c.ownerId ?? "") ? c.ownerId : picked[0] ?? null) : null }))) : ""}
-          />
-        </>)}
-
-      {checkOpen && (
-        <Modal
-          title="เช็กลิสต์"
-          onClose={() => setCheckOpen(false)}
-          actions={
-            <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setCheckOpen(false)}>
-                ยกเลิก
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                data-testid="checklist-ok"
-                onClick={() => {
-                  const extra = newItem.trim() ? [{ text: newItem.trim(), ownerId: picked[0] ?? null }] : [];
-                  setChecklist([...checkDraft.filter((c) => c.text.trim()), ...extra].slice(0, 40));
-                  setCheckOpen(false);
-                }}
-              >
-                ตกลง
-              </Button>
-            </>
-          }
-        >
-          <p className="mb-2 text-xs text-(--ink-soft)" data-testid="checklist-rule-hint">
-            {!group
-              ? "ติ๊กครบทุกข้อถึงปิดงานได้"
-              : rule === "shared"
-                ? "ช่วยกันทำ: ใครในกลุ่มติ๊กข้อไหนก็ได้ ครบทุกข้อถึงปิดงานได้"
-                : rule === "any"
-                  ? "แต่ละข้อมีเจ้าของ · คนที่ติ๊กข้อของตัวเองครบก่อน ปิดงานได้"
-                  : "แต่ละข้อมีเจ้าของ · ติ๊กข้อของตัวเองครบ = ส่วนของคนนั้นเสร็จ"}
-          </p>
-          <div className="flex flex-col gap-2">
-            {checkDraft.map((c, i) => (
+          <div className="mt-0.5 flex flex-col gap-2 rounded-lg border border-(--line) p-2.5" data-testid="checklist-open">
+            <p className="flex items-center justify-between gap-2 text-xs text-(--ink)">
+              <span className="flex items-center gap-1.5 font-semibold">
+                <ListChecks className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />
+                เช็กลิสต์
+              </span>
+              <span className="text-(--ink-soft)" data-testid="checklist-summary">
+                {checklist.length > 0 ? `${checklist.length} ข้อ` : "ไม่บังคับ"}
+              </span>
+            </p>
+            {checklist.length > 0 && (
+              <p className="text-[11px] text-(--ink-soft)" data-testid="checklist-rule-hint">
+                {!group
+                  ? "ติ๊กครบทุกข้อถึงปิดงานได้"
+                  : rule === "shared"
+                    ? "ช่วยกันทำ: ใครในกลุ่มติ๊กข้อไหนก็ได้ ครบทุกข้อถึงปิดงานได้"
+                    : rule === "any"
+                      ? "แต่ละข้อมีเจ้าของ · คนที่ติ๊กข้อของตัวเองครบก่อน ปิดงานได้"
+                      : "แต่ละข้อมีเจ้าของ · ติ๊กข้อของตัวเองครบ = ส่วนของคนนั้นเสร็จ"}
+              </p>
+            )}
+            {checklist.map((c, i) => (
               <div key={i} className="flex min-w-0 items-center gap-1.5" data-testid="checklist-row">
                 <input
                   value={c.text}
                   maxLength={200}
                   aria-label={`ข้อที่ ${i + 1}`}
-                  onChange={(e) => setCheckDraft((d) => d.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                  onChange={(e) => setChecklist((d) => d.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                  onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
                   className="h-9 min-w-0 flex-1 rounded-lg border border-(--line) bg-(--bg) px-2.5 text-base text-(--ink) sm:text-sm"
                 />
                 {perOwner && (
                   <select
                     value={picked.includes(c.ownerId ?? "") ? (c.ownerId ?? "") : (picked[0] ?? "")}
-                    onChange={(e) => setCheckDraft((d) => d.map((x, j) => (j === i ? { ...x, ownerId: e.target.value } : x)))}
+                    onChange={(e) => setChecklist((d) => d.map((x, j) => (j === i ? { ...x, ownerId: e.target.value } : x)))}
                     aria-label="เจ้าของข้อนี้"
                     data-testid="checklist-owner"
                     className="h-9 w-[38%] min-w-0 shrink-0 rounded-lg border border-(--line) bg-(--bg) px-1.5 text-xs text-(--ink)"
@@ -565,12 +530,7 @@ export function AssigneeAndCc({
                     ))}
                   </select>
                 )}
-                <button
-                  type="button"
-                  aria-label="ลบข้อนี้"
-                  onClick={() => setCheckDraft((d) => d.filter((_, j) => j !== i))}
-                  className="shrink-0 p-1 text-(--ink-soft)"
-                >
+                <button type="button" aria-label="ลบข้อนี้" onClick={() => setChecklist((d) => d.filter((_, j) => j !== i))} className="shrink-0 p-2 text-(--ink-soft)">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -585,32 +545,28 @@ export function AssigneeAndCc({
                 onKeyDown={(e) => {
                   if (e.key !== "Enter") return;
                   e.preventDefault();
-                  if (!newItem.trim() || checkDraft.length >= 40) return;
-                  setCheckDraft((d) => [...d, { text: newItem.trim(), ownerId: picked[0] ?? null }]);
-                  setNewItem("");
+                  addItem();
                 }}
                 className="h-9 min-w-0 flex-1 rounded-lg border border-dashed border-(--line) bg-(--bg) px-2.5 text-base text-(--ink) sm:text-sm"
               />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                data-testid="checklist-add"
-                disabled={!newItem.trim() || checkDraft.length >= 40}
-                onClick={() => {
-                  setCheckDraft((d) => [...d, { text: newItem.trim(), ownerId: picked[0] ?? null }]);
-                  setNewItem("");
-                }}
-              >
+              <Button type="button" size="sm" variant="outline" data-testid="checklist-add" disabled={!newItem.trim() || checklist.length >= 40} onClick={addItem}>
                 <Plus className="h-4 w-4" /> เพิ่ม
               </Button>
             </div>
-            {perOwner && checkDraft.length > 0 && (
+            {perOwner && checklist.length > 0 && (
               <p className="text-[11px] text-(--ink-soft)">คนที่ไม่มีข้อของตัวเอง กด &quot;เสร็จส่วนของฉันแล้ว&quot; ในใบงานแทน</p>
             )}
           </div>
-        </Modal>
-      )}
+          <input
+            type="hidden"
+            name="checklist"
+            value={(() => {
+              // ข้อที่พิมพ์ค้างในช่องแต่ยังไม่กดเพิ่ม ก็ส่งไปด้วย ไม่หายเงียบ
+              const all = [...checklist, ...(newItem.trim() ? [{ text: newItem.trim(), ownerId: picked[0] ?? null }] : [])].filter((c) => c.text.trim()).slice(0, 40);
+              return all.length > 0 ? JSON.stringify(all.map((c) => ({ text: c.text, ownerId: perOwner ? (picked.includes(c.ownerId ?? "") ? c.ownerId : picked[0] ?? null) : null }))) : "";
+            })()}
+          />
+        </>)}
 
       {dueOpen && (
         <Modal

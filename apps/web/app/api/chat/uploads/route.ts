@@ -4,7 +4,7 @@ import { containerFormatExt, genericUploadExt } from "@/lib/upload-file-kind";
 import { prisma } from "@smartboss/database";
 import { rateLimit } from "@smartboss/auth/ratelimit";
 
-import { putFile } from "@/lib/storage";
+import { putFile, heicToJpeg } from "@/lib/storage";
 import { sniffMime } from "@/modules/report_task/lib/upload-sniff";
 import { storeDocThumbnail } from "@/modules/report_task/lib/thumbnail/store-doc-thumbnail";
 import { checkOrgQuota, toGB } from "@/modules/company-files/lib/quota";
@@ -79,13 +79,23 @@ export async function POST(request: Request) {
       );
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bytes: Uint8Array<ArrayBuffer> = new Uint8Array(await file.arrayBuffer());
+    let fileName = file.name;
     const claimedAudio = file.type.startsWith("audio/");
     const sniffed = sniffMime(bytes, file.type);
     let meta: { ext: string; kind: ChatAttachmentKind; max: number; mime: string };
     // .ods/.odt/.heic ฯลฯ ที่เปลือกเหมือน zip/mp4 — เก็บตามนามสกุลจริง (lib/upload-file-kind.ts)
-    const container = claimedAudio ? null : containerFormatExt(file.name, sniffed, bytes);
-    if (container) {
+    let container = claimedAudio ? null : containerFormatExt(file.name, sniffed, bytes);
+    // รูป .heic จาก iPhone: แปลงเป็น JPEG ตั้งแต่ตอนรับ จะได้ขึ้นเป็น "รูป" ในแชท ไม่ใช่ไฟล์แนบที่เปิดดูไม่ได้
+    const photo = container === "heic" || container === "heif" ? await heicToJpeg(Buffer.from(bytes)) : null;
+    if (photo) {
+      bytes = new Uint8Array(photo);
+      fileName = file.name.replace(/\.(heic|heif)$/i, ".jpg");
+      container = null;
+    }
+    if (photo) {
+      meta = { ...ALLOWED["image/jpeg"]!, mime: "image/jpeg" };
+    } else if (container) {
       meta = { ext: container, kind: "file", max: 25 * MB, mime: "application/octet-stream" };
     } else if (claimedAudio && sniffed && AUDIO_CONTAINER[sniffed]) {
       meta = { ...AUDIO_CONTAINER[sniffed]!, kind: "audio", max: MAX_AUDIO };
@@ -115,7 +125,7 @@ export async function POST(request: Request) {
       url,
       mime: meta.mime,
       size: bytes.byteLength,
-      name: file.name.slice(0, 200) || `ไฟล์.${meta.ext}`,
+      name: fileName.slice(0, 200) || `ไฟล์.${meta.ext}`,
       kind: meta.kind,
     });
   } catch (err) {

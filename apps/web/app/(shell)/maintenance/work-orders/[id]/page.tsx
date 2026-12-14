@@ -21,6 +21,7 @@ import {
   RefreshCw,
   ShoppingCart,
   CornerUpLeft,
+  History,
 } from "lucide-react";
 import { requireOrg, hasPermission, canViewAll, hasRole, isSuperAdmin as isTopAdmin } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
@@ -250,6 +251,28 @@ export default async function WorkOrderDetailPage({
   // ใบที่โดนหักคะแนนแล้ว: ลบต้องใส่เหตุผล คนที่โดนหักได้รู้ (ผู้ใช้ 6/11/2569)
   const scoreChip = (await workOrderScoreChips(orgId, [wo])).get(wo.id);
   const deleteDocked = scoreChip?.kind === "docked" ? scoreChip.points : 0;
+  // ป้าย "เลยกำหนด" + ผลการหักคะแนน ตำแหน่งเดียวกับหน้างาน (ใต้กำหนดส่ง) — นับเป็นวันตามเวลาไทย ครบกำหนดวันนี้ยังไม่ถือว่าเลย
+  const viewerDueDay = viewerDue ? ymdBkk(viewerDue) : null;
+  const pastDue = isOpenOrRunning && viewerDueDay != null && viewerDueDay < ymdBkk(new Date());
+  const scorePill = scoreChip ? (
+    <span
+      data-testid="wo-score-status"
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${scoreChip.kind === "docked" ? "bg-red-600 text-white" : "bg-(--bg-soft) text-(--ink-soft)"}`}
+    >
+      {scoreChip.kind === "docked" ? `หักคะแนนแล้ว −${scoreChip.points}` : scoreChip.kind === "refunded" ? "คืนคะแนนแล้ว" : "ไม่หักคะแนน"}
+    </span>
+  ) : null;
+  const duePills =
+    pastDue || scorePill ? (
+      <span className="flex flex-wrap items-center gap-1.5">
+        {pastDue && (
+          <span data-testid="wo-overdue" className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-(--chart-red)">
+            <History className="h-3 w-3" /> เลยกำหนด
+          </span>
+        )}
+        {scorePill}
+      </span>
+    ) : null;
   // ใบส่วนตัว: คนเปิดใบแก้ทีมเองได้ (เพิ่ม/เอาคนออก · คนเปิดอยู่ในใบเสมอ) — ผู้ใช้ 10/11/2569
   const canEditTeam = isOpenNow && (wo.isPrivate ? wo.createdBy === session.userId : canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId }));
   const teamUsers = canEditTeam
@@ -662,6 +685,7 @@ export default async function WorkOrderDetailPage({
             value={
               <div className="grid gap-2">
                 <span style={overdue ? { color: "#DC2626" } : undefined}>{fmtThaiDate(viewerDue)}{viewerDue?.getTime() !== wo.dueDate?.getTime() ? " (กำหนดส่งของคุณ)" : ""}</span>
+                {duePills}
                 {lastDueChange && (
                   <span className="text-[12.5px] font-normal leading-snug text-(--ink-soft)">
                     {lastDueChange.content}
@@ -686,6 +710,9 @@ export default async function WorkOrderDetailPage({
               </div>
             }
           />
+        )}
+        {!earliestPendingDue(wo) && scorePill && (
+          <InfoRow stacked icon={<History className="h-5 w-5" />} label="สถานะการหักคะแนน" value={scorePill} />
         )}
         {wo.completedAt && (
           <InfoRow

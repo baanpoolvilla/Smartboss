@@ -58,7 +58,7 @@ export function CommentTextarea({
     // พิมพ์ชื่อ + เว้นวรรค + นามสกุลต่อได้ (เดิมเว้นวรรคแล้วรายชื่อปิด) · ไม่มีใครตรง = รายชื่อไม่ขึ้นเอง
     const m = /(^|\s)@([^@\n]{0,30})$/.exec(el.value.slice(0, caret));
     setMention(m ? { start: caret - m[2]!.length - 1, query: m[2]! } : null);
-    if (m) setBelow(el.getBoundingClientRect().top < 280);
+    if (m) setBelow(el.getBoundingClientRect().top < 380);
     setActive(0);
   }
 
@@ -120,7 +120,7 @@ export function CommentTextarea({
           aria-label="แท็กคน"
           // กดแถบเลื่อนของรายชื่อแล้วช่องพิมพ์ไม่หลุดโฟกัส (เดิมหลุดแล้วรายชื่อปิด เลื่อนดูคนท้าย ๆ ไม่ได้)
           onMouseDown={(e) => e.preventDefault()}
-          className={`absolute left-0 z-20 max-h-56 w-64 overflow-y-auto ${below ? "top-full mt-1" : "bottom-full mb-1"} rounded-(--radius) border border-(--line) bg-(--bg) py-1 shadow-lg`}
+          className={`absolute left-0 z-20 max-h-80 w-64 overflow-y-auto ${below ? "top-full mt-1" : "bottom-full mb-1"} rounded-(--radius) border border-(--line) bg-(--bg) py-1 shadow-lg`}
         >
           {matches.map((p, i) => (
             <li key={p.id}>
@@ -138,6 +138,11 @@ export function CommentTextarea({
               </button>
             </li>
           ))}
+          {matches.length > 6 && (
+            <li role="presentation" className="sticky bottom-0 border-t border-(--line) bg-(--bg) px-3 py-1.5 text-xs text-(--ink-soft)">
+              ทั้งหมด {matches.length} คน · เลื่อนดู หรือพิมพ์ชื่อต่อ
+            </li>
+          )}
         </ul>
       )}
       <textarea

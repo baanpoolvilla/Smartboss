@@ -29,8 +29,19 @@ function rememberForServiceWorker(total: number): void {
     .catch(() => undefined);
 }
 
+/** อ่าน/ติดตามเลขของกระดิ่ง — แถบล่างมือถือใช้เลขเดียวกับกระดิ่งบน (ผู้ใช้ 14/12/2569 "บนและล่างไม่เหมือนกัน") */
+const listeners = new Set<() => void>();
+export function badgePart(source: "bell" | "chat"): number | undefined {
+  return parts.get(source);
+}
+export function watchBadgeParts(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 export function setAppBadgePart(source: "bell" | "chat", count: number): void {
   parts.set(source, Math.max(0, Math.floor(count) || 0));
+  for (const l of listeners) l();
   if (typeof navigator === "undefined") return;
   let total = 0;
   for (const n of parts.values()) total += n;
