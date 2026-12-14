@@ -567,7 +567,7 @@ export function LeaveCalendar({
                   type="button"
                   size="sm"
                   variant="outline"
-                  data-tour="cal-add"
+                  data-tour={canRequest ? "cal-add" : undefined}
                   className="ml-auto h-8 shrink-0"
                   onClick={() => {
                     setRowError(null);
@@ -695,7 +695,7 @@ export function LeaveCalendar({
 
                 const body = (
                   <span
-                    data-tour={isToday ? "cal-today" : undefined}
+                    data-tour={isToday && canRequest ? "cal-today" : undefined}
                     className="flex h-full min-h-[3.25rem] min-w-0 flex-col gap-0.5 border-b border-r border-(--line)/70 p-0.5 text-left sm:min-h-24 sm:p-1 lg:min-h-[7.5rem] xl:min-h-[8.75rem] xl:gap-1 xl:p-1.5"
                     style={{
                       opacity: cell.inMonth ? 1 : 0.4,

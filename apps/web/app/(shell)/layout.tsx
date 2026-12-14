@@ -30,7 +30,7 @@ export default async function ShellLayout({
       </TourAvailableProvider>
       {/* ทัวร์สอนใช้งานบนหน้าจริง + ปุ่ม "สอนการใช้หน้านี้" (หน้าที่มีคู่มือ) */}
       <GuidedTour role={nav.tour.role} canManage={nav.tour.canManage} menus={nav.tour.menus} packs={nav.tour.packs} done={nav.tour.done} welcomed={nav.tour.welcomed} />
-      <TourWelcome force={nav.tour.force} name={nav.user.name.split(" ")[0]!} department={nav.tour.department} packs={nav.tour.packs} />
+      <TourWelcome force={nav.tour.force} name={nav.user.name.split(" ")[0]!} packs={nav.tour.packs} done={nav.tour.done} />
       {(guards.idleMinutes > 0 || guards.mustSetupTwoFactor) && (
         <SecurityGuards idleMinutes={guards.idleMinutes} mustSetupTwoFactor={guards.mustSetupTwoFactor} />
       )}

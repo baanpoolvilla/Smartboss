@@ -436,67 +436,43 @@ export function tourForChecklist(key: string): string {
   return key;
 }
 
-/**
- * พื้นฐานที่ทุกคนต้องใช้ — คนใหม่ถูกพาเรียนตอนเข้าครั้งแรก (กดข้ามได้) · เรียนซ้ำได้จากปุ่มสอนการใช้งาน
- * ขั้นที่บัญชีเปิดหน้านั้นไม่ได้ (บริษัทไม่ใช้โมดูล/ไม่มีสิทธิ์) ถูกตัดออกก่อนเริ่ม
- */
-export const BASICS_STEPS: GuideStep[] = [
-  {
-    title: "ลงเวลา",
-    why: "",
-    href: "/hr/clock",
-    action: "",
-    points: [
-      { target: { h: "การลงเวลาวันนี้" }, title: "ลงเวลาเข้า-ออกงาน", body: "มาถึงที่ทำงานกดลงเวลาเข้า เลิกงานกดลงเวลาออก ครั้งแรกระบบจะขอใช้ตำแหน่ง ให้กด \"อนุญาต\"" },
-      { title: "ลืมลงเวลาทำยังไง", body: "ส่งคำขอแก้เวลาให้ฝ่ายบุคคลได้ บอกวันและเวลาที่เข้า-ออกจริง อย่าปล่อยไว้ เพราะวันที่ไม่มีเวลาเข้าจะถูกนับว่าขาดงาน" },
-    ],
-  },
-  {
-    title: "งานของคุณ",
-    why: "",
-    href: "/report-task/tasks",
-    action: "",
-    points: [
-      { title: "บอร์ดงาน", body: "งานที่ได้รับอยู่ตรงนี้ เรียงเป็นคอลัมน์ รอดำเนินการ → กำลังทำ → รอตรวจสอบ → เสร็จสิ้น" },
-      { title: "เปิดการ์ดและส่งงาน", body: "กดการ์ดเพื่ออ่านรายละเอียด แนบรูป และคอมเมนต์ ทำเสร็จกดวงกลมหน้าชื่องาน ถ้าทำไม่ทันให้กดขอเลื่อนกำหนดส่งก่อนถึงกำหนด ส่งเลยกำหนดจะถูกหักคะแนน" },
-      { target: { btn: "สร้างงานใหม่" }, title: "จดงานของตัวเอง", body: "กดปุ่มนี้เพื่อเพิ่มงาน ใส่ชื่องานและวันกำหนดส่ง" },
-    ],
-  },
-  {
-    title: "ส่งรายงาน",
-    why: "",
-    href: "/chat-report/report-feed",
-    action: "",
-    points: [
-      { title: "ห้องรายงาน", body: "แต่ละทีมมีห้องของตัวเอง บางห้องกำหนดรอบส่งและเวลาปิดรับ ส่งช้าหรือไม่ส่งจะถูกหักคะแนน (วันหยุดของคุณไม่ต้องส่ง)" },
-      { target: { btn: "เขียนรายงานหรือข้อความ" }, title: "เขียนตรงนี้", body: "พิมพ์รายงาน แนบรูปหรือไฟล์ได้ แล้วกดส่ง" },
-    ],
-  },
-  {
-    title: "ลาและวันหยุด",
-    why: "",
-    href: "/hr?tab=calendar",
-    action: "",
-    points: [
-      // มือถือกดช่องวัน = เลือกวัน แล้วมีปุ่มลงวันหยุดด้านล่าง · จอใหญ่กดช่องวันได้เลย
-      { target: { css: "[data-tour='cal-add'] || [data-tour='cal-today']" }, click: true, title: "กดเพื่อลงวันหยุด", body: "ปฏิทินทีมเห็นว่าใครหยุดวันไหน จะลงวันหยุดให้กดที่วันนั้น (ตอนนี้ลองกดตรงกรอบดู ยังไม่บันทึกอะไร)" },
-      { target: { css: "select[name='leave_type_id']" }, optional: true, title: "เลือกประเภท", body: "Day-Off = วันหยุดตามสิทธิ์ · ลาป่วย ลากิจ พักร้อน เลือกจากช่องนี้ ข้างชื่อจะบอกว่าต้องรออนุมัติไหมและเหลือกี่วัน" },
-      { target: { css: "input[name='display_label']" }, optional: true, title: "ชื่อที่ขึ้นบนปฏิทิน", body: "ทั้งทีมเห็นชื่อนี้ ปล่อยตามที่ระบบใส่ให้ได้" },
-      { target: { css: "button[form='day-off-form']" }, optional: true, title: "กดเพื่อบันทึก", body: "กดปุ่มนี้คือลงวันหยุดจริง ตอนนี้ยังไม่ต้องกด ให้กด \"ถัดไป\" แล้วปิดหน้าต่าง" },
-    ],
-  },
-  {
-    title: "แชทและแจ้งเตือน",
-    why: "",
-    href: "/chat-report/chat",
-    action: "",
-    points: [
-      { title: "แชทของทีม", body: "คุยงาน ส่งรูปและไฟล์ พิมพ์ @ แล้วเลือกชื่อเพื่อเรียกคนนั้น" },
-      { target: { btn: "แจ้งเตือน" }, title: "กระดิ่งแจ้งเตือน", body: "มีงานใหม่ คนแท็กคุณ หรือคำขอได้รับอนุมัติ ตัวเลขจะขึ้นตรงนี้ กดเข้าไปดูได้" },
-      { title: "ติดตั้งลงมือถือ", body: "เปิดเมนูบัญชีแล้วเลือกติดตั้งแอป จะได้แจ้งเตือนเด้งบนมือถือเหมือน LINE" },
-    ],
-  },
+/** บทสั้นที่ทุกคนใช้ เลือกเรียนทีละเรื่อง บทละ 2–3 ขั้น (ผู้ใช้ 14/12/2569 "ให้ทำง่าย ๆ ไม่จุกจิก" — เดิมต่อกันรวด 14 ขั้น) */
+const lesson = (id: string, name: string, desc: string, href: string, points: TourPoint[]): TourPack => ({
+  id,
+  name,
+  desc,
+  needs: href.split("?")[0]!,
+  dept: /$^/,
+  steps: [{ title: name, why: "", href, action: "", points }],
+});
+
+export const BASIC_LESSONS: TourPack[] = [
+  lesson("clock", "ลงเวลา", "กดเข้า-ออกงาน", "/hr/clock", [
+    { target: { h: "การลงเวลาวันนี้" }, title: "ลงเวลาเข้า-ออกงาน", body: "มาถึงกดลงเวลาเข้า เลิกงานกดลงเวลาออก ครั้งแรกระบบจะขอใช้ตำแหน่ง ให้กด \"อนุญาต\"" },
+    { title: "ลืมลงเวลาทำยังไง", body: "ส่งคำขอแก้เวลาให้ฝ่ายบุคคล อย่าปล่อยไว้ วันที่ไม่มีเวลาเข้าจะนับว่าขาดงาน" },
+  ]),
+  lesson("task", "งานของฉัน", "ดูงาน ส่งงาน", "/report-task/tasks", [
+    { title: "เปิดการ์ดแล้วส่งงาน", body: "กดการ์ดเพื่อดูรายละเอียดและแนบรูป ทำเสร็จกดวงกลมหน้าชื่องาน ถ้าไม่ทันให้กดขอเลื่อนก่อนถึงกำหนด" },
+    { target: { btn: "สร้างงานใหม่" }, title: "จดงานของตัวเอง", body: "กดปุ่มนี้ ใส่ชื่องานและวันกำหนดส่ง" },
+  ]),
+  lesson("report", "ส่งรายงาน", "เขียนและแนบรูป", "/chat-report/report-feed", [
+    { title: "ห้องรายงาน", body: "บางห้องกำหนดเวลาส่ง ส่งช้าหรือไม่ส่งจะถูกหักคะแนน (วันหยุดของคุณไม่ต้องส่ง)" },
+    { target: { btn: "เขียนรายงานหรือข้อความ" }, title: "เขียนตรงนี้", body: "พิมพ์รายงาน แนบรูปหรือไฟล์ แล้วกดส่ง" },
+  ]),
+  lesson("leave", "ลาและวันหยุด", "ลงวันหยุดบนปฏิทิน", "/hr?tab=calendar", [
+    // มือถือกดช่องวัน = เลือกวัน แล้วมีปุ่มลงวันหยุดด้านล่าง · จอใหญ่กดช่องวันได้เลย
+    { target: { css: "[data-tour='cal-add'] || [data-tour='cal-today']" }, click: true, optional: true, title: "กดเพื่อลงวันหยุด", body: "ลองกดตรงกรอบดู ยังไม่บันทึกอะไร" },
+    { target: { css: "select[name='leave_type_id']" }, optional: true, title: "เลือกประเภท", body: "Day-Off คือวันหยุดตามสิทธิ์ ลาป่วย ลากิจ พักร้อน เลือกจากช่องนี้" },
+    { target: { css: "button[form='day-off-form']" }, optional: true, title: "กดเพื่อบันทึก", body: "กดปุ่มนี้คือลงจริง ตอนนี้ยังไม่ต้องกด ให้กด \"ถัดไป\" แล้วปิดหน้าต่าง" },
+    { title: "ปฏิทินทีม", body: "เห็นว่าใครหยุดวันไหน ถ้ากดลงวันหยุดเองไม่ได้ ให้ฝ่ายบุคคลเพิ่มคุณเข้าทะเบียนพนักงานและตั้งประเภทการลาก่อน" },
+  ]),
+  lesson("chat", "แชทและแจ้งเตือน", "คุยงาน ดูกระดิ่ง", "/chat-report/chat", [
+    { title: "แชทของทีม", body: "คุยงาน ส่งรูปและไฟล์ พิมพ์ @ แล้วเลือกชื่อเพื่อเรียกคนนั้น" },
+    { target: { btn: "แจ้งเตือน" }, title: "กระดิ่งแจ้งเตือน", body: "งานใหม่ คนแท็ก หรือคำขอที่อนุมัติแล้ว ขึ้นตรงนี้" },
+  ]),
 ];
+
+export const BASICS_STEPS: GuideStep[] = BASIC_LESSONS.flatMap((l) => l.steps);
 
 /** บทเรียนตามเรื่องของแผนก — เลือกเรียนหลังจบพื้นฐาน · ขึ้นเฉพาะเรื่องที่บัญชีเปิดหน้าได้ */
 export interface TourPack {
@@ -605,14 +581,15 @@ export function packsFor(menus: string[], departmentName: string | null, role: G
   // ต้องมีเมนูนั้นตรงตัว — นับตามเมนูแม่ไม่ได้ ("/hr" จะพาบท "ตั้งค่าบุคคล" ขึ้นให้ทุกคน)
   const open = TOUR_PACKS.filter((p) => menus.includes(p.needs) && (!p.roles || p.roles.includes(role)));
   const mine = (p: TourPack) => (departmentName && p.dept.test(departmentName) ? 0 : 1);
-  return [...open].sort((a, b) => mine(a) - mine(b));
+  // บทพื้นฐานขึ้นก่อนเสมอ แล้วต่อด้วยเรื่องของแผนก
+  return [...BASIC_LESSONS.filter((l) => canOpen(l.steps[0]!.href, menus)), ...open.sort((a, b) => mine(a) - mine(b))];
 }
 
 /** id ทัวร์ → ขั้นทั้งหมด: module:<code> · role:<role> · start/departments/invite/owner */
 export function tourSteps(id: string): GuideStep[] {
   if (id === "basics") return BASICS_STEPS;
   // "packs:a,b" = เลือกหลายเรื่อง เรียนต่อกัน
-  if (id.startsWith("packs:")) return id.slice(6).split(",").flatMap((k) => TOUR_PACKS.find((p) => p.id === k)?.steps ?? []);
+  if (id.startsWith("packs:")) return id.slice(6).split(",").flatMap((k) => [...BASIC_LESSONS, ...TOUR_PACKS].find((p) => p.id === k)?.steps ?? []);
   if (id.startsWith("module:")) return MODULE_GUIDES.find((g) => g.code === id.slice(7))?.steps ?? [];
   if (id.startsWith("role:")) {
     const g = ROLE_FIRST_DAY[id.slice(5) as GuideRole];
@@ -633,8 +610,8 @@ export function tourSteps(id: string): GuideStep[] {
 export function tourName(id: string): string {
   if (id === "basics") return "พื้นฐานการใช้งาน";
   if (id.startsWith("packs:")) {
-    const names = id.slice(6).split(",").map((k) => TOUR_PACKS.find((p) => p.id === k)?.name).filter(Boolean);
-    return names.length === 1 ? names[0]! : "เรื่องของแผนก";
+    const names = id.slice(6).split(",").map((k) => [...BASIC_LESSONS, ...TOUR_PACKS].find((p) => p.id === k)?.name).filter(Boolean);
+    return names.length === 1 ? names[0]! : "บทสอน";
   }
   if (id.startsWith("module:")) return `ตั้งค่า${MODULE_GUIDES.find((g) => g.code === id.slice(7))?.name ?? ""}`;
   if (id.startsWith("role:")) return ROLE_FIRST_DAY[id.slice(5) as GuideRole]?.title ?? "";

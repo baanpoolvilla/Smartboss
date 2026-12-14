@@ -541,7 +541,6 @@ export function GuidedTour({
         <div className="fixed right-2 top-[calc(60px+env(safe-area-inset-top))] z-[141] max-h-[70dvh] w-[min(320px,calc(100vw-16px))] overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-2 shadow-2xl lg:right-6" data-testid="tour-menu">
           <p className="px-3 py-1.5 text-xs font-semibold text-(--ink-soft)">สอนการใช้งาน</p>
           {helpFor && row("สอนหน้านี้", "ชี้ทีละจุดบนหน้าที่เปิดอยู่", null, () => begin(helpFor.id, helpFor.step), "tour-menu-page")}
-          {row("พื้นฐานการใช้งาน", "ลงเวลา งาน รายงาน ลา แชท", "basics", () => begin("basics"), "tour-menu-basics")}
           {packs.map((p) => row(p.name, p.desc, `pack:${p.id}`, () => begin(`packs:${p.id}`), `tour-menu-${p.id}`))}
         </div>
       </>
