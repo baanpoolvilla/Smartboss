@@ -1,3 +1,4 @@
+import { isPersonalTask } from "@/modules/report_task/lib/personal-task";
 import { departmentIdsOf } from "@/modules/report_task/lib/directory";
 import type { Task } from "@/modules/report_task/types";
 
@@ -35,6 +36,8 @@ export function buildSubtask(
     taskMode: "individual",
     assigneeIds: [input.assigneeId],
     assignedById: actorId,
+    // งานย่อยที่มอบให้ตัวเอง = งานปกติ (ไม่มีช่องติ๊กส่วนตัว) เว้นแต่งานหลักเป็นงานส่วนตัว
+    ...(input.assigneeId === actorId && !isPersonalTask(parent) ? { selfWork: true } : {}),
     departmentIds: departmentIdsOf([input.assigneeId]),
     startDate: `${start}T00:00:00.000Z`,
     dueDate: `${due}T00:00:00.000Z`,

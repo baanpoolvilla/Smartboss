@@ -366,8 +366,6 @@ export function NewTaskDialog({
   // ติ๊ก "งานส่วนตัว" = ผู้รับผิดชอบคือตัวเองคนเดียว ซ่อนช่องเลือกคน (personal-task.ts)
   // เลือกตัวเองคนเดียวจากช่องเลือกคนเองก็เป็นงานส่วนตัวเหมือนกัน — ขึ้นข้อความบอกใต้ช่องนั้น
   const [personalMode, setPersonalMode] = useState(false);
-  // เลือกตัวเองคนเดียว: ส่วนตัว (ค่าเริ่มต้นเดิม) หรือเป็นงานที่ต้องทำจริง (ผู้ใช้ 14/12/2569)
-  const [selfWork, setSelfWork] = useState(false);
   // งานกลุ่ม: ปิดงานเมื่อครบทุกคน (ค่าเดิม) หรือคนใดคนหนึ่งเสร็จก็พอ
   const [completionRule, setCompletionRule] = useState<"all" | "any" | "shared">("all");
   // ช่วยกันทำ ย้ายมาอยู่ในเช็คลิสต์ (ผู้ใช้ 10/11/2569) — เลือกได้ทีละข้อว่าเป็นของใคร หรือ "ช่วยกันทำ" (ใครในงานติ๊กก็ได้)
@@ -585,7 +583,6 @@ export function NewTaskDialog({
     setDescription("");
     setAssigneeIds([]);
     setPersonalMode(false);
-    setSelfWork(false);
     setPriority("medium");
     setStartDate(initialDate);
     setDueDate(initialDate);
@@ -665,7 +662,8 @@ export function NewTaskDialog({
       assigneeIds,
       // งานส่วนตัวแบบกลุ่ม — เห็นเฉพาะคนในงาน ไม่นับคะแนน (personal-task.ts)
       ...(personalMode && taskMode === "group" && assigneeIds.length > 1 ? { personalGroup: true } : {}),
-      ...(selfWork && !personalMode && isSelfOnlyTask({ assignedById: viewingAsUserId, assigneeIds }) ? { selfWork: true } : {}),
+      // ส่วนตัว = ติ๊กช่อง "ส่วนตัว" เท่านั้น — มอบให้ตัวเองโดยไม่ติ๊กเป็นงานปกติ (ผู้ใช้ 14/12/2569)
+      ...(!personalMode && isSelfOnlyTask({ assignedById: viewingAsUserId, assigneeIds }) ? { selfWork: true } : {}),
       ...(taskMode === "group" && mainAssigneeId && assigneeIds.includes(mainAssigneeId) ? { mainAssigneeId } : {}),
       ...(groupMany && closeRule !== "all" ? { completionRule: closeRule } : {}),
       assignedById: viewingAsUserId,
@@ -1370,32 +1368,6 @@ export function NewTaskDialog({
                     <p className="text-[11px] text-[var(--brand-green-dark)] flex items-center gap-1" data-testid="personal-group-hint">
                       <Lock className="h-3 w-3" /> งานส่วนตัวแบบกลุ่ม · เห็นเฉพาะคนในงานกับ {ceo} ไม่มีผลกับคะแนน · คุณอยู่ในงานด้วยเสมอ
                     </p>
-                  )}
-                  {!personalMode && isSelfOnlyTask({ assignedById: viewingAsUserId, assigneeIds }) && (
-                    <div className="space-y-1" data-testid="self-kind">
-                      <div className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5" role="radiogroup" aria-label="งานของตัวเองแบบ">
-                        {([[false, "ส่วนตัว"], [true, "งานที่ต้องทำ"]] as const).map(([v, label]) => (
-                          <button
-                            key={label}
-                            type="button"
-                            role="radio"
-                            aria-checked={selfWork === v}
-                            onClick={() => setSelfWork(v)}
-                            className={cn("flex h-full items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors", selfWork === v ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)]")}
-                          >
-                            {!v && <Lock className="h-3 w-3" />}
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-[11px] text-[var(--ink-soft)]">
-                        {selfWork
-                          ? "งานปกติ คนที่มีสิทธิ์เห็นได้ เลยกำหนดหักคะแนน ทำเสร็จแล้วรอตรวจ"
-                          : project
-                            ? "สมาชิกโปรเจกต์ยังเห็น ไม่มีผลกับคะแนน"
-                            : `เห็นเฉพาะคุณกับ ${ceo} ไม่มีผลกับคะแนน`}
-                      </p>
-                    </div>
                   )}
                 </div>
                 </div>

@@ -114,6 +114,8 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
         taskMode: "individual",
         assigneeIds: [who],
         assignedById: me,
+        // งานจากแม่แบบที่ตกเป็นของคนสร้างเอง = งานปกติ ไม่ใช่ส่วนตัว (ผู้ใช้ 14/12/2569)
+        ...(who === me ? { selfWork: true } : {}),
         departmentIds: departmentIdsOf([who]),
         startDate: dayToIso(s),
         dueDate: dayToIso(e),
