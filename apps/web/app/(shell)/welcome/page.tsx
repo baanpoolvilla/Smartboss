@@ -14,7 +14,7 @@ import { TeachButton } from "@/components/tour/teach-button";
  */
 export const dynamic = "force-dynamic";
 
-const LABEL = (boss: string): Record<GuideRole, string> => ({ boss, it: "IT / ผู้ดูแลระบบ", manager: "หัวหน้า", staff: "พนักงาน" });
+const LABEL = (boss: string): Record<GuideRole, string> => ({ boss, it: "IT / ผู้ดูแลระบบ", manager: "หัวหน้า", hr: "ฝ่ายบุคคล", staff: "พนักงาน" });
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const session = await requireOrg();

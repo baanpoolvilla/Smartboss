@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Check, ChevronRight } from "lucide-react";
 import type { TourPack } from "@/lib/onboarding/guides";
 import { markTourAction } from "@/lib/onboarding/tour-progress-actions";
-import { startGuidedTour } from "./tour-client";
+import { TOUR_EVENT, readTour, startGuidedTour } from "./tour-client";
 
 export const TOUR_FINISHED = "sb-tour-finished";
 
@@ -19,6 +19,22 @@ export function TourWelcome({ force, name, packs, done }: { force: boolean; name
   const [learned, setLearned] = useState(done);
   /** เริ่มบทจากหน้าต่างนี้ — จบแล้วเปิดรายการให้เลือกต่อ (เริ่มจากปุ่มบนแถบบนไม่ต้องเด้ง) */
   const fromHere = useRef(false);
+  const greeted = useRef(false);
+
+  // มีบทสอนกำลังเดินอยู่ (เช่น "วันแรกของคุณ" พามาหน้าแรก) = ไม่เด้งทักทายซ้อนทับ และถือว่าทักทายแล้ว
+  useEffect(() => {
+    const check = () => {
+      if (!readTour()) return;
+      setOpen(false);
+      if (force && !greeted.current) {
+        greeted.current = true;
+        void markTourAction("");
+      }
+    };
+    check();
+    window.addEventListener(TOUR_EVENT, check);
+    return () => window.removeEventListener(TOUR_EVENT, check);
+  }, [force]);
 
   useEffect(() => {
     const onDone = (e: Event) => {
