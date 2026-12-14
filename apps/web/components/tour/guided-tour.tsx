@@ -358,7 +358,9 @@ export function GuidedTour({
     const tick = () => {
       const el = findTarget(target);
       if (el) return show(el);
-      if (Date.now() - started > limit) {
+      // จุด optional: รอนานกว่าจุดปกติก่อนข้าม (เครื่องช้า หน้าต่างอาจยังเปิดไม่เสร็จ) · มีหน้าต่างเปิดอยู่แล้วรอต่ออีก
+      const wait = point.optional ? (Array.from(document.querySelectorAll(DIALOG)).some(isVisible) ? 10000 : 5000) : limit;
+      if (Date.now() - started > wait) {
         if (point.optional) {
           // จุด optional ที่ติดกันอยู่ในหน้าต่างเดียวกัน — จุดแรกไม่เจอก็ข้ามทั้งชุดทีเดียว ไม่ให้รอทีละจุด
           let j = i + dirRef.current;

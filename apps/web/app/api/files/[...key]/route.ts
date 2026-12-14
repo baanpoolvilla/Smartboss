@@ -6,7 +6,6 @@ import {
   readStoredFile,
 } from "@/modules/maintenance/lib/storage";
 import { signedUrlCacheSeconds } from "@/lib/storage";
-import { previewPage } from "@/lib/doc-preview-server";
 
 export const runtime = "nodejs";
 
@@ -74,6 +73,7 @@ export async function GET(
    * ส่ง JPEG ให้แทนเฉพาะตอนถูกขอเป็น "รูป" (แปลงครั้งเดียวแล้วเก็บไว้) · ปุ่มดาวน์โหลดยังได้ไฟล์เดิม
    */
   if (/\.(heic|heif)$/i.test(joined) && !downloadFileName && _req.headers.get("sec-fetch-dest") === "image") {
+    const { previewPage } = await import("@/lib/doc-preview-server");
     for (let attempt = 0; attempt < 15; attempt++) {
       const jpg = await previewPage(joined, 1);
       if (jpg === "busy") {
