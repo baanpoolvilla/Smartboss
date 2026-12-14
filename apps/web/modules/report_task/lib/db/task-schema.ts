@@ -97,6 +97,7 @@ export const taskSchema = z.object({
   taskMode: z.enum(["individual", "group"]),
   // งานส่วนตัวแบบกลุ่ม — ไม่ใส่ตรงนี้ zod ตัดทิ้งตอนบันทึก งานจะกลายเป็นงานปกติที่ทุกคนเห็น
   personalGroup: z.boolean().optional(),
+  selfWork: z.boolean().optional(),
   assigneeIds: z.array(z.string()),
   mainAssigneeId: z.string().optional(),
   assignedById: z.string(),

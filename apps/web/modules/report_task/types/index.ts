@@ -204,6 +204,8 @@ export interface Task {
   taskMode: "individual" | "group";
   /** งานส่วนตัวแบบกลุ่ม (10/11/2569) — เห็นเฉพาะคนในงาน + คนสร้าง ไม่นับคะแนน · คนสร้างต้องอยู่ในงานด้วย (personal-task.ts) */
   personalGroup?: boolean;
+  /** งานที่มอบให้ตัวเองแต่เป็นงานจริง ไม่ใช่ส่วนตัว (ผู้ใช้ 14/12/2569) — เห็นตามสิทธิ์ นับคะแนน ต้องตรวจเหมือนงานปกติ · ไม่มีธง = ส่วนตัวแบบเดิม */
+  selfWork?: boolean;
   assigneeIds: string[];
   /** Which of `assigneeIds` is the lead on a group task — a label only, no
    * permission implications (edit rights still come from `assignedById`/
@@ -346,6 +348,8 @@ export interface TaskRecurrenceTemplate {
   description: string;
   priority: TaskPriority;
   taskMode: "individual" | "group";
+  personalGroup?: boolean;
+  selfWork?: boolean;
   assigneeIds: string[];
   mainAssigneeId?: string;
   completionRule?: "all" | "any" | "shared";

@@ -16,7 +16,7 @@ export function SoloProjectBadge({
   task,
   className,
 }: {
-  task: (Pick<Task, "assignedById" | "assigneeIds"> & { project?: Task["project"] }) | undefined | null;
+  task: (Pick<Task, "assignedById" | "assigneeIds"> & { project?: Task["project"]; selfWork?: boolean }) | undefined | null;
   className?: string;
 }) {
   if (!task || !isSoloProjectTask(task)) return null;

@@ -212,6 +212,9 @@ export function templateFromTask(task: Task): TaskRecurrenceTemplate {
     description: task.description,
     priority: task.priority,
     taskMode: task.taskMode,
+    // ส่วนตัวกลุ่ม/งานของตัวเอง ต้องตามไปทุกรอบ ไม่งั้นรอบถัดไปเปลี่ยนชนิดเอง
+    ...(task.personalGroup ? { personalGroup: true } : {}),
+    ...(task.selfWork ? { selfWork: true } : {}),
     assigneeIds: [...task.assigneeIds],
     ...(task.mainAssigneeId ? { mainAssigneeId: task.mainAssigneeId } : {}),
     ...(task.completionRule ? { completionRule: task.completionRule } : {}),
@@ -268,6 +271,8 @@ export function buildRoundTask(
     status: "todo",
     priority: t.priority,
     taskMode: t.taskMode,
+    ...(t.personalGroup ? { personalGroup: true } : {}),
+    ...(t.selfWork ? { selfWork: true } : {}),
     assigneeIds,
     ...(t.taskMode === "group" && t.mainAssigneeId && assigneeIds.includes(t.mainAssigneeId) ? { mainAssigneeId: t.mainAssigneeId } : {}),
     ...(t.completionRule ? { completionRule: t.completionRule } : {}),
