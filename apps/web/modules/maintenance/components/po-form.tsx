@@ -1,5 +1,6 @@
 "use client";
 
+import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/picked-photos";
 import { SubmitButton } from "./submit-button";
 
 import { useState } from "react";
@@ -59,7 +60,7 @@ export function PoForm({
   const [openAsPo, setOpenAsPo] = useState(canOpenPo);
   const [isEmergency, setEmergency] = useState(false);
   const [items, setItems] = useState([{ name: "", qty: "1", price: "" }]);
-  const [imgCount, setImgCount] = useState(0);
+  const picked = usePickedPhotos();
 
   const total = items.reduce(
     (s, i) => s + (Number(i.qty) || 0) * (Number(i.price) || 0),
@@ -328,7 +329,7 @@ export function PoForm({
                   accept="image/*"
                   capture="environment"
                   className="hidden"
-                  onChange={(e) => setImgCount(e.target.files?.length ?? 0)}
+                  onChange={picked.onPick}
                 />
               </label>
               <label
@@ -342,18 +343,13 @@ export function PoForm({
                   accept="image/*"
                   multiple
                   className="hidden"
-                  onChange={(e) => setImgCount(e.target.files?.length ?? 0)}
+                  ref={picked.inputRef}
+                onChange={picked.onPick}
                 />
               </label>
             </div>
-            {imgCount > 0 ? (
-              <p
-                className="mt-2 rounded-(--radius) px-3 py-2 text-sm font-bold"
-                style={{ backgroundColor: "#EFF6FF", border: "1px solid #BFDBFE", color: "#1D4ED8" }}
-              >
-                {imgCount} รูป
-              </p>
-            ) : (
+            <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
+            {picked.count === 0 && (
               <p className="mt-1 text-xs text-(--ink-soft)">
                 {isEmergency
                   ? "แนบรูปใบเสร็จ หรือรูปสินค้าที่ซื้อมาแล้ว"

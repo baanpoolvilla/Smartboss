@@ -1,8 +1,9 @@
 "use client";
 
+import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/picked-photos";
 import { SubmitButton } from "./submit-button";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Camera, ClipboardPaste } from "lucide-react";
 
 import { FORM_UPLOAD_MAX_BYTES, firstTooLarge, totalTooLargeMessage } from "@/lib/file-limits";
@@ -28,8 +29,8 @@ export function ExternalUploadForm({
   action: (formData: FormData) => void | Promise<void>;
   remaining: number;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [count, setCount] = useState(0);
+  const picked = usePickedPhotos(remaining);
+  const count = picked.count;
   const [note, setNote] = useState("");
   const [pasted, setPasted] = useState(0);
   // หน้านี้เปิดสาธารณะ อยู่นอก Shell (ไม่มีกล่องเด้ง/ตัวกันไฟล์ใหญ่ของ Shell) — เตือนในฟอร์มเอง รูปแบบเดียวกัน
@@ -57,20 +58,10 @@ export function ExternalUploadForm({
     if (images.length === 0) return;
     e.preventDefault();
 
-    const input = inputRef.current;
-    if (!input) return;
-    const dt = new DataTransfer();
-    for (const f of input.files ?? []) dt.items.add(f);
-    for (const f of images) {
-      if (dt.items.length >= remaining) break;
-      dt.items.add(f);
-    }
-    input.files = dt.files;
-    if (!checkInput(input)) {
-      setCount(0);
-      return;
-    }
-    setCount(dt.files.length);
+    const message = firstTooLarge(images, FORM_UPLOAD_MAX_BYTES);
+    setSizeError(message);
+    if (message) return;
+    picked.add(images);
     setPasted((n) => n + images.length);
   }
 
@@ -95,20 +86,25 @@ export function ExternalUploadForm({
           name="photos"
           accept="image/*"
           capture="environment"
-          onChange={(e) => checkInput(e.currentTarget)}
+          onChange={(e) => checkInput(e.currentTarget) && picked.onPick(e)}
           className="hidden"
         />
       </label>
 
       <input
-        ref={inputRef}
+        ref={picked.inputRef}
         type="file"
         name="photos"
         multiple
         accept="image/*"
-        onChange={(e) => setCount(checkInput(e.currentTarget) ? (e.currentTarget.files?.length ?? 0) : 0)}
+        onChange={(e) => {
+          if (checkInput(e.currentTarget)) picked.onPick(e);
+          else picked.restore();
+        }}
         className="text-sm text-(--ink) file:mr-3 file:rounded-(--radius) file:border file:border-(--line) file:bg-(--bg-soft) file:px-3 file:py-1.5 file:text-sm"
       />
+
+      <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
 
       <p className="inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
         <ClipboardPaste className="h-3.5 w-3.5" />

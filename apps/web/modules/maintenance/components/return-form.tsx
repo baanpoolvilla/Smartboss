@@ -1,5 +1,6 @@
 "use client";
 
+import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/picked-photos";
 import { SubmitButton } from "./submit-button";
 
 import { useState } from "react";
@@ -30,7 +31,7 @@ export function ReturnForm({
   const [poId, setPoId] = useState(
     initialPoId && pos.some((p) => p.id === initialPoId) ? initialPoId : ""
   );
-  const [imgCount, setImgCount] = useState(0);
+  const picked = usePickedPhotos();
   const items = pos.find((p) => p.id === poId)?.items ?? [];
 
   return (
@@ -136,7 +137,7 @@ export function ReturnForm({
                 accept="image/*"
                 capture="environment"
                 className="hidden"
-                onChange={(e) => setImgCount(e.target.files?.length ?? 0)}
+                onChange={picked.onPick}
               />
             </label>
             <label
@@ -150,18 +151,12 @@ export function ReturnForm({
                 accept="image/*"
                 multiple
                 className="hidden"
-                onChange={(e) => setImgCount(e.target.files?.length ?? 0)}
+                ref={picked.inputRef}
+                onChange={picked.onPick}
               />
             </label>
           </div>
-          {imgCount > 0 && (
-            <p
-              className="mt-2 rounded-(--radius) px-3 py-2 text-sm font-bold"
-              style={{ backgroundColor: "#EFF6FF", border: "1px solid #BFDBFE", color: "#1D4ED8" }}
-            >
-              {imgCount} รูป
-            </p>
-          )}
+          <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
         </div>
 
         <SubmitButton

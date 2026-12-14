@@ -1,5 +1,6 @@
 "use client";
 
+import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/picked-photos";
 import { useState } from "react";
 import { Paperclip } from "lucide-react";
 import { ReportImageLightbox } from "@/modules/report_task/components/report-feed/report-image-lightbox";
@@ -75,29 +76,17 @@ export function FilePreviewInput({
   /** ปุ่มเส้นประแบบหน้าสร้างงาน แทนช่องเลือกไฟล์ของเบราว์เซอร์ — ไม่ส่ง = แบบเดิม */
   attachStyle?: boolean;
 }) {
-  const [previews, setPreviews] = useState<string[]>([]);
+  const picked = usePickedPhotos(multiple ? Infinity : 1);
 
   return (
     // min-w-0: อยู่ในแถว flex (ไอคอนคลิป + ช่องนี้) — ไม่ใส่ แถบพรีวิวรูปดันความกว้างทั้งหน้าเกินจอมือถือ
     // หน้าเลื่อนไปทางขวา และกล่อง/ปุ่มที่ตรึงกับขอบจอ (เลือกบ้าน → ตกลง) หลุดขอบ
     <div className="flex min-w-0 flex-col gap-2">
-      {previews.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto">
-          {previews.map((src, i) => (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              key={i}
-              src={src}
-              alt={`พรีวิว ${i + 1}`}
-              className="h-[100px] w-[100px] shrink-0 rounded-(--radius) border border-(--line) object-cover"
-            />
-          ))}
-        </div>
-      )}
+      <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
       <label className="flex flex-col gap-1.5">
         <span className={attachStyle ? "text-xs text-(--ink-soft)" : "text-sm font-medium text-(--ink)"}>
           {label}
-          {previews.length > 0 && ` (${previews.length})`}
+          {picked.count > 0 && ` (${picked.count})`}
         </span>
         {attachStyle && (
           <span className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-(--line) px-3 py-1.5 text-sm text-(--ink-soft) hover:border-(--app) hover:text-(--ink)">
@@ -110,10 +99,8 @@ export function FilePreviewInput({
           name={name}
           accept={accept}
           multiple={multiple}
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            setPreviews(files.map((f) => URL.createObjectURL(f)));
-          }}
+          ref={picked.inputRef}
+          onChange={picked.onPick}
           className={attachStyle ? "sr-only" : "text-sm text-(--ink) file:mr-3 file:rounded-(--radius) file:border file:border-(--line) file:bg-(--bg-soft) file:px-3 file:py-1.5 file:text-sm"}
         />
       </label>

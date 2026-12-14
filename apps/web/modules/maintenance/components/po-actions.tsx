@@ -1,5 +1,6 @@
 "use client";
 
+import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/picked-photos";
 import { SubmitButton } from "./submit-button";
 
 import { useState } from "react";
@@ -29,7 +30,7 @@ export interface PoItemView {
 
 /** ตัวเลือกแนบรูป (กล้อง/แกลเลอรี) + สรุปจำนวนรูป — เหมือน _imagePickerRow เดิม */
 function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
-  const [count, setCount] = useState(0);
+  const picked = usePickedPhotos();
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -45,7 +46,7 @@ function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
             accept="image/*"
             capture="environment"
             className="hidden"
-            onChange={(e) => setCount(e.target.files?.length ?? 0)}
+            onChange={picked.onPick}
           />
         </label>
         <label
@@ -59,18 +60,13 @@ function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
             accept="image/*"
             multiple
             className="hidden"
-            onChange={(e) => setCount(e.target.files?.length ?? 0)}
+            ref={picked.inputRef}
+                onChange={picked.onPick}
           />
         </label>
       </div>
-      {count > 0 ? (
-        <div
-          className="flex items-center gap-2 rounded-(--radius) px-3 py-2 text-sm font-bold"
-          style={{ backgroundColor: "#F0FDF4", border: "1px solid #BBF7D0", color: "#15803D" }}
-        >
-          <Check className="h-4 w-4" /> {count} รูป
-        </div>
-      ) : (
+      <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
+      {picked.count === 0 && (
         <p className="text-xs text-(--ink-soft)">
           ยังไม่มีรูป — กดไอคอนกล้อง 📷 หรือแกลเลอรี่ 🖼️
         </p>

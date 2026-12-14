@@ -230,11 +230,13 @@ export function WoAdvancedOptions({
     };
     read();
     form.addEventListener("change", read);
+    form.addEventListener("picked-photos", read);
     // ช่องซ่อนเช็กลิสต์เปลี่ยนค่าไม่เกิด change — ดูจากแอตทริบิวต์แทน
     const mo = new MutationObserver(read);
     mo.observe(form, { subtree: true, attributes: true, attributeFilter: ["value"] });
     return () => {
       form.removeEventListener("change", read);
+      form.removeEventListener("picked-photos", read);
       mo.disconnect();
     };
   }, []);

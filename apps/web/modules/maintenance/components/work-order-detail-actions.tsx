@@ -1,5 +1,6 @@
 "use client";
 
+import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/picked-photos";
 import { SubmitButton } from "./submit-button";
 
 import { useState } from "react";
@@ -93,7 +94,8 @@ export function CompleteJobButton({
   const [items, setItems] = useState<{ name: string; price: string }[]>([
     { name: "", price: "" },
   ]);
-  const [photoCount, setPhotoCount] = useState(0);
+  const after = usePickedPhotos();
+  const photoCount = after.count;
   // อัปโหลดรูปหลังแก้ใช้เวลา — ล็อกปุ่มไว้ ไม่งั้นกดซ้ำแล้วรูปถูกแนบซ้ำ
   // (ปุ่มอยู่นอก <form> ใช้ useFormStatus ไม่ได้)
   const [submitting, setSubmitting] = useState(false);
@@ -241,6 +243,8 @@ export function CompleteJobButton({
               </div>
             )}
 
+            <PickedThumbs photos={after.photos} onRemove={after.remove} />
+
             <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-(--radius) border border-[#0D9488] px-3 py-2 text-sm text-[#0F766E]">
               <Camera className="h-4 w-4" />
               {photoCount === 0
@@ -254,7 +258,8 @@ export function CompleteJobButton({
                 accept="image/*"
                 multiple
                 className="hidden"
-                onChange={(e) => setPhotoCount(e.target.files?.length ?? 0)}
+                ref={after.inputRef}
+                onChange={after.onPick}
               />
             </label>
 
