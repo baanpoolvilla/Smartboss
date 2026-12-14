@@ -55,6 +55,7 @@ export default async function AttendanceSettingsPage() {
   return (
     <HrPage
       title="การลงเวลา"
+      backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       width="max-w-none"
       load={async () => {

@@ -16,6 +16,7 @@ export default async function StatutoryPage() {
   return (
     <HrPage
       title="ค่าจ้างและกฎหมาย"
+      backHref="/hr/settings"
       permission={HR_PERMS.payrollManage}
       load={async () => {
         const sets = await wfFetch<Paged<StatutoryRuleSet>>("/statutory-rule-sets");

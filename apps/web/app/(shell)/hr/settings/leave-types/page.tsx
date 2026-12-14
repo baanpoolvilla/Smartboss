@@ -59,6 +59,7 @@ export default async function LeaveTypesSettingsPage({
   return (
     <HrPage
       title="ประเภทการลา"
+      backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
         const companies = await wfFetch<Paged<Company>>("/companies");

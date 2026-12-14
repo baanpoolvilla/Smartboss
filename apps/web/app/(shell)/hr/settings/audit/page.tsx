@@ -14,6 +14,7 @@ export default async function HrAuditPage() {
   return (
     <HrPage
       title="ประวัติการใช้งาน"
+      backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
         const events = await wfFetch<Paged<AuditEvent>>("/audit-events");

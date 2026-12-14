@@ -36,7 +36,7 @@ export default async function SalarySettingsPage() {
   // นับทุกคนในรายชื่อเงินเดือน (รวมคนที่เพิ่งออก — งวดสุดท้ายยังออกในนามบริษัทนี้) ให้ตรงกับเงื่อนไข "เลิกใช้ได้เมื่อไม่มีพนักงานผูกอยู่"
   for (const s of staff) people[companyKey(s.profile.payCompanyId)] = (people[companyKey(s.profile.payCompanyId)] ?? 0) + 1;
   return (
-    <AppScaffold title="เงินเดือน" width="max-w-none">
+    <AppScaffold title="เงินเดือน" backHref="/salary" width="max-w-none">
       <div className="flex flex-col gap-4">
         <SalaryTabs active="settings" />
         <AccessForm

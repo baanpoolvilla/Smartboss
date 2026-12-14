@@ -52,6 +52,7 @@ export default async function DevicesPage() {
   return (
     <HrPage
       title="เครื่องสแกน"
+      backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
         const [devices, companies, employments, enrollments] = await Promise.all([

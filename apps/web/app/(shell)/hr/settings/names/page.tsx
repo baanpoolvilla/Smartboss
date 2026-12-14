@@ -33,6 +33,7 @@ export default async function DisplayNameSettingsPage() {
   return (
     <HrPage
       title="รูปแบบชื่อที่แสดง"
+      backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
         const companies = await wfFetch<Paged<Company>>("/companies");

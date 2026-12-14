@@ -35,7 +35,7 @@ export default async function OutingDaysPage() {
   const dayCount = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 
   return (
-    <AppScaffold title="วันหยุดพิเศษบริษัท" width="max-w-none">
+    <AppScaffold title="วันหยุดพิเศษบริษัท" backHref="/hr/settings" width="max-w-none">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <SettingsSubnav active="/hr/settings/outings" />
         <div className="flex min-w-0 flex-1 flex-col gap-4">

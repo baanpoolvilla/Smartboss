@@ -40,6 +40,7 @@ export default async function HrRetentionPage() {
   return (
     <HrPage
       title="ข้อมูลครบกำหนดเก็บ"
+      backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
         const { orgId } = await requireOrg();

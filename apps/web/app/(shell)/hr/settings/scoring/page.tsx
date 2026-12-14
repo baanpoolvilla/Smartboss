@@ -23,6 +23,7 @@ export default async function HrScoringSettingsPage() {
   return (
     <HrPage
       title="เกณฑ์คะแนน"
+      backHref="/hr/settings"
       permission={ADMIN_PERMS.performanceSettingManage}
       load={async () => {
         const [settings, period] = await Promise.all([
