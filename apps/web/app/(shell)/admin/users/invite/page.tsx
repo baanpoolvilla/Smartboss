@@ -31,7 +31,8 @@ export default async function InvitePage() {
   };
   const roleOptions = allowed
     .sort((a, b) => order(a.code) - order(b.code))
-    .map((r) => ({ code: r.code, ...roleGuide(r.code, boss), main: (MAIN_ROLE_CODES as readonly string[]).includes(r.code) }));
+    // ฝ่ายบุคคลเป็นปุ่มให้กดเลยในหน้าเชิญ ไม่ซ่อนในรายการ (ผู้ใช้ 14/12/2569 "เชิญว่าใครเป็น HR")
+    .map((r) => ({ code: r.code, ...roleGuide(r.code, boss), main: (MAIN_ROLE_CODES as readonly string[]).includes(r.code) || r.code === "HR_OFFICER" }));
   const roleName = new Map(roleOptions.map((r) => [r.code, r.label]));
   const deptName = new Map(departments.map((d) => [d.id, d.name]));
 

@@ -16,7 +16,7 @@ export function roleGuide(code: string, bossTitle = "Boss"): { label: string; de
     case "STAFF":
       return { label: "พนักงาน", desc: "ลงเวลา ลา รับและส่งงาน ส่งรายงาน แจ้งซ่อม" };
     case "HR_OFFICER":
-      return { label: "ฝ่ายบุคคล", desc: "ดูแลข้อมูลพนักงาน เวลาเข้างาน การลา" };
+      return { label: "ฝ่ายบุคคล", desc: "ดูแลข้อมูลพนักงาน เวลาเข้างาน การลา เบิกจ่าย · เงินเดือนรายคนต้องให้ Boss เพิ่มชื่อที่ตั้งค่าเงินเดือน" };
     case "ACCOUNTANT":
       return { label: "บัญชี", desc: "ดูแลค่าใช้จ่าย เบิกจ่าย" };
     case "TECHNICIAN":

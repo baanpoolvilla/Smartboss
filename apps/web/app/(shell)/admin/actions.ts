@@ -29,6 +29,7 @@ import {
   syncWorkforceCompanyName,
 } from "@/lib/workforce-provisioning";
 import { assertManageableUser, syncUserToWorkforce } from "@/modules/admin/data/user-guards";
+import { assertCanAssignRoles, assertCanManage } from "@/modules/admin/data/role-authority";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import {
@@ -134,6 +135,7 @@ export async function createUserAction(formData: FormData) {
   // SUPER_ADMIN เลือกบริษัทปลายทางได้ คนอื่นถูกล็อกที่บริษัทตัวเอง
   const targetOrgId = await resolveTargetOrgId(session, formData);
   await assertAssignableRole(targetOrgId, parsed.roleId);
+  await assertCanAssignRoles(session, null, [parsed.roleId]);
 
   // แผนกเลือกได้ตอนสร้างเลย ไม่บังคับ — ว่าง = ยังไม่สังกัดแผนกไหน ไปตั้งทีหลังได้
   const departmentId = String(formData.get("departmentId") ?? "").trim();
@@ -168,6 +170,7 @@ export async function updateUserAction(formData: FormData) {
   const session = await guard(ADMIN_PERMS.userManage);
   const userId = String(formData.get("userId") ?? "");
   const target = await assertManageableUser(session, userId);
+  await assertCanManage(session, userId);
 
   const name = tidyThaiMarks(String(formData.get("name") ?? "").trim());
   const lineUserId = String(formData.get("lineUserId") ?? "").trim();
@@ -253,6 +256,7 @@ export async function setUserRolesAction(formData: FormData) {
 
   const roleIds = formData.getAll("roleIds").map(String).filter(Boolean);
   for (const id of roleIds) await assertAssignableRole(target.orgId, id);
+  await assertCanAssignRoles(session, userId, roleIds);
 
   // role ระบบที่ผู้ใช้ถืออยู่ต้องคงไว้ — หน้าจอนี้จัดการเฉพาะ role ของบริษัท
   const systemRoleIds = (
@@ -291,6 +295,7 @@ export async function setUserActiveAction(formData: FormData) {
   const userId = String(formData.get("userId") ?? "");
   const isActive = String(formData.get("isActive") ?? "") === "1";
   const target = await assertManageableUser(session, userId);
+  await assertCanManage(session, userId);
 
   if (userId === session.userId && !isActive) {
     throw new Error("ปิดการใช้งานบัญชีตัวเองไม่ได้");
@@ -334,7 +339,12 @@ export async function resetPasswordAction(formData: FormData) {
   if (password.length < passwordMinLength) {
     throw new Error(`รหัสผ่านอย่างน้อย ${passwordMinLength} ตัวอักษร`);
   }
-  await assertManageableUser(session, userId);
+  const pwTarget = await assertManageableUser(session, userId);
+  await assertCanManage(session, userId);
+  // รหัสผ่านของเจ้าของบริษัท ตั้งใหม่ได้เฉพาะเจ้าตัว (ปิด/ลบบัญชีเจ้าของกันอยู่แล้ว) — คนอื่นตั้งได้ = ยึดบริษัทได้
+  if (pwTarget.orgId && userId !== session.userId && !isSuperAdmin(session) && (await isOrgOwner(pwTarget.orgId, userId))) {
+    throw new Error("คนนี้เป็นเจ้าของบริษัท — ตั้งรหัสผ่านใหม่ได้เฉพาะเจ้าตัว (กด \"ลืมรหัสผ่าน\" ที่หน้าเข้าสู่ระบบ)");
+  }
 
   await prisma.user.update({
     where: { id: userId },
@@ -363,6 +373,7 @@ export async function deleteUserAction(formData: FormData) {
   const userId = String(formData.get("userId") ?? "");
   if (userId === session.userId) throw new Error("ลบบัญชีตัวเองไม่ได้");
   const delTarget = await assertManageableUser(session, userId);
+  await assertCanManage(session, userId);
   if (delTarget.orgId && (await isOrgOwner(delTarget.orgId, userId))) {
     throw new Error("คนนี้เป็นเจ้าของบริษัท — โอนความเป็นเจ้าของให้คนอื่นก่อน ถึงจะลบได้");
   }
@@ -505,6 +516,9 @@ export async function setRolePermissionsAction(formData: FormData) {
     targetId: roleId,
     detail: { count: valid.length },
   });
+  // สิทธิ์ฝั่งระบบบุคคลคิดจากสิทธิ์ของบทบาท — ไม่ซิงก์ต่อ ติ๊กเพิ่มแล้วกดใช้ไม่ได้ (403) และติ๊กออกแล้วสิทธิ์ยังค้าง
+  const holders = await prisma.userRole.findMany({ where: { roleId, user: { orgId: session.orgId, isActive: true } }, select: { userId: true } });
+  for (const h of holders) await syncUserToWorkforce(h.userId, session.orgId, session.userId);
   revalidatePath(`/admin/roles/${roleId}`);
   revalidatePath("/admin/roles");
 }
@@ -670,6 +684,7 @@ export async function deleteDepartmentAction(formData: FormData) {
 export async function setUserDepartmentAction(formData: FormData) {
   const session = await guard(ADMIN_PERMS.userManage);
   const userId = String(formData.get("userId") ?? "");
+  await assertCanManage(session, userId);
   const target = await assertManageableUser(session, userId);
   if (!target.orgId) throw new Error("ผู้ใช้ระดับแพลตฟอร์มไม่มีแผนก");
 
@@ -995,6 +1010,7 @@ async function validRoleCodes(orgId: string, codes: string[]): Promise<string[]>
 export async function resetTwoFactorAction(formData: FormData) {
   const session = await guard(ADMIN_PERMS.userManage);
   const userId = String(formData.get("userId") ?? "");
+  await assertCanManage(session, userId);
   await assertManageableUser(session, userId);
   const target = await prisma.user.findUnique({ where: { id: userId }, select: { orgId: true, totpEnabledAt: true } });
   if (!target?.totpEnabledAt) return;

@@ -1,3 +1,4 @@
+import { canAssignAnyRole, manageBlockReason } from "@/modules/admin/data/role-authority";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { Building2, ShieldCheck } from "lucide-react";
@@ -50,7 +51,9 @@ export default async function AdminUserDetailPage({
   const { moveTo } = await searchParams;
   const session = await requireOrg();
   if (!hasPermission(session, ADMIN_PERMS.userView)) redirect("/admin");
-  const canManage = hasPermission(session, ADMIN_PERMS.userManage);
+  // หัวหน้า (ไม่มีสิทธิ์จัดการบทบาท) เปิดบัญชีระดับสูงกว่าได้แต่แก้ไม่ได้ · เปลี่ยนบทบาทตัวเองไม่ได้ (role-authority.ts)
+  const blockReason = hasPermission(session, ADMIN_PERMS.userManage) ? await manageBlockReason(session, id) : null;
+  const canManage = hasPermission(session, ADMIN_PERMS.userManage) && !blockReason;
 
   const superAdmin = isSuperAdmin(session);
 
@@ -86,6 +89,7 @@ export default async function AdminUserDetailPage({
   const heldRoleIds = new Set(user.roles.map((r) => r.roleId));
   const systemRoles = user.roles.filter((r) => r.role.isSystem);
   const isSelf = user.id === session.userId;
+  const canEditRoles = canManage && (canAssignAnyRole(session) || !isSelf);
 
   return (
     <AppScaffold title={user.name} width="max-w-none" backHref="/admin/users">
@@ -155,6 +159,12 @@ export default async function AdminUserDetailPage({
           )}
         </SectionCard>
 
+        {blockReason && (
+          <p className="rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink-soft)" data-testid="user-locked">
+            {blockReason}
+          </p>
+        )}
+
         {/* ─── บทบาท ─── */}
         <SectionCard
           title="บทบาท"
@@ -177,7 +187,7 @@ export default async function AdminUserDetailPage({
                     name="roleIds"
                     value={r.id}
                     defaultChecked={heldRoleIds.has(r.id)}
-                    disabled={!canManage}
+                    disabled={!canEditRoles}
                     className="mt-0.5 h-4 w-4"
                   />
                   <span className="min-w-0">
@@ -195,7 +205,7 @@ export default async function AdminUserDetailPage({
                   </span>
                 </label>
               ))}
-              {canManage && (
+              {canEditRoles && (
                 <div className="mt-1">
                   <Button type="submit" size="sm">
                     บันทึกบทบาท
