@@ -63,7 +63,7 @@ function deductionRows(lines: PayLine[], savingsNames: string[]): Row[] {
     { th: "ประกันสังคม", en: "Social Security Fund", amount: sum(sso) },
     // บริษัทปิดการคิดภาษี = ขึ้น 0.00 (ผู้ใช้ 14/12/2569 "ให้มีภาษีเข้ามาด้วย")
     { th: "ภาษีหัก ณ ที่จ่าย", en: "Withholding tax", amount: sum(tax) },
-    ...(saving.length ? [{ th: "เงินสะสม", en: "Savings fund", amount: sum(saving), items: saving, bucket: true }] : []),
+    ...(saving.length ? [{ th: "เงินสะสม", en: "Savings fund", amount: sum(saving), items: saving }] : []),
     ...(loan.length ? [{ th: "เงินกู้ยืม กยศ./กรอ.", en: "Student Loan Fund", amount: sum(loan), items: loan, bucket: true }] : []),
     { th: "เงินเบิกล่วงหน้า", en: "Advance", amount: sum(adv), items: adv },
     { th: "ขาด/ลา/มาสาย", en: "Absent/Leave/Late", amount: sum(absent), items: absent },
