@@ -6,6 +6,7 @@ import { Check, HelpCircle, Loader2, X } from "lucide-react";
 import { BASICS_STEPS, canOpen, tourName, tourSteps, type GuideRole, type TourPack, type TourTarget } from "@/lib/onboarding/guides";
 import { markTourAction } from "@/lib/onboarding/tour-progress-actions";
 import { TOUR_FINISHED } from "./tour-welcome";
+import { TOUR_MENU_EVENT } from "./tour-button";
 import { TOUR_EVENT, readTour, writeTour, type TourState } from "./tour-client";
 
 /**
@@ -16,7 +17,7 @@ import { TOUR_EVENT, readTour, writeTour, type TourState } from "./tour-client";
  * - จุดอยู่ในหน้าต่าง (dialog) = สอนในหน้าต่างนั้น · หน้าต่างอื่นเปิดอยู่ = ย่อเป็นแถบเล็ก
  * - จุดถัดไปอยู่อีกหน้า → พาไปเอง · ผู้ใช้กดไปหน้าอื่นเอง → ทัวร์หยุดรอ (ทำต่อ/ปิด)
  * - หาจุดไม่เจอ (ไม่มีข้อมูล / ไม่มีสิทธิ์) → ขึ้นคำอธิบายกลางจอ
- * - ปุ่ม "สอนการใช้หน้านี้" ขึ้นเฉพาะหน้าที่มีคู่มือ และซ่อนระหว่างสอน
+ * - ปุ่มสอนอยู่บนแถบบน (tour-button.tsx) เปิดเป็นเมนูเลือกเรื่อง · ไม่มีปุ่มลอยในระบบแล้ว
  */
 
 interface FlatPoint {
@@ -467,6 +468,11 @@ export function GuidedTour({
   }, [pathname, canManage, role]);
   const hasMenu = !only && menus.length > 0 && BASICS_STEPS.some((s) => canOpen(s.href, menus));
   useEffect(() => setMenu(false), [pathname]);
+  useEffect(() => {
+    const toggle = () => setMenu((m) => !m);
+    window.addEventListener(TOUR_MENU_EVENT, toggle);
+    return () => window.removeEventListener(TOUR_MENU_EVENT, toggle);
+  }, []);
 
   const begin = (id: string, step = 0) => {
     const pts = flatten(id, menus);
@@ -494,27 +500,32 @@ export function GuidedTour({
   const shield = { onPointerDown: stop, onMouseDown: stop, onTouchStart: stop };
 
   if (!tour || !point) {
-    if (!helpFor && !hasMenu) return null;
-    return (
-      <>
-        {menu && (
-          <div className="fixed bottom-[calc(202px+env(safe-area-inset-bottom))] right-4 z-[46] max-h-[60dvh] w-[min(320px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-2 shadow-2xl lg:bottom-[144px] lg:right-6" data-testid="tour-menu">
-            {helpFor && row("สอนหน้านี้", "ชี้ทีละจุดบนหน้าที่เปิดอยู่", null, () => begin(helpFor.id, helpFor.step), "tour-menu-page")}
-            {row("พื้นฐานการใช้งาน", "ลงเวลา งาน รายงาน ลา แชท", "basics", () => begin("basics"), "tour-menu-basics")}
-            {packs.map((p) => row(p.name, p.desc, `pack:${p.id}`, () => begin(`packs:${p.id}`), `tour-menu-${p.id}`))}
-          </div>
-        )}
+    // หน้าสมัคร (ไม่มีแถบบนของระบบ) ยังเป็นปุ่มมุมจอ
+    if (only) {
+      return helpFor ? (
         <button
           type="button"
           data-testid="tour-help"
-          onClick={() => (hasMenu ? setMenu((m) => !m) : helpFor && begin(helpFor.id, helpFor.step))}
-          aria-label="สอนการใช้งาน"
-          aria-expanded={hasMenu ? menu : undefined}
-          className="fixed bottom-[calc(150px+env(safe-area-inset-bottom))] right-4 z-[45] inline-flex h-11 items-center gap-1.5 rounded-full border border-(--line) bg-(--bg) px-3 text-sm font-semibold text-(--brand-navy) shadow-[0_4px_14px_rgba(15,23,42,0.15)] hover:bg-(--bg-soft) lg:bottom-[92px] lg:right-6"
+          onClick={() => begin(helpFor.id, helpFor.step)}
+          aria-label="สอนการใช้หน้านี้"
+          className="fixed bottom-6 right-4 z-[45] inline-flex h-11 items-center gap-1.5 rounded-full border border-(--line) bg-(--bg) px-3 text-sm font-semibold text-(--brand-navy) shadow-[0_4px_14px_rgba(15,23,42,0.15)] hover:bg-(--bg-soft)"
         >
           <HelpCircle className="h-5 w-5" />
-          <span className="hidden sm:inline">สอนการใช้งาน</span>
+          <span className="hidden sm:inline">สอนการใช้หน้านี้</span>
         </button>
+      ) : null;
+    }
+    // ในระบบ: เมนูเปิดจากปุ่มบนแถบบน (tour-button.tsx)
+    if (!menu || !hasMenu) return null;
+    return (
+      <>
+        <button type="button" aria-label="ปิดเมนูสอนการใช้งาน" onClick={() => setMenu(false)} className="fixed inset-0 z-[140] cursor-default" />
+        <div className="fixed right-2 top-[calc(60px+env(safe-area-inset-top))] z-[141] max-h-[70dvh] w-[min(320px,calc(100vw-16px))] overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-2 shadow-2xl lg:right-6" data-testid="tour-menu">
+          <p className="px-3 py-1.5 text-xs font-semibold text-(--ink-soft)">สอนการใช้งาน</p>
+          {helpFor && row("สอนหน้านี้", "ชี้ทีละจุดบนหน้าที่เปิดอยู่", null, () => begin(helpFor.id, helpFor.step), "tour-menu-page")}
+          {row("พื้นฐานการใช้งาน", "ลงเวลา งาน รายงาน ลา แชท", "basics", () => begin("basics"), "tour-menu-basics")}
+          {packs.map((p) => row(p.name, p.desc, `pack:${p.id}`, () => begin(`packs:${p.id}`), `tour-menu-${p.id}`))}
+        </div>
       </>
     );
   }

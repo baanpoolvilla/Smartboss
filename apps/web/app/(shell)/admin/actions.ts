@@ -1111,7 +1111,8 @@ export async function createOrganizationAction(formData: FormData) {
     )
   );
   const modules = await prisma.module.findMany({
-    where: { code: { in: ENABLED_MODULES } },
+    // ไฟล์บริษัทเปิดให้บริษัทใหม่ด้วย เหมือนบริษัทที่สมัครเอง (ผู้ใช้ 14/12/2569)
+    where: { code: { in: [...ENABLED_MODULES, "company_files"] } },
     select: { id: true, code: true },
   });
 

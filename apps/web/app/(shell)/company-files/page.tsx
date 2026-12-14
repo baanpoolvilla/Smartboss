@@ -1,9 +1,12 @@
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { requireOrg } from "@smartboss/auth";
+import { hasPermission, requireOrg } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 import { listFolder, getFolderPath, listRoomFolders, listAllFiles, searchFiles } from "@/modules/company-files/data/files";
 import { FileBrowser } from "@/modules/company-files/components/file-browser";
 import { AllFilesList } from "@/modules/company-files/components/all-files-list";
+import { StorageBar } from "@/modules/company-files/components/storage-bar";
+import { COMPANY_FILES_PERMS } from "@/modules/company-files/permissions";
+import { ADMIN_PERMS } from "@/modules/admin/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +43,12 @@ export default async function CompanyFilesPage({
   return (
     <AppScaffold title="ไฟล์บริษัท" width="max-w-none">
       <div className="flex flex-col gap-6">
+        {folderId === null && (
+          <StorageBar
+            orgId={session.orgId}
+            detailHref={hasPermission(session, COMPANY_FILES_PERMS.manage) || hasPermission(session, ADMIN_PERMS.orgManage) ? "/company-files/storage" : null}
+          />
+        )}
         <form action="/company-files" method="get" className="flex items-center gap-2">
           <input
             type="search"

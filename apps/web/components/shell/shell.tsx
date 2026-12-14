@@ -23,6 +23,7 @@ import { ImageAnnotatorHost } from "@/components/annotate/image-annotator-host";
 import { ThaiMarkGuard } from "@/components/shell/thai-mark-guard";
 import { Icon } from "@/components/icon";
 import { IssueReportBarButton } from "@/modules/report_task/components/issue-report/issue-report-bar-button";
+import { TourButton } from "@/components/tour/tour-button";
 import { ReportNotificationSync } from "@/modules/report_task/components/shared/report-notification-sync";
 import { NotificationBellPopover } from "@/modules/report_task/components/shared/notification-bell-popover";
 import type { ModuleManifest, ModuleMenuItem } from "@/module-registry";
@@ -210,6 +211,7 @@ function LauncherFrame({
             <InstallAppButton />
             <ThemeToggleButton />
           </span>
+          <TourButton />
           <IssueReportBarButton />
           <ReportNotificationSync />
           <span className="hidden sm:contents">

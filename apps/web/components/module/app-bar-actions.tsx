@@ -7,6 +7,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
 import { InstallAppButton } from "@/components/shell/app-install";
 import { IssueReportBarButton } from "@/modules/report_task/components/issue-report/issue-report-bar-button";
+import { TourButton } from "@/components/tour/tour-button";
 import { ReportNotificationSync } from "@/modules/report_task/components/shared/report-notification-sync";
 import { NotificationBellPopover } from "@/modules/report_task/components/shared/notification-bell-popover";
 import { useShell } from "@/components/shell/shell-context";
@@ -54,6 +55,7 @@ export function AppBarActions() {
         <InstallAppButton />
         <ThemeToggleButton />
       </span>
+      <TourButton />
       <IssueReportBarButton />
       <ReportNotificationSync />
 

@@ -7,6 +7,7 @@ import { loadSecurityGuards } from "@/lib/security-guards";
 import { SecurityGuards } from "@/components/shell/security-guards";
 import { GuidedTour } from "@/components/tour/guided-tour";
 import { TourWelcome } from "@/components/tour/tour-welcome";
+import { TourAvailableProvider } from "@/components/tour/tour-button";
 
 export default async function ShellLayout({
   children,
@@ -22,9 +23,11 @@ export default async function ShellLayout({
 
   return (
     <CeoTitleProvider title={title}>
-      <Shell user={nav.user} modules={nav.modules} unread={nav.unread}>
-        {children}
-      </Shell>
+      <TourAvailableProvider value={nav.tour.menus.length > 0}>
+        <Shell user={nav.user} modules={nav.modules} unread={nav.unread}>
+          {children}
+        </Shell>
+      </TourAvailableProvider>
       {/* ทัวร์สอนใช้งานบนหน้าจริง + ปุ่ม "สอนการใช้หน้านี้" (หน้าที่มีคู่มือ) */}
       <GuidedTour role={nav.tour.role} canManage={nav.tour.canManage} menus={nav.tour.menus} packs={nav.tour.packs} done={nav.tour.done} welcomed={nav.tour.welcomed} />
       <TourWelcome force={nav.tour.force} name={nav.user.name.split(" ")[0]!} department={nav.tour.department} packs={nav.tour.packs} />
