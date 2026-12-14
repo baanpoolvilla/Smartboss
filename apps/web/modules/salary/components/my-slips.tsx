@@ -6,7 +6,7 @@ import { mySavings } from "../lib/savings";
 import { fmtBaht, periodLabel, thaiDate } from "../lib/types";
 import { card } from "./ui";
 
-/** เงินสะสมของฉัน — ยอดรวมอย่างเดียว (ไม่มีเงินสะสม = ไม่มีกล่อง) */
+/** เงินสะสมของฉัน — ยอดส่วนของตัวเองอย่างเดียว (ไม่มีเงินสะสม = ไม่มีกล่อง) */
 export async function MySavingsBox({ orgId, userId }: { orgId: string; userId: string }) {
   const rows = await mySavings(orgId, userId).catch(() => []);
   if (rows.length === 0) return null;

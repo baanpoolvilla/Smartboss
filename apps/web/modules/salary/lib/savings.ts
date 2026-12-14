@@ -168,7 +168,7 @@ export async function savingsForEmployee(orgId: string, employmentId: string) {
   });
 }
 
-/** สลิปของฉัน: ยอดรวมของตัวเองเท่านั้น (ไม่แยกรายเดือน/ส่วนบริษัท — ผู้ใช้ 20/11/2569 "แค่ยอดเก็บพอ") */
+/** สลิปของฉัน: ยอดส่วนของพนักงานเอง ตรงกับที่พิมพ์บนสลิป — ส่วนบริษัทสมทบไม่โชว์ (ผู้ใช้ 14/12/2569) */
 export async function mySavings(orgId: string, userId: string): Promise<{ name: string; total: number; asOf: string | null }[]> {
   const fromLines = await withSalaryTenant(orgId, (tx) => tx.salaryRunLine.findMany({ where: { orgId, userId }, select: { employmentId: true }, distinct: ["employmentId"] }));
   const fromWf = await withWorkforceTenant(orgId, (wtx) =>
@@ -181,6 +181,6 @@ export async function mySavings(orgId: string, userId: string): Promise<{ name: 
   if (ids.length === 0) return [];
   const map = await withSalaryTenant(orgId, (tx) => savingsBooksTx(tx, orgId, ids));
   const out: { name: string; total: number; asOf: string | null }[] = [];
-  for (const books of map.values()) for (const b of books) if (b.rows.length > 0) out.push({ name: b.name, total: b.total, asOf: b.lastPeriod });
+  for (const books of map.values()) for (const b of books) if (b.rows.length > 0) out.push({ name: b.name, total: b.employee, asOf: b.lastPeriod });
   return out;
 }
