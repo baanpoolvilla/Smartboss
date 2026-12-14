@@ -196,7 +196,7 @@ export default async function HomePage() {
 
       {/* จอเล็กเรียงบนล่าง (เส้นคั่นเป็นขีดแนวนอน) — md ขึ้นไปแยกซ้าย-ขวา */}
       <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-0">
-        <section className="md:pr-8">
+        <section className="md:pr-8" data-tour="home-modules">
           <SectionLabel>โมดูลหลัก</SectionLabel>
           <div className="grid grid-cols-3 gap-x-2 gap-y-7 sm:gap-x-4">
             {primary.map((tile) => (
