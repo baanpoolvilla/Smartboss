@@ -863,3 +863,13 @@ model InternPayment {
   @@map("intern_payments")
   @@schema("core")
 }
+
+/** ทัวร์สอนใช้งานรายบัญชี — มีแถว = ทักทายครั้งแรกแล้ว · done = รหัสเรื่องที่เรียนจบ ("basics", "pack:…") */
+model UserTourProgress {
+  userId    String   @id @map("user_id")
+  done      Json     @default("[]")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("user_tour_progress")
+  @@schema("core")
+}

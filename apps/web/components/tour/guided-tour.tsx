@@ -1,24 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { HelpCircle, X } from "lucide-react";
-import { tourName, tourSteps, type GuideRole, type TourTarget } from "@/lib/onboarding/guides";
+import { Check, HelpCircle, Loader2, X } from "lucide-react";
+import { BASICS_STEPS, canOpen, tourName, tourSteps, type GuideRole, type TourPack, type TourTarget } from "@/lib/onboarding/guides";
+import { markTourAction } from "@/lib/onboarding/tour-progress-actions";
+import { TOUR_FINISHED } from "./tour-welcome";
 import { TOUR_EVENT, readTour, writeTour, type TourState } from "./tour-client";
 
 /**
- * ทัวร์สอนใช้งานบนหน้าจริง (13/12/2569)
- * - กรอบไฮไลต์ชี้จุดบนหน้าจริงทีละจุด + กล่องคำอธิบาย (ถัดไป / ย้อนกลับ / ปิด) · หน้าเว็บยังกดได้ตามปกติ
+ * ทัวร์สอนใช้งานบนหน้าจริง (13/12/2569 · ปรับให้ลื่น 14/12/2569)
+ * - กรอบไฮไลต์ชี้จุดบนหน้าจริงทีละจุด + กล่องคำอธิบาย · หน้าเว็บยังกดได้ตามปกติ
+ * - กล่องเดิมค้างอยู่จนเจอจุดถัดไป แล้วเลื่อนไปหา (ไม่หายแล้วโผล่ใหม่ทุกครั้งที่กดถัดไป)
+ * - จุดที่ตั้ง `click` = ให้ผู้ใช้กดของจริง แล้วไปข้อต่อไปเอง
+ * - จุดอยู่ในหน้าต่าง (dialog) = สอนในหน้าต่างนั้น · หน้าต่างอื่นเปิดอยู่ = ย่อเป็นแถบเล็ก
  * - จุดถัดไปอยู่อีกหน้า → พาไปเอง · ผู้ใช้กดไปหน้าอื่นเอง → ทัวร์หยุดรอ (ทำต่อ/ปิด)
- * - หาจุดไม่เจอ (ไม่มีข้อมูล / ไม่มีสิทธิ์) → ขึ้นคำอธิบายกลางจอแทน ทัวร์ไม่ค้าง
- * - มีหน้าต่าง (dialog) เปิดอยู่ → ย่อเหลือแถบเล็ก ไม่บังหน้าต่าง
- * - ปุ่ม "สอนการใช้หน้านี้" ที่มุมจอ ขึ้นเฉพาะหน้าที่มีคู่มือ
+ * - หาจุดไม่เจอ (ไม่มีข้อมูล / ไม่มีสิทธิ์) → ขึ้นคำอธิบายกลางจอ
+ * - ปุ่ม "สอนการใช้หน้านี้" ขึ้นเฉพาะหน้าที่มีคู่มือ และซ่อนระหว่างสอน
  */
 
 interface FlatPoint {
   path: string;
+  /** ที่อยู่เต็ม (มี ?tab=) ใช้ตอนพาไป */
+  href: string;
   step: number;
   target?: TourTarget;
+  click?: boolean;
   title: string;
   body: string;
 }
@@ -27,14 +34,26 @@ function pathOnly(href: string) {
   return href.split("?")[0]!.split("#")[0]!;
 }
 
-function flatten(id: string): FlatPoint[] {
+/** พื้นฐาน/บทเรียนแผนก ตัดขั้นที่บัญชีเปิดหน้าไม่ได้ออก (ไม่พาไปชนหน้าไม่มีสิทธิ์) */
+function flatten(id: string, menus: string[]): FlatPoint[] {
   const out: FlatPoint[] = [];
+  const filtered = id === "basics" || id.startsWith("packs:");
   tourSteps(id).forEach((s, step) => {
     const path = pathOnly(s.href);
-    if (s.points?.length) for (const p of s.points) out.push({ path, step, target: p.target, title: p.title, body: p.body });
-    else out.push({ path, step, title: s.title, body: s.why });
+    if (filtered && !canOpen(s.href, menus)) return;
+    if (s.points?.length) for (const p of s.points) out.push({ path, href: s.href, step, target: p.target, click: p.click, title: p.title, body: p.body });
+    else out.push({ path, href: s.href, step, title: s.title, body: s.why });
   });
   return out;
+}
+
+/** อยู่หน้าของจุดนี้แล้วหรือยัง (รวม ?tab=) */
+function atPage(p: FlatPoint) {
+  if (window.location.pathname !== p.path) return false;
+  const q = p.href.split("?")[1];
+  if (!q) return true;
+  const now = new URLSearchParams(window.location.search);
+  return [...new URLSearchParams(q)].every(([k, v]) => now.get(k) === v);
 }
 
 const norm = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim();
@@ -47,9 +66,16 @@ function isVisible(el: Element) {
   return cs.visibility !== "hidden" && cs.display !== "none" && cs.opacity !== "0";
 }
 
+const DIALOG = "[role='dialog'],[role='alertdialog'],dialog[open]";
+
 function findTarget(t: TourTarget): Element | null {
   if ("css" in t) {
-    return Array.from(document.querySelectorAll(t.css)).find(isVisible) ?? null;
+    // "a || b" = ลองตามลำดับ (เช่น ปุ่มเฉพาะมือถือก่อน ไม่เห็นค่อยใช้ของจอใหญ่)
+    for (const css of t.css.split(" || ")) {
+      const el = Array.from(document.querySelectorAll(css)).find(isVisible);
+      if (el) return el;
+    }
+    return null;
   }
   if ("h" in t) {
     const h = Array.from(document.querySelectorAll("h1,h2,h3,h4")).find((e) => isVisible(e) && norm(e.textContent).startsWith(t.h));
@@ -59,7 +85,7 @@ function findTarget(t: TourTarget): Element | null {
     for (let n = 0; c && n < 5; n++, c = c.parentElement) {
       if (c === document.body || c.tagName === "MAIN") break;
       if (parseFloat(getComputedStyle(c).borderTopWidth) > 0) {
-        return c.getBoundingClientRect().height <= window.innerHeight * 0.85 ? c : h;
+        return c.getBoundingClientRect().height <= window.innerHeight * 0.6 ? c : h;
       }
     }
     return h;
@@ -74,25 +100,77 @@ function findTarget(t: TourTarget): Element | null {
   return hits[0] ?? null;
 }
 
-function dialogOpen() {
-  return Array.from(document.querySelectorAll("[role='dialog'],[role='alertdialog'],dialog[open]")).some((d) => isVisible(d));
+interface Box {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
 }
+const boxOf = (el: Element): Box => {
+  const r = el.getBoundingClientRect();
+  return { top: r.top, left: r.left, width: r.width, height: r.height };
+};
+const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height);
 
-type Status = "idle" | "searching" | "found" | "missing" | "blocked";
+const GAP = 16;
+const EDGE = 12;
+type Side = "top" | "bottom" | "left" | "right";
+
+/** ที่วางกล่องบนจอใหญ่: ใต้ → บน → ขวา → ซ้าย → มุมล่างขวา (ลำดับเดิมทุกครั้ง กล่องจะไม่สลับฝั่งไปมา) */
+function place(r: Box, w: number, h: number, vw: number, vh: number): { left: number; top: number; side: Side | null } {
+  const clampX = (x: number) => Math.min(Math.max(EDGE, x), vw - w - EDGE);
+  const clampY = (y: number) => Math.min(Math.max(EDGE, y), Math.max(EDGE, vh - h - EDGE));
+  const cx = r.left + r.width / 2 - w / 2;
+  if (r.top + r.height + GAP + h <= vh - EDGE) return { left: clampX(cx), top: r.top + r.height + GAP, side: "top" };
+  if (r.top - GAP - h >= EDGE) return { left: clampX(cx), top: r.top - GAP - h, side: "bottom" };
+  if (r.left + r.width + GAP + w <= vw - EDGE) return { left: r.left + r.width + GAP, top: clampY(r.top), side: "left" };
+  if (r.left - GAP - w >= EDGE) return { left: r.left - GAP - w, top: clampY(r.top), side: "right" };
+  return { left: vw - w - 24, top: clampY(vh - h - 24), side: null };
+}
 
 const MANAGE_TOURS = ["start", "module:hr", "module:report_task", "module:maintenance", "module:chat", "departments", "invite", "try", "owner"];
 
-export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; canManage: boolean; /** รับเฉพาะทัวร์ที่ id ขึ้นต้นแบบนี้ (หน้าสมัคร) */ only?: string }) {
+type View = { i: number; mode: "found" | "center" | "blocked" };
+
+export function GuidedTour({
+  role,
+  canManage,
+  only,
+  menus = [],
+  packs = [],
+  done = [],
+  welcomed = false,
+}: {
+  role: GuideRole | null;
+  canManage: boolean;
+  /** รับเฉพาะทัวร์ที่ id ขึ้นต้นแบบนี้ (หน้าสมัคร) */
+  only?: string;
+  /** เมนูที่บัญชีเปิดได้ · บทเรียนแผนกที่เลือกได้ · เรื่องที่เรียนจบแล้ว — ไม่ส่ง = ไม่มีเมนูเลือกเรื่อง (หน้าสมัคร) */
+  menus?: string[];
+  packs?: Pick<TourPack, "id" | "name" | "desc">[];
+  done?: string[];
+  welcomed?: boolean;
+}) {
+  const [menu, setMenu] = useState(false);
+  const [learned, setLearned] = useState<string[]>(done);
+  const menusRef = useRef(menus);
+  menusRef.current = menus;
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const [tour, setTour] = useState<TourState | null>(null);
   const [nonce, setNonce] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [status, setStatus] = useState<Status>("idle");
-  const [rect, setRect] = useState<DOMRect | null>(null);
-  const [modal, setModal] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  /** สิ่งที่กำลังแสดงอยู่ — ตามหลัง tour.i จนกว่าจะเจอจุดใหม่ กล่องจึงไม่กะพริบ */
+  const [view, setView] = useState<View | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [rect, setRect] = useState<Box | null>(null);
+  const [dialog, setDialog] = useState<"none" | "mine" | "other">("none");
+  const [glide, setGlide] = useState(false);
   const [vw, setVw] = useState(1024);
   const [vh, setVh] = useState(768);
+  const [cardH, setCardH] = useState(220);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const elRef = useRef<Element | null>(null);
   /** ทัวร์สั่งเปลี่ยนหน้าเอง (ไม่ใช่ผู้ใช้กดไปเอง) — from = หน้าก่อนเปลี่ยน */
   const navRef = useRef<{ from: string } | null>(null);
@@ -101,20 +179,27 @@ export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; 
   /** เพิ่งมาถึงหน้าของจุดนี้เมื่อไร — ถูกเด้งออกทันที (ไม่มีสิทธิ์) ≠ ผู้ใช้กดไปเอง */
   const arrivedRef = useRef(0);
 
-  const flat = useMemo(() => (tour ? flatten(tour.id) : []), [tour?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flat = useMemo(() => (tour ? flatten(tour.id, menusRef.current) : []), [tour?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const point = tour ? flat[tour.i] : undefined;
 
   const go = useCallback((s: TourState | null) => {
     moveRef.current = !!s;
+    // กดถัดไปเร็ว ๆ หลังเพิ่งมาถึงหน้า ไม่ใช่ "โดนเด้งออก" — ไม่งั้นข้ามบทเรียนของหน้าถัดไปทั้งหน้า
+    arrivedRef.current = 0;
     writeTour(s);
     setTour(s);
+    setBlocked(false);
     setNonce((n) => n + 1);
+    if (!s) {
+      setView(null);
+      elRef.current = null;
+      setRect(null);
+    }
   }, []);
 
   const finish = useCallback(() => {
     const back = tour?.returnTo;
     go(null);
-    setStatus("idle");
     setPaused(false);
     if (back && pathOnly(back) !== window.location.pathname) router.push(back);
     else router.refresh();
@@ -129,10 +214,11 @@ export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; 
     const onStart = (e: Event) => {
       const d = (e as CustomEvent<{ id: string; step: number; returnTo?: string }>).detail;
       if (only && !d.id.startsWith(only)) return;
-      const pts = flatten(d.id);
+      const pts = flatten(d.id, menusRef.current);
       if (!pts.length) return;
       const i = Math.max(0, pts.findIndex((p) => p.step >= d.step));
       setPaused(false);
+      setView(null);
       go({ id: d.id, i, returnTo: d.returnTo ?? window.location.pathname + window.location.search });
     };
     const onSize = () => {
@@ -153,7 +239,8 @@ export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; 
   // เปิดครั้งแรก: หน้าเริ่มต้นใช้งาน (คนตั้งค่าบริษัท) / วันแรกของคุณ (ทุกคน) → เริ่มทัวร์ให้เอง 1 ครั้งต่อเครื่อง
   useEffect(() => {
     if (tour) return;
-    const auto = pathname === "/start" && canManage ? "start" : pathname === "/welcome" && role ? `role:${role}` : null;
+    // เรียนพื้นฐาน/ทักทายไปแล้ว = หน้า "วันแรกของคุณ" ไม่เปิดสอนเองซ้ำ
+    const auto = pathname === "/start" && canManage ? "start" : pathname === "/welcome" && role && !welcomed ? `role:${role}` : null;
     if (!auto) return;
     const key = `sb-tour-seen:${pathname}`;
     try {
@@ -170,7 +257,7 @@ export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; 
       go({ id: auto, i: 0, returnTo: pathname });
     }, 600);
     return () => clearTimeout(t);
-  }, [pathname, tour, canManage, role, go]);
+  }, [pathname, tour, canManage, role, welcomed, go]);
 
   // จุดเปลี่ยน (กดถัดไป/ย้อนกลับ/เริ่ม) → ถ้าอยู่อีกหน้า พาไป
   useEffect(() => {
@@ -182,22 +269,28 @@ export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; 
     if (!moveRef.current) return;
     moveRef.current = false;
     setPaused(false);
-    if (window.location.pathname === point.path) return;
+    if (atPage(point)) return;
+    if (window.location.pathname === point.path) {
+      router.push(point.href);
+      return;
+    }
     navRef.current = { from: window.location.pathname };
-    setStatus("searching");
-    router.push(point.path);
-    // หน้าเดิมเปลี่ยนลิงก์ทับ (เช่น หน้าต่างปิดแล้ว replace URL) → ลองพาไปใหม่ ไม่ได้ภายใน ~20 วิ = ข้ามขั้นนี้ได้
+    elRef.current = null;
+    setRect(null);
+    router.push(point.href);
+    // หน้าเดิมเปลี่ยนลิงก์ทับ (เช่น หน้าต่างปิดแล้ว replace URL) → ลองพาไปใหม่ ไม่ได้ภายใน ~45 วิ (เน็ตช้า) = ข้ามขั้นนี้ได้
     const target = point.path;
+    const href = point.href;
     let tries = 0;
     let timer = 0;
     const check = () => {
       if (!navRef.current || window.location.pathname === target) return;
-      if (++tries < 4) {
-        router.push(target);
+      if (++tries < 9) {
+        router.push(href);
         timer = window.setTimeout(check, 5000);
       } else {
         navRef.current = null;
-        setStatus("blocked");
+        setBlocked(true);
       }
     };
     timer = window.setTimeout(check, 5000);
@@ -215,86 +308,154 @@ export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; 
     }
     if (arrivedRef.current && Date.now() - arrivedRef.current < 4000) {
       arrivedRef.current = 0;
-      setStatus("blocked");
+      setBlocked(true);
       return;
     }
     if (navRef.current) {
       if (pathname !== navRef.current.from) {
         navRef.current = null;
-        setStatus("blocked");
+        setBlocked(true);
       }
       return;
     }
-    if (status !== "blocked") setPaused(true);
+    if (!blocked) setPaused(true);
   }, [pathname, tour?.id, tour?.i, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // หาจุดที่ต้องชี้บนหน้านี้
   useEffect(() => {
-    elRef.current = null;
-    setRect(null);
-    if (!tour || !point || paused || pathname !== point.path) return;
+    if (tour && blocked) {
+      elRef.current = null;
+      setRect(null);
+      setView({ i: tour.i, mode: "blocked" });
+    }
+  }, [blocked, tour?.i]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // หาจุดที่ต้องชี้บนหน้านี้ — เจอแล้วค่อยเปลี่ยนสิ่งที่แสดง
+  useEffect(() => {
+    if (!tour || !point || paused || blocked || pathname !== point.path) return;
+    const i = tour.i;
+    const show = (el: Element | null) => {
+      elRef.current = el;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.top < 70 || r.bottom > window.innerHeight - 90) el.scrollIntoView({ block: "center", behavior: "smooth" });
+        setRect(boxOf(el));
+      } else setRect(null);
+      setView({ i, mode: el ? "found" : "center" });
+    };
     if (!point.target) {
-      setStatus("missing");
+      show(null);
       return;
     }
-    setStatus("searching");
     const target = point.target;
     const started = Date.now();
+    // หน้าที่เพิ่งเปลี่ยนมา ข้อมูลอาจยังโหลดไม่เสร็จ ให้เวลามากกว่าจุดในหน้าเดิม
+    const limit = arrivedRef.current && started - arrivedRef.current < 4000 ? 6000 : 2500;
     let timer = 0;
     const tick = () => {
       const el = findTarget(target);
-      if (el) {
-        elRef.current = el;
-        el.scrollIntoView({ block: "center", behavior: "smooth" });
-        setStatus("found");
-        return;
-      }
-      if (Date.now() - started > 6000) {
-        setStatus("missing");
-        return;
-      }
-      timer = window.setTimeout(tick, 250);
+      if (el) return show(el);
+      if (Date.now() - started > limit) return show(null);
+      timer = window.setTimeout(tick, 100);
     };
-    timer = window.setTimeout(tick, 150);
+    timer = window.setTimeout(tick, 60);
     return () => clearTimeout(timer);
-  }, [tour?.id, tour?.i, pathname, paused, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tour?.id, tour?.i, pathname, paused, blocked, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ตามตำแหน่งจุดตอนเลื่อนจอ/หน้าเปลี่ยนขนาด + ดูว่ามีหน้าต่างเปิดอยู่ไหม
+  // รอนานค่อยบอกว่ากำลังไป (ปกติเจอเร็ว ไม่ต้องขึ้นอะไร)
+  const busy = !!tour && !paused && view?.i !== tour.i;
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const t = window.setTimeout(() => setSlow(true), 400);
+    return () => clearTimeout(t);
+  }, [busy, tour?.i]);
+
+  // เลื่อนกรอบ/กล่องแบบนุ่มเฉพาะตอนเปลี่ยนจุด — ตอนเลื่อนจอให้เกาะติดทันที
+  useEffect(() => {
+    setGlide(true);
+    const t = window.setTimeout(() => setGlide(false), 420);
+    return () => clearTimeout(t);
+  }, [view?.i]);
+
+  // ตามตำแหน่งจุดทุกเฟรม + ดูว่ามีหน้าต่างเปิดอยู่ไหม
   useEffect(() => {
     if (!tour) return;
     let raf = 0;
-    const update = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        setModal(dialogOpen());
-        const el = elRef.current;
-        if (!el) return;
-        if (!el.isConnected || !isVisible(el)) {
-          // หน้ารีเรนเดอร์ใหม่ → หาใหม่
-          const again = point?.target ? findTarget(point.target) : null;
-          elRef.current = again;
-          if (!again) {
-            setRect(null);
-            return;
-          }
-        }
-        const r = elRef.current!.getBoundingClientRect();
-        setRect((old) => (old && old.top === r.top && old.left === r.left && old.width === r.width && old.height === r.height ? old : r));
-      });
+    let n = 0;
+    const loop = () => {
+      let el = elRef.current;
+      if (el && (!el.isConnected || !isVisible(el))) {
+        // หน้ารีเรนเดอร์ใหม่ → หาใหม่
+        const t = view ? flat[view.i]?.target : undefined;
+        el = t ? findTarget(t) : null;
+        elRef.current = el;
+      }
+      const next = el ? boxOf(el) : null;
+      setRect((old) => (sameBox(old, next) ? old : next));
+      if (n++ % 8 === 0) {
+        const open = Array.from(document.querySelectorAll(DIALOG)).filter(isVisible);
+        setDialog(!open.length ? "none" : el && open.some((d) => d.contains(el)) ? "mine" : "other");
+      }
+      raf = requestAnimationFrame(loop);
     };
-    update();
-    const iv = window.setInterval(update, 200);
-    window.addEventListener("scroll", update, true);
-    window.addEventListener("resize", update);
-    return () => {
-      clearInterval(iv);
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", update, true);
-      window.removeEventListener("resize", update);
-    };
-  }, [tour?.id, tour?.i, status]); // eslint-disable-line react-hooks/exhaustive-deps
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [tour?.id, view?.i, flat]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ปุ่ม "สอนการใช้หน้านี้" — ทัวร์แรกที่มีขั้นอยู่หน้านี้ (คนตั้งค่าบริษัท: ทัวร์ตั้งค่าก่อน แล้วค่อยคู่มือบทบาท)
+  useLayoutEffect(() => {
+    const h = cardRef.current?.offsetHeight;
+    if (h && Math.abs(h - cardH) > 2) setCardH(h);
+  });
+
+  const total = flat.length;
+  const shown = view ? flat[view.i] : undefined;
+  // เปิดหน้านี้ไม่ได้ → ข้ามทุกจุดของหน้านี้ทีเดียว
+  const nextIndex = tour ? (view?.mode === "blocked" ? flat.findIndex((p, k) => k > tour.i && p.path !== point?.path) : tour.i + 1) : 0;
+  const last = nextIndex < 0 || nextIndex >= total;
+  const next = () => {
+    if (!tour) return;
+    if (!last) return go({ ...tour, i: nextIndex });
+    const id = tour.id;
+    if (id === "basics" || id.startsWith("packs:")) {
+      // เรียนจบจริง (ไม่ใช่กดปิด) → จำไว้ แล้วบอกหน้าเลือกเรื่องต่อ
+      const keys = id === "basics" ? [id] : id.slice(6).split(",").map((k) => `pack:${k}`);
+      setLearned((old) => [...new Set([...old, ...keys])]);
+      void markTourAction(id);
+      window.dispatchEvent(new CustomEvent(TOUR_FINISHED, { detail: id }));
+    }
+    finish();
+  };
+  const back = () => tour && tour.i > 0 && go({ ...tour, i: tour.i - 1 });
+  const nextRef = useRef(next);
+  nextRef.current = next;
+
+  // จุดแบบ "กดของจริง" — ผู้ใช้กดแล้วไปข้อต่อไปเอง
+  const clickPoint = !!shown?.click && view?.mode === "found";
+  useEffect(() => {
+    if (!clickPoint || busy) return;
+    let done = false;
+    let timer = 0;
+    const onClick = (e: MouseEvent) => {
+      const el = elRef.current;
+      if (done || !el) return;
+      // ดูจากตำแหน่งที่กดด้วย — บางที่ปุ่มจริงเป็นชั้นโปร่งใสวางทับกรอบที่ชี้ (เช่น ช่องวันในปฏิทิน)
+      const r = el.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!el.contains(e.target as Node) && !inside) return;
+      done = true;
+      timer = window.setTimeout(() => nextRef.current(), 300);
+    };
+    // ฟัง pointerup ด้วย — บางที่เปิดหน้าต่างตั้งแต่ปล่อยนิ้ว (เช่น ปฏิทินที่ลากเลือกได้) จนไม่มี click ตามมา
+    document.addEventListener("pointerup", onClick, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("pointerup", onClick, true);
+      document.removeEventListener("click", onClick, true);
+      if (!done) clearTimeout(timer);
+    };
+  }, [clickPoint, busy, view?.i]);
+
+  // ปุ่มสอนการใช้งาน: สอนหน้านี้ (ทัวร์แรกที่มีขั้นอยู่หน้านี้) + พื้นฐาน + เรื่องของแผนก
   const helpFor = useMemo(() => {
     if (pathname === "/") return null;
     const ids = [...(canManage ? MANAGE_TOURS : []), ...(role ? [`role:${role}`] : [])];
@@ -304,180 +465,206 @@ export function GuidedTour({ role, canManage, only }: { role: GuideRole | null; 
     }
     return null;
   }, [pathname, canManage, role]);
+  const hasMenu = !only && menus.length > 0 && BASICS_STEPS.some((s) => canOpen(s.href, menus));
+  useEffect(() => setMenu(false), [pathname]);
 
-  const startHere = () => {
-    if (!helpFor) return;
-    const pts = flatten(helpFor.id);
-    const i = Math.max(0, pts.findIndex((p) => p.step >= helpFor.step));
+  const begin = (id: string, step = 0) => {
+    const pts = flatten(id, menus);
+    if (!pts.length) return;
+    const i = Math.max(0, pts.findIndex((p) => p.step >= step));
+    setMenu(false);
     setPaused(false);
-    go({ id: helpFor.id, i, returnTo: pathname });
+    setView(null);
+    go({ id, i, returnTo: pathname });
   };
+
+  const row = (label: string, sub: string, key: string | null, onClick: () => void, testid: string) => (
+    <button key={testid} type="button" data-testid={testid} onClick={onClick} className="flex min-h-12 w-full items-center gap-3 rounded-(--radius) px-3 py-2 text-left hover:bg-(--bg-soft)">
+      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${key && learned.includes(key) ? "border-emerald-600 bg-emerald-600 text-white" : "border-(--line)"}`}>
+        {key && learned.includes(key) && <Check className="h-3.5 w-3.5" />}
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-(--ink)">{label}</span>
+        <span className="block text-xs text-(--ink-soft)">{sub}</span>
+      </span>
+    </button>
+  );
 
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const shield = { onPointerDown: stop, onMouseDown: stop, onTouchStart: stop };
 
-  const helpButton = helpFor && (
-    <button
-      type="button"
-      data-testid="tour-help"
-      onClick={startHere}
-      aria-label="สอนการใช้หน้านี้"
-      className="fixed bottom-[calc(150px+env(safe-area-inset-bottom))] right-4 z-[45] inline-flex h-11 items-center gap-1.5 rounded-full border border-(--line) bg-(--bg) px-3 text-sm font-semibold text-(--brand-navy) shadow-[0_4px_14px_rgba(15,23,42,0.15)] hover:bg-(--bg-soft) lg:bottom-[92px] lg:right-6"
-    >
-      <HelpCircle className="h-5 w-5" />
-      <span className="hidden sm:inline">สอนการใช้หน้านี้</span>
-    </button>
-  );
-
-  if (!tour || !point) return helpButton || null;
+  if (!tour || !point) {
+    if (!helpFor && !hasMenu) return null;
+    return (
+      <>
+        {menu && (
+          <div className="fixed bottom-[calc(202px+env(safe-area-inset-bottom))] right-4 z-[46] max-h-[60dvh] w-[min(320px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-2 shadow-2xl lg:bottom-[144px] lg:right-6" data-testid="tour-menu">
+            {helpFor && row("สอนหน้านี้", "ชี้ทีละจุดบนหน้าที่เปิดอยู่", null, () => begin(helpFor.id, helpFor.step), "tour-menu-page")}
+            {row("พื้นฐานการใช้งาน", "ลงเวลา งาน รายงาน ลา แชท", "basics", () => begin("basics"), "tour-menu-basics")}
+            {packs.map((p) => row(p.name, p.desc, `pack:${p.id}`, () => begin(`packs:${p.id}`), `tour-menu-${p.id}`))}
+          </div>
+        )}
+        <button
+          type="button"
+          data-testid="tour-help"
+          onClick={() => (hasMenu ? setMenu((m) => !m) : helpFor && begin(helpFor.id, helpFor.step))}
+          aria-label="สอนการใช้งาน"
+          aria-expanded={hasMenu ? menu : undefined}
+          className="fixed bottom-[calc(150px+env(safe-area-inset-bottom))] right-4 z-[45] inline-flex h-11 items-center gap-1.5 rounded-full border border-(--line) bg-(--bg) px-3 text-sm font-semibold text-(--brand-navy) shadow-[0_4px_14px_rgba(15,23,42,0.15)] hover:bg-(--bg-soft) lg:bottom-[92px] lg:right-6"
+        >
+          <HelpCircle className="h-5 w-5" />
+          <span className="hidden sm:inline">สอนการใช้งาน</span>
+        </button>
+      </>
+    );
+  }
 
   const name = tourName(tour.id);
-  const total = flat.length;
-  // เปิดหน้านี้ไม่ได้ → ข้ามทุกจุดของหน้านี้ทีเดียว
-  const nextIndex = status === "blocked" ? flat.findIndex((p, k) => k > tour.i && p.path !== point.path) : tour.i + 1;
-  const last = nextIndex < 0 || nextIndex >= total;
-  const next = () => (last ? finish() : go({ ...tour, i: nextIndex }));
-  const back = () => tour.i > 0 && go({ ...tour, i: tour.i - 1 });
 
   if (paused) {
     return (
-      <>
-        {helpButton}
-        <div data-tour-root {...shield} className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[200] mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-(--line) bg-(--bg) p-3 shadow-2xl lg:bottom-6" data-testid="tour-paused">
-          <span className="min-w-0 flex-1 text-sm text-(--ink)">
-            ทัวร์ &quot;{name}&quot; หยุดไว้ <span className="text-(--ink-soft)">(ขั้นที่ {tour.i + 1} จาก {total})</span>
-          </span>
-          <button type="button" data-testid="tour-resume" onClick={() => go({ ...tour })} className="rounded-(--radius) bg-(--brand-navy) px-3 py-1.5 text-sm font-semibold text-white">
-            ทำต่อ
-          </button>
-          <button type="button" data-testid="tour-close" onClick={finish} className="rounded-(--radius) px-2 py-1.5 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">
-            ปิด
-          </button>
-        </div>
-      </>
+      <div data-tour-root {...shield} className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[200] mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-(--line) bg-(--bg) p-3 shadow-2xl lg:bottom-6" data-testid="tour-paused">
+        <span className="min-w-0 flex-1 text-sm text-(--ink)">
+          ทัวร์ &quot;{name}&quot; หยุดไว้ <span className="text-(--ink-soft)">(ขั้นที่ {tour.i + 1} จาก {total})</span>
+        </span>
+        <button type="button" data-testid="tour-resume" onClick={() => go({ ...tour })} className="min-h-11 rounded-(--radius) bg-(--brand-navy) px-4 text-sm font-semibold text-white">
+          ทำต่อ
+        </button>
+        <button type="button" data-testid="tour-close" onClick={finish} className="min-h-11 rounded-(--radius) px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">
+          ปิด
+        </button>
+      </div>
     );
   }
 
-  if (status === "searching" || status === "idle") {
+  // ยังไม่มีอะไรให้แสดง (เพิ่งเริ่ม)
+  if (!view || !shown) {
     return (
-      <>
-        {helpButton}
-        <div data-tour-root className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[200] flex justify-center lg:bottom-6">
-          <span className="rounded-full bg-(--ink) px-4 py-2 text-sm text-(--bg) shadow-lg">กำลังพาไปจุดถัดไป…</span>
-        </div>
-      </>
+      <div data-tour-root className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[200] flex justify-center lg:bottom-6">
+        <span className="inline-flex items-center gap-2 rounded-full bg-(--ink) px-4 py-2 text-sm text-(--bg) shadow-lg">
+          <Loader2 className="h-4 w-4 animate-spin" /> กำลังพาไป…
+        </span>
+      </div>
     );
   }
 
-  const header = (
-    <div className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 truncate text-xs font-semibold text-(--ink-soft)" data-testid="tour-count">
-        {name} · ขั้นที่ {tour.i + 1} จาก {total}
-      </span>
-      <button type="button" aria-label="ปิดทัวร์" data-testid="tour-close" onClick={finish} className="-m-1 rounded-full p-1 text-(--ink-soft) hover:bg-(--bg-soft)">
-        <X className="h-4 w-4" />
-      </button>
-    </div>
-  );
-  const buttons = (
-    <div className="flex items-center justify-between gap-2">
-      <button type="button" onClick={back} disabled={tour.i === 0} data-testid="tour-back" className="rounded-(--radius) border border-(--line) px-3 py-1.5 text-sm font-semibold text-(--ink) disabled:opacity-40">
-        ย้อนกลับ
-      </button>
-      <button type="button" onClick={next} data-testid="tour-next" className="rounded-(--radius) bg-(--brand-navy) px-4 py-1.5 text-sm font-semibold text-white">
-        {last ? "เสร็จแล้ว" : "ถัดไป"}
-      </button>
-    </div>
-  );
-
-  // มีหน้าต่างเปิดอยู่ (เช่น กดเพิ่ม…) → ย่อเป็นแถบเล็ก ไม่บัง
-  if (modal) {
+  // มีหน้าต่างอื่นเปิดอยู่ → ย่อเป็นแถบเล็ก ไม่บัง
+  // กำลังหาจุดถัดไป (เช่น เพิ่งเปิดหน้าต่าง) ยังไม่หด — ไม่งั้นแถบเล็กกะพริบและกดถัดไปซ้ำจนข้ามข้อ
+  if (dialog === "other" && !busy) {
     return (
-      <>
-      {helpButton}
       <div data-tour-root {...shield} className="fixed inset-x-3 top-[max(8px,env(safe-area-inset-top))] z-[200] mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-(--line) bg-(--bg) p-2.5 shadow-2xl" data-testid="tour-mini">
         <span className="min-w-0 flex-1 text-xs text-(--ink)">
-          <b>{point.title}</b> · <span className="line-clamp-2 inline">{point.body}</span>
+          <b>{shown.title}</b> · <span className="line-clamp-2 inline">{shown.body}</span>
         </span>
-        <button type="button" onClick={next} className="rounded-(--radius) bg-(--brand-navy) px-3 py-1 text-xs font-semibold text-white">
+        <button type="button" onClick={next} className="rounded-(--radius) bg-(--brand-navy) px-3 py-2 text-xs font-semibold text-white">
           {last ? "เสร็จแล้ว" : "ถัดไป"}
         </button>
-        <button type="button" aria-label="ปิดทัวร์" onClick={finish} className="rounded-full p-1 text-(--ink-soft)">
+        <button type="button" aria-label="ปิดทัวร์" onClick={finish} className="rounded-full p-2 text-(--ink-soft)">
           <X className="h-4 w-4" />
         </button>
       </div>
-      </>
     );
   }
 
-  const note =
-    status === "blocked"
-      ? "บัญชีของคุณเปิดหน้านี้ไม่ได้ ขั้นนี้ต้องให้คนที่มีสิทธิ์ทำ (เช่น Boss หรือฝ่ายบุคคล) กดถัดไปเพื่อข้าม"
-      : status === "missing" && point.target
-        ? "ยังไม่เห็นจุดนี้บนจอ (อาจยังไม่มีข้อมูล หรือต้องเลื่อนหน้า) อ่านคำอธิบายแล้วกดถัดไปได้"
-        : null;
-
-  const body = (
-    <div className="flex flex-col gap-2">
-      {header}
-      <p className="m-0 text-base font-semibold text-(--ink)" data-testid="tour-title">
-        {point.title}
-      </p>
-      <p className="m-0 text-sm leading-relaxed text-(--ink)">{point.body}</p>
-      {note && <p className="m-0 rounded-(--radius) bg-(--bg-soft) px-2.5 py-1.5 text-xs text-(--ink-soft)">{note}</p>}
-      <div className="h-1 overflow-hidden rounded-full bg-(--bg-soft)">
-        <div className="h-full rounded-full bg-(--brand-navy)" style={{ width: `${((tour.i + 1) / total) * 100}%` }} />
-      </div>
-      {buttons}
-    </div>
-  );
-
-  const card = "rounded-2xl border border-(--line) bg-(--bg) p-4 shadow-2xl";
-  const spot = status === "found" && rect;
+  const spot = view.mode === "found" && rect;
   const mobile = vw < 640;
-  const W = Math.min(340, vw - 24);
+  const W = Math.min(360, vw - 24);
 
-  let calloutStyle: React.CSSProperties;
-  if (mobile || !spot) {
-    calloutStyle = mobile
-      ? { left: 12, right: 12, bottom: "calc(12px + env(safe-area-inset-bottom))" }
-      : { left: "50%", top: "50%", transform: "translate(-50%,-50%)", width: Math.min(420, vw - 24) };
+  let style: React.CSSProperties;
+  let arrow: { side: Side; offset: number } | null = null;
+  if (mobile) {
+    // จอมือถือ: ติดล่าง ยกเว้นจุดอยู่ครึ่งล่างของจอ → ย้ายขึ้นบน ไม่บังจุดที่ชี้
+    const low = !!spot && rect.top + rect.height / 2 > vh * 0.5;
+    style = low ? { left: 12, right: 12, top: "calc(12px + env(safe-area-inset-top))" } : { left: 12, right: 12, bottom: "calc(12px + env(safe-area-inset-bottom))" };
+  } else if (!spot) {
+    style = { left: (vw - Math.min(420, vw - 24)) / 2, top: Math.max(EDGE, (vh - cardH) / 2), width: Math.min(420, vw - 24) };
   } else {
-    const left = Math.min(Math.max(12, rect.left), vw - W - 12);
-    const below = rect.bottom + 14;
-    const sideTop = Math.min(Math.max(12, rect.top), vh - 260);
-    // ข้างขวา/ซ้ายก่อน (ไม่บังช่องถัดไปของฟอร์ม) · ไม่มีที่ค่อยล่าง/บน
-    if (rect.right + 18 + W + 12 <= vw) calloutStyle = { left: rect.right + 18, top: sideTop, width: W };
-    else if (rect.left - 18 - W >= 12) calloutStyle = { left: rect.left - 18 - W, top: sideTop, width: W };
-    else if (below + 230 < vh) calloutStyle = { left, top: below, width: W };
-    else if (rect.top - 14 > 230) calloutStyle = { left, bottom: vh - rect.top + 14, width: W };
-    else calloutStyle = { right: 24, bottom: 24, width: W };
+    const p = place(rect, W, cardH, vw, vh);
+    style = { left: p.left, top: p.top, width: W };
+    if (p.side) {
+      const along = p.side === "top" || p.side === "bottom" ? rect.left + rect.width / 2 - p.left : rect.top + rect.height / 2 - p.top;
+      const max = p.side === "top" || p.side === "bottom" ? W : cardH;
+      arrow = { side: p.side, offset: Math.min(Math.max(22, along), max - 22) };
+    }
   }
+  const ease = "top .34s cubic-bezier(.22,1,.36,1), left .34s cubic-bezier(.22,1,.36,1), width .34s cubic-bezier(.22,1,.36,1), height .34s cubic-bezier(.22,1,.36,1)";
+  const transition = glide ? ease : "none";
+  const note = view.mode === "blocked" ? "บัญชีของคุณเปิดหน้านี้ไม่ได้ ขั้นนี้ต้องให้คนที่มีสิทธิ์ทำ (เช่น Boss หรือฝ่ายบุคคล) กดถัดไปเพื่อข้าม" : null;
 
   return (
-    <>
-      {helpButton}
-      <div data-tour-root>
-        {spot ? (
-          <div
+    <div data-tour-root>
+      {spot ? (
+        <div
+          aria-hidden
+          data-testid="tour-spot"
+          className="pointer-events-none fixed z-[200] rounded-xl"
+          style={{
+            top: rect.top - 6,
+            left: rect.left - 6,
+            width: rect.width + 12,
+            height: rect.height + 12,
+            transition,
+            boxShadow: "0 0 0 3px #5b9dff, 0 0 0 7px rgba(91,157,255,0.28), 0 0 0 9999px rgba(5,10,20,0.55)",
+          }}
+        />
+      ) : (
+        <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] bg-[rgba(5,10,20,0.45)]" />
+      )}
+      <div {...shield} ref={cardRef} className="fixed z-[201] rounded-2xl border border-(--line) bg-(--bg) p-4 shadow-2xl" style={{ ...style, transition }} data-testid="tour-callout" role="region" aria-live="polite" aria-label="ทัวร์สอนใช้งาน">
+        {arrow && (
+          <span
             aria-hidden
-            data-testid="tour-spot"
-            className="pointer-events-none fixed z-[200] rounded-xl transition-all duration-200"
-            style={{
-              top: rect.top - 6,
-              left: rect.left - 6,
-              width: rect.width + 12,
-              height: rect.height + 12,
-              boxShadow: "0 0 0 3px var(--brand-navy), 0 0 0 9999px rgba(15,23,42,0.5)",
-            }}
+            className="absolute h-3.5 w-3.5 rotate-45 bg-(--bg)"
+            style={
+              arrow.side === "top"
+                ? { top: -8, left: arrow.offset - 7, borderTop: "1px solid var(--line)", borderLeft: "1px solid var(--line)" }
+                : arrow.side === "bottom"
+                  ? { bottom: -8, left: arrow.offset - 7, borderBottom: "1px solid var(--line)", borderRight: "1px solid var(--line)" }
+                  : arrow.side === "left"
+                    ? { left: -8, top: arrow.offset - 7, borderBottom: "1px solid var(--line)", borderLeft: "1px solid var(--line)" }
+                    : { right: -8, top: arrow.offset - 7, borderTop: "1px solid var(--line)", borderRight: "1px solid var(--line)" }
+            }
           />
-        ) : (
-          <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] bg-[rgba(15,23,42,0.35)]" />
         )}
-        <div {...shield} className={`fixed z-[201] ${card}`} style={calloutStyle} data-testid="tour-callout" role="region" aria-live="polite" aria-label="ทัวร์สอนใช้งาน">
-          {body}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-(--ink-soft)" data-testid="tour-count">
+              {name} · ขั้นที่ {view.i + 1} จาก {total}
+            </span>
+            <button type="button" aria-label="ปิดทัวร์" data-testid="tour-close" onClick={finish} className="-m-2 rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="h-1 overflow-hidden rounded-full bg-(--bg-soft)">
+            <div className="h-full rounded-full bg-(--brand-navy) transition-[width] duration-300" style={{ width: `${((view.i + 1) / total) * 100}%` }} />
+          </div>
+          <p className="m-0 text-base font-semibold text-(--ink)" data-testid="tour-title">
+            {shown.title}
+          </p>
+          <p className="m-0 text-sm leading-relaxed text-(--ink)">{shown.body}</p>
+          {note && <p className="m-0 rounded-(--radius) bg-(--bg-soft) px-2.5 py-1.5 text-xs text-(--ink-soft)">{note}</p>}
+          {clickPoint && <p className="m-0 rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-sm font-semibold text-(--ink)">ลองกดตรงกรอบสีฟ้าเลย กดแล้วไปข้อต่อไปให้เอง</p>}
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" onClick={back} disabled={tour.i === 0 || busy} data-testid="tour-back" className="min-h-11 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold text-(--ink) disabled:opacity-40">
+              ย้อนกลับ
+            </button>
+            {slow && <Loader2 className="h-4 w-4 animate-spin text-(--ink-soft)" aria-label="กำลังพาไป" />}
+            <button
+              type="button"
+              onClick={next}
+              disabled={busy}
+              data-testid="tour-next"
+              className={
+                clickPoint
+                  ? "min-h-11 rounded-(--radius) px-4 text-sm font-semibold text-(--ink-soft) underline disabled:opacity-60"
+                  : "min-h-11 rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white disabled:opacity-60"
+              }
+            >
+              {last ? "เสร็จแล้ว" : clickPoint ? "ข้ามข้อนี้" : "ถัดไป"}
+            </button>
+          </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

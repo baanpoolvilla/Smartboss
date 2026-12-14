@@ -13,6 +13,8 @@ export type TourTarget = { h: string } | { btn: string } | { css: string };
 
 export interface TourPoint {
   target?: TourTarget;
+  /** ให้ผู้ใช้กดของจริงที่ชี้อยู่ แล้วทัวร์ไปข้อต่อไปเอง (มีปุ่ม "ข้ามข้อนี้" เสมอ) */
+  click?: boolean;
   title: string;
   body: string;
 }
@@ -380,7 +382,7 @@ export const EXTRA_TOURS: Record<string, GuideStep[]> = {
       href: "/admin/departments",
       action: "",
       points: [
-        { target: { btn: "สร้างแผนก" }, title: "เพิ่มแผนก", body: "ระบบสร้างแผนกตั้งต้นให้แล้วตามประเภทธุรกิจ เพิ่มแผนกใหม่ได้ด้วยปุ่มนี้" },
+        { target: { btn: "สร้างแผนก" }, title: "เพิ่มแผนก", body: "เพิ่มแผนกใหม่ได้ด้วยปุ่มนี้ ใส่ชื่อแผนกแล้วบันทึก" },
         { target: { btn: "ยังไม่มีหัวหน้า" }, title: "ตั้งหัวหน้าแผนก", body: "กดชื่อแผนกเพื่อแก้ชื่อ และเลือกหัวหน้า หัวหน้าจะเห็นงานและรายงานของคนในแผนก" },
       ],
     },
@@ -432,8 +434,183 @@ export function tourForChecklist(key: string): string {
   return key;
 }
 
+/**
+ * พื้นฐานที่ทุกคนต้องใช้ — คนใหม่ถูกพาเรียนตอนเข้าครั้งแรก (กดข้ามได้) · เรียนซ้ำได้จากปุ่มสอนการใช้งาน
+ * ขั้นที่บัญชีเปิดหน้านั้นไม่ได้ (บริษัทไม่ใช้โมดูล/ไม่มีสิทธิ์) ถูกตัดออกก่อนเริ่ม
+ */
+export const BASICS_STEPS: GuideStep[] = [
+  {
+    title: "ลงเวลา",
+    why: "",
+    href: "/hr/clock",
+    action: "",
+    points: [
+      { target: { h: "การลงเวลาวันนี้" }, title: "ลงเวลาเข้า-ออกงาน", body: "มาถึงที่ทำงานกดลงเวลาเข้า เลิกงานกดลงเวลาออก ครั้งแรกระบบจะขอใช้ตำแหน่ง ให้กด \"อนุญาต\"" },
+      { title: "ลืมลงเวลาทำยังไง", body: "ส่งคำขอแก้เวลาให้ฝ่ายบุคคลได้ บอกวันและเวลาที่เข้า-ออกจริง อย่าปล่อยไว้ เพราะวันที่ไม่มีเวลาเข้าจะถูกนับว่าขาดงาน" },
+    ],
+  },
+  {
+    title: "งานของคุณ",
+    why: "",
+    href: "/report-task/tasks",
+    action: "",
+    points: [
+      { title: "บอร์ดงาน", body: "งานที่ได้รับอยู่ตรงนี้ เรียงเป็นคอลัมน์ รอดำเนินการ → กำลังทำ → รอตรวจสอบ → เสร็จสิ้น" },
+      { title: "เปิดการ์ดและส่งงาน", body: "กดการ์ดเพื่ออ่านรายละเอียด แนบรูป และคอมเมนต์ ทำเสร็จกดวงกลมหน้าชื่องาน ถ้าทำไม่ทันให้กดขอเลื่อนกำหนดส่งก่อนถึงกำหนด ส่งเลยกำหนดจะถูกหักคะแนน" },
+      { target: { btn: "สร้างงานใหม่" }, title: "จดงานของตัวเอง", body: "กดปุ่มนี้เพื่อเพิ่มงาน ใส่ชื่องานและวันกำหนดส่ง" },
+    ],
+  },
+  {
+    title: "ส่งรายงาน",
+    why: "",
+    href: "/chat-report/report-feed",
+    action: "",
+    points: [
+      { title: "ห้องรายงาน", body: "แต่ละทีมมีห้องของตัวเอง บางห้องกำหนดรอบส่งและเวลาปิดรับ ส่งช้าหรือไม่ส่งจะถูกหักคะแนน (วันหยุดของคุณไม่ต้องส่ง)" },
+      { target: { btn: "เขียนรายงานหรือข้อความ" }, title: "เขียนตรงนี้", body: "พิมพ์รายงาน แนบรูปหรือไฟล์ได้ แล้วกดส่ง" },
+    ],
+  },
+  {
+    title: "ลาและวันหยุด",
+    why: "",
+    href: "/hr?tab=calendar",
+    action: "",
+    points: [
+      // มือถือกดช่องวัน = เลือกวัน แล้วมีปุ่มลงวันหยุดด้านล่าง · จอใหญ่กดช่องวันได้เลย
+      { target: { css: "[data-tour='cal-add'] || [data-tour='cal-today']" }, click: true, title: "กดเพื่อลงวันหยุด", body: "ปฏิทินทีมเห็นว่าใครหยุดวันไหน จะลงวันหยุดให้กดที่วันนั้น (ตอนนี้ลองกดตรงกรอบดู ยังไม่บันทึกอะไร)" },
+      { target: { css: "select[name='leave_type_id']" }, title: "เลือกประเภท", body: "Day-Off = วันหยุดตามสิทธิ์ · ลาป่วย ลากิจ พักร้อน เลือกจากช่องนี้ ข้างชื่อจะบอกว่าต้องรออนุมัติไหมและเหลือกี่วัน" },
+      { target: { css: "input[name='display_label']" }, title: "ชื่อที่ขึ้นบนปฏิทิน", body: "ทั้งทีมเห็นชื่อนี้ ปล่อยตามที่ระบบใส่ให้ได้" },
+      { target: { css: "button[form='day-off-form']" }, title: "กดเพื่อบันทึก", body: "กดปุ่มนี้คือลงวันหยุดจริง ตอนนี้ยังไม่ต้องกด ให้กด \"ถัดไป\" แล้วปิดหน้าต่าง" },
+    ],
+  },
+  {
+    title: "แชทและแจ้งเตือน",
+    why: "",
+    href: "/chat-report/chat",
+    action: "",
+    points: [
+      { title: "แชทของทีม", body: "คุยงาน ส่งรูปและไฟล์ พิมพ์ @ แล้วเลือกชื่อเพื่อเรียกคนนั้น" },
+      { target: { btn: "แจ้งเตือน" }, title: "กระดิ่งแจ้งเตือน", body: "มีงานใหม่ คนแท็กคุณ หรือคำขอได้รับอนุมัติ ตัวเลขจะขึ้นตรงนี้ กดเข้าไปดูได้" },
+      { title: "ติดตั้งลงมือถือ", body: "เปิดเมนูบัญชีแล้วเลือกติดตั้งแอป จะได้แจ้งเตือนเด้งบนมือถือเหมือน LINE" },
+    ],
+  },
+];
+
+/** บทเรียนตามเรื่องของแผนก — เลือกเรียนหลังจบพื้นฐาน · ขึ้นเฉพาะเรื่องที่บัญชีเปิดหน้าได้ */
+export interface TourPack {
+  id: string;
+  name: string;
+  desc: string;
+  /** ต้องมีเมนูนี้จึงจะขึ้นให้เลือก */
+  needs: string;
+  /** เฉพาะตำแหน่งเหล่านี้ (ไม่ใส่ = ทุกตำแหน่ง) */
+  roles?: GuideRole[];
+  /** ชื่อแผนกที่ตรงกับเรื่องนี้ (เอาไว้เรียงขึ้นก่อน) */
+  dept: RegExp;
+  steps: GuideStep[];
+}
+
+const at = (title: string, href: string, points: TourPoint[]): GuideStep => ({ title, why: "", href, action: "", points });
+
+export const TOUR_PACKS: TourPack[] = [
+  {
+    id: "maintenance",
+    name: "แจ้งซ่อมและดูแลบ้าน",
+    desc: "รับใบแจ้งซ่อม ปิดงาน ลงค่าใช้จ่าย",
+    needs: "/maintenance/work-orders",
+    dept: /ซ่อม|ช่าง|ดูแลบ้าน|บ้านพัก/,
+    steps: [
+      at("ใบแจ้งซ่อม", "/maintenance/work-orders", [
+        { title: "บอร์ดใบแจ้งซ่อม", body: "ใบที่คุณรับผิดชอบอยู่ตรงนี้ กดใบเพื่อดูรายละเอียด ติ๊กเช็กลิสต์ แนบรูปก่อนและหลังซ่อม" },
+        { title: "ปิดงาน", body: "ทำเสร็จกดปิดงาน บางบริษัทให้คนเปิดใบตรวจก่อน แล้วจึงลงค่าใช้จ่าย" },
+        { target: { btn: "สร้างใบงาน" }, title: "เปิดใบแจ้งซ่อม", body: "เจอของเสียให้กดปุ่มนี้ ใส่หัวข้อ เลือกบ้าน คนรับ และกำหนดส่ง (ปุ่มขึ้นเฉพาะคนที่มีสิทธิ์เปิดใบ)" },
+      ]),
+    ],
+  },
+  {
+    id: "money",
+    name: "เบิกจ่ายและ OT",
+    desc: "ยื่นคำขอ แนบบิล ดูสถานะ",
+    needs: "/requests",
+    dept: /บัญชี|การเงิน/,
+    steps: [
+      at("คำขอเงิน", "/requests", [{ title: "รายการคำขอ", body: "คำขอเบิกและ OT ของคุณอยู่ตรงนี้ ดูได้ว่ารออนุมัติ อนุมัติแล้ว หรือจ่ายแล้ว" }]),
+      at("ยื่นคำขอ", "/requests/new", [{ title: "ยื่นคำขอ", body: "เลือกเรื่องที่จะเบิก ใส่จำนวนเงิน แนบรูปบิล แล้วกดส่ง คนอนุมัติได้แจ้งเตือน" }]),
+    ],
+  },
+  {
+    id: "hr",
+    name: "งานฝ่ายบุคคล",
+    desc: "พนักงาน กะ วันหยุด ประเภทลา",
+    needs: "/hr/settings",
+    dept: /บุคคล|HR|hr/,
+    steps: [
+      at("พนักงาน", "/hr/employees", [{ target: { h: "พนักงาน" }, title: "รายชื่อพนักงาน", body: "กดชื่อคนเพื่อแก้ข้อมูล ผูกกะ ลงวันหยุด และดูคะแนน" }]),
+      at("ตั้งค่าบุคคล", "/hr/settings", [{ target: { h: "เพิ่มกะทำงาน" }, title: "กะทำงาน", body: "ตั้งเวลาเข้า-ออกของแต่ละกะ แล้วผูกให้พนักงาน ระบบใช้ตัดสินมาสายและขาดงาน" }]),
+      at("ประเภทการลา", "/hr/settings/leave-types", [{ target: { h: "ประเภทการลา" }, title: "ประเภทการลา", body: "กำหนดว่ามีลาอะไรบ้าง ได้กี่วัน และต้องอนุมัติไหม" }]),
+    ],
+  },
+  {
+    id: "projects",
+    name: "โปรเจกต์",
+    desc: "งานย่อย ไทม์ไลน์ สมาชิก",
+    needs: "/report-task/projects",
+    dept: /พัฒนา|IT|ไอที|การตลาด|โปรเจกต์/,
+    steps: [
+      at("โปรเจกต์", "/report-task/projects", [
+        { title: "รายการโปรเจกต์", body: "งานใหญ่หลายขั้นให้สร้างเป็นโปรเจกต์ แยกงานย่อย ใส่คนรับและกำหนดส่งของแต่ละงาน" },
+        { title: "งานในโปรเจกต์", body: "งานที่คุณได้รับจากโปรเจกต์ขึ้นบนบอร์ดงานด้วย ทำเสร็จติ๊กได้จากบอร์ด" },
+      ]),
+    ],
+  },
+  {
+    id: "lead",
+    name: "หัวหน้า: สั่งงานและอนุมัติ",
+    desc: "สั่งงาน ตรวจงาน อนุมัติคำขอ",
+    needs: "/report-task/tasks",
+    roles: ["boss", "it", "manager"],
+    dept: /หัวหน้า|บริหาร|ผู้จัดการ/,
+    steps: [
+      at("สั่งงาน", "/report-task/tasks", [
+        { target: { btn: "สร้างงานใหม่" }, title: "สั่งงานลูกทีม", body: "ใส่ชื่องาน เลือกคนรับ และกำหนดส่ง คนรับได้แจ้งเตือนทันที" },
+        { title: "ตรวจงาน", body: "งานที่ทำเสร็จอยู่คอลัมน์ \"รอตรวจสอบ\" เปิดแล้วกดผ่าน หรือส่งกลับแก้" },
+      ]),
+      at("อนุมัติ", "/chat-report/chat", [{ title: "ห้องคำขออนุมัติ", body: "คำขอลา OT และเลื่อนงานของลูกทีมมาเป็นการ์ดในห้องนี้ กดอนุมัติในแชทได้เลย" }]),
+    ],
+  },
+  {
+    id: "admin",
+    name: "ผู้ดูแลระบบ",
+    desc: "เชิญคน บทบาท สิทธิ์",
+    needs: "/admin/users",
+    dept: /พัฒนา|IT|ไอที|ผู้ดูแล/,
+    steps: [
+      at("เชิญทีม", "/admin/users/invite", [{ target: { css: "[data-testid='invite-tab-link']" }, title: "เชิญคนเข้าบริษัท", body: "ส่งลิงก์ในกลุ่ม LINE หรือส่งทางอีเมล คนรับตั้งรหัสผ่านเอง" }]),
+      at("บทบาท", "/admin/roles", [{ title: "บทบาทและสิทธิ์", body: "กำหนดว่าบทบาทไหนเห็นและทำอะไรได้ แก้แล้วมีผลกับทุกคนในบทบาทนั้น" }]),
+    ],
+  },
+];
+
+/** หน้านี้เปิดได้ไหม ดูจากเมนูที่บัญชีมี (หน้าย่อยนับตามเมนูแม่) · หน้าลงเวลา/ปฏิทินของตัวเองถือว่าอยู่ใต้โมดูลบุคคล */
+export function canOpen(path: string, menus: string[]): boolean {
+  const p = path.split("?")[0]!;
+  if (menus.some((m) => p === m || p.startsWith(`${m}/`))) return true;
+  return (p === "/hr" || p === "/hr/clock") && menus.some((m) => m === "/hr" || m.startsWith("/hr/"));
+}
+
+/** บทเรียนที่บัญชีนี้เลือกเรียนได้ — ของแผนกตัวเองขึ้นก่อน */
+export function packsFor(menus: string[], departmentName: string | null, role: GuideRole): TourPack[] {
+  // ต้องมีเมนูนั้นตรงตัว — นับตามเมนูแม่ไม่ได้ ("/hr" จะพาบท "ตั้งค่าบุคคล" ขึ้นให้ทุกคน)
+  const open = TOUR_PACKS.filter((p) => menus.includes(p.needs) && (!p.roles || p.roles.includes(role)));
+  const mine = (p: TourPack) => (departmentName && p.dept.test(departmentName) ? 0 : 1);
+  return [...open].sort((a, b) => mine(a) - mine(b));
+}
+
 /** id ทัวร์ → ขั้นทั้งหมด: module:<code> · role:<role> · start/departments/invite/owner */
 export function tourSteps(id: string): GuideStep[] {
+  if (id === "basics") return BASICS_STEPS;
+  // "packs:a,b" = เลือกหลายเรื่อง เรียนต่อกัน
+  if (id.startsWith("packs:")) return id.slice(6).split(",").flatMap((k) => TOUR_PACKS.find((p) => p.id === k)?.steps ?? []);
   if (id.startsWith("module:")) return MODULE_GUIDES.find((g) => g.code === id.slice(7))?.steps ?? [];
   if (id.startsWith("role:")) {
     const g = ROLE_FIRST_DAY[id.slice(5) as GuideRole];
@@ -452,6 +629,11 @@ export function tourSteps(id: string): GuideStep[] {
 }
 
 export function tourName(id: string): string {
+  if (id === "basics") return "พื้นฐานการใช้งาน";
+  if (id.startsWith("packs:")) {
+    const names = id.slice(6).split(",").map((k) => TOUR_PACKS.find((p) => p.id === k)?.name).filter(Boolean);
+    return names.length === 1 ? names[0]! : "เรื่องของแผนก";
+  }
   if (id.startsWith("module:")) return `ตั้งค่า${MODULE_GUIDES.find((g) => g.code === id.slice(7))?.name ?? ""}`;
   if (id.startsWith("role:")) return ROLE_FIRST_DAY[id.slice(5) as GuideRole]?.title ?? "";
   return { "signup-1": "สมัคร: สร้างบัญชี", "signup-2": "สมัคร: ยืนยันอีเมล", "signup-3": "สมัคร: สร้างบริษัท", start: "เริ่มต้นใช้งาน", departments: "ตรวจแผนก", invite: "เชิญทีม", try: "ลองใช้งานจริง", owner: "โอนเจ้าของ" }[id] ?? "";

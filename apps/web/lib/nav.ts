@@ -17,7 +17,7 @@ import { SALARY_EDIT_MENU } from "@/modules/salary/permissions";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { isPettyHolder } from "@/modules/requests/lib/holders";
 import { hasInternPay } from "@/lib/day-off-quota";
-import { guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
+import { guideRoleOf, packsFor, type GuideRole } from "@/lib/onboarding/guides";
 
 export interface ShellNavUser {
   /** ใช้ฝั่งเบราว์เซอร์แยกของที่จำในเครื่องรายคน (เช่น อีโมจิที่ใช้ล่าสุด) — ไม่ใช่เส้นแบ่งสิทธิ์ */
@@ -36,7 +36,17 @@ export interface ShellNav {
   modules: ModuleManifest[];
   unread: number;
   /** ทัวร์สอนใช้งานบนหน้าจริง: บทบาทของคู่มือ (null = ไม่มีทัวร์ เช่น คนงาน) + จัดการบริษัทได้ไหม (เห็นทัวร์ตั้งค่า) */
-  tour: { role: GuideRole | null; canManage: boolean };
+  tour: {
+    role: GuideRole | null;
+    canManage: boolean;
+    /** คนใหม่ที่ยังไม่เคยถูกทักทาย = พาเรียนพื้นฐานตอนเข้าหน้าแรก */
+    force: boolean;
+    welcomed: boolean;
+    done: string[];
+    menus: string[];
+    packs: { id: string; name: string; desc: string }[];
+    department: string | null;
+  };
 }
 
 /**
@@ -125,6 +135,31 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
     tour: {
       role: user.roles.includes(WORKER_ROLE_CODE) ? null : guideRoleOf(user.roles),
       canManage: user.permissions.includes("core.org.manage"),
+      ...(await tourState(user, modules)),
     },
   };
 });
+
+/** คนที่สร้างบัญชีตั้งแต่วันนี้ = คนใหม่ (ผู้ใช้ 14/12/2569) — บัญชีเดิมไม่ถูกบังคับเรียน */
+const TOUR_NEW_FROM = new Date("2026-12-14T00:00:00+07:00");
+
+async function tourState(user: { id: string; orgId: string | null; roles: string[] }, modules: ModuleManifest[]) {
+  // คนงาน (หน้าจอภาษาพม่า) กับผู้ดูแลระบบของผู้ให้บริการ ไม่มีบทเรียน
+  if (!user.orgId || user.roles.includes(WORKER_ROLE_CODE) || user.roles.includes("SUPER_ADMIN")) {
+    return { force: false, welcomed: true, done: [], menus: [], packs: [], department: null };
+  }
+  const [row, me] = await Promise.all([
+    prisma.userTourProgress.findUnique({ where: { userId: user.id }, select: { done: true } }),
+    prisma.user.findFirst({ where: { orgId: user.orgId, id: user.id }, select: { createdAt: true, department: { select: { name: true } } } }),
+  ]);
+  const menus = modules.flatMap((m) => m.menus.map((x) => x.path.split("?")[0]!));
+  const department = me?.department?.name ?? null;
+  return {
+    force: !row && !!me && me.createdAt >= TOUR_NEW_FROM,
+    welcomed: !!row,
+    done: Array.isArray(row?.done) ? (row.done as string[]) : [],
+    menus,
+    packs: packsFor(menus, department, guideRoleOf(user.roles)).map((p) => ({ id: p.id, name: p.name, desc: p.desc })),
+    department,
+  };
+}
