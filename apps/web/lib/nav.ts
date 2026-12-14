@@ -16,6 +16,7 @@ import { salaryAccess } from "@/modules/salary/lib/access";
 import { SALARY_EDIT_MENU } from "@/modules/salary/permissions";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { isPettyHolder } from "@/modules/requests/lib/holders";
+import { hasInternPay } from "@/lib/day-off-quota";
 import { guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
 
 export interface ShellNavUser {
@@ -79,6 +80,8 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
   const salaryEditor = user.orgId ? (await salaryAccess({ userId: user.id, roles: user.roles, orgId: user.orgId })).canEdit : false;
   // คนถือเงินสดย่อยมาจากรายชื่อที่ติ๊กหน้าเงินสดย่อย ไม่ใช่บทบาท — ติ๊กที่บทบาทเดิมไม่มีผลกับเมนูแล้ว
   const pettyHolder = user.orgId ? await isPettyHolder(user.orgId, user.id) : false;
+  // เมนูค่าแรงเด็กฝึกงาน เฉพาะบริษัทที่มีเด็กฝึกงาน (หรือเคยจ่าย) — บริษัทอื่นไม่เห็นอะไรเพิ่ม
+  const internPay = user.orgId && (user.permissions.includes(REQ_PERMS.pay) || user.roles.includes("SUPER_ADMIN")) ? await hasInternPay(user.orgId) : false;
   const permissions = [
     ...user.permissions.filter((p) => p !== REQ_PERMS.pettyCash),
     ...(salaryEditor ? [SALARY_EDIT_MENU] : []),
@@ -91,6 +94,7 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
     isSupportStaff: supportStaff,
   })
     .map((m) => (salaryEditor ? m : { ...m, menus: m.menus.filter((menu) => menu.permission !== SALARY_EDIT_MENU) }))
+    .map((m) => (internPay ? m : { ...m, menus: m.menus.filter((menu) => menu.path !== "/requests/interns") }))
     .filter((m) => m.menus.length > 0)
     .filter((m) => m.id !== ADMIN_ISSUE_REPORT_CODE || consoleAccess !== null)
     // คนงานรายวัน: บริษัทที่สมัครเองยังไม่เห็น (ผู้ใช้ 13/12/2569 "ซ่อนไว้ก่อน เดี๋ยวจะเอาไปรวมใน HR") — บริษัทเดิมเห็นเหมือนเดิม

@@ -24,6 +24,7 @@ interface LeaveTypeChoice {
   label: string;
   autoApprove: boolean;
   monthlyQuotaDays: number;
+  weeklyDays?: number | null;
   /** Holiday ที่ทบยอดได้: ยอดที่ยังลงได้รายเดือน (คีย์ YYYY-MM) — ไม่มี = ไม่ได้คุมด้วยยอดสะสม */
   availableByMonth?: Record<string, number>;
   /** สิทธิ์รายปีของตัวเอง ต่อปี ค.ศ. — มีเฉพาะประเภทที่เปิดสิทธิ์รายคนรายปี (ลาพักร้อน) */

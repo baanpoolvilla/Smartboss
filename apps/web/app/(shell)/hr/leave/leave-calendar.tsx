@@ -915,6 +915,7 @@ export function LeaveCalendar({
           submitting={pending}
           onClose={() => setPicked(null)}
           formAction={formAction}
+          result={state}
           onStartSwap={(entry) => {
             const from = picked;
             setPicked(null);
@@ -970,6 +971,7 @@ function DayDialog({
   submitting,
   onClose,
   formAction,
+  result,
   onStartSwap,
   onCancelDay,
   onRelabel,
@@ -985,10 +987,15 @@ function DayDialog({
   submitting: boolean;
   onClose: () => void;
   formAction: (formData: FormData) => void;
+  /** ผลของการกดลงครั้งล่าสุด — ลงไม่ผ่านต้องบอกในหน้าต่างนี้ ข้อความด้านบนหน้าโดนหน้าต่างบัง */
+  result: { error?: string };
   onStartSwap: (entry: DayEntry) => void;
   onCancelDay: (requestId: string) => void;
   onRelabel: (requestId: string, label: string) => void;
 }) {
+  // ผลที่ค้างมาจากก่อนเปิดหน้าต่างนี้ไม่นับ (เป็นของวันอื่น)
+  const [resultAtOpen] = useState(result);
+  const submitError = result !== resultAtOpen ? result.error : undefined;
   // Holiday ที่สิทธิ์หมดแล้วไม่ขึ้นให้เลือก
   const leaveTypes = usableLeaveTypes(allLeaveTypes);
   const [typeId, setTypeId] = useState(leaveTypes[0]?.id ?? "");
@@ -1207,6 +1214,12 @@ function DayDialog({
           <span className="text-xs text-(--ink-soft)">เห็นเฉพาะผู้อนุมัติ ไม่ขึ้นบนปฏิทินรวม</span>
         </label>
       </form>
+
+      {submitError && (
+        <p role="alert" className="mt-3 rounded-(--radius) border border-(--danger) px-3 py-2 text-sm font-medium text-(--danger)">
+          {submitError}
+        </p>
+      )}
 
       <div className="mt-4 border-t border-(--line) pt-3">
         <OthersOnDay entries={entries} />

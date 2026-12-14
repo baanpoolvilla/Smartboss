@@ -11,6 +11,8 @@ export interface LeaveTypeChoice {
   availableDays?: number | null;
   /** วันที่ตัวเองลงไปแล้วในเดือนนั้น (รออนุมัติ + อนุมัติแล้ว) — มีค่า = ขึ้น "ใช้ 4/6 วัน" แทน "6 วัน/เดือน" */
   usedDays?: number | null;
+  /** เด็กฝึกงาน: หยุดได้สัปดาห์ละกี่วัน — บอกในคำอธิบายเท่านั้น ห้ามต่อในชื่อประเภท (ชื่อถูกเอาไปตั้งชื่อบนปฏิทิน) */
+  weeklyDays?: number | null;
   /**
    * สิทธิ์รายคนรายปี (ลาพักร้อน) ของตัวเองในปีของวันที่เลือก — ได้/ใช้ (รวมรออนุมัติ)/เหลือ
    * null/ไม่มี = ประเภทนี้ไม่ได้คุมด้วยสิทธิ์รายปี
@@ -70,11 +72,13 @@ export function usableLeaveTypes<T extends { availableDays?: number | null; year
 
 /** คำต่อท้ายชื่อประเภทในช่องเลือก — ต้องอนุมัติไหม และเหลือสิทธิ์เท่าไร */
 export function leaveTypeHint(
-  t: Pick<LeaveTypeChoice, "autoApprove" | "monthlyQuotaDays" | "availableDays" | "usedDays" | "yearly" | "approvalNoticeDays">,
+  t: Pick<LeaveTypeChoice, "autoApprove" | "monthlyQuotaDays" | "availableDays" | "usedDays" | "yearly" | "approvalNoticeDays" | "weeklyDays">,
   /** วันแรกที่เลือก − วันนี้ — ใช้บอกว่าลงกระชั้นชิดต้องรออนุมัติ · ไม่ส่ง = ไม่ดู */
   daysAhead: number | null = null,
 ): string {
-  const left = t.yearly
+  const left = t.weeklyDays
+    ? `สัปดาห์ละ ${t.weeklyDays} วัน`
+    : t.yearly
     ? yearlyText(t.yearly)
     : t.availableDays != null
       ? `เหลือ ${t.availableDays} วัน`

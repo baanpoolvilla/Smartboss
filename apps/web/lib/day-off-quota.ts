@@ -124,6 +124,12 @@ export async function internEmploymentIds(orgId: string): Promise<string[]> {
   return rows.map((r) => r.employmentId);
 }
 
+/** บริษัทนี้ใช้เรื่องเด็กฝึกงานอยู่ไหม — มีคนติ๊กไว้ หรือเคยบันทึกจ่าย (เอาติ๊กออกหมดแล้วยังเข้าไปดูประวัติได้) */
+export async function hasInternPay(orgId: string): Promise<boolean> {
+  const flagged = await prisma.employeeDayOffQuota.count({ where: { orgId, month: WEEKLY_MONTH, leaveTypeId: WEEKLY_TYPE } });
+  return flagged > 0 || (await prisma.internPayment.count({ where: { orgId } })) > 0;
+}
+
 /** `null` = ปิด กลับไปใช้จำนวนวันต่อเดือน */
 export async function saveWeeklyDayOff(
   orgId: string,

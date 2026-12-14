@@ -74,7 +74,8 @@ export async function GET(request: NextRequest) {
       myName: me.display_name,
       leaveTypes: (types?.items ?? []).map((t) => ({
         id: t.id,
-        label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}${myWeekly !== null && t.auto_approve && !t.requires_reports && !t.accrues_from_holidays ? ` · สัปดาห์ละ ${myWeekly} วัน` : ""}`,
+        label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}`,
+        weeklyDays: t.auto_approve && !t.requires_reports && !t.accrues_from_holidays ? myWeekly : null,
         autoApprove: t.auto_approve,
         monthlyQuotaDays: myWeekly !== null && t.auto_approve && !t.requires_reports && !t.accrues_from_holidays ? 0 :
           (myOverrides !== null && t.auto_approve && !t.requires_reports && !t.accrues_from_holidays

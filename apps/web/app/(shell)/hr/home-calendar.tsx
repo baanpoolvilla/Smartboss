@@ -304,7 +304,8 @@ export async function renderCalendarTab(
           myName={me.display_name}
           leaveTypes={(types?.items ?? []).map((t) => ({
             id: t.id,
-            label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}${myWeekly !== null && isDayOff(t) ? ` · สัปดาห์ละ ${myWeekly} วัน` : ""}`,
+            label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}`,
+            weeklyDays: isDayOff(t) ? myWeekly : null,
             autoApprove: t.auto_approve,
             monthlyQuotaDays: quotaDaysOf(t),
             availableDays: t.accrues_from_holidays ? (availableByType.get(t.id) ?? 0) : null,
