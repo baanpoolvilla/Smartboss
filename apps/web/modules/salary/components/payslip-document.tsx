@@ -6,7 +6,7 @@ import { fmtBaht, periodLabel, thaiDate } from "../lib/types";
  * สลิปเงินเดือนแบบเอกสาร (ผู้ใช้ส่งตัวอย่างมา 28/10/2569) — หัวบริษัท · ชื่อเอกสาร · ข้อมูลพนักงาน · รอบ/วันจ่าย/บัญชี
  * ตาราง 3 ช่อง: เงินได้ · รายการหัก · ยอดสะสมทั้งปี + สรุปสุทธิ · หมายเหตุ · ลายเซ็น · ข้อความรักษาความลับ
  * แถวมาตรฐานขึ้นเสมอแม้เป็น 0 (แบบสลิปทั่วไป รวมภาษีหัก ณ ที่จ่าย) · แถวที่บริษัทไม่ได้ใช้ (กยศ., เงินสะสม) ไม่ขึ้น
- * หัวสลิปบอกเป็นเดือน ("ธันวาคม 2569") · เงินสะสมถึงงวดนี้อยู่คอลัมน์ยอดสะสม แยกส่วนพนักงาน/บริษัทสมทบ (ผู้ใช้ 14/12/2569)
+ * หัวสลิปบอกเป็นเดือน ("ธันวาคม 2569") · เงินสะสมของพนักงานอยู่คอลัมน์ยอดสะสม (ไม่โชว์ส่วนบริษัทสมทบ) (ผู้ใช้ 14/12/2569)
  * รายการที่รวมเป็น "อื่นๆ" แจกแจงชื่อรายการไว้ใต้แถว — พนักงานรู้ว่าได้/โดนหักอะไร
  * จอแคบ: 3 ช่องเรียงลงมาเป็นแถวเดียว · พิมพ์: แนวนอน A4
  */
@@ -56,12 +56,12 @@ function deductionRows(lines: PayLine[], savingsNames: string[]): Row[] {
   const adv = pick((x) => x.source === "advance");
   const absent = pick((x) => ["unpaid_leave", "absent", "late"].includes(x.source));
   const others = pick((x) => !["sso", "tax"].includes(x.key) && !["advance", "unpaid_leave", "absent", "late"].includes(x.source));
-  // แถว "ภาษี" แจกแจงว่าเป็นภาษีอะไร (ผู้ใช้ 14/12/2569) — หัก ณ ที่จ่ายขึ้นเสมอ + รายการหักอื่นที่ชื่อมีคำว่าภาษี
+  // แถว "ภาษี" ขึ้นเสมอ · บรรทัดย่อยบอกว่าเป็นภาษีอะไร ขึ้นเฉพาะที่มียอด (ผู้ใช้ 14/12/2569 "ถ้ามีค่อยขึ้น")
   const taxOther = others.filter((x) => x.label.includes("ภาษี"));
   const taxItems: PayLine[] = [
     { key: "wht", label: "ภาษีหัก ณ ที่จ่าย", kind: "deduction", amount: sum(tax), how: "", source: "tax", auto: true },
     ...taxOther,
-  ];
+  ].filter((x) => x.amount > 0) as PayLine[];
   const rest = others.filter((x) => !taxOther.includes(x));
   const loan = rest.filter((x) => STUDENT_LOAN.test(x.label));
   const saving = rest.filter((x) => !loan.includes(x) && savingsNames.includes(x.label));
@@ -240,16 +240,8 @@ export function PayslipDocument({
             <Pair th="เงินได้สุทธิสะสม (หลังหัก)" en="YTD Net pay" value={fmtBaht(ytd.net)} />
             <Pair th="ภาษีสะสม" en="YTD Tax" value={fmtBaht(ytd.tax)} />
             <Pair th="เงินประกันสังคมสะสม" en="Accumulated SSF" value={fmtBaht(ytd.sso)} />
-            {/* เงินสะสมเป็นยอดคงเหลือถึงงวดนี้ (รวมยอดยกมา ไม่ตัดตามปี) — ผู้ใช้ 14/12/2569 ให้อยู่คอลัมน์เดียวกับยอดสะสม */}
-            {s.savings && (
-              <>
-                <Pair th="เงินสะสมถึงงวดนี้" en="Savings balance" value={fmtBaht(s.savings.total)} />
-                <ul className="flex flex-col pl-2 text-[11px] leading-snug text-(--ink-soft)">
-                  <li className="flex justify-between gap-2"><span>· ส่วนของพนักงาน</span><span className="tabular-nums">{fmtBaht(s.savings.employee)}</span></li>
-                  <li className="flex justify-between gap-2"><span>· บริษัทสมทบ</span><span className="tabular-nums">{fmtBaht(s.savings.employer)}</span></li>
-                </ul>
-              </>
-            )}
+            {/* ยอดของพนักงานเองถึงงวดนี้ — ส่วนบริษัทสมทบไม่ขึ้นบนสลิป (ผู้ใช้ 14/12/2569 "สมทบไม่ต้องขึ้น เดี๋ยวจะงง") */}
+            {s.savings && <Pair th="เงินสะสม" en="Accumulated savings" value={fmtBaht(s.savings.employee)} />}
           </div>
           <div className="mt-auto flex flex-col border-t border-(--ink) px-3 py-1.5">
             <Pair th="รวมเงินได้" en="Total earnings" value={fmtBaht(l.gross)} />

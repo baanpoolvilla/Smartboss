@@ -133,9 +133,8 @@ export async function savingsBooksTx(tx: Tx, orgId: string, employmentIds: strin
 
 /** ยอดเงินสะสมที่พิมพ์บนสลิป — นับถึงงวดของสลิปนั้น (เปิดสลิปเก่าต้องได้ยอด ณ ตอนนั้น ไม่ใช่ยอดวันนี้) */
 export interface SlipSavings {
+  /** ยอดสะสมส่วนของพนักงานเอง — สลิปไม่โชว์ส่วนบริษัทสมทบ */
   employee: number;
-  employer: number;
-  total: number;
   /** ชื่อรายการเงินสะสมของคนนี้ — สลิปใช้แยกแถวรายการหัก */
   names: string[];
 }
@@ -143,7 +142,6 @@ export interface SlipSavings {
 export async function savingsAsOfRunTx(tx: Tx, orgId: string, employmentId: string, run: { id: string; asOf: string }): Promise<SlipSavings | null> {
   const books = (await savingsBooksTx(tx, orgId, [employmentId], run.id)).get(employmentId) ?? [];
   let employee = 0;
-  let employer = 0;
   const names: string[] = [];
   for (const b of books) {
     // ยอดยกมานับเสมอ (วันที่ของมันคือวันที่กรอกเข้าระบบ ไม่ใช่วันที่ได้เงิน)
@@ -153,10 +151,9 @@ export async function savingsAsOfRunTx(tx: Tx, orgId: string, employmentId: stri
     for (const r of rows) {
       const sign = r.kind === "payout" ? -1 : 1;
       employee += sign * r.employee;
-      employer += sign * r.employer;
     }
   }
-  return names.length ? { employee: r2(employee), employer: r2(employer), total: r2(employee + employer), names } : null;
+  return names.length ? { employee: r2(employee), names } : null;
 }
 
 /** หน้าพนักงาน (HR): สมุดของคนนี้ + ชื่อรายการเงินสะสมทั้งหมด (ไว้กรอกยอดยกมาแม้ยังไม่มีการหัก) */
