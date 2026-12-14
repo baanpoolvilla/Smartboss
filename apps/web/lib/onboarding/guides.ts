@@ -448,7 +448,7 @@ const lesson = (id: string, name: string, desc: string, href: string, points: To
 
 export const BASIC_LESSONS: TourPack[] = [
   lesson("clock", "ลงเวลา", "กดเข้า-ออกงาน", "/hr/clock", [
-    { target: { h: "การลงเวลาวันนี้" }, title: "ลงเวลาเข้า-ออกงาน", body: "มาถึงกดลงเวลาเข้า เลิกงานกดลงเวลาออก ครั้งแรกระบบจะขอใช้ตำแหน่ง ให้กด \"อนุญาต\"" },
+    { target: { css: "[data-tour='clock-btn'] || [data-tour='clock-qr']" }, title: "ลงเวลาเข้า-ออกงาน", body: "มือถือ: กดปุ่มใหญ่ 2 ครั้ง ทั้งตอนเข้าและเลิกงาน ครั้งแรกให้กด \"อนุญาต\" ใช้ตำแหน่ง · คอม: สแกน QR ด้วยมือถือ" },
     { title: "ลืมลงเวลาทำยังไง", body: "ส่งคำขอแก้เวลาให้ฝ่ายบุคคล อย่าปล่อยไว้ วันที่ไม่มีเวลาเข้าจะนับว่าขาดงาน" },
   ]),
   lesson("task", "งานของฉัน", "ดูงาน ส่งงาน", "/report-task/tasks", [

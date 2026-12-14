@@ -227,7 +227,7 @@ function TasksPageContent() {
   const appBarLeading = useMemo(
     () => (
       <div className="flex w-full min-w-0 items-center gap-2 pl-1 sm:pl-2">
-        <span className="text-[17px] font-bold text-(--ink) sm:hidden">Tasks</span>
+        <span className="text-[17px] font-bold text-(--ink) max-[429px]:hidden sm:hidden">Tasks</span>
         {!personBoardId && (
           <>
             {/* แท็บที่เลือก = พื้นกรมท่า (สีตัวอักษร Boss ในโลโก้) — สีกลาง ไม่ใช้เขียวเพราะเขียวในเว็บแปลว่า "เสร็จ" · hover = พื้นขาว ลอยขึ้นนิด ขอบ+เงาบาง ไอคอนขยาย */}

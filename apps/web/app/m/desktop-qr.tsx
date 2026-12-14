@@ -37,7 +37,7 @@ export function DesktopQr() {
   }, [url]);
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-(--line) bg-(--bg-soft) p-5 text-center">
+    <div data-tour="clock-qr" className="flex flex-col items-center gap-3 rounded-2xl border border-(--line) bg-(--bg-soft) p-5 text-center">
       <div className="flex items-center gap-2 text-base font-bold text-(--ink)">
         <Smartphone className="h-5 w-5" /> ลงเวลาด้วยมือถือ
       </div>

@@ -12,7 +12,8 @@ import { dueUrgency } from "@/modules/report_task/lib/task-flags";
 import { chartColors } from "@/modules/report_task/lib/chart-colors";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Task, TaskStatus } from "@/modules/report_task/types";
-import { useMemo, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { readBoardPosition, saveColumnPosition } from "@/modules/report_task/lib/board-position";
 import { Clock, MessageCircle } from "lucide-react";
 import { pendingDueRequestsOf } from "@/modules/report_task/lib/pending-due-request";
 import { useNotificationStore } from "@/modules/report_task/store/notification-store";
@@ -286,7 +287,32 @@ export function KanbanColumn({
     const fresh = baseEntries.filter((e) => lastOf(e)).sort((a, b) => lastOf(b).localeCompare(lastOf(a)));
     return [...fresh, ...baseEntries.filter((e) => !lastOf(e))];
   }, [baseEntries, unreadLatest, unreadWoLatest]);
-  const { visible: visibleEntries, remaining, expanded, toggle, reset } = useShowMore(entries, isMobile ? MOBILE_PAGE_SIZE : PAGE_SIZE, isMobile ? MOBILE_PAGE_SIZE : undefined);
+  const { visible: visibleEntries, remaining, expanded, toggle, reset, clicks, setClicks } = useShowMore(entries, isMobile ? MOBILE_PAGE_SIZE : PAGE_SIZE, isMobile ? MOBILE_PAGE_SIZE : undefined);
+
+  // กลับมาหน้าบอร์ด: เปิดการ์ดเท่าเดิมก่อน แล้วเลื่อนไปตำแหน่งเดิมเมื่อรายการยาวพอ (lib/board-position.ts)
+  const listRef = useRef<HTMLDivElement>(null);
+  const pendingTop = useRef<number | null>(null);
+  const restored = useRef(false);
+  useEffect(() => {
+    const saved = readBoardPosition().cols?.[column.id];
+    if (saved?.more) setClicks(saved.more);
+    pendingTop.current = saved?.top || null;
+    restored.current = true;
+  }, [column.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || pendingTop.current === null) return;
+    if (el.scrollHeight - el.clientHeight < pendingTop.current - 2) return;
+    el.scrollTop = pendingTop.current;
+    pendingTop.current = null;
+  });
+  useEffect(() => {
+    if (restored.current && pendingTop.current === null) saveColumnPosition(column.id, { more: clicks });
+  }, [clicks, column.id]);
+  /** ผู้ใช้เลื่อนเองแล้ว ไม่ต้องพากลับตำแหน่งเก่า */
+  const userScrolls = () => {
+    pendingTop.current = null;
+  };
 
   return (
     <div
@@ -393,6 +419,13 @@ export function KanbanColumn({
       })()}
 
       <div
+        ref={listRef}
+        data-column-list={column.id}
+        onScroll={(e) => {
+          if (pendingTop.current === null) saveColumnPosition(column.id, { top: e.currentTarget.scrollTop });
+        }}
+        onPointerDown={userScrolls}
+        onWheel={userScrolls}
         // Every column shares the exact same surface; columns are told
         // apart only by the header's dot/icon/count color and this bar's
         // fill. min-h-0 is the classic flex-child-with-overflow fix —

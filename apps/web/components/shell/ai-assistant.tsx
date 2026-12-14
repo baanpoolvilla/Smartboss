@@ -203,6 +203,7 @@ export function AiAssistant() {
       {!open && (
         <div
           ref={wrapRef}
+          data-ai-float
           style={floatStyle}
           data-tucked={tucked ? "1" : undefined}
           className={`${drag || tucked ? "" : "sb-float "}fixed left-[max(12px,env(safe-area-inset-left))] z-[60] bottom-[calc(84px+env(safe-area-inset-bottom))] transition-[opacity] lg:bottom-[max(16px,env(safe-area-inset-bottom))]`}

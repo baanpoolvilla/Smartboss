@@ -1,5 +1,6 @@
 "use client";
 
+import { readBoardPosition, saveBoardColumn } from "@/modules/report_task/lib/board-position";
 import { chipFill } from "@/lib/chip-mix";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -379,9 +380,17 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
     strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
   }, [activeColumnId]);
 
+  const columnRestored = useRef(false);
   function updateScrollState() {
     const el = scrollerRef.current;
     if (!el) return;
+    // ครั้งแรกที่มีคอลัมน์: กลับไปคอลัมน์ที่ดูค้างไว้ก่อน แล้วค่อยเริ่มจำตำแหน่งใหม่
+    if (!columnRestored.current && el.children.length > 0) {
+      columnRestored.current = true;
+      const saved = readBoardPosition().column;
+      const target = saved ? document.getElementById(`kanban-col-${saved}`) : null;
+      if (target) el.scrollLeft = target.offsetLeft - (el.clientWidth - target.offsetWidth) / 2;
+    }
     setCanScrollLeft(el.scrollLeft > 4);
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
     const center = el.scrollLeft + el.clientWidth / 2;
@@ -396,6 +405,7 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
       }
     }
     setActiveColumnId(nearestId);
+    if (nearestId && columnRestored.current) saveBoardColumn(nearestId);
   }
 
   // <640px only — แตะแท็บ = เลื่อนไปคอลัมน์นั้น (ปัดซ้ายขวายังใช้ได้เหมือนเดิม) แทนลูกศรลอย ‹ › เดิม

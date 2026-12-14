@@ -564,6 +564,7 @@ export function Today({
       ) : (
         <button
           type="button"
+          data-tour="clock-btn"
           disabled={busy}
           onClick={() => {
             // เพิ่งบันทึกสำเร็จ — แตะรัว ๆ ช่วงนี้ไม่นับ (SAVED_MS)

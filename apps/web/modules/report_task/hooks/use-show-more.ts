@@ -17,9 +17,11 @@ export function useShowMore<T>(items: T[], initialCount: number, step?: number) 
       expanded: clicks > 0,
       toggle: () => setClicks((n) => n + 1),
       reset: () => setClicks(0),
+      clicks,
+      setClicks,
     };
   }
   const visible = expanded ? items : items.slice(0, initialCount);
   const remaining = items.length - visible.length;
-  return { visible, remaining, expanded, toggle: () => setExpanded((v) => !v), reset: undefined };
+  return { visible, remaining, expanded, toggle: () => setExpanded((v) => !v), reset: undefined, clicks: expanded ? 1 : 0, setClicks: (n: number) => setExpanded(n > 0) };
 }
