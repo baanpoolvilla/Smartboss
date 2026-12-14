@@ -154,7 +154,7 @@ export function PayDialog({
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className={label}>
-            <span className={labelText}>วันที่ชำระ (วันที่โอนจริง)</span>
+            <span className={labelText}>วันที่จ่าย (วันที่โอนจริง)</span>
             <input type="date" className={field} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
           </label>
           <label className={label}>

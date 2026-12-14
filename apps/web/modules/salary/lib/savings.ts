@@ -42,7 +42,8 @@ const TH_MONTH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค
 const periodText = (p: string) => `${TH_MONTH[Number(p.slice(5, 7)) - 1]} ${Number(p.slice(0, 4)) + 543}`;
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-export async function savingsBooksTx(tx: Tx, orgId: string, employmentIds: string[]): Promise<Map<string, SavingsBook[]>> {
+/** includeRunId = นับรอบนั้นด้วยแม้ยังไม่จ่าย (ดูตัวอย่างสลิปก่อนจ่าย) */
+export async function savingsBooksTx(tx: Tx, orgId: string, employmentIds: string[], includeRunId?: string): Promise<Map<string, SavingsBook[]>> {
   const out = new Map<string, SavingsBook[]>();
   if (employmentIds.length === 0) return out;
   const entries = await tx.salarySavingsEntry.findMany({ where: { orgId, employmentId: { in: employmentIds }, voidedAt: null }, orderBy: { createdAt: "asc" } });
@@ -51,7 +52,7 @@ export async function savingsBooksTx(tx: Tx, orgId: string, employmentIds: strin
   const nameOf = new Map(items.map((i) => [i.id, i.name]));
   if (items.length === 0) return out;
 
-  const runs = await tx.salaryRun.findMany({ where: { orgId, status: "paid" }, select: { id: true, period: true, payDate: true, paidOn: true } });
+  const runs = await tx.salaryRun.findMany({ where: { orgId, OR: [{ status: "paid" }, ...(includeRunId ? [{ id: includeRunId }] : [])] }, select: { id: true, period: true, payDate: true, paidOn: true } });
   const runBy = new Map(runs.map((r) => [r.id, r]));
   const lines = runs.length
     ? await tx.salaryRunLine.findMany({ where: { orgId, runId: { in: runs.map((r) => r.id) }, employmentId: { in: employmentIds } }, select: { runId: true, employmentId: true, lines: true, adjustments: true } })
@@ -128,6 +129,34 @@ export async function savingsBooksTx(tx: Tx, orgId: string, employmentIds: strin
     out.set(emp, books);
   }
   return out;
+}
+
+/** ยอดเงินสะสมที่พิมพ์บนสลิป — นับถึงงวดของสลิปนั้น (เปิดสลิปเก่าต้องได้ยอด ณ ตอนนั้น ไม่ใช่ยอดวันนี้) */
+export interface SlipSavings {
+  employee: number;
+  employer: number;
+  total: number;
+  /** ชื่อรายการเงินสะสมของคนนี้ — สลิปใช้แยกแถวรายการหัก */
+  names: string[];
+}
+
+export async function savingsAsOfRunTx(tx: Tx, orgId: string, employmentId: string, run: { id: string; asOf: string }): Promise<SlipSavings | null> {
+  const books = (await savingsBooksTx(tx, orgId, [employmentId], run.id)).get(employmentId) ?? [];
+  let employee = 0;
+  let employer = 0;
+  const names: string[] = [];
+  for (const b of books) {
+    // ยอดยกมานับเสมอ (วันที่ของมันคือวันที่กรอกเข้าระบบ ไม่ใช่วันที่ได้เงิน)
+    const rows = b.rows.filter((r) => r.kind === "opening" || r.date <= run.asOf);
+    if (rows.length === 0) continue;
+    names.push(b.name);
+    for (const r of rows) {
+      const sign = r.kind === "payout" ? -1 : 1;
+      employee += sign * r.employee;
+      employer += sign * r.employer;
+    }
+  }
+  return names.length ? { employee: r2(employee), employer: r2(employer), total: r2(employee + employer), names } : null;
 }
 
 /** หน้าพนักงาน (HR): สมุดของคนนี้ + ชื่อรายการเงินสะสมทั้งหมด (ไว้กรอกยอดยกมาแม้ยังไม่มีการหัก) */

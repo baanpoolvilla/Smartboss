@@ -71,7 +71,7 @@ export function CreateRun({
             <input type="date" className={field} value={v.endsOn} onChange={(e) => setV({ ...v, endsOn: e.target.value, period: e.target.value.slice(0, 7) || v.period })} />
           </label>
           <label className={`${label} col-span-2 sm:col-span-1`}>
-            <span className={labelText}>วันที่ชำระ (วันจ่าย)</span>
+            <span className={labelText}>วันที่จ่ายเงินเดือน</span>
             <input type="date" className={field} value={v.payDate} onChange={(e) => setV({ ...v, payDate: e.target.value })} />
           </label>
         </div>

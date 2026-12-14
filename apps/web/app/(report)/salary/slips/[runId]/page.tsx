@@ -50,12 +50,12 @@ export default async function PrintSlips({ params, searchParams }: { params: Pro
   const legalNames = await Promise.all(slips.map((s) => legalNameOf(orgId, s.line.employmentId)));
   return (
     <div className="min-h-screen bg-(--bg-soft) py-6 text-(--ink) print:bg-white print:py-0">
-      <style>{"@page { size: A4 landscape; margin: 12mm; }"}</style>
+      <style>{"@page { size: A4 landscape; margin: 8mm; }"}</style>
       <div className="mx-auto mb-4 flex max-w-5xl justify-end px-4 print:hidden">
         <PrintButton />
       </div>
       {slips.map((s, i) => (
-        <div key={s.line.employmentId} data-paper className="mx-auto mb-6 max-w-5xl bg-(--bg) shadow-sm print:mb-0 print:max-w-none print:break-after-page print:shadow-none">
+        <div key={s.line.employmentId} data-paper className="mx-auto mb-6 max-w-5xl bg-(--bg) shadow-sm print:mb-0 print:max-w-none print:break-after-page print:shadow-none print:last:break-after-auto">
           {s.status !== "paid" && <p className="px-8 pt-4 text-sm font-semibold text-amber-800 print:px-0">ตัวอย่าง — รอบนี้ยังไม่จ่าย</p>}
           <PayslipDocument
             s={s}

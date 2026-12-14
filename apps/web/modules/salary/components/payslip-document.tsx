@@ -1,11 +1,12 @@
 import type { PayLine } from "../lib/compute";
 import type { SlipData } from "../lib/views";
-import { fmtBaht, thaiDate } from "../lib/types";
+import { fmtBaht, periodLabel, thaiDate } from "../lib/types";
 
 /**
  * สลิปเงินเดือนแบบเอกสาร (ผู้ใช้ส่งตัวอย่างมา 28/10/2569) — หัวบริษัท · ชื่อเอกสาร · ข้อมูลพนักงาน · รอบ/วันจ่าย/บัญชี
  * ตาราง 3 ช่อง: เงินได้ · รายการหัก · ยอดสะสมทั้งปี + สรุปสุทธิ · หมายเหตุ · ลายเซ็น · ข้อความรักษาความลับ
- * แถวมาตรฐานขึ้นเสมอแม้เป็น 0 (แบบสลิปทั่วไป) · แถวที่บริษัทไม่ได้ใช้ (ภาษีเมื่อปิดภาษี, กยศ.) ไม่ขึ้น
+ * แถวมาตรฐานขึ้นเสมอแม้เป็น 0 (แบบสลิปทั่วไป รวมภาษีหัก ณ ที่จ่าย) · แถวที่บริษัทไม่ได้ใช้ (กยศ., เงินสะสม) ไม่ขึ้น
+ * หัวสลิปบอกเป็นเดือน ("ธันวาคม 2569") · เงินสะสมแยกส่วนพนักงาน/บริษัทสมทบ นับถึงงวดนี้ (ผู้ใช้ 14/12/2569)
  * รายการที่รวมเป็น "อื่นๆ" แจกแจงชื่อรายการไว้ใต้แถว — พนักงานรู้ว่าได้/โดนหักอะไร
  * จอแคบ: 3 ช่องเรียงลงมาเป็นแถวเดียว · พิมพ์: แนวนอน A4
  */
@@ -47,7 +48,7 @@ function earningRows(lines: PayLine[]): Row[] {
   ];
 }
 
-function deductionRows(lines: PayLine[]): Row[] {
+function deductionRows(lines: PayLine[], savingsNames: string[]): Row[] {
   const ded = lines.filter((x) => x.kind === "deduction");
   const pick = (pred: (x: PayLine) => boolean) => ded.filter(pred);
   const sso = pick((x) => x.key === "sso");
@@ -56,11 +57,13 @@ function deductionRows(lines: PayLine[]): Row[] {
   const absent = pick((x) => ["unpaid_leave", "absent", "late"].includes(x.source));
   const rest = pick((x) => !["sso", "tax"].includes(x.key) && !["advance", "unpaid_leave", "absent", "late"].includes(x.source));
   const loan = rest.filter((x) => STUDENT_LOAN.test(x.label));
-  const other = rest.filter((x) => !loan.includes(x));
+  const saving = rest.filter((x) => !loan.includes(x) && savingsNames.includes(x.label));
+  const other = rest.filter((x) => !loan.includes(x) && !saving.includes(x));
   return [
     { th: "ประกันสังคม", en: "Social Security Fund", amount: sum(sso) },
-    // บริษัทปิดการคิดภาษี = ไม่มีบรรทัดภาษีในรอบ → ไม่ขึ้นแถวนี้
-    ...(tax.length ? [{ th: "ภาษีหัก ณ ที่จ่าย", en: "Withholding tax", amount: sum(tax) }] : []),
+    // บริษัทปิดการคิดภาษี = ขึ้น 0.00 (ผู้ใช้ 14/12/2569 "ให้มีภาษีเข้ามาด้วย")
+    { th: "ภาษีหัก ณ ที่จ่าย", en: "Withholding tax", amount: sum(tax) },
+    ...(saving.length ? [{ th: "เงินสะสม", en: "Savings fund", amount: sum(saving), items: saving, bucket: true }] : []),
     ...(loan.length ? [{ th: "เงินกู้ยืม กยศ./กรอ.", en: "Student Loan Fund", amount: sum(loan), items: loan, bucket: true }] : []),
     { th: "เงินเบิกล่วงหน้า", en: "Advance", amount: sum(adv), items: adv },
     { th: "ขาด/ลา/มาสาย", en: "Absent/Leave/Late", amount: sum(absent), items: absent },
@@ -150,8 +153,7 @@ export function PayslipDocument({
   const l = s.line;
   const year = Number(s.payDate.slice(0, 4));
   const earn = earningRows(l.lines);
-  const ded = deductionRows(l.lines);
-  const hasTax = l.lines.some((x) => x.key === "tax");
+  const ded = deductionRows(l.lines, s.savings?.names ?? []);
   // ยอดสะสมทั้งปี: รอบที่จ่ายแล้วรวมงวดนี้อยู่แล้ว · ตัวอย่าง (ยังไม่จ่าย) บวกงวดนี้เข้าไปให้เห็นยอดหลังจ่าย
   const add = s.status === "paid" ? { gross: 0, tax: 0, sso: 0, net: 0 } : { gross: l.gross, tax: l.tax, sso: l.ssoEmployee, net: l.net };
   const ytd = { gross: s.ytd.gross + add.gross, tax: s.ytd.tax + add.tax, sso: s.ytd.sso + add.sso, net: s.ytd.net + add.net };
@@ -160,13 +162,15 @@ export function PayslipDocument({
     // OT แบบนับวัน: ใช้จำนวนวันที่จ่ายจริงในสลิปนี้ (ไม่ใช่วันที่มีใบ OT ทั้งหมดในงวด)
     // ลาแยกประเภท (ลาป่วย 1 วัน · ลาพักร้อน 2 วัน) — รอบเก่าที่ไม่มีข้อมูลแยกยังเป็น "ลา N วัน" (10/11/2569)
     i ? `มาทำงาน ${i.workedDays} วัน · ${leaveText(i)} · ขาด ${i.absentDays ?? 0} วัน · สาย ${i.lateCount} ครั้ง${(i.otDaysPay?.days ?? i.otDays) ? ` · OT ${i.otDaysPay?.days ?? i.otDays} วัน` : ""}` : "",
+    // หัวสลิปเป็นเดือน — ถ้านับวันไม่ตรงเดือน (ตัดงวดกลางเดือน) ต้องบอกช่วงไว้ ไม่งั้นจำนวนวันดูผิด
+    i && !s.startsOn.endsWith("-01") ? `นับวันทำงาน ${thaiDate(s.startsOn, false)} – ${thaiDate(s.endsOn)}` : "",
     l.payChannel === "cash" ? "รับเป็นเงินสด" : "",
   ].filter(Boolean);
   const account = l.payChannel === "cash" ? "เงินสด" : l.bankAccount ? `${l.bankName ? `${l.bankName} ` : ""}•••${l.bankAccount.slice(-4)}` : "—";
 
   return (
     <article
-      className="mx-auto w-full max-w-[60rem] bg-(--bg) px-5 py-6 text-(--ink) sm:px-8 print:max-w-none print:px-0 print:py-0"
+      className="mx-auto w-full max-w-[60rem] bg-(--bg) px-5 py-6 text-(--ink) sm:px-8 print:max-w-none print:px-0 print:py-0 print:[zoom:0.8]"
       aria-label={`สลิปเงินเดือน ${legalName || l.name}`}
     >
       {/* หัวเอกสาร */}
@@ -191,11 +195,12 @@ export function PayslipDocument({
         <div className="flex flex-col gap-2">
           <Field th="ชื่อ-นามสกุล (รหัส)" en="Emp. name (Code)" value={`${legalName || l.name}${l.employeeCode ? ` (${l.employeeCode})` : ""}`} />
           {nationalIdMasked && <Field th="เลขประจำตัวประชาชน" en="ID No." value={nationalIdMasked} />}
-          <Field th={position ? "ตำแหน่ง" : "แผนก"} en={position ? "Position" : "Department"} value={position || l.department} />
+          {position && <Field th="ตำแหน่ง" en="Position" value={position} />}
+          <Field th="แผนก" en="Department" value={l.department} />
         </div>
         <div className="flex flex-col gap-2">
-          <Field th="รอบเงินเดือน" en="Payroll Period" value={`${thaiDate(s.startsOn, false)} – ${thaiDate(s.endsOn)}`} />
-          <Field th="วันที่ชำระ" en="Payment Date" value={thaiDate(s.paidOn ?? s.payDate)} />
+          <Field th="ประจำเดือน" en="Payroll Month" value={periodLabel(s.period, true)} />
+          <Field th="วันที่จ่ายเงินเดือน" en="Pay Date" value={thaiDate(s.paidOn ?? s.payDate)} />
           <Field th="เลขที่บัญชี" en="Bank Account" value={account} />
         </div>
       </div>
@@ -226,7 +231,7 @@ export function PayslipDocument({
             {/* ผู้ใช้ 30/10/2569: เงินได้สะสมทั้งแบบก่อนหักและหลังหัก (ยอดที่ได้รับจริงทั้งปี) */}
             <Pair th="เงินได้สะสม (ก่อนหัก)" en="YTD Gross earnings" value={fmtBaht(ytd.gross)} />
             <Pair th="เงินได้สุทธิสะสม (หลังหัก)" en="YTD Net pay" value={fmtBaht(ytd.net)} />
-            {(hasTax || ytd.tax > 0) && <Pair th="ภาษีหัก ณ ที่จ่ายสะสม" en="YTD Withholding tax" value={fmtBaht(ytd.tax)} />}
+            <Pair th="ภาษีหัก ณ ที่จ่ายสะสม" en="YTD Withholding tax" value={fmtBaht(ytd.tax)} />
             <Pair th="เงินประกันสังคมสะสม" en="Accumulated SSF" value={fmtBaht(ytd.sso)} />
           </div>
           <div className="mt-auto flex flex-col border-t border-(--ink) px-3 py-1.5">
@@ -239,8 +244,21 @@ export function PayslipDocument({
         </section>
       </div>
 
+      {/* เงินสะสม: ยอดคงเหลือถึงงวดนี้ (ไม่ใช่ยอดรายปี จึงแยกจากคอลัมน์ปี) */}
+      {s.savings && (
+        <div className="mt-2 grid grid-cols-1 gap-x-8 border border-(--ink) px-3 py-1 sm:grid-cols-[auto_repeat(3,minmax(0,1fr))] sm:items-center">
+          <div className="flex flex-col py-1">
+            <span className="text-[13px] font-semibold leading-tight">เงินสะสมถึงงวดนี้</span>
+            <span className="text-[10.5px] leading-tight text-(--ink-soft)">Savings balance</span>
+          </div>
+          <Pair th="ส่วนของพนักงาน" en="Employee" value={fmtBaht(s.savings.employee)} />
+          <Pair th="บริษัทสมทบ" en="Company contribution" value={fmtBaht(s.savings.employer)} />
+          <Pair th="รวมเงินสะสม" en="Total savings" value={fmtBaht(s.savings.total)} strong />
+        </div>
+      )}
+
       {/* หมายเหตุ + ลายเซ็น */}
-      <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_13rem_13rem]">
         <div className="flex flex-col gap-0.5">
           <div className="flex flex-col">
             <span className="text-[13px]">หมายเหตุ:</span>
@@ -248,13 +266,15 @@ export function PayslipDocument({
           </div>
           {remarks.map((r) => <p key={r} className="text-xs text-(--ink-soft)">{r}</p>)}
         </div>
-        <div className="flex flex-col justify-end gap-1">
-          <div className="h-10 border-b border-dotted border-(--ink)" aria-hidden="true" />
-          <div className="flex flex-col text-center">
-            <span className="text-[13px]">ลายเซ็นผู้จ่ายเงิน</span>
-            <span className="text-[10.5px] text-(--ink-soft)">Employer&apos;s Signature</span>
+        {[["ลายเซ็นผู้จ่ายเงิน", "Employer's Signature"], ["ลายเซ็นผู้รับเงิน", "Employee's Signature"]].map(([th, en]) => (
+          <div key={en} className="flex flex-col justify-end gap-1">
+            <div className="h-10 border-b border-dotted border-(--ink)" aria-hidden="true" />
+            <div className="flex flex-col text-center">
+              <span className="text-[13px]">{th}</span>
+              <span className="text-[10.5px] text-(--ink-soft)">{en}</span>
+            </div>
           </div>
-        </div>
+        ))}
       </div>
 
       <footer className="mt-5 border-t border-(--line) pt-2 text-center text-[10.5px] leading-snug text-(--ink-soft)">

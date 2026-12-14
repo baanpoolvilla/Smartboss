@@ -152,7 +152,7 @@ export default async function SalaryHome() {
               <thead className="bg-(--bg-soft) text-left text-xs text-(--ink-soft)">
                 <tr>
                   <th className="px-4 py-2.5 font-semibold">ช่วงวันที่</th>
-                  <th className="px-3 py-2.5 font-semibold">วันที่ชำระ</th>
+                  <th className="px-3 py-2.5 font-semibold">วันที่จ่าย</th>
                   <th className="px-3 py-2.5 text-right font-semibold">รวมเงินได้</th>
                   <th className="px-3 py-2.5 text-right font-semibold">ยอดจ่ายรวมสุทธิ</th>
                   {internTotals && <th className="px-3 py-2.5 text-right font-semibold">ค่าแรงฝึกงาน</th>}

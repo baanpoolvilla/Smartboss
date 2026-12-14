@@ -7,6 +7,7 @@ import { isNewHire, loadProbationFrom } from "./probation";
 import type { Adjustment, PayLine } from "./compute";
 import { findCompany, readCompanies, slipNumber, slipOrder, type PayCompany } from "./companies";
 import { num, readRates, readSettings, ymd, withSalaryTenant, type Tx } from "./db";
+import { savingsAsOfRunTx, type SlipSavings } from "./savings";
 import { previousPaid, selfEditsForRun, type ExcludedEntry, type LineInfo, type RunTotals } from "./run";
 import { DEFAULT_SSO, bangkokToday, rateOn, type AllowanceEntry, type PayChannel, type RunStatus, type SsoParams, type TaxMode } from "./types";
 
@@ -349,6 +350,8 @@ export interface SlipData {
   ytd: { gross: number; tax: number; sso: number; net: number };
   /** อัตราประกันสังคม ณ วันจ่าย — ใช้อธิบายบนสลิป */
   sso: SsoParams;
+  /** สมุดเงินสะสมถึงงวดนี้ · null = คนนี้ไม่มีเงินสะสม */
+  savings: SlipSavings | null;
 }
 
 /** สลิปของคนหนึ่งในรอบหนึ่ง — พนักงานเห็นของตัวเองเฉพาะรอบที่จ่ายแล้ว (ผู้เรียกตรวจสิทธิ์) */
@@ -381,6 +384,7 @@ export async function loadSlip(orgId: string, runId: string, by: { employmentId?
       status: run.status as RunStatus,
       line: toLineView(line),
       sso: rateOn((await readRates(tx, orgId)).sso, ymd(run.payDate), DEFAULT_SSO),
+      savings: await savingsAsOfRunTx(tx, orgId, line.employmentId, { id: run.id, asOf: ymd(run.paidOn ?? run.payDate) }),
       // สะสมทั้งปี = รอบที่จ่ายผ่านระบบ + ยอดยกมาที่ใช้ตอนคำนวณงวดนี้
       ytd: (() => {
         const o = (line.info as { opening?: { income: number; tax: number; sso: number } | null } | null)?.opening ?? null;

@@ -198,7 +198,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
               </div>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
                 <div><dt className={hint}>ช่วงวันที่</dt><dd className="font-medium text-(--ink)">{thaiDate(run.startsOn, false)} – {thaiDate(run.endsOn)}</dd></div>
-                <div><dt className={hint}>วันที่ชำระ</dt><dd className="font-medium text-(--ink)">{thaiDate(run.paidOn ?? run.payDate)}</dd></div>
+                <div><dt className={hint}>วันที่จ่าย</dt><dd className="font-medium text-(--ink)">{thaiDate(run.paidOn ?? run.payDate)}</dd></div>
                 <div><dt className={hint}>คำนวณล่าสุด</dt><dd className="text-(--ink)">{run.computedAt ? new Date(run.computedAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" }) : "—"}</dd></div>
               </dl>
             </div>
