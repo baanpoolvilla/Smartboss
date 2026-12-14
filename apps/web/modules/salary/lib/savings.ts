@@ -136,9 +136,6 @@ export interface SlipSavings {
   employee: number;
   employer: number;
   total: number;
-  /** ที่เพิ่มเข้ามาในงวดของสลิปนี้ */
-  thisEmployee: number;
-  thisEmployer: number;
   /** ชื่อรายการเงินสะสมของคนนี้ — สลิปใช้แยกแถวรายการหัก */
   names: string[];
 }
@@ -147,8 +144,6 @@ export async function savingsAsOfRunTx(tx: Tx, orgId: string, employmentId: stri
   const books = (await savingsBooksTx(tx, orgId, [employmentId], run.id)).get(employmentId) ?? [];
   let employee = 0;
   let employer = 0;
-  let thisEmployee = 0;
-  let thisEmployer = 0;
   const names: string[] = [];
   for (const b of books) {
     // ยอดยกมานับเสมอ (วันที่ของมันคือวันที่กรอกเข้าระบบ ไม่ใช่วันที่ได้เงิน)
@@ -159,16 +154,9 @@ export async function savingsAsOfRunTx(tx: Tx, orgId: string, employmentId: stri
       const sign = r.kind === "payout" ? -1 : 1;
       employee += sign * r.employee;
       employer += sign * r.employer;
-      // แถวจากรอบเงินเดือน key = adj:<runId>:… หรือ rec:<runId>:…
-      if (r.kind === "payroll" && r.key.split(":")[1] === run.id) {
-        thisEmployee += r.employee;
-        thisEmployer += r.employer;
-      }
     }
   }
-  return names.length
-    ? { employee: r2(employee), employer: r2(employer), total: r2(employee + employer), thisEmployee: r2(thisEmployee), thisEmployer: r2(thisEmployer), names }
-    : null;
+  return names.length ? { employee: r2(employee), employer: r2(employer), total: r2(employee + employer), names } : null;
 }
 
 /** หน้าพนักงาน (HR): สมุดของคนนี้ + ชื่อรายการเงินสะสมทั้งหมด (ไว้กรอกยอดยกมาแม้ยังไม่มีการหัก) */

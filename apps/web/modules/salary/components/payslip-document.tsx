@@ -6,7 +6,7 @@ import { fmtBaht, periodLabel, thaiDate } from "../lib/types";
  * สลิปเงินเดือนแบบเอกสาร (ผู้ใช้ส่งตัวอย่างมา 28/10/2569) — หัวบริษัท · ชื่อเอกสาร · ข้อมูลพนักงาน · รอบ/วันจ่าย/บัญชี
  * ตาราง 3 ช่อง: เงินได้ · รายการหัก · ยอดสะสมทั้งปี + สรุปสุทธิ · หมายเหตุ · ลายเซ็น · ข้อความรักษาความลับ
  * แถวมาตรฐานขึ้นเสมอแม้เป็น 0 (แบบสลิปทั่วไป รวมภาษีหัก ณ ที่จ่าย) · แถวที่บริษัทไม่ได้ใช้ (กยศ., เงินสะสม) ไม่ขึ้น
- * หัวสลิปบอกเป็นเดือน ("ธันวาคม 2569") · เงินสะสมแยกส่วนพนักงาน/บริษัทสมทบ นับถึงงวดนี้ (ผู้ใช้ 14/12/2569)
+ * หัวสลิปบอกเป็นเดือน ("ธันวาคม 2569") · เงินสะสมถึงงวดนี้อยู่คอลัมน์ยอดสะสม แยกส่วนพนักงาน/บริษัทสมทบ (ผู้ใช้ 14/12/2569)
  * รายการที่รวมเป็น "อื่นๆ" แจกแจงชื่อรายการไว้ใต้แถว — พนักงานรู้ว่าได้/โดนหักอะไร
  * จอแคบ: 3 ช่องเรียงลงมาเป็นแถวเดียว · พิมพ์: แนวนอน A4
  */
@@ -55,14 +55,21 @@ function deductionRows(lines: PayLine[], savingsNames: string[]): Row[] {
   const tax = pick((x) => x.key === "tax");
   const adv = pick((x) => x.source === "advance");
   const absent = pick((x) => ["unpaid_leave", "absent", "late"].includes(x.source));
-  const rest = pick((x) => !["sso", "tax"].includes(x.key) && !["advance", "unpaid_leave", "absent", "late"].includes(x.source));
+  const others = pick((x) => !["sso", "tax"].includes(x.key) && !["advance", "unpaid_leave", "absent", "late"].includes(x.source));
+  // แถว "ภาษี" แจกแจงว่าเป็นภาษีอะไร (ผู้ใช้ 14/12/2569) — หัก ณ ที่จ่ายขึ้นเสมอ + รายการหักอื่นที่ชื่อมีคำว่าภาษี
+  const taxOther = others.filter((x) => x.label.includes("ภาษี"));
+  const taxItems: PayLine[] = [
+    { key: "wht", label: "ภาษีหัก ณ ที่จ่าย", kind: "deduction", amount: sum(tax), how: "", source: "tax", auto: true },
+    ...taxOther,
+  ];
+  const rest = others.filter((x) => !taxOther.includes(x));
   const loan = rest.filter((x) => STUDENT_LOAN.test(x.label));
   const saving = rest.filter((x) => !loan.includes(x) && savingsNames.includes(x.label));
   const other = rest.filter((x) => !loan.includes(x) && !saving.includes(x));
   return [
     { th: "ประกันสังคม", en: "Social Security Fund", amount: sum(sso) },
     // บริษัทปิดการคิดภาษี = ขึ้น 0.00 (ผู้ใช้ 14/12/2569 "ให้มีภาษีเข้ามาด้วย")
-    { th: "ภาษีหัก ณ ที่จ่าย", en: "Withholding tax", amount: sum(tax) },
+    { th: "ภาษี", en: "Tax", amount: sum(taxItems), items: taxItems, bucket: true },
     ...(saving.length ? [{ th: "เงินสะสม", en: "Savings fund", amount: sum(saving), items: saving }] : []),
     ...(loan.length ? [{ th: "เงินกู้ยืม กยศ./กรอ.", en: "Student Loan Fund", amount: sum(loan), items: loan, bucket: true }] : []),
     { th: "เงินเบิกล่วงหน้า", en: "Advance", amount: sum(adv), items: adv },
@@ -114,32 +121,6 @@ function Field({ th, en, value }: { th: string; en: string; value: string }) {
       </div>
       <span className="text-[13px] font-medium">{value || "—"}</span>
     </div>
-  );
-}
-
-function SavingsBalance({ v }: { v: NonNullable<SlipData["savings"]> }) {
-  const col = (th: string, en: string, total: number, added: number, strong = false) => (
-    <div className="flex min-w-0 flex-col items-center gap-0.5 px-1 py-1.5 text-center">
-      <span className="text-[13px] leading-tight">{th}</span>
-      <span className="text-[10.5px] leading-tight text-(--ink-soft)">{en}</span>
-      <span className={`tabular-nums ${strong ? "text-[18px] font-bold" : "text-[15px] font-semibold"}`}>{fmtBaht(total)}</span>
-      {added > 0 && <span className="text-[11px] leading-tight text-(--ink-soft)">งวดนี้เพิ่ม {fmtBaht(added)}</span>}
-    </div>
-  );
-  const sign = (c: string) => <span aria-hidden="true" className="self-center text-lg text-(--ink-soft)">{c}</span>;
-  return (
-    <section className="mt-3 border border-(--ink)">
-      <h2 className="border-b border-(--ink) py-1 text-center text-[13px] font-semibold leading-tight">
-        เงินสะสมถึงงวดนี้<span className="ml-1.5 text-[10.5px] font-normal text-(--ink-soft)">Savings balance</span>
-      </h2>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
-        {col("ส่วนของพนักงาน", "Employee", v.employee, v.thisEmployee)}
-        {sign("+")}
-        {col("บริษัทสมทบ", "Company", v.employer, v.thisEmployer)}
-        {sign("=")}
-        {col("รวมเงินสะสม", "Total", v.total, v.thisEmployee + v.thisEmployer, true)}
-      </div>
-    </section>
   );
 }
 
@@ -257,8 +238,18 @@ export function PayslipDocument({
             {/* ผู้ใช้ 30/10/2569: เงินได้สะสมทั้งแบบก่อนหักและหลังหัก (ยอดที่ได้รับจริงทั้งปี) */}
             <Pair th="เงินได้สะสม (ก่อนหัก)" en="YTD Gross earnings" value={fmtBaht(ytd.gross)} />
             <Pair th="เงินได้สุทธิสะสม (หลังหัก)" en="YTD Net pay" value={fmtBaht(ytd.net)} />
-            <Pair th="ภาษีหัก ณ ที่จ่ายสะสม" en="YTD Withholding tax" value={fmtBaht(ytd.tax)} />
+            <Pair th="ภาษีสะสม" en="YTD Tax" value={fmtBaht(ytd.tax)} />
             <Pair th="เงินประกันสังคมสะสม" en="Accumulated SSF" value={fmtBaht(ytd.sso)} />
+            {/* เงินสะสมเป็นยอดคงเหลือถึงงวดนี้ (รวมยอดยกมา ไม่ตัดตามปี) — ผู้ใช้ 14/12/2569 ให้อยู่คอลัมน์เดียวกับยอดสะสม */}
+            {s.savings && (
+              <>
+                <Pair th="เงินสะสมถึงงวดนี้" en="Savings balance" value={fmtBaht(s.savings.total)} />
+                <ul className="flex flex-col pl-2 text-[11px] leading-snug text-(--ink-soft)">
+                  <li className="flex justify-between gap-2"><span>· ส่วนของพนักงาน</span><span className="tabular-nums">{fmtBaht(s.savings.employee)}</span></li>
+                  <li className="flex justify-between gap-2"><span>· บริษัทสมทบ</span><span className="tabular-nums">{fmtBaht(s.savings.employer)}</span></li>
+                </ul>
+              </>
+            )}
           </div>
           <div className="mt-auto flex flex-col border-t border-(--ink) px-3 py-1.5">
             <Pair th="รวมเงินได้" en="Total earnings" value={fmtBaht(l.gross)} />
@@ -269,9 +260,6 @@ export function PayslipDocument({
           </div>
         </section>
       </div>
-
-      {/* เงินสะสม: ยอดคงเหลือถึงงวดนี้ (ไม่ใช่ยอดรายปี จึงแยกจากคอลัมน์ปี) — อ่านเป็น ของพนักงาน + บริษัทสมทบ = รวม */}
-      {s.savings && <SavingsBalance v={s.savings} />}
 
       {/* หมายเหตุ + ลายเซ็น */}
       <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_13rem_13rem]">
