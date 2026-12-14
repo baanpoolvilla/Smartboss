@@ -1,14 +1,14 @@
 import type { PayLine } from "../lib/compute";
 import type { SlipData } from "../lib/views";
+import { bahtText } from "../lib/baht-text";
 import { fmtBaht, periodLabel, thaiDate } from "../lib/types";
 
 /**
- * สลิปเงินเดือนแบบเอกสาร (ผู้ใช้ส่งตัวอย่างมา 28/10/2569) — หัวบริษัท · ชื่อเอกสาร · ข้อมูลพนักงาน · รอบ/วันจ่าย/บัญชี
- * ตาราง 3 ช่อง: เงินได้ · รายการหัก · ยอดสะสมทั้งปี + สรุปสุทธิ · หมายเหตุ · ลายเซ็น · ข้อความรักษาความลับ
- * แถวมาตรฐานขึ้นเสมอแม้เป็น 0 (แบบสลิปทั่วไป รวมภาษีหัก ณ ที่จ่าย) · แถวที่บริษัทไม่ได้ใช้ (กยศ., เงินสะสม) ไม่ขึ้น
- * หัวสลิปบอกเป็นเดือน ("ธันวาคม 2569") · เงินสะสมของพนักงานอยู่คอลัมน์ยอดสะสม (ไม่โชว์ส่วนบริษัทสมทบ) (ผู้ใช้ 14/12/2569)
- * รายการที่รวมเป็น "อื่นๆ" แจกแจงชื่อรายการไว้ใต้แถว — พนักงานรู้ว่าได้/โดนหักอะไร
- * จอแคบ: 3 ช่องเรียงลงมาเป็นแถวเดียว · พิมพ์: แนวนอน A4
+ * สลิปเงินเดือนแบบเอกสาร — แบบสากลที่ผู้ใช้เลือก (14/12/2569): หัวบริษัท + PAYSLIP · ตารางข้อมูลพนักงาน ·
+ * ตารางเงินได้คู่รายการหัก (คำอังกฤษเรียงเป็นแนว) · แถบเงินได้สุทธิ (เทา) พร้อมตัวอักษร · ยอดสะสมทั้งปีแถวเดียว · หมายเหตุ + ลายเซ็น
+ * แถวมาตรฐานขึ้นเสมอแม้เป็น 0 (รวมภาษี) · แถวที่บริษัทไม่ได้ใช้ (กยศ., เงินสะสม) ไม่ขึ้น · บรรทัดย่อยภาษีขึ้นเมื่อมียอด
+ * หัวสลิปบอกเป็นเดือน · เงินสะสมโชว์เฉพาะส่วนของพนักงาน (ไม่โชว์บริษัทสมทบ)
+ * จอแคบ: เรียงลงเป็นคอลัมน์เดียว · พิมพ์: แนวนอน A4 หนึ่งคนหนึ่งหน้า
  */
 
 const ALLOWANCE = /เบี้ยเลี้ยง|ครองชีพ|ค่าตำแหน่ง|ค่าเดินทาง|ค่าน้ำมัน|ค่าโทร|ค่าที่พัก|ค่าอาหาร/;
@@ -78,17 +78,27 @@ function deductionRows(lines: PayLine[], savingsNames: string[]): Row[] {
   ];
 }
 
-function Cell({ r }: { r: Row }) {
+/** คำไทยกับคำอังกฤษคนละคอลัมน์ ให้เรียงเป็นแนวเดียวกันทุกแถว · จอแคบ: อังกฤษลงบรรทัดล่าง */
+function Label({ th, en, wide = false }: { th: string; en: string; wide?: boolean }) {
   return (
-    <div className="flex flex-col py-1">
+    <span className={`flex min-w-0 flex-col sm:grid sm:items-baseline sm:gap-2 ${wide ? "sm:grid-cols-[11.5rem_minmax(0,1fr)]" : "sm:grid-cols-[7.5rem_minmax(0,1fr)]"}`}>
+      <span className="leading-tight">{th}</span>
+      <span className="text-[10px] font-normal leading-tight text-(--ink-soft)">{en}</span>
+    </span>
+  );
+}
+
+function MoneyRow({ r }: { r: Row }) {
+  const list = r.items && r.items.length > 0 && (r.items.length > 1 || (r.bucket && r.items[0]!.label !== r.th));
+  return (
+    <div className="border-b border-(--line) px-2.5 py-1.5 last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13px] leading-tight text-(--ink)">{r.th}</span>
-        <span className="whitespace-nowrap text-[13px] tabular-nums text-(--ink)">{fmtBaht(r.amount)}</span>
+        <Label th={r.th} en={r.en} wide />
+        <span className="whitespace-nowrap tabular-nums">{fmtBaht(r.amount)}</span>
       </div>
-      <span className="text-[10.5px] leading-tight text-(--ink-soft)">{r.en}</span>
-      {r.items && r.items.length > 0 && (r.items.length > 1 || (r.bucket && r.items[0]!.label !== r.th)) && (
+      {list && (
         <ul className="mt-0.5 flex flex-col pl-2 text-[11px] leading-snug text-(--ink-soft)">
-          {r.items.map((x) => (
+          {r.items!.map((x) => (
             <li key={x.key} className="flex justify-between gap-2">
               <span>· {x.label}</span>
               <span className="tabular-nums">{fmtBaht(x.amount)}</span>
@@ -100,26 +110,28 @@ function Cell({ r }: { r: Row }) {
   );
 }
 
-function Pair({ th, en, value, strong = false }: { th: string; en: string; value: string; strong?: boolean }) {
+/** ครึ่งตาราง: หัว · แถว · ยอดรวมชิดล่าง (สองฝั่งสูงเท่ากันเสมอ ยอดรวมจึงตรงแนวกัน) */
+function MoneyColumn({ th, en, rows, totalTh, totalEn, total, className = "" }: { th: string; en: string; rows: Row[]; totalTh: string; totalEn: string; total: number; className?: string }) {
   return (
-    <div className="flex flex-col py-1">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className={`text-[13px] leading-tight ${strong ? "font-bold" : ""}`}>{th}</span>
-        <span className={`whitespace-nowrap tabular-nums ${strong ? "text-[15px] font-bold" : "text-[13px]"}`}>{value}</span>
+    <section className={`flex flex-col ${className}`}>
+      <h2 className="flex items-baseline justify-between gap-3 border-b border-(--ink-soft) bg-(--bg-soft) px-2.5 py-1.5 text-[13px] font-semibold">
+        <Label th={th} en={en} wide />
+        <span>บาท</span>
+      </h2>
+      <div className="flex flex-1 flex-col">{rows.map((r) => <MoneyRow key={r.th} r={r} />)}</div>
+      <div className="flex items-baseline justify-between gap-3 border-t border-(--ink-soft) bg-(--bg-soft) px-2.5 py-1.5 font-semibold">
+        <Label th={totalTh} en={totalEn} wide />
+        <span className="whitespace-nowrap tabular-nums">{fmtBaht(total)}</span>
       </div>
-      <span className="text-[10.5px] leading-tight text-(--ink-soft)">{en}</span>
-    </div>
+    </section>
   );
 }
 
-function Field({ th, en, value }: { th: string; en: string; value: string }) {
+function InfoCell({ th, en, value }: { th: string; en: string; value: string }) {
   return (
-    <div className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)] items-baseline gap-2">
-      <div className="flex flex-col">
-        <span className="text-[13px] leading-tight">{th}</span>
-        <span className="text-[10.5px] leading-tight text-(--ink-soft)">{en}</span>
-      </div>
-      <span className="text-[13px] font-medium">{value || "—"}</span>
+    <div className="grid grid-cols-[minmax(0,13.5rem)_minmax(0,1fr)] border-b border-(--line) last:border-b-0">
+      <div className="flex items-center bg-(--bg-soft) px-2.5 py-1.5 font-semibold">{th && <Label th={th} en={en} />}</div>
+      <div className="flex items-center px-2.5 py-1.5">{th ? value || "—" : ""}</div>
     </div>
   );
 }
@@ -175,105 +187,107 @@ export function PayslipDocument({
   ].filter(Boolean);
   const account = l.payChannel === "cash" ? "เงินสด" : l.bankAccount ? `${l.bankName ? `${l.bankName} ` : ""}•••${l.bankAccount.slice(-4)}` : "—";
 
+  const name = legalName || l.name;
+  const left = [
+    { th: "ชื่อ-นามสกุล", en: "Name", value: name },
+    { th: "รหัสพนักงาน", en: "Employee ID", value: l.employeeCode ?? "" },
+    ...(position ? [{ th: "ตำแหน่ง", en: "Position", value: position }] : []),
+    { th: "แผนก", en: "Department", value: l.department ?? "" },
+    ...(nationalIdMasked ? [{ th: "เลขประชาชน", en: "ID No.", value: nationalIdMasked }] : []),
+  ];
+  const right = [
+    { th: "ประจำเดือน", en: "Pay period", value: periodLabel(s.period, true) },
+    { th: "วันที่จ่าย", en: "Pay date", value: thaiDate(s.paidOn ?? s.payDate) },
+    { th: "เลขที่บัญชี", en: "Bank account", value: account },
+  ];
+  const blank = { th: "", en: "", value: "" };
+  const rows = Math.max(left.length, right.length);
+  const pad = (xs: typeof left) => Array.from({ length: rows }, (_, n) => xs[n] ?? blank);
+  const totals = [
+    { th: "เงินได้สะสม (ก่อนหัก)", en: "YTD gross", value: ytd.gross },
+    { th: "เงินได้สุทธิสะสม (หลังหัก)", en: "YTD net", value: ytd.net },
+    { th: "ภาษีสะสม", en: "YTD tax", value: ytd.tax },
+    { th: "ประกันสังคมสะสม", en: "YTD SSF", value: ytd.sso },
+    // ยอดของพนักงานเองถึงงวดนี้ — ส่วนบริษัทสมทบไม่ขึ้นบนสลิป (ผู้ใช้ 14/12/2569 "สมทบไม่ต้องขึ้น เดี๋ยวจะงง")
+    ...(s.savings ? [{ th: "เงินสะสม", en: "Savings", value: s.savings.employee }] : []),
+  ];
+
   return (
     <article
-      className="mx-auto w-full max-w-[60rem] bg-(--bg) px-5 py-6 text-(--ink) sm:px-8 print:max-w-none print:px-0 print:py-0 print:[zoom:0.8]"
-      aria-label={`สลิปเงินเดือน ${legalName || l.name}`}
+      className="mx-auto w-full max-w-[60rem] bg-(--bg) px-5 py-6 text-[13px] text-(--ink) sm:px-8 print:max-w-none print:px-0 print:py-0 print:[zoom:0.8]"
+      aria-label={`สลิปเงินเดือน ${name}`}
     >
-      {/* หัวเอกสาร */}
-      <header className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-3 border-b-2 border-(--ink) pb-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="text-base font-bold">{company}</div>
+          <div className="text-xl font-bold">{company}</div>
           {companyTaxId && (
-            <div className="text-xs text-(--ink-soft)">
+            <div className="text-[11px] text-(--ink-soft)">
               เลขประจำตัวผู้เสียภาษี {companyTaxId}
               {companyBranch ? ` · ${companyBranch === "000000" ? "สำนักงานใหญ่" : `สาขา ${companyBranch}`}` : ""}
             </div>
           )}
-          {companyAddress && <div className="whitespace-pre-line text-xs text-(--ink-soft)">{companyAddress}</div>}
+          {companyAddress && <div className="whitespace-pre-line text-[11px] text-(--ink-soft)">{companyAddress}</div>}
         </div>
         <div className="sm:text-right">
-          <h1 className="text-xl font-bold tracking-tight">สลิปเงินเดือน / Pay Slip</h1>
-          {slipNo && <div className="text-xs tabular-nums text-(--ink-soft)">เลขที่ / No. {slipNo}</div>}
+          <h1 className="text-xl font-bold">ใบแจ้งเงินเดือน · PAYSLIP</h1>
+          {slipNo && <div className="text-[11px] tabular-nums text-(--ink-soft)">เลขที่ / No. {slipNo}</div>}
         </div>
       </header>
 
-      <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-2 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Field th="ชื่อ-นามสกุล (รหัส)" en="Emp. name (Code)" value={`${legalName || l.name}${l.employeeCode ? ` (${l.employeeCode})` : ""}`} />
-          {nationalIdMasked && <Field th="เลขประจำตัวประชาชน" en="ID No." value={nationalIdMasked} />}
-          {position && <Field th="ตำแหน่ง" en="Position" value={position} />}
-          <Field th="แผนก" en="Department" value={l.department} />
+      <div className="mt-3 grid grid-cols-1 border border-(--ink-soft) sm:grid-cols-2 print:grid-cols-2">
+        <div className="border-b border-(--line) sm:border-b-0 sm:border-r sm:border-(--ink-soft)">{pad(left).map((f, n) => <InfoCell key={n} {...f} />)}</div>
+        <div>{pad(right).map((f, n) => <InfoCell key={n} {...f} />)}</div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 border border-(--ink-soft) md:grid-cols-2 print:grid-cols-2">
+        <MoneyColumn th="เงินได้" en="Earnings" rows={earn} totalTh="รวมเงินได้" totalEn="Total earnings" total={l.gross} className="border-b border-(--ink-soft) md:border-b-0 md:border-r print:border-b-0 print:border-r" />
+        <MoneyColumn th="รายการหัก" en="Deductions" rows={ded} totalTh="รวมรายการหัก" totalEn="Total deductions" total={l.deductions} />
+      </div>
+
+      <div className="mt-3 flex flex-col gap-1 border border-(--ink-soft) bg-(--bg-soft) px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-[14px] font-bold">
+          เงินได้สุทธิ <span className="text-[11px] font-normal">Net pay</span>
         </div>
-        <div className="flex flex-col gap-2">
-          <Field th="ประจำเดือน" en="Payroll Month" value={periodLabel(s.period, true)} />
-          <Field th="วันที่จ่ายเงินเดือน" en="Pay Date" value={thaiDate(s.paidOn ?? s.payDate)} />
-          <Field th="เลขที่บัญชี" en="Bank Account" value={account} />
+        <div className="flex flex-wrap items-baseline justify-end gap-x-4">
+          <span className="text-xs">{bahtText(l.net)}</span>
+          <span className="text-[22px] font-bold tabular-nums">{fmtBaht(l.net)}</span>
         </div>
       </div>
 
-      {/* ตาราง 3 ช่อง */}
-      <div className="mt-5 grid grid-cols-1 border border-(--ink) md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
-        <section className="flex flex-col border-b border-(--ink) md:border-b-0 md:border-r">
-          <h2 className="flex flex-col items-center border-b border-(--ink) py-1 text-[13px] font-semibold leading-tight">
-            เงินได้<span className="text-[10.5px] font-normal text-(--ink-soft)">Earnings</span>
-          </h2>
-          <div className="flex flex-1 flex-col px-3 py-1.5">
-            {earn.map((r) => <Cell key={r.th} r={r} />)}
-          </div>
-        </section>
-        <section className="flex flex-col border-b border-(--ink) md:border-b-0 md:border-r">
-          <h2 className="flex flex-col items-center border-b border-(--ink) py-1 text-[13px] font-semibold leading-tight">
-            รายการหัก<span className="text-[10.5px] font-normal text-(--ink-soft)">Deductions</span>
-          </h2>
-          <div className="flex flex-1 flex-col px-3 py-1.5">
-            {ded.map((r) => <Cell key={r.th} r={r} />)}
-          </div>
-        </section>
-        <section className="flex flex-col">
-          <h2 className="flex flex-col items-center border-b border-(--ink) py-1 text-[13px] font-semibold leading-tight">
-            ปี<span className="text-[10.5px] font-normal text-(--ink-soft)">{year + 543} ({year})</span>
-          </h2>
-          <div className="flex flex-col px-3 py-1.5">
-            {/* ผู้ใช้ 30/10/2569: เงินได้สะสมทั้งแบบก่อนหักและหลังหัก (ยอดที่ได้รับจริงทั้งปี) */}
-            <Pair th="เงินได้สะสม (ก่อนหัก)" en="YTD Gross earnings" value={fmtBaht(ytd.gross)} />
-            <Pair th="เงินได้สุทธิสะสม (หลังหัก)" en="YTD Net pay" value={fmtBaht(ytd.net)} />
-            <Pair th="ภาษีสะสม" en="YTD Tax" value={fmtBaht(ytd.tax)} />
-            <Pair th="เงินประกันสังคมสะสม" en="Accumulated SSF" value={fmtBaht(ytd.sso)} />
-            {/* ยอดของพนักงานเองถึงงวดนี้ — ส่วนบริษัทสมทบไม่ขึ้นบนสลิป (ผู้ใช้ 14/12/2569 "สมทบไม่ต้องขึ้น เดี๋ยวจะงง") */}
-            {s.savings && <Pair th="เงินสะสม" en="Accumulated savings" value={fmtBaht(s.savings.employee)} />}
-          </div>
-          <div className="mt-auto flex flex-col border-t border-(--ink) px-3 py-1.5">
-            <Pair th="รวมเงินได้" en="Total earnings" value={fmtBaht(l.gross)} />
-            <Pair th="รวมรายการหัก" en="Total deductions" value={fmtBaht(l.deductions)} />
-            <div className="mt-1 border-t border-(--line) pt-1">
-              <Pair th="เงินได้สุทธิ" en="Net pay" value={fmtBaht(l.net)} strong />
+      <div className="mt-3 font-bold">
+        ยอดสะสมปี {year + 543} <span className="text-[10px] font-normal text-(--ink-soft)">Year to date</span>
+      </div>
+      <div className={`mt-1 grid grid-cols-2 gap-px border border-(--ink-soft) bg-(--line) ${totals.length === 5 ? "sm:grid-cols-5 print:grid-cols-5" : "sm:grid-cols-4 print:grid-cols-4"}`}>
+        {totals.map((t) => (
+          <div key={t.en} className="flex flex-col bg-(--bg) text-right">
+            <div className="flex flex-col border-b border-(--ink-soft) bg-(--bg-soft) px-2.5 py-1 text-xs font-semibold leading-tight">
+              {t.th}
+              <span className="text-[10px] font-normal text-(--ink-soft)">{t.en}</span>
             </div>
+            <div className="px-2.5 py-1.5 font-semibold tabular-nums">{fmtBaht(t.value)}</div>
           </div>
-        </section>
+        ))}
       </div>
 
-      {/* หมายเหตุ + ลายเซ็น */}
-      <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_13rem_13rem]">
-        <div className="flex flex-col gap-0.5">
-          <div className="flex flex-col">
-            <span className="text-[13px]">หมายเหตุ:</span>
-            <span className="text-[10.5px] text-(--ink-soft)">Remarks</span>
+      <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_13rem_13rem] print:grid-cols-[minmax(0,1fr)_13rem_13rem]">
+        <div className="flex flex-col justify-end gap-0.5">
+          <div className="font-bold">
+            หมายเหตุ <span className="text-[10px] font-normal text-(--ink-soft)">Remarks</span>
           </div>
-          {remarks.map((r) => <p key={r} className="text-xs text-(--ink-soft)">{r}</p>)}
+          {remarks.map((r) => <p key={r} className="text-[11px] text-(--ink-soft)">{r}</p>)}
         </div>
         {[["ลายเซ็นผู้จ่ายเงิน", "Employer's Signature"], ["ลายเซ็นผู้รับเงิน", "Employee's Signature"]].map(([th, en]) => (
           <div key={en} className="flex flex-col justify-end gap-1">
             <div className="h-10 border-b border-dotted border-(--ink)" aria-hidden="true" />
             <div className="flex flex-col text-center">
-              <span className="text-[13px]">{th}</span>
-              <span className="text-[10.5px] text-(--ink-soft)">{en}</span>
+              <span className="text-xs">{th}</span>
+              <span className="text-[10px] text-(--ink-soft)">{en}</span>
             </div>
           </div>
         ))}
       </div>
 
-      <footer className="mt-5 border-t border-(--line) pt-2 text-center text-[10.5px] leading-snug text-(--ink-soft)">
+      <footer className="mt-4 border-t border-(--line) pt-2 text-center text-[10px] leading-snug text-(--ink-soft)">
         <p>ข้อมูลเงินเดือนและค่าจ้างเป็นข้อมูลส่วนบุคคล ห้ามเปิดเผยโดยเด็ดขาด เอกสารนี้จะสมบูรณ์เมื่อมีลายเซ็นผู้มีอำนาจและตราประทับบริษัท</p>
         <p>Salary and wages are confidential information. Disclosure is strictly prohibited. This document is only valid with an authorized signature and company stamp.</p>
       </footer>
