@@ -24,9 +24,10 @@ import { PersonTopicsBoard } from "./person-topics-board";
 import { DepartmentTopicsBoard } from "./department-topics-board";
 import { toast } from "sonner";
 import { useTaskBoardIntentStore } from "@/modules/report_task/store/task-board-intent-store";
-import { Info, SearchX, ChevronLeft, ChevronRight } from "lucide-react";
+import { ListTodo, Info, SearchX, ChevronLeft, ChevronRight } from "lucide-react";
 import { EmptyState } from "@/modules/report_task/components/shared/empty-state";
 import { useBoardMaintenance } from "@/modules/report_task/hooks/use-board-maintenance";
+import { useMaintenanceBoardStore } from "@/modules/report_task/store/maintenance-board-store";
 import { useDirectoryDeps } from "@/modules/report_task/hooks/use-visible-tasks";
 import { sortBoardEntries, type BoardEntry } from "@/modules/report_task/lib/maintenance-board";
 
@@ -349,6 +350,9 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
   }, [taskColumns, shownMx, groupBy]);
   const mxOnBoard = groupBy === "status" || groupBy === "priority" ? shownMx.length : 0;
   const boardCount = shownTasks.length + mxOnBoard;
+  const mxTotal = useMaintenanceBoardStore((st) => st.items.length);
+  const tasksLoaded = useTaskStore((st) => st.loaded);
+  const nothingYet = tasksLoaded && allTasks.length === 0 && mxTotal === 0;
 
   // Columns can run wider than the viewport (grouping by assignee especially
   // — one column per employee) with nothing to hint that more sit off-screen
@@ -606,7 +610,10 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
       </div>
       )}
 
-      {boardCount === 0 ? (
+      {boardCount === 0 && nothingYet ? (
+        // คนใหม่ที่ยังไม่มีงานเลย — ไม่ใช่เพราะตัวกรอง (14/12/2569)
+        <EmptyState icon={ListTodo} title="ยังไม่มีงาน" description="กดปุ่ม + เพื่อสร้างงานแรก งานที่คนอื่นมอบหมายให้จะขึ้นที่นี่เอง" />
+      ) : boardCount === 0 ? (
         <EmptyState
           icon={SearchX}
           title="ไม่พบงานตามตัวกรอง"
