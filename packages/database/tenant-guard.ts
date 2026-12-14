@@ -79,6 +79,8 @@ export const DB_RLS_PROTECTED_MODELS = new Set<string>([
   "DailyWorkerPayment", "DailyWorkerPayRate", "DailyWorkerTimeEdit", "DailyWorkerSettings", "DailyWorkerAuditEvent",
   // requests — เงินสดย่อย
   "MoneyPettyTopup", "MoneyPettyHolder",
+  // requests — บันทึกคืนเงินยืม (RLS FORCE ใน migration 20261202120000)
+  "MoneyRepayment",
 ]);
 
 /** operation ที่ "ต้อง" มี where ผูก orgId (list/bulk) — findUnique/update/delete
