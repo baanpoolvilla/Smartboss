@@ -117,6 +117,32 @@ function Field({ th, en, value }: { th: string; en: string; value: string }) {
   );
 }
 
+function SavingsBalance({ v }: { v: NonNullable<SlipData["savings"]> }) {
+  const col = (th: string, en: string, total: number, added: number, strong = false) => (
+    <div className="flex min-w-0 flex-col items-center gap-0.5 px-1 py-1.5 text-center">
+      <span className="text-[13px] leading-tight">{th}</span>
+      <span className="text-[10.5px] leading-tight text-(--ink-soft)">{en}</span>
+      <span className={`tabular-nums ${strong ? "text-[18px] font-bold" : "text-[15px] font-semibold"}`}>{fmtBaht(total)}</span>
+      {added > 0 && <span className="text-[11px] leading-tight text-(--ink-soft)">งวดนี้เพิ่ม {fmtBaht(added)}</span>}
+    </div>
+  );
+  const sign = (c: string) => <span aria-hidden="true" className="self-center text-lg text-(--ink-soft)">{c}</span>;
+  return (
+    <section className="mt-3 border border-(--ink)">
+      <h2 className="border-b border-(--ink) py-1 text-center text-[13px] font-semibold leading-tight">
+        เงินสะสมถึงงวดนี้<span className="ml-1.5 text-[10.5px] font-normal text-(--ink-soft)">Savings balance</span>
+      </h2>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
+        {col("ส่วนของพนักงาน", "Employee", v.employee, v.thisEmployee)}
+        {sign("+")}
+        {col("บริษัทสมทบ", "Company", v.employer, v.thisEmployer)}
+        {sign("=")}
+        {col("รวมเงินสะสม", "Total", v.total, v.thisEmployee + v.thisEmployer, true)}
+      </div>
+    </section>
+  );
+}
+
 function leaveText(i: { leaveDays?: number; offDays?: number; leaveByType?: Record<string, number> }): string {
   const byType = Object.entries(i.leaveByType ?? {}).filter(([, d]) => d > 0).sort((a, b) => b[1] - a[1]);
   if (byType.length > 0) return byType.map(([name, d]) => `${name} ${d} วัน`).join(" · ");
@@ -244,18 +270,8 @@ export function PayslipDocument({
         </section>
       </div>
 
-      {/* เงินสะสม: ยอดคงเหลือถึงงวดนี้ (ไม่ใช่ยอดรายปี จึงแยกจากคอลัมน์ปี) */}
-      {s.savings && (
-        <div className="mt-2 grid grid-cols-1 gap-x-8 border border-(--ink) px-3 py-1 sm:grid-cols-[auto_repeat(3,minmax(0,1fr))] sm:items-center">
-          <div className="flex flex-col py-1">
-            <span className="text-[13px] font-semibold leading-tight">เงินสะสมถึงงวดนี้</span>
-            <span className="text-[10.5px] leading-tight text-(--ink-soft)">Savings balance</span>
-          </div>
-          <Pair th="ส่วนของพนักงาน" en="Employee" value={fmtBaht(s.savings.employee)} />
-          <Pair th="บริษัทสมทบ" en="Company contribution" value={fmtBaht(s.savings.employer)} />
-          <Pair th="รวมเงินสะสม" en="Total savings" value={fmtBaht(s.savings.total)} strong />
-        </div>
-      )}
+      {/* เงินสะสม: ยอดคงเหลือถึงงวดนี้ (ไม่ใช่ยอดรายปี จึงแยกจากคอลัมน์ปี) — อ่านเป็น ของพนักงาน + บริษัทสมทบ = รวม */}
+      {s.savings && <SavingsBalance v={s.savings} />}
 
       {/* หมายเหตุ + ลายเซ็น */}
       <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_13rem_13rem]">
