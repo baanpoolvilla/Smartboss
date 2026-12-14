@@ -103,10 +103,9 @@ export function DatePickerField({
           defaultMonth={date}
           disabled={minDateObj ? { before: minDateObj } : undefined}
           onSelect={(d) => {
-            if (d) {
-              onChange(toYMD(d));
-              setOpen(false);
-            }
+            // แตะวันที่เลือกไว้อยู่แล้ว ปฏิทินส่ง undefined มา — ค่าคงเดิม แต่ต้องปิดปฏิทินเหมือนกัน (เดิมค้างเปิดอยู่)
+            if (d) onChange(toYMD(d));
+            setOpen(false);
           }}
         />
       </PopoverContent>
