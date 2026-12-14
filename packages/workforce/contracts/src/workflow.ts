@@ -134,6 +134,11 @@ export const submitLeaveSchema = z.object({
    * ส่งมาแล้วมีผลแม้ประเภทตั้งไว้ไม่จำกัด (0) — HR จำกัดเฉพาะคนได้
    */
   monthly_quota_days_override: z.number().int().min(0).max(31).optional(),
+  /**
+   * วันหยุดต่อ "สัปดาห์" (จันทร์–อาทิตย์) ของคนนี้ เช่น เด็กฝึกงาน หยุดสัปดาห์ละ 2 วัน เลือกวันเอง
+   * ส่งมา = คุมวันหยุดตามสิทธิ์ของคนนี้รายสัปดาห์แทนรายเดือน (รวมทุกประเภทวันหยุดตามสิทธิ์) · เว็บเป็นคนส่ง แบบช่องบน
+   */
+  weekly_quota_days_override: z.number().int().min(1).max(7).optional(),
 });
 
 export const decideLeaveSchema = z.object({

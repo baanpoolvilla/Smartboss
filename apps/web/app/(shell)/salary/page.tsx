@@ -18,6 +18,7 @@ import { bangkokDay, scorePeriodRange } from "@/lib/score-period";
 import { ceoTitle } from "@/lib/ceo-title";
 import { audit } from "@smartboss/auth";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { internTotalsFor } from "@/modules/requests/lib/intern-pay";
 export const dynamic = "force-dynamic";
 
 /**
@@ -60,6 +61,8 @@ export default async function SalaryHome() {
     return readSettings(tx, orgId);
   });
   const runs = await listRuns(orgId);
+  // ค่าแรงเด็กฝึกงาน (จ่ายรายสัปดาห์ ไม่อยู่ในรอบเงินเดือน) — โชว์คู่กันให้เห็นยอดจ่ายรวม · บริษัทที่ไม่มี = ตารางเหมือนเดิม
+  const internTotals = await internTotalsFor(orgId, runs);
   const open = runs.find((r) => r.status !== "paid");
   // งวดถัดไป: ต่อจากงวดล่าสุด · ยังไม่มีเลย = งวดที่วันนี้อยู่
   const today = bangkokToday();
@@ -152,12 +155,14 @@ export default async function SalaryHome() {
                   <th className="px-3 py-2.5 font-semibold">วันที่ชำระ</th>
                   <th className="px-3 py-2.5 text-right font-semibold">รวมเงินได้</th>
                   <th className="px-3 py-2.5 text-right font-semibold">ยอดจ่ายรวมสุทธิ</th>
+                  {internTotals && <th className="px-3 py-2.5 text-right font-semibold">ค่าแรงฝึกงาน</th>}
+                  {internTotals && <th className="px-3 py-2.5 text-right font-semibold">รวมจ่ายทั้งหมด</th>}
                   <th className="px-3 py-2.5 font-semibold">สถานะ</th>
                   <th className="px-3 py-2.5"><span className="sr-only">เปิด</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-(--line)">
-                {runs.map((r) => {
+                {runs.map((r, i) => {
                   const st = { ...STATUS_LABEL[r.status]!, label: ceoText(STATUS_LABEL[r.status]!.label, ceo) };
                   return (
                     <tr key={r.id} className="hover:bg-(--bg-soft)">
@@ -173,6 +178,8 @@ export default async function SalaryHome() {
                         {fmtBaht(r.totals?.net ?? 0)}
                         <div className="text-[11px] font-normal text-(--ink-soft)">{r.totals?.people ?? 0} คน</div>
                       </td>
+                      {internTotals && <td className="px-3 py-3 text-right tabular-nums">{fmtBaht(internTotals[i]!)}</td>}
+                      {internTotals && <td className="px-3 py-3 text-right font-bold tabular-nums">{fmtBaht((r.totals?.net ?? 0) + internTotals[i]!)}</td>}
                       <td className="px-3 py-3">
                         <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
                       </td>

@@ -35,6 +35,14 @@ const LEGACY_TYPE = "";
 /** days_per_month ของแถวที่บอกว่า "ตั้งแต่เดือนนี้ใช้ค่าของประเภท" — หยุดเลขที่ยกมาจากเดือนก่อน */
 const RESET_TO_TYPE = -1;
 
+/**
+ * "หยุดสัปดาห์ละ N วัน เลือกวันเอง" (เด็กฝึกงาน) — ตั้งครั้งเดียว ใช้ตลอดจนกว่าจะปิด
+ * เก็บเป็นแถวเดียวในตารางเดิม (ไม่ต้อง migrate): leave_type_id = WEEKLY_TYPE, days_per_month = จำนวนวัน/สัปดาห์
+ */
+const WEEKLY_TYPE = "__weekly";
+const WEEKLY_MONTH = "0000-00";
+export const INTERN_DAYS_PER_WEEK = 2;
+
 /** ตัวเลขที่ใช้จริงมาจากไหน — `month` = แก้ไว้เฉพาะคน/เดือน/ประเภทนี้ · `legacy` = ค่าที่ตั้งไว้ก่อนแยกตามประเภท · `type` = ค่าของประเภท */
 export type DayOffQuotaSource = "month" | "legacy" | "type";
 
@@ -66,6 +74,7 @@ export async function loadDayOffOverrides(
   const seen = new Set<string>();
   let legacyMonth: DayOffOverrides["legacyMonth"] = null;
   for (const row of rows) {
+    if (row.leaveTypeId === WEEKLY_TYPE) continue;
     if (row.leaveTypeId === LEGACY_TYPE) {
       // แถวเดิมก่อนแยกประเภทยังมีผลแค่เดือนของมัน เหมือนเดิม
       if (row.month === month) legacyMonth = { days: row.daysPerMonth, note: row.note };
@@ -77,6 +86,61 @@ export async function loadDayOffOverrides(
     byType.set(row.leaveTypeId, { days: row.daysPerMonth, note: row.note, fromMonth: row.month });
   }
   return { byType, legacyMonth, legacyStanding: standing?.daysPerMonth ?? null };
+}
+
+/** วันหยุดต่อสัปดาห์ของคนนี้ — `null` = ใช้กติกาปกติ (จำนวนวันต่อเดือน) */
+export async function loadWeeklyDayOff(orgId: string | null, employmentId: string): Promise<number | null> {
+  if (!orgId) return null;
+  const row = await prisma.employeeDayOffQuota.findFirst({
+    where: { orgId, employmentId, month: WEEKLY_MONTH, leaveTypeId: WEEKLY_TYPE },
+    select: { daysPerMonth: true },
+  });
+  return row?.daysPerMonth ?? null;
+}
+
+/** ค่าแรงตั้งต้นของเด็กฝึกงาน (บาท/วัน) — บริษัทแก้ได้ที่ ตั้งค่าเงินเดือน · รายคนตั้งค่าแรงรายวันทับได้ที่หน้าพนักงาน */
+export const INTERN_DEFAULT_DAILY = 200;
+const INTERN_RATE_KEY = { employmentId: "__company", month: WEEKLY_MONTH, leaveTypeId: "__intern_rate" };
+
+export async function loadInternDailyRate(orgId: string): Promise<number> {
+  const row = await prisma.employeeDayOffQuota.findFirst({ where: { orgId, ...INTERN_RATE_KEY }, select: { daysPerMonth: true } });
+  return row?.daysPerMonth ?? INTERN_DEFAULT_DAILY;
+}
+
+export async function saveInternDailyRate(orgId: string, baht: number, updatedBy: string): Promise<void> {
+  await prisma.employeeDayOffQuota.upsert({
+    where: { orgId_employmentId_month_leaveTypeId: { orgId, ...INTERN_RATE_KEY } },
+    create: { orgId, ...INTERN_RATE_KEY, daysPerMonth: baht, note: "", updatedBy },
+    update: { daysPerMonth: baht, updatedBy },
+  });
+}
+
+/** ทะเบียนพนักงานที่ติ๊ก "เด็กฝึกงาน" ไว้ — หน้าค่าแรงเด็กฝึกงานคิดคนเหล่านี้ตามวันที่มาทำงาน */
+export async function internEmploymentIds(orgId: string): Promise<string[]> {
+  const rows = await prisma.employeeDayOffQuota.findMany({
+    where: { orgId, month: WEEKLY_MONTH, leaveTypeId: WEEKLY_TYPE },
+    select: { employmentId: true },
+  });
+  return rows.map((r) => r.employmentId);
+}
+
+/** `null` = ปิด กลับไปใช้จำนวนวันต่อเดือน */
+export async function saveWeeklyDayOff(
+  orgId: string,
+  employmentId: string,
+  daysPerWeek: number | null,
+  updatedBy: string,
+): Promise<void> {
+  const key = { orgId, employmentId, month: WEEKLY_MONTH, leaveTypeId: WEEKLY_TYPE };
+  if (daysPerWeek === null) {
+    await prisma.employeeDayOffQuota.deleteMany({ where: key });
+    return;
+  }
+  await prisma.employeeDayOffQuota.upsert({
+    where: { orgId_employmentId_month_leaveTypeId: key },
+    create: { ...key, daysPerMonth: daysPerWeek, note: "", updatedBy },
+    update: { daysPerMonth: daysPerWeek, updatedBy },
+  });
 }
 
 /** เลขที่ HR แก้ไว้สำหรับประเภทนี้ — `null` = ไม่ได้แก้ ใช้ วัน/เดือน ของประเภท */

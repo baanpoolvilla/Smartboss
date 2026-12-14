@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { requireOrg } from "@smartboss/auth";
-import { loadDayOffOverrides, overrideDaysFor } from "@/lib/day-off-quota";
+import { loadDayOffOverrides, loadWeeklyDayOff, overrideDaysFor } from "@/lib/day-off-quota";
 import { wfFetch, wfTry, type HolidayAllowance, type Me, type LeaveType, type LeaveRequest, type Paged, type YearlyLeaveBalance } from "@/modules/hr/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -66,14 +66,17 @@ export async function GET(request: NextRequest) {
     const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date()).slice(0, 7);
     const myOverrides = me.employment_id ? await loadDayOffOverrides(session.orgId, me.employment_id, thisMonth) : null;
 
+    // เด็กฝึกงาน: คุมรายสัปดาห์ ไม่โชว์จำนวนวันต่อเดือน
+    const myWeekly = me.employment_id ? await loadWeeklyDayOff(session.orgId, me.employment_id) : null;
+
     return Response.json({
       employmentId: me.employment_id,
       myName: me.display_name,
       leaveTypes: (types?.items ?? []).map((t) => ({
         id: t.id,
-        label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}`,
+        label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}${myWeekly !== null && t.auto_approve && !t.requires_reports && !t.accrues_from_holidays ? ` · สัปดาห์ละ ${myWeekly} วัน` : ""}`,
         autoApprove: t.auto_approve,
-        monthlyQuotaDays:
+        monthlyQuotaDays: myWeekly !== null && t.auto_approve && !t.requires_reports && !t.accrues_from_holidays ? 0 :
           (myOverrides !== null && t.auto_approve && !t.requires_reports && !t.accrues_from_holidays
             ? overrideDaysFor(myOverrides, t.id)
             : null) ?? t.monthly_quota_days,

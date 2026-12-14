@@ -28,14 +28,18 @@ import { todayIso } from "@/modules/hr/lib/date";
 import {
   DAYS_OFF_LIMITS,
   clearEmployeeDayOffStanding,
+  INTERN_DAYS_PER_WEEK,
   loadDayOffOverrides,
+  loadWeeklyDayOff,
   overrideDaysFor,
   saveDayOffQuota,
+  saveWeeklyDayOff,
 } from "@/lib/day-off-quota";
 import { saveCommissionEligibility, saveCommissionGradeShare, saveCommissionMethod, saveCommissionPool, saveCommissionRound, saveCommissionValues, saveCommissionWeights } from "@/modules/hr/lib/commission-data";
 import { syncAllUserNames, syncUserName } from "@/modules/hr/lib/name-sync";
 import { clearApprovalNotifications, notifyApprovers, notifyLeaveOwner, notifyRequester } from "@/modules/hr/lib/hr-notify";
-import { dockAttendance } from "@/lib/attendance-performance";
+import { dockAttendance, refundAttendanceDocks } from "@/lib/attendance-performance";
+import { recalculateAttendanceAllOrgs } from "@/lib/attendance-recalc";
 import { thaiHolidayEvents } from "@/modules/report_task/data/thai-holidays";
 import { createOtFromHrApproval } from "@/modules/requests/lib/hr-ot-link";
 import { salaryAccess } from "@/modules/salary/lib/access";
@@ -50,6 +54,18 @@ import { accountOfEmployment, bangkokDay, offboardAccount } from "@/lib/offboard
  */
 function refreshAttendanceScores() {
   void dockAttendance().catch((err) => console.error("[hr] refresh attendance scores failed", err));
+}
+
+/**
+ * ลงวันหยุดย้อนหลังแล้ว → คืนคะแนน "ขาดงาน/มาสาย" ของวันนั้นทันที (ใบที่อนุมัติอัตโนมัติไม่ผ่านปุ่มอนุมัติ
+ * จึงไม่เคยมีอะไรมาคืนคะแนนให้) · คืนอย่างเดียว ไม่หักใหม่
+ */
+function refundScoresForPastDays(days: string[]) {
+  if (days.length === 0) return;
+  const sorted = [...days].sort();
+  void recalculateAttendanceAllOrgs({ from: sorted[0]!, to: sorted[sorted.length - 1]! })
+    .then(() => refundAttendanceDocks())
+    .catch((err) => console.error("[hr] refund attendance scores failed", err));
 }
 
 /**
@@ -122,6 +138,9 @@ function leaveErrorMessage(raw: string): string {
   }
   if (raw.includes("holiday balance exceeded")) {
     return "สิทธิ์ Holiday ของเดือนนี้ไม่พอ (รวมที่ทบมาแล้ว) — ลดจำนวนวัน หรือใช้ประเภทการลาอื่น";
+  }
+  if (raw.includes("weekly quota exceeded")) {
+    return "สัปดาห์นี้ (จันทร์–อาทิตย์) ลงวันหยุดครบแล้ว — เลือกวันในสัปดาห์อื่น";
   }
   if (raw.includes("monthly quota exceeded")) {
     return "เดือนนี้ใช้สิทธิ์ครบแล้ว — เลือกวันในเดือนถัดไป หรือใช้ประเภทการลาอื่น";
@@ -1210,8 +1229,8 @@ export interface QuotaState {
   ok?: boolean;
   daysPerMonth?: number;
   cleared?: boolean;
-  /** month = ของเดือน/ประเภทที่กำลังดู · standing = ล้างค่าประจำเดิมของคนนี้ */
-  scope?: "standing" | "month";
+  /** month = ของเดือน/ประเภทที่กำลังดู · standing = ล้างค่าประจำเดิมของคนนี้ · weekly = ติ๊กเด็กฝึกงาน */
+  scope?: "standing" | "month" | "weekly";
   error?: string;
 }
 
@@ -1240,6 +1259,14 @@ export async function setDayOffQuotaAction(
   };
   const quotaBefore = async (month: string, leaveTypeId: string) =>
     (await corePrisma.employeeDayOffQuota.findFirst({ where: { orgId: session.orgId, employmentId, month, leaveTypeId }, select: { daysPerMonth: true } }))?.daysPerMonth ?? null;
+
+  if (formData.get("scope") === "weekly") {
+    const on = formData.get("intern") === "1";
+    await saveWeeklyDayOff(session.orgId, employmentId, on ? INTERN_DAYS_PER_WEEK : null, session.userId);
+    await logQuota({ kind: "weekly", after: on ? INTERN_DAYS_PER_WEEK : null });
+    revalidatePath(`/hr/employees/${employmentId}`);
+    return { ok: true, scope: "weekly" };
+  }
 
   if (formData.get("scope") === "standing") {
     await clearEmployeeDayOffStanding(session.orgId, employmentId);
@@ -1356,9 +1383,12 @@ export async function submitLeaveAction(
   // ลงกระชั้นชิด (ประเภทที่ปกติอนุมัติทันที แต่วันนี้/พรุ่งนี้ต้องรออนุมัติ) — แจ้งผู้อนุมัติแยกเรื่องให้ชัด
   const lateIds: string[] = [];
   const lateDates: string[] = [];
+  const approvedPastDays: string[] = [];
   // จำนวนวันที่ HR แก้ไว้ให้คนนี้ สำหรับประเภทนี้ ในเดือนนั้น (ไม่ได้แก้ = ไม่ส่ง ให้ workforce ใช้ วัน/เดือน ของประเภท)
   // workforce ใช้เฉพาะกับประเภทวันหยุดตามสิทธิ์ ประเภทการลาอื่นไม่สนใจค่านี้ · เลือกวันข้ามเดือนได้ จึงหาแยกรายเดือน
   const quotaByMonth = new Map<string, number | null>();
+  // เด็กฝึกงาน: คุมรายสัปดาห์แทนรายเดือน
+  const weeklyQuota = await loadWeeklyDayOff(session.orgId, employmentId);
   for (const day of dates) {
     try {
       const month = day.slice(0, 7);
@@ -1378,12 +1408,14 @@ export async function submitLeaveAction(
           reason,
           display_label: displayLabel,
           ...(monthlyQuota === null ? {} : { monthly_quota_days_override: monthlyQuota }),
+          ...(weeklyQuota === null ? {} : { weekly_quota_days_override: weeklyQuota }),
         },
       });
       if (created?.late_notice && created.id) {
         lateIds.push(created.id);
         lateDates.push(day);
       } else if (created?.status !== "APPROVED" && created?.id) pendingIds.push(created.id);
+      else if (created?.status === "APPROVED" && day < todayIso()) approvedPastDays.push(day);
     } catch (error) {
       failed += 1;
       lastError = leaveErrorMessage(toMessage(error));
@@ -1423,6 +1455,7 @@ export async function submitLeaveAction(
     });
   }
 
+  refundScoresForPastDays(approvedPastDays);
   revalidatePath("/hr");
   return { ok: true, days: submitted, ...(lateDates.length > 0 ? { lateNoticeDates: lateDates } : {}) };
 }
@@ -1585,6 +1618,7 @@ export async function swapLeaveAction(input: {
     await loadDayOffOverrides(session.orgId, input.employmentId, input.toDate.slice(0, 7)),
     input.leaveTypeId,
   );
+  const swapWeekly = await loadWeeklyDayOff(session.orgId, input.employmentId);
   let swapped: { id?: string } | null = null;
   try {
     swapped = await wfFetch<{ id?: string }>("/leave-requests", {
@@ -1599,6 +1633,7 @@ export async function swapLeaveAction(input: {
         display_label: (input.displayLabel ?? "").trim().slice(0, 60),
         swap_from_date: input.fromDate,
         ...(swapQuota === null ? {} : { monthly_quota_days_override: swapQuota }),
+        ...(swapWeekly === null ? {} : { weekly_quota_days_override: swapWeekly }),
       },
     });
   } catch (error) {

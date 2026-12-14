@@ -29,6 +29,7 @@ export const MONEY_MENUS: ModuleMenuItem[] = [
     { group: "การเงิน · คำขอเงิน", label: "OT & เบิกจ่าย", shortLabel: "OT/เบิก", path: "/requests", permission: REQ_PERMS.access, icon: "ClipboardList", hideForRoles: [WORKER_ROLE_CODE] },
     { group: "การเงิน · คำขอเงิน", label: "ยื่นคำขอ", path: "/requests/new", permission: REQ_PERMS.access, icon: "PenLine", hideForRoles: [WORKER_ROLE_CODE] },
     { group: "การเงิน · คำขอเงิน", label: "เงินสดย่อย", shortLabel: "สดย่อย", path: "/requests/petty-cash", permission: REQ_PERMS.pettyCash, anyPermission: PETTY_PAGE_PERMS, icon: "Wallet", hideForRoles: [WORKER_ROLE_CODE] },
+    { group: "การเงิน · คำขอเงิน", label: "ค่าแรงเด็กฝึกงาน", shortLabel: "ฝึกงาน", path: "/requests/interns", permission: REQ_PERMS.pay, icon: "HandCoins", hideForRoles: [WORKER_ROLE_CODE] },
     { group: "การเงิน · คำขอเงิน", label: "ส่งเข้าเงินเดือน", shortLabel: "ส่งเงินเดือน", path: "/requests/payroll", permission: REQ_PERMS.pay, icon: "ScrollText", hideForRoles: [WORKER_ROLE_CODE] },
     { group: "การเงิน · คำขอเงิน", label: "ช่าง/ร้านภายนอก", shortLabel: "ช่างนอก", path: "/requests/vendors", permission: REQ_PERMS.pettyCash, anyPermission: VENDOR_PERMS, icon: "Contact", hideForRoles: [WORKER_ROLE_CODE] },
 

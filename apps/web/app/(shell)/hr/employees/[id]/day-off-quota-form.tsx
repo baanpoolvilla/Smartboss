@@ -138,3 +138,36 @@ export function LegacyStandingNotice({ employmentId, standing }: { employmentId:
     </form>
   );
 }
+
+/** เด็กฝึกงาน: ติ๊กครั้งเดียว — หยุดได้สัปดาห์ละ N วัน เลือกวันเอง ไม่ต้องตั้งจำนวนวันรายเดือน */
+export function InternWeeklyForm({ employmentId, weekly, daysPerWeek }: { employmentId: string; weekly: number | null; daysPerWeek: number }) {
+  const [state, formAction, pending] = useActionState(setDayOffQuotaAction, EMPTY);
+  const on = weekly !== null;
+  return (
+    <form
+      action={formAction}
+      data-save-toast="off"
+      key={String(weekly)}
+      className="flex flex-col gap-2 rounded-(--radius) border border-(--line) p-3"
+    >
+      <input type="hidden" name="employment_id" value={employmentId} />
+      <input type="hidden" name="scope" value="weekly" />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="intern" value="1" defaultChecked={on} className="h-4 w-4" />
+        <strong>เด็กฝึกงาน</strong> — หยุดได้สัปดาห์ละ {weekly ?? daysPerWeek} วัน เลือกวันเอง
+      </label>
+      <p className="text-xs text-(--ink-soft)">
+        นับสัปดาห์จันทร์–อาทิตย์ แทนจำนวนวันต่อเดือน · ยังต้องลงวันหยุดในปฏิทินทีม วันที่ไม่ได้ลงนับเป็นวันทำงาน
+        <br />
+        ค่าแรง: จ่ายที่เมนู “ค่าแรงเด็กฝึกงาน” = วันที่มาทำงาน × ค่าแรงรายวัน · ไม่หักสาย ไม่มี OT วันหยุดไม่ได้เงิน
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "กำลังบันทึก…" : "บันทึก"}
+        </Button>
+        {state.ok && state.scope === "weekly" && <span className="text-sm text-(--ink-soft)">บันทึกแล้ว</span>}
+        {state.error && <span className="text-sm text-(--danger)">{state.error}</span>}
+      </div>
+    </form>
+  );
+}

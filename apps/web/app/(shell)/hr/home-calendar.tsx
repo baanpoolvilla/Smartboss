@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { HR_PERMS } from "@/modules/hr/permissions";
-import { loadDayOffOverrides, overrideDaysFor } from "@/lib/day-off-quota";
+import { loadDayOffOverrides, loadWeeklyDayOff, overrideDaysFor } from "@/lib/day-off-quota";
 import { Button } from "@smartboss/ui/components/button";
 import { currentMonth, todayIso } from "@/modules/hr/lib/date";
 import { formatBuddhistYear } from "@/modules/hr/lib/labels";
@@ -118,8 +118,12 @@ export async function renderCalendarTab(
   // ตัวเลขที่โชว์ต้องเป็นตัวเดียวกับที่ใช้ตัดสินตอนกดลง (submitLeaveAction) ไม่ใช่โควตากลางของประเภท
   const session = await requireOrg();
   const myOverrides = me.employment_id ? await loadDayOffOverrides(session.orgId, me.employment_id, month) : null;
+  // เด็กฝึกงาน: วันหยุดตามสิทธิ์คุมรายสัปดาห์ ไม่โชว์จำนวนวันต่อเดือน
+  const myWeekly = me.employment_id ? await loadWeeklyDayOff(session.orgId, me.employment_id) : null;
+  const isDayOff = (t: LeaveType) => t.auto_approve && !t.requires_reports && !t.accrues_from_holidays;
   const quotaDaysOf = (t: LeaveType): number => {
-    const isDayOffType = t.auto_approve && !t.requires_reports && !t.accrues_from_holidays;
+    const isDayOffType = isDayOff(t);
+    if (myWeekly !== null && isDayOffType) return 0;
     const mine = myOverrides !== null && isDayOffType ? overrideDaysFor(myOverrides, t.id) : null;
     return mine ?? t.monthly_quota_days;
   };
@@ -277,6 +281,7 @@ export async function renderCalendarTab(
         showYearly: canSeeYearlyEntitlements(session),
         monthlyQuotaFor: async (employmentId, leaveTypeId, mo, typeDefault, isDayOff) => {
           if (!isDayOff) return typeDefault;
+          if ((await loadWeeklyDayOff(session.orgId, employmentId)) !== null) return 0;
           const key = `${employmentId}|${mo}`;
           if (!overridesCache.has(key)) overridesCache.set(key, loadDayOffOverrides(session.orgId, employmentId, mo));
           return overrideDaysFor(await overridesCache.get(key)!, leaveTypeId) ?? typeDefault;
@@ -299,7 +304,7 @@ export async function renderCalendarTab(
           myName={me.display_name}
           leaveTypes={(types?.items ?? []).map((t) => ({
             id: t.id,
-            label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}`,
+            label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}${myWeekly !== null && isDayOff(t) ? ` · สัปดาห์ละ ${myWeekly} วัน` : ""}`,
             autoApprove: t.auto_approve,
             monthlyQuotaDays: quotaDaysOf(t),
             availableDays: t.accrues_from_holidays ? (availableByType.get(t.id) ?? 0) : null,

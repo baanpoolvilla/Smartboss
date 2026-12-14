@@ -1312,3 +1312,53 @@ describe('late-notice day off needs approval (approval_notice_days)', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('weekly day off chosen by the employee (weekly_quota_days_override)', () => {
+  // เด็กฝึกงาน: หยุดสัปดาห์ละ 2 วัน เลือกวันเอง — 2026-09-07 เป็นวันจันทร์
+  let typeId: string;
+  beforeAll(async () => {
+    const created = await call(harness, 'POST', '/leave-types', {
+      token: hrToken,
+      idempotencyKey: uuidv4(),
+      payload: {
+        company_id: tenant.companyId,
+        code: 'DOFF_WEEK',
+        name: 'Day-Off รายสัปดาห์',
+        paid: true,
+        unit: 'DAY',
+        quota_minutes_per_year: 0,
+        allow_negative: true,
+        auto_approve: true,
+        monthly_quota_days: 1,
+        effective_from: '2026-01-01',
+      },
+    });
+    typeId = created.body['id'] as string;
+  });
+
+  it('limits each Monday–Sunday week and ignores the monthly quota', async () => {
+    const intern = await createEmployee('ฝึกงาน');
+    const submit = (day: string, swapFrom?: string) =>
+      call(harness, 'POST', '/leave-requests', {
+        token: intern.token,
+        idempotencyKey: uuidv4(),
+        payload: {
+          employment_id: intern.employmentId,
+          leave_type_id: typeId,
+          starts_on: day,
+          ends_on: day,
+          total_minutes: 480,
+          reason: 'หยุด',
+          weekly_quota_days_override: 2,
+          ...(swapFrom === undefined ? {} : { swap_from_date: swapFrom }),
+        },
+      });
+
+    expect((await submit('2026-09-08')).status).toBe(201);
+    expect((await submit('2026-09-13')).status).toBe(201); // อาทิตย์ = ยังสัปดาห์เดิม · เกินโควตาเดือน (1) ได้
+    expect((await submit('2026-09-10')).status).toBe(400); // วันที่ 3 ของสัปดาห์
+    expect((await submit('2026-09-14')).status).toBe(201); // จันทร์ถัดไป = สัปดาห์ใหม่
+    expect((await submit('2026-09-10', '2026-09-08')).status).toBe(201); // สลับภายในสัปดาห์ได้แม้ครบแล้ว
+    expect((await submit('2026-09-11', '2026-09-14')).status).toBe(400); // สลับข้ามเข้าสัปดาห์ที่ครบแล้วไม่ได้
+  });
+});

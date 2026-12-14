@@ -33,6 +33,7 @@ export function EmployeeDayOffCalendar({
   employmentId,
   month,
   dayOffTypes,
+  weeklyDays,
   entries,
   legacyOff,
   legacyClear,
@@ -42,6 +43,8 @@ export function EmployeeDayOffCalendar({
   month: string;
   /** ประเภทวันหยุดตามสิทธิ์ที่ลงได้ — ปกติมีอันเดียว (Day-Off) · days = จำนวนของเดือนนี้ (null = ไม่จำกัด) */
   dayOffTypes: { id: string; name: string; days: number | null }[];
+  /** เด็กฝึกงาน: หยุดสัปดาห์ละกี่วัน · null = นับรายเดือนตามปกติ */
+  weeklyDays: number | null;
   entries: DayOffEntry[];
   /** วันที่เคยลงเป็นวันหยุดในตารางกะแบบเดิม */
   legacyOff: string[];
@@ -139,7 +142,7 @@ export function EmployeeDayOffCalendar({
           return (
             <p key={t.id} style={{ color: over ? "var(--danger)" : "var(--ink)" }}>
               {t.name}: ลงไว้ <strong>{used}</strong> วัน
-              {t.days === null ? " (ไม่จำกัด)" : (
+              {weeklyDays !== null ? ` (สัปดาห์ละไม่เกิน ${weeklyDays} วัน)` : t.days === null ? " (ไม่จำกัด)" : (
                 <>
                   {" "}จาก <strong>{t.days}</strong> วันของเดือนนี้
                 </>

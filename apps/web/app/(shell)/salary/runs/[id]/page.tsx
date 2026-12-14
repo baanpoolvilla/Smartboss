@@ -19,6 +19,9 @@ import { companyKey, hasMultipleCompanies } from "@/modules/salary/lib/companies
 import { DEFAULT_SSO, TH_MONTH, fmtBaht, periodLabel, rateOn, shiftPeriod, thaiDate } from "@/modules/salary/lib/types";
 import { WorkDaysLine } from "@/modules/salary/components/work-days";
 import { loadRequests, withRequestsTenant } from "@/modules/requests/lib/db";
+import { InternRunBox } from "@/modules/requests/components/intern-run-box";
+import { REQ_PERMS } from "@/modules/requests/permissions";
+import { hasPermission } from "@smartboss/auth";
 
 import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
@@ -437,6 +440,8 @@ export default async function RunPage({ params, searchParams }: { params: Promis
             </tbody>
           </table>
         </section>
+
+        <InternRunBox orgId={orgId} period={run.period} salaryNet={t.net} canPay={hasPermission(session, REQ_PERMS.pay)} />
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex flex-col gap-4">

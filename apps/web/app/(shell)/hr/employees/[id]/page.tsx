@@ -48,12 +48,12 @@ import {
 import { AssignShiftForm, type CurrentPattern } from "../../settings/assign-shift-form";
 import { EmployeeDayOffCalendar } from "./employee-day-off-calendar";
 import { EnrollFingerprintForm } from "../../settings/devices/enroll-fingerprint-form";
-import { DayOffQuotaForm, LegacyStandingNotice } from "./day-off-quota-form";
+import { DayOffQuotaForm, InternWeeklyForm, LegacyStandingNotice } from "./day-off-quota-form";
 import { eventDay, listUserEvents, PERFORMANCE_CATEGORIES, buildPeriodScorecards, listUserPeriodEvents, withoutSupersededLateReports } from "@/lib/performance";
 import { monthDisplay } from "@/lib/performance-month";
 import { formatSatang } from "@/modules/hr/lib/commission";
 import { loadCommissionMonth } from "@/modules/hr/lib/commission-data";
-import { loadDayOffOverrides, resolveDayOffDays } from "@/lib/day-off-quota";
+import { INTERN_DAYS_PER_WEEK, loadDayOffOverrides, loadWeeklyDayOff, resolveDayOffDays } from "@/lib/day-off-quota";
 import { ScoreBreakdown } from "@/components/performance/score-breakdown";
 import { resolveScorePeriodParam, scorePeriodOf } from "@/lib/score-period";
 import { loadScorePeriodConfig } from "@/lib/score-period-config";
@@ -208,6 +208,7 @@ export default async function EmployeeDetailPage({
             wfTry<Paged<LeaveRequest>>(`/leave-requests?employment_id=${id}&from=${monthFrom}&to=${monthTo}`),
           ]);
 
+        const weeklyDayOff = await loadWeeklyDayOff(session.orgId, id);
         const typeOf = new Map((leaveTypes?.items ?? []).map((t) => [t.id, t]));
         // "วันหยุดตามสิทธิ์" = อนุมัติอัตโนมัติ ไม่ต้องส่งรายงาน — เกณฑ์เดียวกับที่ workforce ใช้จำนวนวัน
         // รายคนของเดือน (leave.service submitRequest) Holiday แบบสะสมมีกติกาของตัวเอง ไม่นับที่นี่
@@ -818,7 +819,8 @@ export default async function EmployeeDetailPage({
             >
               {canManage ? (
                 <div className="flex flex-col gap-4">
-                  {dayOffTypes.map((t) => (
+                  <InternWeeklyForm employmentId={id} weekly={weeklyDayOff} daysPerWeek={INTERN_DAYS_PER_WEEK} />
+                  {weeklyDayOff === null && dayOffTypes.map((t) => (
                     <DayOffQuotaForm
                       key={t.id}
                       employmentId={id}
@@ -833,7 +835,7 @@ export default async function EmployeeDetailPage({
                       fromMonth={t.fromMonth}
                     />
                   ))}
-                  {dayOffOverrides.legacyStanding !== null && (
+                  {weeklyDayOff === null && dayOffOverrides.legacyStanding !== null && (
                     <LegacyStandingNotice employmentId={id} standing={dayOffOverrides.legacyStanding} />
                   )}
                   {companyId === undefined ? (
@@ -846,7 +848,8 @@ export default async function EmployeeDetailPage({
                       key={month}
                       employmentId={id}
                       month={month}
-                      dayOffTypes={dayOffTypes.map((t) => ({ id: t.id, name: t.name, days: t.limit }))}
+                      dayOffTypes={dayOffTypes.map((t) => ({ id: t.id, name: t.name, days: weeklyDayOff === null ? t.limit : null }))}
+                      weeklyDays={weeklyDayOff}
                       entries={dayOffEntries}
                       legacyOff={initialOff}
                       legacyClear={

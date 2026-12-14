@@ -331,7 +331,10 @@ async function loadCore(orgId: string, q: ChangeLogQuery): Promise<{ entries: Ch
       entries.push({
         ...base,
         category: "leave",
-        text: d.kind === "standing_cleared" ? "ล้างวันหยุดประจำรายคน (กลับไปใช้ค่าของประเภท)" : `ตั้งวันหยุดรายเดือน${type ? ` "${type}"` : ""} ตั้งแต่เดือน ${month}`,
+        text:
+          d.kind === "weekly"
+            ? d.after ? `ตั้งเป็นเด็กฝึกงาน — หยุดสัปดาห์ละ ${String(d.after)} วัน` : "เลิกตั้งเป็นเด็กฝึกงาน (กลับไปใช้วันหยุดรายเดือน)"
+            : d.kind === "standing_cleared" ? "ล้างวันหยุดประจำรายคน (กลับไปใช้ค่าของประเภท)" : `ตั้งวันหยุดรายเดือน${type ? ` "${type}"` : ""} ตั้งแต่เดือน ${month}`,
         target: emp ? { id: emp, name: "", code: "" } : null,
         details: d.kind === "month" ? [{ label: "วันต่อเดือน", before: quotaText(d.before) ?? "ตามค่าของประเภท", after: quotaText(d.after) ?? "ตามค่าของประเภท" }] : [],
         reason: typeof d.note === "string" && d.note ? d.note : null,

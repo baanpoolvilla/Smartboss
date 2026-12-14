@@ -22,6 +22,7 @@ export const requestsManifest: ModuleManifest = {
     { label: "รายการคำขอ", shortLabel: "คำขอ", path: "/requests", permission: REQ_PERMS.access, icon: "ClipboardList", hideForRoles: [WORKER_ROLE_CODE] },
     { label: "ยื่นคำขอ", path: "/requests/new", permission: REQ_PERMS.access, icon: "PenLine", hideForRoles: [WORKER_ROLE_CODE] },
     { label: "ส่งเข้าเงินเดือน", shortLabel: "ส่งเงินเดือน", path: "/requests/payroll", permission: REQ_PERMS.pay, icon: "ScrollText" },
+    { label: "ค่าแรงเด็กฝึกงาน", shortLabel: "ฝึกงาน", path: "/requests/interns", permission: REQ_PERMS.pay, icon: "HandCoins" },
     { label: "เงินสดย่อย", shortLabel: "สดย่อย", path: "/requests/petty-cash", permission: REQ_PERMS.pettyCash, anyPermission: PETTY_PAGE_PERMS, icon: "Wallet" },
     { label: "รายงาน", path: "/requests/report", permission: REQ_PERMS.viewAll, icon: "ChartColumn" },
     { label: "สรุปรายคน", shortLabel: "รายคน", path: "/requests/people", permission: REQ_PERMS.viewAll, icon: "Users" },

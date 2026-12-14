@@ -1165,6 +1165,7 @@ export class LeaveService {
     display_label: string;
     swap_from_date?: string;
     monthly_quota_days_override?: number | undefined;
+    weekly_quota_days_override?: number | undefined;
   }): Promise<Record<string, unknown>> {
     return this.uow.run(async (uow) => {
       const employments = await uow.tx
@@ -1343,6 +1344,51 @@ export class LeaveService {
         if (requestedDays > availableDays) {
           throw AppError.validation('holiday balance exceeded', {
             meta: { available_days: availableDays, requested_days: requestedDays },
+          });
+        }
+      } else if (
+        input.weekly_quota_days_override !== undefined &&
+        leaveType.autoApprove &&
+        !leaveType.requiresReports
+      ) {
+        /*
+         * หยุดได้สัปดาห์ละ N วัน เลือกวันเอง (เด็กฝึกงาน) — นับจันทร์–อาทิตย์ของวันที่ขอ แทนโควตารายเดือน
+         * นับรวมทุกประเภทวันหยุดตามสิทธิ์ (ไม่งั้นบริษัทที่มีสองประเภทหยุดได้สองเท่า) · สลับวัน/คำขอสลับ/วันที่ถูกตัด
+         * นับแบบเดียวกับรายเดือนด้านล่าง
+         */
+        const weekStart = startsOn.plusDays(-((startsOn.dayOfWeek() + 6) % 7));
+        const existing = await uow.tx
+          .select({
+            id: schema.leaveRequests.id,
+            totalMinutes: schema.leaveRequests.totalMinutes,
+            status: schema.leaveRequests.status,
+            swapFromDate: schema.leaveRequests.swapFromDate,
+          })
+          .from(schema.leaveRequests)
+          .innerJoin(schema.leaveTypes, eq(schema.leaveTypes.id, schema.leaveRequests.leaveTypeId))
+          .where(
+            and(
+              eq(schema.leaveRequests.employmentId, input.employment_id),
+              eq(schema.leaveTypes.autoApprove, true),
+              eq(schema.leaveTypes.requiresReports, false),
+              eq(schema.leaveTypes.accruesFromHolidays, false),
+              inArray(schema.leaveRequests.status, ['SUBMITTED', 'APPROVED', 'FORFEITED']),
+              sql`${schema.leaveRequests.startsOn} >= ${weekStart.toString()}`,
+              sql`${schema.leaveRequests.startsOn} <= ${weekStart.plusDays(6).toString()}`,
+            ),
+          );
+        const usedDays =
+          existing
+            .filter((row) => row.id !== swapFromRequest?.id && !isPendingSwap(row))
+            .reduce((sum, row) => sum + row.totalMinutes, 0) / 480;
+        const requestedDays = input.total_minutes / 480;
+        if (usedDays + requestedDays > input.weekly_quota_days_override) {
+          throw AppError.validation('weekly quota exceeded', {
+            meta: {
+              weekly_quota_days: input.weekly_quota_days_override,
+              used_days: usedDays,
+              requested_days: requestedDays,
+            },
           });
         }
       } else if (
