@@ -259,7 +259,7 @@ export default async function WorkOrderDetailPage({
       data-testid="wo-score-status"
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${scoreChip.kind === "docked" ? "bg-red-600 text-white" : "bg-(--bg-soft) text-(--ink-soft)"}`}
     >
-      {scoreChip.kind === "docked" ? `หักคะแนนแล้ว −${scoreChip.points}` : scoreChip.kind === "refunded" ? "คืนคะแนนแล้ว" : "ไม่หักคะแนน"}
+      {scoreChip.kind === "docked" ? `หักคะแนน −${scoreChip.points}` : scoreChip.kind === "refunded" ? "คืนคะแนนแล้ว" : "ไม่หักคะแนน"}
     </span>
   ) : null;
   const duePills =
