@@ -96,6 +96,7 @@ import { expenseDaysLeft, expenseDueAt, isExpenseBacklog, mayRecordWoExpense, tr
 import { paymentMethodLabel } from "@/modules/maintenance/lib/receipt-read";
 import { ExpenseDeadlineBox, type ExpenseRequestView } from "@/modules/maintenance/components/expense-deadline-box";
 import { canDecideDueRequest, canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/due-request-access";
+import { isDueBoss } from "@/modules/maintenance/data/due-boss";
 import { canDeleteWorkOrderWithPerm } from "@/modules/maintenance/lib/work-order-delete";
 import { COMPLETION_RULE_LABEL, earliestPendingDue, isWorkOrderMember, memberDueAt, waitingOnMembers, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
 
@@ -245,6 +246,8 @@ export default async function WorkOrderDetailPage({
   const viewAll = canViewAll(session);
   // คนเปิดใบ — ใบ PM อัตโนมัติ = คนสร้างแผน PM (อนุมัติ/แก้กำหนดส่งได้แทน CEO)
   const ownerId = await workOrderOwnerId(orgId, wo);
+  // เลื่อน/อนุมัติกำหนดส่ง: คนเปิดใบ หรือ Boss ตามกติกาของงาน — สิทธิ์ดูทั้งบริษัทอย่างเดียวไม่พอ
+  const dueBoss = await isDueBoss(session);
 
   // แก้ผู้รับผิดชอบ + เช็กลิสต์ (team-actions.ts) — คนแก้ทีม = คนแก้กำหนดส่งได้
   const isOpenNow = wo.status === "open" || wo.status === "in_progress";
@@ -321,7 +324,7 @@ export default async function WorkOrderDetailPage({
     decidedByName: r.decidedBy ? (names[r.decidedBy] ?? "-") : null,
     decisionNote: r.decisionNote,
     createdAt: r.createdAt.toISOString(),
-    canDecide: r.status === "pending" && isOpenOrRunning && canDecideDueRequest({ userId: session.userId, viewAll }, { createdBy: ownerId }, r.requestedBy),
+    canDecide: r.status === "pending" && isOpenOrRunning && canDecideDueRequest({ userId: session.userId, viewAll: dueBoss }, { createdBy: ownerId }, r.requestedBy),
     forUserIds: r.forUserIds ?? [],
   }));
   // รอบันทึกค่าใช้จ่าย + เปิดใช้กำหนดบันทึกแล้ว — กล่องบอกเหลือกี่วัน ปุ่มบันทึก ขอเลื่อน/อนุมัติ
@@ -699,8 +702,8 @@ export default async function WorkOrderDetailPage({
                   dueDate={ymdBkk(viewerDue!)}
                   // คนที่แก้กำหนดส่งเองได้ (คนเปิดใบ / CEO) ไม่ต้องขอเลื่อน — กดแก้ได้เลย (ผู้ใช้ 2/11/2569
                   // "เราเป็นคนสั่ง") · เดิมมอบงานให้ตัวเองแล้วกดขอเลื่อน คำขอวิ่งไปหา CEO โดยไม่จำเป็น
-                  canRequest={isOpenOrRunning && isWorkOrderMember(wo, session.userId) && (!canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId }) || mustRequestDueChange(session, { createdBy: ownerId }, true))}
-                  canEdit={isOpenOrRunning && canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId }) && !mustRequestDueChange(session, { createdBy: ownerId }, isWorkOrderMember(wo, session.userId))}
+                  canRequest={isOpenOrRunning && isWorkOrderMember(wo, session.userId) && (!canEditDueDate({ userId: session.userId, viewAll: dueBoss }, { createdBy: ownerId }) || mustRequestDueChange(session, { createdBy: ownerId }, true))}
+                  canEdit={isOpenOrRunning && canEditDueDate({ userId: session.userId, viewAll: dueBoss }, { createdBy: ownerId }) && !mustRequestDueChange(session, { createdBy: ownerId }, isWorkOrderMember(wo, session.userId))}
                   myId={session.userId}
                   requests={dueRequestViews}
                   // ใบกลุ่ม: เลื่อนทั้งกลุ่ม/เลือกคน แบบงาน (10/11/2569) · ใบเดี่ยวไม่ส่ง = เหมือนเดิม

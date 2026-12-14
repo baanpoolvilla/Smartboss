@@ -2,15 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { Prisma, prisma } from "@smartboss/database";
-import { canViewAll, hasPermission, requireOrg } from "@smartboss/auth";
+import { hasPermission, requireOrg } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { getWorkOrder, updateWorkOrder, addWorkOrderComment, workOrderOwnerId } from "@/modules/maintenance/data/work-orders";
 import { workOrderAccess, canSeeWorkOrder } from "@/modules/maintenance/data/work-order-access";
-import { deleteActionNotifications, notifyActorName, notifyUser, notifyUsers, resolveActionNotifications, usersWithPermission } from "@/modules/maintenance/data/notify";
+import { deleteActionNotifications, notifyActorName, notifyUser, notifyUsers, resolveActionNotifications } from "@/modules/maintenance/data/notify";
 import { createDueRequest, decideDueRequest, getDueRequest, listDueRequests, pendingDueRequest } from "@/modules/maintenance/data/work-order-due-requests";
 import { logActivity } from "@/modules/maintenance/data/activity";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { canDecideDueRequest, canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/due-request-access";
+import { dueBossIds, isDueBoss } from "@/modules/maintenance/data/due-boss";
 import { isWorkOrderMember, memberDueAt, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
 import { isPastDay } from "@/modules/maintenance/lib/no-past-date";
 
@@ -70,7 +71,7 @@ export async function requestDueDateAction(workOrderId: string, newDate: string,
   if (!isWorkOrderMember(wo, s.userId)) return { error: "ขอเลื่อนได้เฉพาะผู้รับผิดชอบใบงาน" };
   // คนเปิดใบ (ใบ PM อัตโนมัติ = คนสร้างแผน) — ใช้ทั้งตรวจสิทธิ์และหาคนอนุมัติ
   const ownerId = await workOrderOwnerId(s.orgId, wo);
-  if (canEditDueDate({ userId: s.userId, viewAll: canViewAll(s) }, { createdBy: ownerId }) && !mustRequestDueChange(s, { createdBy: ownerId }, true)) return { error: "คุณแก้กำหนดส่งเองได้เลย ไม่ต้องขอเลื่อน" };
+  if (canEditDueDate({ userId: s.userId, viewAll: await isDueBoss(s) }, { createdBy: ownerId }) && !mustRequestDueChange(s, { createdBy: ownerId }, true)) return { error: "คุณแก้กำหนดส่งเองได้เลย ไม่ต้องขอเลื่อน" };
   if (wo.status === "completed" || wo.status === "cancelled") return { error: "ใบงานนี้ปิดแล้ว" };
   // ใบกลุ่ม: ขอเลื่อนวันของตัวเอง คนอื่นในกลุ่มไม่เกี่ยว (ผู้ใช้ 5/11/2569 "กลุ่มเช็คให้รอบคอบ")
   const ownDue = memberDueAt(wo, s.userId);
@@ -102,7 +103,7 @@ export async function requestDueDateAction(workOrderId: string, newDate: string,
     ownerId && ownerId !== s.userId
       ? await prisma.user.findFirst({ where: { orgId: s.orgId, id: ownerId, isActive: true }, select: { id: true } })
       : null;
-  const approvers = new Set<string>(opener ? [opener.id] : await usersWithPermission(s.orgId, "core.data.view_all"));
+  const approvers = new Set<string>(opener ? [opener.id] : await dueBossIds(s.orgId));
   approvers.delete(s.userId);
   // การ์ดในห้อง "คำขออนุมัติ" ของคนเดียวกับที่ได้กระดิ่ง (ผู้ใช้ 18/11/2569) — ไม่เด้งซ้ำ ไม่ throw
   await postWorkOrderDueRequestCards(s.orgId, { requestId: created.id, approverIds: [...approvers] });
@@ -143,7 +144,7 @@ export async function decideDueRequestAction(requestId: string, approve: boolean
   if (!r || r.status !== "pending") return { error: "คำขอนี้ถูกตัดสินไปแล้ว" };
   const wo = await getWorkOrder(s.orgId, r.workOrderId);
   if (!wo || !canSeeWorkOrder(await workOrderAccess(s), wo)) return { error: "ไม่พบใบงาน" };
-  if (!canDecideDueRequest({ userId: s.userId, viewAll: canViewAll(s) }, { createdBy: await workOrderOwnerId(s.orgId, wo) }, r.requestedBy)) return { error: "ไม่มีสิทธิ์อนุมัติคำขอนี้" };
+  if (!canDecideDueRequest({ userId: s.userId, viewAll: await isDueBoss(s) }, { createdBy: await workOrderOwnerId(s.orgId, wo) }, r.requestedBy)) return { error: "ไม่มีสิทธิ์อนุมัติคำขอนี้" };
   const memo = note.trim() || null;
   // ไม่อนุมัติต้องบอกเหตุผล (ผู้ใช้ 2/11/2569) — อนุมัติไม่บังคับ
   if (!approve && !memo) return { error: "ใส่เหตุผลที่ไม่อนุมัติ" };
@@ -222,7 +223,7 @@ export async function editDueDateAction(workOrderId: string, newDate: string, re
   // สิทธิ์ชั่วคราวใช้กับใบ PM เท่านั้น ปุ่มในใบงานไม่ได้เปิดให้ ใช้ผ่านการแก้วันที่ในแผน
   const movesPm = !!wo.pmScheduleId && hasPermission(s, MAINT_PERMS.pmMoveRounds);
   const editOwnerId = await workOrderOwnerId(s.orgId, wo);
-  if (!canEditDueDate({ userId: s.userId, viewAll: canViewAll(s) || movesPm }, { createdBy: editOwnerId })) return { error: `แก้กำหนดส่งได้เฉพาะ ${ceo} หรือคนเปิดใบงาน` };
+  if (!canEditDueDate({ userId: s.userId, viewAll: (await isDueBoss(s)) || movesPm }, { createdBy: editOwnerId })) return { error: `แก้กำหนดส่งได้เฉพาะ ${ceo} หรือคนเปิดใบงาน` };
   if (!movesPm && mustRequestDueChange(s, { createdBy: editOwnerId }, isWorkOrderMember(wo, s.userId))) return { error: "ใบงานนี้คนอื่นเปิดให้คุณ — กด \"ขอเลื่อนกำหนดส่ง\" ไปหาคนเปิดใบแทน" };
   if (wo.status === "completed" || wo.status === "cancelled") return { error: "ใบงานนี้ปิดแล้ว" };
   const d = endOfDayBkk(newDate);

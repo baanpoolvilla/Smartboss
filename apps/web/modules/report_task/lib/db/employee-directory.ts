@@ -99,6 +99,19 @@ function initialsOf(name: string): string {
   return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`;
 }
 
+/**
+ * "Boss" ตามกติกาของงาน (ช่อง เจ้าของบริษัท ในรายชื่อพนักงาน · ไม่ได้ตั้ง = ตามบทบาท) — ใช้ตัดสินว่าใครเลื่อนกำหนดส่งได้เลย
+ * ให้ใบแจ้งซ่อมใช้กติกาเดียวกับงาน ไม่ใช่ทุกคนที่มีสิทธิ์ดูข้อมูลทั้งบริษัท (ผู้ใช้ 14/12/2569 "แบบของ task")
+ */
+export async function directoryOwnerIds(orgId: string): Promise<Set<string>> {
+  const [users, profiles] = await Promise.all([
+    prisma.user.findMany({ where: { orgId, isActive: true }, select: { id: true, roles: { select: { role: { select: { code: true } } } } } }),
+    readStore<ProfileMap>(orgId, PROFILE_KEY),
+  ]);
+  const map = profiles.data ?? {};
+  return new Set(users.filter((u) => map[u.id]?.isOwnerOverride ?? u.roles.some((r) => OWNER_ROLE_CODES.has(r.role.code))).map((u) => u.id));
+}
+
 export async function listDirectory(orgId: string): Promise<DirectoryUser[]> {
   const [users, profiles, hired] = await Promise.all([
     prisma.user.findMany({
