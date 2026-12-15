@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { IntentLink } from "@/components/shell/intent-link";
 import { usePathname, useRouter } from "next/navigation";
@@ -24,7 +24,6 @@ import { ThaiMarkGuard } from "@/components/shell/thai-mark-guard";
 import { Icon } from "@/components/icon";
 import { IssueReportBarButton } from "@/modules/report_task/components/issue-report/issue-report-bar-button";
 import { TourButton } from "@/components/tour/tour-button";
-import { badgePart, watchBadgeParts } from "@/lib/app-badge";
 import { ReportNotificationSync } from "@/modules/report_task/components/shared/report-notification-sync";
 import { NotificationBellPopover } from "@/modules/report_task/components/shared/notification-bell-popover";
 import type { ModuleManifest, ModuleMenuItem } from "@/module-registry";
@@ -45,7 +44,7 @@ import { LiveRefresh } from "./live-refresh";
 import { ChatNotifyListener } from "@/modules/chat/components/chat-nav-badge";
 import { CallManager } from "@/modules/chat/components/call-manager";
 import { MarkReadOnRoute } from "@/modules/notifications/mark-read-on-route";
-import { ShellProvider, useShell, type ShellUser } from "./shell-context";
+import { ShellProvider, type ShellUser } from "./shell-context";
 import { ActiveModuleProvider } from "./active-module";
 import { WorkerLangToggle } from "@/modules/daily_worker/components/lang-toggle";
 import { useBackToClose, useBackToCloseOnTouch, whenHistorySettled } from "@/lib/back-to-close";
@@ -215,9 +214,8 @@ function LauncherFrame({
           <TourButton />
           <IssueReportBarButton />
           <ReportNotificationSync />
-          <span className="hidden sm:contents">
-            <NotificationBellPopover />
-          </span>
+          {/* แจ้งเตือนมีที่เดียว = กระดิ่งนี้ (ทุกหน้า) — มือถือกดแล้วไปหน้า /notifications · เอาแท็บล่างออกแล้ว (15/12/2569) */}
+          <NotificationBellPopover />
 
           <Link href="/account" aria-label="บัญชีของฉัน" className="rounded-full sm:hidden">
             <Avatar name={user.name} src={user.avatarUrl} />
@@ -588,22 +586,17 @@ function BottomBar({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * แถบเมนูล่างของหน้าแรก (มือถือ) — หน้าหลัก · แชท · แจ้งเตือน · บัญชี
+ * แถบเมนูล่างของหน้าแรก (มือถือ) — หน้าหลัก · แชท · รายงาน · งาน · บัญชี (แจ้งเตือน = กระดิ่งบนแถบหัว)
  * ปุ่มลงเวลาตรงกลาง (และไอคอนลงเวลาบนหน้าแรก) ย้ายเข้าไปเป็นหน้าแรกของระบบบุคคลแล้ว (/hr แท็บ "ลงเวลา")
  * — "เอาออกจากหน้านี้ ให้ไปอยู่ใน HR เป็นหัวข้อนึง"
  */
 function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs }) {
-  const shell = useShell();
-  // เลขเดียวกับกระดิ่งบนแถบหัว (รวมทุกแหล่ง) — ก่อนกระดิ่งโหลดเสร็จใช้เลขที่เซิร์ฟเวอร์ส่งมา
-  const bell = useSyncExternalStore(watchBadgeParts, () => badgePart("bell"), () => undefined);
-  const unread = bell ?? shell.unread;
   const inChat = !!tabs.chatPath && (pathname === tabs.chatPath || pathname.startsWith(tabs.chatPath + "/"));
   const inReport = !!tabs.reportPath && !inChat && pathname.startsWith("/chat-report");
   const inTask = !!tabs.taskPath && pathname.startsWith("/report-task");
-  const inNotif = pathname.startsWith("/notifications");
   const inAccount = pathname.startsWith("/account");
   // หน้าอื่นทั้งหมด (โมดูลอื่น ๆ) นับเป็นของหน้าหลัก — จะได้มีปุ่มที่สว่างอยู่เสมอ
-  const inHome = !inChat && !inReport && !inTask && !inNotif && !inAccount;
+  const inHome = !inChat && !inReport && !inTask && !inAccount;
 
   return (
     <BottomBar>
@@ -611,20 +604,6 @@ function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs })
       {tabs.chatPath && <BottomNavItem dot label="แชท" icon="MessageCircle" href={tabs.chatPath} active={inChat} />}
       {tabs.reportPath && <BottomNavItem dot label="รายงาน" icon="MessageSquareText" href={tabs.reportPath} active={inReport} />}
       {tabs.taskPath && <BottomNavItem dot label="งาน" icon="KanbanSquare" href={tabs.taskPath} active={inTask} />}
-      <BottomNavItem
-        dot
-        label="แจ้งเตือน"
-        icon="Bell"
-        href="/notifications"
-        active={inNotif}
-        badge={
-          unread > 0 ? (
-            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ef4444] px-1 text-[10px] font-bold leading-none text-white">
-              {unread > 99 ? "99+" : unread}
-            </span>
-          ) : null
-        }
-      />
       <BottomNavItem dot label="บัญชี" icon="User" href="/account" active={inAccount} />
     </BottomBar>
   );
