@@ -1,3 +1,4 @@
+import { PoRemovablePhotos } from "@/modules/maintenance/components/po-removable-photos";
 import { workOrderScoreChips } from "@/modules/maintenance/data/work-order-score-chips";
 import { loadPerformanceSettings } from "@/lib/performance";
 import Link from "next/link";
@@ -79,6 +80,8 @@ import {
   generateUploadLinkAction,
   updateWorkOrderPropertiesAction,
   reviewWorkOrderAction,
+  removeWoPhotoAction,
+  addWoPhotosAction,
 } from "../actions";
 import { EditWorkOrderProperties } from "@/modules/maintenance/components/edit-work-order-properties";
 import { WoChecklist, WoTeamEditButton, type ChecklistView } from "@/modules/maintenance/components/work-order-team";
@@ -153,6 +156,7 @@ export default async function WorkOrderDetailPage({
   const isOwnJob =
     isWorkOrderMember(wo, session.userId) || wo.createdBy === session.userId;
 
+  const canEditPhotos = (canManage || isOwnJob) && wo.status !== "cancelled";
   const waitingOnGroup = waitingOnMembers(wo, session.userId);
   const groupAll = wo.groupMemberIds.length > 0 && (wo.completionRule ?? "all") === "all";
   // ใบกลุ่ม: สมาชิกเห็นและขอเลื่อนวันของตัวเอง · คนอื่นเห็นวันใกล้สุดของคนที่ยังไม่เสร็จ
@@ -851,13 +855,17 @@ export default async function WorkOrderDetailPage({
       )}
 
       {/* ─── ภาพก่อนแก้ไข ─── */}
-      {wo.photoUrls.length > 0 && (
+      {(wo.photoUrls.length > 0 || canEditPhotos) && (
         <SectionCard
           className="mb-4"
           icon={<Images className="h-4 w-4 text-[#607D8B]" />}
           title={`ภาพก่อนแก้ไข (${wo.photoUrls.length})`}
         >
-          <PhotoStrip urls={wo.photoUrls} />
+          {canEditPhotos ? (
+            <PoRemovablePhotos urls={wo.photoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "before")} onAdd={addWoPhotosAction.bind(null, wo.id, "before")} />
+          ) : (
+            <PhotoStrip urls={wo.photoUrls} />
+          )}
         </SectionCard>
       )}
 
@@ -890,14 +898,18 @@ export default async function WorkOrderDetailPage({
       )}
 
       {/* ─── ภาพหลังแก้ไข ─── */}
-      {wo.afterPhotoUrls.length > 0 && (
+      {(wo.afterPhotoUrls.length > 0 || (canEditPhotos && wo.status === "completed")) && (
         <SectionCard
           className="mb-4"
           icon={<CheckCircle2 className="h-4 w-4 text-[#16A34A]" />}
           titleColor="#15803D"
           title={`ภาพหลังแก้ไข (${wo.afterPhotoUrls.length})`}
         >
-          <PhotoStrip urls={wo.afterPhotoUrls} />
+          {canEditPhotos ? (
+            <PoRemovablePhotos urls={wo.afterPhotoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "after")} onAdd={addWoPhotosAction.bind(null, wo.id, "after")} />
+          ) : (
+            <PhotoStrip urls={wo.afterPhotoUrls} />
+          )}
         </SectionCard>
       )}
 

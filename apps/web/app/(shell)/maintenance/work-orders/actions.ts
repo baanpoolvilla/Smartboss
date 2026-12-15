@@ -1245,3 +1245,47 @@ export async function loadDoneWorkOrderCardsAction(ids: string[]): Promise<Board
   ]);
   return buildBoardRows(orgId, orders, expenseSet, tracking, session.userId);
 }
+
+type WoPhotoKind = "before" | "after";
+
+async function woPhotoGuard(workOrderId: string) {
+  const s = await requireOrg();
+  const wo = await getWorkOrder(s.orgId, workOrderId);
+  if (!wo) return null;
+  if (!canSeeWorkOrder(await workOrderAccess(s), wo)) return null;
+  const canManage = hasPermission(s, MAINT_PERMS.workorderManage);
+  const isOwnJob = isWorkOrderMember(wo, s.userId) || wo.createdBy === s.userId;
+  if (!canManage && !isOwnJob) return null;
+  return { s, wo };
+}
+
+/** ลบรูปก่อน/หลังแก้ไขที่แนบไว้แล้ว (บันทึกผิด/แนบผิดรูป) — คนจัดการหรือเจ้าของ/ผู้ร่วมงานของใบนั้น */
+export async function removeWoPhotoAction(workOrderId: string, kind: WoPhotoKind, url: string) {
+  const g = await woPhotoGuard(workOrderId);
+  if (!g) return;
+  const { s, wo } = g;
+  const cur = kind === "before" ? wo.photoUrls : wo.afterPhotoUrls;
+  if (!cur.includes(url)) return;
+  const rest = cur.filter((u) => u !== url);
+  await updateWorkOrder(s.orgId, workOrderId, kind === "before" ? { photoUrls: rest } : { afterPhotoUrls: rest });
+  await deleteFiles([url]).catch(() => 0);
+  await woLog(s, wo, "update", `ลบภาพ${kind === "before" ? "ก่อน" : "หลัง"}แก้ไข 1 รูป`);
+  revalidatePath(`/maintenance/work-orders/${workOrderId}`);
+}
+
+/** เพิ่มรูปก่อน/หลังแก้ไขเข้าใบที่บันทึกไปแล้ว */
+export async function addWoPhotosAction(workOrderId: string, kind: WoPhotoKind, formData: FormData) {
+  const g = await woPhotoGuard(workOrderId);
+  if (!g) return;
+  const { s, wo } = g;
+  const urls = await putFiles(
+    kind === "before" ? `${s.orgId}/maintenance/work-orders` : `${s.orgId}/maintenance/work-orders/after`,
+    formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0)
+  );
+  if (urls.length === 0) return;
+  const cur = kind === "before" ? wo.photoUrls : wo.afterPhotoUrls;
+  const all = [...cur, ...urls];
+  await updateWorkOrder(s.orgId, workOrderId, kind === "before" ? { photoUrls: all } : { afterPhotoUrls: all });
+  await woLog(s, wo, "update", `เพิ่มภาพ${kind === "before" ? "ก่อน" : "หลัง"}แก้ไข ${urls.length} รูป`);
+  revalidatePath(`/maintenance/work-orders/${workOrderId}`);
+}
