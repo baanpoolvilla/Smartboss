@@ -1566,7 +1566,11 @@ export async function cancelLeaveAction(formData: FormData) {
  * เส้นทางคนละเส้นกับ /cancel ของเจ้าตัว: ฝั่ง workforce ต้องมีสิทธิ์ workforce.leave.approve
  */
 export async function cancelLeaveForAction(requestId: string, reason: string): Promise<{ error?: string }> {
-  await requireOrg();
+  const session = await requireOrg();
+  // settingManage = หน้าพนักงาน (คนตั้งค่าบุคคลลง/ยกเลิก Day-Off แทนได้ตามเดิม)
+  if (!hasPermission(session, HR_PERMS.leaveApprove) && !hasPermission(session, HR_PERMS.settingManage)) {
+    return { error: "ยกเลิกวันหยุดของคนอื่นไม่ได้ — ต้องมีสิทธิ์ “อนุมัติใบลา/วันหยุด”" };
+  }
   if (!requestId) return { error: "ไม่พบใบนี้" };
   let res: { cancelled_swap_ids?: string[] } | null = null;
   try {

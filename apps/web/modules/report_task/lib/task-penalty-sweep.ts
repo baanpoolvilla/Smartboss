@@ -36,7 +36,12 @@ export interface PenaltySweepResult {
    * — `taskId`, or `taskId:userId` for a group task) of automatic docks this
    * sweep took back, so the caller can drop the matching score events. */
   revokedRefIds: string[];
+  /** งานในโปรเจกต์ที่เว้นคะแนน ซึ่งรอบนี้เพิ่งตีตรา "ยกเว้น" ให้ — ผู้เรียกต้องออก event คืนคะแนน (refId แบบเดียวกับข้างบน) */
+  exemptRefIds: string[];
 }
+
+/** เหตุผลที่ติดไว้กับการหักที่ระบบยกเว้น เพราะโปรเจกต์อยู่ในรายการเว้นคะแนน */
+export const EXEMPT_PROJECT_REASON = "โปรเจกต์นี้ยังไม่นับคะแนน";
 
 /** Calendar day of `iso` as a UTC-midnight timestamp — due dates are stored
  * as a UTC calendar day (see daysUntil in format.ts), a revision's revisedAt
@@ -151,11 +156,33 @@ export function finishedTaskOnTime(
 export function sweepAutoPenalties(
   tasks: Task[],
   latePenaltyPoints: number = LATE_PENALTY_POINTS,
+  /** โปรเจกต์ที่ยังไม่นับคะแนน (stores key "score-exempt-projects") — ไม่หักใหม่ ที่หักไปแล้วยกเว้นให้ */
+  exemptProjectIds: ReadonlySet<string> = new Set(),
 ): PenaltySweepResult {
   let changed = false;
   const logs: PenaltySweepLogEntry[] = [];
   const notifications: PenaltySweepNotification[] = [];
   const revokedRefIds: string[] = [];
+  const exemptRefIds: string[] = [];
+
+  function waiveForExemptProject(t: Task): Task {
+    const waived = { byUserId: SYSTEM_USER_ID, at: new Date().toISOString(), reason: EXEMPT_PROJECT_REASON };
+    let updated = t;
+    if (t.penalty && !t.penalty.waived) {
+      exemptRefIds.push(t.id);
+      updated = { ...updated, penalty: { ...t.penalty, waived } };
+    }
+    for (const [userId, p] of Object.entries(t.penalties ?? {})) {
+      if (p.waived) continue;
+      exemptRefIds.push(`${t.id}:${userId}`);
+      updated = { ...updated, penalties: { ...updated.penalties, [userId]: { ...p, waived } } };
+    }
+    if (updated !== t) {
+      changed = true;
+      logs.push({ userId: SYSTEM_USER_ID, action: "คืนคะแนนอัตโนมัติ", target: t.title, taskId: t.id, detail: EXEMPT_PROJECT_REASON });
+    }
+    return updated;
+  }
 
   /** Undo an automatic dock on an individual task that turned out not late. */
   function revoke(t: Task): Task {
@@ -174,6 +201,7 @@ export function sweepAutoPenalties(
   const next = tasks.map((t) => {
     // งานส่วนตัว / งานโปรเจกต์ที่ทำคนเดียว ไม่มีผลกับคะแนน — ไม่หัก ไม่ตีตราเลยกำหนด (personal-task.ts isScoreFreeTask)
     if (isScoreFreeTask(t)) return t;
+    if (t.project && exemptProjectIds.has(t.project.projectId)) return waiveForExemptProject(t);
     // A finished task never re-enters the "still active and overdue" branch
     // below, so without this it could dodge ever being flagged just by being
     // marked done before a sweep caught it as overdue — judge it by when it
@@ -299,5 +327,5 @@ export function sweepAutoPenalties(
     return updated;
   });
 
-  return { tasks: next, changed, logs, notifications, revokedRefIds };
+  return { tasks: next, changed, logs, notifications, revokedRefIds, exemptRefIds };
 }

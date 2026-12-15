@@ -434,7 +434,7 @@ function withoutNewWaivers(prior: Task | undefined, task: Task): Task {
  * เท่าที่หักไปจริง ลงวันเดียวกับที่หัก · ไม่มี event เดิม (ยังไม่ทันบันทึก/ระบบคืนไปแล้ว) = ไม่ต้องคืน
  * คำขอแก้คะแนนที่ค้างของรายการเดียวกันปิดไปด้วย ไม่งั้นอนุมัติซ้ำได้
  */
-async function recordWaiverUndoEvents(orgId: string, waivers: WaiverChange[], userId: string | null) {
+export async function recordWaiverUndoEvents(orgId: string, waivers: WaiverChange[], userId: string | null) {
   if (waivers.length === 0) return;
   const originals = await prisma.performanceEvent.findMany({
     where: { orgId, source: "report_task", category: "task_late", refType: "task", refId: { in: waivers.map((w) => w.refId) } },

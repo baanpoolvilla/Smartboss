@@ -59,6 +59,40 @@ describe("sweepAutoPenalties", () => {
     expect(withMe.changed).toBe(true);
   });
 
+  describe("โปรเจกต์ที่เว้นคะแนน", () => {
+    const project = { projectId: "p1", sectionId: "s1" } as Task["project"];
+    const exempt = new Set(["p1"]);
+    const dock = { points: 3, byUserId: SYSTEM_USER_ID, appliedAt: new Date().toISOString(), reason: "x" };
+
+    it("ไม่หักงานเลยกำหนดในโปรเจกต์ที่เว้น", () => {
+      const result = sweepAutoPenalties([makeTask({ project, originalDueDate: daysFromNow(-3) })], 3, exempt);
+      expect(result.changed).toBe(false);
+      expect(result.tasks[0]!.penalty).toBeFalsy();
+      expect(result.notifications).toHaveLength(0);
+    });
+
+    it("โปรเจกต์อื่นยังหักเหมือนเดิม", () => {
+      const other = { projectId: "p2", sectionId: "s1" } as Task["project"];
+      const result = sweepAutoPenalties([makeTask({ project: other, originalDueDate: daysFromNow(-3) })], 3, exempt);
+      expect(result.tasks[0]!.penalty?.points).toBe(3);
+      expect(result.exemptRefIds).toEqual([]);
+    });
+
+    it("คืนคะแนนที่หักไปแล้ว ทั้งงานเดี่ยวและงานกลุ่ม แล้วรอบถัดไปไม่เปลี่ยนซ้ำ", () => {
+      const single = makeTask({ id: "a", project, missedDeadlineOnce: true, penalty: dock, originalDueDate: daysFromNow(-3) });
+      const group = makeTask({ id: "b", project, taskMode: "group", assigneeIds: ["usr-02", "usr-03"], missedDeadlineOnce: true, penalties: { "usr-03": dock }, originalDueDate: daysFromNow(-3) });
+      const first = sweepAutoPenalties([single, group], 3, exempt);
+      expect(first.changed).toBe(true);
+      expect(first.exemptRefIds).toEqual(["a", "b:usr-03"]);
+      expect(first.tasks[0]!.penalty?.waived?.byUserId).toBe(SYSTEM_USER_ID);
+      expect(first.tasks[1]!.penalties?.["usr-03"]?.waived).toBeTruthy();
+      expect(first.tasks[1]!.penalties?.["usr-02"]).toBeUndefined();
+      const second = sweepAutoPenalties(first.tasks, 3, exempt);
+      expect(second.changed).toBe(false);
+      expect(second.exemptRefIds).toEqual([]);
+    });
+  });
+
   it("still docks a normal task the creator shares with someone else", () => {
     const result = sweepAutoPenalties([makeTask({ assigneeIds: ["usr-01", "usr-02"], originalDueDate: daysFromNow(-1) })]);
     expect(result.changed).toBe(true);

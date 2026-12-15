@@ -182,7 +182,9 @@ export async function renderCalendarTab(
   // ใช้ตอนสลับวันหยุด — ต้องรู้ว่าวันเดิมเป็นประเภทการลาอะไรถึงจะยื่นสลับแทนที่ถูกใบ
   const myLeaveTypeIdByDate = new Map(myActiveRequests.map((r) => [r.starts_on, r.leave_type_id]));
   // ผู้อนุมัติ: id ใบที่ยังมีผลของทุกคน คีย์ "employment:วัน" — ทุกวันในช่วงของใบชี้ไปใบเดียวกัน
-  const canCancelFor = me.permissions.includes("workforce.leave.approve");
+  // ยกเลิกแทนคนอื่น = สิทธิ์เดียวกับอนุมัติ (ต้องติ๊ก "อนุมัติใบลา/วันหยุด" ด้วย) — เดิมดูแค่บทบาทฝั่งระบบบุคคล
+  // ซึ่งได้มาจากสิทธิ์อื่น (เช่นจัดการพนักงาน/คนงานรายวัน) ปุ่ม "ยกเลิกให้" เลยโผล่ให้คนที่ไม่ได้ติ๊ก
+  const canCancelFor = canApprove;
   const requestIdByPersonDate = new Map<string, string>();
   if (canCancelFor) {
     for (const r of everyone?.items ?? []) {

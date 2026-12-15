@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 
 import { recordPerformanceEvents, revokePerformanceEvents, type PerformanceEventInput } from "@/lib/performance";
 import { readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
-import { writeTasks } from "@/modules/report_task/lib/db/task-repo";
+import { recordWaiverUndoEvents, writeTasks } from "@/modules/report_task/lib/db/task-repo";
 import { readTasksCached } from "@/modules/report_task/lib/db/task-cache";
-import { LATE_PENALTY_POINTS, penaltyDueDate, sweepAutoPenalties } from "@/modules/report_task/lib/task-penalty-sweep";
+import { EXEMPT_PROJECT_REASON, LATE_PENALTY_POINTS, penaltyDueDate, sweepAutoPenalties } from "@/modules/report_task/lib/task-penalty-sweep";
 import type { ActivityItem, Task } from "@/modules/report_task/types";
 import { prisma } from "@smartboss/database";
 import { bangkokToday, formatThaiDate, spawnDueRounds, type SpawnedRound } from "@/modules/report_task/lib/task-recurrence";
@@ -25,6 +25,11 @@ import { claimSweep, releaseSweep } from "@/modules/report_task/lib/server/sweep
 
 const ACTIVITY_KEY = "activity-log";
 const NOTIFICATIONS_KEY = "notifications";
+/**
+ * รายการ id โปรเจกต์ที่ยังไม่นับคะแนน (string[]) แยกตามบริษัท — ไม่มีแถว = ไม่เว้นใคร
+ * ไม่อยู่ใน store-registry ⇒ หน้าเว็บอ่าน/เขียนไม่ได้ (เจ้าของโปรเจกต์เว้นคะแนนตัวเองไม่ได้) ตั้งด้วย SQL
+ */
+const EXEMPT_PROJECTS_KEY = "score-exempt-projects";
 const MAX_ACTIVITY_ENTRIES = 1000;
 
 /**
@@ -64,7 +69,8 @@ export async function runTaskPenaltySweep(orgId: string, actorId: string | null)
   }
   const allTasks = spawned.length > 0 ? [...spawned.map((s) => s.task), ...tasks] : tasks;
 
-  const swept = sweepAutoPenalties(allTasks, latePenaltyPoints);
+  const { data: exemptIds } = await readStore<string[]>(orgId, EXEMPT_PROJECTS_KEY);
+  const swept = sweepAutoPenalties(allTasks, latePenaltyPoints, new Set(Array.isArray(exemptIds) ? exemptIds : []));
   const result = { ...swept, changed: swept.changed || spawned.length > 0 };
   if (!result.changed) {
     return Response.json({ ok: true, changed: false });
@@ -81,7 +87,8 @@ export async function runTaskPenaltySweep(orgId: string, actorId: string | null)
     );
   }
 
-  const saved = await writeTasks(orgId, result.tasks, version, actorId);
+  // มีการยกเว้นจากรายการเว้นคะแนน = บันทึกในนามระบบ ไม่งั้น writeTasks ตัด waived ทิ้งเมื่อคนเปิดแท็บไม่ใช่เจ้าของระบบ
+  const saved = await writeTasks(orgId, result.tasks, version, result.exemptRefIds.length > 0 ? null : actorId);
   if (!saved.ok) {
     // มีคนเขียนแทรกระหว่างทาง (sweep ซ้อน หรือผู้ใช้แก้งาน) — ข้ามรอบนี้
     // ไม่ต้องแย่งเขียน รอบหน้าจะคำนวณใหม่จากข้อมูลล่าสุดเอง
@@ -180,6 +187,12 @@ export async function runTaskPenaltySweep(orgId: string, actorId: string | null)
     }
   }
   const dockedCount = await recordPerformanceEvents(dockEvents);
+  // โปรเจกต์ที่เว้นคะแนน — คืนด้วย event ตรงข้าม แบบเดียวกับที่เจ้าของระบบกดยกเว้น (ต้องมาหลังบันทึกรายการหัก)
+  await recordWaiverUndoEvents(
+    orgId,
+    result.exemptRefIds.map((refId) => ({ refId, reason: EXEMPT_PROJECT_REASON })),
+    null,
+  );
 
   // การหักอัตโนมัติที่ sweep รอบนี้คืนให้ (เลื่อนกำหนดส่งก่อนครบกำหนด) —
   // ลบคะแนนในระบบกลางตามด้วย ไม่งั้นหน้าผู้บริหารยังติดลบอยู่
