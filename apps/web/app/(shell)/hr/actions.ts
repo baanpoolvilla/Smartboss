@@ -1567,8 +1567,8 @@ export async function cancelLeaveAction(formData: FormData) {
  */
 export async function cancelLeaveForAction(requestId: string, reason: string): Promise<{ error?: string }> {
   const session = await requireOrg();
-  // settingManage = หน้าพนักงาน (คนตั้งค่าบุคคลลง/ยกเลิก Day-Off แทนได้ตามเดิม)
-  if (!hasPermission(session, HR_PERMS.leaveApprove) && !hasPermission(session, HR_PERMS.settingManage)) {
+  // ติ๊กเดียวคุมทุกทาง (ปฏิทินทีม + หน้าพนักงาน) — อยากให้บทบาทไหนยกเลิกแทนคนอื่นไม่ได้ เอาติ๊กนี้ออก (ผู้ใช้ 15/12/2569)
+  if (!hasPermission(session, HR_PERMS.leaveApprove)) {
     return { error: "ยกเลิกวันหยุดของคนอื่นไม่ได้ — ต้องมีสิทธิ์ “อนุมัติใบลา/วันหยุด”" };
   }
   if (!requestId) return { error: "ไม่พบใบนี้" };
