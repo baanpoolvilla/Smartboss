@@ -61,6 +61,7 @@ import {
   deletePoAction,
   updatePoItemsAction,
   removePoImageAction,
+  addPoImagesAction,
 } from "../actions";
 import { PoItemsEditButton } from "@/modules/maintenance/components/po-items-editor";
 import { ceoTitle } from "@/lib/ceo-title";
@@ -396,10 +397,10 @@ export default async function PoDetailPage({
       })()}
 
       {/* ─── รูปประกอบ PR ─── */}
-      {po.prImageUrls.length > 0 && (
+      {(po.prImageUrls.length > 0 || canRemoveImages) && (
         <SectionCard className="mb-4" title="รูปประกอบ PR">
           {canRemoveImages ? (
-            <PoRemovablePhotos urls={po.prImageUrls} onRemove={removePoImageAction.bind(null, id, "pr")} />
+            <PoRemovablePhotos urls={po.prImageUrls} onRemove={removePoImageAction.bind(null, id, "pr")} onAdd={addPoImagesAction.bind(null, id, "pr")} />
           ) : (
             <PhotoStrip urls={po.prImageUrls} />
           )}
@@ -414,10 +415,10 @@ export default async function PoDetailPage({
       )}
 
       {/* ─── รูปใบเสร็จ ─── */}
-      {receiptUrls.length > 0 && (
+      {(receiptUrls.length > 0 || (canRemoveImages && ["ordered", "received"].includes(po.status))) && (
         <SectionCard className="mb-4" title="รูปใบเสร็จ">
           {canRemoveImages ? (
-            <PoRemovablePhotos urls={receiptUrls} onRemove={removePoImageAction.bind(null, id, "receipt")} />
+            <PoRemovablePhotos urls={receiptUrls} onRemove={removePoImageAction.bind(null, id, "receipt")} onAdd={addPoImagesAction.bind(null, id, "receipt")} />
           ) : (
             <PhotoStrip urls={receiptUrls} />
           )}

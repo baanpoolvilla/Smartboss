@@ -1188,3 +1188,25 @@ export async function removePoImageAction(poId: string, kind: "pr" | "receipt", 
   await poLog(s, po, "update", `ลบรูป${kind === "pr" ? "ประกอบ PR" : "ใบเสร็จ"} 1 รูป`);
   revalidatePath(`/maintenance/purchase-orders/${poId}`);
 }
+
+/** เพิ่มรูปเข้าใบที่มีอยู่แล้ว (รูปประกอบ PR / รูปใบเสร็จ) — สิทธิ์เดียวกับการลบรูป */
+export async function addPoImagesAction(poId: string, kind: "pr" | "receipt", formData: FormData) {
+  const s = await requireOrg();
+  const po = await getPurchaseOrder(s.orgId, poId);
+  if (!po) return;
+  await assertCanProcess(po, s);
+  const urls = await putFiles(
+    "maintenance/purchase-orders",
+    formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0)
+  );
+  if (urls.length === 0) return;
+  if (kind === "pr") {
+    await updatePurchaseOrder(s.orgId, poId, { prImageUrls: [...po.prImageUrls, ...urls] });
+  } else {
+    const cur = po.receiptImageUrls.length > 0 ? po.receiptImageUrls : po.receiptImageUrl ? [po.receiptImageUrl] : [];
+    const all = [...cur, ...urls];
+    await updatePurchaseOrder(s.orgId, poId, { receiptImageUrls: all, receiptImageUrl: all[0] });
+  }
+  await poLog(s, po, "update", `เพิ่มรูป${kind === "pr" ? "ประกอบ PR" : "ใบเสร็จ"} ${urls.length} รูป`);
+  revalidatePath(`/maintenance/purchase-orders/${poId}`);
+}

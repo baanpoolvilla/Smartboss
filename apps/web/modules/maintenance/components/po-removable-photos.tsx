@@ -1,17 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X } from "lucide-react";
+import { X, ImagePlus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { PhotoStrip } from "./photos";
 
 /** แถวรูปของ PR/PO + ปุ่ม ✕ ลบรูปที่แนบไว้ (ถามยืนยันก่อน) */
 export function PoRemovablePhotos({
   urls,
   onRemove,
+  onAdd,
 }: {
   urls: string[];
   onRemove: (url: string) => Promise<void>;
+  onAdd?: (formData: FormData) => Promise<void>;
 }) {
+  const router = useRouter();
   const [pending, start] = useTransition();
   const [gone, setGone] = useState<string[]>([]);
   const shown = urls.filter((u) => !gone.includes(u));
@@ -38,6 +42,32 @@ export function PoRemovablePhotos({
           </button>
         </div>
       ))}
+      {onAdd && (
+        <label
+          className={`flex h-[150px] w-[110px] cursor-pointer flex-col items-center justify-center gap-1 rounded-(--radius) border border-dashed border-(--line) text-xs text-(--ink-soft) hover:bg-(--bg-soft) ${pending ? "opacity-50" : ""}`}
+        >
+          <ImagePlus className="h-6 w-6" />
+          เพิ่มรูป
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            disabled={pending}
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              if (files.length === 0) return;
+              const fd = new FormData();
+              files.forEach((f) => fd.append("images", f));
+              start(async () => {
+                await onAdd(fd);
+                router.refresh();
+              });
+            }}
+          />
+        </label>
+      )}
     </div>
   );
 }
