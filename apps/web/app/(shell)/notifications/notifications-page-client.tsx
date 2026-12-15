@@ -207,11 +207,11 @@ export function NotificationsPageClient() {
 
   return (
     <div className="mx-auto">
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-(--ink)">การแจ้งเตือน</h1>
-        <div className="flex items-center gap-3">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="whitespace-nowrap text-xl font-semibold text-(--ink) max-sm:mr-auto sm:text-2xl">การแจ้งเตือน</h1>
+        <div className="flex items-center gap-3 max-sm:contents">
           {manager && (
-            <div className="inline-flex rounded-full border border-(--line) bg-(--bg) p-0.5 text-xs">
+            <div className="inline-flex rounded-full border border-(--line) bg-(--bg) p-0.5 text-xs max-sm:order-last max-sm:w-full [&>button]:max-sm:flex-1 [&>button]:whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => toggleShowAll(false)}
@@ -252,7 +252,7 @@ export function NotificationsPageClient() {
       </div>
 
       {/* แถบฟิลเตอร์ — sticky บนสุด ไม่ต้องเลื่อนขึ้นไปหาเวลาสลับ */}
-      <div className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap items-center gap-2 border-b border-(--line) bg-(--bg)/95 px-4 py-2.5 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2 overflow-x-auto border-b border-(--line) bg-(--bg)/95 px-4 py-2.5 backdrop-blur max-sm:[&>*]:shrink-0 sm:flex-wrap">
         <div className="inline-flex rounded-full border border-(--line) bg-(--bg-soft) p-0.5 text-xs">
           <button
             type="button"
@@ -332,7 +332,7 @@ export function NotificationsPageClient() {
           <button
             type="button"
             onClick={clearFilters}
-            className="ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs sm:ml-auto font-medium text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
           >
             <X className="h-3 w-3" />
             ล้างฟิลเตอร์
