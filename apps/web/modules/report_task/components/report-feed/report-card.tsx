@@ -1809,6 +1809,15 @@ export function ReportCard({
               >
                 <span className="text-[20px] leading-none">{sticker.emoji}</span>
                 <span className="max-w-[14rem] truncate text-[12px] text-[var(--ink)]">{recipientShort}</span>
+                {/* กี่คะแนนต่อคน (ผู้ใช้ 15/12/2569 "เอาเล็กๆให้เห็นให้รู้พอ") — สติกเกอร์ 0 แต้มไม่ต้องขึ้น */}
+                {sticker.points !== 0 && (
+                  <span
+                    data-testid="sticker-points"
+                    className={cn("text-[11px] font-bold", sticker.points < 0 ? "text-[var(--chart-red)]" : "text-[var(--brand-green-dark)]")}
+                  >
+                    {sticker.points > 0 ? `+${sticker.points}` : `−${Math.abs(sticker.points)}`}
+                  </span>
+                )}
                 {count > recipientNames.length && <span className="text-[var(--ink-soft)]">×{count}</span>}
                 {canUndo && <X className="h-3 w-3 text-[var(--ink-faint)] group-hover/sticker:text-[var(--chart-red)]" />}
               </span>
