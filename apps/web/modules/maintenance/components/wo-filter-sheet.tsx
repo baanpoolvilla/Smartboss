@@ -73,8 +73,8 @@ export function FilterSheet({
   showUnassigned: boolean;
   /** ช่องเลือกบ้านของบอร์ด (ทุกบ้าน / ทั้งหมวด / รายหลัง) — null = มีบ้านหมวดเดียว ไม่ต้องกรอง */
   houseSelect: ReactNode;
-  sort: "due" | "latest";
-  onSort: (v: "due" | "latest") => void;
+  sort: "due" | "latest" | "closed";
+  onSort: (v: "due" | "latest" | "closed") => void;
   resultCount: number;
   onClearAll: () => void;
 }) {
@@ -158,7 +158,8 @@ export function FilterSheet({
           <h3 className="text-xs font-semibold text-(--ink-soft)">เรียงตาม</h3>
           <div className="flex flex-wrap gap-2">
             <Chip on={sort === "due"} onClick={() => onSort("due")}>ใกล้ครบกำหนด</Chip>
-            <Chip on={sort === "latest"} onClick={() => onSort("latest")}>ล่าสุด</Chip>
+            <Chip on={sort === "latest"} onClick={() => onSort("latest")}>เปิดล่าสุด</Chip>
+            <Chip on={sort === "closed"} onClick={() => onSort("closed")}>ปิดล่าสุด</Chip>
           </div>
         </section>
 

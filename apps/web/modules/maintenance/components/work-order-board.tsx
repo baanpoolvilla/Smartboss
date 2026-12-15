@@ -2,6 +2,7 @@
 
 import { chipFill } from "@/lib/chip-mix";
 import type { WorkOrderScoreChip } from "@/modules/maintenance/data/work-order-score-chips";
+import { isQuickFilter, matchesQuick, QUICK_FILTERS, type QuickFilter } from "@/modules/maintenance/lib/board-quick-filter";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
@@ -38,6 +39,8 @@ export interface BoardOrder {
   createdAtLabel: string;
   /** ใช้เรียง "ล่าสุด" บนบอร์ด */
   createdAtIso?: string;
+  /** วันปิดงาน — กรอง "ปิดใน 7 วัน" และเรียง "ปิดล่าสุด" */
+  completedAtIso?: string | null;
   hasExpense: boolean;
   /**
    * false = ใบงานนี้ตั้งไว้ว่าไม่ต้องกรอกค่าใช้จ่าย (เช่น PM ตรวจเช็คที่ไม่มีของ
@@ -82,7 +85,7 @@ export interface BoardOrder {
 /** แถวเบาของใบในคอลัมน์เสร็จแล้ว — พอสำหรับนับและกรอง ข้อมูลการ์ดโหลดตอนจะแสดง */
 export type BoardStub = Pick<BoardOrder, "id" | "propertyId" | "additionalPropertyIds" | "assignedTo" | "groupMemberIds" | "createdBy"> &
   /** ค้นหาบนบอร์ด — ไม่มี (ข้อมูลเก่าในแคช) = ค้นไม่เจอใบนั้นเท่านั้น ไม่พัง */
-  Partial<Pick<BoardOrder, "code" | "title">>;
+  Partial<Pick<BoardOrder, "code" | "title" | "createdAtIso" | "completedAtIso">>;
 
 
 const NO_STUBS: BoardStub[] = [];
@@ -535,7 +538,13 @@ function byDueDate(orders: BoardOrder[]): BoardOrder[] {
  * ตัวเลือกจัดเรียงบนแถบหัว (ผู้ใช้ 9/11/2569) — due = ใกล้ครบกำหนด (ค่าเริ่มต้น ลำดับเดิมของบอร์ด) · latest = เปิดใหม่ก่อน
  * มีผลกับสามคอลัมน์แรก · คอลัมน์เสร็จแล้วเรียงปิดล่าสุดก่อนจากเซิร์ฟเวอร์อยู่แล้ว
  */
-type BoardSort = "due" | "latest";
+type BoardSort = "due" | "latest" | "closed";
+const asSort = (v: unknown): BoardSort => (v === "latest" || v === "closed" ? v : "due");
+
+/** ปิดล่าสุดขึ้นก่อน · ใบไม่มีวันปิดไปท้าย คงลำดับเดิม */
+function byClosed<T extends { completedAtIso?: string | null }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => (b.completedAtIso ?? "").localeCompare(a.completedAtIso ?? ""));
+}
 
 function byNewest(orders: BoardOrder[]): BoardOrder[] {
   return [...orders].sort((a, b) => (b.createdAtIso ?? "").localeCompare(a.createdAtIso ?? ""));
@@ -581,7 +590,7 @@ function ColumnList({
 
   const groups = byPriority ? groupByPriority(orders) : [];
   // กลุ่มเดียวไม่ต้องขึ้นหัวกลุ่ม — หัวข้อที่คลุมทั้งคอลัมน์ไม่ได้บอกอะไรเพิ่ม
-  const sorted = sort === "latest" ? byNewest(orders) : groups.length <= 1 ? byDueDate(orders) : byDueDate(groups.flatMap((g) => g.orders));
+  const sorted = sort === "closed" && (col === "review" || col === "no_expense") ? byClosed(orders) : sort === "latest" ? byNewest(orders) : groups.length <= 1 ? byDueDate(orders) : byDueDate(groups.flatMap((g) => g.orders));
   const page = pageOf(sorted, paging.shown, unread);
   return (
     <>
@@ -675,12 +684,13 @@ function ColumnIcon({ col, color }: { col: string; color: string }) {
  * (กลับมาจากลิงก์ที่ไม่มี query) · sessionStorage = ต่อแท็บ ปิดแท็บแล้วลืมเอง
  */
 const FILTER_KEY = "sb-wo-board-filter";
-type BoardFilter = { group: string | null; house: string | null; tab: number; who?: string | null; sort?: BoardSort };
+type BoardFilter = { group: string | null; house: string | null; tab: number; who?: string | null; sort?: BoardSort; quick?: QuickFilter | null };
 
 function readSavedFilter(): BoardFilter | null {
   const q = new URLSearchParams(window.location.search);
-  if (q.has("group") || q.has("house") || q.has("tab") || q.has("sort")) {
-    return { group: q.get("group"), house: q.get("house"), tab: Number(q.get("tab")) || 0, who: q.get("who"), sort: q.get("sort") === "latest" ? "latest" : "due" };
+  if (q.has("group") || q.has("house") || q.has("tab") || q.has("sort") || q.has("quick")) {
+    const quick = q.get("quick");
+    return { group: q.get("group"), house: q.get("house"), tab: Number(q.get("tab")) || 0, who: q.get("who"), sort: asSort(q.get("sort")), quick: isQuickFilter(quick) ? quick : null };
   }
   try {
     const raw = sessionStorage.getItem(FILTER_KEY);
@@ -692,7 +702,7 @@ function readSavedFilter(): BoardFilter | null {
 
 function saveFilter(f: BoardFilter) {
   const url = new URL(window.location.href);
-  for (const [k, v] of [["group", f.group], ["house", f.house], ["tab", f.tab ? String(f.tab) : null], ["who", f.who ?? null], ["sort", f.sort === "latest" ? "latest" : null]] as const) {
+  for (const [k, v] of [["group", f.group], ["house", f.house], ["tab", f.tab ? String(f.tab) : null], ["who", f.who ?? null], ["sort", f.sort && f.sort !== "due" ? f.sort : null], ["quick", f.quick ?? null]] as const) {
     if (v) url.searchParams.set(k, v);
     else url.searchParams.delete(k);
   }
@@ -756,6 +766,7 @@ export function WorkOrderBoard({
   // กรองตามผู้ได้รับมอบหมาย — null = ทุกคน · UNASSIGNED = ใบที่ยังไม่มอบหมายให้ใคร
   const [assignee, setAssignee] = useState<string | null>(null);
   const [sort, setSort] = useState<BoardSort>("due");
+  const [quick, setQuick] = useState<QuickFilter | null>(null);
   // ค้นหาชื่อหัวข้อ / เลขใบ / ชื่อบ้าน (ผู้ใช้ 12/11/2569) — ซ่อนเป็นไอคอนไว้ กดแล้วค่อยกาง ไม่ให้แถบหัวรก
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -841,15 +852,16 @@ export function WorkOrderBoard({
     setHouseId(h);
     setTab(saved.tab >= 0 && saved.tab < COLUMNS.length ? saved.tab : 0);
     setAssignee(saved.who ?? null);
-    setSort(saved.sort === "latest" ? "latest" : "due");
+    setSort(asSort(saved.sort));
+    setQuick(isQuickFilter(saved.quick) ? saved.quick : null);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [groups, propertyNames, propertyCategories]);
 
   useEffect(() => {
-    if (restored.current) saveFilter({ group, house: houseId, tab, who: assignee, sort });
-  }, [group, houseId, tab, assignee, sort]);
+    if (restored.current) saveFilter({ group, house: houseId, tab, who: assignee, sort, quick });
+  }, [group, houseId, tab, assignee, sort, quick]);
 
-  const { visible, visibleDone } = useMemo(() => {
+  const { visible, visibleDone, quickCounts } = useMemo(() => {
     const pick = <T extends BoardStub,>(rows: T[]): T[] => {
     const byPerson =
       assignee === null
@@ -880,8 +892,17 @@ export function WorkOrderBoard({
       )
     );
     };
-    return { visible: pick(orders), visibleDone: pick(doneStubs) };
-  }, [orders, doneStubs, group, houseId, propertyCategories, propertyNames, assignee, currentUserId, query]);
+    // ตัวเลขบนปุ่มกรองด่วนนับจากที่เหลือหลังกรองคน/บ้าน/คำค้น — กดแล้วได้เท่าที่เขียน
+    const base = pick(orders);
+    const baseDone = pick(doneStubs);
+    const now = new Date();
+    const quickCounts = Object.fromEntries(
+      QUICK_FILTERS.map((f) => [f.key, [...base, ...baseDone].filter((w) => matchesQuick(w, f.key, now)).length]),
+    ) as Record<QuickFilter, number>;
+    const narrow = <T extends BoardStub,>(rows: T[]) => (quick ? rows.filter((w) => matchesQuick(w, quick, now)) : rows);
+    return { visible: narrow(base), visibleDone: narrow(baseDone), quickCounts };
+  }, [orders, doneStubs, group, houseId, propertyCategories, propertyNames, assignee, currentUserId, query, quick]);
+  const doneRows = useMemo(() => (sort === "closed" ? byClosed(visibleDone) : visibleDone), [sort, visibleDone]);
 
   const buckets: Record<string, BoardOrder[]> = {
     open: visible.filter((w) => w.status === "open"),
@@ -924,12 +945,12 @@ export function WorkOrderBoard({
     setTab(firstHit);
   }
   // เปลี่ยนการเรียงแล้วเริ่มจากบนสุด — ใบที่เคยกดแสดงเพิ่มไว้ไม่ใช่ชุดเดิมแล้ว
-  const pagingKey = `${group}|${houseId}|${assignee}|${sort}|${query.trim().toLowerCase()}`;
+  const pagingKey = `${group}|${houseId}|${assignee}|${sort}|${query.trim().toLowerCase()}${quick ? `|${quick}` : ""}`;
   const listFor = (c: (typeof COLUMNS)[number], gap: string, emptyClass: string) =>
     c.key === "done" ? (
       <DoneColumnList
         key={`done|${pagingKey}`}
-        stubs={visibleDone}
+        stubs={doneRows}
         cards={doneCards}
         failed={doneFailed}
         onNeed={needDone}
@@ -1019,13 +1040,38 @@ export function WorkOrderBoard({
         data-testid="wo-board-sort"
         className="min-w-0 max-w-[5.5rem] appearance-none truncate bg-transparent pr-1 font-medium text-(--ink) outline-none sm:max-w-none"
         value={sort}
-        onChange={(e) => setSort(e.target.value === "latest" ? "latest" : "due")}
+        onChange={(e) => setSort(asSort(e.target.value))}
       >
         <option value="due">ใกล้ครบกำหนด</option>
-        <option value="latest">ล่าสุด</option>
+        <option value="latest">เปิดล่าสุด</option>
+        <option value="closed">ปิดล่าสุด</option>
       </select>
       <span className="pointer-events-none absolute right-1.5 text-(--ink-soft) lg:right-2.5" aria-hidden="true">▾</span>
     </label>
+  );
+
+  const quickChips = (
+    <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="กรองด่วน">
+      {QUICK_FILTERS.map((f) => {
+        const on = quick === f.key;
+        const alert = f.key === "late" && quickCounts.late > 0;
+        return (
+          <button
+            key={f.key}
+            type="button"
+            aria-pressed={on}
+            data-testid={`wo-quick-${f.key}`}
+            onClick={() => setQuick(on ? null : f.key)}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-(--radius) border px-2.5 text-[13px] lg:h-9 ${
+              on ? "border-(--brand-navy) bg-(--brand-navy) font-semibold text-white" : "border-(--line) bg-(--bg) text-(--ink)"
+            }`}
+          >
+            {f.label}
+            <b className={`tabular-nums ${on ? "" : alert ? "text-red-600" : "text-(--ink-soft)"}`}>{quickCounts[f.key]}</b>
+          </button>
+        );
+      })}
+    </div>
   );
 
   const closeSearch = () => {
@@ -1124,6 +1170,7 @@ export function WorkOrderBoard({
               {houseSelect}
               {sortSelect}
               {searchBox}
+              {quickChips}
             </div>
           ),
           toolbarSlot,
@@ -1147,11 +1194,13 @@ export function WorkOrderBoard({
             setGroup(null);
             setHouseId(null);
             setSort("due");
+            setQuick(null);
           }}
         />
       )}
       {/* ─── มือถือ: แท็บ 4 สถานะ ─── */}
       <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+        {isMobile && <div className="shrink-0 px-3 py-2">{quickChips}</div>}
         <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-(--line)">
           {columns.map((c, i) => (
             <button

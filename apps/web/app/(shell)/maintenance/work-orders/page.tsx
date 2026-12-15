@@ -150,6 +150,8 @@ export default async function WorkOrdersPage({
     assignedTo: o.assignedTo,
     groupMemberIds: o.groupMemberIds,
     createdBy: o.createdBy,
+    createdAtIso: o.createdAt.toISOString(),
+    completedAtIso: o.completedAt?.toISOString() ?? null,
   }));
   const hasRows = rows.length + doneStubs.length > 0;
   const activeProp = propertyId ? (propNames[propertyId] ?? null) : null;

@@ -82,6 +82,7 @@ export async function buildBoardRows(
       autoCreated: o.autoCreated,
       createdAtLabel: fmtThaiDate(o.createdAt),
       createdAtIso: o.createdAt.toISOString(),
+      completedAtIso: o.completedAt?.toISOString() ?? null,
       hasExpense: expenseSet.has(o.id),
       requiresExpense: o.requiresExpense,
       pmRound: o.pmRoundDate ? pmRoundTag(o.pmRoundDate, o.dueDate, o.status) : null,

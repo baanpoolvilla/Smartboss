@@ -84,6 +84,8 @@ export function listWorkOrderStubs(orgId: string, f: WorkOrderFilters = {}) {
       assignedTo: true,
       groupMemberIds: true,
       createdBy: true,
+      createdAt: true,
+      completedAt: true,
     },
   });
 }
