@@ -72,7 +72,8 @@ export async function GET(request: NextRequest) {
     return Response.json({
       employmentId: me.employment_id,
       myName: me.display_name,
-      leaveTypes: (types?.items ?? []).map((t) => ({
+      // เด็กฝึกงานไม่มีสิทธิ์ Holiday มีแต่วันหยุดตามสิทธิ์ (Day-Off) สัปดาห์ละ 2 วัน (ผู้ใช้ 15/12/2569)
+      leaveTypes: (types?.items ?? []).filter((t) => myWeekly === null || !t.accrues_from_holidays).map((t) => ({
         id: t.id,
         label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}`,
         weeklyDays: t.auto_approve && !t.requires_reports && !t.accrues_from_holidays ? myWeekly : null,
