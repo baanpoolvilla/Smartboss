@@ -330,6 +330,11 @@ async function updateStatus(formData: FormData) {
   if (status === "completed" && !canManage && waitingOnMembers(wo, s.userId).length > 0) {
     throw new UserFacingError("ยังปิดไม่ได้ รอสมาชิกในกลุ่มทำส่วนของตัวเองให้เสร็จก่อน");
   }
+  // เช็กลิสต์ต้องครบก่อนปิด ทุกคน (ผู้ใช้ 15/12/2569) — ทางช่องสถานะก็เช่นกัน
+  const items = readChecklist(wo.checklist);
+  if (status === "completed" && !checklistAllowsClose(wo, items)) {
+    throw new UserFacingError(`ยังปิดไม่ได้ เช็กลิสต์ยังไม่ครบ ${remainingCount(items)} ข้อ`);
+  }
   if (status === "completed") await assertPmEvidence(s.orgId, wo, 0);
   const changed = await updateWorkOrderStatus(s.orgId, id, status);
   // ตรวจงาน (10/11/2569): ปิดผ่านช่องสถานะก็ต้องรอคนเปิดใบตรวจเหมือนกดยืนยันงานเสร็จ
@@ -528,9 +533,9 @@ export async function completeWorkOrderAction(formData: FormData) {
   if (!canManage && waitingOnMembers(wo, s.userId).length > 0) {
     throw new Error("ยังปิดไม่ได้ รอสมาชิกในกลุ่มทำส่วนของตัวเองให้เสร็จก่อน");
   }
-  // เช็กลิสต์ต้องครบตามวิธีปิดงานก่อน (เหมือนงาน) · ผู้จัดการปิดแทนได้เหมือนรอกลุ่ม
+  // เช็กลิสต์ต้องครบตามวิธีปิดงานก่อน — ไม่เว้นให้ผู้จัดการ (ผู้ใช้ 15/12/2569 "ต้องติ๊กให้ครบก่อน")
   const checkItems = readChecklist(wo.checklist);
-  if (!canManage && !checklistAllowsClose(wo, checkItems)) {
+  if (!checklistAllowsClose(wo, checkItems)) {
     throw new Error(`ยังปิดไม่ได้ เช็กลิสต์ยังไม่ครบ ${remainingCount(checkItems)} ข้อ`);
   }
 

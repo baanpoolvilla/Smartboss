@@ -96,6 +96,14 @@ async function saveExpense(
   /** ใบงาน/PM ที่ผูก — ไว้เขียนบันทึกการใช้งานให้คนอ่านรู้เรื่อง */
   let target = "";
 
+  // ส่งงานแล้วแต่ยังไม่ตรวจ = ยังลงค่าใช้จ่ายของใบนั้นไม่ได้ (ผู้ใช้ 15/12/2569 "ต้องตรวจก่อนแล้วค่อยบันทึกค่าใช้จ่าย")
+  if (d.workOrderId) {
+    const pendingWo = await getWorkOrder(s.orgId, d.workOrderId);
+    if (pendingWo && pendingWo.status === "completed" && pendingWo.reviewState === "pending") {
+      return { error: "ใบงานนี้ยังรอตรวจ — ให้คนเปิดใบกดตรวจผ่านก่อน แล้วค่อยบันทึกค่าใช้จ่าย" };
+    }
+  }
+
   if (d.costType === "work_order") {
     if (!d.workOrderId) return { error: "กรุณาเลือกใบงาน" };
     const wo = await getWorkOrder(s.orgId, d.workOrderId);

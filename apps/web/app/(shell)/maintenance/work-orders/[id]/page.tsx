@@ -770,7 +770,7 @@ export default async function WorkOrderDetailPage({
           )}
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-emerald-800">✅ บันทึกค่าใช้จ่ายแล้ว ฿{expenseTotal.toLocaleString()}</h2>
-            {canRecordExpense && wo.status === "completed" && (
+            {canRecordExpense && wo.status === "completed" && wo.reviewState !== "pending" && (
               <Link href={recordExpenseHref} className="text-sm text-[#0F766E] hover:underline">
                 + เพิ่มรายการ
               </Link>
@@ -1089,7 +1089,7 @@ export default async function WorkOrderDetailPage({
       {/* ─── ปุ่มดำเนินการ ─── */}
       {/* จอเล็ก: ข้อมูล → ความคิดเห็น → ปุ่ม (ลำดับเดิม) · จอใหญ่: ปุ่มอยู่ใต้ข้อมูลฝั่งซ้าย */}
       <div className="flex min-w-0 flex-col gap-2 lg:col-start-1">
-        {wo.status === "completed" && !hasExpense && canRecordExpense && !expenseDue && !expenseHeld && (
+        {wo.status === "completed" && wo.reviewState !== "pending" && !hasExpense && canRecordExpense && !expenseDue && !expenseHeld && (
           <Link
             href={`/maintenance/expenses/new?workOrderId=${id}${
               pmForExpense ? `&pmScheduleId=${pmForExpense}` : ""
@@ -1112,12 +1112,12 @@ export default async function WorkOrderDetailPage({
             {canChangeStatus && wo.status === "open" && (
               <StartJobButton id={id} action={updateStatusAction} />
             )}
-            {canChangeStatus && wo.status === "in_progress" && !canManage && waitingOnGroup.length === 0 && !checklistReady && (
+            {canChangeStatus && wo.status === "in_progress" && !checklistReady && (
               <p className="rounded-(--radius) border border-dashed border-(--line) px-3 py-2.5 text-center text-sm text-(--ink-soft)" data-testid="close-blocked">
                 ติ๊กเช็กลิสต์ให้ครบก่อนถึงปิดงานได้ (เหลือ {remainingCount(checkItems)} ข้อ)
               </p>
             )}
-            {canChangeStatus && wo.status === "in_progress" && (canManage || (waitingOnGroup.length === 0 && checklistReady)) && (
+            {canChangeStatus && wo.status === "in_progress" && checklistReady && (canManage || waitingOnGroup.length === 0) && (
               <CompleteJobButton
                 id={id}
                 action={completeWorkOrderAction}
