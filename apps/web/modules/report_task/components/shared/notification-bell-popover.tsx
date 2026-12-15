@@ -127,6 +127,11 @@ export function NotificationBellPopover() {
     <Popover
       open={open}
       onOpenChange={(next) => {
+        // มือถือ: กระดิ่งบนกับแท็บ "แจ้งเตือน" ด้านล่างต้องเป็นหน้าเดียวกัน — ไปหน้าเต็มเลย ไม่เด้งกล่องเล็กอีกแบบ
+        if (next && window.matchMedia("(max-width: 639px)").matches) {
+          router.push("/notifications");
+          return;
+        }
         if (next) pickedRef.current = false;
         setOpen(next);
       }}
