@@ -1389,11 +1389,6 @@ export async function submitLeaveAction(
   const quotaByMonth = new Map<string, number | null>();
   // เด็กฝึกงาน: คุมรายสัปดาห์แทนรายเดือน
   const weeklyQuota = await loadWeeklyDayOff(session.orgId, employmentId);
-  // เด็กฝึกงานไม่มี Holiday — ลงได้เฉพาะวันหยุดตามสิทธิ์ (ผู้ใช้ 15/12/2569) · ตรวจที่เซิร์ฟเวอร์ ไม่พึ่งแค่การซ่อนในหน้าจอ
-  if (weeklyQuota !== null) {
-    const typeRow = (await wfTry<Paged<LeaveType>>("/leave-types"))?.items.find((t) => t.id === leaveTypeId);
-    if (typeRow?.accrues_from_holidays) return { error: "เด็กฝึกงานไม่มีสิทธิ์ Holiday — ลงได้เฉพาะวันหยุดตามสิทธิ์ (Day-Off)" };
-  }
   for (const day of dates) {
     try {
       const month = day.slice(0, 7);

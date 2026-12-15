@@ -140,8 +140,7 @@ export async function renderCalendarTab(
     usedDaysByType.set(r.leave_type_id, (usedDaysByType.get(r.leave_type_id) ?? 0) + days);
   }
   // ยอด Holiday ของตัวเองในเดือนที่ดูอยู่ — ขึ้นข้างชื่อเดือน (ส่วนที่ต้องใช้ภายในเดือนนี้บอกแยก)
-  // เด็กฝึกงานไม่มี Holiday — ไม่โชว์ยอด
-  const holidayBalances = (myWeekly !== null ? [] : (allowances?.items ?? [])).map((a) => ({
+  const holidayBalances = (allowances?.items ?? []).map((a) => ({
     id: a.leave_type_id,
     name: types?.items.find((t) => t.id === a.leave_type_id)?.name ?? "Holiday",
     available: a.months[0]?.available_days ?? 0,
@@ -305,7 +304,7 @@ export async function renderCalendarTab(
           today={todayIso()}
           employmentId={me.employment_id}
           myName={me.display_name}
-          leaveTypes={(types?.items ?? []).filter((t) => myWeekly === null || !t.accrues_from_holidays).map((t) => ({
+          leaveTypes={(types?.items ?? []).map((t) => ({
             id: t.id,
             label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}`,
             weeklyDays: isDayOff(t) ? myWeekly : null,
