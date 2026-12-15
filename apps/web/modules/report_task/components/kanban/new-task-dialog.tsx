@@ -1134,7 +1134,7 @@ export function NewTaskDialog({
           e.preventDefault();
           setTaskFiles((prev) => [...prev, ...files]);
           setShowAdvanced(true);
-          toast.success(`แนบ ${files.length} ไฟล์แล้ว`);
+          toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
         }}
       >
         {/* min-w-0: เป็นลูกของ grid ใน DialogContent — ไม่ใส่ เช็คลิสต์ข้อความยาวดันทั้งกรอบกว้างเกินจอ (ปุ่มปิด/สร้างงานหลุดขอบ) */}

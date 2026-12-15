@@ -25,7 +25,7 @@ import {
   returnStatusMeta,
   RETURN_PROBLEM,
 } from "@/modules/maintenance/data/equipment-returns";
-import { createExpense } from "@/modules/maintenance/data/expenses";
+import { createExpense, listPoOrderExpenses, setExpenseAmount, deleteExpense } from "@/modules/maintenance/data/expenses";
 import { logActivity, type ActivityKind } from "@/modules/maintenance/data/activity";
 
 /** บันทึกการใช้งาน (เมนู Log การใช้งาน) ของ PR/PO นี้ — ไม่ throw */
@@ -1209,4 +1209,47 @@ export async function addPoImagesAction(poId: string, kind: "pr" | "receipt", fo
   }
   await poLog(s, po, "update", `เพิ่มรูป${kind === "pr" ? "ประกอบ PR" : "ใบเสร็จ"} ${urls.length} รูป`);
   revalidatePath(`/maintenance/purchase-orders/${poId}`);
+}
+
+/**
+ * แก้รายการ/จำนวน/ราคาหลังสั่งซื้อแล้ว (ผู้ใช้ 15/12/2569 "บันทึกผิดแก้ไขไม่ได้") — ใบที่สั่งซื้อแล้ว/รับของแล้ว
+ * คนดำเนินการ/ผู้จัดการ PR/PO แก้ได้ · ยอดรวมคำนวณใหม่ และค่าใช้จ่ายที่ระบบลงไว้ตอนสั่งซื้อปรับตาม
+ * (ยอดเป็น 0 = ลบรายการค่าใช้จ่ายนั้น · เดิมไม่มีแต่ยอดใหม่ > 0 = ลงให้) · เก็บเก่า→ใหม่ใน Log การใช้งาน
+ */
+export async function updateOrderedItemsAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  const s = await requireOrg();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { ok: false, error: "ไม่พบ PO" };
+  const po = await getPurchaseOrder(s.orgId, id);
+  if (!po) return { ok: false, error: "ไม่พบ PO" };
+  try {
+    await assertCanProcess(po, s);
+  } catch {
+    return { ok: false, error: "ไม่มีสิทธิ์แก้รายการ" };
+  }
+  if (!["ordered", "received"].includes(po.status)) return { ok: false, error: "แก้ได้เฉพาะใบที่สั่งซื้อแล้วหรือรับของแล้ว" };
+  const items = readItems(formData, true).map((it) => ({ ...it, name: tidyThaiMarks(it.name).slice(0, 200) }));
+  if (items.length === 0) return { ok: false, error: "ต้องมีอุปกรณ์อย่างน้อย 1 รายการ" };
+  const oldItems = poItemsFromJson(po.items);
+  const total = poItemsTotal(items);
+  const changed = await transitionPurchaseOrder(s.orgId, id, [po.status], {
+    items: poItemsToJson(items),
+    totalPrice: total,
+  });
+  if (!changed) return { ok: false, error: "สถานะใบนี้เพิ่งเปลี่ยน — โหลดหน้าใหม่แล้วลองอีกครั้ง" };
+  const exps = await listPoOrderExpenses(s.orgId, id);
+  if (exps.length === 0) {
+    if (total > 0) await poExpense(s.orgId, po, total, s.userId, po.status === "received" && po.isSelfPurchase ? "(ซื้อเอง)" : "");
+  } else if (total <= 0) {
+    for (const e of exps) await deleteExpense(s.orgId, e.id);
+  } else {
+    await setExpenseAmount(s.orgId, exps[0]!.id, total);
+    for (const e of exps.slice(1)) await deleteExpense(s.orgId, e.id);
+  }
+  await poLog(s, po, "update", `แก้รายการ/ราคาหลังสั่งซื้อ ยอด ฿${Number(po.totalPrice).toLocaleString()} → ฿${total.toLocaleString()}`, { before: oldItems, after: items });
+  revalidatePath(`/maintenance/purchase-orders/${id}`);
+  revalidatePath("/maintenance/purchase-orders");
+  revalidatePath("/maintenance/expenses");
+  if (po.workOrderId) revalidatePath(`/maintenance/work-orders/${po.workOrderId}`);
+  return { ok: true };
 }

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
+import { toast } from "sonner";
 import { filesFromDataTransfer, hasClipboardText } from "@/lib/annotate/annotate";
 
 /**
@@ -48,6 +49,7 @@ export function FileDropZone({
               if (files.length === 0) return;
               e.preventDefault();
               onFiles(files);
+              toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
             }
           : undefined
       }
@@ -76,6 +78,7 @@ export function FileDropZone({
         e.preventDefault();
         e.stopPropagation();
         onFiles(files);
+        toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
       }}
     >
       {children}

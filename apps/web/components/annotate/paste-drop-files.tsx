@@ -56,6 +56,8 @@ export function PasteDropFiles({
     target.files = dt.files;
     target.dispatchEvent(new Event("input", { bubbles: true }));
     target.dispatchEvent(new Event("change", { bubbles: true }));
+    // บอกให้รู้ว่าวาง/ลากสำเร็จ — บางฟอร์มรูปที่แนบถูกพับอยู่ในตัวเลือกขั้นสูง มองไม่เห็นเลยว่าติดไหม (15/12/2569)
+    toast.success(`แนบ ${target.multiple ? files.length : 1} ไฟล์แล้ว`, { id: "attach-ok" });
     return true;
   }
 

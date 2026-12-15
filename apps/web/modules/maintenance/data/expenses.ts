@@ -264,3 +264,15 @@ export async function deleteExpense(orgId: string, id: string) {
 export function getExpense(orgId: string, id: string) {
   return prisma.expense.findFirst({ where: { orgId, id } });
 }
+
+/** ค่าใช้จ่ายที่ระบบลงให้ตอนสั่งซื้อ/ซื้อเองของ PR/PO ใบนี้ (ไม่รวมที่คนบันทึกเองทีหลัง) */
+export function listPoOrderExpenses(orgId: string, purchaseOrderId: string) {
+  return prisma.expense.findMany({
+    where: { orgId, purchaseOrderId, description: { startsWith: "สั่งซื้ออุปกรณ์" } },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+export async function setExpenseAmount(orgId: string, id: string, amount: number) {
+  await prisma.expense.updateMany({ where: { orgId, id }, data: { amount } });
+}

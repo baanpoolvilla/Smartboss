@@ -60,6 +60,7 @@ import {
   editPoCommentAction,
   deletePoAction,
   updatePoItemsAction,
+  updateOrderedItemsAction,
   removePoImageAction,
   addPoImagesAction,
 } from "../actions";
@@ -175,6 +176,7 @@ export default async function PoDetailPage({
 
   // แก้รายการอุปกรณ์ได้เฉพาะตอนรออนุมัติ — คนเปิด PR หรือคนจัดการ PR/PO (action เช็คซ้ำ)
   const canRemoveImages = canManagePo || isAssignedUser || hasPermission(session, MAINT_PERMS.poApprove);
+  const canEditOrdered = ["ordered", "received"].includes(po.status) && (canManagePo || isAssignedUser);
   const canEditItems = po.status === "pending" && (po.createdBy === session.userId || canManagePo);
 
   const poSet = await prisma.performanceSetting.findUnique({
@@ -381,6 +383,13 @@ export default async function PoDetailPage({
             )}
           </Card>
         );
+        if (canEditOrdered) {
+          return (
+            <PoItemsEditButton id={id} items={items} withPricing action={updateOrderedItemsAction}>
+              {box}
+            </PoItemsEditButton>
+          );
+        }
         if (canEditItems) {
           return (
             <PoItemsEditButton id={id} items={items} withPricing={po.isEmergencyPurchase} action={updatePoItemsAction}>

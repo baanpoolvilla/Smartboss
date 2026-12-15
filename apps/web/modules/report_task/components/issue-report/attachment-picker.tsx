@@ -99,7 +99,10 @@ export function AttachmentPicker({
       onPaste={(e) => {
         if (disabled || hasClipboardText(e.clipboardData)) return;
         const files = Array.from(e.clipboardData?.files ?? []);
-        if (files.length) void addFiles(files);
+        if (files.length) {
+          void addFiles(files);
+          toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
+        }
       }}
       tabIndex={-1}
     >
