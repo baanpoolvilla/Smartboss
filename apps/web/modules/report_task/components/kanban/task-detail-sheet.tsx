@@ -97,7 +97,7 @@ import {
 } from "lucide-react";
 import type { Attachment, Sticker, Task, TaskPriority, TaskStatus } from "@/modules/report_task/types";
 import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
-import { StickerConfirmDialog } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
+import { StickerConfirmDialog, StickerUndoDialog, type StickerUndo } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
 import { reactionTargetLabel } from "@/modules/report_task/lib/sticker-target";
 import { ReportImageLightbox } from "@/modules/report_task/components/report-feed/report-image-lightbox";
 import { DocAttachmentCard, DocThumbMini } from "@/modules/report_task/components/report-feed/doc-attachment-card";
@@ -321,6 +321,7 @@ export function TaskDetailSheet({
   const removeChecklistItem = useTaskStore((s) => s.removeChecklistItem);
   const addReaction = useTaskStore((s) => s.addReaction);
   const removeReaction = useTaskStore((s) => s.removeReaction);
+  const [stickerUndo, setStickerUndo] = useState<StickerUndo | null>(null);
   const toggleEmojiReaction = useTaskStore((s) => s.toggleEmojiReaction);
   const toggleWatcher = useTaskStore((s) => s.toggleWatcher);
   const stickers = useStickerStore((s) => s.stickers);
@@ -1750,7 +1751,15 @@ export function TaskDetailSheet({
                         </span>
                       )}
                       {canRemove && (
-                        <button onClick={() => removeReaction(task.id, r.id)} className="text-[var(--ink-soft)] hover:text-[var(--chart-red)]" aria-label="ลบสติกเกอร์">
+                        <button
+                          onClick={() =>
+                            setStickerUndo({
+                              sticker,
+                              name: task.taskMode === "group" ? reactionTargetLabel(r, (id) => getUser(id)?.name) : "ผู้รับผิดชอบ",
+                              run: () => removeReaction(task.id, r.id),
+                            })
+                          }
+                          className="text-[var(--ink-soft)] hover:text-[var(--chart-red)]" aria-label="ลบสติกเกอร์">
                           <X className="h-3.5 w-3.5" />
                         </button>
                       )}
@@ -2872,6 +2881,7 @@ export function TaskDetailSheet({
         </AlertDialogContent>
       </AlertDialog>
     </Dialog>
+    <StickerUndoDialog target={stickerUndo} onClose={() => setStickerUndo(null)} />
     <StickerConfirmDialog
       open={!!pendingSticker}
       onOpenChange={(open) => !open && setPendingSticker(null)}

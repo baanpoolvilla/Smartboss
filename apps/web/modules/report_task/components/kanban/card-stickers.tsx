@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { SmilePlus, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
-import { StickerConfirmDialog } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
+import { StickerConfirmDialog, StickerUndoDialog, type StickerUndo } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
 import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
 import type { WorkOrderReaction } from "@/modules/report_task/lib/maintenance-board";
 import type { Sticker } from "@/modules/report_task/types";
@@ -42,6 +42,7 @@ export function useCardStickers({
   onGiven?: (sticker: Sticker) => void;
 }): { chips?: ReactNode; button?: ReactNode; dialog: ReactNode } {
   const [pending, setPending] = useState<Sticker | null>(null);
+  const [undoing, setUndoing] = useState<StickerUndo | null>(null);
   const [busy, setBusy] = useState(false);
   const counts = new Map<string, number>();
   for (const r of reactions) counts.set(r.stickerId, (counts.get(r.stickerId) ?? 0) + 1);
@@ -136,7 +137,7 @@ export function useCardStickers({
                       key={r.id}
                       type="button"
                       disabled={busy}
-                      onClick={() => void undo(r.id)}
+                      onClick={() => setUndoing({ sticker: s, name: recipientName ?? "ผู้รับผิดชอบ", run: () => void undo(r.id) })}
                       className="flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-[var(--bg-soft)] disabled:opacity-50"
                     >
                       <span>
@@ -157,6 +158,8 @@ export function useCardStickers({
   ) : undefined;
 
   const dialog = (
+    <>
+    <StickerUndoDialog target={undoing} onClose={() => setUndoing(null)} />
     <StickerConfirmDialog
       open={!!pending}
       onOpenChange={(open) => !open && setPending(null)}
@@ -166,6 +169,7 @@ export function useCardStickers({
       itemLabel={itemLabel}
       onConfirm={() => void confirm()}
     />
+    </>
   );
 
   return { chips, button, dialog };

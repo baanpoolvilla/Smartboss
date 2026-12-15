@@ -224,3 +224,48 @@ function ChoiceButton({
     </button>
   );
 }
+
+/** สติกเกอร์ที่กำลังจะถอด · name = คนที่ได้/โดนคะแนน */
+export interface StickerUndo {
+  sticker: Sticker | undefined;
+  name: string;
+  run: () => void;
+}
+
+/**
+ * ถามก่อนถอดสติกเกอร์ทุกจุด (ผู้ใช้ 15/12/2569 "กดยกเลิกให้ถามก่อน") — เดิมคลิกที่ป้ายทีเดียวถอด + คืนคะแนนเลย
+ * เจอจริง: กดป้ายเพื่อดูว่าให้คะแนนหรือยัง แล้วสติกเกอร์หายไป
+ */
+export function StickerUndoDialog({ target, onClose }: { target: StickerUndo | null; onClose: () => void }) {
+  const points = target?.sticker?.points ?? 0;
+  return (
+    <AlertDialog open={!!target} onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2">
+            <span className="text-xl">{target?.sticker?.emoji}</span> ยกเลิกสติกเกอร์ใช่ไหม
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            ถอด &ldquo;{target?.sticker?.label ?? "สติกเกอร์"}&rdquo; ของ <span className="font-medium text-[var(--ink)]">{target?.name}</span>
+            {points !== 0 && (
+              <span className="block mt-2">
+                {points < 0 ? `คะแนนที่หัก ${Math.abs(points)} แต้มจะคืนให้` : `คะแนนที่ให้ +${points} แต้มจะถูกเอาคืน`}
+              </span>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              target?.run();
+              onClose();
+            }}
+          >
+            ยืนยันยกเลิก
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

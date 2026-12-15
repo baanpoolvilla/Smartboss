@@ -52,6 +52,7 @@ import { TopicEmptyState } from "@/modules/report_task/components/report-feed/to
 import { TimeAgo } from "@/modules/report_task/components/shared/time-ago";
 import Link from "next/link";
 import { useStickerStore } from "@/modules/report_task/store/sticker-store";
+import { StickerUndoDialog, type StickerUndo } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
 import {
   ArrowLeft,
   Building2,
@@ -239,6 +240,7 @@ export function ReportTopicPanels({
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const stickers = useStickerStore((s) => s.stickers);
   const removeStickerReaction = useReportFeedStore((s) => s.removeStickerReaction);
+  const [stickerUndo, setStickerUndo] = useState<StickerUndo | null>(null);
   // กดชื่อคนในตาราง "สถิติการโพสต์ของสมาชิก" แล้วกรองประวัติสติกเกอร์ด้านล่าง
   // ให้เหลือแค่ของคนนั้น ("กดไปของคนนั้นๆ จะแสดงมาว่าโดนหักที่ไหน") — กดซ้ำ
   // คนเดิมเพื่อยกเลิกตัวกรอง กลับไปเห็นทุกคนเหมือนเดิม
@@ -1198,6 +1200,7 @@ export function ReportTopicPanels({
   return (
     <div className="flex-1 overflow-y-auto p-4 space-y-4">
       {statsTop}
+      <StickerUndoDialog target={stickerUndo} onClose={() => setStickerUndo(null)} />
       {/* มือถือ: 4 กล่องเรียงแถวเดียว (13/11/2569 "กินพื้นที่ทั้งหน้า") — จอใหญ่เหมือนเดิม */}
       <div className={cn("grid gap-1.5 sm:gap-3", hasSchedule ? "grid-cols-4" : "grid-cols-3")}>
         {hasSchedule && (
@@ -1442,7 +1445,13 @@ export function ReportTopicPanels({
                     {isOwner(viewingAsUserId) && (
                       <button
                         type="button"
-                        onClick={() => removeStickerReaction(e.post.id, e.id, viewingAsUserId)}
+                        onClick={() =>
+                          setStickerUndo({
+                            sticker: stickers.find((x) => x.id === e.stickerId),
+                            name: getUser(e.recipientId)?.name ?? "ไม่ทราบชื่อ",
+                            run: () => removeStickerReaction(e.post.id, e.id, viewingAsUserId),
+                          })
+                        }
                         className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--ink-faint)] hover:bg-[var(--bg-soft)] hover:text-[var(--chart-red)]"
                         aria-label="ยกเลิกสติกเกอร์นี้"
                         title="ยกเลิก (คืนคะแนน)"

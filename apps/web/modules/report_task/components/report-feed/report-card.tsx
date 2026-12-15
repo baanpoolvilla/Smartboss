@@ -33,7 +33,7 @@ import { useStickerStore } from "@/modules/report_task/store/sticker-store";
 import { useStickerUsageStore, sortByUsage } from "@/modules/report_task/store/sticker-usage-store";
 import { notifyStickerChange } from "@/modules/report_task/lib/notify-sticker-change";
 import { StickerManagerPanel } from "@/modules/report_task/components/shared/sticker-manager-dialog";
-import { StickerConfirmDialog } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
+import { StickerConfirmDialog, StickerUndoDialog, type StickerUndo } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
 import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
 import type { Sticker } from "@/modules/report_task/types";
 import { canSeeReportTopic } from "@/modules/report_task/lib/permissions";
@@ -660,6 +660,7 @@ export function ReportCard({
     setReplyText(htmlEditorToBulletsText(el));
   }
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [stickerUndo, setStickerUndo] = useState<StickerUndo | null>(null);
   const [deleteReplyTarget, setDeleteReplyTarget] = useState<string | null>(null);
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
   // Which emoji's reactor list is open (Discord-style "who reacted" popup —
@@ -1805,7 +1806,16 @@ export function ReportCard({
                   "tabular-nums bg-[var(--bg-soft)] text-[var(--ink-soft)] ring-1 ring-[var(--line)]",
                   canUndo && "hover:bg-red-50 cursor-pointer group/sticker"
                 )}
-                onClick={canUndo && latest ? () => removeStickerReaction(post.id, latest.id, viewingAsUserId) : undefined}
+                onClick={
+                  canUndo && latest
+                    ? () =>
+                        setStickerUndo({
+                          sticker,
+                          name: getUser(latest.targetUserId ?? post.authorId)?.name ?? "ไม่ทราบชื่อ",
+                          run: () => removeStickerReaction(post.id, latest.id, viewingAsUserId),
+                        })
+                    : undefined
+                }
               >
                 <span className="text-[20px] leading-none">{sticker.emoji}</span>
                 <span className="max-w-[14rem] truncate text-[12px] text-[var(--ink)]">{recipientShort}</span>
@@ -2462,6 +2472,8 @@ export function ReportCard({
             imageMeta={() => ({ authorId: replyLightbox.authorId, at: replyLightbox.createdAt })}
           />
         )}
+
+      <StickerUndoDialog target={stickerUndo} onClose={() => setStickerUndo(null)} />
 
       <StickerConfirmDialog
         open={!!pendingSticker}
