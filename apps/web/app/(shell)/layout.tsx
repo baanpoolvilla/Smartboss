@@ -23,7 +23,7 @@ export default async function ShellLayout({
 
   return (
     <CeoTitleProvider title={title}>
-      <TourAvailableProvider value={nav.tour.menus.length > 0}>
+      <TourAvailableProvider value={{ available: nav.tour.menus.length > 0, icon: nav.tour.menus.length > 0 && nav.tour.isNew && nav.tour.done.length === 0 }}>
         <Shell user={nav.user} modules={nav.modules} unread={nav.unread}>
           {children}
         </Shell>

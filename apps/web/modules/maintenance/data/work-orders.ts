@@ -86,6 +86,8 @@ export function listWorkOrderStubs(orgId: string, f: WorkOrderFilters = {}) {
       createdBy: true,
       createdAt: true,
       completedAt: true,
+      pmScheduleId: true,
+      pmScheduleIds: true,
     },
   });
 }

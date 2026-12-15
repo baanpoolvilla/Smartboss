@@ -152,6 +152,7 @@ export default async function WorkOrdersPage({
     createdBy: o.createdBy,
     createdAtIso: o.createdAt.toISOString(),
     completedAtIso: o.completedAt?.toISOString() ?? null,
+    isPm: !!o.pmScheduleId || o.pmScheduleIds.length > 0,
   }));
   const hasRows = rows.length + doneStubs.length > 0;
   const activeProp = propertyId ? (propNames[propertyId] ?? null) : null;

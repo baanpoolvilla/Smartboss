@@ -8,6 +8,7 @@ import { LauncherPage } from "@/components/shell/launcher-page";
 import { Field, SectionCard, inputClass } from "@/modules/admin/components/ui";
 import { ThemePicker } from "@/components/shell/theme-picker";
 import { InstallAppRow } from "@/components/shell/app-install";
+import { TourReplayRow } from "@/components/tour/tour-button";
 import { LogoutButton } from "@/components/shell/logout-button";
 import { loadSecuritySettings } from "@/lib/security-settings";
 import { AccountTabs } from "./account-tabs";
@@ -89,6 +90,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       {/* มือถือ: ติดตั้งแอป + ออกจากระบบ ย้ายมาจากแถบบน (กดรูปโปรไฟล์มาหน้านี้) — ติดตั้งแล้วกล่องนี้ไม่ขึ้น */}
       <InstallAppRow />
+
+      {/* ปุ่มสอนบนแถบบนหายหลังเรียนแล้ว — เปิดเรียนใหม่ได้ที่นี่ (ผู้ใช้ 15/12/2569) */}
+      <TourReplayRow />
 
       {/* ทางเข้าหน้าตั้งค่าแจ้งเตือนอีกทาง (มือถือ: แท็บ "บัญชี") — ระดับปัจจุบันอยู่ในหน้านั้น */}
       <SectionCard title="การแจ้งเตือน" description="เลือกว่าจะให้เตือนเรื่องอะไรบ้าง ทีละโมดูลหรือทีละหัวข้อ">

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { SlidersHorizontal, X } from "lucide-react";
+import { DUE_OPTIONS, KIND_OPTIONS, type DueFilter, type KindFilter } from "@/modules/maintenance/lib/board-filters";
 import { ASSIGNED_BY_ME, ASSIGNED_TO_ME, UNASSIGNED } from "./person-filter";
 
 /**
@@ -59,6 +60,13 @@ export function FilterSheet({
   houseSelect,
   sort,
   onSort,
+  kind,
+  onKind,
+  due,
+  onDue,
+  review,
+  onReview,
+  reviewWaiting,
   resultCount,
   onClearAll,
 }: {
@@ -74,6 +82,14 @@ export function FilterSheet({
   houseSelect: ReactNode;
   sort: "due" | "latest" | "closed";
   onSort: (v: "due" | "latest" | "closed") => void;
+  kind: KindFilter;
+  onKind: (v: KindFilter) => void;
+  due: DueFilter;
+  onDue: (v: DueFilter) => void;
+  /** เห็นเฉพาะใบที่รอฉันกดตรวจ */
+  review: boolean;
+  onReview: (v: boolean) => void;
+  reviewWaiting: number;
   resultCount: number;
   onClearAll: () => void;
 }) {
@@ -109,6 +125,30 @@ export function FilterSheet({
             </button>
           </div>
         </div>
+
+        <section className="grid gap-2">
+          <h3 className="text-xs font-semibold text-(--ink-soft)">ประเภทงาน</h3>
+          <div className="flex flex-wrap gap-2">
+            {KIND_OPTIONS.map((o) => (
+              <Chip key={o.key} on={kind === o.key} onClick={() => onKind(o.key)}>{o.label}</Chip>
+            ))}
+          </div>
+        </section>
+
+        <section className="grid gap-2">
+          <h3 className="text-xs font-semibold text-(--ink-soft)">กำหนดส่ง</h3>
+          <div className="flex flex-wrap gap-2">
+            {DUE_OPTIONS.map((o) => (
+              <Chip key={o.key} on={due === o.key} onClick={() => onDue(o.key)}>{o.label}</Chip>
+            ))}
+          </div>
+        </section>
+
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-(--ink)">
+          <input type="checkbox" checked={review} onChange={(e) => onReview(e.target.checked)} className="h-4 w-4" />
+          รอฉันตรวจ
+          <span className="text-(--ink-soft)">({reviewWaiting} ใบ)</span>
+        </label>
 
         {(showMine || showPeople) && (
         <section className="grid gap-2">

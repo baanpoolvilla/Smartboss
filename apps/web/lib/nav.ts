@@ -42,6 +42,8 @@ export interface ShellNav {
     /** คนใหม่ที่ยังไม่เคยถูกทักทาย = พาเรียนพื้นฐานตอนเข้าหน้าแรก */
     force: boolean;
     welcomed: boolean;
+    /** บัญชีสร้างตั้งแต่วันเปิดใช้บทเรียน — ปุ่มสอนบนแถบบนขึ้นเฉพาะกลุ่มนี้ */
+    isNew: boolean;
     done: string[];
     menus: string[];
     packs: { id: string; name: string; desc: string }[];
@@ -146,7 +148,7 @@ const TOUR_NEW_FROM = new Date("2026-12-14T00:00:00+07:00");
 async function tourState(user: { id: string; orgId: string | null; roles: string[] }, modules: ModuleManifest[]) {
   // คนงาน (หน้าจอภาษาพม่า) กับผู้ดูแลระบบของผู้ให้บริการ ไม่มีบทเรียน
   if (!user.orgId || user.roles.includes(WORKER_ROLE_CODE) || user.roles.includes("SUPER_ADMIN")) {
-    return { force: false, welcomed: true, done: [], menus: [], packs: [], department: null };
+    return { force: false, welcomed: true, isNew: false, done: [], menus: [], packs: [], department: null };
   }
   const [row, me] = await Promise.all([
     prisma.userTourProgress.findUnique({ where: { userId: user.id }, select: { done: true } }),
@@ -156,6 +158,7 @@ async function tourState(user: { id: string; orgId: string | null; roles: string
   const department = me?.department?.name ?? null;
   return {
     force: !row && !!me && me.createdAt >= TOUR_NEW_FROM,
+    isNew: !!me && me.createdAt >= TOUR_NEW_FROM,
     welcomed: !!row,
     done: Array.isArray(row?.done) ? (row.done as string[]) : [],
     menus,

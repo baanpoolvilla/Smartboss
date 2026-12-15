@@ -2,6 +2,7 @@
 
 import { chipFill } from "@/lib/chip-mix";
 import type { WorkOrderScoreChip } from "@/modules/maintenance/data/work-order-score-chips";
+import { asDue, asKind, matchesBoardFilter, type DueFilter, type KindFilter } from "@/modules/maintenance/lib/board-filters";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
@@ -84,7 +85,7 @@ export interface BoardOrder {
 /** แถวเบาของใบในคอลัมน์เสร็จแล้ว — พอสำหรับนับและกรอง ข้อมูลการ์ดโหลดตอนจะแสดง */
 export type BoardStub = Pick<BoardOrder, "id" | "propertyId" | "additionalPropertyIds" | "assignedTo" | "groupMemberIds" | "createdBy"> &
   /** ค้นหาบนบอร์ด — ไม่มี (ข้อมูลเก่าในแคช) = ค้นไม่เจอใบนั้นเท่านั้น ไม่พัง */
-  Partial<Pick<BoardOrder, "code" | "title" | "createdAtIso" | "completedAtIso">>;
+  Partial<Pick<BoardOrder, "code" | "title" | "createdAtIso" | "completedAtIso" | "isPm">>;
 
 
 const NO_STUBS: BoardStub[] = [];
@@ -683,12 +684,12 @@ function ColumnIcon({ col, color }: { col: string; color: string }) {
  * (กลับมาจากลิงก์ที่ไม่มี query) · sessionStorage = ต่อแท็บ ปิดแท็บแล้วลืมเอง
  */
 const FILTER_KEY = "sb-wo-board-filter";
-type BoardFilter = { group: string | null; house: string | null; tab: number; who?: string | null; sort?: BoardSort };
+type BoardFilter = { group: string | null; house: string | null; tab: number; who?: string | null; sort?: BoardSort; kind?: KindFilter; due?: DueFilter; review?: boolean };
 
 function readSavedFilter(): BoardFilter | null {
   const q = new URLSearchParams(window.location.search);
-  if (q.has("group") || q.has("house") || q.has("tab") || q.has("sort")) {
-    return { group: q.get("group"), house: q.get("house"), tab: Number(q.get("tab")) || 0, who: q.get("who"), sort: asSort(q.get("sort")) };
+  if (["group", "house", "tab", "sort", "kind", "due", "review"].some((k) => q.has(k))) {
+    return { group: q.get("group"), house: q.get("house"), tab: Number(q.get("tab")) || 0, who: q.get("who"), sort: asSort(q.get("sort")), kind: asKind(q.get("kind")), due: asDue(q.get("due")), review: q.get("review") === "1" };
   }
   try {
     const raw = sessionStorage.getItem(FILTER_KEY);
@@ -700,7 +701,7 @@ function readSavedFilter(): BoardFilter | null {
 
 function saveFilter(f: BoardFilter) {
   const url = new URL(window.location.href);
-  for (const [k, v] of [["group", f.group], ["house", f.house], ["tab", f.tab ? String(f.tab) : null], ["who", f.who ?? null], ["sort", f.sort && f.sort !== "due" ? f.sort : null]] as const) {
+  for (const [k, v] of [["group", f.group], ["house", f.house], ["tab", f.tab ? String(f.tab) : null], ["who", f.who ?? null], ["sort", f.sort && f.sort !== "due" ? f.sort : null], ["kind", f.kind && f.kind !== "all" ? f.kind : null], ["due", f.due && f.due !== "all" ? f.due : null], ["review", f.review ? "1" : null]] as const) {
     if (v) url.searchParams.set(k, v);
     else url.searchParams.delete(k);
   }
@@ -764,6 +765,9 @@ export function WorkOrderBoard({
   // กรองตามผู้ได้รับมอบหมาย — null = ทุกคน · UNASSIGNED = ใบที่ยังไม่มอบหมายให้ใคร
   const [assignee, setAssignee] = useState<string | null>(null);
   const [sort, setSort] = useState<BoardSort>("due");
+  const [kind, setKind] = useState<KindFilter>("all");
+  const [due, setDue] = useState<DueFilter>("all");
+  const [review, setReview] = useState(false);
   // ค้นหาชื่อหัวข้อ / เลขใบ / ชื่อบ้าน (ผู้ใช้ 12/11/2569) — ซ่อนเป็นไอคอนไว้ กดแล้วค่อยกาง ไม่ให้แถบหัวรก
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -850,12 +854,15 @@ export function WorkOrderBoard({
     setTab(saved.tab >= 0 && saved.tab < COLUMNS.length ? saved.tab : 0);
     setAssignee(saved.who ?? null);
     setSort(asSort(saved.sort));
+    setKind(asKind(saved.kind));
+    setDue(asDue(saved.due));
+    setReview(!!saved.review);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [groups, propertyNames, propertyCategories]);
 
   useEffect(() => {
-    if (restored.current) saveFilter({ group, house: houseId, tab, who: assignee, sort });
-  }, [group, houseId, tab, assignee, sort]);
+    if (restored.current) saveFilter({ group, house: houseId, tab, who: assignee, sort, kind, due, review });
+  }, [group, houseId, tab, assignee, sort, kind, due, review]);
 
   const { visible, visibleDone } = useMemo(() => {
     const pick = <T extends BoardStub,>(rows: T[]): T[] => {
@@ -888,8 +895,11 @@ export function WorkOrderBoard({
       )
     );
     };
-    return { visible: pick(orders), visibleDone: pick(doneStubs) };
-  }, [orders, doneStubs, group, houseId, propertyCategories, propertyNames, assignee, currentUserId, query]);
+    const now = new Date();
+    const narrow = <T extends BoardStub,>(rows: T[]) => pick(rows).filter((w) => matchesBoardFilter(w, { kind, due, review }, now));
+    return { visible: narrow(orders), visibleDone: narrow(doneStubs) };
+  }, [orders, doneStubs, group, houseId, propertyCategories, propertyNames, assignee, currentUserId, query, kind, due, review]);
+  const reviewWaiting = orders.filter((w) => w.reviewWaitsMe).length;
   const doneRows = useMemo(() => (sort === "closed" ? byClosed(visibleDone) : visibleDone), [sort, visibleDone]);
 
   const buckets: Record<string, BoardOrder[]> = {
@@ -933,7 +943,7 @@ export function WorkOrderBoard({
     setTab(firstHit);
   }
   // เปลี่ยนการเรียงแล้วเริ่มจากบนสุด — ใบที่เคยกดแสดงเพิ่มไว้ไม่ใช่ชุดเดิมแล้ว
-  const pagingKey = `${group}|${houseId}|${assignee}|${sort}|${query.trim().toLowerCase()}`;
+  const pagingKey = `${group}|${houseId}|${assignee}|${sort}|${query.trim().toLowerCase()}|${kind}|${due}|${review}`;
   const listFor = (c: (typeof COLUMNS)[number], gap: string, emptyClass: string) =>
     c.key === "done" ? (
       <DoneColumnList
@@ -1073,7 +1083,7 @@ export function WorkOrderBoard({
     );
 
   const hasPersonFilter = (canPickPeople && assigneeOptions.length > 0) || !!currentUserId;
-  const filterCount = (assignee !== null ? 1 : 0) + (group || houseId ? 1 : 0) + (sort !== "due" ? 1 : 0);
+  const filterCount = (assignee !== null ? 1 : 0) + (group || houseId ? 1 : 0) + (sort !== "due" ? 1 : 0) + (kind !== "all" ? 1 : 0) + (due !== "all" ? 1 : 0) + (review ? 1 : 0);
   return (
     /*
      * h-full ทั้งสองขนาดจอ ไม่ใช่แค่ lg
@@ -1104,12 +1114,22 @@ export function WorkOrderBoard({
           houseSelect={houseSelectEl(true)}
           sort={sort}
           onSort={setSort}
+          kind={kind}
+          onKind={setKind}
+          due={due}
+          onDue={setDue}
+          review={review}
+          onReview={setReview}
+          reviewWaiting={reviewWaiting}
           resultCount={boardTotal}
           onClearAll={() => {
             setAssignee(null);
             setGroup(null);
             setHouseId(null);
             setSort("due");
+            setKind("all");
+            setDue("all");
+            setReview(false);
           }}
         />
       {/* ─── มือถือ: แท็บ 4 สถานะ ─── */}

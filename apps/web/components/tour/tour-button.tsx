@@ -5,8 +5,11 @@ import { CircleHelp } from "lucide-react";
 
 export const TOUR_MENU_EVENT = "sb-tour-menu";
 
-/** บัญชีนี้มีบทเรียนให้เลือกไหม (คนงาน/ผู้ให้บริการระบบไม่มี) — layout เป็นคนบอก */
-const TourAvailable = createContext(false);
+/**
+ * layout เป็นคนบอก · available = บัญชีนี้มีบทเรียนให้เลือก (คนงาน/ผู้ให้บริการระบบไม่มี)
+ * icon = ขึ้นปุ่มบนแถบบน: เฉพาะคนใหม่ที่ยังเรียนไม่จบสักเรื่อง (ผู้ใช้ 15/12/2569) — เรียนแล้วปุ่มหาย เปิดใหม่ได้ที่หน้าบัญชี
+ */
+const TourAvailable = createContext({ available: false, icon: false });
 export const TourAvailableProvider = TourAvailable.Provider;
 
 /**
@@ -14,7 +17,7 @@ export const TourAvailableProvider = TourAvailable.Provider;
  * กดแล้ว GuidedTour เปิดเมนูเลือกเรื่องใต้แถบ
  */
 export function TourButton() {
-  if (!useContext(TourAvailable)) return null;
+  if (!useContext(TourAvailable).icon) return null;
   return (
     <button
       type="button"
@@ -25,6 +28,24 @@ export function TourButton() {
       className="relative rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
     >
       <CircleHelp className="h-5 w-5" />
+    </button>
+  );
+}
+
+/** หน้าบัญชี: ทางเปิดเรียนอีกครั้ง */
+export function TourReplayRow() {
+  if (!useContext(TourAvailable).available) return null;
+  return (
+    <button
+      type="button"
+      data-testid="tour-replay"
+      onClick={() => window.dispatchEvent(new CustomEvent(TOUR_MENU_EVENT))}
+      className="flex w-full items-center justify-between rounded-lg border border-(--line) px-3 py-2.5 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)"
+    >
+      <span className="inline-flex items-center gap-2">
+        <CircleHelp className="h-4 w-4" /> สอนการใช้งาน
+      </span>
+      <span className="text-(--ink-soft)">›</span>
     </button>
   );
 }
