@@ -1168,3 +1168,23 @@ async function startInspection(s: { orgId: string; userId: string }, po: { id: s
     referenceId: po.id,
   });
 }
+
+/** ลบรูปที่แนบไปแล้ว (รูปประกอบ PR / รูปใบเสร็จ) — คนเปิด PR, ผู้ดำเนินการ หรือผู้จัดการ PR/PO */
+export async function removePoImageAction(poId: string, kind: "pr" | "receipt", url: string) {
+  const s = await requireOrg();
+  const po = await getPurchaseOrder(s.orgId, poId);
+  if (!po) return;
+  await assertCanProcess(po, s);
+  if (kind === "pr") {
+    if (!po.prImageUrls.includes(url)) return;
+    await updatePurchaseOrder(s.orgId, poId, { prImageUrls: po.prImageUrls.filter((u) => u !== url) });
+  } else {
+    const cur = po.receiptImageUrls.length > 0 ? po.receiptImageUrls : po.receiptImageUrl ? [po.receiptImageUrl] : [];
+    if (!cur.includes(url)) return;
+    const rest = cur.filter((u) => u !== url);
+    await updatePurchaseOrder(s.orgId, poId, { receiptImageUrls: rest, receiptImageUrl: rest[0] ?? null });
+  }
+  await deleteFiles([url]).catch(() => 0);
+  await poLog(s, po, "update", `ลบรูป${kind === "pr" ? "ประกอบ PR" : "ใบเสร็จ"} 1 รูป`);
+  revalidatePath(`/maintenance/purchase-orders/${poId}`);
+}

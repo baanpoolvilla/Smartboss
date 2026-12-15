@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PoRemovablePhotos } from "@/modules/maintenance/components/po-removable-photos";
 import { PoCommentItem } from "@/modules/maintenance/components/po-comment-item";
 import { redirect, notFound } from "next/navigation";
 import {
@@ -59,6 +60,7 @@ import {
   editPoCommentAction,
   deletePoAction,
   updatePoItemsAction,
+  removePoImageAction,
 } from "../actions";
 import { PoItemsEditButton } from "@/modules/maintenance/components/po-items-editor";
 import { ceoTitle } from "@/lib/ceo-title";
@@ -171,6 +173,7 @@ export default async function PoDetailPage({
     po.receiverAssignedTo === session.userId;
 
   // แก้รายการอุปกรณ์ได้เฉพาะตอนรออนุมัติ — คนเปิด PR หรือคนจัดการ PR/PO (action เช็คซ้ำ)
+  const canRemoveImages = canManagePo || isAssignedUser || hasPermission(session, MAINT_PERMS.poApprove);
   const canEditItems = po.status === "pending" && (po.createdBy === session.userId || canManagePo);
 
   const poSet = await prisma.performanceSetting.findUnique({
@@ -395,7 +398,11 @@ export default async function PoDetailPage({
       {/* ─── รูปประกอบ PR ─── */}
       {po.prImageUrls.length > 0 && (
         <SectionCard className="mb-4" title="รูปประกอบ PR">
-          <PhotoStrip urls={po.prImageUrls} />
+          {canRemoveImages ? (
+            <PoRemovablePhotos urls={po.prImageUrls} onRemove={removePoImageAction.bind(null, id, "pr")} />
+          ) : (
+            <PhotoStrip urls={po.prImageUrls} />
+          )}
         </SectionCard>
       )}
 
@@ -409,7 +416,11 @@ export default async function PoDetailPage({
       {/* ─── รูปใบเสร็จ ─── */}
       {receiptUrls.length > 0 && (
         <SectionCard className="mb-4" title="รูปใบเสร็จ">
-          <PhotoStrip urls={receiptUrls} />
+          {canRemoveImages ? (
+            <PoRemovablePhotos urls={receiptUrls} onRemove={removePoImageAction.bind(null, id, "receipt")} />
+          ) : (
+            <PhotoStrip urls={receiptUrls} />
+          )}
         </SectionCard>
       )}
 
