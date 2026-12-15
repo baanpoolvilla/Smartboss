@@ -3,7 +3,7 @@ import { loadCloserSettle, loadExpenseTracking, pendingExpenseWorkOrders } from 
 import { expenseDueAt, isExpenseBacklog } from "@/modules/maintenance/lib/expense-deadline";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { AppScaffold, Fab } from "@/modules/maintenance/components/app-scaffold";
+import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import {
   listWorkOrders,
   listWorkOrderStubs,
@@ -14,9 +14,11 @@ import {
   listProperties,
   propertyCategoryMap,
 } from "@/modules/maintenance/data/properties";
-import { userNameMap } from "@/modules/maintenance/data/users";
+import { listOrgUsers, userNameMap } from "@/modules/maintenance/data/users";
 import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
 import { loadDoneWorkOrderCardsAction } from "./actions";
+import { WoCreateDialog } from "@/modules/maintenance/components/wo-create-dialog";
+import { WorkOrderCreateForm } from "@/modules/maintenance/components/wo-create-form";
 import { CloseHowtoBanner } from "@/modules/maintenance/components/close-howto-banner";
 import { EmptyState } from "@/modules/maintenance/components/ui";
 import {
@@ -73,6 +75,8 @@ export default async function WorkOrdersPage({
   // ก่อนจะ query ใบงาน
   const access = await workOrderAccess(session);
   const tracking = await loadExpenseTracking(orgId);
+  // ฟอร์มสร้างใบงานในหน้าต่างซ้อน — โหลดรายชื่อมากับบอร์ดเลย กดแล้วเด้งทันที
+  const formUsers = canCreate ? await listOrgUsers(orgId) : [];
 
   const [stubs, properties, expenseSet, propCats] = await Promise.all([
     isFilterMode ? Promise.resolve([]) : listWorkOrderStubs(orgId, { propertyId, access }),
@@ -163,7 +167,15 @@ export default async function WorkOrdersPage({
       }
       fab={
         canCreate ? (
-          <Fab href="/maintenance/work-orders/new" label="สร้างใบงาน" />
+          <WoCreateDialog label="สร้างใบงาน">
+            <WorkOrderCreateForm
+              inDialog
+              properties={properties}
+              users={formUsers}
+              currentUserId={session.userId}
+              canOpenPr={hasPermission(session, MAINT_PERMS.poCreate)}
+            />
+          </WoCreateDialog>
         ) : null
       }
     >
