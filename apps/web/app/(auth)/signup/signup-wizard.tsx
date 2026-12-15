@@ -6,7 +6,7 @@ import { Check, Crown, Laptop } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { PasswordInput } from "@/components/password-input";
 import { BUSINESS_TYPES, TRIAL_DAYS_LABEL } from "@/lib/onboarding/business-types";
-import { readTour, startGuidedTour, writeTour } from "@/components/tour/tour-client";
+import { readTour, writeTour } from "@/components/tour/tour-client";
 import { TeachButton } from "@/components/tour/teach-button";
 
 const input = "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
@@ -40,26 +40,11 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
-  // ทัวร์ชี้ทีละช่อง: ขึ้นเองครั้งแรกของแต่ละขั้น (ต่อเครื่อง) · กด "สอนฉัน" ดูซ้ำได้
+  // ไม่เด้งทัวร์เองแล้ว — กล่องบังปุ่ม "ยืนยัน" ตอนใส่รหัส (ผู้ใช้ 15/12/2569) · กด "สอนฉัน" ค่อยขึ้น
   useEffect(() => {
     // ทัวร์ของขั้นก่อนยังเปิดอยู่ → ปิด (ช่องของขั้นนั้นไม่อยู่บนจอแล้ว)
     const open = readTour();
     if (open?.id.startsWith("signup-") && open.id !== `signup-${step + 1}`) writeTour(null);
-    const key = `sb-tour-seen:signup-${step + 1}`;
-    try {
-      if (localStorage.getItem(key)) return;
-    } catch {
-      return;
-    }
-    const t = setTimeout(() => {
-      try {
-        localStorage.setItem(key, "1");
-      } catch {
-        /* ไม่เป็นไร */
-      }
-      startGuidedTour(`signup-${step + 1}`);
-    }, 500);
-    return () => clearTimeout(t);
   }, [step]);
 
   useEffect(() => {
