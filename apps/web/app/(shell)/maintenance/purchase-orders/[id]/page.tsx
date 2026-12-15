@@ -22,7 +22,8 @@ import {
   getPurchaseOrder,
   listPoComments,
 } from "@/modules/maintenance/data/purchase-orders";
-import { getProperty } from "@/modules/maintenance/data/properties";
+import { PoMetaEditor } from "@/modules/maintenance/components/po-meta-editor";
+import { getProperty, listProperties } from "@/modules/maintenance/data/properties";
 import { getWorkOrder } from "@/modules/maintenance/data/work-orders";
 import { listOrgUsers, userNameMap } from "@/modules/maintenance/data/users";
 import { poItemsFromJson, poStatusMeta } from "@/modules/maintenance/lib/po";
@@ -61,6 +62,7 @@ import {
   deletePoAction,
   updatePoItemsAction,
   updateOrderedItemsAction,
+  updatePoMetaAction,
   removePoImageAction,
   addPoImagesAction,
 } from "../actions";
@@ -126,13 +128,14 @@ export default async function PoDetailPage({
   // ใบงานต้นทาง — ดึงเฉพาะคนที่มีสิทธิ์ดูใบงาน คนที่ดูได้แค่ PR/PO ไม่ควรเห็น
   // หัวข้องานของใบงานที่ตัวเองเข้าไม่ถึงอยู่ดี
   const canSeeWo = hasPermission(session, MAINT_PERMS.workorderView);
-  const [property, comments, users, sourceWo] = await Promise.all([
+  const [property, comments, users, sourceWo, allProperties] = await Promise.all([
     po.propertyId ? getProperty(orgId, po.propertyId) : Promise.resolve(null),
     listPoComments(orgId, id),
     listOrgUsers(orgId),
     po.workOrderId && canSeeWo
       ? getWorkOrder(orgId, po.workOrderId)
       : Promise.resolve(null),
+    listProperties(orgId),
   ]);
   // ประวัติอนุมัติ/ไม่อนุมัติคำขอเลื่อน 3 ครั้งล่าสุด (เหมือนใบงาน) — จาก Log การใช้งาน ไม่ต้องมีตารางใหม่
   const dueHistory = ["approved", "ordered"].includes(po.status)
@@ -177,6 +180,7 @@ export default async function PoDetailPage({
   // แก้รายการอุปกรณ์ได้เฉพาะตอนรออนุมัติ — คนเปิด PR หรือคนจัดการ PR/PO (action เช็คซ้ำ)
   const canRemoveImages = canManagePo || isAssignedUser || hasPermission(session, MAINT_PERMS.poApprove);
   const canEditOrdered = ["ordered", "received"].includes(po.status) && (canManagePo || isAssignedUser);
+  const canEditMeta = po.status !== "cancelled" && (canManagePo || isAssignedUser);
   const canEditItems = po.status === "pending" && (po.createdBy === session.userId || canManagePo);
 
   const poSet = await prisma.performanceSetting.findUnique({
@@ -414,6 +418,19 @@ export default async function PoDetailPage({
             <PhotoStrip urls={po.prImageUrls} />
           )}
         </SectionCard>
+      )}
+
+      {canEditMeta && (
+        <PoMetaEditor
+          id={id}
+          notes={po.notes}
+          propertyId={po.propertyId}
+          poAssignedTo={po.poAssignedTo}
+          receiverAssignedTo={po.receiverAssignedTo}
+          users={users.map((u) => ({ id: u.id, name: u.name }))}
+          properties={allProperties.map((p) => ({ id: p.id, name: p.name }))}
+          action={updatePoMetaAction}
+        />
       )}
 
       {/* ─── หมายเหตุ ─── */}

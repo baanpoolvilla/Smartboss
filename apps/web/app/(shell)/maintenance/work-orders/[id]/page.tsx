@@ -56,7 +56,8 @@ import {
   listExternalPhotos,
 } from "@/modules/maintenance/data/external-upload";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
-import { priorityLabel } from "@/modules/maintenance/lib/priority";
+import { priorityLabel, PRIORITY_ORDER } from "@/modules/maintenance/lib/priority";
+import { WoInfoEditor } from "@/modules/maintenance/components/wo-info-editor";
 import { InfoRow, SectionCard } from "@/modules/maintenance/components/ui";
 import { PhotoStrip } from "@/modules/maintenance/components/photos";
 import {
@@ -81,6 +82,7 @@ import {
   updateWorkOrderPropertiesAction,
   reviewWorkOrderAction,
   removeWoPhotoAction,
+  updateWorkOrderInfoAction,
   addWoPhotosAction,
 } from "../actions";
 import { EditWorkOrderProperties } from "@/modules/maintenance/components/edit-work-order-properties";
@@ -461,6 +463,15 @@ export default async function WorkOrderDetailPage({
           <div className="min-h-12 whitespace-pre-wrap rounded-(--radius) border border-(--line) px-3 py-2 text-sm text-(--ink)">
             {wo.description || <span className="text-(--ink-soft)">ไม่มีรายละเอียด</span>}
           </div>
+          {(canManage || wo.createdBy === session.userId) && wo.status !== "cancelled" && (
+            <WoInfoEditor
+              title={wo.title}
+              description={wo.description ?? null}
+              priority={wo.priority}
+              priorities={PRIORITY_ORDER.map((v) => ({ value: v, label: priorityLabel(v) }))}
+              action={updateWorkOrderInfoAction.bind(null, wo.id)}
+            />
+          )}
         </div>
 
         {/* ตรวจงาน (10/11/2569 แบบงานบนบอร์ด) — รอตรวจ / ผ่านแล้ว / ไม่ผ่าน กลับมาแก้ */}

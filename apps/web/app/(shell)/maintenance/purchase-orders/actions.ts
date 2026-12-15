@@ -1253,3 +1253,58 @@ export async function updateOrderedItemsAction(formData: FormData): Promise<{ ok
   if (po.workOrderId) revalidatePath(`/maintenance/work-orders/${po.workOrderId}`);
   return { ok: true };
 }
+
+/**
+ * แก้ข้อมูลใบที่บันทึกแล้ว: หมายเหตุ · บ้าน · ผู้รับ PO · ผู้รับของ (ผู้ใช้ 15/12/2569 "บันทึกผิดแก้ไขไม่ได้")
+ * คนดำเนินการ/คนเปิดใบ/ผู้จัดการ PR/PO ทำได้ · ใบที่ยกเลิกแล้วไม่ให้แก้ · เก่า→ใหม่ลง Log การใช้งาน
+ * ผู้รับ PO / ผู้รับของ คนใหม่ได้แจ้งเตือน (ไม่แจ้งตัวเอง)
+ */
+export async function updatePoMetaAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  const s = await requireOrg();
+  const id = String(formData.get("id") ?? "");
+  const po = id ? await getPurchaseOrder(s.orgId, id) : null;
+  if (!po) return { ok: false, error: "ไม่พบ PO" };
+  try {
+    await assertCanProcess(po, s);
+  } catch {
+    return { ok: false, error: "ไม่มีสิทธิ์แก้ข้อมูลใบนี้" };
+  }
+  if (po.status === "cancelled") return { ok: false, error: "ใบที่ยกเลิกแล้วแก้ไม่ได้" };
+
+  const notes = tidyThaiMarks(String(formData.get("notes") ?? "").trim()).slice(0, 1000) || null;
+  const rawProp = String(formData.get("propertyId") ?? "");
+  let propertyId: string | null = po.propertyId;
+  if (rawProp !== "__keep__") {
+    if (rawProp) {
+      const ok = await prisma.property.findFirst({ where: { orgId: s.orgId, id: rawProp }, select: { id: true } });
+      if (!ok) return { ok: false, error: "ไม่พบบ้านที่เลือก" };
+      propertyId = ok.id;
+    } else propertyId = null;
+  }
+  const poAssignedTo = await orgUserId(s.orgId, String(formData.get("poAssignedTo") ?? "") || null);
+  const receiverAssignedTo = await orgUserId(s.orgId, String(formData.get("receiverAssignedTo") ?? "") || null);
+
+  await updatePurchaseOrder(s.orgId, id, { notes, propertyId, poAssignedTo, receiverAssignedTo });
+  // ค่าใช้จ่ายที่ผูกกับใบนี้ตามบ้านใหม่ด้วย (ไม่งั้นรายงานค่าใช้จ่ายรายบ้านผิด)
+  if (propertyId !== po.propertyId) {
+    await prisma.expense.updateMany({ where: { orgId: s.orgId, purchaseOrderId: id }, data: { propertyId } });
+  }
+  const names: Record<string, [unknown, unknown]> = {};
+  if (notes !== po.notes) names["หมายเหตุ"] = [po.notes, notes];
+  if (propertyId !== po.propertyId) names["บ้าน"] = [po.propertyId, propertyId];
+  if (poAssignedTo !== po.poAssignedTo) names["ผู้รับ PO"] = [po.poAssignedTo, poAssignedTo];
+  if (receiverAssignedTo !== po.receiverAssignedTo) names["ผู้รับของ"] = [po.receiverAssignedTo, receiverAssignedTo];
+  if (Object.keys(names).length > 0) {
+    await poLog(s, po, "update", `แก้ข้อมูลใบ (${Object.keys(names).join(", ")})`, { changes: names });
+    const note = async (uid: string | null, old: string | null, title: string, body: string) => {
+      if (uid && uid !== old && uid !== s.userId) {
+        await notifyUser(s.orgId, uid, { title, body, type: "purchase_order", referenceId: id, line: `${title}\n${body}` });
+      }
+    };
+    await note(poAssignedTo, po.poAssignedTo, `🛒 คุณเป็นผู้รับ PO: ${po.title}`, "ได้รับมอบหมายให้ดำเนินการซื้อ");
+    await note(receiverAssignedTo, po.receiverAssignedTo, `📦 คุณเป็นผู้รับของ: ${po.title}`, "เมื่อของมาถึงแล้ว กดยืนยันรับของในระบบ");
+  }
+  revalidatePath(`/maintenance/purchase-orders/${id}`);
+  revalidatePath("/maintenance/purchase-orders");
+  return { ok: true };
+}

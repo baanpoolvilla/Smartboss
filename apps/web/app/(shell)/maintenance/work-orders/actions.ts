@@ -1289,3 +1289,32 @@ export async function addWoPhotosAction(workOrderId: string, kind: WoPhotoKind, 
   await woLog(s, wo, "update", `เพิ่มภาพ${kind === "before" ? "ก่อน" : "หลัง"}แก้ไข ${urls.length} รูป`);
   revalidatePath(`/maintenance/work-orders/${workOrderId}`);
 }
+
+/** แก้หัวข้อ / รายละเอียด / ความเร่งด่วน ของใบงานที่สร้างแล้ว (พิมพ์ผิดแล้วแก้ไม่ได้ — 15/12/2569) · เก่า→ใหม่ลง Log */
+export async function updateWorkOrderInfoAction(workOrderId: string, formData: FormData): Promise<{ ok: boolean; error?: string }> {
+  const s = await requireOrg();
+  const wo = await getWorkOrder(s.orgId, workOrderId);
+  if (!wo || !canSeeWorkOrder(await workOrderAccess(s), wo)) return { ok: false, error: "ไม่พบใบงาน" };
+  if (!hasPermission(s, MAINT_PERMS.workorderManage) && wo.createdBy !== s.userId) {
+    return { ok: false, error: "ไม่มีสิทธิ์แก้ใบงานนี้" };
+  }
+  if (wo.status === "cancelled") return { ok: false, error: "ใบที่ยกเลิกแล้วแก้ไม่ได้" };
+  const title = tidyThaiMarks(String(formData.get("title") ?? "").trim()).slice(0, 200);
+  if (!title) return { ok: false, error: "กรอกหัวข้อ" };
+  const description = tidyThaiMarks(String(formData.get("description") ?? "").trim()).slice(0, 4000) || null;
+  const pr = String(formData.get("priority") ?? wo.priority);
+  const priority = ["urgent", "high", "medium", "low"].includes(pr) ? pr : wo.priority;
+  if (title === wo.title && description === (wo.description ?? null) && priority === wo.priority) return { ok: true };
+  await updateWorkOrder(s.orgId, workOrderId, { title, description, priority });
+  const diff: string[] = [];
+  if (title !== wo.title) diff.push("หัวข้อ");
+  if (description !== (wo.description ?? null)) diff.push("รายละเอียด");
+  if (priority !== wo.priority) diff.push("ความเร่งด่วน");
+  await woLog(s, wo, "update", `แก้${diff.join("/")}ของ`, {
+    from: { title: wo.title, description: wo.description, priority: wo.priority },
+    to: { title, description, priority },
+  });
+  revalidatePath(`/maintenance/work-orders/${workOrderId}`);
+  revalidatePath("/maintenance/work-orders");
+  return { ok: true };
+}
