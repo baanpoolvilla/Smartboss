@@ -2,7 +2,8 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Bookmark, ClipboardList, Clock, Copy, CornerUpLeft, Download, FileText, Hourglass, ImageOff, Megaphone, MicOff, MoreHorizontal, Pause, Pencil, Play, RotateCw, SmilePlus, Trash2, X, Wrench } from "lucide-react";
+import { ShareMessageDialog } from "./share-message-dialog";
+import { AlertCircle, Bookmark, ClipboardList, Clock, Copy, CornerUpLeft, Download, FileText, Hourglass, ImageOff, Megaphone, MicOff, MoreHorizontal, Pause, Pencil, Play, RotateCw, Share2, SmilePlus, Trash2, X, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@smartboss/ui/cn";
 import { REACTION_CHIP_CLASS, ReactionPicker } from "@/components/emoji-picker";
@@ -319,6 +320,7 @@ function ActionMenu({
   onEdit?: () => void;
 }) {
   const [confirmUnsend, setConfirmUnsend] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const canOpenWorkOrder = useWorkOrderAccessStore((s) => s.canOpen);
   useBackToClose(true, onClose);
   const canKeep =
@@ -326,6 +328,11 @@ function ActionMenu({
     !isKeepChannelId(message.channelId) &&
     (message.kind === "note" ||
       (message.kind === "text" && (!!message.body || message.attachments.some((a) => a.kind !== "sticker" && !a.expired && !!a.url))));
+  // แชร์ไปห้องอื่น: ข้อความธรรมดาที่มีตัวหนังสือหรือไฟล์ (การ์ดงาน/อนุมัติ/โน้ตแชร์ไม่ได้)
+  const canShare =
+    !message.deleted &&
+    message.kind === "text" &&
+    (!!message.body || message.attachments.some((a) => !a.expired && !!a.url));
   // อีโมจิที่ฉันกดบ่อย/ล่าสุดขึ้นก่อน (นับจากเซิร์ฟเวอร์ — ข้ามเครื่อง/ออกเข้าใหม่ก็จำ)
   const reactionUsage = useChatStore((s) => s.reactionUsage);
   const reactionEmojis = sortReactionEmojis(CHAT_REACTION_EMOJIS, reactionUsage);
@@ -386,6 +393,11 @@ function ActionMenu({
             }}
           >
             <Copy className="h-4 w-4 text-(--ink-soft)" /> คัดลอก
+          </button>
+        )}
+        {canShare && (
+          <button type="button" className={item} onClick={() => setSharing(true)} data-testid="chat-share">
+            <Share2 className="h-4 w-4 text-(--ink-soft)" /> แชร์
           </button>
         )}
         {/* เก็บลงคลัง Keep (แบบ LINE) — ห้อง Keep Memo เก็บให้อัตโนมัติอยู่แล้ว ไม่ต้องมีปุ่ม */}
@@ -453,6 +465,9 @@ function ActionMenu({
           <X className="h-4 w-4 text-(--ink-soft)" /> ปิด
         </button>
       </div>
+      {sharing && (
+        <ShareMessageDialog body={message.body ?? null} attachments={message.attachments} fromChannelId={message.channelId} onClose={onClose} />
+      )}
     </div>,
     document.body
   );
