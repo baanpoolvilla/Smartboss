@@ -448,6 +448,14 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
             ) : h.canEarly ? (
               <>
                 <b>ส่งก่อนได้เลย</b> {h.round.label} ครบกำหนด <b>{shortDay(h.dueDay)}</b> · ส่งตอนนี้นับเป็นตรงเวลา ไม่ต้องส่งซ้ำ
+                {/* ให้เห็นชัดว่าโพสต์นี้ถูกนับเป็นรีพอตรอบนี้หรือไม่ — ห้องที่มีรอบเดียวระบบเลือกให้เอง (ผู้ใช้ 15/12/2569 "จะรู้ได้ไงว่าเราเลือก") */}
+                {activeRound?.id === h.round.id && (
+                  excludeFromSubmission ? (
+                    <b data-testid="early-state" className="ml-1 text-[var(--ink-soft)]"> · ✕ โพสต์นี้ไม่นับเป็นรีพอต</b>
+                  ) : (
+                    <b data-testid="early-state" className="ml-1"> · ✓ โพสต์นี้จะนับเป็นรีพอตรอบนี้</b>
+                  )
+                )}
               </>
             ) : (
               <>
