@@ -231,6 +231,38 @@ export function earlyPostsForRound<
   });
 }
 
+/**
+ * รอบรายสัปดาห์/รายเดือนที่กำลังจะถึงของ user คนนี้ — ใช้ขึ้นข้อความบนกล่องโพสต์ว่า "ครบกำหนดวันไหน ส่งก่อนได้ตั้งแต่เมื่อไร"
+ * (ผู้ใช้ 15/12/2569 "ยังไม่รู้เลยว่าจะส่งก่อนอะไรยังไง") · ดูข้างหน้าไม่เกิน 45 วัน · ตั้งส่งล่วงหน้า 0 วัน = ไม่มีรอบ
+ * canEarly = วันนี้อยู่ในช่วงส่งก่อนแล้ว · sent = ส่งก่อนไปแล้ว (ผู้เรียกบอกเอง ไม่ใช้ข้อมูลโพสต์ในที่นี้)
+ */
+export function upcomingPeriodicRounds(
+  topic: Pick<ReportTopic, "submissionRounds" | "cutoffs" | "requiredWeekdays" | "visibility">,
+  userId: string,
+  today: string,
+  groups: SubmitterGroup[],
+  cfg: EarlySubmitDays
+): { round: SubmissionRound; dueDay: string; startDay: string; canEarly: boolean }[] {
+  const out: { round: SubmissionRound; dueDay: string; startDay: string; canEarly: boolean }[] = [];
+  for (const round of effectiveRoundsOf(topic)) {
+    const n = earlyDaysOf(round, cfg);
+    if (n <= 0) continue;
+    if (!resolveRoundSubmitters(round, topic.visibility, groups).includes(userId)) continue;
+    let dueDay: string | null = null;
+    for (let i = 1; i <= 45; i++) {
+      const d = addDaysStr(today, i);
+      if (roundRunsOnDay(round, d)) {
+        dueDay = d;
+        break;
+      }
+    }
+    if (!dueDay) continue;
+    const startDay = addDaysStr(dueDay, -n);
+    out.push({ round, dueDay, startDay, canEarly: today >= startDay });
+  }
+  return out;
+}
+
 /** รอบรายสัปดาห์/รายเดือนที่ user คนนี้ "ส่งล่วงหน้า" ได้ในวัน `day` (ยังไม่ถึงวันครบกำหนด) พร้อมวันครบกำหนด */
 export function earlyRoundsForUserOnDay(
   topic: Pick<ReportTopic, "submissionRounds" | "cutoffs" | "requiredWeekdays" | "visibility">,

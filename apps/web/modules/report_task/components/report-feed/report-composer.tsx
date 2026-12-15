@@ -16,6 +16,7 @@ import {
   attributionRounds,
   earlyRoundsForUserOnDay,
   earlyPostsForRound,
+  upcomingPeriodicRounds,
 } from "@/modules/report_task/lib/submission-rounds";
 import { useReportPenaltySettingsStore } from "@/modules/report_task/store/report-penalty-settings-store";
 import { effectiveHardCutoffTime, isPastHardCutoff } from "@/modules/report_task/lib/report-cutoff";
@@ -234,6 +235,14 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
     const [, m, d] = due.split("-");
     return `${d}/${m}`;
   };
+  // บอกรอบสัปดาห์/เดือนที่กำลังจะถึง ครบกำหนดวันไหน ส่งก่อนได้ตั้งแต่เมื่อไร (ผู้ใช้ 15/12/2569)
+  const periodicHints = retro
+    ? []
+    : upcomingPeriodicRounds(topic, viewingAsUserId, today, submitterGroups, earlySubmitDays).map((u) => ({
+        ...u,
+        sent: earlyPostsForRound(allPosts, topic.id, viewingAsUserId, u.round, u.dueDay, earlySubmitDays).length > 0,
+      }));
+  const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" });
   const nowMinutes = now().getHours() * 60 + now().getMinutes();
   // Default pick: the nearest round not yet passed; once every round today
   // is overdue, default to the last one (someone opening the composer after
@@ -418,6 +427,35 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
             </span>
           )}
         </div>
+
+        {periodicHints.map((h) => (
+          <div
+            key={h.round.id}
+            data-testid="early-hint"
+            className={cn(
+              "rounded-lg border px-3 py-2 text-xs",
+              h.sent
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : h.canEarly
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                  : "border-[var(--line)] bg-[var(--bg-soft)] text-[var(--ink-soft)]"
+            )}
+          >
+            {h.sent ? (
+              <>
+                <b>ส่งก่อนแล้ว ✓</b> {h.round.label} · ครบกำหนด {shortDay(h.dueDay)} · ไม่ต้องส่งซ้ำ
+              </>
+            ) : h.canEarly ? (
+              <>
+                <b>ส่งก่อนได้เลย</b> {h.round.label} ครบกำหนด <b>{shortDay(h.dueDay)}</b> · ส่งตอนนี้นับเป็นตรงเวลา ไม่ต้องส่งซ้ำ
+              </>
+            ) : (
+              <>
+                {h.round.label} ครบกำหนด <b>{shortDay(h.dueDay)}</b> · ส่งก่อนได้ตั้งแต่ <b>{shortDay(h.startDay)}</b>
+              </>
+            )}
+          </div>
+        ))}
 
         {/* C4 — a room with 2+ rounds today can't have the round guessed
             from post time alone (10:00 could be "รอบ 9 สาย" or "รอบ 11

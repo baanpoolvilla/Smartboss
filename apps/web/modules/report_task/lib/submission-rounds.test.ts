@@ -6,6 +6,7 @@ import {
   earlyDueDayOf,
   earlyPostsForRound,
   normalizeEarlySubmitDays,
+  upcomingPeriodicRounds,
 } from "@/modules/report_task/lib/submission-rounds";
 import type { SubmissionRound } from "@/modules/report_task/store/report-feed-store";
 
@@ -87,5 +88,22 @@ describe("ส่งล่วงหน้า (early submit) for weekly/monthly ro
   it("settings are clamped and fall back to defaults", () => {
     expect(normalizeEarlySubmitDays(null)).toEqual({ weekly: 1, monthly: 5 });
     expect(normalizeEarlySubmitDays({ weekly: 10, monthly: -1 })).toEqual({ weekly: 6, monthly: 5 });
+  });
+});
+
+describe("upcomingPeriodicRounds (ข้อความบนกล่องโพสต์: ครบกำหนดวันไหน ส่งก่อนได้ตั้งแต่เมื่อไร)", () => {
+  const weekly = { ...round("weekly", "17:00"), weekdays: [5], submitters: { mode: "people", userIds: ["u1"] } } as unknown as SubmissionRound;
+  const topic = { submissionRounds: [weekly], cutoffs: [], requiredWeekdays: undefined, visibility: undefined } as never;
+  // 15/12/2569 = วันอังคาร · ครบกำหนดทุกวันศุกร์ = 18/12
+  it("ตั้ง 5 วัน: วันอังคารอยู่ในช่วงส่งก่อนแล้ว", () => {
+    const [h] = upcomingPeriodicRounds(topic, "u1", "2026-12-15", [], { weekly: 5, monthly: 7 });
+    expect(h).toMatchObject({ dueDay: "2026-12-18", startDay: "2026-12-13", canEarly: true });
+  });
+  it("ตั้ง 1 วัน: ยังไม่ถึงช่วง บอกว่าส่งก่อนได้ตั้งแต่วันพฤหัส", () => {
+    const [h] = upcomingPeriodicRounds(topic, "u1", "2026-12-15", [], { weekly: 1, monthly: 5 });
+    expect(h).toMatchObject({ dueDay: "2026-12-18", startDay: "2026-12-17", canEarly: false });
+  });
+  it("ตั้ง 0 วัน: ไม่มีข้อความ", () => {
+    expect(upcomingPeriodicRounds(topic, "u1", "2026-12-15", [], { weekly: 0, monthly: 0 })).toEqual([]);
   });
 });
