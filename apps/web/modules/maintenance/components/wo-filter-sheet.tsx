@@ -7,9 +7,8 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { ASSIGNED_BY_ME, ASSIGNED_TO_ME, UNASSIGNED } from "./person-filter";
 
 /**
- * มือถือ: ตัวกรองบอร์ดใบงานรวมไว้ปุ่มเดียว เปิดเป็นแผ่นจากด้านล่าง (ผู้ใช้ 13/11/2569 เลือกแบบ 1)
- * แบบเดียวกับ Asana / ClickUp — ช่องค้นหาอยู่บนหัวตลอด ค้นไปด้วยเปลี่ยนตัวกรองไปด้วยได้
- * จอใหญ่ไม่ใช้ตัวนี้ ตัวกรองยังเรียงอยู่บนแถบหัวเหมือนเดิม
+ * ตัวกรองบอร์ดใบงานรวมไว้ปุ่มเดียว (มือถือ 13/11/2569 · จอคอมด้วย 15/12/2569 "กินพื้นที่เยอะเกินไป")
+ * มือถือ = แผ่นจากด้านล่าง · จอใหญ่ = หน้าต่างกลางจอ
  */
 
 export function FilterButton({ count, onClick }: { count: number; onClick: () => void }) {
@@ -90,15 +89,15 @@ export function FilterSheet({
   const pickedPerson = assignee && !quick.includes(assignee) ? assignee : "";
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end bg-black/40" onClick={onClose} data-testid="wo-board-filter-sheet">
+    <div className="fixed inset-0 z-[70] flex items-end bg-black/40 sm:items-center sm:justify-center sm:p-4" onClick={onClose} data-testid="wo-board-filter-sheet">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="ตัวกรองใบงาน"
         onClick={(e) => e.stopPropagation()}
-        className="grid max-h-[85vh] w-full gap-4 overflow-y-auto rounded-t-2xl bg-(--bg) px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]"
+        className="grid max-h-[85vh] w-full gap-4 overflow-y-auto rounded-t-2xl bg-(--bg) px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-2xl sm:pt-4"
       >
-        <div className="mx-auto h-1 w-10 rounded-full bg-(--line)" aria-hidden="true" />
+        <div className="mx-auto h-1 w-10 rounded-full bg-(--line) sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-(--ink)">ตัวกรอง</h2>
           <div className="flex items-center gap-1">

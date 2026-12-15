@@ -5,7 +5,7 @@ import type { WorkOrderScoreChip } from "@/modules/maintenance/data/work-order-s
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
-import { ASSIGNED_BY_ME, ASSIGNED_TO_ME, PersonFilter, UNASSIGNED } from "./person-filter";
+import { ASSIGNED_BY_ME, ASSIGNED_TO_ME, UNASSIGNED } from "./person-filter";
 import { FilterButton, FilterSheet } from "./wo-filter-sheet";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -1018,33 +1018,13 @@ export function WorkOrderBoard({
         <span className={`pointer-events-none absolute text-(--ink-soft) ${wide ? "right-3" : "right-1.5 lg:right-2.5"}`} aria-hidden="true">▾</span>
       </label>
     ) : null;
-  const houseSelect = houseSelectEl(false);
-
-  const sortSelect = (
-    <label className="relative inline-flex h-8 min-w-0 items-center rounded-(--radius) border border-(--line) bg-(--bg) pl-2 pr-6 text-[13px] sm:shrink-0 lg:h-9 lg:pl-3 lg:pr-8 lg:text-sm">
-      <span className="mr-1 shrink-0 text-(--ink-soft)">↕<span className="hidden sm:inline"> เรียง:</span></span>
-      <select
-        aria-label="จัดเรียงใบงาน"
-        data-testid="wo-board-sort"
-        className="min-w-0 max-w-[5.5rem] appearance-none truncate bg-transparent pr-1 font-medium text-(--ink) outline-none sm:max-w-none"
-        value={sort}
-        onChange={(e) => setSort(asSort(e.target.value))}
-      >
-        <option value="due">ใกล้ครบกำหนด</option>
-        <option value="latest">เปิดล่าสุด</option>
-        <option value="closed">ปิดล่าสุด</option>
-      </select>
-      <span className="pointer-events-none absolute right-1.5 text-(--ink-soft) lg:right-2.5" aria-hidden="true">▾</span>
-    </label>
-  );
-
   const closeSearch = () => {
     setQuery("");
     setSearchOpen(false);
   };
   const searchActive = searchOpen || !!query;
-  // มือถือ: ช่องค้นหาอยู่บนแถบหัวตลอด + ปุ่ม "กรอง" ปุ่มเดียวเปิดแผ่นตัวกรอง (ผู้ใช้ 13/11/2569 เลือกแบบ 1)
-  // จอใหญ่: ไอคอนแว่นขยาย กดแล้วค่อยกางช่องค้นหา เหมือนเดิม
+  // แถบหัวเหลือแค่ แว่นขยาย + ปุ่ม "กรอง" ทั้งคอมและมือถือ (ผู้ใช้ 15/12/2569 "มันกินพื้นที่เยอะเกินไป")
+  // ผู้รับผิดชอบ / บ้าน / การเรียง อยู่ในแผ่นตัวกรอง
   const searchInput = (wide: boolean) => (
       <label
         className={`relative inline-flex min-w-0 items-center rounded-(--radius) border border-(--brand-navy) bg-(--bg) pl-2 pr-7 ${
@@ -1053,8 +1033,7 @@ export function WorkOrderBoard({
       >
         <Search className="mr-1.5 h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />
         <input
-          // มือถือ: ช่องค้นหาโชว์ตลอด ห้ามโฟกัสเองตอนเปิดหน้า (คีย์บอร์ดจะเด้งขึ้นมา)
-          autoFocus={!isMobile}
+          autoFocus
           type="search"
           data-testid="wo-board-search"
           aria-label="ค้นหาใบงาน"
@@ -1065,8 +1044,7 @@ export function WorkOrderBoard({
           onBlur={() => !query.trim() && setSearchOpen(false)}
           className="min-w-0 flex-1 bg-transparent text-(--ink) outline-none placeholder:text-(--ink-faint) [&::-webkit-search-cancel-button]:hidden"
         />
-        {/* มือถือ: ช่องว่างอยู่แล้ว ไม่ต้องมีปุ่มล้าง · จอใหญ่: ✕ = ปิดช่องค้นหา */}
-        {(!isMobile || query) && (
+        {/* ✕ = ล้างคำค้นและปิดช่อง */}
         <button
           type="button"
           aria-label="ล้างคำค้น"
@@ -1076,12 +1054,11 @@ export function WorkOrderBoard({
         >
           <X className="h-3.5 w-3.5" />
         </button>
-        )}
       </label>
   );
   const searchBox =
-    searchActive && !isMobile ? (
-      searchInput(false)
+    searchActive ? (
+      searchInput(isMobile)
     ) : (
       <button
         type="button"
@@ -1097,20 +1074,6 @@ export function WorkOrderBoard({
 
   const hasPersonFilter = (canPickPeople && assigneeOptions.length > 0) || !!currentUserId;
   const filterCount = (assignee !== null ? 1 : 0) + (group || houseId ? 1 : 0) + (sort !== "due" ? 1 : 0);
-  const personFilter =
-    hasPersonFilter ? (
-      <PersonFilter
-        label="ผู้รับผิดชอบ"
-        value={assignee}
-        onChange={setAssignee}
-        people={assigneeOptions}
-        showUnassigned={hasUnassigned}
-        showMine={!!currentUserId}
-        showPeople={canPickPeople}
-        compact={isMobile}
-      />
-    ) : null;
-
   return (
     /*
      * h-full ทั้งสองขนาดจอ ไม่ใช่แค่ lg
@@ -1123,23 +1086,13 @@ export function WorkOrderBoard({
     <div className="flex h-full flex-col">
       {toolbarSlot &&
         createPortal(
-          isMobile ? (
-            <div className="flex w-full min-w-0 items-center gap-2">
-              {searchInput(true)}
-              <FilterButton count={filterCount} onClick={() => setFilterOpen(true)} />
-            </div>
-          ) : (
-            <div className="flex min-w-0 items-center gap-2">
-              {personFilter}
-              {houseSelect}
-              {sortSelect}
-              {searchBox}
-            </div>
-          ),
+          <div className="flex w-full min-w-0 items-center gap-2">
+            {searchBox}
+            <FilterButton count={filterCount} onClick={() => setFilterOpen(true)} />
+          </div>,
           toolbarSlot,
         )}
-      {isMobile && (
-        <FilterSheet
+      <FilterSheet
           open={filterOpen}
           onClose={closeFilter}
           assignee={assignee}
@@ -1159,7 +1112,6 @@ export function WorkOrderBoard({
             setSort("due");
           }}
         />
-      )}
       {/* ─── มือถือ: แท็บ 4 สถานะ ─── */}
       <div className="flex min-h-0 flex-1 flex-col lg:hidden">
         <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-(--line)">
