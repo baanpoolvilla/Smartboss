@@ -19,6 +19,7 @@ import { resolveScorePeriodParam, scorePeriodOf, scorePeriodRange, scorePeriodLa
 import { loadScorePeriodConfig, loadScorePeriodReadyAt } from "@/lib/score-period-config";
 import { ScorePeriodNotice } from "@/components/score-period-notice";
 import { ScorePeriodStatus } from "@/components/score-period-status";
+import { renderScoreSummary } from "./score-summary";
 
 /**
  * ดูเป็นเดือนปฏิทิน (1 ถึงสิ้นเดือน) ไม่ใช่ "30 วันล่าสุด" — เกรดและค่าคอมตัดรอบรายเดือน
@@ -46,12 +47,43 @@ function toneOfRank(rank: number, total: number): string {
 export async function renderScoreTab(
   session: OrgSession,
   rangeParam: string | undefined,
+  summary?: { view?: string; year?: string; months: string[] },
 ): Promise<React.ReactNode> {
   if (!hasPermission(session, ADMIN_PERMS.performanceView)) {
     return <NoPermission what="คะแนน & เกรด" />;
   }
 
   const period = await loadScorePeriodConfig(session.orgId);
+  const isSummary = summary?.view === "sum";
+  const viewTabs = (
+    <div className="flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
+      {[
+        { label: "รายเดือน", href: "/hr/employees?tab=score", on: !isSummary },
+        { label: "สรุป รายปี / ไตรมาส", href: "/hr/employees?tab=score&view=sum", on: isSummary },
+      ].map((t) => (
+        <Link
+          prefetch={false}
+          key={t.label}
+          href={t.href}
+          className={t.on ? "rounded-[10px] bg-(--bg) px-3 py-1.5 text-xs font-semibold text-(--ink) shadow-sm" : "rounded-[10px] px-3 py-1.5 text-xs text-(--ink-soft)"}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </div>
+  );
+  if (isSummary) {
+    const tone = (grade: string, order: string[]) => {
+      const i = order.indexOf(grade);
+      return toneOfRank(i === -1 ? order.length : i, order.length + 1);
+    };
+    return (
+      <div className="flex flex-col gap-4">
+        {viewTabs}
+        {await renderScoreSummary(session, period, summary?.year, summary?.months ?? [], tone)}
+      </div>
+    );
+  }
   const month = resolveScorePeriodParam(period, rangeParam);
   const thisMonth = scorePeriodOf(period, new Date());
 
@@ -74,6 +106,7 @@ export async function renderScoreTab(
 
   return (
     <div className="flex flex-col gap-4">
+      {viewTabs}
       <ScorePeriodNotice period={period} readyAt={await loadScorePeriodReadyAt(session.orgId, period, thisMonth)} />
       {/* เดือนที่เลือกดู พร้อมเอาไปคิดเงินเดือนหรือยัง */}
       <ScorePeriodStatus period={period} month={month} readyAt={await loadScorePeriodReadyAt(session.orgId, period, month)} />

@@ -34,6 +34,9 @@ export default async function EmployeesPage({
     imported?: string;
     range?: string;
     month?: string;
+    view?: string;
+    year?: string;
+    [monthFlag: `m${number}`]: string | undefined;
   }>;
 }) {
   const session = await requireOrg();
@@ -94,7 +97,7 @@ export default async function EmployeesPage({
 
         const body =
           tab === "score"
-            ? await renderScoreTab(session, sp.range)
+            ? await renderScoreTab(session, sp.range, { view: sp.view, year: sp.year, months: Array.from({ length: 12 }, (_, i) => i + 1).filter((n) => sp[`m${n}`]).map(String) })
             : tab === "commission"
               ? await renderCommissionTab(session, resolveScorePeriodParam(await loadScorePeriodConfig(session.orgId), sp.month), canManageCommission)
               : await renderRegistryTab(session, canManage, sp.status, sp.imported);
