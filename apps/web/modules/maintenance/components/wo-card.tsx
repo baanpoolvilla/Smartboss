@@ -379,6 +379,16 @@ export function WoCard(p: WoCardProps) {
             {/* สถานะไม่ขึ้นบนการ์ด — คอลัมน์บอกอยู่แล้ว แบบการ์ดงาน (ใบที่ปิดแล้วมีป้ายด้านบนแทน) */}
             {due && <DueBadge due={due} open={open || !!expenseDue} showLeft={!!expenseDue} />}
             {taskLook && scoreChip}
+            {/* ใบส่วนตัว — ป้ายเดียวกับการ์ดงานส่วนตัว (ผู้ใช้ 16/12/2569 "ด้านหน้าไม่แสดง") · PM/อัตโนมัติ ยังไม่ขึ้นตามเดิม */}
+            {taskLook && p.isPrivate && (
+              <span
+                data-testid="wo-private-badge"
+                className="inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-md bg-[var(--accent)] px-1.5 text-[10px] font-semibold text-[var(--brand-green-dark)]"
+              >
+                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                ส่วนตัว
+              </span>
+            )}
             {/* แบบงาน: ป้ายประเภท (PM/อัตโนมัติ/ส่วนตัว) อยู่แถวล่างแบบป้าย "ทำซ้ำ/ส่วนตัว" ของงาน */}
             {taskLook &&
               footerTags.map((t) => (
