@@ -168,6 +168,65 @@ export async function postWorkOrderCard(
   }
 }
 
+/**
+ * การ์ด "นัดประชุม" ลงแชทส่วนตัว คนเชิญ ↔ คนถูกเชิญ (SB-Comment 13-15/12 "แจ้งเตือนไปยังแชตด้วยทั้งผู้เชิญและผู้ถูกเชิญ")
+ * เรียกจาก org-store ตอนมีแจ้งเตือน "แท็กคุณในประชุม" ใหม่ — ครอบทั้งสร้างใหม่และเพิ่มคนทีหลัง
+ * กันซ้ำด้วย clientId = meet-<meetingId> ต่อห้องต่อคนเชิญ · ไม่ throw
+ */
+export async function postMeetingCard(orgId: string, input: { inviterId: string; inviteeId: string; meetingId: string }): Promise<void> {
+  if (input.inviterId === input.inviteeId) return;
+  type M = { id?: string; title?: string; start?: string; end?: string; location?: string };
+  try {
+    const find = async () => {
+      const { data } = await readStore<M[]>(orgId, "meetings");
+      return Array.isArray(data) ? data.find((m) => m?.id === input.meetingId) : undefined;
+    };
+    // แจ้งเตือนกับตัวประชุมบันทึกคนละจังหวะ — รอไม่เกิน ~10 วิ ไม่เจอ = ไม่โพสต์การ์ดของประชุมที่ไม่มีอยู่จริง
+    let meeting = await find();
+    for (let i = 0; i < 8 && !meeting; i++) {
+      await new Promise((r) => setTimeout(r, 1250));
+      meeting = await find();
+    }
+    if (!meeting || typeof meeting.start !== "string") return;
+    const title = meeting.title || "ประชุม";
+    await insertCard(orgId, {
+      assignerId: input.inviterId,
+      assigneeId: input.inviteeId,
+      clientId: `meet-${input.meetingId}`,
+      body: `นัดประชุม "${title}"`,
+      card: {
+        taskId: input.meetingId,
+        title,
+        dueDate: null,
+        link: `/report-task/calendar?meeting=${encodeURIComponent(input.meetingId)}`,
+        target: "meeting",
+        meeting: { start: meeting.start, end: meeting.end ?? "", location: meeting.location ?? "" },
+      },
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return;
+    console.error("[chat] meeting card failed", err);
+  }
+}
+
+/** ลบ/ยกเลิกประชุมแล้ว การ์ดในแชทหายไปด้วย (แบบ removeTaskCards) */
+export async function removeMeetingCards(orgId: string, meetingIds: string[]): Promise<void> {
+  if (meetingIds.length === 0) return;
+  try {
+    const rows = await prisma.chatMessage.findMany({
+      where: { orgId, kind: "task", deletedAt: null, clientId: { in: meetingIds.map((id) => `meet-${id}`) } },
+      select: { id: true, channelId: true },
+    });
+    if (rows.length === 0) return;
+    await prisma.chatMessage.updateMany({ where: { orgId, id: { in: rows.map((r) => r.id) } }, data: { deletedAt: new Date() } });
+    for (const r of rows) {
+      await broadcastToChannel(orgId, r.channelId, { type: "chat.message.deleted", channelId: r.channelId, messageId: r.id }).catch(() => {});
+    }
+  } catch (err) {
+    console.error("[chat] remove meeting cards failed", err);
+  }
+}
+
 async function insertCard(
   orgId: string,
   input: { assignerId: string; assigneeId: string; clientId: string; body: string; card: ChatTaskCard }

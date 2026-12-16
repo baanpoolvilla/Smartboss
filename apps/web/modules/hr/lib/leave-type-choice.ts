@@ -77,7 +77,7 @@ export function leaveTypeHint(
   daysAhead: number | null = null,
 ): string {
   const left = t.weeklyDays
-    ? `สัปดาห์ละ ${t.weeklyDays} วัน`
+    ? `สัปดาห์ละ ${t.weeklyDays} วัน (นับจันทร์–อาทิตย์)`
     : t.yearly
     ? yearlyText(t.yearly)
     : t.availableDays != null

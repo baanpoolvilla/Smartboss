@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarClock, ChevronRight, ClipboardList, FolderKanban, UserRound, Wrench } from "lucide-react";
+import { CalendarClock, CalendarDays, ChevronRight, ClipboardList, MapPin, FolderKanban, UserRound, Wrench } from "lucide-react";
 import { cn } from "@smartboss/ui/cn";
 
 import { formatShortDate } from "@/modules/report_task/lib/format";
@@ -30,7 +30,51 @@ export function TaskCard({ card, body, mine }: { card: ChatTaskCard; body: strin
   if (card.approval) return <ApprovalCard card={card as ChatTaskCard & { approval: NonNullable<ChatTaskCard["approval"]> }} />;
   // การ์ด "เสร็จแล้ว รอตรวจ" (ห้องเดียวกัน) — มีปุ่มผ่าน
   if (card.review) return <ReviewCard card={card as ChatTaskCard & { review: NonNullable<ChatTaskCard["review"]> }} />;
+  if (card.target === "meeting") return <MeetingCard card={card} mine={mine} />;
   return <PlainTaskCard card={card} body={body} mine={mine} />;
+}
+
+/** การ์ดนัดประชุม — กดแล้วไปเปิดประชุมนั้นในปฏิทิน */
+function MeetingCard({ card, mine }: { card: ChatTaskCard; mine: boolean }) {
+  const m = card.meeting;
+  const day = m && /^(\d{4})-(\d{2})-(\d{2})/.exec(m.start);
+  const from = m?.start.slice(11, 16);
+  const to = m?.end.slice(11, 16);
+  return (
+    <Link
+      href={card.link}
+      data-testid="chat-meeting-card"
+      className={cn(
+        "block w-64 max-w-full overflow-hidden rounded-2xl border border-(--line) bg-(--bg) text-left shadow-[0_1px_1px_rgba(0,0,0,0.06)] hover:bg-(--bg-soft)",
+        mine ? "rounded-tr-md" : "rounded-tl-md"
+      )}
+    >
+      <div className="flex items-center gap-2 border-b border-(--line) bg-(--bg-soft) px-3 py-2 text-xs font-semibold text-(--ink-soft)">
+        <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>นัดประชุม</span>
+      </div>
+      <div className="flex flex-col gap-1 px-3 py-2.5">
+        <div className="line-clamp-2 text-[15px] font-semibold text-(--ink)">{card.title}</div>
+        {day && (
+          <div className="flex items-center gap-1 text-xs text-(--ink)">
+            <CalendarClock className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />
+            {Number(day[3])}/{Number(day[2])}/{day[1]}
+            {from ? ` · ${from}${to ? `–${to}` : ""} น.` : ""}
+          </div>
+        )}
+        {m?.location && (
+          <div className="flex min-w-0 items-center gap-1 text-xs text-(--ink-soft)">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{m.location}</span>
+          </div>
+        )}
+      </div>
+      <div className="flex items-center justify-between border-t border-(--line) px-3 py-2 text-sm font-semibold text-(--chat-accent,#06c755)">
+        เปิดดูประชุม
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      </div>
+    </Link>
+  );
 }
 
 function PlainTaskCard({ card, body, mine }: { card: ChatTaskCard; body: string | null; mine: boolean }) {

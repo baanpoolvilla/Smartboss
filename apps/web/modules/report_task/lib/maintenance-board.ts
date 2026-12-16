@@ -123,7 +123,7 @@ export interface MaintenanceBoardItem {
     dueExtended?: boolean;
   };
   /** เช็กลิสต์ของใบงาน ติ๊กแล้วกี่ข้อจากทั้งหมด — แถบความคืบหน้าแบบการ์ดงาน (13/12/2569) · PR/PO = ขั้นที่ถึงแล้วจาก 4 ขั้น */
-  checklist?: { done: number; total: number };
+  checklist?: { done: number; total: number; items?: { text: string; done: boolean }[] };
   /** ส่งงานแล้ว รอคนเปิดใบตรวจ (ตรวจงาน 10/11/2569) */
   awaitingReview?: boolean;
   /** คนที่ดูอยู่คือคนเปิดใบ — แถบแดง "รอคุณตรวจ" บนการ์ด */

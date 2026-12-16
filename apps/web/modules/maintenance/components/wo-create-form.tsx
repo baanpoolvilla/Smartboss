@@ -129,6 +129,7 @@ export function WorkOrderCreateForm({
           title="เลือกบ้าน"
           heading="บ้าน *"
           boxed
+          quickPick
           emptyText="เลือกบ้าน"
           addLabel="เลือกบ้าน"
           options={properties.filter((p) => !p.archivedAt).map((p) => ({ id: p.id, label: p.name }))}

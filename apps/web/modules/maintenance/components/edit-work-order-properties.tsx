@@ -74,6 +74,7 @@ export function EditWorkOrderProperties({
               name="propertyIds"
               title="เลือกบ้าน"
               heading="บ้าน *"
+              quickPick
               emptyText="กรุณาเลือกอย่างน้อย 1 บ้าน"
               addLabel="เลือกบ้าน"
               options={options}

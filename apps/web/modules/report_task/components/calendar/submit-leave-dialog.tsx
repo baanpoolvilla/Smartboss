@@ -157,7 +157,7 @@ export function SubmitLeaveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
         <DialogClose
           render={<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2" />}
         >

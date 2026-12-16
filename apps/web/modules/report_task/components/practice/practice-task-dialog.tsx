@@ -108,7 +108,7 @@ export function PracticeTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={requestClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{isCreate ? "สร้างงานใหม่" : task!.title}</DialogTitle>
         </DialogHeader>

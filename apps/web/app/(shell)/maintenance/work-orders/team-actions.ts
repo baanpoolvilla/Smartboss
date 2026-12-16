@@ -11,6 +11,7 @@
  * เช็กลิสต์ — กติกาใน modules/maintenance/lib/work-order-checklist.ts (เหมือนงาน)
  */
 import { randomUUID } from "node:crypto";
+import { setChecklistOnCard } from "@/modules/report_task/lib/db/wo-checklist-on-card";
 import { revalidatePath } from "next/cache";
 import { prisma, Prisma } from "@smartboss/database";
 import { requireOrg, hasPermission, canViewAll } from "@smartboss/auth";
@@ -248,6 +249,19 @@ export async function toggleChecklistItemAction(workOrderId: string, itemId: str
     c.id === itemId ? { ...c, done: nowDone, doneBy: nowDone ? s.userId : null, doneAt: nowDone ? new Date().toISOString() : null } : c,
   );
   await saveChecklist(s, wo, next, "");
+  return {};
+}
+
+/** ติ๊ก "แสดงบนการ์ด" ของเช็กลิสต์ — คนในใบ คนเปิดใบ หรือคนที่แก้ทีมได้ (แค่การแสดงผล ไม่แตะตัวงาน) */
+export async function setChecklistOnCardAction(workOrderId: string, on: boolean): Promise<Result> {
+  const s = await requireOrg();
+  const loaded = await loadOpen(s, workOrderId);
+  if (typeof loaded === "string") return { error: loaded };
+  const wo = loaded;
+  const involved = wo.createdBy === s.userId || workOrderMemberIds(wo).includes(s.userId) || (await canEditTeam(s, wo));
+  if (!involved) return { error: "เปลี่ยนได้เฉพาะคนในใบงานหรือคนเปิดใบ" };
+  await setChecklistOnCard(s.orgId, s.userId, wo.id, on);
+  done(wo.id);
   return {};
 }
 

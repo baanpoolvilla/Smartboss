@@ -51,6 +51,7 @@ export function RangeSummaryDialog({
   todoScope = "mine",
   onOpenChange,
   onOpenTask,
+  onOpenMeeting,
   onToggleTodo,
   onEditTodo,
   onRemoveTodo,
@@ -66,6 +67,8 @@ export function RangeSummaryDialog({
   todoScope?: "mine" | "all";
   onOpenChange: (open: boolean) => void;
   onOpenTask: (id: string) => void;
+  /** กดแถวประชุม = เปิดรายละเอียดประชุม */
+  onOpenMeeting?: (meeting: CalendarEvent) => void;
   onToggleTodo?: (id: string) => void;
   /** Clicking a to-do's title (own items only) opens it for editing. */
   onEditTodo?: (t: TodoItem) => void;
@@ -161,7 +164,7 @@ export function RangeSummaryDialog({
 
   return (
     <Dialog open={!!range} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
+      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
         <DialogClose
           render={<Button data-tour="calendar-range-summary-close" variant="ghost" size="icon-sm" className="absolute top-2 right-2" />}
         >
@@ -266,9 +269,11 @@ export function RangeSummaryDialog({
                   {data.meetings.map((m) => {
                     const isPast = new Date(m.end || m.start).getTime() < nowMs();
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={m.id}
-                        className={cn("flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg", isPast && "opacity-50")}
+                        onClick={() => onOpenMeeting?.(m)}
+                        className={cn("flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm rounded-lg hover:bg-[var(--bg-soft)]", isPast && "opacity-50")}
                       >
                         <span
                           className="h-2 w-2 rounded-full shrink-0"
@@ -285,7 +290,7 @@ export function RangeSummaryDialog({
                         <span className="text-[11px] text-[var(--ink-soft)] shrink-0 whitespace-nowrap">
                           {m.allDay ? formatDate(m.start) : formatDateTime(m.start).replace(":", ".")}
                         </span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

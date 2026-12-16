@@ -13,7 +13,7 @@ import { AssigneeAndCc, type PickOption } from "./multi-picker";
 import {
   addChecklistItemAction,
   removeChecklistItemAction,
-  toggleChecklistItemAction,
+  toggleChecklistItemAction, setChecklistOnCardAction,
   updateWorkOrderTeamAction,
 } from "@/app/(shell)/maintenance/work-orders/team-actions";
 
@@ -129,9 +129,12 @@ export function WoChecklist({
   ownerOptions,
   defaultOwner,
   open,
+  onCard,
 }: {
   workOrderId: string;
   items: ChecklistView[];
+  /** ติ๊ก "แสดงบนการ์ด" อยู่ไหม · ไม่ส่ง = ไม่โชว์ช่องติ๊ก */
+  onCard?: boolean;
   /** บรรทัดบอกกติกา/สิ่งที่ต้องทำต่อ */
   hint: string;
   canAdd: boolean;
@@ -160,6 +163,22 @@ export function WoChecklist({
           <ListChecks className="h-4 w-4 text-(--ink-soft)" aria-hidden="true" />
           เช็กลิสต์ {items.length > 0 && <span data-testid="checklist-progress">{done}/{items.length}</span>}
         </p>
+        {open && onCard !== undefined && items.length > 0 && (
+          <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              data-testid="checklist-on-card"
+              defaultChecked={onCard}
+              disabled={pending}
+              onChange={(e) => {
+                const v = e.target.checked;
+                run(() => setChecklistOnCardAction(workOrderId, v));
+              }}
+            />
+            แสดงบนการ์ด
+          </label>
+        )}
         {open && canAdd && !adding && (
           <button
             type="button"

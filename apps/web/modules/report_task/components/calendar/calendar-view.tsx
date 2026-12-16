@@ -1531,6 +1531,7 @@ export function CalendarView() {
             <WorkSidebar
               range={viewRange}
               onOpenTask={setOpenTaskId}
+              onOpenMeeting={setSelectedEvent}
               onToggleTodo={toggleTodo}
               onEditTodo={(t) => openTodoDialog({ todo: t, date: t.date })}
               onAddTodo={() => openTodoDialog({})}
@@ -1567,6 +1568,7 @@ export function CalendarView() {
         todoScope={effectiveTodoScope}
         onOpenChange={(open) => !open && setSummaryRange(null)}
         onOpenTask={setOpenTaskId}
+        onOpenMeeting={(m) => { setSummaryRange(null); setSelectedEvent(m); }}
         onToggleTodo={toggleTodo}
         onEditTodo={(t) => { setSummaryRange(null); openTodoDialog({ todo: t, date: t.date }); }}
         onRemoveTodo={removeTodo}

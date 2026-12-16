@@ -505,9 +505,18 @@ export function TaskDetailSheet({
   // อ่านจาก URL ตรง ๆ (ไม่ใช้ useSearchParams — หน้าต่างนี้ถูกใช้หลายหน้า บางหน้าไม่มี Suspense ครอบ)
   const [flashCommentId, setFlashCommentId] = useState<string | null>(null);
   const taskLoaded = !!task;
+  // คอมเมนต์ใหม่อาจยัง sync มาไม่ถึงตอนกดแจ้งเตือนครั้งแรก (โชว์ชุดที่จำไว้ก่อน) — รอจนมันมาแล้วค่อยเลื่อน ทำครั้งเดียวต่อลิงก์
+  const commentTarget = typeof window === "undefined" || !taskId ? null : new URLSearchParams(window.location.search).get("comment");
+  const commentTargetReady = !!commentTarget && !!task?.comments?.some((c) => c.id === commentTarget);
+  // คอมเมนต์ที่ชี้ถูกลบไปแล้ว (ไม่มีวันมา) — ยังกางแผงความคิดเห็นให้
   useEffect(() => {
-    if (!taskId || !taskLoaded) return;
-    const target = new URLSearchParams(window.location.search).get("comment");
+    if (!taskId || !taskLoaded || !commentTarget || commentTargetReady) return;
+    const t = setTimeout(() => setMobileCommentsOpen(true), 8000);
+    return () => clearTimeout(t);
+  }, [taskId, taskLoaded, commentTarget, commentTargetReady]);
+  useEffect(() => {
+    if (!taskId || !taskLoaded || !commentTargetReady) return;
+    const target = commentTarget;
     if (!target) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     timers.push(
@@ -521,7 +530,7 @@ export function TaskDetailSheet({
       }, 0)
     );
     return () => timers.forEach(clearTimeout);
-  }, [taskId, taskLoaded]);
+  }, [taskId, taskLoaded, commentTarget, commentTargetReady]);
   // เปิดงาน/กางแผงความคิดเห็น — ไปข้อความล่าสุด (ล่างสุด) ทันทีแบบแชท ไม่ต้องเลื่อนเอง (ผู้ใช้ 3/11/2569
   // "กดการ์ดแล้วแชทแสดงล่าสุดเลย") · เส้น "New" ยังอยู่ เลื่อนขึ้นไปดูได้ · เดิมหยุดที่เส้น New ซึ่งอาจอยู่กลาง ๆ
   // เปิดจากแจ้งเตือนที่ชี้คอมเมนต์ (?comment=) ใช้ effect ด้านบนแทน

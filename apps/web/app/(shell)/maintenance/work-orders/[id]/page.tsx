@@ -86,6 +86,7 @@ import {
   addWoPhotosAction,
 } from "../actions";
 import { EditWorkOrderProperties } from "@/modules/maintenance/components/edit-work-order-properties";
+import { checklistOnCardIds } from "@/modules/report_task/lib/db/wo-checklist-on-card";
 import { WoChecklist, WoTeamEditButton, type ChecklistView } from "@/modules/maintenance/components/work-order-team";
 import { canTickItem, checklistAllowsClose, itemsOf, readChecklist, remainingCount } from "@/modules/maintenance/lib/work-order-checklist";
 import { listOrgUsers } from "@/modules/maintenance/data/users";
@@ -619,6 +620,7 @@ export default async function WorkOrderDetailPage({
           ownerOptions={canEditTeam && isGroupWo && !sharedWo ? workOrderMemberIds(wo).map((u) => ({ id: u, label: names[u] ?? "-" })) : []}
           defaultOwner={canEditTeam && isGroupWo && !sharedWo ? wo.assignedTo : null}
           open={isOpenNow}
+          onCard={isWorkOrderMember(wo, session.userId) || wo.createdBy === session.userId || canEditTeam ? (await checklistOnCardIds(session.orgId)).has(id) : undefined}
         />
         {wo.ccUserIds.length > 0 && (
           <InfoRow

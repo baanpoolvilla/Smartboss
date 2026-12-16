@@ -71,7 +71,7 @@ export interface BoardOrder {
   /** สติกเกอร์ที่ติดแล้ว (ชุดเดียวกับบอร์ดงาน) */
   reactions?: WorkOrderReaction[];
   /** เช็กลิสต์ ติ๊กแล้ว/ทั้งหมด — แถบความคืบหน้าแบบการ์ดงาน (ไม่มีเช็กลิสต์ = ไม่ส่ง) */
-  checklist?: { done: number; total: number };
+  checklist?: { done: number; total: number; items?: { text: string; done: boolean }[] };
   /** ขอเลื่อนเป็นวันไหน (YYYY-MM-DD) เมื่อมีคำขอเดียว */
   pendingDueTo?: string | null;
   /** คนที่ดูอยู่ต้องอนุมัติ — แถบแดงค้างจนกว่าจะตัดสิน */

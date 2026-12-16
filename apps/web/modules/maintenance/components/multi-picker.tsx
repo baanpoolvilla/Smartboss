@@ -36,6 +36,7 @@ export function MultiPicker({
   icon = "home",
   onChange,
   boxed = false,
+  quickPick = false,
 }: {
   name: string;
   title: string;
@@ -51,7 +52,11 @@ export function MultiPicker({
   onChange?: (ids: string[]) => void;
   /** ทั้งช่องกดเลือกได้ ไม่มีปุ่มแยก แบบช่องผู้รับผิดชอบของหน้าสร้างงาน (ผู้ใช้ 5/11/2569) — ไม่ส่ง = แบบเดิม */
   boxed?: boolean;
+  /** แตะชื่อแล้วเลือกและปิดเลย ไม่ต้องกด "ตกลง" (แบบช่องผู้รับผิดชอบ) · เลือกหลายรายการ = กดสวิตช์ในหน้าต่างก่อน */
+  quickPick?: boolean;
 }) {
+  const [multi, setMulti] = useState(defaultSelected.length > 1);
+  const quick = quickPick && !multi;
   const [selected, setSelected] = useState<string[]>(defaultSelected);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>(defaultSelected);
@@ -196,21 +201,46 @@ export function MultiPicker({
               >
                 ยกเลิก
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  set(draft.filter((id) => !exclude.includes(id)));
-                  setOpen(false);
-                }}
-              >
-                ตกลง
-              </Button>
+              {!quick && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    set(draft.filter((id) => !exclude.includes(id)));
+                    setOpen(false);
+                  }}
+                >
+                  ตกลง
+                </Button>
+              )}
             </>
           }
         >
           {hint && (
             <p className="mb-2 text-xs text-(--ink-soft)">{hint}</p>
+          )}
+          {quickPick && (
+            <div role="radiogroup" aria-label="จำนวนที่เลือก" className="mb-2 flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
+              {[
+                { v: false, label: "หลังเดียว" },
+                { v: true, label: "หลายหลัง" },
+              ].map((t) => (
+                <button
+                  key={t.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={multi === t.v}
+                  onClick={() => setMulti(t.v)}
+                  className={
+                    multi === t.v
+                      ? "rounded-[10px] bg-(--bg) px-3 py-1.5 text-xs font-semibold text-(--ink) shadow-sm"
+                      : "rounded-[10px] px-3 py-1.5 text-xs text-(--ink-soft)"
+                  }
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
           )}
           {boxed && (
             <div className="sticky -top-4 z-10 -mx-1 mb-1 flex flex-col gap-1.5 bg-(--bg) px-1 pb-1.5 pt-1">
@@ -232,7 +262,7 @@ export function MultiPicker({
                   />
                 </label>
               )}
-              <p className="text-xs font-semibold text-(--ink)" data-testid="picker-count">เลือกแล้ว {draft.length}</p>
+              {!quick && <p className="text-xs font-semibold text-(--ink)" data-testid="picker-count">เลือกแล้ว {draft.length}</p>}
             </div>
           )}
           <div className="flex flex-col">
@@ -241,7 +271,25 @@ export function MultiPicker({
               .filter((o) => !q || `${o.label} ${o.sub ?? ""}`.toLowerCase().includes(q))
               // คนที่เลือกไว้ขึ้นบนสุด กด +2 แล้วเห็นเลย (ผู้ใช้ 5/11/2569) · เรียงจากค่าตอนเปิด ติ๊กออกระหว่างดูแถวจะได้ไม่กระโดด
               .sort((a, b) => (boxed ? Number(selected.includes(b.id)) - Number(selected.includes(a.id)) : 0))
-              .map((o) => (
+              .map((o) => quick ? (
+                <button
+                  key={o.id}
+                  type="button"
+                  data-testid="picker-quick"
+                  onClick={() => {
+                    set([o.id]);
+                    setDraft([o.id]);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 border-b border-(--line) py-3 text-left text-sm last:border-0 hover:bg-(--bg-soft) ${selected.length === 1 && selected[0] === o.id ? "font-semibold" : ""}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-(--ink)">{o.label}</span>
+                    {o.sub && <span className="block text-xs text-(--ink-soft)">{o.sub}</span>}
+                  </span>
+                  {selected.length === 1 && selected[0] === o.id && <span aria-hidden="true" className="text-(--ink)">✓</span>}
+                </button>
+              ) : (
                 <label
                   key={o.id}
                   className="flex items-center gap-3 border-b border-(--line) py-2.5 text-sm last:border-0"

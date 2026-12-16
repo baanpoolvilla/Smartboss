@@ -212,7 +212,7 @@ export function PenaltyChip({
       </Tooltip>
 
       <Dialog open={overrideOpen} onOpenChange={setOverrideOpen}>
-        <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
+        <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle>ยกเลิกการหักคะแนนอัตโนมัติ</DialogTitle>
             <DialogDescription>
@@ -240,7 +240,7 @@ export function PenaltyChip({
       </Dialog>
 
       <Dialog open={confirmDockOpen} onOpenChange={setConfirmDockOpen}>
-        <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
+        <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle>หักคะแนน −{defaultPoints}?</DialogTitle>
             <DialogDescription>
@@ -297,7 +297,7 @@ export function MemberPenaltyWaiveButton({ task, userId, name }: { task: Task; u
         คืนคะแนน
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md" onClick={(e) => e.stopPropagation()}>
+        <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
             <DialogTitle>คืนคะแนนให้ {name}</DialogTitle>
             <DialogDescription>

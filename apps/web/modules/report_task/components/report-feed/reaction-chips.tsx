@@ -67,7 +67,7 @@ export function ReactionChips({
       </div>
 
       <Dialog open={listEmoji !== null} onOpenChange={(open) => !open && setListEmoji(null)}>
-        <DialogContent className="sm:max-w-xs">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between pr-6">
               รีแอคชั่น

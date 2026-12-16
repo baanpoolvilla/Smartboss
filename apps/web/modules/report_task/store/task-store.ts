@@ -597,9 +597,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       tasks: s.tasks.map((t) => {
         if (t.id !== taskId || t.status !== "done" || t.reviewedBy) return t;
         logActivity(actorId, "ตรวจสอบแล้วผ่าน", t.title, t.id);
-        useNotificationStore
-          .getState()
-          .notifyMany(t.assigneeIds, actorId, `${getUser(actorId)?.name ?? "หัวหน้า"} ตรวจงาน "${t.title}" แล้วผ่าน`, undefined, `/report-task/tasks?task=${t.id}`);
+        // ไม่แจ้งเตือน — แค่สถานะเปลี่ยน ไม่มีอะไรให้ทำต่อ (SB-Comment 4/12) · ไม่ผ่านยังแจ้งตามเดิม
         return { ...t, reviewedBy: actorId, reviewedAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       }),
     })),

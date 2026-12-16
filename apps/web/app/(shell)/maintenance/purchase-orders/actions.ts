@@ -382,23 +382,7 @@ export async function approveNormalAction(formData: FormData) {
       line: `📦 คุณได้รับมอบ PO: ${po.title}\nเข้าดำเนินการในระบบ Smartboss`,
     });
   }
-  // คนเปิด PR ต้องรู้ว่าอนุมัติแล้ว (คนไปซื้อได้ข้อความของตัวเองข้างบนแล้ว)
-  if (changed && po && po.createdBy !== assignee) {
-    const assigneeName = assignee ? await notifyActorName(assignee) : null;
-    await notifyPoParties(s.orgId, po, [po.createdBy], s.userId, {
-      emoji: "✅",
-      text: "PR อนุมัติแล้ว",
-      body: assigneeName ? `มอบให้ ${assigneeName} ไปสั่งซื้อ` : undefined,
-    });
-  }
-  if (changed && po) {
-    const assigneeName = assignee ? await notifyActorName(assignee) : null;
-    await notifyWorkOrderOwner(s.orgId, po, [po.createdBy, assignee], s.userId, {
-      emoji: "✅",
-      text: "PR สำหรับใบงานของคุณอนุมัติแล้ว",
-      body: assigneeName ? `${assigneeName} เป็นคนไปสั่งซื้อ` : undefined,
-    });
-  }
+  // แจ้งเฉพาะคนที่ต้องทำต่อ (คนไปซื้อ ข้างบน) — "อนุมัติแล้ว" เป็นแค่สถานะ ดูได้ในใบ (SB-Comment 4/12)
   // จัดการแล้ว ⇒ แจ้งเตือน "รอคุณทำ" ของเรื่องนี้ไม่ต้องค้างที่ใคร (notify.ts resolveActionNotifications)
   if (changed) await resolveActionNotifications(id, "purchase_order", ["รออนุมัติ"]);
   revalidatePath(`/maintenance/purchase-orders/${id}`);
@@ -420,14 +404,6 @@ export async function approveEmergencyAction(formData: FormData) {
   if (changed) {
     await poLog(s, po, "status", `อนุมัติ PR ฉุกเฉิน ยอด ฿${Number(po.totalPrice).toLocaleString()}`);
     await poExpense(s.orgId, po, Number(po.totalPrice), s.userId, "(ฉุกเฉิน)");
-    await notifyPoParties(s.orgId, po, [po.createdBy], s.userId, {
-      emoji: "✅",
-      text: "PR ฉุกเฉินอนุมัติแล้ว",
-    });
-    await notifyWorkOrderOwner(s.orgId, po, [po.createdBy], s.userId, {
-      emoji: "✅",
-      text: "PR ฉุกเฉินสำหรับใบงานของคุณอนุมัติแล้ว",
-    });
   }
   // จัดการแล้ว ⇒ แจ้งเตือน "รอคุณทำ" ของเรื่องนี้ไม่ต้องค้างที่ใคร (notify.ts resolveActionNotifications)
   if (changed) await resolveActionNotifications(id, "purchase_order", ["รออนุมัติ"]);
@@ -582,19 +558,7 @@ export async function confirmOrderAction(formData: FormData) {
 กดยืนยันรับของในระบบ Smartboss เมื่อของมาถึง`,
     });
   }
-  // คนเปิด PR — รู้ว่าสั่งซื้อแล้ว (กำลังดำเนินการ) · ไม่แจ้งคนกดอนุมัติ (poCreatedBy = CEO ที่อนุมัติ)
-  // อนุมัติแล้วถือว่าจบส่วนของเขา สถานะหลังจากนั้นไม่ต้องเด้งหา (ผู้ใช้ขอ 21/10/2569 "ไม่เกี่ยวกับ CEO ทำไมยังแจ้ง")
-  await notifyPoParties(
-    s.orgId,
-    po,
-    [po.createdBy].filter((x) => x !== receiver),
-    s.userId,
-    { emoji: "🚚", text: "สั่งซื้อแล้ว รอรับของ", body: `ยอด ฿${total.toLocaleString()}` }
-  );
-  await notifyWorkOrderOwner(s.orgId, po, [po.createdBy, receiver], s.userId, {
-    emoji: "🚚",
-    text: "ของสำหรับใบงานของคุณสั่งซื้อแล้ว รอรับของ",
-  });
+  // "สั่งซื้อแล้ว รอรับของ" ไม่แจ้งคนเปิด PR/ช่าง — ยังไม่มีอะไรให้ทำ (SB-Comment 4/12) · ของมาถึงค่อยแจ้งช่าง
 
   // จัดการแล้ว ⇒ แจ้งเตือน "รอคุณทำ" ของเรื่องนี้ไม่ต้องค้างที่ใคร (notify.ts resolveActionNotifications)
   if (changed) await resolveActionNotifications(id, "purchase_order", ["ได้รับมอบ PO"]);
@@ -627,11 +591,8 @@ export async function receiveAction(formData: FormData) {
   if (changed) await startInspection(s, po);
   if (changed) {
     await poLog(s, po, "status", `รับของ${urls.length > 0 ? ` (ใบเสร็จ ${urls.length} รูป)` : ""}`);
-    await notifyPoParties(s.orgId, po, [po.createdBy, po.poAssignedTo], s.userId, {
-      emoji: "📥",
-      text: "รับของแล้ว",
-    });
-    await notifyWorkOrderOwner(s.orgId, po, [po.createdBy, po.poAssignedTo], s.userId, {
+    // แจ้งเฉพาะช่างของใบงานที่รอของอยู่ (ทำต่อได้) — รวมกรณีช่างเป็นคนเปิด PR เอง
+    await notifyWorkOrderOwner(s.orgId, po, [], s.userId, {
       emoji: "📥",
       text: "ของสำหรับใบงานของคุณมาถึงแล้ว ทำงานต่อได้",
     });
@@ -677,12 +638,7 @@ export async function selfReceiveAction(formData: FormData) {
     await poExpense(s.orgId, po, total, s.userId, "(ซื้อเอง)");
     await startInspection(s, po);
     await poLog(s, po, "status", `ซื้อเองและรับของ ยอด ฿${total.toLocaleString()}`, { items });
-    await notifyPoParties(s.orgId, po, [po.createdBy, po.poAssignedTo], s.userId, {
-      emoji: "📥",
-      text: "ซื้อและรับของแล้ว",
-      body: `ยอด ฿${total.toLocaleString()}`,
-    });
-    await notifyWorkOrderOwner(s.orgId, po, [po.createdBy, po.poAssignedTo], s.userId, {
+    await notifyWorkOrderOwner(s.orgId, po, [], s.userId, {
       emoji: "📥",
       text: "ของสำหรับใบงานของคุณมาถึงแล้ว ทำงานต่อได้",
     });
@@ -1144,9 +1100,10 @@ export async function inspectPoAction(input: { id: string; pass: boolean; note: 
   });
   if (res.count === 0) return { ok: false, error: "มีคนตรวจไปแล้ว" };
   await poLog(s, po, "status", input.pass ? "ตรวจรับของ: ผ่าน" : `ตรวจรับของ: ไม่ผ่าน · ${note}`);
-  await notifyPoParties(s.orgId, po, [po.poAssignedTo, po.receivedBy, po.receiverAssignedTo], s.userId, input.pass
-    ? { emoji: "✅", text: "ตรวจรับของผ่าน" }
-    : { emoji: "⚠️", text: "ตรวจรับของไม่ผ่าน", body: note });
+  // ผ่าน = จบ ไม่ต้องแจ้ง · ไม่ผ่าน = คนซื้อ/คนรับต้องไปจัดการต่อ
+  if (!input.pass) {
+    await notifyPoParties(s.orgId, po, [po.poAssignedTo, po.receivedBy, po.receiverAssignedTo], s.userId, { emoji: "⚠️", text: "ตรวจรับของไม่ผ่าน", body: note });
+  }
   await resolveActionNotifications(po.id, "purchase_order", ["รอตรวจรับของ"]);
   revalidatePath(`/maintenance/purchase-orders/${po.id}`);
   return { ok: true };

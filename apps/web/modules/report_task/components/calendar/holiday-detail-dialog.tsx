@@ -106,7 +106,7 @@ export function HolidayDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[92vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{detail?.name ?? "Holiday"} ของฉัน</DialogTitle>
           <p className="text-xs text-[var(--ink-soft)]">ณ เดือน{monthLong(month)}</p>

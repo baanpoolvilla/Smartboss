@@ -19,8 +19,9 @@ import {
 const EMPTY: LeaveState = {};
 
 /** สัปดาห์เริ่มวันจันทร์ตามที่ใช้กันในที่ทำงาน ไม่ใช่วันอาทิตย์แบบปฏิทินสากล */
-const DOW = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
-const DOW_FULL = ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"];
+// เริ่มวันอาทิตย์ เหมือนปฏิทินงานและช่องเลือกวันที่ทั้งระบบ (SB-Comment 13-15/12)
+const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+const DOW_FULL = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 
 export interface DayEntry {
   employmentId: string;
@@ -411,8 +412,8 @@ export function LeaveCalendar({
   const grid = useMemo(() => {
     const [y, m] = month.split("-").map(Number);
     const first = new Date(Date.UTC(y!, m! - 1, 1));
-    // getUTCDay(): 0=อาทิตย์ → แปลงเป็นดัชนีที่จันทร์=0
-    const offset = (first.getUTCDay() + 6) % 7;
+    // getUTCDay(): 0=อาทิตย์ = คอลัมน์แรก
+    const offset = first.getUTCDay();
     const start = new Date(first.getTime() - offset * 86_400_000);
     return Array.from({ length: 42 }, (_, i) => {
       const date = new Date(start.getTime() + i * 86_400_000);
@@ -552,7 +553,7 @@ export function LeaveCalendar({
             (e) => !hidden.has(e.employmentId) && !hiddenTypes.has(e.leaveTypeName ?? UNNAMED_TYPE),
           );
           const d = new Date(`${selectedDay}T00:00:00Z`);
-          const dayLabel = `${DOW_FULL[(d.getUTCDay() + 6) % 7]} ${d.getUTCDate()}`;
+          const dayLabel = `${DOW_FULL[d.getUTCDay()]} ${d.getUTCDate()}`;
           return (
             <div className="order-2 flex flex-col gap-1.5 rounded-(--radius) border border-(--line) p-2.5 sm:hidden">
               <div className="flex items-center gap-2">

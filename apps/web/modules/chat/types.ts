@@ -145,7 +145,9 @@ export interface ChatTaskCard {
   dueDate: string | null;
   link: string;
   /** "work_order" = การ์ดใบแจ้งซ่อม (taskId คือ id ใบงาน) · "purchase_order" = PR/PO (taskId คือ id ใบ) · ไม่มี = การ์ดงาน */
-  target?: "work_order" | "purchase_order";
+  target?: "work_order" | "purchase_order" | "meeting";
+  /** การ์ดนัดประชุม (target "meeting", taskId คือ id ประชุม) — เวลาเป็นเวลาท้องถิ่น "YYYY-MM-DDTHH:mm:ss" */
+  meeting?: { start: string; end: string; location: string };
   /** เลขที่ให้คนอ่าน (WO-2569-0064 / T-2569-0012) — การ์ดเก่าไม่มี */
   code?: string;
   /** ป้ายประเภท เช่น PM / อัตโนมัติ / โปรเจกต์ (ผู้ใช้ 2/11/2569 "บอกด้วยว่าใบงานอะไร") — การ์ดเก่าไม่มี */

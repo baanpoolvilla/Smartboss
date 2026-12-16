@@ -1863,7 +1863,7 @@ export function TopicSidebar({
       )}
 
       <Dialog open={!!editor} onOpenChange={(open) => !open && setEditor(null)}>
-        <DialogContent className="sm:max-w-md p-0 gap-0 max-h-[85vh] flex flex-col overflow-hidden">
+        <DialogContent className="sm:max-w-lg p-0 gap-0 max-h-[85vh] flex flex-col overflow-hidden">
           <DialogHeader className="px-5 pt-5 pb-0">
             <DialogTitle>{editor?.mode === "edit" ? "แก้ไขหัวข้อ" : "สร้างหัวข้อใหม่"}</DialogTitle>
             <DialogDescription>

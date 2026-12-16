@@ -105,6 +105,7 @@ export async function reactionsFor(orgId: string, messageId: string): Promise<Ch
 /** ชื่อ/กำหนดส่ง/ชื่อโปรเจกต์ล่าสุดของการ์ดงาน — อ่านรวมครั้งเดียวต่อชุดข้อความ · หาไม่เจอ (ลบแล้ว) = คงค่าเดิม */
 async function refreshCardLabels(orgId: string, list: ChatTaskCard[]): Promise<void> {
   const taskIds = [...new Set(list.filter((c) => !c.target).map((c) => c.taskId))];
+
   const poIds = [...new Set(list.filter((c) => c.target === "purchase_order").map((c) => c.taskId))];
   const woIds = [...new Set(list.filter((c) => c.target === "work_order").map((c) => c.taskId))];
   const [tasks, wos, pos] = await Promise.all([
@@ -119,6 +120,11 @@ async function refreshCardLabels(orgId: string, list: ChatTaskCard[]): Promise<v
   const poById = new Map(pos.map((p) => [p.id, p]));
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const woById = new Map(wos.map((w) => [w.id, w]));
+  // ประชุมถูกแก้ชื่อ/เวลา/สถานที่ → การ์ดตามค่าล่าสุด
+  type M = { id?: string; title?: string; start?: string; end?: string; location?: string };
+  const meetings = list.some((c) => c.target === "meeting")
+    ? await readStore<M[]>(orgId, "meetings").then((r) => (Array.isArray(r.data) ? r.data : [])).catch(() => [] as M[])
+    : [];
   const needProjects = list.some((c) => c.project);
   type P = { id?: string; name?: string; sections?: { id?: string; name?: string }[] };
   const projects = needProjects
@@ -128,6 +134,14 @@ async function refreshCardLabels(orgId: string, list: ChatTaskCard[]): Promise<v
     if (c.target === "purchase_order") {
       const po = poById.get(c.taskId);
       if (po?.title) c.title = po.title;
+      continue;
+    }
+    if (c.target === "meeting") {
+      const m = meetings.find((x) => x?.id === c.taskId);
+      if (m && typeof m.start === "string") {
+        if (m.title) c.title = m.title;
+        c.meeting = { start: m.start, end: m.end ?? "", location: m.location ?? "" };
+      }
       continue;
     }
     if (c.target === "work_order") {
@@ -162,7 +176,10 @@ function taskCard(row: MessageRow): ChatTaskCard | null {
     title: m.title,
     dueDate: typeof m.dueDate === "string" ? m.dueDate : null,
     link,
-    ...(m.target === "work_order" || m.target === "purchase_order" ? { target: m.target } : {}),
+    ...(m.target === "work_order" || m.target === "purchase_order" || m.target === "meeting" ? { target: m.target } : {}),
+    ...(m.target === "meeting" && m.meeting && typeof m.meeting === "object" && typeof m.meeting.start === "string"
+      ? { meeting: { start: m.meeting.start, end: typeof m.meeting.end === "string" ? m.meeting.end : "", location: typeof m.meeting.location === "string" ? m.meeting.location.slice(0, 200) : "" } }
+      : {}),
     ...(typeof m.code === "string" && m.code ? { code: m.code.slice(0, 40) } : {}),
     ...(Array.isArray(m.tags) ? { tags: m.tags.filter((t): t is string => typeof t === "string").slice(0, 4) } : {}),
     ...(m.project && typeof m.project === "object" && typeof m.project.id === "string" && typeof m.project.name === "string"

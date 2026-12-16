@@ -158,7 +158,7 @@ export function EventDetailDialog({
 
   return (
     <Dialog open={!!event} onOpenChange={close}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <Badge variant="outline" className="w-fit text-[10px] mb-1" style={{ borderColor: color, color }}>
             {eventTypeLabels[event.type]}

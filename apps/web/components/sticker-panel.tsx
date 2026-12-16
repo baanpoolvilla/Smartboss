@@ -9,7 +9,7 @@ import { EmojiPicker } from "@/components/emoji-picker";
 import { openStickerManager } from "@/components/sticker-manager";
 import { addStickers, readRecentStickers, rememberSticker, stickersIn, useStickers, type Sticker } from "@/lib/stickers-client";
 
-const COLS = 4;
+const COLS = 3;
 const RECENT = "__recent__";
 const GENERAL = "__general__";
 /** แตะสติกเกอร์ซ้ำภายในเท่านี้ (ms) ไม่นับ — กันแตะเบิ้ลส่งสองครั้ง */
@@ -131,7 +131,7 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setTab(t.id)}
               className={cn(
-                "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+                "flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
                 activeTab === t.id ? "bg-(--ink) text-(--bg)" : "bg-(--bg-soft) text-(--ink-soft) hover:text-(--ink)"
               )}
             >
@@ -153,10 +153,12 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
                 onClick={(e) => pick(s, e.timeStamp)}
                 title={s.name}
                 aria-label={`ส่งสติกเกอร์ ${s.name}`}
-                className="flex aspect-square w-full items-center justify-center rounded-lg p-1 hover:bg-(--bg-soft) focus-visible:bg-(--bg-soft) focus-visible:outline-none"
+                className="flex w-full min-w-0 flex-col items-center gap-1 rounded-xl border border-(--line) px-1 pb-1.5 pt-2 hover:bg-(--bg-soft) focus-visible:bg-(--bg-soft) focus-visible:outline-none"
               >
+                {/* ชื่อตัวใหญ่นำ รูปเล็กลง — อ่านรู้ก่อนกดว่าสติกเกอร์พูดว่าอะไร (SB-Comment 4/12) */}
+                <span className="line-clamp-2 flex min-h-[2.5rem] w-full items-center justify-center break-words text-center text-[15px] font-semibold leading-5 text-(--ink)">{s.name}</span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.url} alt={s.name} loading="lazy" decoding="async" draggable={false} className="max-h-full max-w-full object-contain" />
+                <img src={s.url} alt="" loading="lazy" decoding="async" draggable={false} className="h-12 w-12 object-contain" />
               </button>
             ))}
           </div>

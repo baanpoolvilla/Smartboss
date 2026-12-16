@@ -26,6 +26,7 @@ import type { CalendarEvent, Task, TodoItem } from "@/modules/report_task/types"
 export function WorkSidebar({
   range,
   onOpenTask,
+  onOpenMeeting,
   onToggleTodo,
   onEditTodo,
   onAddTodo,
@@ -42,6 +43,8 @@ export function WorkSidebar({
   /** มุมมองทีมมีตารางคน × วัน (team-leave-roster.tsx) แทนแล้ว — ไม่ต้องมีรายการยาวซ้ำ */
   hideScheduleList?: boolean;
   onOpenTask: (id: string) => void;
+  /** กดแถวประชุม = เปิดรายละเอียดประชุม */
+  onOpenMeeting?: (meeting: CalendarEvent) => void;
   /** สิ่งที่ต้องทำ now lives inside "งานที่ฉันรับ" (asked for explicitly:
    *  "สิ่งที่ต้องทำ จะเอาเข้ามาอยู่ด้วย ในงานที่ฉันรับ") instead of its own
    *  separate card — same toggle/edit/add handlers TodoSidebar used to own. */
@@ -196,7 +199,18 @@ export function WorkSidebar({
     const attendees = (m.attendeeIds ?? []).map(getUser).filter(Boolean);
     const dept = !attendees.length && m.departmentId ? getDepartment(m.departmentId) : undefined;
     return (
-      <div key={m.id} className="flex items-start gap-2.5 rounded-lg -mx-1 px-1 py-1">
+      <div
+        key={m.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => onOpenMeeting?.(m)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          onOpenMeeting?.(m);
+        }}
+        className="flex cursor-pointer items-start gap-2.5 rounded-lg -mx-1 px-1 py-1 hover:bg-[var(--bg-soft)]"
+      >
         <span className="h-2 w-2 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: colors.meeting }} role="img" aria-label="ประชุม" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">

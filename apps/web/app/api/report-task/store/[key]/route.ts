@@ -1,3 +1,4 @@
+import { removeMeetingCards } from "@/modules/chat/data/task-cards";
 import type { NextRequest } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 
@@ -289,6 +290,7 @@ async function put(request: NextRequest, key: string) {
     const kept = new Set((body.data as { id?: unknown }[]).map((m) => m?.id));
     const removed = meetingsBefore.data.map((m) => m?.id).filter((id): id is string => typeof id === "string" && !kept.has(id));
     await removeNotificationsFor(session.orgId, { meetingIds: removed });
+    await removeMeetingCards(session.orgId, removed);
   }
   // ลบโปรเจกต์ → ลบแจ้งเตือนที่ชี้ไปหน้าโปรเจกต์นั้น (กฎ "ลบแล้วแจ้งเตือนหายด้วย")
   if (projectsBefore && Array.isArray(projectsBefore.data) && Array.isArray(body.data)) {

@@ -134,7 +134,7 @@ export function SharedItemInfo() {
     <>
       <InfoTrigger label="ช่วยกันทำ คืออะไร" onClick={() => setOpen(true)} testId="shared-item-info" />
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="gap-3 sm:max-w-sm" data-testid="shared-item-guide" initialFocus={topRef}>
+        <DialogContent className="gap-3 sm:max-w-[30rem]" data-testid="shared-item-guide" initialFocus={topRef}>
           <DialogHeader ref={topRef} tabIndex={-1} className="outline-none">
             <DialogTitle>ช่วยกันทำ คืออะไร</DialogTitle>
           </DialogHeader>

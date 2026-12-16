@@ -10,6 +10,7 @@ import type { MaintenanceBoardItem, MaintenanceColumn, WoType, WorkOrderReaction
 import { loadExpenseTracking, pendingExpenseWorkOrders, recordedExpenseWorkOrders, workingRecorders } from "@/modules/maintenance/data/expense-tracking";
 import { expenseDueAt, trackingActive } from "@/modules/maintenance/lib/expense-deadline";
 import { listPurchaseOrderReactions, listWorkOrderReactions } from "./work-order-reactions";
+import { checklistOnCardIds } from "./wo-checklist-on-card";
 import { DEFAULT_PO_STAGE_DAYS, PO_OPEN_STATUSES, poToBoardItem } from "@/modules/report_task/lib/po-board";
 import { poItemsFromJson } from "@/modules/maintenance/lib/po";
 import { readChecklist } from "@/modules/maintenance/lib/work-order-checklist";
@@ -49,6 +50,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
   const today = bangkokDay(new Date());
   const items: MaintenanceBoardItem[] = [];
   const reactionsByWo = new Map<string, WorkOrderReaction[]>();
+  const checklistOnCard = await checklistOnCardIds(orgId);
   for (const r of await listWorkOrderReactions(orgId)) {
     reactionsByWo.set(r.workOrderId, [...(reactionsByWo.get(r.workOrderId) ?? []), r]);
   }
@@ -225,7 +227,7 @@ export async function listMaintenanceBoardItems(session: OrgSession): Promise<Ma
         commentCount: w._count?.comments ?? 0,
         ...(() => {
           const list = readChecklist(w.checklist);
-          return list.length > 0 ? { checklist: { done: list.filter((c) => c.done).length, total: list.length } } : {};
+          return list.length > 0 ? { checklist: { done: list.filter((c) => c.done).length, total: list.length, ...(checklistOnCard.has(w.id) ? { items: list.map((c) => ({ text: c.text, done: c.done })) } : {}) } } : {};
         })(),
         photoCount: w.photoUrls.length + w.afterPhotoUrls.length,
         pendingDue: w._count?.dueRequests ?? 0,

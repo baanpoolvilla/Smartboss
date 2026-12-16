@@ -3,6 +3,7 @@ import { earliestPendingDue } from "@/modules/maintenance/lib/work-order-members
 import "server-only";
 import { prisma } from "@smartboss/database";
 import { readChecklist } from "@/modules/maintenance/lib/work-order-checklist";
+import { checklistOnCardIds } from "@/modules/report_task/lib/db/wo-checklist-on-card";
 import { listWorkOrderReactions } from "@/modules/report_task/lib/db/work-order-reactions";
 import type { WorkOrderReaction } from "@/modules/report_task/lib/maintenance-board";
 import type { BoardOrder } from "@/modules/maintenance/components/work-order-board";
@@ -64,6 +65,7 @@ export async function buildBoardRows(
   // สติกเกอร์ที่ติดแล้ว (ชุดเดียวกับบอร์ดงาน) — การ์ดบอร์ดแจ้งซ่อมแสดง + ติดได้ (13/12/2569)
   const idSet = new Set(orderIds);
   const reactionsBy = new Map<string, WorkOrderReaction[]>();
+  const onCard = await checklistOnCardIds(orgId);
   for (const r of await listWorkOrderReactions(orgId)) if (idSet.has(r.workOrderId)) reactionsBy.set(r.workOrderId, [...(reactionsBy.get(r.workOrderId) ?? []), r]);
   const pendingClock = new Map(trackingOn ? (await pendingExpenseWorkOrders(orgId)).map((o) => [o.id, o.clockFrom] as const) : []);
   return orders
@@ -107,7 +109,7 @@ export async function buildBoardRows(
       reactions: reactionsBy.get(o.id) ?? [],
       ...(() => {
         const list = readChecklist(o.checklist);
-        return list.length > 0 ? { checklist: { done: list.filter((c) => c.done).length, total: list.length } } : {};
+        return list.length > 0 ? { checklist: { done: list.filter((c) => c.done).length, total: list.length, ...(onCard.has(o.id) ? { items: list.map((c) => ({ text: c.text, done: c.done })) } : {}) } } : {};
       })(),
       due: dueTag(earliestPendingDue(o), o.status),
     }));

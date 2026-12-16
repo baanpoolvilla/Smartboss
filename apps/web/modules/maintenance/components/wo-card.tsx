@@ -90,7 +90,7 @@ export interface WoCardProps {
    */
   look?: "task";
   /** แบบงาน: แถบเช็กลิสต์ ติ๊กแล้วกี่ข้อ (ไม่มีเช็กลิสต์ = ไม่มีแถบ) */
-  checklist?: { done: number; total: number };
+  checklist?: { done: number; total: number; items?: { text: string; done: boolean }[] };
 }
 
 function bkkDay(d: Date): number {
@@ -317,6 +317,21 @@ export function WoCard(p: WoCardProps) {
             <span className="shrink-0 text-[11px] font-medium tabular-nums text-(--ink)">
               {p.checklist.done}/{p.checklist.total}
             </span>
+          </div>
+        )}
+
+        {/* ติ๊ก "แสดงบนการ์ด" ในใบ = รายการขึ้นบนการ์ดแบบงาน */}
+        {taskLook && p.checklist?.items && p.checklist.items.length > 0 && (
+          <div className="mt-2 space-y-0.5" data-testid="wo-checklist-items">
+            {p.checklist.items.slice(0, 4).map((c, i) => (
+              <div key={i} className="flex items-center gap-1.5">
+                <span className={`flex h-3 w-3 shrink-0 items-center justify-center rounded-sm border text-[9px] leading-none text-white ${c.done ? "border-(--app-strong) bg-(--app-strong)" : "border-(--line)"}`} aria-hidden="true">
+                  {c.done ? "✓" : ""}
+                </span>
+                <span className={`truncate text-[10px] ${c.done ? "font-normal text-(--ink-soft) line-through" : "font-medium text-(--ink)"}`}>{c.text}</span>
+              </div>
+            ))}
+            {p.checklist.items.length > 4 && <p className="pl-4.5 text-[10px] font-medium text-(--ink)">+{p.checklist.items.length - 4} รายการ</p>}
           </div>
         )}
 

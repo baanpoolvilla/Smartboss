@@ -1843,7 +1843,7 @@ export function ReportCard({
           to remove their own reaction right from here, instead of the plain
           toggle-on-click this replaced. */}
       <Dialog open={reactionListEmoji !== null} onOpenChange={(open) => !open && setReactionListEmoji(null)}>
-        <DialogContent className="sm:max-w-xs">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between pr-6">
               รีแอคชั่น
@@ -2527,7 +2527,7 @@ export function ReportCard({
       </AlertDialog>
 
       <Dialog open={shareOpen} onOpenChange={setShareOpen}>
-        <DialogContent className="sm:max-w-sm" showCloseButton={false}>
+        <DialogContent className="sm:max-w-[30rem]" showCloseButton={false}>
           <DialogClose render={<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2" />}>
             <X />
             <span className="sr-only">Close</span>

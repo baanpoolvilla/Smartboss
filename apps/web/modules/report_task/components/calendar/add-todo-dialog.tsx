@@ -174,7 +174,7 @@ export function AddTodoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm" showCloseButton={false}>
+      <DialogContent className="sm:max-w-[30rem]" showCloseButton={false}>
         <DialogClose render={<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2" />}>
           <X />
           <span className="sr-only">Close</span>
