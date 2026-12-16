@@ -10,6 +10,7 @@ import { reportDayLabel } from "@/modules/report_task/components/report-feed/rep
 import type { ReportPost, ReportTopic } from "@/modules/report_task/store/report-feed-store";
 import { answeredAfter, unreadSnapshot, type UnreadSnapshot } from "@/modules/report_task/lib/report-unread";
 import { useOpenAtUnread } from "@/modules/report_task/lib/use-open-at-unread";
+import { useScrollToLinked } from "@/modules/report_task/lib/use-scroll-to-linked";
 import { groupByDay } from "@/modules/report_task/lib/format";
 import { ArrowDown, ArrowUp, MessageSquareText, MessagesSquare } from "lucide-react";
 
@@ -206,6 +207,8 @@ export function ReportFeed({
       setShowJumpToLatest(true);
     }
   }, [topicPosts.length]);
+  // เปิดจากแจ้งเตือน/ลิงก์ — โพสต์อาจยังไม่ sync มา ต้องรอ (อยู่หลัง effect ข้างบน ไม่ให้โดนดึงลงล่างทับ)
+  useScrollToLinked(scrollRef, topic.id, highlightPostId, highlightReplyId);
 
   function handleScroll() {
     const el = scrollRef.current;
