@@ -103,11 +103,14 @@ export function RequestForm({
   advanceRound,
   typedNames = [],
   workerOnly = false,
+  canSetWorkerRate = false,
 }: {
   /** ชื่อที่เคยพิมพ์ไว้ (ยังไม่มีในระบบ) — เสนอให้เลือกตอนพิมพ์ชื่อใหม่ */
   typedNames?: TypedName[];
   /** เปิดจากแท็บ OT คนงาน — เลือก/พิมพ์ชื่อได้เฉพาะคนงาน ส่งแล้วกลับแท็บนั้น */
   workerOnly?: boolean;
+  /** กล่องค่าแรง/อัตรา OT คนงาน — เฉพาะคนที่อนุมัติ · คนลงเห็นแค่ ชื่อ วัน เวลา ทำอะไร (ผู้ใช้ 16/12/2569) */
+  canSetWorkerRate?: boolean;
   kinds: RequestKind[];
   initialKind: RequestKind | null;
   me: { userId: string; name: string };
@@ -751,7 +754,7 @@ export function RequestForm({
               </div>
               {otMinutes > 0 && <div className="-mt-2 text-xs text-(--ink-soft)">รวม {hoursText(otMinutes)}{otEnd <= otStart ? " (ข้ามเที่ยงคืน)" : ""}</div>}
               {/* คนงานรายวัน กับ พนักงานรายเดือน คิดคนละแบบ — แยกกล่องให้เห็นชัดตอนลงใบ (ผู้ใช้ 2/12/2569) */}
-              {hasWorker && (
+              {hasWorker && canSetWorkerRate && (
                 <section className="flex flex-col gap-2.5 rounded-(--radius) border-2 border-amber-300 bg-amber-50/60 p-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">คนงานรายวัน</span>

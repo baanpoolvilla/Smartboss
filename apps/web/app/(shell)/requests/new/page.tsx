@@ -90,6 +90,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         initialKind={initialKind}
         me={{ userId: session.userId, name: me?.name ?? "" }}
         canFileOthers={viewer.canFileOthers}
+        canSetWorkerRate={viewer.canApprove || viewer.canApproveCeo}
         canManageVendors={await canManageVendors(session)}
         people={people.filter((p) => !workerOnly || p.isWorker).map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles) ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
         properties={properties}
