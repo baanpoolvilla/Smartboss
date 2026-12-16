@@ -228,6 +228,62 @@ export async function removeMeetingCards(orgId: string, meetingIds: string[]): P
   }
 }
 
+/**
+ * แก้ไขประชุมแล้ว การ์ดในแชทต้องตามด้วย
+ *  - คนที่ถูกนำออก: การ์ดของคนนั้นหายไป · เปลี่ยน clientId ด้วย ไม่งั้นเชิญกลับมาทีหลังจะติดกันซ้ำแล้วไม่มีการ์ดใหม่
+ *  - หัวข้อ/เวลา/สถานที่เปลี่ยน: แก้การ์ดเดิมให้เป็นค่าใหม่
+ * ไม่ throw — การ์ดพลาดต้องไม่ทำให้การบันทึกประชุมพลาด
+ */
+export async function syncMeetingCards(orgId: string, before: unknown[], after: unknown[]): Promise<void> {
+  type M = { id?: string; title?: string; start?: string; end?: string; location?: string; attendeeIds?: string[] };
+  try {
+    const old = new Map((before as M[]).map((m) => [m?.id, m]));
+    for (const m of after as M[]) {
+      const prev = m?.id ? old.get(m.id) : undefined;
+      if (!m?.id || !prev || typeof m.start !== "string") continue;
+      const now = new Set(m.attendeeIds ?? []);
+      const removed = new Set((prev.attendeeIds ?? []).filter((id) => !now.has(id)));
+      const changed =
+        m.title !== prev.title || m.start !== prev.start || (m.end ?? "") !== (prev.end ?? "") || (m.location ?? "") !== (prev.location ?? "");
+      if (removed.size === 0 && !changed) continue;
+
+      const rows = await prisma.chatMessage.findMany({
+        where: { orgId, kind: "task", deletedAt: null, clientId: `meet-${m.id}` },
+        select: { id: true, channelId: true, authorId: true, meta: true },
+      });
+      for (const r of rows) {
+        const members = await prisma.chatChannelMember.findMany({ where: { orgId, channelId: r.channelId }, select: { userId: true } });
+        const invitee = members.find((x) => x.userId !== r.authorId)?.userId;
+        if (invitee && removed.has(invitee)) {
+          await prisma.chatMessage.updateMany({
+            where: { orgId, id: r.id },
+            data: { deletedAt: new Date(), clientId: `meet-${m.id}:removed:${r.id}` },
+          });
+          await broadcastToChannel(orgId, r.channelId, { type: "chat.message.deleted", channelId: r.channelId, messageId: r.id }).catch(() => {});
+        } else if (changed) {
+          const title = m.title || "ประชุม";
+          const meta = {
+            ...(r.meta as unknown as ChatTaskCard),
+            title,
+            meeting: { start: m.start, end: m.end ?? "", location: m.location ?? "" },
+          };
+          await prisma.chatMessage.updateMany({
+            where: { orgId, id: r.id },
+            data: { body: `นัดประชุม "${title}" · ${meetingWhen(m.start)}`, meta: meta as unknown as Prisma.InputJsonValue },
+          });
+          const row = await prisma.chatMessage.findFirst({ where: { orgId, id: r.id } });
+          if (row) {
+            const [message] = await hydrateMessages(orgId, [row]);
+            await broadcastToChannel(orgId, r.channelId, { type: "chat.message.updated", channelId: r.channelId, message: message! }).catch(() => {});
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[chat] sync meeting cards failed", err);
+  }
+}
+
 async function insertCard(
   orgId: string,
   input: { assignerId: string; assigneeId: string; clientId: string; body: string; card: ChatTaskCard }

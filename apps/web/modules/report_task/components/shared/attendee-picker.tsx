@@ -46,10 +46,16 @@ export function AttendeePicker({
 
   const byDept = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return departments.map((d) => ({
+    const match = (u: (typeof users)[number]) => q === "" || u.name.toLowerCase().includes(q);
+    const groups: { dept: { id: string; name: string }; people: typeof users }[] = departments.map((d) => ({
       dept: d,
-      people: users.filter((u) => u.departmentId === d.id && (q === "" || u.name.toLowerCase().includes(q))),
+      people: users.filter((u) => u.departmentId === d.id && match(u)),
     }));
+    // คนที่ยังไม่ได้อยู่แผนกไหน — ไม่มีกลุ่มนี้จะเลือกหรือเอาออกทีละคนไม่ได้
+    const known = new Set(departments.map((d) => d.id));
+    const loose = users.filter((u) => !known.has(u.departmentId) && match(u));
+    if (loose.length > 0) groups.push({ dept: { id: "__no-department", name: "ไม่ระบุแผนก" }, people: loose });
+    return groups;
   }, [query]);
   const hasQuery = query.trim() !== "";
 

@@ -1,4 +1,5 @@
-import { removeMeetingCards } from "@/modules/chat/data/task-cards";
+import { removeMeetingCards, syncMeetingCards } from "@/modules/chat/data/task-cards";
+import { resetRemindersForMovedMeetings } from "@/modules/report_task/lib/server/meeting-reminder-reset";
 import type { NextRequest } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 
@@ -291,6 +292,8 @@ async function put(request: NextRequest, key: string) {
     const removed = meetingsBefore.data.map((m) => m?.id).filter((id): id is string => typeof id === "string" && !kept.has(id));
     await removeNotificationsFor(session.orgId, { meetingIds: removed });
     await removeMeetingCards(session.orgId, removed);
+    await syncMeetingCards(session.orgId, meetingsBefore.data, body.data as unknown[]);
+    await resetRemindersForMovedMeetings(session.orgId, meetingsBefore.data, body.data as unknown[]);
   }
   // ลบโปรเจกต์ → ลบแจ้งเตือนที่ชี้ไปหน้าโปรเจกต์นั้น (กฎ "ลบแล้วแจ้งเตือนหายด้วย")
   if (projectsBefore && Array.isArray(projectsBefore.data) && Array.isArray(body.data)) {

@@ -421,6 +421,7 @@ function EventEditForm({
   const isMeeting = event.type === "meeting";
   const [title, setTitle] = useState(event.title);
   const [attendeeIds, setAttendeeIds] = useState<string[]>(event.attendeeIds ?? []);
+  const [location, setLocation] = useState(event.location ?? "");
   const [startDate, setStartDate] = useState(event.start.slice(0, 10));
   // Leave end is stored exclusive, so show the inclusive last day.
   const [endDate, setEndDate] = useState(
@@ -454,10 +455,13 @@ function EventEditForm({
       return;
     }
     const attendeeDeptIds = departmentIdsOf(attendeeIds);
+    // ไม่ได้แตะช่องสถานที่ = ไม่ส่งไป ค่าเดิมอยู่ตามเดิม
+    const place = location.trim() !== (event.location ?? "") ? { location: location.trim() } : {};
     onSave(
       allDay
-        ? { title: title.trim(), start: startDate, end: startDate, allDay: true, attendeeIds, departmentIds: attendeeDeptIds, departmentId: attendeeDeptIds[0] }
+        ? { title: title.trim(), start: startDate, end: startDate, allDay: true, attendeeIds, departmentIds: attendeeDeptIds, departmentId: attendeeDeptIds[0], ...place }
         : {
+            ...place,
             title: title.trim(),
             start: `${startDate}T${startTime}:00`,
             end: `${startDate}T${endTime}:00`,
@@ -486,6 +490,13 @@ function EventEditForm({
               <span className="font-medium text-[var(--ink)]">{departmentsLabel(departmentIdsOf(attendeeIds))}</span>{" "}
               (ตามผู้เข้าร่วม)
             </p>
+          </div>
+        )}
+
+        {isMeeting && (
+          <div className="space-y-1.5">
+            <Label className="text-xs text-[var(--ink-soft)]">สถานที่</Label>
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="สถานที่ประชุม…" data-testid="edit-meeting-location" />
           </div>
         )}
 
