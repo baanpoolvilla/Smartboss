@@ -24,6 +24,7 @@ import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
 import { useDepartmentStore } from "@/modules/report_task/store/department-store";
 import { canSeeReportTopic } from "@/modules/report_task/lib/permissions";
 import { unreadSnapshot } from "@/modules/report_task/lib/report-unread";
+import { useScrollToLinked } from "@/modules/report_task/lib/use-scroll-to-linked";
 import { useOpenAtUnread } from "@/modules/report_task/lib/use-open-at-unread";
 import { groupByDay } from "@/modules/report_task/lib/format";
 import {
@@ -128,10 +129,15 @@ export function OpenchatFeed({
   topic,
   topicPosts,
   onOpenTask,
+  highlightPostId = null,
+  highlightReplyId = null,
 }: {
   topic: ReportTopic;
   topicPosts: ReportPost[];
   onOpenTask?: (taskId: string) => void;
+  /** เปิดจากแจ้งเตือน/ลิงก์ (?post= &reply=) — เลื่อนไปหาข้อความนั้น */
+  highlightPostId?: string | null;
+  highlightReplyId?: string | null;
 }) {
   const ceo = useCeoTitle();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -389,7 +395,7 @@ export function OpenchatFeed({
     }
   }
 
-  useOpenAtUnread(scrollRef, topic.id, false);
+  useOpenAtUnread(scrollRef, topic.id, !!highlightPostId);
 
   const prevCount = useRef(messages.length);
   useEffect(() => {
@@ -508,6 +514,12 @@ export function OpenchatFeed({
     setCountedLength(messages.length);
   }
   if (markerAt >= 0 && messages.length - markerAt > visibleCount) setVisibleCount(messages.length - markerAt);
+  // ข้อความที่ลิงก์ชี้อาจเก่ากว่าหน้าที่วาดอยู่ — ขยายให้ถึงก่อน ไม่งั้นเลื่อนหาไม่เจอ
+  const linkedAt = highlightPostId
+    ? messages.findIndex((m) => (highlightReplyId ? m.kind === "reply" && m.id === highlightReplyId : m.kind === "post" && m.postId === highlightPostId))
+    : -1;
+  if (linkedAt >= 0 && messages.length - linkedAt > visibleCount) setVisibleCount(messages.length - linkedAt);
+  useScrollToLinked(scrollRef, topic.id, highlightPostId, highlightReplyId);
   const olderCount = Math.max(0, messages.length - visibleCount);
   const visibleMessages = olderCount > 0 ? messages.slice(olderCount) : messages;
   const dayGroups = groupByDay(visibleMessages, (m) => m.createdAt);
@@ -582,7 +594,7 @@ export function OpenchatFeed({
                         <NewMessagesDivider />
                       </div>
                     )}
-                    <div className={cn("group/msg relative flex gap-3 px-5 hover:bg-[var(--bg-soft)]", grouped ? "py-1" : "py-1.5")}>
+                    <div id={m.kind === "post" ? `report-post-${m.postId}` : `report-reply-${m.id}`} className={cn("group/msg relative flex gap-3 px-5 hover:bg-[var(--bg-soft)]", grouped ? "py-1" : "py-1.5")}>
                     {grouped ? (
                       // Empty avatar-width gutter — on hover shows the message's
                       // own time, same slot Discord uses for a grouped line.

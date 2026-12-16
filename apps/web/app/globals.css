@@ -176,3 +176,11 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ระหว่างสอนการใช้งาน ซ่อนตัวการ์ตูน AI กับฟองคำพูด ไม่ให้ลอยทับจุดที่ชี้ (14/12/2569) */
 body:has([data-tour-root]) [data-ai-float] { display: none; }
+
+/* iPhone ซูมหน้าเข้าเองเมื่อแตะช่องพิมพ์ที่ตัวอักษรเล็กกว่า 16px — หน้าใบงานเลย "บีบบ้างขยายบ้าง" (SB-Comment 4/12)
+   จอสัมผัส: ช่องกรอกทุกช่องในโมดูลแจ้งซ่อมไม่เล็กกว่า 16px · คอมเหมือนเดิม */
+@media (pointer: coarse) {
+  [data-app="maintenance"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
+    font-size: max(16px, 1em);
+  }
+}

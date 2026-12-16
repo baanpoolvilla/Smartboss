@@ -1560,7 +1560,7 @@ function ReportFeedPageInner() {
                        ReportComposer's title/sections/images form doesn't
                        apply here at all, so it's skipped entirely, not just
                        hidden. */
-                    <OpenchatFeed topic={activeTopic} topicPosts={filteredTopicPosts} onOpenTask={setOpenTaskId} />
+                    <OpenchatFeed topic={activeTopic} topicPosts={filteredTopicPosts} onOpenTask={setOpenTaskId} highlightPostId={highlightPostId} highlightReplyId={highlightReplyId} />
                   ) : (
                     <>
                       <ReportFeed
