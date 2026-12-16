@@ -92,8 +92,8 @@ export async function openChannel(channelId: string): Promise<void> {
   // ห้องที่มาจากเครื่อง (fromCache) แสดงของเดิมไปก่อนแล้ว แต่ต้องดึงทั้งหน้ามาแทน — ดึงแค่ "ใหม่กว่า"
   // จะไม่เห็นข้อความที่ถูกลบ/แก้/รีแอ็กชันระหว่างที่ไม่ได้เปิดแอป
   if (room && !room.detached && !room.fromCache) {
-    // เคยโหลดแล้ว — ดึงเฉพาะที่ใหม่กว่าที่มี (เผื่อพลาดระหว่างไม่ได้เปิด)
-    void catchUp(channelId);
+    // เคยโหลดแล้ว — แสดงของเดิมทันที แล้วเทียบกับหน้าล่าสุด (ดึงแค่ "ใหม่กว่า" ไม่พอ ดู resync)
+    void resync(channelId);
     return;
   }
   try {
@@ -127,6 +127,19 @@ export async function catchUp(channelId: string): Promise<void> {
   // ขาดไปเยอะเกิน — โหลดห้องใหม่ทั้งหน้าแทน
   const page = await api.fetchMessages(channelId).catch(() => null);
   if (page) get().setRoom(channelId, page.messages, page.hasMore);
+}
+
+const lastResync = new Map<string, number>();
+
+/**
+ * ดึงหน้าล่าสุดมาเทียบกับที่มีบนจอ — catchUp ดึงเฉพาะ seq ที่ใหม่กว่าข้อความท้ายสุด ถ้าท่อสดสะดุดแล้วข้อความใหม่
+ * มาถึงก่อน ข้อความที่พลาดตรงกลางจะไม่ถูกดึงอีกเลย และการยกเลิกที่พลาดไปก็ค้างอยู่
+ * ("ห้องเดียวกันสอง window เห็นไม่ตรงกัน" · "ยกเลิกแล้วอีกฝ่ายยังเห็น" 16/12/2569)
+ */
+export async function resync(channelId: string): Promise<void> {
+  lastResync.set(channelId, Date.now());
+  const page = await api.fetchMessages(channelId).catch(() => null);
+  if (page) get().reconcileLatest(channelId, page.messages, page.hasMore);
 }
 
 const loadingOlder = new Set<string>();
@@ -319,7 +332,8 @@ function handleEvent(raw: RealtimeEventMessage) {
   const s = get();
   if (raw.type === "realtime.reconnected") {
     void loadChannels();
-    for (const channelId of Object.keys(s.rooms)) void catchUp(channelId);
+    // ห้องที่เปิดอยู่เทียบทั้งหน้า · ห้องอื่นดึงเฉพาะของใหม่ (เทียบทั้งหน้าอีกทีตอนเปิดห้อง)
+    for (const channelId of Object.keys(s.rooms)) void (channelId === s.activeChannelId ? resync(channelId) : catchUp(channelId));
     if (s.activeChannelId) void loadDetail(s.activeChannelId);
     return;
   }
@@ -386,7 +400,7 @@ export function useChatSync(meId: string): void {
         fallback = setInterval(() => {
           void loadChannels();
           const active = get().activeChannelId;
-          if (active) void catchUp(active);
+          if (active) void resync(active);
         }, 30_000);
       } else if (status === "open" && fallback) {
         clearInterval(fallback);
@@ -408,8 +422,15 @@ export function useChatSync(meId: string): void {
       if (document.visibilityState === "visible" && active) markReadSoon(active);
     };
     document.addEventListener("visibilitychange", onVisible);
+    // สลับกลับมาที่ window นี้ (เปิดสอง window ข้างกัน — ไม่มี visibilitychange) → เทียบห้องที่เปิดอยู่
+    const onFocus = () => {
+      const active = get().activeChannelId;
+      if (active && Date.now() - (lastResync.get(active) ?? 0) > 15_000) void resync(active);
+    };
+    window.addEventListener("focus", onFocus);
 
     return () => {
+      window.removeEventListener("focus", onFocus);
       stopCache();
       offEvents();
       offStatus();

@@ -78,6 +78,8 @@ interface ChatState {
   setRoom: (channelId: string, messages: ChatMessageDTO[], hasMore: boolean, detached?: boolean) => void;
   prependOlder: (channelId: string, messages: ChatMessageDTO[], hasMore: boolean) => void;
   mergeMessages: (channelId: string, messages: ChatMessageDTO[]) => void;
+  /** เอาหน้าล่าสุดจากเซิร์ฟเวอร์มาเทียบกับที่มีบนจอ — เติมข้อความที่พลาดตรงกลาง + ตามการยกเลิก/แก้ที่พลาดไป */
+  reconcileLatest: (channelId: string, messages: ChatMessageDTO[], hasMore: boolean) => void;
   addLocal: (channelId: string, message: RoomMessage) => void;
   setLocalStatus: (channelId: string, clientId: string, status: "sending" | "failed") => void;
   removeLocal: (channelId: string, clientId: string) => void;
@@ -146,6 +148,23 @@ export const useChatStore = create<ChatState>((set) => ({
       const room = s.rooms[channelId];
       if (!room) return s;
       return { rooms: { ...s.rooms, [channelId]: { ...room, items: merge(room.items, messages) } } };
+    }),
+
+  reconcileLatest: (channelId, messages, hasMore) =>
+    set((s) => {
+      const room = s.rooms[channelId];
+      if (!room || room.detached || messages.length === 0) return s;
+      const min = seqOf(messages[0]!);
+      const max = seqOf(messages[messages.length - 1]!);
+      // ของเก่าที่เลื่อนขึ้นไปโหลดไว้เก็บต่อได้เฉพาะเมื่อยังต่อกับหน้านี้ — ไม่ต่อ = ทิ้ง ให้เลื่อนขึ้นโหลดใหม่ ไม่ให้เป็นรู
+      const connected = room.items.some((m) => m.id === messages[0]!.id);
+      const keep = room.items.filter((m) => m.status || !m.seq || seqOf(m) > max || (connected && seqOf(m) < min));
+      // เหตุการณ์ "ยกเลิก" ที่มาถึงระหว่างรอคำตอบ ต้องไม่ถูกหน้าที่ดึงมาก่อนหน้านั้นทับกลับ
+      const gone = new Map(room.items.filter((m) => m.deleted).map((m) => [m.id, m]));
+      const fresh = messages.map((m) => (!m.deleted && gone.has(m.id) ? gone.get(m.id)! : m));
+      return {
+        rooms: { ...s.rooms, [channelId]: { items: merge(keep, fresh), hasMore: connected ? room.hasMore : hasMore, detached: false } },
+      };
     }),
 
   addLocal: (channelId, message) =>
