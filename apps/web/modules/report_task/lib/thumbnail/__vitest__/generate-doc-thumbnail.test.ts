@@ -8,6 +8,31 @@ const h = vi.hoisted(() => ({
   calls: [] as string[],
   /** ปล่อยงานที่ค้างอยู่ — ให้เทสต์คุมได้ว่างานแรกยังวิ่งตอนงานถัดไปเข้ามา */
   gates: [] as Array<() => void>,
+  /** ค่า --convert-to ของ soffice ทุกครั้งที่เรียก */
+  targets: [] as string[],
+  sofficeError: null as ((target: string) => Error | null) | null,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/run-soffice", async (orig) => ({
+  ...(await orig<typeof import("@/lib/run-soffice")>()),
+  runSoffice: (args: string[]) =>
+    new Promise<void>((resolve, reject) => {
+      const target = args[args.indexOf("--convert-to") + 1]!;
+      h.calls.push("soffice");
+      h.targets.push(target);
+      h.running++;
+      h.maxRunning = Math.max(h.maxRunning, h.running);
+      h.gates.push(() => {
+        const err = h.sofficeError?.(target);
+        const out = `${args[args.indexOf("--outdir") + 1]}/in.pdf`;
+        void (err ? Promise.resolve() : writeFile(out, "%PDF")).then(() => {
+          h.running--;
+          if (err) reject(err);
+          else resolve();
+        });
+      });
+    }),
 }));
 
 vi.mock("node:os", async (orig) => ({
@@ -15,7 +40,8 @@ vi.mock("node:os", async (orig) => ({
   freemem: () => h.free,
 }));
 
-vi.mock("node:child_process", () => ({
+vi.mock("node:child_process", async (orig) => ({
+  ...(await orig<typeof import("node:child_process")>()),
   execFile: (cmd: string, args: string[], _opts: unknown, cb: (err: Error | null) => void) => {
     h.calls.push(cmd);
     h.running++;
@@ -30,6 +56,8 @@ vi.mock("node:child_process", () => ({
     });
   },
 }));
+
+import { runInProcessGroup, SofficeTimeoutError } from "@/lib/run-soffice";
 
 import { generateDocThumbnail } from "../generate-doc-thumbnail";
 
@@ -49,6 +77,8 @@ describe("generateDocThumbnail", () => {
     h.maxRunning = 0;
     h.calls = [];
     h.gates = [];
+    h.targets = [];
+    h.sofficeError = null;
   });
 
   it("แรมต่ำกว่า 600MB ข้ามทั้ง PDF และ office เหมือนเดิม", async () => {
@@ -67,12 +97,58 @@ describe("generateDocThumbnail", () => {
     expect(h.maxRunning).toBe(1);
   });
 
-  it("office ที่มาตอนติดงานอื่นยังข้ามทันที ไม่ต่อคิว", async () => {
-    const first = generateDocThumbnail(pdf, "pdf");
-    expect(await generateDocThumbnail(pdf, "docx")).toBeNull();
+  it("office ที่มาตอนติดงานอื่นต่อคิว แล้วได้รูป", async () => {
+    const jobs = [generateDocThumbnail(pdf, "pdf"), generateDocThumbnail(pdf, "docx")];
+    for (let i = 0; i < 3; i++) await releaseNext(); // pdftoppm, soffice, pdftoppm
+    expect((await Promise.all(jobs)).map((x) => x?.toString())).toEqual(["PNG", "PNG"]);
+    expect(h.calls).toEqual(["pdftoppm", "soffice", "pdftoppm"]);
+    expect(h.maxRunning).toBe(1);
+  });
+
+  it("office รอเกิน 30 วิ ข้าม และไม่ค้างอยู่ในคิว", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const first = generateDocThumbnail(pdf, "pdf");
+      const office = generateDocThumbnail(pdf, "docx");
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(await office).toBeNull();
+      vi.useRealTimers();
+      await releaseNext();
+      await first;
+      expect(h.calls).toEqual(["pdftoppm"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["docx", "writer_pdf_Export"],
+    ["xlsx", "calc_pdf_Export"],
+    ["pptx", "impress_pdf_Export"],
+  ])("%s ส่งออกเฉพาะหน้าแรก", async (ext, filter) => {
+    const job = generateDocThumbnail(pdf, ext);
     await releaseNext();
-    await first;
-    expect(h.calls).toEqual(["pdftoppm"]);
+    await releaseNext();
+    expect((await job)?.toString()).toBe("PNG");
+    expect(h.targets).toEqual([`pdf:${filter}:{"PageRange":{"type":"string","value":"1"}}`]);
+  });
+
+  it("LibreOffice ไม่รับตัวเลือกหน้าแรก ลองแบบเดิม", async () => {
+    h.sofficeError = (t) => (t === "pdf" ? null : new Error("bad filter"));
+    const job = generateDocThumbnail(pdf, "docx");
+    for (let i = 0; i < 3; i++) await releaseNext();
+    expect((await job)?.toString()).toBe("PNG");
+    expect(h.targets.at(-1)).toBe("pdf");
+  });
+
+  it("soffice หมดเวลา ไม่ลองซ้ำ", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    h.sofficeError = () => new SofficeTimeoutError("soffice", 25_000);
+    const job = generateDocThumbnail(pdf, "xlsx");
+    await releaseNext();
+    expect(await job).toBeNull();
+    expect(h.targets).toHaveLength(1);
+    quiet.mockRestore();
   });
 
   it("คิว PDF เต็มแล้วตัวถัดไปข้าม และคิวว่างแล้วเริ่มงานใหม่ได้", async () => {
@@ -84,5 +160,23 @@ describe("generateDocThumbnail", () => {
     const again = generateDocThumbnail(pdf, "pdf");
     await releaseNext();
     expect((await again)?.toString()).toBe("PNG");
+  });
+});
+
+describe("runInProcessGroup", () => {
+  it("หมดเวลาแล้ว reject", async () => {
+    await expect(runInProcessGroup(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], 400)).rejects.toThrow(
+      SofficeTimeoutError
+    );
+  });
+
+  it.skipIf(process.platform === "win32")("หมดเวลาแล้วลูกที่ตัวหุ้มแตกออกไปตายด้วย", async () => {
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const pidFile = `${mkdtempSync(`${tmpdir()}/pgkill-`)}/pid`;
+    await expect(runInProcessGroup("sh", ["-c", `sleep 60 & echo $! > ${pidFile}; wait`], 800)).rejects.toThrow();
+    const pid = Number(readFileSync(pidFile, "utf8"));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(() => process.kill(pid, 0)).toThrow();
   });
 });

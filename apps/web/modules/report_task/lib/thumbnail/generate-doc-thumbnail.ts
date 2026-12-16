@@ -5,6 +5,8 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { freemem, tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { runSoffice, SofficeTimeoutError } from "@/lib/run-soffice";
+
 import { needsOfficeConversion, supportsDocThumbnail } from "./thumbnail-support";
 
 export { supportsDocThumbnail };
@@ -19,42 +21,69 @@ const execFileAsync = promisify(execFile);
  *
  * เครื่อง prod เป็น e2-medium (2 vCPU / 4GB) ที่ตึงอยู่แล้วแม้สภาพปกติ
  * (`next build` เองยังต้องระวัง OOM) จึงรัดกุมเป็นพิเศษกว่าปกติ:
- *   - แปลงได้ทีละ 1 งานทั้งเซิร์ฟเวอร์ (ทุก org รวมกัน) — งานที่สองที่มาซ้อน
- *     ระหว่างงานแรกกำลังรัน **ข้ามไปเลยทันที ไม่ต่อคิว** เพื่อไม่ให้คำขอ
- *     อัปโหลดต้องรอนานขึ้นเรื่อย ๆ ตอนมีคนใช้พร้อมกันหลายคน (แลกกับ:
- *     บางไฟล์ในช่วงนั้นจะไม่มี thumbnail — fallback การ์ดไอคอนเดิมรับไว้)
+ *   - แปลงได้ทีละ 1 งานทั้งเซิร์ฟเวอร์ (ทุก org รวมกัน) งานที่มาซ้อนต่อคิว
  *   - เช็ก free memory ก่อนเริ่มทุกครั้ง ต่ำกว่าเกณฑ์ก็ข้ามเลยเหมือนกัน
  *
- * ── PDF รอคิวสั้น ๆ แทนการข้าม ──
- * เปิดหน้าที่มี PDF หลายไฟล์จะขอรูปพร้อมกันหลายคำขอ (ดู doc-thumbnail route) ถ้าข้ามทันที
- * จะได้รูปแค่ไฟล์แรก PDF ใช้เวลาไม่ถึงวินาทีจึงรอได้ ยังทำทีละงานเหมือนเดิม
- * office ยังข้ามทันทีเหมือนเดิม
+ * ── คิว ──
+ * ส่งหลายไฟล์พร้อมกัน หรือเปิดหน้าที่มี PDF หลายไฟล์ ถ้าข้ามทันทีจะได้รูปแค่ไฟล์แรก จึงต่อคิว
+ * PDF ใช้เวลาไม่ถึงวินาที · office รอได้ไม่เกิน OFFICE_MAX_WAIT_MS เพราะคำขออัปโหลดรออยู่
+ * เกินนั้นข้าม (การ์ดไอคอนรับไว้)
  *
  * ⚠ ต้องติดตั้ง poppler-utils (pdftoppm) และ libreoffice (soffice) บนเซิร์ฟเวอร์
  * ไม่มีจะไม่มีรูปเลยโดยหน้าเว็บไม่ฟ้อง — log ขึ้น `spawn pdftoppm ENOENT` (เช็กด้วย deploy/check-vm.sh)
  */
 const MIN_FREE_MEM_BYTES = 600 * 1024 * 1024;
 const MAX_PDF_WAITERS = 10;
-const SOFFICE_TIMEOUT_MS = 20_000;
+const MAX_OFFICE_WAITERS = 5;
+const OFFICE_MAX_WAIT_MS = 30_000;
+const SOFFICE_TIMEOUT_MS = 25_000;
 const PDFTOPPM_TIMEOUT_MS = 10_000;
 
+/** ตัวส่งออก PDF ของ LibreOffice ตามชนิดไฟล์ — ใช้สั่งให้ออกแค่หน้าแรก */
+const PDF_EXPORT_FILTER: Record<string, string> = {
+  doc: "writer_pdf_Export",
+  docx: "writer_pdf_Export",
+  xls: "calc_pdf_Export",
+  xlsx: "calc_pdf_Export",
+  ppt: "impress_pdf_Export",
+  pptx: "impress_pdf_Export",
+};
+
 let busy = false;
-/** PDF ที่รอคิวอยู่ — ตอนปล่อยงานจะส่ง "busy" ต่อให้คนแรกในคิวเลย ไม่ปล่อยให้ว่างก่อน */
-const pdfWaiters: Array<() => void> = [];
+/** งานที่รอคิวอยู่ — ตอนปล่อยงานจะส่ง "busy" ต่อให้คนแรกในคิวเลย ไม่ปล่อยให้ว่างก่อน */
+const waiters: Array<{ office: boolean; go: () => void }> = [];
 
 async function acquire(ext: string): Promise<boolean> {
   if (!busy) {
     busy = true;
     return true;
   }
-  if (ext !== "pdf" || pdfWaiters.length >= MAX_PDF_WAITERS) return false;
-  await new Promise<void>((resolve) => pdfWaiters.push(resolve));
-  return true;
+  const office = needsOfficeConversion(ext);
+  const max = office ? MAX_OFFICE_WAITERS : MAX_PDF_WAITERS;
+  if (waiters.filter((w) => w.office === office).length >= max) return false;
+  return new Promise<boolean>((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waiter = {
+      office,
+      go: () => {
+        clearTimeout(timer);
+        resolve(true);
+      },
+    };
+    waiters.push(waiter);
+    if (office) {
+      timer = setTimeout(() => {
+        const i = waiters.indexOf(waiter);
+        if (i >= 0) waiters.splice(i, 1);
+        resolve(false);
+      }, OFFICE_MAX_WAIT_MS);
+    }
+  });
 }
 
 function release() {
-  const next = pdfWaiters.shift();
-  if (next) next();
+  const next = waiters.shift();
+  if (next) next.go();
   else busy = false;
 }
 
@@ -88,9 +117,8 @@ async function renderThumbnail(bytes: Uint8Array, ext: string): Promise<Buffer> 
 
     let pdfPath = inputPath;
     if (needsOfficeConversion(ext)) {
-      await execFileAsync(
-        "soffice",
-        [
+      const convert = (target: string, timeoutMs: number) =>
+        runSoffice([
           "--headless",
           "--norestore",
           // profile แยกต่อการแปลง — soffice หลายอันพร้อมกันแย่ง lock โปรไฟล์
@@ -99,14 +127,27 @@ async function renderThumbnail(bytes: Uint8Array, ext: string): Promise<Buffer> 
           // ค้างจาก process ที่ถูกฆ่าไปก่อนหน้า
           `-env:UserInstallation=file://${join(dir, "lo-profile")}`,
           "--convert-to",
-          "pdf",
+          target,
           "--outdir",
           dir,
           inputPath,
-        ],
-        { timeout: SOFFICE_TIMEOUT_MS, killSignal: "SIGKILL" }
-      );
+        ], timeoutMs);
       pdfPath = join(dir, "in.pdf");
+      // รูปใช้แค่หน้าแรก — Excel/Word ยาว ๆ ไม่ต้องส่งออกทั้งเล่ม
+      const startedAt = Date.now();
+      const filter = PDF_EXPORT_FILTER[ext];
+      try {
+        await convert(
+          filter ? `pdf:${filter}:{"PageRange":{"type":"string","value":"1"}}` : "pdf",
+          SOFFICE_TIMEOUT_MS
+        );
+        if (!(await readdir(dir)).includes("in.pdf")) throw new Error("soffice ไม่ได้สร้าง PDF");
+      } catch (err) {
+        // LibreOffice รุ่นที่ไม่รู้จักตัวเลือกนี้ → ลองแบบเดิมในเวลาที่เหลือ
+        const left = SOFFICE_TIMEOUT_MS - (Date.now() - startedAt);
+        if (!filter || err instanceof SofficeTimeoutError || left < 3_000) throw err;
+        await convert("pdf", left);
+      }
     }
 
     const outPrefix = join(dir, "page");

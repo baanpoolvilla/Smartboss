@@ -18,6 +18,7 @@ import {
   previewVideoKey,
   ZIP_EXTS,
 } from "@/lib/doc-preview";
+import { runSoffice } from "@/lib/run-soffice";
 import { listZip, parse7zList, type ZipListing } from "@/lib/zip-listing";
 
 const run = promisify(execFile);
@@ -84,10 +85,9 @@ async function pdfBytes(fileKey: string): Promise<Uint8Array | PreviewFail> {
     inTemp(async (dir) => {
       const input = join(dir, `in.${ext}`);
       await writeFile(input, src);
-      await run(
-        "soffice",
+      await runSoffice(
         ["--headless", "--norestore", `-env:UserInstallation=${pathToFileURL(join(dir, "lo-profile")).href}`, "--convert-to", "pdf", "--outdir", dir, input],
-        { timeout: SOFFICE_TIMEOUT, killSignal: "SIGKILL" }
+        SOFFICE_TIMEOUT
       );
       return readFile(join(dir, "in.pdf"));
     })
