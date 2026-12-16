@@ -100,7 +100,11 @@ export async function proxy(req: NextRequest) {
      * หน้า login เอง · คำขอ /api ปล่อยให้ตัวต่ออายุฝั่งหน้าเว็บจัดการเหมือนเดิม
      */
     // เปิดลิงก์ /api ตรง ๆ ในเบราว์เซอร์ (เช่น ดาวน์โหลดไฟล์) ก็ต่ออายุแล้วพากลับมาเหมือนหน้าเว็บ
-    if (!pathname.startsWith("/api/") || req.headers.get("sec-fetch-mode") === "navigate") {
+    // server action (กดปุ่มบันทึก) ห้าม redirect: 307 พา POST ไปถึง /api/auth/refresh ซึ่งตอบ 200 — หน้าเว็บขึ้น
+    // "สำเร็จ" ทั้งที่ action ไม่เคยรัน (เปิด PO ไม่ขึ้น / PR ต้องกด 2 ครั้ง 16/12/2569) ⇒ ตอบ 401 แบบ /api
+    // แล้ว lib/auth-fetch.ts ต่ออายุและส่งซ้ำให้เอง
+    const isServerAction = req.headers.has("next-action");
+    if (!isServerAction && (!pathname.startsWith("/api/") || req.headers.get("sec-fetch-mode") === "navigate")) {
       const refreshUrl = new URL("/api/auth/refresh", req.url);
       refreshUrl.searchParams.set("next", pathname + search);
       return withFrameProtection(redirectTo(req, refreshUrl), pathname);

@@ -62,6 +62,17 @@ export function refreshSession(force = false): Promise<RefreshOutcome> {
 let installed = false;
 let onExpired: (() => void) | null = null;
 
+/** เหลือน้อยกว่านี้ถือว่าไม่ทันส่งบันทึก — ต่ออายุก่อนส่ง */
+const ACTION_MIN_LEFT_MS = 5_000;
+
+function isServerAction(input: RequestInfo | URL, init?: RequestInit): boolean {
+  const headers = init?.headers ?? (input instanceof Request ? input.headers : undefined);
+  if (!headers) return false;
+  if (headers instanceof Headers) return headers.has("next-action");
+  if (Array.isArray(headers)) return headers.some(([key]) => key.toLowerCase() === "next-action");
+  return Object.keys(headers).some((key) => key.toLowerCase() === "next-action");
+}
+
 /**
  * ครอบ window.fetch: คำขอ /api ของเว็บนี้ที่ได้ 401 (access token หมดระหว่างแท็บถูกพัก) → ต่ออายุแล้วลองใหม่
  * หนึ่งครั้ง แทนที่ทุกโมดูลจะขึ้น "โหลดข้อมูลไม่สำเร็จ" · ต่ออายุไม่ได้จริง (session หมด) → onExpired
@@ -74,9 +85,16 @@ export function installAuthFetch(expired: () => void): void {
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
-    const guarded =
-      url.origin === window.location.origin && url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/auth/");
+    const sameOrigin = url.origin === window.location.origin;
+    const action = sameOrigin && isServerAction(input, init);
+    const guarded = action || (sameOrigin && url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/auth/"));
     if (!guarded) return original(input, init);
+
+    // กดบันทึกตอน token หมด/กำลังจะหมด → ต่ออายุให้เสร็จก่อนค่อยส่ง (ถ้าพลาด proxy ตอบ 401 แล้วลองซ้ำด้านล่าง)
+    if (action) {
+      const left = accessMsLeft();
+      if (left === null || left < ACTION_MIN_LEFT_MS) await refreshSession(true);
+    }
 
     // Request ที่มี body อ่านได้ครั้งเดียว — เก็บสำเนาไว้ลองใหม่
     const retryInput = input instanceof Request ? input.clone() : input;
