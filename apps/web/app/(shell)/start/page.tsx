@@ -30,7 +30,7 @@ export default async function StartPage() {
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-(--bg-soft)">
             <div className="h-full rounded-full bg-(--brand-navy)" style={{ width: `${pct}%` }} />
           </div>
-          <p className="m-0 mt-3 text-sm text-(--ink-soft)">ทำตามลำดับจากบนลงล่าง กด &quot;สอนฉัน&quot; แล้วระบบจะพาไปหน้าจริงและชี้ให้ทีละจุด กลับมาหน้านี้ได้เสมอจากการ์ดบนหน้าแรก</p>
+          <p className="m-0 mt-3 text-sm text-(--ink-soft)">ทำตามลำดับจากบนลงล่าง กด &quot;ดูวิธีทำ&quot; แล้วระบบจะพาไปหน้าจริงและชี้ให้ทีละจุด กลับมาหน้านี้ได้เสมอจากการ์ดบนหน้าแรก</p>
           {p.trialDaysLeft !== null && (
             <p className="m-0 mt-3 flex items-center gap-2 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)" data-testid="start-trial">
               <Gift className="h-4 w-4 text-(--brand-navy)" /> ทดลองใช้ฟรี เหลืออีก {p.trialDaysLeft} วัน

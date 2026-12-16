@@ -40,7 +40,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
-  // ไม่เด้งทัวร์เองแล้ว — กล่องบังปุ่ม "ยืนยัน" ตอนใส่รหัส (ผู้ใช้ 15/12/2569) · กด "สอนฉัน" ค่อยขึ้น
+  // ไม่เด้งทัวร์เองแล้ว — กล่องบังปุ่ม "ยืนยัน" ตอนใส่รหัส (ผู้ใช้ 15/12/2569) · กด "ดูวิธีทำ" ค่อยขึ้น
   useEffect(() => {
     // ทัวร์ของขั้นก่อนยังเปิดอยู่ → ปิด (ช่องของขั้นนั้นไม่อยู่บนจอแล้ว)
     const open = readTour();

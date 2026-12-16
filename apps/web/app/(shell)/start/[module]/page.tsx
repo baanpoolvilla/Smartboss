@@ -25,9 +25,9 @@ export default async function ModuleSetupPage({ params }: { params: Promise<{ mo
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:flex-row sm:items-center">
           <p className="m-0 flex-1 text-sm text-(--ink-soft)">
-            {guide.summary} — กด &quot;สอนฉันทีละขั้น&quot; ระบบจะพาไปหน้าตั้งค่าจริงและชี้ว่าต้องกรอกตรงไหน ข้อที่บอกว่า &quot;ถ้าใช้&quot; ข้ามได้
+            {guide.summary} — กด &quot;ดูวิธีทำทีละขั้น&quot; ระบบจะพาไปหน้าตั้งค่าจริงและชี้ว่าต้องกรอกตรงไหน ข้อที่บอกว่า &quot;ถ้าใช้&quot; ข้ามได้
           </p>
-          <TeachButton tour={`module:${guide.code}`} label="สอนฉันทีละขั้น" primary testid="module-teach-all" />
+          <TeachButton tour={`module:${guide.code}`} label="ดูวิธีทำทีละขั้น" primary testid="module-teach-all" />
         </div>
         <ol className="m-0 flex list-none flex-col gap-2 p-0" data-testid="module-steps">
           {guide.steps.map((s, i) => (

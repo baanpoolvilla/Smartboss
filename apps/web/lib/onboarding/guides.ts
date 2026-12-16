@@ -409,7 +409,7 @@ export const EXTRA_TOURS: Record<string, GuideStep[]> = {
       points: [
         { target: { css: "[data-testid='start-progress']" }, title: "ยินดีต้อนรับสู่ SmartBoss", body: "หน้านี้คือรายการสิ่งที่ต้องทำให้บริษัทพร้อมใช้ แถบนี้บอกว่าทำไปกี่ข้อแล้ว" },
         { target: { css: "[data-testid='start-list']" }, title: "ทำตามลำดับจากบนลงล่าง", body: "ข้อที่เสร็จแล้วจะขึ้นติ๊กเขียวเอง ระบบตรวจจากข้อมูลจริง" },
-        { target: { css: "[data-testid='start-teach']" }, title: "ทุกข้อมีปุ่ม \"สอนฉัน\"", body: "กดแล้วระบบพาไปหน้าจริง และชี้ให้ทีละจุดว่าต้องกดหรือกรอกตรงไหน" },
+        { target: { css: "[data-testid='start-teach']" }, title: "ทุกข้อมีปุ่ม \"ดูวิธีทำ\"", body: "กดแล้วระบบพาไปหน้าจริง และชี้ให้ทีละจุดว่าต้องกดหรือกรอกตรงไหน" },
         { target: { css: "[data-testid='tour-help']" }, title: "ปุ่มสอนการใช้งาน", body: "ถ้าหลงหรือลืม กดรูปเครื่องหมายคำถามบนแถบด้านบน แล้วเลือกเรื่องที่อยากรู้" },
       ],
     },

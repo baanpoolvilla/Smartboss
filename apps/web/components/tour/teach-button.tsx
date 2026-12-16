@@ -1,13 +1,13 @@
 "use client";
 
-import { GraduationCap } from "lucide-react";
+import { CirclePlay } from "lucide-react";
 import { startGuidedTour } from "./tour-client";
 
-/** ปุ่ม "สอนฉัน" — เริ่มทัวร์บนหน้าจริง (step = ขั้นที่เริ่ม) แล้วกลับมาหน้านี้เมื่อจบ */
+/** ปุ่ม "ดูวิธีทำ" — เริ่มทัวร์บนหน้าจริง (step = ขั้นที่เริ่ม) แล้วกลับมาหน้านี้เมื่อจบ */
 export function TeachButton({
   tour,
   step,
-  label = "สอนฉัน",
+  label = "ดูวิธีทำ",
   primary = false,
   testid,
 }: {
@@ -33,7 +33,7 @@ export function TeachButton({
           : "inline-flex shrink-0 items-center gap-1 rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-1.5 text-sm font-semibold text-(--brand-navy) hover:bg-(--bg-soft)"
       }
     >
-      <GraduationCap className="h-4 w-4" />
+      <CirclePlay className="h-4 w-4" />
       {label}
     </button>
   );

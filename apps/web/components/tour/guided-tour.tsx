@@ -209,7 +209,7 @@ export function GuidedTour({
     else router.refresh();
   }, [go, router, tour?.returnTo]);
 
-  // โหลดทัวร์ที่ค้างไว้ + ฟังคำสั่งเริ่มทัวร์จากปุ่ม "สอนฉัน"
+  // โหลดทัวร์ที่ค้างไว้ + ฟังคำสั่งเริ่มทัวร์จากปุ่ม "ดูวิธีทำ"
   useEffect(() => {
     // หน้าสมัครรับเฉพาะทัวร์สมัคร · ในระบบไม่รับทัวร์สมัครที่ค้างมา
     const mine = (s: TourState | null) => (!s ? null : only ? (s.id.startsWith(only) ? s : null) : s.id.startsWith("signup-") ? null : s);
