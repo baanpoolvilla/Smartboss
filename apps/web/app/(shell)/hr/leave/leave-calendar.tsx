@@ -275,6 +275,8 @@ function PersonToggle({ id, name, off, onToggle }: { id: string; name: string; o
   );
 }
 
+import { CreateMeetingButton, DayMeetings, MeetingCellChips, MeetingCellMark, TodayMeetingsBanner } from "./team-meetings";
+
 export function LeaveCalendar({
   month,
   today,
@@ -475,8 +477,10 @@ export function LeaveCalendar({
         มือถือ: ชิปกรองทั้งหมดพับไว้หลังปุ่ม "ตัวกรอง" (เหมือนแอปทั่วไป) — กดแล้วชิปประเภท + รายชื่อคนในทีมกางออก
         ไม่กินแถวบนหัวปฏิทินตลอดเวลา · จอใหญ่เหมือนเดิม
       */}
+      <TodayMeetingsBanner today={today} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs sm:gap-x-4">
         {toolbarStart}
+        <CreateMeetingButton date={today} className="h-8" />
         <button
           type="button"
           onClick={() => setPeopleOpen((v) => !v)}
@@ -579,6 +583,8 @@ export function LeaveCalendar({
                   {dayEntries.some((e) => e.mine) ? "จัดการวันหยุด" : canRequest ? "+ ลงวันหยุด" : "ดูรายละเอียด"}
                 </Button>
               </div>
+              <DayMeetings date={selectedDay} />
+              <CreateMeetingButton date={selectedDay} className="h-9" />
               {specialByDate[selectedDay] && (
                 <div className="rounded-sm px-2 py-1 text-sm font-bold" style={SPECIAL_STYLE}>
                   {specialByDate[selectedDay]}
@@ -734,6 +740,7 @@ export function LeaveCalendar({
                       (full-calendar-view.tsx) — จุดละหนึ่งคนที่หยุด สีตามประเภท เกินที่วางได้ขึ้น "+N"
                       แตะวันเพื่อดูว่าใครหยุด · ช่องวันกว้างราว 50px ใส่ชื่อแล้วอ่านยากและรก ("ลอกมาเลย")
                     */}
+                    <MeetingCellMark date={cell.iso} />
                     {specialByDate[cell.iso] && (
                       <span className="mx-0.5 h-1 shrink-0 rounded-full sm:hidden" style={{ backgroundColor: "hsl(270 60% 50%)" }} title={specialByDate[cell.iso]} />
                     )}
@@ -766,6 +773,7 @@ export function LeaveCalendar({
                     )}
 
                     <span className="hidden sm:contents">
+                    <MeetingCellChips date={cell.iso} />
                     {specialByDate[cell.iso] && (
                       <span title={specialByDate[cell.iso]} className="truncate rounded-sm px-1.5 text-[10.5px] font-bold leading-[18px]" style={SPECIAL_STYLE}>
                         {specialByDate[cell.iso]}
@@ -1098,6 +1106,7 @@ function DayDialog({
         </div>
 
         <ModalActions
+          date={date}
           onClose={onClose}
           confirm={
             mine.requestId ? (
@@ -1127,7 +1136,7 @@ function DayDialog({
               ? "สิทธิ์วันหยุดของเดือนนี้ใช้หมดแล้ว"
               : "ยังไม่มีประเภทการลาในระบบ"}
         </p>
-        <ModalActions onClose={onClose} confirm={null} />
+        <ModalActions date={date} onClose={onClose} confirm={null} />
       </Modal>
     );
   }
@@ -1229,6 +1238,7 @@ function DayDialog({
       </div>
 
       <ModalActions
+        date={date}
         onClose={onClose}
         confirm={
           <Button type="submit" form="day-off-form" disabled={submitting || !!yearlyOver}>
@@ -1320,13 +1330,19 @@ function OthersOnDay({ entries }: { entries: DayEntry[] }) {
  * แถวปุ่มท้ายหน้าต่าง — Modal รับ actions เป็น node เดียว ที่นี่จึงห่อ "ปิด" คู่กับ
  * ปุ่มยืนยันของแต่ละโหมดไว้ ไม่ต้องเขียนซ้ำสามที่
  */
-function ModalActions({ onClose, confirm }: { onClose: () => void; confirm: React.ReactNode }) {
+function ModalActions({ date, onClose, confirm }: { date: string; onClose: () => void; confirm: React.ReactNode }) {
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-(--line) pt-3">
-      <Button type="button" variant="outline" onClick={onClose}>
-        ปิด
-      </Button>
-      {confirm}
-    </div>
+    <>
+      <div className="mt-3 empty:hidden">
+        <DayMeetings date={date} onBefore={onClose} />
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-(--line) pt-3">
+        <CreateMeetingButton date={date} onBefore={onClose} className="h-10" />
+        <Button type="button" variant="outline" onClick={onClose}>
+          ปิด
+        </Button>
+        {confirm}
+      </div>
+    </>
   );
 }

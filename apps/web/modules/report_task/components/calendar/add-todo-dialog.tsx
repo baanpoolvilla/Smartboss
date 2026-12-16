@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MeetingReminderPicker, defaultMeetingReminder } from "@/modules/report_task/components/calendar/meeting-reminder-picker";
 import { meetingLink } from "@/modules/report_task/lib/meeting-link";
+import { meetingWhen } from "@/modules/report_task/lib/meeting-when";
 import {
   Dialog,
   DialogClose,
@@ -58,7 +59,10 @@ export function AddTodoDialog({
   onOpenChange,
   defaultDate,
   editingTodo,
+  meetingOnly = false,
 }: {
+  /** เปิดมาเป็นฟอร์มประชุมเลย ไม่มีสวิตช์สลับเป็นสิ่งที่ต้องทำ (ปุ่ม "สร้างประชุม" ในปฏิทินทีม) */
+  meetingOnly?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultDate?: string;
@@ -94,7 +98,7 @@ export function AddTodoDialog({
       setDate(editingTodo?.date ?? defaultDate ?? todayIso());
       setTime(editingTodo?.time ?? "");
       setNote(editingTodo?.note ?? "");
-      setIsMeeting(false);
+      setIsMeeting(meetingOnly);
       setMeetAttendeeIds([]);
       setMeetStart("10:00");
       setMeetEnd("11:00");
@@ -135,7 +139,7 @@ export function AddTodoDialog({
       addMeeting(meeting);
       useActivityLogStore.getState().log({ userId: viewingAsUserId, action: "สร้างประชุม", target: trimmed });
       if (meetAttendeeIds.length > 0) {
-        notifyMany(meetAttendeeIds, viewingAsUserId, `${getUser(viewingAsUserId)?.name ?? "มีคน"} แท็กคุณในประชุม "${trimmed}"`, meeting.id, meetingLink(meeting.id));
+        notifyMany(meetAttendeeIds, viewingAsUserId, `${getUser(viewingAsUserId)?.name ?? "มีคน"} แท็กคุณในประชุม "${trimmed}" · ${meetingWhen(meeting.start)}`, meeting.id, meetingLink(meeting.id));
       }
       toast.success("สร้างประชุมเรียบร้อยแล้ว");
       onOpenChange(false);
@@ -206,7 +210,7 @@ export function AddTodoDialog({
             className="resize-none"
           />
 
-          {!editingTodo && (
+          {!editingTodo && !meetingOnly && (
             // `<div>`, not `<label>` — a native <label> forwards its own
             // click to the first form control inside it (Switch renders as
             // `<button role="switch">`, which qualifies), so tapping the

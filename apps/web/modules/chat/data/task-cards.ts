@@ -6,6 +6,7 @@ import type { ChatTaskCard } from "../types";
 import { broadcastToChannel, getChannelAccess, getOrCreateDm, postSystemMessage } from "./channels";
 import { hydrateMessages } from "./serialize";
 import { readStore } from "@/modules/report_task/lib/db/org-store";
+import { meetingWhen } from "@/modules/report_task/lib/meeting-when";
 
 /**
  * การ์ด "งานใหม่" ลงแชทส่วนตัว คนมอบหมาย ↔ ผู้รับผิดชอบ (ผู้ใช้ 30/10/2569)
@@ -193,7 +194,7 @@ export async function postMeetingCard(orgId: string, input: { inviterId: string;
       assignerId: input.inviterId,
       assigneeId: input.inviteeId,
       clientId: `meet-${input.meetingId}`,
-      body: `นัดประชุม "${title}"`,
+      body: `นัดประชุม "${title}" · ${meetingWhen(meeting.start)}`,
       card: {
         taskId: input.meetingId,
         title,

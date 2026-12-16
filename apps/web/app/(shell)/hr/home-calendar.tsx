@@ -37,6 +37,8 @@ import { outingsInRange } from "@/modules/hr/lib/outing-days";
 import { loadLeaveHistory, loadLeaveUsage, type LeaveHistoryRow, type LeaveUsage } from "@/modules/hr/lib/leave-history";
 import { ScrollToElement } from "./scroll-to-element";
 import { LeaveHistoryTable } from "./leave-history-table";
+import { prisma } from "@smartboss/database";
+import { TeamMeetingsProvider } from "./leave/team-meetings";
 import {
   LeaveCalendar,
   type DayEntry,
@@ -294,11 +296,15 @@ export async function renderCalendarTab(
       })
     : new Map();
   const [y, m] = month.split("-").map(Number);
+  // ประชุมในปฏิทินทีม — เฉพาะบริษัทที่เปิดโมดูลงาน · อ่านไม่ได้ = ปฏิทินแบบเดิม
+  const meetingUser = await loadMeetingUser(session.orgId, session.userId).catch(() => null);
+  const withMeetings = (node: React.ReactNode) =>
+    meetingUser ? <TeamMeetingsProvider currentUser={meetingUser}>{node}</TeamMeetingsProvider> : node;
 
   return (
     <div className="flex flex-col gap-4">
       <SectionCard className="p-3! sm:p-3.5!">
-        <LeaveCalendar
+        {withMeetings(<LeaveCalendar
           key={month}
           month={month}
           today={todayIso()}
@@ -366,7 +372,7 @@ export async function renderCalendarTab(
                 })}
             </div>
           }
-        />
+        />)}
       </SectionCard>
 
       {myForfeited.length > 0 && (
@@ -677,4 +683,23 @@ function historyNote(h: LeaveHistoryRow): string {
   if (h.reason === "the day off to swap from was forfeited") return "วันหยุดเดิมถูกตัดแล้ว";
   if (h.action === "forfeit" && h.after?.swap_day) return `ขอย้ายไป ${shortThaiDate(String(h.after.swap_day))} ไม่ได้รับอนุมัติ และไม่มาทำงาน`;
   return h.reason ?? "";
+}
+
+/** คนที่ล็อกอิน ในรูปแบบที่ store ของโมดูลงานใช้ — null = บริษัทไม่ได้เปิดโมดูลงาน */
+async function loadMeetingUser(orgId: string, userId: string) {
+  const [enabled, me] = await Promise.all([
+    prisma.orgModule.count({ where: { orgId, isEnabled: true, module: { code: "report_task" } } }),
+    prisma.user.findFirst({ where: { orgId, id: userId }, select: { id: true, name: true, email: true, roles: { select: { role: { select: { code: true, name: true } } } } } }),
+  ]);
+  if (!enabled || !me) return null;
+  const parts = me.name.trim().split(/\s+/).filter(Boolean);
+  return {
+    id: me.id,
+    name: me.name,
+    email: me.email,
+    ...(me.roles.some((r) => r.role.code === "SUPER_ADMIN") ? { isOwner: true as const } : {}),
+    avatar: parts.length > 1 ? `${parts[0]![0]}${parts[1]![0]}` : (parts[0] ?? "?").slice(0, 2),
+    role: me.roles[0]?.role.name ?? "พนักงาน",
+    departmentId: "",
+  };
 }

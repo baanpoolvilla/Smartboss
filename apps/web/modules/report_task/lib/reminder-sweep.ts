@@ -352,12 +352,9 @@ export function computeReminders(input: {
         const lead = crossed[0]!;
         // สร้างประชุมไม่ถึง 1 วันก่อนเริ่ม (หรือเซิร์ฟเวอร์ไม่ได้รันช่วงนั้น) — "อีก 1 วัน" ที่เลยมานานแล้วไม่ส่ง กันเด้งผิดเวลา
         if (lead >= 1440 && lead - minutesUntil > 180) continue;
+        // เตือนทั้งคนถูกเชิญและคนเชิญ (ผู้ใช้ 16/12/2569)
         const recipients = settings.meeting.notifyAttendees
-          ? m.attendeeIds?.length
-            ? m.attendeeIds
-            : m.createdById
-              ? [m.createdById]
-              : []
+          ? [...new Set([...(m.attendeeIds ?? []), ...(m.createdById ? [m.createdById] : [])])]
           : [];
         if (recipients.length === 0) continue;
         notifications.push({
@@ -367,6 +364,29 @@ export function computeReminders(input: {
           link: meetingLink(m.id),
         });
       }
+    }
+  }
+
+  // ---- ประชุม: ถึงเวลาเริ่มแล้ว (ผู้ใช้ 16/12/2569 "อยากให้มีแจ้งเตือนก่อนกำหนด และถึงกำหนดด้วย") ----
+  // cron รันทุกนาที · เผื่อพลาดได้ 15 นาที เกินนั้นไม่เตือนย้อนหลัง · คีย์มีเวลาเริ่ม เลื่อนประชุมแล้วเตือนใหม่
+  if (settings.meeting.enabled && settings.meeting.notifyAttendees) {
+    const nowMs = now().getTime();
+    for (const m of meetings) {
+      if (m.allDay || !m.start.includes("T")) continue;
+      const lateMinutes = (nowMs - new Date(m.start).getTime()) / 60_000;
+      if (!(lateMinutes >= 0 && lateMinutes < 15)) continue;
+      const key = `meeting:${m.id}:start:${m.start}`;
+      if (alreadySent.has(key)) continue;
+      newSentKeys.push(key);
+      const recipients = [...new Set([...(m.attendeeIds ?? []), ...(m.createdById ? [m.createdById] : [])])];
+      if (recipients.length === 0) continue;
+      const where = m.location && m.location !== "ไม่ระบุสถานที่" ? ` · ${m.location}` : "";
+      notifications.push({
+        recipients,
+        byUserId: SYSTEM_USER_ID,
+        message: `ถึงเวลาประชุม "${m.title}" แล้ว (${m.start.slice(11, 16)} น.)${where}`,
+        link: meetingLink(m.id),
+      });
     }
   }
 

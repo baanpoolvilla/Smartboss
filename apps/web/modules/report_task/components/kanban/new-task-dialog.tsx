@@ -5,6 +5,7 @@ import { isPhotoFile } from "@/lib/upload-file-kind";
 import { useReminderSettingsStore } from "@/modules/report_task/store/reminder-settings-store";
 import { MeetingReminderPicker, defaultMeetingReminder } from "@/modules/report_task/components/calendar/meeting-reminder-picker";
 import { meetingLink } from "@/modules/report_task/lib/meeting-link";
+import { meetingWhen } from "@/modules/report_task/lib/meeting-when";
 import {
   Dialog,
   DialogContent,
@@ -714,7 +715,7 @@ export function NewTaskDialog({
     };
     addMeeting(meeting);
     if (meetAttendeeIds.length > 0) {
-      notifyMany(meetAttendeeIds, viewingAsUserId, `${assignedByUser.name} แท็กคุณในประชุม "${title.trim()}"`, meeting.id, meetingLink(meeting.id));
+      notifyMany(meetAttendeeIds, viewingAsUserId, `${assignedByUser.name} แท็กคุณในประชุม "${title.trim()}" · ${meetingWhen(meeting.start)}`, meeting.id, meetingLink(meeting.id));
     }
     toast.success("สร้างประชุมเรียบร้อยแล้ว");
   }
