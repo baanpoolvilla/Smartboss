@@ -2,7 +2,7 @@
  * Permission codes ของโมดูล Google Ads — ต้องตรงกับ ADS_PERMS ใน
  * packages/database/defaults.ts
  *
- * ตั้งแต่ 17/11/2569 AI ทั้งหมดอยู่บน n8n — Smartboss เก็บข้อมูล แสดงผล และเป็นที่อนุมัติ
+ * รายงาน + AI วิเคราะห์ทำใน Smartboss · คำขอปรับ Google Ads มาจาก n8n (เมื่อเชื่อมต่อแล้ว)
  */
 export const ADS_PERMS = {
   /** แดชบอร์ด · ดูคำขอปรับ (คนอนุมัติ = สมาชิกกลุ่มแชท 🤖 Ads Agent ไม่ใช่ permission) */
@@ -16,7 +16,7 @@ export const ADS_PERMS = {
 export const ALL_ADS_PERMS: string[] = Object.values(ADS_PERMS);
 
 export const ADS_PERM_LABELS: Record<string, string> = {
-  [ADS_PERMS.access]: "ดูรายงาน Google Ads และคำขอปรับ",
+  [ADS_PERMS.access]: "ดูรายงาน Google Ads ใช้ AI วิเคราะห์ และดูคำขอปรับ",
   [ADS_PERMS.settingManage]: "แก้เกณฑ์ KPI กฎการวิเคราะห์ และเป้าหมายธุรกิจ",
-  [ADS_PERMS.admin]: "ตั้งค่าการเชื่อมต่อ n8n (token · webhook · นโยบาย)",
+  [ADS_PERMS.admin]: "ตั้งค่าการเชื่อมต่อ Google Ads API / n8n และสั่งซิงค์",
 };

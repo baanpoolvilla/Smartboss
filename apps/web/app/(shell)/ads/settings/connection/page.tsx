@@ -1,4 +1,8 @@
+import { CheckCircle2, XCircle } from "lucide-react";
 import { requireAdsPage } from "@/modules/ads/data/access";
+import { isSyncing, SYNC_LOOKBACK_DAYS } from "@/modules/ads/data/sync";
+import { maskedConfig, testConnection } from "@/modules/ads/lib/google-ads-client";
+import { AccountsPanel } from "@/modules/ads/components/connection-controls";
 import { lastSyncedAt, listAccounts, listSyncLogs } from "@/modules/ads/data/accounts";
 import { prisma } from "@smartboss/database";
 import { listAgentTokens } from "@/modules/ads/data/agent-auth";
@@ -15,10 +19,14 @@ import { Section } from "@/modules/ads/components/ui";
 
 export const dynamic = "force-dynamic";
 
-/** การเชื่อมต่อ n8n (ผู้ดูแลระบบ) — token · webhook · นโยบายคำขอปรับ · ประวัติการรับข้อมูล */
+const AUTH_LABEL = { service_account: "Service Account", oauth: "OAuth (refresh token)", none: "ยังไม่ได้ตั้งค่า" } as const;
+
+/** การเชื่อมต่อ (ผู้ดูแลระบบ) — Google Ads API + บัญชีที่ดึง · n8n (token · webhook · นโยบาย) · ประวัติ */
 export default async function AdsConnectionPage() {
   const session = await requireAdsPage(ADS_PERMS.admin);
-  const [accounts, logs, lastSync, tokens, agent, approvers] = await Promise.all([
+  const cfg = maskedConfig();
+  const [status, accounts, logs, lastSync, tokens, agent, approvers] = await Promise.all([
+    cfg.missing.length === 0 ? testConnection() : Promise.resolve({ ok: false as const, error: "ตั้งค่ายังไม่ครบ" }),
     listAccounts(session.orgId),
     listSyncLogs(session.orgId),
     lastSyncedAt(session.orgId),
@@ -40,8 +48,44 @@ export default async function AdsConnectionPage() {
   );
 
   return (
-    <AdsPage title="การเชื่อมต่อ n8n" lastSynced={lastSync}>
-      <Section title="สถานะ">
+    <AdsPage title="การเชื่อมต่อ" lastSynced={lastSync}>
+      <Section
+        title="Google Ads API"
+        description="ข้อมูลยืนยันตัวตนเก็บใน environment ของเซิร์ฟเวอร์เท่านั้น (/etc/smartboss/smartboss.env) แก้ที่นั่นแล้ว restart เว็บ"
+      >
+        {status.ok ? (
+          <div className="flex items-center gap-2 text-sm text-[#14532D]">
+            <CheckCircle2 className="h-5 w-5" /> เชื่อมต่อสำเร็จ{status.name ? ` — MCC: ${status.name}` : ""}
+          </div>
+        ) : (
+          <div className="flex items-start gap-2 text-sm text-[#8F1414]">
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              เชื่อมต่อไม่ได้ — {status.error}
+              {cfg.missing.length > 0 && <div className="mt-1 text-xs">ยังขาด env: {cfg.missing.join(", ")}</div>}
+            </div>
+          </div>
+        )}
+        <dl className="mt-3 grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[220px_1fr]">
+          {row("วิธียืนยันตัวตน", AUTH_LABEL[cfg.authMode])}
+          {cfg.authMode === "service_account" && row("อีเมล Service Account", cfg.serviceAccountEmail)}
+          {cfg.authMode === "oauth" && row("OAuth Client ID", cfg.oauthClientId)}
+          {row("MCC (login-customer-id)", cfg.loginCustomerId)}
+          {row("เวอร์ชัน API", cfg.apiVersion)}
+        </dl>
+      </Section>
+
+      <Section title="บัญชีที่ดึง" description={`ซิงค์ย้อนหลัง ${SYNC_LOOKBACK_DAYS} วันแล้ว upsert ทับ · ถ้าเปิดให้ n8n ส่งข้อมูลบัญชีไหน ให้ปิดซิงค์อัตโนมัติของบัญชีนั้น`}>
+        <AccountsPanel
+          accounts={accounts.map((a) => ({
+            ...a,
+            lastSyncedAt: a.lastSyncedAt?.toISOString() ?? null,
+            syncing: isSyncing(a.customerId),
+          }))}
+        />
+      </Section>
+
+      <Section title="n8n">
         <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[220px_1fr]">
           {row(
             "n8n",
@@ -126,7 +170,7 @@ export default async function AdsConnectionPage() {
         </ul>
       </Section>
 
-      <Section title="ประวัติการรับข้อมูล" description="50 รอบล่าสุด (n8n ส่ง POST /api/agent/ads/ingest/complete ตอนจบรอบ)">
+      <Section title="ประวัติการซิงค์ / รับข้อมูล" description="50 รอบล่าสุด">
         {logs.length === 0 ? (
           <p className="text-sm text-(--ink-soft)">ยังไม่มี</p>
         ) : (

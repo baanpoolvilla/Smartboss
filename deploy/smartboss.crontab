@@ -27,7 +27,11 @@ SHELL=/bin/bash
 # บริษัทที่ไม่ได้เปิดที่ ตั้งค่า > ประเภทการลา ไม่มีผลอะไร · ไม่หักคะแนน
 10 6 * * * bash /opt/smartboss/deploy/cron-run.sh swap-forfeit 2>&1 | systemd-cat -t smartboss-cron
 
-# Google Ads: ไม่มีงานตั้งเวลาที่นี่แล้ว — n8n ดึงข้อมูล/วิเคราะห์/ยิงปรับตามเวลาของมันเอง (17/11/2569)
+# Google Ads Report — ซิงค์ทุกเช้า 06:00 · AI สรุปวันจันทร์ 07:00 · AI รอบครึ่งเดือนวันที่ 1 และ 16 (ไม่ส่งอีเมล)
+# ทำงานเฉพาะบัญชีที่เปิด "ซิงค์อัตโนมัติ" ของบริษัทที่เปิดโมดูล ads
+0 6 * * * bash /opt/smartboss/deploy/cron-run.sh sync ads 2>&1 | systemd-cat -t smartboss-cron
+0 7 * * 1 bash /opt/smartboss/deploy/cron-run.sh weekly ads 2>&1 | systemd-cat -t smartboss-cron
+0 7 1,16 * * bash /opt/smartboss/deploy/cron-run.sh half-month ads 2>&1 | systemd-cat -t smartboss-cron
 
 # ── รอบถัดไป: ยังไม่เปิด (3/11/2569 คุยกันก่อน) — ลบ # หน้าบรรทัดแล้ว deploy เพื่อเปิด ──
 # งานประจำวันที่เหลือ (เตือนค่าใช้จ่าย, แจ้งมาสาย, วันหยุด, OT รออนุมัติ, เตือนโปรเจกต์ ฯลฯ)

@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { hasPermission } from "@smartboss/auth";
 import { requireAdsPage } from "@/modules/ads/data/access";
 import { listAccounts, resolveAccount } from "@/modules/ads/data/accounts";
+import { latestAiReport } from "@/modules/ads/data/ai";
+import { listAgentTokens } from "@/modules/ads/data/agent-auth";
 import { agentOnline, loadAgentSettings } from "@/modules/ads/data/agent-settings";
 import { proposalViewer } from "@/modules/ads/data/proposal-view";
 import { expireStale, listProposalIds, proposalCounts } from "@/modules/ads/data/proposals";
@@ -9,6 +12,7 @@ import { latestSummary } from "@/modules/ads/data/summaries";
 import { ADS_PERMS } from "@/modules/ads/permissions";
 import { parsePeriodQuery, recordParams } from "@/modules/ads/lib/query";
 import { formatPeriod } from "@/modules/ads/lib/periods";
+import { fmtDateTime } from "@/modules/ads/lib/format";
 import type { ProposalView } from "@/modules/ads/lib/proposal-types";
 import { FilterBar } from "@/modules/ads/components/filter-bar";
 import { DailyCharts } from "@/modules/ads/components/daily-chart";
@@ -19,8 +23,8 @@ import { CampaignTable, FindingList, KpiCard, Section, WastedTermsTable } from "
 export const dynamic = "force-dynamic";
 
 /**
- * แดชบอร์ด Google Ads (ผู้ใช้ 17/11/2569) — สี่ส่วน: สถานะการเชื่อมต่อ n8n · คำขอปรับจาก AI ·
- * บทสรุปที่ n8n ส่งมา · ตัวเลขโฆษณา (Rule Engine ชุดเดิม)
+ * แดชบอร์ด Google Ads — ตัวเลขโฆษณา (Rule Engine) + สรุปล่าสุดจาก AI ในระบบ
+ * ส่วนของ n8n (สถานะ · คำขอปรับ · บทสรุปจาก n8n) แสดงเมื่อบริษัทออก token ให้ n8n แล้วเท่านั้น
  */
 export default async function AdsDashboardPage({
   searchParams,
@@ -30,11 +34,13 @@ export default async function AdsDashboardPage({
   const session = await requireAdsPage(ADS_PERMS.access);
   const sp = recordParams(await searchParams);
   await expireStale(session.orgId);
-  const [accounts, account, agent] = await Promise.all([
+  const [accounts, account, agent, tokens] = await Promise.all([
     listAccounts(session.orgId),
     resolveAccount(session.orgId, sp.get("customer_id")),
     loadAgentSettings(session.orgId),
+    listAgentTokens(session.orgId),
   ]);
+  const hasAgent = tokens.some((t) => !t.revokedAt);
   const online = agentOnline(agent.lastSeenAt);
   const canConfigure = hasPermission(session, ADS_PERMS.admin);
   const customerId = account?.customerId ?? null;
@@ -47,7 +53,7 @@ export default async function AdsDashboardPage({
   const view = await proposalViewer(session.orgId, openIds);
   const openProposals = openIds.map((id) => view(id, session.userId)).filter((p): p is ProposalView => !!p);
 
-  const statusBar = (
+  const statusBar = hasAgent && (
     <AgentStatusBar
       online={online}
       lastSeenAt={agent.lastSeenAt}
@@ -68,7 +74,11 @@ export default async function AdsDashboardPage({
   }
 
   const { period, compare } = parsePeriodQuery(sp);
-  const r = await buildReport(session.orgId, account.customerId, period, compare);
+  const compareParam = sp.get("compare") ?? "previous";
+  const [r, latest] = await Promise.all([
+    buildReport(session.orgId, account.customerId, period, compare),
+    latestAiReport(session.orgId, account.customerId),
+  ]);
   const cur = account.currencyCode;
   const t = r.totals;
   const adGroupName = new Map(r.adGroups.map((a) => [a.id, a.name]));
@@ -78,6 +88,7 @@ export default async function AdsDashboardPage({
     <AdsPage title="Google Ads" lastSynced={account.lastSyncedAt}>
       {statusBar}
 
+      {(hasAgent || openProposals.length > 0) && (
       <Section
         title="คำขอปรับจาก AI"
         description="รออนุมัติ / อนุมัติแล้วรอ n8n ปรับ — กดในการ์ดได้เลย หรือกดในแชท 🤖 Ads Agent"
@@ -89,12 +100,15 @@ export default async function AdsDashboardPage({
       >
         <ProposalGrid proposals={openProposals} empty="ไม่มีคำขอที่ค้างอยู่" />
       </Section>
+      )}
 
-      <Section title="สรุปจาก AI (n8n)">
-        <SummaryPanel summary={summary} />
-      </Section>
+      {summary && (
+        <Section title="สรุปจาก AI (n8n)">
+          <SummaryPanel summary={summary} />
+        </Section>
+      )}
 
-      <FilterBar accounts={accounts} customerId={account.customerId} from={period.from} to={period.to} compare={sp.get("compare") ?? "previous"} />
+      <FilterBar accounts={accounts} customerId={account.customerId} from={period.from} to={period.to} compare={compareParam} />
       <div className="text-xs text-(--ink-soft)">
         {formatPeriod(period)} ({r.period.days} วัน){compare ? ` เทียบ ${formatPeriod(compare)}` : ""}
       </div>
@@ -120,7 +134,28 @@ export default async function AdsDashboardPage({
         <DailyCharts data={r.daily} currency={cur} />
       </Section>
 
-      <Section title="ข้อสังเกตจากกฎ" description="Rule Engine ตามช่วงเวลาที่เลือก — ชุดเดียวกับที่ส่งให้ AI บน n8n">
+      <Section
+        title="สรุปจาก AI"
+        description={latest ? `รายงานล่าสุด ${formatPeriod(latest.period)} · ${fmtDateTime(latest.createdAt)}` : undefined}
+        action={
+          <Link
+            href={`/ads/analysis?customer_id=${account.customerId}&from=${period.from}&to=${period.to}&compare=${compareParam}${latest ? `&report=${latest.id}` : ""}`}
+            className="text-sm text-[#1A73E8] underline"
+          >
+            {latest ? "เปิดรายงานเต็ม" : "ให้ AI วิเคราะห์"}
+          </Link>
+        }
+      >
+        {latest ? (
+          <p className="text-sm leading-7 text-(--ink)">
+            {latest.output.executive_summary || "บทสรุปถูกซ่อนเพราะไม่ผ่านการตรวจ — เปิดรายงานเต็มเพื่อดูส่วนอื่น"}
+          </p>
+        ) : (
+          <p className="text-sm text-(--ink-soft)">ยังไม่มีรายงาน AI ของบัญชีนี้</p>
+        )}
+      </Section>
+
+      <Section title="การแจ้งเตือน" description="ข้อสังเกตจากกฎตรวจสอบ ตามช่วงเวลาที่เลือก">
         <FindingList
           findings={r.findings}
           entityName={(type, id) => (type === "campaign" ? campaignName.get(id) : adGroupName.get(id)) ?? null}
@@ -129,7 +164,7 @@ export default async function AdsDashboardPage({
 
       <Section
         title="คำค้นหาที่เสียเงิน"
-        description={`คลิกตั้งแต่ ${r.settings.wastedTermMinClicks} ครั้งขึ้นไปแต่ไม่มี conversion — AI ใช้เสนอ Negative keyword`}
+        description={`คลิกตั้งแต่ ${r.settings.wastedTermMinClicks} ครั้งขึ้นไปแต่ไม่มี conversion — เสนอเป็น Negative keyword`}
       >
         <WastedTermsTable rows={r.wastedTerms} adGroupName={(id) => adGroupName.get(id) ?? null} currency={cur} />
       </Section>

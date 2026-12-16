@@ -237,7 +237,7 @@ export function AnalysisSettingsForm({ customerId, initial }: { customerId: stri
         <div className="mt-4">
           {field(
             "บริบทธุรกิจ",
-            "AI บน n8n อ่านไปใช้ (GET /api/agent/ads/settings) เช่น ฤดูกาล สินค้าหลัก กลุ่มลูกค้า",
+            "ข้อมูลที่ช่วยให้ AI เข้าใจธุรกิจ เช่น ฤดูกาล สินค้าหลัก กลุ่มลูกค้า",
             <textarea
               rows={4}
               maxLength={4000}
