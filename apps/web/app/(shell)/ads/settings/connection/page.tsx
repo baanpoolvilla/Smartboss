@@ -75,7 +75,7 @@ export default async function AdsConnectionPage() {
         </dl>
       </Section>
 
-      <Section title="บัญชีที่ดึง" description={`ซิงค์ย้อนหลัง ${SYNC_LOOKBACK_DAYS} วันแล้ว upsert ทับ · ถ้าเปิดให้ n8n ส่งข้อมูลบัญชีไหน ให้ปิดซิงค์อัตโนมัติของบัญชีนั้น`}>
+      <Section title="บัญชีที่ดึง" description={`ไม่ดึงเองตามเวลา — กด “ดึงข้อมูล” ที่แดชบอร์ด หรือ “ซิงค์ทันที” ที่นี่ (ย้อนหลังอย่างน้อย ${SYNC_LOOKBACK_DAYS} วัน) · ถ้าให้ n8n ส่งข้อมูลบัญชีไหน ให้ปิดดึงข้อมูลของบัญชีนั้น`}>
         <AccountsPanel
           accounts={accounts.map((a) => ({
             ...a,

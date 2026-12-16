@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/ads/sync — สั่งซิงค์ทันที (spec §3.1)
- * body: { customer_id?, job_type?: "manual" | "backfill", months?: 12–24 }
- * ไม่ระบุ customer_id = ทุกบัญชีที่เปิดซิงค์ · งานรันเบื้องหลังหลังตอบกลับแล้ว
- * ดูผลที่ GET /api/ads/sync-logs
+ * body: { customer_id?, job_type?: "manual" | "backfill", months?: 12–24, wait?: boolean }
+ * ไม่ระบุ customer_id = ทุกบัญชีที่เปิดซิงค์ · งานรันเบื้องหลังหลังตอบกลับแล้ว ดูผลที่ GET /api/ads/sync-logs
+ * wait = true (ปุ่ม "ดึงข้อมูล" บนแดชบอร์ด) รอจนดึงเสร็จก่อนตอบ ใช้ได้เฉพาะ manual
  */
 export const POST = adsRoute(ADS_PERMS.admin, async (req, session) => {
   const body = await readJson(req);
@@ -25,6 +25,14 @@ export const POST = adsRoute(ADS_PERMS.admin, async (req, session) => {
   const busy = targets.filter((a) => isSyncing(a.customerId));
   if (busy.length > 0) throw new Error(`กำลังซิงค์อยู่: ${busy.map((a) => a.name ?? a.customerId).join(", ")}`);
 
+  if (body.wait === true && jobType === "manual") {
+    for (const a of targets) {
+      const r = await runSync(session.orgId, a.customerId, jobType);
+      if (r.status === "failed") throw new Error(`ดึงข้อมูลไม่สำเร็จ: ${r.error}`);
+    }
+    return { done: targets.map((a) => a.customerId), job_type: jobType };
+  }
+
   after(async () => {
     for (const a of targets) {
       try {
@@ -36,7 +44,7 @@ export const POST = adsRoute(ADS_PERMS.admin, async (req, session) => {
   });
 
   return {
-    started: targets.map((a) => ({ customerId: a.customerId, range: syncRange(jobType, a.timeZone, months) })),
+    started: targets.map((a) => ({ customerId: a.customerId, range: syncRange(jobType, a.timeZone, months, a.lastSyncedAt) })),
     job_type: jobType,
   };
 });

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
 import { addDays, todayIn } from "../lib/periods";
 
 /**
@@ -29,15 +30,26 @@ export function FilterBar({
   const sp = useSearchParams();
   const [cFrom, cTo] = compare.includes(",") ? compare.split(",") : ["", ""];
   const [custom, setCustom] = useState({ from, to, mode: compare.includes(",") ? "custom" : compare, cFrom, cTo });
+  // ช่วงใน URL เปลี่ยน (กดปุ่มลัด / ย้อนกลับ) → ช่องวันที่ต้องตามไปด้วย
+  const urlKey = `${from}|${to}|${compare}`;
+  const [seenKey, setSeenKey] = useState(urlKey);
+  if (seenKey !== urlKey) {
+    setSeenKey(urlKey);
+    setCustom({ from, to, mode: compare.includes(",") ? "custom" : compare, cFrom, cTo });
+  }
+  // หน้านี้ render ฝั่ง server ใช้เวลาหลายวินาที — ไม่มีสถานะรอแล้วดูเหมือนปุ่มกดไม่ได้
+  const [pending, startTransition] = useTransition();
+  const [clicked, setClicked] = useState<string | null>(null);
 
-  const go = (patch: Record<string, string | null>) => {
+  const go = (patch: Record<string, string | null>, source: string) => {
     const next = new URLSearchParams(sp.toString());
     for (const [k, v] of Object.entries(patch)) {
       if (v == null || v === "") next.delete(k);
       else next.set(k, v);
     }
     next.delete("report");
-    router.push(`${pathname}?${next.toString()}`);
+    setClicked(source);
+    startTransition(() => router.push(`${pathname}?${next.toString()}`));
   };
 
   const yesterday = addDays(todayIn(), -1);
@@ -63,7 +75,8 @@ export function FilterBar({
           <select
             className={`${ctl} max-w-[260px]`}
             value={customerId ?? ""}
-            onChange={(e) => go({ customer_id: e.target.value })}
+            disabled={pending}
+            onChange={(e) => go({ customer_id: e.target.value }, "account")}
           >
             {accounts.map((a) => (
               <option key={a.customerId} value={a.customerId}>
@@ -77,16 +90,23 @@ export function FilterBar({
             <button
               key={p.label}
               type="button"
-              onClick={() => go({ from: p.from, to: p.to })}
-              className={`h-9 rounded-(--radius) border px-3 text-sm ${
+              disabled={pending}
+              onClick={() => go({ from: p.from, to: p.to }, p.label)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-(--radius) border px-3 text-sm disabled:cursor-wait ${
                 p.from === from && p.to === to
                   ? "border-[#1A73E8] bg-[#EEF4FE] font-medium text-[#1A73E8]"
                   : "border-(--line) text-(--ink)"
               }`}
             >
+              {pending && clicked === p.label && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {p.label}
             </button>
           ))}
+        {pending && (
+          <span role="status" className="inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังโหลด…
+          </span>
+        )}
       </div>
       {showPeriod && (
         <form
@@ -97,7 +117,7 @@ export function FilterBar({
               from: custom.from,
               to: custom.to,
               compare: custom.mode === "custom" ? `${custom.cFrom},${custom.cTo}` : custom.mode,
-            });
+            }, "custom");
           }}
         >
           <span className="text-(--ink-soft)">ช่วง</span>
@@ -117,7 +137,8 @@ export function FilterBar({
               <input type="date" className={ctl} value={custom.cTo} onChange={(e) => setCustom({ ...custom, cTo: e.target.value })} required />
             </>
           )}
-          <button type="submit" className="h-9 rounded-(--radius) bg-[#1A73E8] px-4 text-sm font-medium text-white">
+          <button type="submit" disabled={pending} className="inline-flex h-9 items-center gap-1.5 rounded-(--radius) bg-[#1A73E8] px-4 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-70">
+            {pending && clicked === "custom" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             ใช้ช่วงนี้
           </button>
         </form>

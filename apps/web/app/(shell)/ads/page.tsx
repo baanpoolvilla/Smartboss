@@ -17,6 +17,7 @@ import type { ProposalView } from "@/modules/ads/lib/proposal-types";
 import { FilterBar } from "@/modules/ads/components/filter-bar";
 import { DailyCharts } from "@/modules/ads/components/daily-chart";
 import { AdsPage, NoAccounts } from "@/modules/ads/components/page-shell";
+import { PullButton } from "@/modules/ads/components/pull-button";
 import { AgentStatusBar, ProposalGrid, SummaryPanel } from "@/modules/ads/components/agent-panels";
 import { CampaignTable, FindingList, KpiCard, Section, WastedTermsTable } from "@/modules/ads/components/ui";
 
@@ -85,7 +86,11 @@ export default async function AdsDashboardPage({
   const campaignName = new Map(r.campaigns.map((c) => [c.id, c.name]));
 
   return (
-    <AdsPage title="Google Ads" lastSynced={account.lastSyncedAt}>
+    <AdsPage
+      title="Google Ads"
+      lastSynced={account.lastSyncedAt}
+      actions={canConfigure && <PullButton customerId={account.customerId} />}
+    >
       {statusBar}
 
       {(hasAgent || openProposals.length > 0) && (

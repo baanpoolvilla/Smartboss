@@ -6,8 +6,8 @@ import { addDays, monthlyChunks, todayIn, toDbDate, type Period } from "../lib/p
 /**
  * Sync Job (spec §3) — ดึงข้อมูลจาก Google Ads API มา upsert ลงตาราง ads_*
  *
- *   daily    ทุกวัน 06:00 (cron)        ย้อนหลัง 30 วัน upsert ทับ
- *   manual   ปุ่ม "ซิงค์ทันที"           ย้อนหลัง 30 วัน
+ *   daily    เฉพาะเมื่อเรียก /api/cron/ads เอง (ไม่ได้ตั้งเวลาไว้)  ย้อนหลัง 30 วัน upsert ทับ
+ *   manual   ปุ่ม "ดึงข้อมูล" / "ซิงค์ทันที"  ย้อนหลังอย่างน้อย 30 วัน และต่อจากครั้งล่าสุดถ้าไม่ได้ดึงนานกว่านั้น
  *   backfill ครั้งเดียวตอนติดตั้ง         ย้อนหลัง 12–24 เดือน (ทีละเดือน)
  *
  * ต้องดึงย้อนหลังทุกรอบ เพราะ conversion ของวันก่อนยังถูกอัปเดตได้ (conversion lag)
@@ -241,13 +241,19 @@ export function isSyncing(customerId: string): boolean {
   return running.has(customerId);
 }
 
-export function syncRange(jobType: JobType, timeZone: string | null, backfillMonths = 24): Period {
+export function syncRange(jobType: JobType, timeZone: string | null, backfillMonths = 24, lastSyncedAt: Date | null = null): Period {
   const today = todayIn(timeZone ?? "Asia/Bangkok");
   if (jobType === "backfill") {
     const months = Math.min(24, Math.max(12, Math.round(backfillMonths)));
     return { from: addDays(today, -Math.round(months * 30.44)), to: today };
   }
-  return { from: addDays(today, -SYNC_LOOKBACK_DAYS), to: today };
+  let from = addDays(today, -SYNC_LOOKBACK_DAYS);
+  if (jobType === "manual" && lastSyncedAt) {
+    // ไม่มีซิงค์รายวันแล้ว — เผื่อ 3 วันก่อนครั้งล่าสุด กันข้อมูลโหว่ตอนไม่ได้กดดึงนาน ๆ
+    const resume = addDays(lastSyncedAt.toISOString().slice(0, 10), -3);
+    if (resume < from) from = resume;
+  }
+  return { from, to: today };
 }
 
 export interface SyncOutcome {
@@ -269,11 +275,12 @@ export async function runSync(
 
   running.add(customerId);
   const startedAt = new Date();
-  const range = syncRange(jobType, account.timeZone, opts.backfillMonths);
+  const range = syncRange(jobType, account.timeZone, opts.backfillMonths, account.lastSyncedAt);
   let rowsUpserted = 0;
   let retried = false;
   try {
-    const chunks = jobType === "backfill" ? monthlyChunks(range) : [range];
+    const long = jobType === "backfill" || range.from < addDays(range.to, -31);
+    const chunks = long ? monthlyChunks(range) : [range];
     for (const chunk of chunks) {
       const r = await syncChunk(orgId, customerId, chunk);
       rowsUpserted += r.rows;

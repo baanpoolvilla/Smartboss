@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 /**
- * Cron ของโมดูล Google Ads Report (spec §3.1 / §6.6) — crontab บนเครื่องเป็นคนกำหนดเวลา:
+ * Cron ของโมดูล Google Ads Report (spec §3.1 / §6.6) — ปัจจุบันไม่ได้อยู่ใน crontab (กดดึงเอง) ถ้าจะเปิดกลับ:
  *   0 6 * * *     ?task=sync        ซิงค์ย้อนหลัง 30 วันทุกบัญชี
  *   0 7 * * 1     ?task=weekly      AI สรุป 7 วันล่าสุด
  *   0 7 1,16 * *  ?task=half-month  AI รายงานรอบครึ่งเดือน (&force=1 = ทดสอบวันอื่นได้)

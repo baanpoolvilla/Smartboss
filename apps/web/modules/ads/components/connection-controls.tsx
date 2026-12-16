@@ -96,7 +96,7 @@ export function AccountsPanel({
                 <th className="px-2 py-2 text-left font-medium">บัญชี</th>
                 <th className="px-2 py-2 text-left font-medium">สกุลเงิน / เขตเวลา</th>
                 <th className="px-2 py-2 text-left font-medium">ซิงค์ล่าสุด</th>
-                <th className="px-2 py-2 text-center font-medium">ซิงค์อัตโนมัติ</th>
+                <th className="px-2 py-2 text-center font-medium">เปิดดึงข้อมูล</th>
                 <th className="px-2 py-2 text-right font-medium"></th>
               </tr>
             </thead>
@@ -122,7 +122,7 @@ export function AccountsPanel({
                             method: "PATCH",
                             body: JSON.stringify({ customer_id: a.customerId, sync_enabled: e.target.checked }),
                           });
-                          return e.target.checked ? "เปิดซิงค์อัตโนมัติแล้ว" : "ปิดซิงค์อัตโนมัติแล้ว";
+                          return e.target.checked ? "เปิดดึงข้อมูลบัญชีนี้แล้ว" : "ปิดดึงข้อมูลบัญชีนี้แล้ว";
                         })
                       }
                     />
