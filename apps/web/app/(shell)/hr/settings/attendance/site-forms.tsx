@@ -1,11 +1,53 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import { Crosshair } from "lucide-react";
+import { Crosshair, MapPin } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Field, inputClass } from "@/modules/hr/components/ui";
 import type { Site } from "@/modules/hr/lib/api";
 import { createSiteAction, updateSiteAction } from "../../actions";
+
+const SitePinMap = dynamic(() => import("@/modules/hr/components/site-pin-map").then((m) => m.SitePinMap), {
+  ssr: false,
+  loading: () => <div className="h-72 w-full animate-pulse rounded-(--radius) bg-(--bg-soft)" />,
+});
+
+/** ก๊อปจาก Google Maps ได้เป็น "13.756300, 100.501800" ทั้งก้อน — วางช่องไหนก็แยกลงสองช่องให้ */
+function pasteCoordinates(event: React.ClipboardEvent<HTMLFormElement>) {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || (target.name !== "latitude" && target.name !== "longitude")) return;
+  const match = event.clipboardData.getData("text").trim().match(/^\(?\s*(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*\)?$/);
+  if (!match) return;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+  event.preventDefault();
+  const form = event.currentTarget;
+  for (const [name, value] of [["latitude", lat], ["longitude", lng]] as const) {
+    const input = form.elements.namedItem(name);
+    if (input instanceof HTMLInputElement) input.value = value.toFixed(6);
+  }
+  target.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function PinMapSection({ formRef }: { formRef: React.RefObject<HTMLFormElement | null> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-3 flex flex-col items-start gap-2">
+      <Button type="button" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <MapPin className="mr-1.5 h-4 w-4" />
+        {open ? "ปิดแผนที่" : "ปักหมุดบนแผนที่"}
+      </Button>
+      {open && (
+        <>
+          <p className="text-xs text-(--ink-soft)">แตะตรงที่ทำงาน หรือลากหมุด พิกัดจะใส่ให้เอง · มีพิกัดอยู่แล้ว (เช่นจาก Google Maps) วางในช่องละติจูดได้เลย</p>
+          <SitePinMap formRef={formRef} />
+        </>
+      )}
+    </div>
+  );
+}
 
 /**
  * ดึงพิกัดเครื่องที่ใช้อยู่ แล้วยัดลงช่อง latitude/longitude ของฟอร์มที่ครอบปุ่มนี้
@@ -88,6 +130,7 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
     <form
       ref={formRef}
       action={createSiteAction}
+      onPaste={pasteCoordinates}
       className="grid grid-cols-1 gap-3 sm:grid-cols-5"
     >
       <input type="hidden" name="company_id" value={companyId} />
@@ -131,6 +174,10 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
         />
       </Field>
 
+      <div className="sm:col-span-5">
+        <PinMapSection formRef={formRef} />
+      </div>
+
       <div className="flex flex-col justify-end gap-2 sm:col-span-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <UseMyPositionButton onClick={fill} loading={loading} />
@@ -166,6 +213,7 @@ export function SiteEditCard({ site }: { site: Site }) {
     <form
       ref={formRef}
       action={updateSiteAction}
+      onPaste={pasteCoordinates}
       className="rounded-(--radius) border border-(--line) p-3"
     >
       <input type="hidden" name="site_id" value={site.id} />
@@ -226,6 +274,8 @@ export function SiteEditCard({ site }: { site: Site }) {
           </select>
         </Field>
       </div>
+
+      <PinMapSection formRef={formRef} />
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
