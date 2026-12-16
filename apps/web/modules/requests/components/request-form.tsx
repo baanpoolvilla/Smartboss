@@ -64,6 +64,8 @@ export interface EditInitial {
   /** OT คนงาน: อัตราที่เลือกไว้ในใบ (% · null = ตามที่ตั้งไว้ของคนงาน) */
   workerOtPercent?: number | null;
   amount: string;
+  /** OT คนงาน: ค่า OT ที่คนลงพิมพ์ไว้เอง */
+  otAmount?: string;
   title: string;
   detail: string;
   lines: { item: string; amount: string; propertyId?: string }[];
@@ -143,6 +145,8 @@ export function RequestForm({
   const [rateId, setRateId] = useState(initial?.rateId || (otRates[0]?.id ?? ""));
   // OT คนงาน: อัตรา ×1.5 / ×2 / ... เลือกต่อใบ (null = ตามที่ตั้งไว้ของคนงาน) — 2/12/2569
   const [workerPct, setWorkerPct] = useState<number | null>(initial?.workerOtPercent ?? null);
+  // ค่า OT ที่คนลงพิมพ์เอง — null = ปิดอยู่ (ให้ HR ใส่) · ผู้ใช้ 16/12/2569 "ถ้ารู้ก็ใส่ ไม่รู้ก็ซ่อนไว้รอ HR"
+  const [otMoney, setOtMoney] = useState<string | null>(initial?.otAmount || null);
   const [customMult, setCustomMult] = useState<string>(initial?.workerOtPercent && !(WORKER_OT_PRESETS as readonly number[]).includes(initial.workerOtPercent) ? String(initial.workerOtPercent / 100) : "");
   const [amount, setAmount] = useState(initial?.amount ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -329,6 +333,8 @@ export function RequestForm({
   // พิมพ์อัตราเองแต่ใช้ไม่ได้ (น้อยกว่า ×1 / เกิน ×5) — ห้ามส่ง ไม่งั้นใบจะกลับไปใช้อัตราปกติเงียบ ๆ
   const badMult = kind === "ot" && hasWorker && customMult !== "" && workerPct === null;
   const realCount = (effectiveBeneficiary ? 1 : 0) + extraIds.length;
+  const canTypeOtMoney = hasWorker && !hasStaff && realCount + pendingList.length === 1;
+  const typedOtMoney = canTypeOtMoney && otMoney !== null && parseMoney(otMoney) > 0 ? parseMoney(otMoney) : null;
   // ส่งแบบกลุ่มเมื่อมีมากกว่าหนึ่งคน หรือมีชื่อที่รอผูก (ลงคนเดียวปกติใช้ทางเดิม)
   const groupCount = groupMode && (extraIds.length > 0 || pendingList.length > 0) ? realCount + pendingList.length : 0;
   const blocks = [
@@ -357,6 +363,7 @@ export function RequestForm({
         otEnd,
         otRateId: rateId,
         workerOtPercent: kind === "ot" ? workerPct : null,
+        otAmount: canTypeOtMoney && otMoney !== null ? parseMoney(otMoney) || 0 : null,
         amount: kind === "contractor" || kind === "advance" || kind === "cash_advance" ? parseMoney(amount) : usesLines ? linesTotal : undefined,
         lines: usesLines ? lines.map((l) => ({ item: l.item, amount: parseMoney(l.amount), propertyId: multiHouse ? l.propertyId || null : null })) : undefined,
         propertyId: propertyId || null,
@@ -824,6 +831,24 @@ export function RequestForm({
                   )}
                 </section>
               )}
+              {canTypeOtMoney &&
+                (otMoney === null ? (
+                  <button type="button" className="self-start rounded-full border border-(--line) bg-(--bg) px-4 py-2 text-sm font-medium text-(--app-strong) hover:bg-(--bg-soft)" onClick={() => setOtMoney("")}>
+                    ＋ รู้ค่า OT แล้ว? ใส่เงินเลย
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3">
+                    <label className="flex flex-wrap items-center gap-2 text-sm text-(--ink)">
+                      <span className="font-semibold">ค่า OT ครั้งนี้</span>
+                      <input inputMode="decimal" aria-label="ค่า OT ครั้งนี้" className={`${fieldNoW} w-32 text-right text-base`} value={otMoney} onChange={(e) => setOtMoney(e.target.value)} placeholder="0" autoFocus />
+                      <span>บาท</span>
+                    </label>
+                    <span className="text-xs text-(--ink-soft)">HR จะเห็นยอดนี้ แก้ได้ และยังต้องกดอนุมัติ</span>
+                    <button type="button" className="self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setOtMoney(null)}>
+                      ไม่รู้ ให้ HR ใส่
+                    </button>
+                  </div>
+                ))}
               {manualOt && (
                 <div className="rounded-(--radius) border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                   {preview?.needsManual} — ส่งได้เลย ไม่ต้องกรอกเงิน
@@ -1097,15 +1122,17 @@ export function RequestForm({
                     {pendingList.map((n) => (
                       <div key={`p-${n}`} className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="min-w-0 truncate text-(--ink)">{n}</span>
-                        <span className="shrink-0 text-amber-700">HR ใส่ยอด</span>
+                        {typedOtMoney !== null ? <span className="shrink-0 tabular-nums text-(--ink)">{baht(typedOtMoney)}</span> : <span className="shrink-0 text-amber-700">HR ใส่ยอด</span>}
                       </div>
                     ))}
                     <span className="text-[11px] text-(--ink-soft)">ยอดของพนักงานประจำเห็นเฉพาะเจ้าตัว / {ceo} / ผู้ดูแลเงินเดือน</span>
                   </div>
                 ) : (
                 <>
-                {preview?.formula && <div className="rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-xs text-(--ink-soft)">{preview.formula}</div>}
-                {person && preview?.payHidden ? (
+                {preview?.formula && typedOtMoney === null && <div className="rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-xs text-(--ink-soft)">{preview.formula}</div>}
+                {typedOtMoney !== null ? (
+                  <MoneyRow strong label="ค่า OT" value={typedOtMoney} hint="ยอดที่คุณใส่ · HR แก้ได้ตอนตรวจ" />
+                ) : person && preview?.payHidden ? (
                   <div className="border-t border-(--line) pt-2 text-sm text-(--ink-soft)">
                     ค่า OT: ระบบคิดจากเงินเดือนให้เอง ({preview.rateLabel ?? `${preview.percent ?? ""}%`}) — ยอดเงินเห็นเฉพาะเจ้าตัว / {ceo} / ผู้ดูแลเงินเดือน
                   </div>

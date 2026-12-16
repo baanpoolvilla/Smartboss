@@ -404,7 +404,7 @@ async function computePreview(session: OrgSession, input: PreviewInput, settings
           Object.assign(p, { baseKind: "monthly", base: salary, amount: c.amount, formula: c.formula });
         } else {
           p.baseKind = "manual";
-          // ไม่ให้คนยื่นกรอกเงิน — HR (คนที่ตรวจ/อนุมัติ) ใส่ยอดในใบตอนตรวจ (ผู้ใช้ 8/11/2569)
+          // พนักงาน: ไม่ให้คนยื่นกรอกเงิน — HR ใส่ยอดในใบตอนตรวจ (ผู้ใช้ 8/11/2569) · คนงานรายวันพิมพ์ยอดเองได้ (otAmount, ผู้ใช้ 16/12/2569)
           p.needsManual = p.employmentId ? "ยังไม่มีเงินเดือนในระบบบุคคล — HR จะใส่ค่า OT ตอนตรวจ" : "คนนี้ยังไม่อยู่ในทะเบียนพนักงาน — HR จะใส่ค่า OT ตอนตรวจ";
           p.amount = 0;
         }
@@ -550,6 +550,8 @@ export interface CreateInput {
   category?: string | null;
   /** ร้านไม่มีบิล: ใบรับรองแทนใบเสร็จ (เบิกค่าใช้จ่าย) */
   noReceipt?: unknown;
+  /** OT คนงานคนเดียว: คนลงรู้ค่า OT แล้วพิมพ์ยอดเอง (ไม่บังคับ) — HR แก้ได้และยังต้องอนุมัติ */
+  otAmount?: number | null;
   /** ช่าง/ร้าน: จ่ายไปเต็มแล้ว ไม่ได้หัก — บริษัทออกภาษีให้ (บริษัทเปิดในตั้งค่า · CEO อนุมัติ) */
   whtBorne?: boolean;
   /** คนที่ยังไม่มีในระบบ (พิมพ์ชื่อไว้ก่อน ผูกทีหลัง) — บริษัทเปิดในตั้งค่า */
@@ -603,6 +605,18 @@ interface Prepared {
  * advanceDate: วันที่เดิมของใบเบิกล่วงหน้าที่กำลังแก้ — เบิกล่วงหน้าไม่รับวันที่จากหน้าเว็บ
  * (ใบใหม่ = วันนี้เสมอ · แก้ไข = วันที่เดิม) กันย้อนวันไปเดือนก่อนเพื่อหลบเพดานของเดือนนี้
  */
+/** ป้ายของใบที่คนลงพิมพ์ค่า OT เอง — หน้าแก้ไขใช้ดูว่าต้องเติมยอดกลับเข้าช่อง */
+const FILER_OT_LABEL = "ผู้ยื่นกรอกยอดเอง";
+
+/** ค่า OT ที่คนลงพิมพ์มา: null = ไม่ได้พิมพ์ · ใช้ได้เฉพาะคนงานรายวัน (ยอด OT พนักงานบอกเงินเดือนได้) */
+function filerOtAmount(input: CreateInput, kind: BeneficiaryKind | null): { error: string } | number | null {
+  if (input.kind !== "ot" || input.otAmount == null) return null;
+  if (kind !== "worker") return { error: "ใส่ค่า OT เองได้เฉพาะคนงานรายวัน — พนักงานให้ HR ใส่" };
+  const v = round2(Number(input.otAmount));
+  if (!Number.isFinite(v) || v <= 0 || v > 100_000) return { error: "ใส่ค่า OT เป็นตัวเลข 1 – 100,000 บาท หรือปิดช่องนี้ให้ HR ใส่" };
+  return v;
+}
+
 async function prepareRequest(session: OrgSession, input: CreateInput, exceptRequestId?: string, advanceDate?: string): Promise<{ error: string } | Prepared> {
   const orgId = session.orgId;
   const kind = input.kind;
@@ -645,6 +659,9 @@ async function prepareRequest(session: OrgSession, input: CreateInput, exceptReq
   if (kind === "expense" && receipts.length === 0 && !wantsNoReceipt) return { error: "แนบใบเสร็จอย่างน้อย 1 ใบ" };
   if (wantsNoReceipt && !attachments.some((a) => a.role === "evidence")) return { error: "ไม่มีบิล: แนบรูปของที่ซื้อ หรือรูปหน้าร้าน อย่างน้อย 1 รูป" };
 
+  const filerAmount = filerOtAmount(input, preview.beneficiaryKind);
+  if (filerAmount !== null && typeof filerAmount === "object") return filerAmount;
+
   // ยอดเงิน
   let amount = 0;
   let vat = { vatPercent: 0, vat: 0, whtPercent: 0, wht: 0, net: 0 };
@@ -652,8 +669,8 @@ async function prepareRequest(session: OrgSession, input: CreateInput, exceptReq
   let vendor: { id: string | null; name: string } | null = null;
   let whtBorne = false;
   if (kind === "ot") {
-    // ไม่มีเงินเดือนในระบบ = ยื่นแบบไม่มียอด รอ HR ใส่ตอนตรวจ (ผู้ใช้ 8/11/2569) — ยอดที่ส่งมาจากฟอร์มไม่ใช้
-    amount = preview.baseKind === "manual" ? 0 : (preview.amount ?? 0);
+    // ไม่มีเงินเดือนในระบบ = ยื่นแบบไม่มียอด รอ HR ใส่ตอนตรวจ (ผู้ใช้ 8/11/2569) — ยกเว้นคนงานที่คนลงพิมพ์ค่า OT มาเอง
+    amount = filerAmount ?? (preview.baseKind === "manual" ? 0 : (preview.amount ?? 0));
   } else if (kind === "contractor") {
     if (input.vendorId) {
       const v = await withRequestsTenant(orgId, (tx) => tx.moneyVendor.findFirst({ where: { orgId, id: input.vendorId!, active: true } }));
@@ -747,11 +764,12 @@ async function prepareRequest(session: OrgSession, input: CreateInput, exceptReq
       otStart: isOt ? input.otStart! : null,
       otEnd: isOt ? input.otEnd! : null,
       otMinutes: isOt ? preview.minutes : null,
-      otPercent: isOt ? preview.percent : null,
-      otRateLabel: isOt ? preview.rateLabel : null,
-      otBase: isOt ? preview.base : null,
-      otDayHours: isOt ? (preview.dayHours ?? null) : null,
-      otBaseKind: isOt ? preview.baseKind : null,
+      // คนลงพิมพ์ค่า OT เอง = โหมด manual เท่านั้น ไม่งั้นตอนอนุมัติบัญชีค่าแรงจะคิดสูตรชั่วโมงแทนยอดในใบ
+      otPercent: isOt && filerAmount === null ? preview.percent : null,
+      otRateLabel: isOt ? (filerAmount === null ? preview.rateLabel : FILER_OT_LABEL) : null,
+      otBase: isOt && filerAmount === null ? preview.base : null,
+      otDayHours: isOt && filerAmount === null ? (preview.dayHours ?? null) : null,
+      otBaseKind: isOt ? (filerAmount === null ? preview.baseKind : "manual") : null,
       amount,
       vatPercent: vat.vatPercent,
       vatAmount: vat.vat,
@@ -804,7 +822,7 @@ export async function createRequestAction(input: CreateInput): Promise<Result<{ 
         });
         const summary =
           kind === "ot"
-            ? `ลง OT ให้ ${f.beneficiaryName} ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)}) ${awaitingAmountLabel(kind, f) ? "· รอ HR ใส่ยอด" : baht(f.netAmount)}`
+            ? `ลง OT ให้ ${f.beneficiaryName} ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)}) ${awaitingAmountLabel(kind, f) ? "· รอ HR ใส่ยอด" : baht(f.netAmount)}${f.otRateLabel === FILER_OT_LABEL ? ` · ${FILER_OT_LABEL}` : ""}`
             : `ยื่น${KIND_META[kind].label} ${baht(f.netAmount)} ให้ ${f.beneficiaryName}${!f.beneficiaryUserId && kind !== "contractor" ? " (ยังไม่มีในระบบ — รอผูกชื่อ)" : ""}${f.whtBorne ? ` · จ่ายร้านไปแล้ว บริษัทออกภาษีให้ ${baht(f.whtAmount)}` : ""}`;
         await insertEvent(tx, orgId, { requestId: row.id, byUserId: session.userId, byName, action: "create", summary });
         if (autoRule && lim?.shown) {
@@ -863,6 +881,7 @@ export async function createOtGroupAction(
     const total = ids.length + names.length;
     if (total === 0) return { error: "เลือกคนที่ทำ OT" };
     if (total > OT_GROUP_MAX) return { error: `ลงพร้อมกันได้ครั้งละไม่เกิน ${OT_GROUP_MAX} คน` };
+    if (input.otAmount != null && total > 1) return { error: "ใส่ค่า OT เองได้เมื่อลงทีละคน — ลงหลายคนให้ HR ใส่" };
 
     const preps: Prepared[] = [];
     for (const id of ids) {
@@ -911,7 +930,7 @@ export async function createOtGroupAction(
           });
           const summary = f.beneficiaryUserId
             ? `ลง OT ให้ ${f.beneficiaryName} ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)}) ${awaitingAmountLabel("ot", f) ? "· รอ HR ใส่ยอด" : baht(f.netAmount)}${groupNote}`
-            : `ลง OT ให้ ${f.beneficiaryName} (${f.beneficiaryKind === "staff" ? "พนักงานยังไม่มีในระบบ — จ่ายนอกรอบเงินเดือน" : "ยังไม่มีในระบบ — รอผูกชื่อ"}) ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)})${f.netAmount > 0 ? ` ยอดประมาณ ${baht(f.netAmount)} จากค่าแรงที่กรอก ${baht(f.otBase ?? 0)}/วัน` : ""}${groupNote}`;
+            : `ลง OT ให้ ${f.beneficiaryName} (${f.beneficiaryKind === "staff" ? "พนักงานยังไม่มีในระบบ — จ่ายนอกรอบเงินเดือน" : "ยังไม่มีในระบบ — รอผูกชื่อ"}) ${thai(prep.workDate)} ${f.otStart}–${f.otEnd} (${hoursText(f.otMinutes ?? 0)})${f.otRateLabel === FILER_OT_LABEL ? ` · ${FILER_OT_LABEL} ${baht(f.netAmount)}` : f.netAmount > 0 ? ` ยอดประมาณ ${baht(f.netAmount)} จากค่าแรงที่กรอก ${baht(f.otBase ?? 0)}/วัน` : ""}${groupNote}`;
           await insertEvent(tx, orgId, { requestId: row.id, byUserId: session.userId, byName, action: "create", summary });
           out.push({ id: row.id, code: row.code });
         }
@@ -976,8 +995,10 @@ async function prepareUnlinkedOt(
   const property = propertyId ? await prisma.property.findFirst({ where: { orgId, id: propertyId }, select: { id: true, name: true } }) : null;
   // กรอกค่าแรงไว้ = คิดยอดประมาณให้เห็นก่อน (ผู้ใช้ 6/11/2569 "อยากให้ขึ้นว่า OT ใครเท่านี้ ๆ") · ผูกชื่อแล้วคิดใหม่จากค่าแรงจริงของคนนั้น
   const settings = await withRequestsTenant(orgId, (tx) => readSettings(tx, orgId));
-  const est = wage ? otCalc("daily", wage, companyPct, minutes, settings.otRoundBaht) : null;
-  const route = await approverLevelFor(orgId, "ot", session.userId, null, est?.amount ?? 0, settings.approvalRoutes);
+  const filerAmount = filerOtAmount(input, personKind);
+  if (filerAmount !== null && typeof filerAmount === "object") return filerAmount;
+  const est = wage && filerAmount === null ? otCalc("daily", wage, companyPct, minutes, settings.otRoundBaht) : null;
+  const route = await approverLevelFor(orgId, "ot", session.userId, null, filerAmount ?? est?.amount ?? 0, settings.approvalRoutes);
 
   return {
     workDate,
@@ -998,17 +1019,17 @@ async function prepareUnlinkedOt(
       otEnd: end,
       otMinutes: minutes,
       // เลือกอัตราไว้ในใบ = เก็บแม้ยังไม่มีค่าแรง (HR คิดยอด/ผูกชื่อทีหลังต้องได้อัตรานี้)
-      otPercent: est || pctChosen ? companyPct : null,
-      otRateLabel: pctChosen ? `${est ? "ยอดประมาณ · " : ""}${workerRateLabel(companyPct, true)}` : est ? `ยอดประมาณ · % OT คนงานของบริษัท (${companyPct}%)` : null,
+      otPercent: filerAmount === null && (est || pctChosen) ? companyPct : null,
+      otRateLabel: filerAmount !== null ? FILER_OT_LABEL : pctChosen ? `${est ? "ยอดประมาณ · " : ""}${workerRateLabel(companyPct, true)}` : est ? `ยอดประมาณ · % OT คนงานของบริษัท (${companyPct}%)` : null,
       otBase: est ? wage : null,
-      otBaseKind: est ? "daily" : null,
-      amount: est?.amount ?? 0,
+      otBaseKind: filerAmount !== null ? "manual" : est ? "daily" : null,
+      amount: filerAmount ?? est?.amount ?? 0,
       vatPercent: 0,
       vatAmount: 0,
       whtPercent: 0,
       whtAmount: 0,
       whtBorne: false,
-      netAmount: est?.amount ?? 0,
+      netAmount: filerAmount ?? est?.amount ?? 0,
       lines: null,
       attachments,
       approverLevel: route.level,
@@ -1308,7 +1329,7 @@ export async function updateRequestAction(id: string, input: CreateInput): Promi
     const f = prep.fields;
     // OT ที่ HR ใส่ยอดไว้แล้ว (ไม่มีเงินเดือนในระบบ) — คนยื่นแก้ข้อความ/ไฟล์ ยอดเดิมคงไว้ · เปลี่ยนคน/วัน/เวลา = HR ใส่ใหม่
     if (
-      old.kind === "ot" && f.otBaseKind === "manual" && old.otBaseKind === "manual" && old.netAmount > 0 &&
+      old.kind === "ot" && input.otAmount == null && f.otBaseKind === "manual" && old.otBaseKind === "manual" && old.netAmount > 0 &&
       old.beneficiaryUserId === f.beneficiaryUserId && old.workDate === prep.workDate && old.otStart === f.otStart && old.otEnd === f.otEnd
     ) {
       const settings = await withRequestsTenant(orgId, (tx) => readSettings(tx, orgId));
