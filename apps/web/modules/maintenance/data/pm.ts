@@ -280,6 +280,11 @@ export function getPmSchedule(orgId: string, id: string) {
 }
 
 /** PM ที่ยังใช้งาน (สำหรับ dropdown ในฟอร์มค่าใช้จ่าย) */
+/** ชื่อแผน PM ตาม id — รวมแผนที่ปิดใช้งานแล้ว (รายงานย้อนหลังต้องอ้างอิงแผนเก่าได้) */
+export function listPmTitles(orgId: string, ids: string[]) {
+  return prisma.pmSchedule.findMany({ where: { orgId, id: { in: ids } }, select: { id: true, title: true } });
+}
+
 export function listActivePmSchedules(orgId: string) {
   return prisma.pmSchedule.findMany({
     where: { orgId, isActive: true },

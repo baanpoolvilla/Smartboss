@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession, hasPermission } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
+import { listExpenses, listExpensesForMonth } from "@/modules/maintenance/data/expenses";
 import { listProperties } from "@/modules/maintenance/data/properties";
 import { listWorkOrders } from "@/modules/maintenance/data/work-orders";
-import { listActivePmSchedules } from "@/modules/maintenance/data/pm";
+import { listPmTitles } from "@/modules/maintenance/data/pm";
 import {
   costTypeLabel,
   paidByLabel,
@@ -18,7 +18,22 @@ function csvCell(s: string): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-/** CSV รายงานค่าใช้จ่ายรายเดือน — โครงเดียวกับ _exportReport ของ ChangYai */
+/** YYYY-MM-DD → วันที่ UTC เที่ยงคืน (คอลัมน์ expense_date เป็น date — ขอบเขตเดียวกับ listExpensesForMonth) */
+function parseDay(v: string | null): Date | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(`${v}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+const thDate = (d: Date) => `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
+
+/**
+ * CSV รายงานค่าใช้จ่าย — โครงเดียวกับ _exportReport ของ ChangYai
+ *   ?year=&month=            รายเดือน (เดิม)
+ *   ?from=&to=               ช่วงวันที่ (YYYY-MM-DD ใส่ฝั่งเดียวก็ได้)
+ *   ?all=1                   ตั้งแต่เริ่มระบบ
+ *   &property=<id>&property=<id>  เฉพาะบ้านที่เลือก (ไม่ใส่ = ทุกบ้าน) · &cat=<id หมวด>
+ */
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session?.orgId || !hasPermission(session, MAINT_PERMS.expenseView)) {
@@ -32,12 +47,25 @@ export async function GET(req: NextRequest) {
   const month = Number(searchParams.get("month")) || now.getMonth() + 1;
   const cat = searchParams.get("cat");
 
-  const [expenses, properties, workOrders, pms] = await Promise.all([
-    listExpensesForMonth(orgId, year, month),
+  const from = parseDay(searchParams.get("from"));
+  const to = parseDay(searchParams.get("to"));
+  const rangeMode = searchParams.get("all") === "1" || !!from || !!to;
+  const propertyIds = searchParams.getAll("property").filter(Boolean);
+
+  const [rawExpenses, properties, workOrders] = await Promise.all([
+    rangeMode
+      ? listExpenses(orgId, {
+          ...(from ? { from } : {}),
+          // to เป็นวันสุดท้ายที่นับรวม — listExpenses ใช้ lt จึงบวกอีกหนึ่งวัน
+          ...(to ? { to: new Date(to.getTime() + 86_400_000) } : {}),
+        })
+      : listExpensesForMonth(orgId, year, month),
     listProperties(orgId),
     listWorkOrders(orgId),
-    listActivePmSchedules(orgId),
   ]);
+  const expenses = propertyIds.length > 0 ? rawExpenses.filter((e) => e.propertyId && propertyIds.includes(e.propertyId)) : rawExpenses;
+  if (rangeMode) expenses.sort((a, b) => a.expenseDate.getTime() - b.expenseDate.getTime());
+  const pms = await listPmTitles(orgId, [...new Set(expenses.map((e) => e.pmScheduleId).filter((x): x is string => !!x))]);
 
   const propNames: Record<string, string> = Object.fromEntries(
     properties.map((p) => [p.id, p.name])
@@ -75,9 +103,15 @@ export async function GET(req: NextRequest) {
     byProp.get(pid)!.push(e);
   }
 
-  const monthLabel = `${THAI_MONTHS[month]} ${year}`;
+  const monthLabel = rangeMode
+    ? from || to
+      ? `${from ? thDate(from) : "เริ่มระบบ"} - ${to ? thDate(to) : "ปัจจุบัน"}`
+      : "ตั้งแต่เริ่มระบบ"
+    : `${THAI_MONTHS[month]} ${year}`;
+  const scope =
+    propertyIds.length > 0 ? ` (${propertyIds.length} บ้านที่เลือก)` : cat ? " (เฉพาะหมวดที่เลือก)" : "";
   const lines: string[] = [];
-  lines.push(`รายงานค่าใช้จ่ายรายเดือน - ${monthLabel}`);
+  lines.push(`รายงานค่าใช้จ่าย${rangeMode ? "" : "รายเดือน"} - ${monthLabel}${scope}`);
   lines.push("");
   lines.push(
     "บ้าน,รายการ,ประเภท,ประเภทค่าใช้จ่าย,รับผิดชอบโดย,อ้างอิง,วันที่,จำนวนเงิน (บาท)"
@@ -99,8 +133,7 @@ export async function GET(req: NextRequest) {
         : e.pmScheduleId
           ? (pmTitles[e.pmScheduleId] ?? e.pmScheduleId)
           : "";
-      const d = new Date(e.expenseDate);
-      const date = `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
+      const date = thDate(new Date(e.expenseDate));
       lines.push(
         [
           csvCell(propName(pid)),
@@ -118,7 +151,7 @@ export async function GET(req: NextRequest) {
 
   lines.push("");
   lines.push(
-    [csvCell("รวมทั้งเดือน"), "", "", "", "", "", "", grand.toFixed(2)].join(",")
+    [csvCell(rangeMode ? "รวมทั้งหมด" : "รวมทั้งเดือน"), "", "", "", "", "", "", grand.toFixed(2)].join(",")
   );
 
   // สรุปตามบ้าน
@@ -130,6 +163,24 @@ export async function GET(req: NextRequest) {
     lines.push(
       [csvCell(propName(pid)), String(items.length), total.toFixed(2)].join(",")
     );
+  }
+
+  // สรุปตามเดือน (เฉพาะช่วงยาว — รายเดือนปกติมีเดือนเดียว ไม่ต้องสรุป)
+  if (rangeMode) {
+    lines.push("");
+    lines.push("สรุปตามเดือน");
+    lines.push("เดือน,จำนวนรายการ,รวมเงิน (บาท)");
+    const byMonth = new Map<string, { n: number; total: number }>();
+    for (const e of filtered) {
+      const d = new Date(e.expenseDate);
+      const k = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const cur = byMonth.get(k) ?? { n: 0, total: 0 };
+      byMonth.set(k, { n: cur.n + 1, total: cur.total + Number(e.amount) });
+    }
+    for (const k of [...byMonth.keys()].sort()) {
+      const v = byMonth.get(k)!;
+      lines.push([k, String(v.n), v.total.toFixed(2)].join(","));
+    }
   }
 
   // สรุปตามผู้รับผิดชอบ
@@ -149,7 +200,9 @@ export async function GET(req: NextRequest) {
 
   // BOM ให้ Excel อ่านภาษาไทยถูก
   const csv = "﻿" + lines.join("\r\n");
-  const fileName = `รายงานค่าใช้จ่าย_${THAI_MONTHS[month]}_${year}.csv`;
+  const fileName = rangeMode
+    ? `รายงานค่าใช้จ่าย_${monthLabel.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "")}.csv`
+    : `รายงานค่าใช้จ่าย_${THAI_MONTHS[month]}_${year}.csv`;
 
   return new NextResponse(csv, {
     headers: {

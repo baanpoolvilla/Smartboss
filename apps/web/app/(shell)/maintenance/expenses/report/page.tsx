@@ -87,6 +87,32 @@ export default async function ExpenseReportPage({
         </div>
       </Card>
 
+      <Card className="mb-4 p-4">
+          <p className="mb-2 text-sm font-semibold text-(--ink)">ส่งออก CSV ย้อนหลัง (หลายเดือน)</p>
+          <form method="get" action="/maintenance/expenses/export" className="flex flex-wrap items-end gap-3 text-sm">
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+              ตั้งแต่วันที่ (ว่าง = ตั้งแต่เริ่มระบบ)
+              <input type="date" name="from" className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+              ถึงวันที่ (ว่าง = ปัจจุบัน)
+              <input type="date" name="to" className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
+              บ้าน (กด Ctrl/⌘ เลือกหลายหลัง · ไม่เลือก = ทุกบ้าน)
+              <select name="property" multiple size={6} className="min-w-52 rounded-(--radius) border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)">
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input type="hidden" name="all" value="1" />
+            <Button type="submit">ดาวน์โหลด CSV</Button>
+          </form>
+        </Card>
+
       {byProp.size === 0 ? (
         <Card className="p-10 text-center text-sm text-(--ink-soft)">
           ไม่มีค่าใช้จ่ายในเดือนนี้
