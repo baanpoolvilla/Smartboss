@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Wallet, Download, ReceiptText } from "lucide-react";
+import { Wallet, Download, ReceiptText, History } from "lucide-react";
 import { AppBarMonthNav } from "@/modules/maintenance/components/app-bar-month-nav";
 import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
@@ -155,6 +155,15 @@ export default async function ExpensesReportPage({
           >
             <ReceiptText className="h-5 w-5 sm:hidden" />
             <span className="hidden sm:inline">ใบเสร็จ</span>
+          </a>
+          <a
+            href="/maintenance/expenses/report"
+            title="ส่งออกย้อนหลัง"
+            aria-label="ส่งออกย้อนหลัง"
+            className="inline-flex items-center gap-1.5 rounded-(--radius) p-2 text-sm font-medium text-(--app-strong) hover:bg-(--bg-soft) sm:border sm:border-(--line) sm:px-3 sm:py-1.5 sm:text-(--ink)"
+          >
+            <History className="h-5 w-5 sm:hidden" />
+            <span className="hidden sm:inline">ส่งออกย้อนหลัง</span>
           </a>
           <a
             href={`/maintenance/expenses/export?year=${year}&month=${month}${catQ}`}
