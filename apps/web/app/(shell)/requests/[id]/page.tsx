@@ -59,28 +59,30 @@ import { amountsByProperty, clearingMatches, type NoReceipt } from "@/modules/re
 
 import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { getTx } from "@/lib/i18n-server";
 export const dynamic = "force-dynamic";
 
 /** ใบรับรองแทนใบเสร็จรับเงิน (บก.111) — ร้านไม่มีบิล */
-function NoReceiptCard({ nr }: { nr: NoReceipt }) {
+async function NoReceiptCard({ nr }: { nr: NoReceipt }) {
+  const tx = await getTx("req");
   return (
     <div className="mt-1 rounded-(--radius) border border-amber-200 bg-amber-50/70 p-3 text-sm">
-      <div className="font-semibold text-(--ink)">ใบรับรองแทนใบเสร็จรับเงิน</div>
-      <div className="mt-1 text-xs text-(--ink-soft)">
-        วันที่ {thaiDate(nr.date)} · ซื้อจาก {nr.seller}{nr.sellerAddress ? ` (${nr.sellerAddress})` : ""} · เหตุผล: {nr.reason}
+      <div className="font-semibold text-(--ink)">{tx.raw("k79")}</div>
+      <div className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k80")}{thaiDate(nr.date)}{tx.raw("k81")}{nr.seller}{nr.sellerAddress ? ` (${nr.sellerAddress})` : ""}{tx.raw("k82")}{nr.reason}
       </div>
       <ul className="mt-2 flex flex-col gap-0.5">
         {nr.items.map((x, i) => (
           <li key={i} className="flex justify-between gap-2 tabular-nums"><span>{x.item}</span><span>{baht(x.amount)}</span></li>
         ))}
       </ul>
-      <div className="mt-1 flex justify-between border-t border-amber-200 pt-1 font-semibold tabular-nums"><span>รวม</span><span>{baht(nr.total)}</span></div>
-      <div className="mt-1 text-xs text-(--ink-soft)">ข้าพเจ้า {nr.signedName} ขอรับรองว่าได้จ่ายเงินตามรายการข้างต้นจริง · {thaiDateTime(nr.signedAt)}</div>
+      <div className="mt-1 flex justify-between border-t border-amber-200 pt-1 font-semibold tabular-nums"><span>{tx.raw("k83")}</span><span>{baht(nr.total)}</span></div>
+      <div className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k84")}{nr.signedName}{tx.raw("k85")}{thaiDateTime(nr.signedAt)}</div>
     </div>
   );
 }
 
-function Files({ files, title, flagsFor }: { files: Attachment[]; title: string; flagsFor?: (a: Attachment) => { level: "block" | "warn"; text: string }[] }) {
+async function Files({ files, title, flagsFor }: { files: Attachment[]; title: string; flagsFor?: (a: Attachment) => { level: "block" | "warn"; text: string }[] }) {
+  const tx = await getTx("req");
   if (files.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -110,7 +112,7 @@ function Files({ files, title, flagsFor }: { files: Attachment[]; title: string;
                 <a href={fileUrlWithName(f.url, f.name)} target="_blank" rel="noreferrer" className="block truncate font-medium text-(--ink) hover:underline">{f.name}</a>
                 <div className="text-(--ink-soft)">{f.by} · {thaiDateTime(f.at)}</div>
                 {f.ai && (f.ai.amount || f.ai.date) && (
-                  <div className="mt-0.5 text-(--ink-soft)">ระบบอ่านได้: {[f.ai.amount ? baht(f.ai.amount) : null, f.ai.date ? thaiDate(f.ai.date) : null, f.ai.vendor, f.ai.receiptNo ? `เลขที่ ${f.ai.receiptNo}` : null].filter(Boolean).join(" · ")}</div>
+                  <div className="mt-0.5 text-(--ink-soft)">{tx.raw("k86")}{[f.ai.amount ? baht(f.ai.amount) : null, f.ai.date ? thaiDate(f.ai.date) : null, f.ai.vendor, f.ai.receiptNo ? tx("k87", { p0: String(f.ai.receiptNo) }) : null].filter(Boolean).join(" · ")}</div>
                 )}
                 {flags.map((fl, k) => (
                   <div key={k} className={`mt-0.5 font-medium ${fl.level === "block" ? "text-red-700" : "text-amber-700"}`}>! {fl.text}</div>
@@ -125,6 +127,7 @@ function Files({ files, title, flagsFor }: { files: Attachment[]; title: string;
 }
 
 export default async function RequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; edited?: string }> }) {
+  const tx = await getTx("req");
   const ceo = await ceoTitle();
   const { session, viewer } = await requestsPage();
   const { id } = await params;
@@ -197,52 +200,52 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   // เงินเบิกหักตามรอบของวันที่เบิก (วันหลังวันตัดรอบ = รอบถัดไป) — บอกให้รู้ล่วงหน้าว่าจะหักรอบไหน
   const deductRound =
     r.deductAmount > 0 && !r.deductedAt && r.beneficiaryKind === "staff" && (await usesSalaryModule(orgId))
-      ? await withSalaryTenant(orgId, async (tx) => {
-          const { cutoffDay, payDay } = await readSalarySettings(tx, orgId);
+      ? await withSalaryTenant(orgId, async (db) => {
+          const { cutoffDay, payDay } = await readSalarySettings(db, orgId);
           const p = periodOfDate(r.workDate, cutoffDay);
           const d = periodDates(p, cutoffDay, payDay);
-          return `จะหักรอบ ${salaryPeriodLabel(p)} (${salaryThaiDate(d.startsOn, false)}–${salaryThaiDate(d.endsOn, false)}) ตามวันที่เบิก`;
+          return tx("k88", { p0: String(salaryPeriodLabel(p)), p1: String(salaryThaiDate(d.startsOn, false)), p2: String(salaryThaiDate(d.endsOn, false)) });
         })
       : null;
   const steps: { title: string; sub?: string; state: "done" | "now" | "todo" | "stop" }[] = [
-    { title: `${r.createdByName} ยื่น`, sub: thaiDateTime(r.createdAt), state: "done" },
+    { title: tx("k89", { p0: String(r.createdByName) }), sub: thaiDateTime(r.createdAt), state: "done" },
     r.status === "rejected"
-      ? { title: `${r.decidedByName} ไม่อนุมัติ`, sub: r.decisionNote ?? "", state: "stop" }
+      ? { title: tx("k90", { p0: String(r.decidedByName) }), sub: r.decisionNote ?? "", state: "stop" }
       : r.status === "cancelled" && !r.decidedAt
-        ? { title: "ยกเลิก", sub: `${r.cancelledByName} · ${r.cancelReason}`, state: "stop" }
+        ? { title: tx.raw("k91"), sub: `${r.cancelledByName} · ${r.cancelReason}`, state: "stop" }
         : r.decidedAt
-          ? { title: `${r.decidedByName} อนุมัติ`, sub: `${thaiDateTime(r.decidedAt)}${r.decisionNote ? ` · ${r.decisionNote}` : ""}`, state: "done" }
+          ? { title: tx("k92", { p0: String(r.decidedByName) }), sub: `${thaiDateTime(r.decidedAt)}${r.decisionNote ? ` · ${r.decisionNote}` : ""}`, state: "done" }
           : r.needCeo && !r.firstDecidedAt
-            ? { title: "HR อนุมัติ", sub: `รออยู่ · ยอดเกินเกณฑ์ ต่อ ${ceo}`, state: "now" }
-            : { title: `${r.approverLevel === "ceo" ? ceo : "HR"} อนุมัติ`, sub: "รออยู่", state: "now" },
+            ? { title: tx.raw("k93"), sub: tx("k94", { p0: String(ceo) }), state: "now" }
+            : { title: tx("k95", { p0: String(r.approverLevel === "ceo" ? ceo : "HR") }), sub: tx.raw("k96"), state: "now" },
   ];
   // อนุมัติสองขั้น (ยอดเกินเกณฑ์): แทรกขั้น HR ที่ผ่านแล้ว / ขั้น CEO ที่ยังไม่ถึง
-  if (r.firstDecidedAt) steps.splice(1, 0, { title: `${r.firstDecidedByName} (HR) อนุมัติขั้นแรก`, sub: `${thaiDateTime(r.firstDecidedAt)}${r.firstDecisionNote ? ` · ${r.firstDecisionNote}` : ""}`, state: "done" });
-  else if (r.needCeo && r.status === "pending") steps.push({ title: `${ceo} อนุมัติ`, sub: "ยอดเกินเกณฑ์", state: "todo" });
+  if (r.firstDecidedAt) steps.splice(1, 0, { title: tx("k97", { p0: String(r.firstDecidedByName) }), sub: `${thaiDateTime(r.firstDecidedAt)}${r.firstDecisionNote ? ` · ${r.firstDecisionNote}` : ""}`, state: "done" });
+  else if (r.needCeo && r.status === "pending") steps.push({ title: tx("k98", { p0: String(ceo) }), sub: tx.raw("k99"), state: "todo" });
   if (r.status !== "rejected" && !(r.status === "cancelled" && !r.decidedAt)) {
-    if (workerOt) steps.push({ title: "เข้าบัญชีค่าแรงคนงาน", sub: r.status === "paid" ? "จ่ายพร้อมค่าแรงที่หน้าจ่ายเงินคนงาน" : undefined, state: r.status === "paid" ? "done" : "todo" });
+    if (workerOt) steps.push({ title: tx.raw("k100"), sub: r.status === "paid" ? tx.raw("k101") : undefined, state: r.status === "paid" ? "done" : "todo" });
     else {
-      steps.push({ title: "HR จ่ายเงิน + หลักฐาน", sub: payHidden ? (r.kind === "ot" ? "รวมกับเงินเดือน (ผู้ดูแลเงินเดือนทำ)" : undefined) : r.paidTotal > 0 ? `จ่ายแล้ว ${baht(r.paidTotal)}${outstanding > 0.005 ? ` · เหลือ ${baht(outstanding)}` : ""}` : undefined, state: r.status === "paid" ? "done" : r.status === "approved" ? "now" : "todo" });
-      if (r.kind === "cash_advance") steps.push({ title: "คนเบิกส่งใบเสร็จ + เงินทอน → HR ตรวจ", sub: r.clearedAt ? `ตรวจแล้ว · ${r.clearedByName}` : r.clearStatus === "submitted" ? "ส่งแล้ว รอ HR ตรวจ" : r.clearDueDate ? `ภายใน ${thaiDate(r.clearDueDate)}` : undefined, state: r.clearedAt ? "done" : r.status === "paid" ? "now" : "todo" });
-      if (r.beneficiaryKind !== "vendor" && !noAccount && !!r.beneficiaryUserId) steps.push({ title: "ผู้รับยืนยันได้รับเงิน", sub: r.receivedAt ? thaiDateTime(r.receivedAt) : undefined, state: r.receivedAt ? "done" : r.paidTotal > 0 && !r.payments.every((p) => p.method === "payroll") ? "now" : "todo" });
+      steps.push({ title: tx.raw("k102"), sub: payHidden ? (r.kind === "ot" ? tx.raw("k103") : undefined) : r.paidTotal > 0 ? tx("k105", { p0: String(baht(r.paidTotal)), p1: String(outstanding > 0.005 ? tx("k104", { p0: baht(outstanding) }) : "") }) : undefined, state: r.status === "paid" ? "done" : r.status === "approved" ? "now" : "todo" });
+      if (r.kind === "cash_advance") steps.push({ title: tx.raw("k106"), sub: r.clearedAt ? tx("k107", { p0: String(r.clearedByName) }) : r.clearStatus === "submitted" ? tx.raw("k108") : r.clearDueDate ? tx("k109", { p0: String(thaiDate(r.clearDueDate)) }) : undefined, state: r.clearedAt ? "done" : r.status === "paid" ? "now" : "todo" });
+      if (r.beneficiaryKind !== "vendor" && !noAccount && !!r.beneficiaryUserId) steps.push({ title: tx.raw("k110"), sub: r.receivedAt ? thaiDateTime(r.receivedAt) : undefined, state: r.receivedAt ? "done" : r.paidTotal > 0 && !r.payments.every((p) => p.method === "payroll") ? "now" : "todo" });
       if (r.kind === "advance" && !r.beneficiaryUserId) {
         // คนที่ยังไม่มีในระบบ: HR กด "หักคืนแล้ว" เอง หรือผูกชื่อให้ระบบหักต่อ (2/12/2569)
         const left = round2(r.paidTotal - r.repaidTotal);
         steps.push(
           r.status === "paid" && r.repaidTotal > 0 && left <= 0.005
-            ? { title: "หักคืนครบแล้ว", sub: `คืนแล้ว ${baht(r.repaidTotal)}`, state: "done" }
+            ? { title: tx.raw("k111"), sub: tx("k112", { p0: String(baht(r.repaidTotal)) }), state: "done" }
             : {
-                title: r.repaidTotal > 0 ? `หักคืน · ค้าง ${baht(left)}` : "หักคืน",
-                sub: `${r.repaidTotal > 0 ? `คืนแล้ว ${baht(r.repaidTotal)} · ` : ""}HR หักตอนจ่ายค่าแรง/เงินเดือนแล้วกด "หักคืนแล้ว" · หรือผูกชื่อกับคนในระบบให้ระบบหักต่อ`,
+                title: r.repaidTotal > 0 ? tx("k113", { p0: String(baht(left)) }) : tx.raw("k114"),
+                sub: tx("k116", { p0: String(r.repaidTotal > 0 ? tx("k115", { p0: baht(r.repaidTotal) }) : "") }),
                 state: r.status === "paid" ? "now" : "todo",
               },
         );
       }
-      else if (r.kind === "advance" && r.beneficiaryKind === "worker") steps.push({ title: "หักคืนจากค่าแรงอัตโนมัติ", sub: "ลงเป็น \"เบิกล่วงหน้า\" ในบัญชีค่าแรงแล้ว", state: r.status === "paid" ? "done" : "todo" });
-      else if (r.deductAmount > 0) steps.push({ title: r.beneficiaryKind === "worker" ? "หักคืนจากค่าแรงอัตโนมัติ" : "หักคืนในงวดเงินเดือน", sub: r.deductedAt ? `หักแล้ว งวด ${r.deductedPeriod && PERIOD_RE.test(r.deductedPeriod) ? salaryPeriodLabel(r.deductedPeriod) : r.deductedPeriod}` : `${baht(r.deductAmount)}${deductRound ? ` · ${deductRound}` : ""}`, state: r.deductedAt || r.beneficiaryKind === "worker" ? "done" : "now" });
+      else if (r.kind === "advance" && r.beneficiaryKind === "worker") steps.push({ title: tx.raw("k117"), sub: tx.raw("k118"), state: r.status === "paid" ? "done" : "todo" });
+      else if (r.deductAmount > 0) steps.push({ title: r.beneficiaryKind === "worker" ? tx.raw("k119") : tx.raw("k120"), sub: r.deductedAt ? tx("k121", { p0: String(r.deductedPeriod && PERIOD_RE.test(r.deductedPeriod) ? salaryPeriodLabel(r.deductedPeriod) : r.deductedPeriod) }) : `${baht(r.deductAmount)}${deductRound ? ` · ${deductRound}` : ""}`, state: r.deductedAt || r.beneficiaryKind === "worker" ? "done" : "now" });
     }
   }
-  if (r.status === "cancelled" && r.decidedAt) steps.push({ title: "ยกเลิก", sub: `${r.cancelledByName} · ${r.cancelReason}`, state: "stop" });
+  if (r.status === "cancelled" && r.decidedAt) steps.push({ title: tx.raw("k122"), sub: `${r.cancelledByName} · ${r.cancelReason}`, state: "stop" });
 
   // OT ที่พิมพ์ชื่อคนงานไว้ก่อน — คนลงใบ/HR/CEO ผูกกับคนงานจริงได้
   const unlinked = isUnlinkedOt(r);
@@ -251,7 +254,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const linkWorkers = canLink
     ? (await listPeople(orgId))
         .filter((p) => p.isWorker && p.userId !== r.createdBy)
-        .map((p) => ({ id: p.userId, name: p.name, badge: "คนงาน", sub: [p.departmentName, p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
+        .map((p) => ({ id: p.userId, name: p.name, badge: tx.raw("k123"), sub: [p.departmentName, p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
     : [];
   // ใบเบิกที่พิมพ์ชื่อไว้ก่อน (ทาง ข 22/11/2569) — คนลงใบ / HR / คนจ่าย ผูกกับคนในระบบได้ทุกสถานะ
   const unlinkedPerson = isUnlinkedPerson(r);
@@ -266,7 +269,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
     ? (await listPeople(orgId))
         .filter((p) => p.userId !== r.createdBy)
         .sort((a, b) => Number(b.isWorker === (r.beneficiaryKind === "worker")) - Number(a.isWorker === (r.beneficiaryKind === "worker")))
-        .map((p) => ({ id: p.userId, name: p.name, badge: p.isWorker ? "คนงาน" : undefined, sub: [p.departmentName, p.isWorker ? "คนงานรายวัน" : "พนักงาน", p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
+        .map((p) => ({ id: p.userId, name: p.name, badge: p.isWorker ? tx.raw("k124") : undefined, sub: [p.departmentName, p.isWorker ? tx.raw("k125") : tx.raw("k126"), p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
     : [];
   // HR ใส่เงินค่า OT ในใบ (คนลงใบใส่แค่ชื่อ+เวลา) — HR/CEO ที่ไม่ใช่คนลงใบ
   // + พนักงานที่ยังไม่มีเงินเดือนในระบบ ยื่นแบบไม่มียอด (ผู้ใช้ 8/11/2569) — ยอดพนักงานประจำใส่ได้เฉพาะคนที่เห็นยอด
@@ -284,13 +287,13 @@ export default async function RequestDetailPage({ params, searchParams }: { para
       )
     : null;
   if (unlinked && r.netAmount <= 0) {
-    steps.splice(1, 0, { title: "HR ใส่เงินค่า OT", sub: unlinkedStaff ? "พนักงานยังไม่มีในระบบ — กรอกยอด OT ในใบ แล้วจ่ายเงินสด/โอนแยก (ไม่เข้ารอบเงินเดือน)" : "กรอกยอด OT ในใบ · หรือผูกชื่อกับคนงานในระบบ", state: "now" });
+    steps.splice(1, 0, { title: tx.raw("k127"), sub: unlinkedStaff ? tx.raw("k128") : tx.raw("k129"), state: "now" });
     for (const x of steps.slice(2)) if (x.state === "now") x.state = "todo";
   } else if (staffNoSalary && needsOtAmount(r)) {
-    steps.splice(1, 0, { title: "HR ใส่เงินค่า OT", sub: "ยังไม่มีเงินเดือนในระบบบุคคล — HR/ผู้อนุมัติกรอกยอด OT ในใบ แล้วค่อยอนุมัติ", state: "now" });
+    steps.splice(1, 0, { title: tx.raw("k130"), sub: tx.raw("k131"), state: "now" });
     for (const x of steps.slice(2)) if (x.state === "now") x.state = "todo";
   } else if (unlinked && !unlinkedStaff) {
-    steps.splice(1, 0, { title: `(ไม่บังคับ) ผูกชื่อ "${r.beneficiaryName}" กับคนงาน`, sub: "ผูกก่อนอนุมัติ = เข้าบัญชีค่าแรง · ไม่ผูก = อนุมัติแล้ว HR จ่ายเงินสด/โอนเอง", state: "todo" });
+    steps.splice(1, 0, { title: tx("k132", { p0: String(r.beneficiaryName) }), sub: tx.raw("k133"), state: "todo" });
   }
 
   const breakdown = r.kind === "contractor" && !r.whtBorne ? contractorBreakdown(r.amount, r.vatPercent, r.whtPercent) : null;
@@ -301,8 +304,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   return (
     <AppScaffold title={r.code} backHref="/requests" width="max-w-none">
       <div className="flex flex-col gap-4">
-        {sp.created && <Notice tone="ok">ส่งแล้ว — {st.next}</Notice>}
-        {sp.edited && <Notice tone="ok">บันทึกการแก้ไขแล้ว — ผู้อนุมัติได้แจ้งเตือนยอดใหม่</Notice>}
+        {sp.created && <Notice tone="ok">{tx.raw("k134")}{st.next}</Notice>}
+        {sp.edited && <Notice tone="ok">{tx.raw("k135")}</Notice>}
         {/* มือถือ: หัวเรื่อง → แผงอนุมัติ/จ่าย → รายละเอียด (ไม่ต้องเลื่อนผ่านประวัติก่อนถึงปุ่ม)
             จอ ≥1024: รายละเอียดคอลัมน์ซ้าย · ขั้นตอน + ปุ่มคอลัมน์ขวา */}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -319,40 +322,40 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                   <div className="text-xs text-(--ink-soft)">{r.code} · {meta.label}</div>
                 </div>
                 <div className="sm:text-right">
-                  <div className="text-xs text-(--ink-soft)">{r.kind === "contractor" ? (r.whtBorne ? "คืนคนที่สำรองจ่าย" : "จ่ายร้านจริง") : "ยอด"}</div>
+                  <div className="text-xs text-(--ink-soft)">{r.kind === "contractor" ? (r.whtBorne ? tx.raw("k136") : tx.raw("k137")) : tx.raw("k138")}</div>
                   {unlinked ? (
                     r.netAmount > 0 ? (
                       <div>
                         <div className="text-2xl font-bold tabular-nums text-(--ink)">{baht(r.netAmount)}</div>
-                        <div className="text-xs font-medium text-amber-700">{unlinkedStaff ? "พนักงานยังไม่มีในระบบ" : "คนงานยังไม่มีในระบบ"}</div>
+                        <div className="text-xs font-medium text-amber-700">{unlinkedStaff ? tx.raw("k139") : tx.raw("k140")}</div>
                       </div>
                     ) : (
-                      <div className="text-sm font-medium text-amber-700">รอ HR ใส่ยอด</div>
+                      <div className="text-sm font-medium text-amber-700">{tx.raw("k141")}</div>
                     )
                   ) : payHidden ? (
-                    <div className="max-w-[14rem] text-sm font-medium text-(--ink-soft)">ซ่อนยอด · {ceoText(HIDDEN_PAY_LABEL, ceo)}</div>
+                    <div className="max-w-[14rem] text-sm font-medium text-(--ink-soft)">{tx.raw("k142")}{ceoText(HIDDEN_PAY_LABEL, ceo)}</div>
                   ) : (
                     <div className="text-2xl font-bold tabular-nums text-(--ink)">{baht(r.netAmount)}</div>
                   )}
                 </div>
               </div>
               <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                <div><dt className="text-xs text-(--ink-soft)">ของใคร</dt><dd className="font-medium text-(--ink)">{r.beneficiaryName} <span className="font-normal text-(--ink-soft)">({beneficiaryLabel(r)})</span>{(unlinked || unlinkedPerson) && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">ยังไม่มีในระบบ</span>}</dd></div>
-                <div><dt className="text-xs text-(--ink-soft)">ผู้ยื่น</dt><dd className="text-(--ink)">{r.createdByName} · {thaiDateTime(r.createdAt)}</dd></div>
-                <div><dt className="text-xs text-(--ink-soft)">{r.kind === "ot" ? "วันที่ทำ" : r.kind === "advance" ? "วันที่ขอ" : "วันที่"}</dt><dd className="text-(--ink)">{thaiDate(r.workDate)}{r.kind === "ot" && r.otMinutes ? ` · ${r.otStart}–${r.otEnd} (${hoursText(r.otMinutes)})` : ""}</dd></div>
-                {r.category && <div><dt className="text-xs text-(--ink-soft)">หมวด</dt><dd className="text-(--ink)">{r.category}</dd></div>}
+                <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k143")}</dt><dd className="font-medium text-(--ink)">{r.beneficiaryName} <span className="font-normal text-(--ink-soft)">({beneficiaryLabel(r)})</span>{(unlinked || unlinkedPerson) && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{tx.raw("k144")}</span>}</dd></div>
+                <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k145")}</dt><dd className="text-(--ink)">{r.createdByName} · {thaiDateTime(r.createdAt)}</dd></div>
+                <div><dt className="text-xs text-(--ink-soft)">{r.kind === "ot" ? tx.raw("k146") : r.kind === "advance" ? tx.raw("k147") : tx.raw("k148")}</dt><dd className="text-(--ink)">{thaiDate(r.workDate)}{r.kind === "ot" && r.otMinutes ? ` · ${r.otStart}–${r.otEnd} (${hoursText(r.otMinutes)})` : ""}</dd></div>
+                {r.category && <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k149")}</dt><dd className="text-(--ink)">{r.category}</dd></div>}
                 {r.limitRuleId && (
                   <div>
-                    <dt className="text-xs text-(--ink-soft)">อนุมัติ</dt>
-                    <dd><span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">ผ่านอัตโนมัติ · วงเงิน “{limitRule?.name ?? "—"}”</span></dd>
+                    <dt className="text-xs text-(--ink-soft)">{tx.raw("k150")}</dt>
+                    <dd><span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">{tx.raw("k151")}{limitRule?.name ?? "—"}”</span></dd>
                   </div>
                 )}
                 {(r.noReceipt || r.clearNoReceipt) && (
-                  <div><dt className="text-xs text-(--ink-soft)">บิล</dt><dd><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">ไม่มีบิล · ใช้ใบรับรองแทนใบเสร็จ</span></dd></div>
+                  <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k152")}</dt><dd><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{tx.raw("k153")}</span></dd></div>
                 )}
                 {(r.propertyName || r.workOrderCode) && (
                   <div>
-                    <dt className="text-xs text-(--ink-soft)">บ้าน / ใบงาน</dt>
+                    <dt className="text-xs text-(--ink-soft)">{tx.raw("k154")}</dt>
                     <dd className="text-(--ink)">
                       {r.propertyName ?? "—"}
                       {r.workOrderId && (
@@ -370,12 +373,12 @@ export default async function RequestDetailPage({ params, searchParams }: { para
 
             {/* ตัวเลข */}
             <section className="order-3 flex flex-col gap-2 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
-              <h2 className="text-sm font-bold text-(--ink)">ที่มาของยอดเงิน</h2>
+              <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k155")}</h2>
               {r.kind === "ot" && payHidden && (
                 <>
                   <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
                     {hoursText(r.otMinutes ?? 0)}{r.otRateLabel === FLAT_OT_RATE.label ? "" : ` × ${r.otPercent}%`} ({r.otRateLabel})
-                    <div className="text-xs text-(--ink-soft)">ระบบคิดเงินให้จากเงินเดือน · ยอดเงิน{ceoText(HIDDEN_PAY_LABEL, ceo)} (ยอด OT บอกเงินเดือนได้)</div>
+                    <div className="text-xs text-(--ink-soft)">{tx.raw("k156")}{ceoText(HIDDEN_PAY_LABEL, ceo)}{tx.raw("k157")}</div>
                   </div>
                   {scanNote && <Notice tone={scanNote.tone}>{scanNote.text}</Notice>}
                 </>
@@ -385,43 +388,42 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                   <>
                     <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
                       {r.otBase && r.otBaseKind === "daily"
-                        ? <>ค่าแรง {baht(r.otBase)}/วัน ÷ {r.otDayHours ?? 8} = {baht(round2(r.otBase / (r.otDayHours ?? 8)))}/ชม. × {multText(r.otPercent ?? 150).slice(1)} เท่า × {hoursText(r.otMinutes ?? 0)}</>
-                        : <>กรอกยอดเอง · {hoursText(r.otMinutes ?? 0)}</>}
+                        ? <>{tx.raw("k158")}{baht(r.otBase)}{tx.raw("k159")}{r.otDayHours ?? 8} = {baht(round2(r.otBase / (r.otDayHours ?? 8)))}{tx.raw("k160")}{multText(r.otPercent ?? 150).slice(1)}{tx.raw("k161")}{hoursText(r.otMinutes ?? 0)}</>
+                        : <>{tx.raw("k162")}{hoursText(r.otMinutes ?? 0)}</>}
                       <div className="text-xs text-(--ink-soft)">{r.otRateLabel}</div>
                     </div>
-                    <MoneyRow strong label="ค่า OT" value={r.netAmount} />
+                    <MoneyRow strong label={tx.raw("k163")} value={r.netAmount} />
                   </>
                 ) : (
-                  <div className="text-sm text-amber-700">ยังไม่คิดเงิน — รอ HR กรอกยอด OT · {hoursText(r.otMinutes ?? 0)}{!unlinkedStaff && (r.otRateLabel ?? "").includes("เลือกในใบ") ? ` · ${r.otRateLabel}` : ""}</div>
+                  <div className="text-sm text-amber-700">{tx.raw("k164")}{hoursText(r.otMinutes ?? 0)}{!unlinkedStaff && (r.otRateLabel ?? "").includes("เลือกในใบ") ? ` · ${r.otRateLabel}` : ""}</div>
                 )
               )}
               {r.kind === "ot" && !payHidden && !unlinked && (
                 <>
                   {r.otBaseKind === "manual" ? (
                     r.netAmount > 0 ? (
-                      <div className="text-sm text-(--ink-soft)">{r.beneficiaryKind === "worker" ? "ไม่มีค่าแรงในระบบ" : "ไม่มีเงินเดือนในระบบ"} — ยอดกรอกเอง · {hoursText(r.otMinutes ?? 0)}{r.otRateLabel ? <div className="text-xs">{r.otRateLabel}</div> : null}</div>
+                      <div className="text-sm text-(--ink-soft)">{r.beneficiaryKind === "worker" ? tx.raw("k165") : tx.raw("k166")}{tx.raw("k167")}{hoursText(r.otMinutes ?? 0)}{r.otRateLabel ? <div className="text-xs">{r.otRateLabel}</div> : null}</div>
                     ) : (
-                      <div className="text-sm text-amber-700">ยังไม่มีเงินเดือนในระบบบุคคล — รอ HR กรอกยอด OT · {hoursText(r.otMinutes ?? 0)}</div>
+                      <div className="text-sm text-amber-700">{tx.raw("k168")}{hoursText(r.otMinutes ?? 0)}</div>
                     )
                   ) : r.otBase ? (
                     <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
-                      {r.otBaseKind === "monthly" ? `เงินเดือน ${baht(r.otBase)} ÷ 30 ÷ 8` : `ค่าแรง ${baht(r.otBase)}/วัน ÷ ${r.otDayHours ?? 8}`} = {baht(round2(r.otBaseKind === "monthly" ? r.otBase / 240 : r.otBase / (r.otDayHours ?? 8)))}/ชม.{r.otRateLabel === FLAT_OT_RATE.label ? "" : r.otBaseKind === "daily" ? ` × ${multText(r.otPercent ?? 150).slice(1)} เท่า` : ` × ${r.otPercent}%`} × {hoursText(r.otMinutes ?? 0)}
-                      <div className="text-xs text-(--ink-soft)">{r.otRateLabel} · ตัวเลขตอนยื่น ไม่เปลี่ยนตามการปรับเงินเดือนทีหลัง</div>
+                      {r.otBaseKind === "monthly" ? tx("k169", { p0: String(baht(r.otBase)) }) : tx("k170", { p0: String(baht(r.otBase)), p1: String(r.otDayHours ?? 8) })} = {baht(round2(r.otBaseKind === "monthly" ? r.otBase / 240 : r.otBase / (r.otDayHours ?? 8)))}{tx.raw("k171")}{r.otRateLabel === FLAT_OT_RATE.label ? "" : r.otBaseKind === "daily" ? tx("k172", { p0: String(multText(r.otPercent ?? 150).slice(1)) }) : ` × ${r.otPercent}%`} × {hoursText(r.otMinutes ?? 0)}
+                      <div className="text-xs text-(--ink-soft)">{r.otRateLabel}{tx.raw("k173")}</div>
                     </div>
                   ) : (
-                    <div className="text-sm text-amber-700">ยังไม่ได้ตั้งค่าแรงของคนงาน — ชั่วโมงเข้าบัญชีแล้ว ค่าเงินคิดเมื่อ HR ตั้งค่าแรง</div>
+                    <div className="text-sm text-amber-700">{tx.raw("k174")}</div>
                   )}
-                  <MoneyRow strong label="ค่า OT" value={r.netAmount} />
+                  <MoneyRow strong label={tx.raw("k175")} value={r.netAmount} />
                   {scanNote && <Notice tone={scanNote.tone}>{scanNote.text}</Notice>}
                 </>
               )}
               {r.kind === "expense" && (
                 <>
                   {r.lines.length > 0 ? r.lines.map((l, i) => <MoneyRow key={i} label={l.propertyName ? `${l.item} · ${l.propertyName}` : l.item} value={l.amount} />) : <MoneyRow label={r.title} value={r.amount} />}
-                  <MoneyRow strong label="ขอเบิก" value={r.amount} />
+                  <MoneyRow strong label={tx.raw("k176")} value={r.amount} />
                   {r.lines.some((l) => l.propertyName) && (
-                    <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-xs text-(--ink-soft)">
-                      แยกตามบ้าน: {amountsByProperty(r.lines, { id: r.propertyId, name: r.propertyName }).map((x) => `${x.name} ${baht(x.amount)}`).join(" · ")}
+                    <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-xs text-(--ink-soft)">{tx.raw("k177")}{amountsByProperty(r.lines, { id: r.propertyId, name: r.propertyName }).map((x) => `${x.name} ${baht(x.amount)}`).join(" · ")}
                     </div>
                   )}
                   {mismatch && <Notice tone="warn">{mismatch}</Notice>}
@@ -430,49 +432,49 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               )}
               {r.kind === "advance" && (
                 <>
-                  <MoneyRow strong label="เบิกล่วงหน้า" value={r.amount} />
-                  <div className="text-xs text-(--ink-soft)">{!r.beneficiaryUserId ? "ยังไม่มีในระบบ — ระบบหักคืนเองไม่ได้ · HR หักตอนจ่ายค่าแรง/เงินเดือนแล้วกด \"หักคืนแล้ว\" · ผูกชื่อแล้วยอดที่ค้างย้ายไปหักเอง" : r.beneficiaryKind === "worker" ? "จ่ายแล้วลงเป็น \"เบิกล่วงหน้า\" ในบัญชีค่าแรง — หักจากค่าแรงวันถัดไปอัตโนมัติ" : "จ่ายแล้วเข้ารายการ \"รอหักเงินเดือน\" ที่หน้าส่งเข้าเงินเดือน"}</div>
+                  <MoneyRow strong label={tx.raw("k178")} value={r.amount} />
+                  <div className="text-xs text-(--ink-soft)">{!r.beneficiaryUserId ? tx.raw("k179") : r.beneficiaryKind === "worker" ? tx.raw("k180") : tx.raw("k181")}</div>
                 </>
               )}
               {r.kind === "cash_advance" && (
                 <>
-                  <MoneyRow label="ขอเงินไปซื้อของ" value={r.amount} />
-                  {r.paidTotal > 0 && <MoneyRow label="ได้รับไปแล้ว" value={r.paidTotal} />}
-                  {r.clearSpent !== null && <MoneyRow label="ใช้จริงตามใบเสร็จ" value={r.clearSpent} minus />}
-                  {r.clearReturned !== null && r.clearReturned > 0 && <MoneyRow label="คืนเงินทอน" value={r.clearReturned} minus />}
+                  <MoneyRow label={tx.raw("k182")} value={r.amount} />
+                  {r.paidTotal > 0 && <MoneyRow label={tx.raw("k183")} value={r.paidTotal} />}
+                  {r.clearSpent !== null && <MoneyRow label={tx.raw("k184")} value={r.clearSpent} minus />}
+                  {r.clearReturned !== null && r.clearReturned > 0 && <MoneyRow label={tx.raw("k185")} value={r.clearReturned} minus />}
                   {r.clearSpent !== null && (() => {
                     const diff = round2(r.paidTotal - (r.clearSpent ?? 0) - (r.clearReturned ?? 0));
-                    return <MoneyRow strong label={diff > 0.005 ? "ขาดคืน" : diff < -0.005 ? "บริษัทจ่ายเพิ่ม" : "พอดี"} value={Math.abs(diff)} />;
+                    return <MoneyRow strong label={diff > 0.005 ? tx.raw("k186") : diff < -0.005 ? tx.raw("k187") : tx.raw("k188")} value={Math.abs(diff)} />;
                   })()}
-                  {r.clearNote && <div className="text-xs text-(--ink-soft)">หมายเหตุผู้เบิก: {r.clearNote}</div>}
+                  {r.clearNote && <div className="text-xs text-(--ink-soft)">{tx.raw("k189")}{r.clearNote}</div>}
                   {r.clearNoReceipt && <NoReceiptCard nr={r.clearNoReceipt} />}
                 </>
               )}
               {borne && (
                 <>
-                  <Notice tone="warn">จ่ายร้านไปเต็มจำนวนแล้ว ไม่ได้หัก {r.whtPercent}% — บริษัทเสียภาษีแทน {baht(borne.tax)} (นำส่งภายในวันที่ 7 เดือนถัดไป)</Notice>
-                  <MoneyRow label="ค่าจ้างที่จ่ายร้านไป (ก่อน VAT)" value={borne.paidBase} />
+                  <Notice tone="warn">{tx.raw("k190")}{r.whtPercent}{tx.raw("k191")}{baht(borne.tax)}{tx.raw("k192")}</Notice>
+                  <MoneyRow label={tx.raw("k193")} value={borne.paidBase} />
                   {borne.vat > 0 && <MoneyRow label={`VAT ${r.vatPercent}%`} value={borne.vat} />}
-                  <MoneyRow strong label="จ่ายร้านไปแล้ว (คืนคนสำรองจ่าย)" value={borne.paid} />
-                  <MoneyRow label={`บริษัทออกภาษีให้ ${r.whtPercent}%`} hint={`${baht(borne.paidBase)} × ${r.whtPercent}/${100 - r.whtPercent} · 50 ทวิ เงินได้ ${baht(borne.income)} ติ๊ก “ออกให้ครั้งเดียว”`} value={borne.tax} />
-                  <MoneyRow label="ค่าใช้จ่ายบริษัทรวม" value={borne.cost} />
+                  <MoneyRow strong label={tx.raw("k194")} value={borne.paid} />
+                  <MoneyRow label={tx("k195", { p0: String(r.whtPercent) })} hint={tx("k196", { p0: String(baht(borne.paidBase)), p1: String(r.whtPercent), p2: String(100 - r.whtPercent), p3: String(baht(borne.income)) })} value={borne.tax} />
+                  <MoneyRow label={tx.raw("k197")} value={borne.cost} />
                   {vendor && (
                     <div className="mt-1 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-xs text-(--ink-soft)">
-                      {vendor.name}{vendor.taxId ? ` · เลขผู้เสียภาษี ${vendor.taxId}` : " · ยังไม่มีเลขผู้เสียภาษี"}
+                      {vendor.name}{vendor.taxId ? tx("k198", { p0: String(vendor.taxId) }) : tx.raw("k199")}
                     </div>
                   )}
                 </>
               )}
               {breakdown && (
                 <>
-                  <MoneyRow label="ค่าจ้าง (ก่อน VAT)" value={breakdown.base} />
+                  <MoneyRow label={tx.raw("k200")} value={breakdown.base} />
                   {breakdown.vat > 0 && <MoneyRow label={`VAT ${breakdown.vatPercent}%`} value={breakdown.vat} />}
-                  <MoneyRow label="ยอดตามบิลร้าน" value={breakdown.gross} />
-                  {breakdown.wht > 0 && <MoneyRow label={`หัก ณ ที่จ่าย ${breakdown.whtPercent}%`} hint="คิดจากยอดก่อน VAT · บริษัทต้องนำส่งสรรพากรและออกหนังสือรับรองให้ร้าน" value={breakdown.wht} minus />}
-                  <MoneyRow strong label="จ่ายให้ร้านจริง" value={breakdown.net} />
+                  <MoneyRow label={tx.raw("k201")} value={breakdown.gross} />
+                  {breakdown.wht > 0 && <MoneyRow label={tx("k202", { p0: String(breakdown.whtPercent) })} hint={tx.raw("k203")} value={breakdown.wht} minus />}
+                  <MoneyRow strong label={tx.raw("k204")} value={breakdown.net} />
                   {vendor && (
                     <div className="mt-1 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-xs text-(--ink-soft)">
-                      {vendor.name}{vendor.taxId ? ` · เลขผู้เสียภาษี ${vendor.taxId}` : " · ยังไม่มีเลขผู้เสียภาษี"}
+                      {vendor.name}{vendor.taxId ? tx("k205", { p0: String(vendor.taxId) }) : tx.raw("k206")}
                       {vendor.bankAccount ? ` · ${vendor.bankName} ${vendor.bankAccount} (${vendor.accountName || vendor.name})` : ""}
                     </div>
                   )}
@@ -483,30 +485,30 @@ export default async function RequestDetailPage({ params, searchParams }: { para
             {/* หลักฐาน */}
             {r.attachments.length > 0 && (
               <section className="order-3 flex flex-col gap-4 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
-                <Files title="ใบเสร็จจากผู้ยื่น" files={receipts} flagsFor={flagsFor} />
-                <Files title="หลักฐาน / ไฟล์ประกอบ" files={r.attachments.filter((a) => a.role === "evidence")} flagsFor={(a) => (dups.get(a.sha256) ? [{ level: "warn", text: `ไฟล์เดียวกับใน ${dups.get(a.sha256)}` }] : [])} />
-                <Files title="ใบเสร็จของที่ซื้อ (ตอนส่งคืนเงินทอน)" files={r.attachments.filter((a) => a.role === "clearing")} flagsFor={(a) => receiptFlags(a, { claimDate: r.workDate, today, maxAgeDays: settings.receiptMaxAgeDays, duplicateOf: dups.get(a.sha256) ?? null }).filter((f) => !f.text.startsWith("วันที่บนใบเสร็จ") || f.level === "block")} />
+                <Files title={tx.raw("k207")} files={receipts} flagsFor={flagsFor} />
+                <Files title={tx.raw("k208")} files={r.attachments.filter((a) => a.role === "evidence")} flagsFor={(a) => (dups.get(a.sha256) ? [{ level: "warn", text: tx("k209", { p0: String(dups.get(a.sha256)) }) }] : [])} />
+                <Files title={tx.raw("k210")} files={r.attachments.filter((a) => a.role === "clearing")} flagsFor={(a) => receiptFlags(a, { claimDate: r.workDate, today, maxAgeDays: settings.receiptMaxAgeDays, duplicateOf: dups.get(a.sha256) ?? null }).filter((f) => !f.text.startsWith("วันที่บนใบเสร็จ") || f.level === "block")} />
               </section>
             )}
 
             {/* การจ่าย */}
             {r.payments.length > 0 && (
               <section className="order-3 flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
-                <h2 className="text-sm font-bold text-(--ink)">การจ่ายเงิน</h2>
+                <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k211")}</h2>
                 {shown.payments.map((p) => (
                   <div key={p.id} className={`rounded-(--radius) border border-(--line) p-3 ${p.voided ? "opacity-60" : ""}`}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="text-sm">
                         <span className={`font-bold tabular-nums ${p.voided ? "line-through" : ""}`}>{payHidden ? "฿•••" : baht(p.amount)}</span> · {METHOD_LABEL[p.method]}
-                        {p.payrollPeriod ? ` งวด ${p.payrollPeriod}` : ""}
+                        {p.payrollPeriod ? tx("k212", { p0: String(p.payrollPeriod) }) : ""}
                         {p.pettyHolderId ? ` (${holders.find((h) => h.userId === p.pettyHolderId)?.name ?? ""})` : ""}
-                        {p.companyAccountLabel ? <span className="block text-xs text-(--ink-soft)">จากบัญชีบริษัท {p.companyAccountLabel}</span> : null}
+                        {p.companyAccountLabel ? <span className="block text-xs text-(--ink-soft)">{tx.raw("k213")}{p.companyAccountLabel}</span> : null}
                       </div>
-                      <div className="text-xs text-(--ink-soft)">{thaiDate(p.paidOn)} · บันทึกโดย {p.byName}</div>
+                      <div className="text-xs text-(--ink-soft)">{thaiDate(p.paidOn)}{tx.raw("k214")}{p.byName}</div>
                     </div>
                     {p.note && <div className="mt-1 text-xs text-(--ink-soft)">{p.note}</div>}
-                    {p.voided && <div className="mt-1 text-xs font-medium text-red-700">ยกเลิกแล้ว · {p.voided.byName} · {p.voided.reason}</div>}
-                    {p.slips.length > 0 && <div className="mt-2"><Files title="หลักฐานการจ่าย" files={p.slips} /></div>}
+                    {p.voided && <div className="mt-1 text-xs font-medium text-red-700">{tx.raw("k215")}{p.voided.byName} · {p.voided.reason}</div>}
+                    {p.slips.length > 0 && <div className="mt-2"><Files title={tx.raw("k216")} files={p.slips} /></div>}
                     {!p.voided && p.method !== "worker_ledger" && (viewer.canPay || p.byUserId === session.userId) && <div className="mt-2"><VoidPaymentButton paymentId={p.id} /></div>}
                   </div>
                 ))}
@@ -517,19 +519,19 @@ export default async function RequestDetailPage({ params, searchParams }: { para
             {borrowOwed > 0 && (
               <section className="order-3 flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-sm font-bold text-(--ink)">คืนเงินยืม</h2>
-                  <span className={`text-sm font-semibold tabular-nums ${borrowLeft > 0 ? "text-amber-800" : "text-(--ink)"}`}>{borrowLeft > 0 ? `ค้างคืน ${baht(borrowLeft)} จาก ${baht(borrowOwed)}` : `คืนครบ ${baht(borrowOwed)} แล้ว`}</span>
+                  <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k217")}</h2>
+                  <span className={`text-sm font-semibold tabular-nums ${borrowLeft > 0 ? "text-amber-800" : "text-(--ink)"}`}>{borrowLeft > 0 ? tx("k218", { p0: String(baht(borrowLeft)), p1: String(baht(borrowOwed)) }) : tx("k219", { p0: String(baht(borrowOwed)) })}</span>
                 </div>
-                <p className="text-xs text-(--ink-soft)">{r.beneficiaryName} ยังไม่มีในระบบ — ระบบหักคืนเองไม่ได้ · หักตอนจ่ายค่าแรง/เงินเดือนเป็นเงินสดแล้วกดบันทึกที่นี่ · ถ้าเพิ่มคนนี้เข้าระบบแล้วผูกชื่อ ยอดที่ยังค้างจะย้ายไปหักในบัญชีค่าแรง/งวดเงินเดือนเอง</p>
+                <p className="text-xs text-(--ink-soft)">{r.beneficiaryName}{tx.raw("k220")}</p>
                 <RepaymentList items={repayments} canVoid={viewer.canPay} />
                 {viewer.canPay && borrowLeft > 0 && <RepayForm requestId={r.id} left={borrowLeft} today={today} />}
-                <Link href={`/requests/people?p=${encodeURIComponent(personKeyOf(r))}`} className="text-xs text-(--app-strong) hover:underline">ดูสรุปรายคนของ {r.beneficiaryName}</Link>
+                <Link href={`/requests/people?p=${encodeURIComponent(personKeyOf(r))}`} className="text-xs text-(--app-strong) hover:underline">{tx.raw("k221")}{r.beneficiaryName}</Link>
               </section>
             )}
 
             {/* ประวัติ */}
             <section className="order-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
-              <h2 className="text-sm font-bold text-(--ink)">ประวัติ</h2>
+              <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k222")}</h2>
               <ol className="mt-2 flex flex-col gap-2">
                 {events.map((e) => (
                   <li key={e.id} className="text-xs">
@@ -557,8 +559,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
             {canLinkPerson && <LinkPersonPanel id={r.id} typedName={r.beneficiaryName} typedKind={r.beneficiaryKind === "worker" ? "worker" : "staff"} people={linkPeople} paid={r.paidTotal > 0} />}
             {noAccount && r.status === "pending" && r.netAmount > 0 && canDecide(r, viewer) && (
               <Notice tone="warn">
-                <b>{r.beneficiaryName}</b> ยังไม่มีในระบบ — อนุมัติตอนนี้ได้เลย แล้วจ่ายเป็นเงินสด/โอน (ไม่เข้าบัญชีค่าแรง) · ถ้าอยากให้จ่ายพร้อมค่าแรง ให้ผูกชื่อก่อนแล้วค่อยอนุมัติ
-              </Notice>
+                <b>{r.beneficiaryName}</b>{tx.raw("k223")}</Notice>
             )}
             {canDecide(r, viewer) && (
               <DecidePanel id={r.id} version={r.updatedAt} level={r.approverLevel} isOt={r.kind === "ot"} forwardsToCeo={r.approverLevel === "hr" && r.needCeo && !viewer.canApproveCeo} firstBy={r.firstDecidedByName} />
@@ -572,7 +573,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                 myUserId={session.userId}
                 today={today}
                 payrollPeriod={period}
-                title={r.kind === "cash_advance" && r.clearedAt ? "จ่ายส่วนต่างที่ใช้เกิน" : "บันทึกการจ่ายเงิน"}
+                title={r.kind === "cash_advance" && r.clearedAt ? tx.raw("k224") : tx.raw("k225")}
                 noPhotoOk={settings.cashConfirmMode && r.beneficiaryKind === "staff" && !!r.beneficiaryUserId}
                 companyAccounts={settings.companyAccounts}
                 needCompanyAccount={settings.whtCompanyOnly && r.whtAmount > 0.005 && !r.whtBorne}
@@ -586,34 +587,29 @@ export default async function RequestDetailPage({ params, searchParams }: { para
             )}
             {r.kind === "cash_advance" && r.clearStatus === "submitted" && viewer.canPay && !isBeneficiary && (
               <>
-                {clearMatch && settings.autoCloseClear && <Notice tone="ok">ยอดตรงกับใบเสร็จ{r.clearNoReceipt ? " (ใบรับรองแทนใบเสร็จ)" : ""} — รอคนถือเงินกดรับทอน หรือยืนยันตรงนี้ได้เลย</Notice>}
+                {clearMatch && settings.autoCloseClear && <Notice tone="ok">{tx.raw("k226")}{r.clearNoReceipt ? tx.raw("k227") : ""}{tx.raw("k228")}</Notice>}
                 <ClearingConfirm id={r.id} paid={r.paidTotal} spent={r.clearSpent ?? 0} returned={r.clearReturned ?? 0} holders={holders} worker={r.beneficiaryKind === "worker"} />
               </>
             )}
             {r.kind === "contractor" && r.whtAmount > 0 && r.paidTotal > 0 && (viewer.canPay || viewer.canViewAll) && (
-              <a href={`/requests/wht-cert/${r.id}`} target="_blank" rel="noopener" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">
-                พิมพ์หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ)
-              </a>
+              <a href={`/requests/wht-cert/${r.id}`} target="_blank" rel="noopener" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">{tx.raw("k229")}</a>
             )}
             {(r.kind === "expense" || r.kind === "cash_advance") && (r.createdBy === session.userId || isBeneficiary) && r.status !== "pending" && (
-              <Link href={`/requests/new?from=${r.id}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">
-                เบิกซ้ำรายการนี้
-              </Link>
+              <Link href={`/requests/new?from=${r.id}`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">{tx.raw("k230")}</Link>
             )}
             {isBeneficiary && r.paidTotal > 0 && !r.receivedAt && r.payments.some((p) => !p.voided && p.method !== "payroll" && p.method !== "worker_ledger") && (
               <ConfirmReceivedButton id={r.id} amount={r.paidTotal} />
             )}
             <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
-              <h2 className="mb-3 text-sm font-bold text-(--ink)">ขั้นตอน</h2>
+              <h2 className="mb-3 text-sm font-bold text-(--ink)">{tx.raw("k231")}</h2>
               <Steps steps={steps} />
-              <p className="mt-3 border-t border-(--line) pt-2 text-xs text-(--ink-soft)">ต่อไป: {steps.find((x) => x.state === "now")?.title ?? st.next}</p>
+              <p className="mt-3 border-t border-(--line) pt-2 text-xs text-(--ink-soft)">{tx.raw("k232")}{steps.find((x) => x.state === "now")?.title ?? st.next}</p>
             </section>
             {r.status === "pending" && !r.firstDecidedAt && r.createdBy === session.userId && !unlinked && (
               <Link href={`/requests/${r.id}/edit`} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">
-                <Pencil className="h-4 w-4" aria-hidden="true" /> แก้ไขใบ
-              </Link>
+                <Pencil className="h-4 w-4" aria-hidden="true" />{tx.raw("k233")}</Link>
             )}
-            {canCancel && <CancelButton id={r.id} label={r.status === "pending" ? "ยกเลิกคำขอ" : "ยกเลิกใบนี้"} />}
+            {canCancel && <CancelButton id={r.id} label={r.status === "pending" ? tx.raw("k234") : tx.raw("k235")} />}
           </aside>
         </div>
       </div>

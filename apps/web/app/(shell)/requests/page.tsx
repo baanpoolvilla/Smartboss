@@ -14,6 +14,7 @@ import { Notice } from "@/modules/requests/components/ui";
 import { bangkokToday, baht, costOf, hoursText, monthTitle, round2, type RequestKind } from "@/modules/requests/lib/types";
 import { ceoTitle } from "@/lib/ceo-title";
 import { defaultTab, filterRows, fromQuery, summarize, tabCounts, toQuery } from "@/modules/requests/lib/list-page";
+import { getTx } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -81,11 +82,12 @@ async function Body({
   awaitingAmount: Map<string, boolean>;
   cashConfirm: boolean;
 }) {
+  const tx = await getTx("req");
   const ceo = await ceoTitle();
   if (!all) {
     return (
-      <AppScaffold title="เบิกจ่าย & OT" width="max-w-none">
-        <Notice tone="danger">โหลดรายการไม่สำเร็จ — ระบบอาจยังไม่ได้อัปเดตฐานข้อมูล (migration) แจ้งไอที</Notice>
+      <AppScaffold title={tx.raw("k66")} width="max-w-none">
+        <Notice tone="danger">{tx.raw("k67")}</Notice>
       </AppScaffold>
     );
   }
@@ -153,11 +155,11 @@ async function Body({
     {
       label: "OT",
       value: sumKind(["ot"]),
-      sub: `${thisMonth.filter((r) => r.kind === "ot").length} รายการ · ${hoursText(otMinutes)}${hiddenOt > 0 ? ` · ยอดไม่รวม OT พนักงาน ${hiddenOt} ใบ (ซ่อนยอด)` : ""}`,
+      sub: tx("k69", { p0: thisMonth.filter((r) => r.kind === "ot").length, p1: hoursText(otMinutes), p2: hiddenOt > 0 ? tx("k68", { p0: hiddenOt }) : "" }),
     },
-    { label: "เบิกค่าใช้จ่าย", value: sumKind(["expense", "cash_advance"]), sub: "ทางด่วน น้ำมัน ซื้อของ" },
-    { label: "เบิกล่วงหน้า", value: sumKind(["advance"]), sub: advanceOutstanding > 0 ? `พนักงานยังรอหักคืน ${baht(advanceOutstanding)}` : "คนงานหักคืนจากค่าแรงอัตโนมัติ" },
-    { label: "ช่าง/ร้านภายนอก", value: sumKind(["contractor"]), sub: `${thisMonth.filter((r) => r.kind === "contractor").length} งาน` },
+    { label: tx.raw("k70"), value: sumKind(["expense", "cash_advance"]), sub: tx.raw("k71") },
+    { label: tx.raw("k72"), value: sumKind(["advance"]), sub: advanceOutstanding > 0 ? tx("k73", { p0: baht(advanceOutstanding) }) : tx.raw("k74") },
+    { label: tx.raw("k75"), value: sumKind(["contractor"]), sub: tx("k76", { p0: thisMonth.filter((r) => r.kind === "contractor").length }) },
   ];
 
   // TOR แถว 153: REQUESTS_SERVER_PAGE=1 ส่งให้เบราว์เซอร์เฉพาะชุดที่กำลังดู (ปิดอยู่ = ส่งทั้งรายการแบบเดิม)
@@ -180,10 +182,10 @@ async function Body({
       stats={seesAll ? stats : null}
       statsTitle={monthTitle(month)}
       petty={petty}
-      createdNote={Number.isFinite(createdCount) && createdCount > 1 ? `ส่ง OT ให้ HR ตรวจแล้ว ${createdCount} ใบ (ใบละคน) — ดูได้ในแท็บของฉัน` : null}
+      createdNote={Number.isFinite(createdCount) && createdCount > 1 ? tx("k77", { p0: createdCount }) : null}
       overdueNote={
         overdueClear.length > 0 && seesAll
-          ? `เบิกเงินไปซื้อของแล้วเลยกำหนดส่งใบเสร็จ ${overdueClear.length} ใบ (${overdueClear.map((r) => `${r.code} ${r.beneficiaryName}`).join(", ")})`
+          ? tx("k78", { p0: overdueClear.length, p1: overdueClear.map((r) => `${r.code} ${r.beneficiaryName}`).join(", ") })
           : null
       }
       showPayTab={viewer.canPay || viewer.isPettyHolder}

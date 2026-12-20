@@ -21,12 +21,14 @@ import { FilePicker } from "./file-picker";
 import { MoneyRow, Notice } from "./ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
 const field = "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 const primary = "inline-flex h-11 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-sm font-semibold text-white hover:brightness-95 disabled:opacity-50";
 const outline = "inline-flex h-11 items-center justify-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) px-4 text-sm font-medium text-(--ink) hover:bg-(--bg-soft) disabled:opacity-50";
 const dangerOutline = "inline-flex h-11 items-center justify-center gap-2 rounded-(--radius) border border-red-200 bg-(--bg) px-4 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50";
 
 function useRun() {
+  const tx = useTranslations("req");
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ function useRun() {
     start(async () => {
       const res = (await fn()) as { ok?: boolean; error?: string };
       if (!res.ok) {
-        setError(res.error ?? "ทำไม่สำเร็จ");
+        setError(res.error ?? tx.raw("k236"));
         return;
       }
       after?.();
@@ -48,30 +50,29 @@ function useRun() {
 /* ───────── อนุมัติ ───────── */
 
 export function DecidePanel({ id, version, level, isOt, forwardsToCeo = false, firstBy = null }: { id: string; version: string; level: "hr" | "ceo"; isOt: boolean; forwardsToCeo?: boolean; firstBy?: string | null }) {
+  const tx = useTranslations("req");
   const ceo = useCeoTitle();
   const { busy, error, run } = useRun();
   const [note, setNote] = useState("");
   return (
     <section className="flex flex-col gap-3 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
       <div>
-        <h2 className="text-base font-bold text-(--ink)">รอคุณ{level === "ceo" ? ` (${ceo})` : ""}อนุมัติ</h2>
-        <p className="text-xs text-(--ink-soft)">{isOt ? "ดูเวลาสแกนและหลักฐานในใบว่าทำงานจริง" : "ดูรายการและหลักฐานในใบก่อนตัดสิน"}</p>
-        {forwardsToCeo && <p className="mt-1 text-xs font-medium text-amber-700">ยอดเกินเกณฑ์ — คุณอนุมัติแล้วจะส่งต่อให้ {ceo} อนุมัติอีกขั้น</p>}
-        {firstBy && <p className="mt-1 text-xs font-medium text-emerald-700">{firstBy} (HR) ผ่านแล้ว — เหลือ {ceo}</p>}
+        <h2 className="text-base font-bold text-(--ink)">{tx.raw("k237")}{level === "ceo" ? ` (${ceo})` : ""}{tx.raw("k238")}</h2>
+        <p className="text-xs text-(--ink-soft)">{isOt ? tx.raw("k239") : tx.raw("k240")}</p>
+        {forwardsToCeo && <p className="mt-1 text-xs font-medium text-amber-700">{tx.raw("k241")}{ceo}{tx.raw("k242")}</p>}
+        {firstBy && <p className="mt-1 text-xs font-medium text-emerald-700">{firstBy}{tx.raw("k243")}{ceo}</p>}
       </div>
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-semibold text-(--ink)">หมายเหตุ <span className="font-normal text-(--ink-soft)">(ไม่อนุมัติต้องใส่)</span></span>
+        <span className="font-semibold text-(--ink)">{tx.raw("k244")}<span className="font-normal text-(--ink-soft)">{tx.raw("k245")}</span></span>
         <textarea rows={2} className={`${field} h-auto py-2`} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       {error && <Notice tone="danger">{error}</Notice>}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className={primary} disabled={busy} onClick={() => run(() => decideRequestAction({ id, outcome: "approve", note, version }))}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          {forwardsToCeo ? `อนุมัติ → ส่ง ${ceo}` : "อนุมัติ"}
+          {forwardsToCeo ? tx("k246", { p0: ceo }) : tx.raw("k247")}
         </button>
-        <button type="button" className={dangerOutline} disabled={busy || !note.trim()} onClick={() => run(() => decideRequestAction({ id, outcome: "reject", note, version }))}>
-          ไม่อนุมัติ
-        </button>
+        <button type="button" className={dangerOutline} disabled={busy || !note.trim()} onClick={() => run(() => decideRequestAction({ id, outcome: "reject", note, version }))}>{tx.raw("k248")}</button>
       </div>
     </section>
   );
@@ -93,7 +94,7 @@ export function PayPanel({
   myUserId,
   today,
   payrollPeriod,
-  title = "บันทึกการจ่ายเงิน",
+  title: titleProp,
   noPhotoOk = false,
   companyAccounts = [],
   needCompanyAccount = false,
@@ -113,6 +114,8 @@ export function PayPanel({
   /** ใบหัก ณ ที่จ่าย + บริษัทบังคับ — โอนจากบัญชีบริษัทอย่างเดียว */
   needCompanyAccount?: boolean;
 }) {
+  const tx = useTranslations("req");
+  const title = titleProp ?? tx.raw("k249");
   const { busy, error, run } = useRun();
   const [amount, setAmount] = useState(String(outstanding));
   const allowed = needCompanyAccount ? methods.filter((m) => m === "transfer") : methods;
@@ -152,10 +155,10 @@ export function PayPanel({
     <section className="flex flex-col gap-3 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-base font-bold text-(--ink)">{title}</h2>
-        <span className="text-sm text-(--ink-soft)">ค้างจ่าย <strong className="text-(--ink)">{baht(outstanding)}</strong></span>
+        <span className="text-sm text-(--ink-soft)">{tx.raw("k250")}<strong className="text-(--ink)">{baht(outstanding)}</strong></span>
       </div>
       <fieldset className="flex flex-wrap gap-2">
-        <legend className="sr-only">วิธีจ่าย</legend>
+        <legend className="sr-only">{tx.raw("k251")}</legend>
         {allowed.map((m) => (
           <label key={m} className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-(--radius) border px-3 text-sm ${method === m ? "border-(--brand-navy) bg-slate-100 font-semibold" : "border-(--line)"}`}>
             <input type="radio" name={`method-${id}`} className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
@@ -165,20 +168,20 @@ export function PayPanel({
       </fieldset>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold text-(--ink)">จ่ายจริง (บาท)</span>
+          <span className="font-semibold text-(--ink)">{tx.raw("k252")}</span>
           <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold text-(--ink)">{method === "payroll" ? "งวดเงินเดือน" : "วันที่จ่าย"}</span>
+          <span className="font-semibold text-(--ink)">{method === "payroll" ? tx.raw("k253") : tx.raw("k254")}</span>
           {method === "payroll" ? <input className={field} value={payrollPeriod} readOnly /> : <input type="date" className={field} value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />}
         </label>
       </div>
-      {needCompanyAccount && <Notice tone="warn">ใบนี้หัก ณ ที่จ่าย — ต้องโอนจากบัญชีบริษัทเท่านั้น (จ่ายเงินสด/เงินสดย่อยไม่ได้)</Notice>}
+      {needCompanyAccount && <Notice tone="warn">{tx.raw("k255")}</Notice>}
       {useAccount && (
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold text-(--ink)">โอนจากบัญชีบริษัท <span className="font-normal text-red-700">*</span></span>
-          <select className={field} value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label="โอนจากบัญชีบริษัท">
-            <option value="">— เลือกบัญชี —</option>
+          <span className="font-semibold text-(--ink)">{tx.raw("k256")}<span className="font-normal text-red-700">*</span></span>
+          <select className={field} value={accountId} onChange={(e) => setAccountId(e.target.value)} aria-label={tx.raw("k257")}>
+            <option value="">{tx.raw("k258")}</option>
             {companyAccounts.map((a) => (
               <option key={a.id} value={a.id}>{accountLabel(a)}</option>
             ))}
@@ -187,13 +190,13 @@ export function PayPanel({
       )}
       {method === "petty_cash" && (
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold text-(--ink)">จ่ายจากเงินสดย่อยของ</span>
+          <span className="font-semibold text-(--ink)">{tx.raw("k259")}</span>
           <select className={field} value={holder} onChange={(e) => setHolder(e.target.value)}>
             {holders.map((h) => (
-              <option key={h.userId} value={h.userId}>{h.name} · เหลือ {baht(h.balance)}</option>
+              <option key={h.userId} value={h.userId}>{h.name}{tx.raw("k260")}{baht(h.balance)}</option>
             ))}
           </select>
-          {pettyShort && <span className="text-xs font-medium text-red-700">เงินสดย่อยไม่พอ — เติมเงินที่หน้าเงินสดย่อยก่อน</span>}
+          {pettyShort && <span className="text-xs font-medium text-red-700">{tx.raw("k261")}</span>}
         </label>
       )}
       {method !== "payroll" && (
@@ -201,27 +204,26 @@ export function PayPanel({
           role="slip"
           files={slips}
           onChange={setSlips}
-          label={method === "transfer" ? "สลิปโอน" : noPhotoOk ? "หลักฐานรับเงิน (ไม่บังคับ)" : "หลักฐานรับเงิน"}
-          hint={method === "transfer" ? "แคปหน้าจอสลิปจากแอปธนาคาร" : noPhotoOk ? "ไม่ต้องถ่ายก็ได้ — ผู้รับจะได้แจ้งเตือนให้กด “ได้รับเงินแล้ว” ในมือถือ" : "รูปผู้รับเซ็นรับเงิน หรือรูปตอนส่งเงิน"}
+          label={method === "transfer" ? tx.raw("k262") : noPhotoOk ? tx.raw("k263") : tx.raw("k264")}
+          hint={method === "transfer" ? tx.raw("k265") : noPhotoOk ? tx.raw("k266") : tx.raw("k267")}
           today={today}
         />
       )}
-      {slipMismatch && <Notice tone="warn">ยอดในสลิป {baht(slipTotal!)} ไม่ตรงกับยอดที่จะบันทึก {baht(amt)} — ตรวจสลิปอีกครั้ง</Notice>}
+      {slipMismatch && <Notice tone="warn">{tx.raw("k268")}{baht(slipTotal!)}{tx.raw("k269")}{baht(amt)}{tx.raw("k270")}</Notice>}
       {useAccount && account && slips.some((x) => slipFromMatches(x.ai, account) === false) && (
-        <Notice tone="warn">ผู้โอนในสลิป ({slips.map((x) => x.ai?.fromName || x.ai?.fromAccount).filter(Boolean).join(", ") || "—"}) ไม่ตรงกับบัญชีที่เลือก {accountLabel(account)} — ตรวจว่าโอนจากบัญชีบริษัทจริง</Notice>
+        <Notice tone="warn">{tx.raw("k271")}{slips.map((x) => x.ai?.fromName || x.ai?.fromAccount).filter(Boolean).join(", ") || "—"}{tx.raw("k272")}{accountLabel(account)}{tx.raw("k273")}</Notice>
       )}
-      {useAccount && account && slips.length > 0 && slips.every((x) => slipFromMatches(x.ai, account) === true) && <Notice tone="ok">สลิปโอนจากบัญชีบริษัทที่เลือก ✓</Notice>}
+      {useAccount && account && slips.length > 0 && slips.every((x) => slipFromMatches(x.ai, account) === true) && <Notice tone="ok">{tx.raw("k274")}</Notice>}
       {short && (
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1 h-4 w-4" checked={closeShort} onChange={(e) => setCloseShort(e.target.checked)} />
-          <span>
-            จ่ายแค่ {baht(amt)} แล้วจบใบนี้ (ไม่จ่ายอีก {baht(round2(outstanding - amt))})
-            <span className="block text-xs text-(--ink-soft)">ไม่ติ๊ก = จ่ายก่อนบางส่วน ส่วนที่เหลือจ่ายทีหลังได้</span>
+          <span>{tx.raw("k275")}{baht(amt)}{tx.raw("k276")}{baht(round2(outstanding - amt))})
+            <span className="block text-xs text-(--ink-soft)">{tx.raw("k277")}</span>
           </span>
         </label>
       )}
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-semibold text-(--ink)">หมายเหตุ {short && <span className="font-normal text-red-700">(จ่ายไม่ครบต้องใส่เหตุผล)</span>}</span>
+        <span className="font-semibold text-(--ink)">{tx.raw("k278")}{short && <span className="font-normal text-red-700">{tx.raw("k279")}</span>}</span>
         <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       {error && <Notice tone="danger">{error}</Notice>}
@@ -229,8 +231,8 @@ export function PayPanel({
         <div className="flex flex-col gap-2 rounded-(--radius) border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <span>{similar}</span>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={outline} onClick={() => setSimilar(null)}>เปลี่ยนสลิป</button>
-            <button type="button" className={primary} disabled={busy} onClick={() => pay(true)}>ยืนยันว่าเป็นคนละรายการ แล้วบันทึก</button>
+            <button type="button" className={outline} onClick={() => setSimilar(null)}>{tx.raw("k280")}</button>
+            <button type="button" className={primary} disabled={busy} onClick={() => pay(true)}>{tx.raw("k281")}</button>
           </div>
         </div>
       )}
@@ -240,8 +242,7 @@ export function PayPanel({
         disabled={busy || !Number.isFinite(amt) || amt <= 0 || pettyShort || (useAccount && !accountId) || (method !== "payroll" && slips.length === 0 && !(noPhotoOk && (method === "cash" || method === "petty_cash"))) || (short && !note.trim())}
         onClick={() => pay(false)}
       >
-        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-        บันทึกว่าจ่ายแล้ว {Number.isFinite(amt) && amt > 0 ? baht(amt) : ""}
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k282")}{Number.isFinite(amt) && amt > 0 ? baht(amt) : ""}
       </button>
     </section>
   );
@@ -249,7 +250,9 @@ export function PayPanel({
 
 /* ───────── ยกเลิก / ยกเลิกการจ่าย / ได้รับเงินแล้ว ───────── */
 
-export function CancelButton({ id, label = "ยกเลิกคำขอ" }: { id: string; label?: string }) {
+export function CancelButton({ id, label: labelProp }: { id: string; label?: string }) {
+  const tx = useTranslations("req");
+  const label = labelProp ?? tx.raw("k283");
   const { busy, error, run } = useRun();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -263,55 +266,51 @@ export function CancelButton({ id, label = "ยกเลิกคำขอ" }: {
   return (
     <div className="flex flex-col gap-2 rounded-(--radius-lg) border border-red-200 bg-red-50/50 p-3">
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-semibold text-(--ink)">เหตุผลที่ยกเลิก</span>
+        <span className="font-semibold text-(--ink)">{tx.raw("k284")}</span>
         <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
       </label>
       {error && <Notice tone="danger">{error}</Notice>}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={outline} onClick={() => setOpen(false)}>ไม่ยกเลิก</button>
+        <button type="button" className={outline} onClick={() => setOpen(false)}>{tx.raw("k285")}</button>
         <button type="button" className={dangerOutline} disabled={busy || !reason.trim()} onClick={() => run(() => cancelRequestAction({ id, reason }))}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}ยืนยันยกเลิก
-        </button>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k286")}</button>
       </div>
     </div>
   );
 }
 
 export function VoidPaymentButton({ paymentId }: { paymentId: string }) {
+  const tx = useTranslations("req");
   const { busy, error, run } = useRun();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   if (!open) {
     return (
-      <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => setOpen(true)}>
-        ยกเลิกการจ่ายนี้
-      </button>
+      <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => setOpen(true)}>{tx.raw("k287")}</button>
     );
   }
   return (
     <div className="mt-2 flex flex-col gap-2">
-      <input className={field} placeholder="เหตุผล (เช่น โอนผิดบัญชี)" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="เหตุผลที่ยกเลิกการจ่าย" autoFocus />
+      <input className={field} placeholder={tx.raw("k288")} value={reason} onChange={(e) => setReason(e.target.value)} aria-label={tx.raw("k289")} autoFocus />
       {error && <Notice tone="danger">{error}</Notice>}
       <div className="flex gap-2">
-        <button type="button" className={`${outline} h-9`} onClick={() => setOpen(false)}>ไม่ยกเลิก</button>
-        <button type="button" className={`${dangerOutline} h-9`} disabled={busy || !reason.trim()} onClick={() => run(() => voidPaymentAction({ paymentId, reason }))}>
-          ยืนยัน
-        </button>
+        <button type="button" className={`${outline} h-9`} onClick={() => setOpen(false)}>{tx.raw("k290")}</button>
+        <button type="button" className={`${dangerOutline} h-9`} disabled={busy || !reason.trim()} onClick={() => run(() => voidPaymentAction({ paymentId, reason }))}>{tx.raw("k291")}</button>
       </div>
     </div>
   );
 }
 
 export function ConfirmReceivedButton({ id, amount }: { id: string; amount: number }) {
+  const tx = useTranslations("req");
   const { busy, error, run } = useRun();
   return (
     <section className="flex flex-col gap-2 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
-      <h2 className="text-base font-bold text-(--ink)">ได้รับเงิน {baht(amount)} แล้วหรือยัง</h2>
-      <p className="text-xs text-(--ink-soft)">ดูสลิปในใบ ถ้าได้รับแล้วกดยืนยัน — เป็นหลักฐานฝั่งผู้รับ</p>
+      <h2 className="text-base font-bold text-(--ink)">{tx.raw("k292")}{baht(amount)}{tx.raw("k293")}</h2>
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k294")}</p>
       {error && <Notice tone="danger">{error}</Notice>}
       <button type="button" className={primary} disabled={busy} onClick={() => run(() => confirmReceivedAction({ id }))}>
-        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}ได้รับเงินแล้ว
-      </button>
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k295")}</button>
     </section>
   );
 }
@@ -319,6 +318,7 @@ export function ConfirmReceivedButton({ id, amount }: { id: string; amount: numb
 /* ───────── เคลียร์เงินที่เบิกไปก่อน ───────── */
 
 export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceiptMax = null, title = "" }: { id: string; paid: number; dueDate: string | null; today: string; maxAgeDays: number; noReceiptMax?: number | null; title?: string }) {
+  const tx = useTranslations("req");
   const { busy, error, run } = useRun();
   const [spent, setSpent] = useState("");
   const [returned, setReturned] = useState("");
@@ -338,45 +338,43 @@ export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceipt
   return (
     <section className="flex flex-col gap-3 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
       <div>
-        <h2 className="text-base font-bold text-(--ink)">ส่งใบเสร็จ + เงินทอน <span className="font-normal text-(--ink-soft)">(เบิกไป {baht(paid)})</span></h2>
-        {dueDate && <p className={`text-xs ${overdue ? "font-semibold text-red-700" : "text-(--ink-soft)"}`}>{overdue ? "เลยกำหนดส่งแล้ว" : "ส่งภายใน"} {thaiDate(dueDate)}</p>}
+        <h2 className="text-base font-bold text-(--ink)">{tx.raw("k296")}<span className="font-normal text-(--ink-soft)">{tx.raw("k297")}{baht(paid)})</span></h2>
+        {dueDate && <p className={`text-xs ${overdue ? "font-semibold text-red-700" : "text-(--ink-soft)"}`}>{overdue ? tx.raw("k298") : tx.raw("k299")} {thaiDate(dueDate)}</p>}
       </div>
       {noReceiptMax !== null && (
         <label className="flex items-start gap-3 rounded-(--radius) border border-(--line) px-3 py-2.5 text-sm">
           <input type="checkbox" className="mt-1 h-4 w-4" checked={noBill} onChange={(e) => setNoBill(e.target.checked)} />
-          <span>
-            ร้านไม่มีบิล (ตลาด / ร้านเล็ก)
-            <span className="block text-xs text-(--ink-soft)">กรอกใบรับรองแทนใบเสร็จ + ถ่ายรูปของที่ซื้อ · ใบละไม่เกิน {baht(noReceiptMax)}</span>
+          <span>{tx.raw("k300")}<span className="block text-xs text-(--ink-soft)">{tx.raw("k301")}{baht(noReceiptMax)}</span>
           </span>
         </label>
       )}
       {noBill ? (
         <div className="flex flex-col gap-3 rounded-(--radius) border border-amber-200 bg-amber-50/60 p-3">
-          <div className="text-sm font-semibold text-(--ink)">ใบรับรองแทนใบเสร็จรับเงิน</div>
+          <div className="text-sm font-semibold text-(--ink)">{tx.raw("k302")}</div>
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-semibold text-(--ink)">ซื้อจากร้าน / คนขาย</span>
-            <input className={field} value={nrSeller} onChange={(e) => setNrSeller(e.target.value)} placeholder="เช่น แผงผักป้าแดง ตลาดเช้าบ่อผุด" />
+            <span className="font-semibold text-(--ink)">{tx.raw("k303")}</span>
+            <input className={field} value={nrSeller} onChange={(e) => setNrSeller(e.target.value)} placeholder={tx.raw("k304")} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-semibold text-(--ink)">ซื้ออะไร</span>
+            <span className="font-semibold text-(--ink)">{tx.raw("k305")}</span>
             <input className={field} value={nrItem} onChange={(e) => setNrItem(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-semibold text-(--ink)">ทำไมไม่มีบิล</span>
+            <span className="font-semibold text-(--ink)">{tx.raw("k306")}</span>
             <select className={field} value={nrReason} onChange={(e) => setNrReason(e.target.value)}>
               {NO_RECEIPT_REASONS.map((x) => (
                 <option key={x} value={x}>{x}</option>
               ))}
             </select>
           </label>
-          <FilePicker role="evidence" files={photos} onChange={setPhotos} label="รูปของที่ซื้อ หรือรูปหน้าร้าน *" hint="แทนบิล — ให้เห็นของและจำนวนชัด ๆ" today={today} />
+          <FilePicker role="evidence" files={photos} onChange={setPhotos} label={tx.raw("k307")} hint={tx.raw("k308")} today={today} />
         </div>
       ) : (
         <FilePicker
           role="clearing"
           files={receipts}
           onChange={setReceipts}
-          label="ใบเสร็จของที่ซื้อ"
+          label={tx.raw("k309")}
           today={today}
           claimDate={today}
           maxAgeDays={maxAgeDays}
@@ -387,25 +385,25 @@ export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceipt
       )}
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold text-(--ink)">ใช้จริง (บาท)</span>
+          <span className="font-semibold text-(--ink)">{tx.raw("k310")}</span>
           <input inputMode="decimal" className={field} value={spent} onChange={(e) => setSpent(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold text-(--ink)">คืนเงินทอน (บาท)</span>
+          <span className="font-semibold text-(--ink)">{tx.raw("k311")}</span>
           <input inputMode="decimal" className={field} value={returned} onChange={(e) => setReturned(e.target.value)} placeholder="0" />
         </label>
       </div>
       {diff !== null && (
         <div className="rounded-(--radius) bg-(--bg-soft) p-3">
-          <MoneyRow label="เบิกไป" value={paid} />
-          <MoneyRow label="ใช้จริง" value={s} minus />
-          <MoneyRow label="คืนเงินทอน" value={r} minus />
-          <MoneyRow strong label={diff > 0.005 ? "ยังขาดคืน" : diff < -0.005 ? "บริษัทต้องจ่ายเพิ่ม" : "พอดี"} value={Math.abs(diff)} />
-          {diff > 0.005 && <p className="mt-1 text-xs text-amber-700">ส่วนที่ขาดจะถูกหักคืน (เงินเดือน/ค่าแรง) ถ้าไม่คืน</p>}
+          <MoneyRow label={tx.raw("k312")} value={paid} />
+          <MoneyRow label={tx.raw("k313")} value={s} minus />
+          <MoneyRow label={tx.raw("k314")} value={r} minus />
+          <MoneyRow strong label={diff > 0.005 ? tx.raw("k315") : diff < -0.005 ? tx.raw("k316") : tx.raw("k317")} value={Math.abs(diff)} />
+          {diff > 0.005 && <p className="mt-1 text-xs text-amber-700">{tx.raw("k318")}</p>}
         </div>
       )}
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-semibold text-(--ink)">หมายเหตุ</span>
+        <span className="font-semibold text-(--ink)">{tx.raw("k319")}</span>
         <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       {error && <Notice tone="danger">{error}</Notice>}
@@ -426,48 +424,49 @@ export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceipt
           )
         }
       >
-        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}ส่งใบเสร็จ + เงินทอน
-      </button>
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k320")}</button>
     </section>
   );
 }
 
 /** คนถือเงินสดย่อยที่จ่ายใบนี้ — ยอดตรงแล้ว กดรับเงินทอนครั้งเดียว ใบปิดเอง (ไม่ต้องรอ HR ตรวจ) */
 export function HolderChangeButton({ id, returned, spent }: { id: string; returned: number; spent: number }) {
+  const tx = useTranslations("req");
   const { busy, error, run } = useRun();
   return (
     <section className="flex flex-col gap-2 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
-      <h2 className="text-base font-bold text-(--ink)">รับเงินทอน {baht(returned)}</h2>
-      <p className="text-xs text-(--ink-soft)">ใบเสร็จ {baht(spent)} + เงินทอน ตรงกับที่จ่ายไป · ได้รับเงินแล้วกด ใบนี้ปิดเอง เงินทอนเข้าเงินในมือของคุณ</p>
+      <h2 className="text-base font-bold text-(--ink)">{tx.raw("k321")}{baht(returned)}</h2>
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k322")}{baht(spent)}{tx.raw("k323")}</p>
       {error && <Notice tone="danger">{error}</Notice>}
       <button type="button" className={primary} disabled={busy} onClick={() => run(() => confirmClearingAction({ id, returnedTo: null, note: "" }))}>
-        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}ได้รับเงินทอน {baht(returned)}
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k324")}{baht(returned)}
       </button>
     </section>
   );
 }
 
 export function ClearingConfirm({ id, paid, spent, returned, holders, worker }: { id: string; paid: number; spent: number; returned: number; holders: PettyHolder[]; worker: boolean }) {
+  const tx = useTranslations("req");
   const { busy, error, run } = useRun();
   const [returnedTo, setReturnedTo] = useState(holders[0]?.userId ?? "");
   const [note, setNote] = useState("");
   const diff = round2(paid - spent - returned);
   return (
     <section className="flex flex-col gap-3 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
-      <h2 className="text-base font-bold text-(--ink)">ตรวจใบเสร็จ + เงินทอน</h2>
+      <h2 className="text-base font-bold text-(--ink)">{tx.raw("k325")}</h2>
       <div className="rounded-(--radius) bg-(--bg-soft) p-3">
-        <MoneyRow label="เบิกไป" value={paid} />
-        <MoneyRow label="ใช้จริง (ตามใบเสร็จ)" value={spent} minus />
-        <MoneyRow label="คืนเงินทอน" value={returned} minus />
-        <MoneyRow strong label={diff > 0.005 ? "ขาดคืน → หักคืน" : diff < -0.005 ? "บริษัทจ่ายเพิ่ม" : "พอดี"} value={Math.abs(diff)} />
-        {diff > 0.005 && <p className="mt-1 text-xs text-(--ink-soft)">{worker ? "ลงเป็นเบิกล่วงหน้าในบัญชีค่าแรง หักจากค่าแรงวันถัดไป" : "เข้ารายการรอหักเงินเดือน"}</p>}
-        {diff < -0.005 && <p className="mt-1 text-xs text-(--ink-soft)">ใบจะกลับไปรอจ่ายส่วนต่าง</p>}
+        <MoneyRow label={tx.raw("k326")} value={paid} />
+        <MoneyRow label={tx.raw("k327")} value={spent} minus />
+        <MoneyRow label={tx.raw("k328")} value={returned} minus />
+        <MoneyRow strong label={diff > 0.005 ? tx.raw("k329") : diff < -0.005 ? tx.raw("k330") : tx.raw("k331")} value={Math.abs(diff)} />
+        {diff > 0.005 && <p className="mt-1 text-xs text-(--ink-soft)">{worker ? tx.raw("k332") : tx.raw("k333")}</p>}
+        {diff < -0.005 && <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k334")}</p>}
       </div>
       {returned > 0 && (
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold text-(--ink)">เงินทอน {baht(returned)} เข้าเงินสดย่อยของ</span>
+          <span className="font-semibold text-(--ink)">{tx.raw("k335")}{baht(returned)}{tx.raw("k336")}</span>
           <select className={field} value={returnedTo} onChange={(e) => setReturnedTo(e.target.value)}>
-            <option value="">— ไม่เข้าเงินสดย่อย (โอนคืนบริษัท) —</option>
+            <option value="">{tx.raw("k337")}</option>
             {holders.map((h) => (
               <option key={h.userId} value={h.userId}>{h.name}</option>
             ))}
@@ -475,13 +474,12 @@ export function ClearingConfirm({ id, paid, spent, returned, holders, worker }: 
         </label>
       )}
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-semibold text-(--ink)">หมายเหตุ</span>
+        <span className="font-semibold text-(--ink)">{tx.raw("k338")}</span>
         <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       {error && <Notice tone="danger">{error}</Notice>}
       <button type="button" className={primary} disabled={busy} onClick={() => run(() => confirmClearingAction({ id, returnedTo: returnedTo || null, note }))}>
-        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}ยืนยันว่าถูกต้อง
-      </button>
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k339")}</button>
     </section>
   );
 }

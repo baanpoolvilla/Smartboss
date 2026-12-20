@@ -45,6 +45,8 @@ const jsxValue = (raw) => {
 /** สตริงที่เป็นข้อมูล/โค้ด ไม่ใช่ข้อความบนจอ */
 function isData(node) {
   const p = node.parent;
+  // ค่าเริ่มต้นของพารามิเตอร์ถูกคำนวณก่อนประกาศตัวแปล
+  if (ts.isBindingElement(p) && p.initializer === node && ts.isParameter(p.parent.parent)) return true;
   if (ts.isLiteralTypeNode(p) || ts.isImportDeclaration(p) || ts.isCaseClause(p)) return true;
   if ((ts.isPropertyAssignment(p) || ts.isPropertySignature(p)) && p.name === node) return true;
   if (ts.isElementAccessExpression(p)) return true;
@@ -135,7 +137,7 @@ for (const file of rest) {
         const values = [];
         child.templateSpans.forEach((span, i) => {
           message += `{p${i}}` + escape(span.literal.text);
-          values.push(`p${i}: ${codeOf(span.expression)}`);
+          values.push(`p${i}: String(${codeOf(span.expression)})`);
         });
         emit(child, message, values.join(", "), child.getStart(), child.getEnd(), ts.isJsxAttribute(child.parent));
       } else {
