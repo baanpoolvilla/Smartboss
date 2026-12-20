@@ -21,6 +21,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/c
 import { issueSuggestion, type IssueTipKey } from "@/modules/report_task/lib/issue-tips";
 import { Gauge, Lightbulb, AlertTriangle, ListChecks, MessageSquareText, CircleCheck } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/modules/report_task/lib/use-label";
 
 /** Task/Report share one consistent color each across the whole chart — the
  * legend pill, both bars, the tooltip dots, and the detail rows below all
@@ -148,6 +150,7 @@ function StatusBar({
   activePersonId: string;
   onPick: (id: string) => void;
 }) {
+  const tx = useTranslations("rt");
   // sqrt, not linear — a straight total/max scale crushes every smaller bar
   // once one group runs way ahead of the rest (e.g. 28 vs 1/4/5/8), to the
   // point the small ones read as flat slivers even though the number above
@@ -211,7 +214,7 @@ function StatusBar({
                     render={
                       <button
                         type="button"
-                        aria-label={`${p.name} — ${p.count} ${seriesLabel} — กดเพื่อดูรายชื่อ`}
+                        aria-label={tx("k141", { p0: String(p.name), p1: String(p.count), p2: String(seriesLabel) })}
                         className={segButtonClass}
                         style={{ backgroundColor: segColor, flexGrow: p.count, flexBasis: 0 }}
                       />
@@ -254,7 +257,7 @@ function StatusBar({
                         );
                       })}
                     </div>
-                    <p className="mt-1.5 border-t border-[var(--line)] pt-1.5 text-[10px] text-[var(--ink-faint)]">กดชื่อเพื่อกรองแดชบอร์ดเฉพาะคนนั้น</p>
+                    <p className="mt-1.5 border-t border-[var(--line)] pt-1.5 text-[10px] text-[var(--ink-faint)]">{tx.raw("k142")}</p>
                   </PopoverContent>
                 </Popover>
               );
@@ -268,7 +271,7 @@ function StatusBar({
                       type="button"
                       onClick={() => onPick(p.id)}
                       aria-pressed={isActive}
-                      aria-label={`${p.name} — ${p.count} ${seriesLabel}${isActive ? " (กำลังกรองอยู่ คลิกเพื่อยกเลิก)" : ""}`}
+                      aria-label={`${p.name} — ${p.count} ${seriesLabel}${isActive ? tx.raw("k143") : ""}`}
                       className={segButtonClass}
                       style={{ backgroundColor: segColor, flexGrow: p.count, flexBasis: 0 }}
                     >
@@ -280,8 +283,7 @@ function StatusBar({
                   <span className="flex flex-col gap-0.5">
                     <span className="font-semibold">{p.name}</span>
                     <span className="opacity-80">
-                      {seriesLabel} {p.count} รายการ
-                    </span>
+                      {seriesLabel} {p.count}{tx.raw("k144")}</span>
                   </span>
                 </TooltipContent>
               </Tooltip>
@@ -308,6 +310,8 @@ function StatusBar({
  * สำเร็จรวมเดียว/ระดับ/เทรนด์ และเทียบ Task vs Report คู่กันในมุมเดียว
  */
 export function SystemKpiSummary() {
+  const tl = useLabel();
+  const tx = useTranslations("rt");
   // Only relevant when `data.mainIssue.people` has more than one entry (a
   // real tie for who's behind it) — see the "+N เพิ่มเติม" toggle below.
   const [showAllIssuePeople, setShowAllIssuePeople] = useState(false);
@@ -373,7 +377,7 @@ export function SystemKpiSummary() {
       // อ่านเร็วๆ คำว่า "ยังไม่เสร็จ" ชนกับ "ในกำหนด" แล้วอ่านสลับเป็น "เสร็จตรงเวลา" ได้
       // ("ตัดคำว่า 'ยังไม่เสร็จ' ออก...เปลี่ยนเป็นชื่อสถานะสั้นๆ แทน") ไม่ต้องพูดซ้ำด้วย
       // เพราะอยู่ในครึ่งขวา "ยังไม่เสร็จ" ของกราฟอยู่แล้ว (ดูป้ายด้านบนกราฟ)
-      label: { overdue: "เลยกำหนด", pending: "รอดำเนินการ", lateDone: "เสร็จช้าแต่เลยกำหนด", onTime: "เสร็จ ตรงเวลา" }[key],
+      label: { overdue: tx.raw("k145"), pending: tx.raw("k146"), lateDone: tx.raw("k147"), onTime: tx.raw("k148") }[key],
       task: taskBuckets[key],
       report: reportBuckets[key],
       taskPeople: topPeople(taskByAssignee[key]),
@@ -401,8 +405,8 @@ export function SystemKpiSummary() {
     // logic combined across both domains instead of reusing it).
     type Issue = { key: IssueTipKey; label: string; count: number; people: { name: string; count: number }[] };
     const overdueIssues: Issue[] = [
-      { key: "taskOverdue" as const, label: "งานเลยกำหนด", count: taskBuckets.overdue, people: topPeopleOf(taskByAssignee.overdue) },
-      { key: "reportOverdue" as const, label: "รายงานขาดส่ง", count: reportBuckets.overdue, people: topPeopleOf(reportPersonCounts("missed")) },
+      { key: "taskOverdue" as const, label: tx.raw("k149"), count: taskBuckets.overdue, people: topPeopleOf(taskByAssignee.overdue) },
+      { key: "reportOverdue" as const, label: tx.raw("k150"), count: reportBuckets.overdue, people: topPeopleOf(reportPersonCounts("missed")) },
     ]
       .filter((i) => i.count > 0)
       .sort((a, b) => b.count - a.count);
@@ -434,25 +438,20 @@ export function SystemKpiSummary() {
     <Card className={cn(DASHBOARD_CARD_STATIC, "overflow-visible")}>
       <CardHeader>
         <CardTitle className="text-base font-semibold flex items-center gap-2">
-          <Gauge className="h-4.5 w-4.5 text-[var(--ink-soft)]" />
-          KPI รวมของระบบ (Task + Report)
-        </CardTitle>
-        <p className="text-[13px] text-[var(--ink-soft)] mt-0.5">
-          เทียบงานกับรายงานในช่วงเวลาเดียวกัน ให้เห็นว่าตอนนี้บริษัทไปทางไหน · แต่ละแท่งแบ่งเป็นสัดส่วนรายคน
-          ชี้เพื่อดูชื่อ คลิกเพื่อกรองแดชบอร์ดเฉพาะคนนั้น (คลิกซ้ำเพื่อยกเลิก)
-        </p>
+          <Gauge className="h-4.5 w-4.5 text-[var(--ink-soft)]" />{tx.raw("k151")}</CardTitle>
+        <p className="text-[13px] text-[var(--ink-soft)] mt-0.5">{tx.raw("k152")}</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 @container">
         {data.total === 0 ? (
-          <p className="text-sm text-[var(--ink-soft)] text-center py-16">ยังไม่มีงานหรือรายงานในช่วงเวลานี้</p>
+          <p className="text-sm text-[var(--ink-soft)] text-center py-16">{tx.raw("k153")}</p>
         ) : (
           <>
             {/* หัว — ทิศทางรวม (สำเร็จรวม % + ระดับ + เทรนด์เทียบช่วงก่อน) */}
             <div className="flex flex-wrap items-center gap-3 pb-3 border-b border-[var(--line)]">
               <span className="text-2xl font-semibold tabular-nums">{data.combined.successRate}%</span>
-              <span className="text-[13px] text-[var(--ink-soft)]">สำเร็จรวม</span>
+              <span className="text-[13px] text-[var(--ink-soft)]">{tx.raw("k154")}</span>
               <span className={cn("text-[11px] font-medium px-2 py-0.5 rounded-full", data.tier.bg)} style={{ color: data.tier.color }}>
-                {data.tier.label}
+                {tl(data.tier.label)}
               </span>
               <TrendText trend={data.successTrend} higherIsGood={true} />
               {/* Pill badges, not bare dots — same "colored chip names the
@@ -464,14 +463,12 @@ export function SystemKpiSummary() {
                   className="flex items-center gap-1.5 text-[11px] font-semibold rounded-full px-2.5 py-1"
                   style={{ backgroundColor: TASK_TINT, color: TASK_COLOR }}
                 >
-                  <ListChecks className="h-3 w-3" /> งาน {data.taskBuckets.total} งาน
-                </span>
+                  <ListChecks className="h-3 w-3" />{tx.raw("k155")}{data.taskBuckets.total}{tx.raw("k156")}</span>
                 <span
                   className="flex items-center gap-1.5 text-[11px] font-semibold rounded-full px-2.5 py-1"
                   style={{ backgroundColor: REPORT_TINT, color: REPORT_COLOR }}
                 >
-                  <MessageSquareText className="h-3 w-3" /> รายงาน {data.reportBuckets.total} ครั้ง
-                </span>
+                  <MessageSquareText className="h-3 w-3" />{tx.raw("k157")}{data.reportBuckets.total}{tx.raw("k158")}</span>
               </span>
             </div>
 
@@ -483,14 +480,10 @@ export function SystemKpiSummary() {
                 recharts' stacked Bar ต้องรู้ dataKey ตายตัวล่วงหน้า ใช้ไม่ได้กับ shape แบบนี้) */}
             <div className="flex items-center px-2">
               <span className="flex flex-1 items-center justify-center gap-1.5 text-[13px] font-semibold" style={{ color: "var(--brand-green-dark)" }}>
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--brand-green-dark)" }} />
-                เสร็จ
-                <span className="tabular-nums font-bold">{data.groups[0]!.task + data.groups[0]!.report + data.groups[1]!.task + data.groups[1]!.report}</span>
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--brand-green-dark)" }} />{tx.raw("k159")}<span className="tabular-nums font-bold">{data.groups[0]!.task + data.groups[0]!.report + data.groups[1]!.task + data.groups[1]!.report}</span>
               </span>
               <span className="flex flex-1 items-center justify-center gap-1.5 text-[13px] font-semibold" style={{ color: "var(--chart-red-dark)" }}>
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-red-dark)" }} />
-                ยังไม่เสร็จ
-                <span className="tabular-nums font-bold">{data.groups[2]!.task + data.groups[2]!.report + data.groups[3]!.task + data.groups[3]!.report}</span>
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--chart-red-dark)" }} />{tx.raw("k160")}<span className="tabular-nums font-bold">{data.groups[2]!.task + data.groups[2]!.report + data.groups[3]!.task + data.groups[3]!.report}</span>
               </span>
             </div>
             {/* overflow-x-auto — each of the 8 bars has a fixed 32px width
@@ -511,7 +504,7 @@ export function SystemKpiSummary() {
                       total={g.task}
                       max={data.maxBar}
                       people={g.taskPeople}
-                      seriesLabel="งาน"
+                      seriesLabel={tx.raw("k161")}
                       activePersonId={personId}
                       onPick={pickPerson}
                     />
@@ -520,7 +513,7 @@ export function SystemKpiSummary() {
                       total={g.report}
                       max={data.maxBar}
                       people={g.reportPeople}
-                      seriesLabel="รายงาน"
+                      seriesLabel={tx.raw("k162")}
                       activePersonId={personId}
                       onPick={pickPerson}
                     />
@@ -531,7 +524,7 @@ export function SystemKpiSummary() {
             <div className="flex px-1">
               {data.groups.map((g) => (
                 <div key={g.key} className="flex-1 text-center text-[11px] leading-tight text-[var(--ink-soft)]">
-                  {g.label}
+                  {tl(g.label)}
                 </div>
               ))}
             </div>
@@ -542,19 +535,18 @@ export function SystemKpiSummary() {
                   <AlertTriangle className="h-4 w-4 text-[var(--chart-red-dark)] shrink-0 mt-0.5" />
                   <div className="text-[12px] text-[var(--ink)] flex-1">
                     <p>
-                      <span className="font-semibold text-[var(--chart-red-dark)]">ปัญหาหลัก:</span> {data.mainIssue.label}
+                      <span className="font-semibold text-[var(--chart-red-dark)]">{tx.raw("k163")}</span> {data.mainIssue.label}
                       {data.mainIssue.people.length > 0 ? (
                         <>
                           {" — "}
                           {(showAllIssuePeople ? data.mainIssue.people : data.mainIssue.people.slice(0, 1)).map((p, i) => (
                             <span key={p.name}>
                               {i > 0 && ", "}
-                              <span className="font-medium">{p.name}</span> ({p.count} รายการ)
-                            </span>
+                              <span className="font-medium">{p.name}</span> ({p.count}{tx.raw("k164")}</span>
                           ))}
                         </>
                       ) : (
-                        <> {data.mainIssue.count} ครั้ง</>
+                        <> {data.mainIssue.count}{tx.raw("k165")}</>
                       )}
                     </p>
                     {data.mainIssue.people.length > 1 && (
@@ -562,7 +554,7 @@ export function SystemKpiSummary() {
                         onClick={() => setShowAllIssuePeople((v) => !v)}
                         className="mt-1 text-[11.5px] font-semibold text-[var(--brand-green-dark)] hover:underline"
                       >
-                        {showAllIssuePeople ? "ย่อกลับ" : `+${data.mainIssue.people.length - 1} คน`}
+                        {showAllIssuePeople ? tx.raw("k166") : tx("k167", { p0: String(data.mainIssue.people.length - 1) })}
                       </button>
                     )}
                   </div>
@@ -570,7 +562,7 @@ export function SystemKpiSummary() {
                 <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2">
                   <Lightbulb className="h-4 w-4 text-[var(--chart-amber-dark)] shrink-0 mt-0.5" />
                   <p className="text-[12px] text-[var(--ink)]">
-                    <span className="font-semibold text-[var(--chart-amber-dark)]">คำแนะนำ:</span>{" "}
+                    <span className="font-semibold text-[var(--chart-amber-dark)]">{tx.raw("k168")}</span>{" "}
                     <span className="text-[var(--ink-soft)]">
                       {issueSuggestion(data.mainIssue.key, data.mainIssue.people.length, data.mainIssue.people[0]?.count ?? data.mainIssue.count)}
                     </span>
@@ -589,11 +581,9 @@ export function SystemKpiSummary() {
               <div className="flex items-start gap-2 rounded-lg bg-green-50 px-3 py-2">
                 <CircleCheck className="h-4 w-4 text-[var(--brand-green-dark)] shrink-0 mt-0.5" />
                 <p className="text-[12px] text-[var(--ink)]">
-                  <span className="font-semibold text-[var(--brand-green-dark)]">ยังไม่มีปัญหาหลักตอนนี้ —</span>{" "}
+                  <span className="font-semibold text-[var(--brand-green-dark)]">{tx.raw("k169")}</span>{" "}
                   <span className="text-[var(--ink-soft)]">
-                    {data.taskBuckets.pending + data.reportBuckets.pending} รายการที่เห็น &quot;ในกำหนด&quot; ยังไม่ถึงกำหนดส่งจริง
-                    ไม่นับเป็นปัญหา ปัญหาหลักจะขึ้นก็ต่อเมื่อมีงานหรือรายงาน &quot;เลยกำหนด&quot; จริง — พลาดกำหนดไปแล้ว ไม่ใช่แค่ยังไม่ถึงเวลา
-                  </span>
+                    {data.taskBuckets.pending + data.reportBuckets.pending}{tx.raw("k170")}</span>
                 </p>
               </div>
             )}

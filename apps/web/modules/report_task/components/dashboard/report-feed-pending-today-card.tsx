@@ -35,6 +35,7 @@ import { TrendText } from "@/modules/report_task/components/shared/trend-badge";
 import { localDateStr, todayIso } from "@/modules/report_task/lib/now";
 import { getUser, getDepartment, canManage } from "@/modules/report_task/lib/directory";
 import { Bell, ChevronRight, FileClock } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * "รายงานที่ยังไม่ส่ง" — daily-check-in model: today's misses are still
@@ -43,6 +44,7 @@ import { Bell, ChevronRight, FileClock } from "lucide-react";
  * EscalationsPanel — same card shell, same canManage-gated action button.
  */
 export function ReportFeedPendingTodayCard() {
+  const tx = useTranslations("rt");
   const router = useRouter();
   const topics = useVisibleReportTopics();
   const posts = useReportFeedStore((s) => s.posts);
@@ -134,14 +136,14 @@ export function ReportFeedPendingTodayCard() {
   // Same scope-badge pattern as EscalationsPanel ("งานที่เลยกำหนด") — a
   // colored pill in the header naming who this card is scoped to.
   const canPickScope = personId === "all";
-  const scopeBadgeLabel = departmentId === "all" ? "ทั้งองค์กร" : `ทีม${getDepartment(departmentId)?.name}`;
+  const scopeBadgeLabel = departmentId === "all" ? tx.raw("k87") : tx("k88", { p0: String(getDepartment(departmentId)?.name) });
 
   function confirmNudge() {
     if (!pendingNudge) return;
     notify({
       userId: pendingNudge.userId,
       byUserId: viewingAsUserId,
-      message: `คุณยังไม่ส่งรายงาน "${pendingNudge.topicName}" วันนี้`,
+      message: tx("k89", { p0: String(pendingNudge.topicName) }),
       link: `/chat-report/report-feed?topic=${pendingNudge.topicId}`,
       topicName: pendingNudge.topicName,
     });
@@ -153,7 +155,7 @@ export function ReportFeedPendingTodayCard() {
       <CardHeader>
         <CardTitle className="text-base font-semibold flex items-center gap-2">
           <FileClock className="h-4.5 w-4.5 text-[var(--chart-amber)]" />
-          {rangeHasToday ? "รายงานที่ยังไม่ส่ง" : "รายงานที่เลยกำหนด"}
+          {rangeHasToday ? tx.raw("k90") : tx.raw("k91")}
           {total > 0 && (
             <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
               {total}
@@ -177,15 +179,14 @@ export function ReportFeedPendingTodayCard() {
       </CardHeader>
       <CardContent className="flex-1">
         {total === 0 && (
-          <p className="text-sm text-[var(--ink-soft)] py-8 text-center">ส่งรายงานครบแล้ว ✨</p>
+          <p className="text-sm text-[var(--ink-soft)] py-8 text-center">{tx.raw("k92")}</p>
         )}
 
         {rangeHasToday && pending.length > 0 && (
           <div className="mb-3">
             <div className="flex items-center justify-between px-1 pt-1 pb-1.5">
               <p className="text-[11px] font-semibold text-[var(--chart-amber)] uppercase tracking-wide">
-                {pending.length} คน ยังไม่ส่งวันนี้
-              </p>
+                {pending.length}{tx.raw("k93")}</p>
             </div>
             {pendingShowMore.visible.map((e) => {
               return (
@@ -208,7 +209,7 @@ export function ReportFeedPendingTodayCard() {
         {missed.length > 0 && (
           <div>
             <p className="text-[11px] font-semibold text-[var(--chart-red)] uppercase tracking-wide px-1 pt-1 pb-1.5">
-              {rangeHasToday ? "ประวัติเลยกำหนด" : "รายงานที่เลยกำหนด"} ({missed.length})
+              {rangeHasToday ? tx.raw("k94") : tx.raw("k95")} ({missed.length})
             </p>
             {missedShowMore.visible.map((row) => (
               <button
@@ -222,14 +223,12 @@ export function ReportFeedPendingTodayCard() {
                   <AvatarFallback className="text-[10px] bg-[var(--bg-soft)] text-[var(--ink)]">{row.userAvatar}</AvatarFallback>
                 </Avatar>
                 <span className="text-sm font-medium truncate min-w-0 flex-1">{row.userName}</span>
-                <Badge variant="outline" className="text-[10px] bg-red-50 text-[var(--chart-red)] border-red-200 shrink-0">
-                  เลยกำหนด {row.count} ครั้ง
-                </Badge>
+                <Badge variant="outline" className="text-[10px] bg-red-50 text-[var(--chart-red)] border-red-200 shrink-0">{tx.raw("k96")}{row.count}{tx.raw("k97")}</Badge>
                 <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-soft)]" />
               </button>
             ))}
             <ShowMoreToggle expanded={missedShowMore.expanded} remaining={missedShowMore.remaining} onToggle={missedShowMore.toggle} />
-            <p className="text-[11px] text-[var(--ink-soft)] mt-2 px-1">เลยกำหนดแล้ว ถูกตัดคะแนน แต่ยังสามารถส่งได้</p>
+            <p className="text-[11px] text-[var(--ink-soft)] mt-2 px-1">{tx.raw("k98")}</p>
           </div>
         )}
       </CardContent>
@@ -244,11 +243,8 @@ export function ReportFeedPendingTodayCard() {
                   <AvatarFallback className="text-[10px] bg-[var(--bg-soft)] text-[var(--ink)]">{missedUser.userAvatar}</AvatarFallback>
                 </Avatar>
               )}
-              {missedUser?.userName} · เลยกำหนด {missedOfUser.length} ครั้ง
-            </DialogTitle>
-            <DialogDescription>
-              รายงานที่ไม่ได้ส่งภายในเวลาปิดรับ ตามช่วงเวลาที่เลือกบนแดชบอร์ด · ยังส่งย้อนหลังได้ กดรายการเพื่อไปที่ห้องรายงาน
-            </DialogDescription>
+              {missedUser?.userName}{tx.raw("k99")}{missedOfUser.length}{tx.raw("k100")}</DialogTitle>
+            <DialogDescription>{tx.raw("k101")}</DialogDescription>
           </DialogHeader>
           <div className="-mx-1 overflow-y-auto">
             {missedOfUser.map((e) => (
@@ -265,7 +261,7 @@ export function ReportFeedPendingTodayCard() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm text-[var(--ink)] truncate">{e.topicName}</span>
                   <span className="block text-[11px] text-[var(--ink-soft)]">
-                    {e.roundLabel} · ปิดรับ {e.roundTime}
+                    {e.roundLabel}{tx.raw("k102")}{e.roundTime}
                   </span>
                 </span>
                 <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--ink-soft)]" />
@@ -279,16 +275,12 @@ export function ReportFeedPendingTodayCard() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <Bell className="h-4.5 w-4.5 text-[var(--chart-amber)]" /> เตือนส่งรายงาน
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              ส่งการแจ้งเตือนให้ <span className="font-medium text-[var(--ink)]">{pendingNudge?.userName}</span> ว่ายังไม่ส่งรายงาน &ldquo;
-              {pendingNudge?.topicName}&rdquo; วันนี้?
-            </AlertDialogDescription>
+              <Bell className="h-4.5 w-4.5 text-[var(--chart-amber)]" />{tx.raw("k103")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k104")}<span className="font-medium text-[var(--ink)]">{pendingNudge?.userName}</span>{tx.raw("k105")}{pendingNudge?.topicName}{tx.raw("k106")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmNudge}>ส่งเตือน</AlertDialogAction>
+            <AlertDialogCancel>{tx.raw("k107")}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmNudge}>{tx.raw("k108")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -307,6 +299,7 @@ function PendingRow({
   onOpen: () => void;
   onNudge: () => void;
 }) {
+  const tx = useTranslations("rt");
   return (
     <div
       role="button"
@@ -336,7 +329,7 @@ function PendingRow({
           {/* Phase 1.1: this is now specifically the round this entry is for
               (not the room's blanket last cutoff), so a 2-round room's two
               rows read distinctly instead of both saying the same time. */}
-          <span className="text-[11px] text-[var(--ink-soft)]">{e.roundLabel} · ปิดรับ {e.roundTime}</span>
+          <span className="text-[11px] text-[var(--ink-soft)]">{e.roundLabel}{tx.raw("k109")}{e.roundTime}</span>
         </div>
       </div>
       {canNudge && (

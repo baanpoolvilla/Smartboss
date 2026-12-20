@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /** The expand/collapse control under a capped list — a real pill button
  * (not just a text row) so it reads as clickable at a glance, same idea as
@@ -21,21 +22,19 @@ export function ShowMoreToggle({
   step?: number;
   onLess?: () => void;
 }) {
+  const tx = useTranslations("rt");
   if (!expanded && remaining <= 0) return null;
   if (step) {
     const pill = "inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-3.5 py-1.5 text-xs font-medium text-[var(--ink-soft)]";
     return (
       <div className="mt-2 flex flex-wrap justify-center gap-2">
         {remaining > 0 && (
-          <button type="button" data-testid="task-show-more" onClick={onToggle} className={pill}>
-            แสดงเพิ่มเติม {Math.min(step, remaining)} รายการ (เหลือ {remaining})
+          <button type="button" data-testid="task-show-more" onClick={onToggle} className={pill}>{tx.raw("k182")}{Math.min(step, remaining)}{tx.raw("k183")}{remaining})
             <ChevronDown className="h-3.5 w-3.5" />
           </button>
         )}
         {expanded && (
-          <button type="button" data-testid="task-show-less" onClick={onLess} className={pill}>
-            แสดงน้อยลง
-            <ChevronUp className="h-3.5 w-3.5" />
+          <button type="button" data-testid="task-show-less" onClick={onLess} className={pill}>{tx.raw("k184")}<ChevronUp className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
@@ -48,7 +47,7 @@ export function ShowMoreToggle({
         onClick={onToggle}
         className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] shadow-sm hover:bg-[var(--bg-soft)] hover:border-[var(--border-strong)] transition-colors"
       >
-        {expanded ? "แสดงน้อยลง" : `แสดงเพิ่มเติม ${remaining} รายการ`}
+        {expanded ? tx.raw("k185") : tx("k186", { p0: String(remaining) })}
         {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
       </button>
     </div>

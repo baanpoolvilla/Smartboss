@@ -38,6 +38,8 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { AppBarLeadingNode } from "@/modules/report_task/components/shared/app-bar-leading";
 import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
 import { Building2, Users, User as UserIcon, CalendarDays, SlidersHorizontal, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/modules/report_task/lib/use-label";
 
 /**
  * §7.2 — filter order is department → person → time, matching the
@@ -47,6 +49,8 @@ import { Building2, Users, User as UserIcon, CalendarDays, SlidersHorizontal, X 
  * a department + "ทุกคนในแผนก..." reads as "everyone in that department."
  */
 export function DashboardFilters() {
+  const tl = useLabel();
+  const tx = useTranslations("rt");
   const isMobile = useIsMobile();
   const personId = useDashboardFilterStore((s) => s.personId);
   const departmentId = useDashboardFilterStore((s) => s.departmentId);
@@ -105,7 +109,7 @@ export function DashboardFilters() {
     [pickablePeople, departmentId]
   );
   const allInDeptLabel =
-    departmentId === "all" ? "ทุกคน" : `ทุกคนในแผนก${getDepartment(departmentId)?.name ?? ""} (${peopleInScope.length} คน)`;
+    departmentId === "all" ? tx.raw("k37") : tx("k38", { p0: String(getDepartment(departmentId)?.name ?? ""), p1: String(peopleInScope.length) });
 
   // The store is global and outlives the identity switcher, so whatever was
   // last picked (a specific coworker, "all") would otherwise carry over to
@@ -174,7 +178,7 @@ export function DashboardFilters() {
     <div className="hidden sm:flex flex-wrap items-end gap-2">
       {canPickPerson && (
         <>
-          <FilterField label="แผนก">
+          <FilterField label={tx.raw("k39")}>
             <Select value={departmentId} onValueChange={(v) => v && setDepartmentId(v)}>
               <SelectTrigger className={filterFieldTriggerClass(deptActive, "min-w-[130px]")}>
                 <Building2 className="h-4 w-4 shrink-0" />
@@ -182,8 +186,8 @@ export function DashboardFilters() {
                     (w-fit) with no width cap of its own, so a long
                     department name would otherwise stretch the whole pill
                     wide instead of clipping with "…". */}
-                <SelectValue placeholder="แผนก" className="max-w-[140px] truncate">
-                  {departmentId === "all" ? "ทั้งบริษัท" : (getDepartment(departmentId)?.name ?? "แผนก")}
+                <SelectValue placeholder={tx.raw("k40")} className="max-w-[140px] truncate">
+                  {departmentId === "all" ? tx.raw("k41") : (getDepartment(departmentId)?.name ?? tx.raw("k42"))}
                 </SelectValue>
               </SelectTrigger>
               {/* alignItemWithTrigger off — that mode floats the selected
@@ -194,7 +198,7 @@ export function DashboardFilters() {
                   overlapping whatever's now above it. Plain bottom-anchored
                   positioning re-measures every time instead. */}
               <SelectContent alignItemWithTrigger={false}>
-                <SelectItem value="all">ทั้งบริษัท</SelectItem>
+                <SelectItem value="all">{tx.raw("k43")}</SelectItem>
                 {availableDepartments.map((d) => (
                   <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                 ))}
@@ -202,7 +206,7 @@ export function DashboardFilters() {
             </Select>
           </FilterField>
 
-          <FilterField label="พนักงาน">
+          <FilterField label={tx.raw("k44")}>
             <Select value={personId} onValueChange={(v) => v && setPersonId(v)}>
               <SelectTrigger className={filterFieldTriggerClass(personActive, "min-w-[150px]")}>
                 <Users className="h-4 w-4 shrink-0" />
@@ -210,8 +214,8 @@ export function DashboardFilters() {
                     can run long once a department has a real name + count,
                     and SelectTrigger's own w-fit sizing has no cap that
                     would otherwise clip it. */}
-                <SelectValue placeholder="ดูข้อมูลของ" className="max-w-[160px] truncate">
-                  {personId === "all" ? allInDeptLabel : (getUser(personId)?.name ?? "ดูข้อมูลของ")}
+                <SelectValue placeholder={tx.raw("k45")} className="max-w-[160px] truncate">
+                  {personId === "all" ? allInDeptLabel : (getUser(personId)?.name ?? tx.raw("k46"))}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
@@ -226,10 +230,10 @@ export function DashboardFilters() {
       )}
       {!canPickPerson && (
         <div className="flex flex-col gap-1">
-          <span className={FILTER_FIELD_LABEL_CLASS}>พนักงาน</span>
+          <span className={FILTER_FIELD_LABEL_CLASS}>{tx.raw("k47")}</span>
           <div
             className={filterFieldTriggerClass(false, "min-w-[130px] cursor-default")}
-            title="แดชบอร์ดของพนักงานแสดงข้อมูลของตัวเองเท่านั้น"
+            title={tx.raw("k48")}
           >
             <Users className="h-4 w-4 shrink-0" />
             <span className="max-w-[160px] truncate">{getUser(viewingAsUserId)?.name}</span>
@@ -246,9 +250,8 @@ export function DashboardFilters() {
       />
 
       {isFiltered && (
-        <Button variant="ghost" size="sm" className="ml-auto h-8 px-2 gap-1 text-[var(--ink-soft)]" onClick={clearFilters} aria-label="ล้างตัวกรอง">
-          <X className="h-3.5 w-3.5" /> ล้างตัวกรอง
-        </Button>
+        <Button variant="ghost" size="sm" className="ml-auto h-8 px-2 gap-1 text-[var(--ink-soft)]" onClick={clearFilters} aria-label={tx.raw("k49")}>
+          <X className="h-3.5 w-3.5" />{tx.raw("k50")}</Button>
       )}
     </div>
 
@@ -272,7 +275,7 @@ export function DashboardFilters() {
         )}
       >
         <SlidersHorizontal className="h-4 w-4 shrink-0" />
-        {activeFilterCount > 0 ? `กรอง ${activeFilterCount}` : "กรอง"}
+        {activeFilterCount > 0 ? tx("k51", { p0: String(activeFilterCount) }) : tx.raw("k52")}
       </button>
     )} />}
 
@@ -283,12 +286,12 @@ export function DashboardFilters() {
     {activeFilterCount > 0 && (
       <div className="flex sm:hidden flex-wrap items-center gap-2 px-4 -mt-1.5 mb-3">
         {canPickPerson && deptActive && (
-          <MobileFilterChip label={getDepartment(departmentId)?.name ?? "แผนก"} onRemove={() => setDepartmentId("all")} />
+          <MobileFilterChip label={getDepartment(departmentId)?.name ?? tx.raw("k53")} onRemove={() => setDepartmentId("all")} />
         )}
         {canPickPerson && personActive && (
-          <MobileFilterChip label={getUser(personId)?.name ?? "พนักงาน"} onRemove={() => setPersonId("all")} />
+          <MobileFilterChip label={getUser(personId)?.name ?? tx.raw("k54")} onRemove={() => setPersonId("all")} />
         )}
-        {presetActive && <MobileFilterChip label={datePresetLabels[preset]} onRemove={() => setPreset("all")} />}
+        {presetActive && <MobileFilterChip label={tl(datePresetLabels[preset])} onRemove={() => setPreset("all")} />}
       </div>
     )}
 
@@ -298,24 +301,22 @@ export function DashboardFilters() {
             right-3, size-7), which otherwise sits right on top of
             "ล้างตัวกรอง" since both are right-aligned in this row. */}
         <SheetHeader className="flex-row items-center justify-between gap-2 pb-2 pr-11">
-          <SheetTitle>ตัวกรอง</SheetTitle>
+          <SheetTitle>{tx.raw("k55")}</SheetTitle>
           {isFiltered && (
             <button
               type="button"
               onClick={clearFilters}
               className="text-sm font-medium text-[var(--brand-green-dark)] underline-offset-2 hover:underline"
-            >
-              ล้างตัวกรอง
-            </button>
+            >{tx.raw("k56")}</button>
           )}
         </SheetHeader>
 
         {canPickPerson && (
           <div className="px-4">
-            <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">ตัวกรองด่วน</p>
+            <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k57")}</p>
             <div className="flex gap-2.5 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <QuickFilterChip icon={UserIcon} label="ของฉัน" active={quickMineActive} onClick={() => setPersonId(quickMineActive ? "all" : viewingAsUserId)} />
-              <QuickFilterChip icon={CalendarDays} label="วันนี้" active={quickTodayActive} onClick={() => setPreset(quickTodayActive ? "all" : "today")} />
+              <QuickFilterChip icon={UserIcon} label={tx.raw("k58")} active={quickMineActive} onClick={() => setPersonId(quickMineActive ? "all" : viewingAsUserId)} />
+              <QuickFilterChip icon={CalendarDays} label={tx.raw("k59")} active={quickTodayActive} onClick={() => setPreset(quickTodayActive ? "all" : "today")} />
             </div>
           </div>
         )}
@@ -326,13 +327,13 @@ export function DashboardFilters() {
               <Select value={departmentId} onValueChange={(v) => v && setDepartmentId(v)}>
                 <SelectTrigger className={mobileFieldRowTriggerClass(deptActive)}>
                   <MobileFieldIcon icon={Building2} active={deptActive} />
-                  <span className="text-[13.5px] font-medium text-[var(--ink)]">แผนก</span>
+                  <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k60")}</span>
                   <MobileFieldValue active={deptActive}>
-                    {departmentId === "all" ? "ทั้งบริษัท" : (getDepartment(departmentId)?.name ?? "แผนก")}
+                    {departmentId === "all" ? tx.raw("k61") : (getDepartment(departmentId)?.name ?? tx.raw("k62"))}
                   </MobileFieldValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
-                  <SelectItem value="all">ทั้งบริษัท</SelectItem>
+                  <SelectItem value="all">{tx.raw("k63")}</SelectItem>
                   {availableDepartments.map((d) => (
                     <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                   ))}
@@ -342,9 +343,9 @@ export function DashboardFilters() {
               <Select value={personId} onValueChange={(v) => v && setPersonId(v)}>
                 <SelectTrigger className={mobileFieldRowTriggerClass(personActive)}>
                   <MobileFieldIcon icon={Users} active={personActive} />
-                  <span className="text-[13.5px] font-medium text-[var(--ink)]">พนักงาน</span>
+                  <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k64")}</span>
                   <MobileFieldValue active={personActive}>
-                    {personId === "all" ? allInDeptLabel : (getUser(personId)?.name ?? "ดูข้อมูลของ")}
+                    {personId === "all" ? allInDeptLabel : (getUser(personId)?.name ?? tx.raw("k65"))}
                   </MobileFieldValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
@@ -358,7 +359,7 @@ export function DashboardFilters() {
           ) : (
             <div className={cn(mobileFieldRowTriggerClass(false), "cursor-default")}>
               <MobileFieldIcon icon={Users} active={false} />
-              <span className="text-[13.5px] font-medium text-[var(--ink)]">พนักงาน</span>
+              <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k66")}</span>
               <MobileFieldValue active={false}>{getUser(viewingAsUserId)?.name}</MobileFieldValue>
             </div>
           )}
@@ -366,15 +367,15 @@ export function DashboardFilters() {
           <Select value={preset} onValueChange={(v) => v && setPreset(v as typeof preset)}>
             <SelectTrigger className={mobileFieldRowTriggerClass(presetActive)}>
               <MobileFieldIcon icon={CalendarDays} active={presetActive} />
-              <span className="text-[13.5px] font-medium text-[var(--ink)]">ช่วงเวลา</span>
-              <MobileFieldValue active={presetActive}>{datePresetLabels[preset]}</MobileFieldValue>
+              <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k67")}</span>
+              <MobileFieldValue active={presetActive}>{tl(datePresetLabels[preset])}</MobileFieldValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
               {datePresetGroups.map((group, i) => (
                 <SelectGroup key={i}>
                   {group.label && <SelectLabel>{group.label}</SelectLabel>}
                   {group.presets.map((p) => (
-                    <SelectItem key={p} value={p}>{datePresetLabels[p]}</SelectItem>
+                    <SelectItem key={p} value={p}>{tl(datePresetLabels[p])}</SelectItem>
                   ))}
                   {i < datePresetGroups.length - 1 && <SelectSeparator />}
                 </SelectGroup>
@@ -384,7 +385,7 @@ export function DashboardFilters() {
           {preset === "custom" && (
             <div className="flex items-center gap-2 px-0.5">
               <DatePickerField value={customFrom} onChange={(v) => setCustomRange(v, customTo)} className="h-11 flex-1" />
-              <span className="text-[var(--ink-soft)] text-sm">ถึง</span>
+              <span className="text-[var(--ink-soft)] text-sm">{tx.raw("k68")}</span>
               <DatePickerField value={customTo} onChange={(v) => setCustomRange(customFrom, v)} minDate={customFrom} className="h-11 flex-1" />
             </div>
           )}
@@ -393,9 +394,7 @@ export function DashboardFilters() {
           <Button
             className="h-[46px] w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
             onClick={() => setMobileSheetOpen(false)}
-          >
-            ใช้ตัวกรอง
-          </Button>
+          >{tx.raw("k69")}</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>
@@ -407,13 +406,14 @@ export function DashboardFilters() {
  * reopening the sheet. Only ever rendered for a value that's actually
  * narrowed something (see activeFilterCount above each call site). */
 function MobileFilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  const tx = useTranslations("rt");
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-white pl-2.5 pr-1.5 py-1 text-xs font-medium text-[var(--ink)]">
       {label}
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`เอา ${label} ออกจากตัวกรอง`}
+        aria-label={tx("k70", { p0: String(label) })}
         className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
       >
         <X className="h-3 w-3" />

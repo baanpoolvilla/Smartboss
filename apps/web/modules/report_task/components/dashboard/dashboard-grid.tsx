@@ -22,6 +22,8 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { GripVertical, EyeOff } from "lucide-react";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { canViewWidget } from "@/modules/report_task/lib/dashboard-widget-roles";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/modules/report_task/lib/use-label";
 
 const spanClass: Record<WidgetSpan, string> = {
   1: "lg:col-span-1",
@@ -34,6 +36,8 @@ const spanLabel: Record<WidgetSpan, string> = {
 };
 
 function SortableWidget({ widget, editing }: { widget: WidgetConfig; editing: boolean }) {
+  const tl = useLabel();
+  const tx = useTranslations("rt");
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: widget.id,
     disabled: !editing,
@@ -54,8 +58,8 @@ function SortableWidget({ widget, editing }: { widget: WidgetConfig; editing: bo
             {...attributes}
             {...listeners}
             className="cursor-grab active:cursor-grabbing text-[var(--ink-soft)] hover:text-[var(--ink)]"
-            title="ลากเพื่อจัดตำแหน่ง"
-            aria-label={`ลากเพื่อจัดตำแหน่งวิดเจ็ต ${label}`}
+            title={tx.raw("k71")}
+            aria-label={tx("k72", { p0: String(label) })}
           >
             <GripVertical className="h-4 w-4" />
           </button>
@@ -72,16 +76,16 @@ function SortableWidget({ widget, editing }: { widget: WidgetConfig; editing: bo
                     ? "bg-[var(--brand-green)] text-[var(--ink)]"
                     : "bg-white text-[var(--ink-soft)] hover:text-[var(--ink)]"
                 )}
-                title={`ความกว้าง ${spanLabel[s]}`}
+                title={tx("k73", { p0: String(spanLabel[s]) })}
               >
-                {spanLabel[s]}
+                {tl(spanLabel[s])}
               </button>
             ))}
             <button
               onClick={() => toggleWidget(widget.id)}
               className="rounded px-1 py-0.5 text-[var(--ink-soft)] hover:text-[var(--chart-red)]"
-              title="ซ่อนวิดเจ็ตนี้"
-              aria-label={`ซ่อนวิดเจ็ต ${label}`}
+              title={tx.raw("k74")}
+              aria-label={tx("k75", { p0: String(label) })}
             >
               <EyeOff className="h-3.5 w-3.5" />
             </button>

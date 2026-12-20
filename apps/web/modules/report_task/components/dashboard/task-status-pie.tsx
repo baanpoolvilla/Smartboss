@@ -11,6 +11,7 @@ import { localDateStr } from "@/modules/report_task/lib/now";
 import { rankedPeople } from "@/modules/report_task/lib/ranked-people";
 import { KanbanSquare } from "lucide-react";
 import { StatusOverviewDonut } from "./status-overview-donut";
+import { useTranslations } from "next-intl";
 
 /** Everyone tied for the most tasks in `map` — named, for "ตัวปัญหาหลัก" to
  * point at whoever's actually behind the bucket instead of just a total.
@@ -24,6 +25,7 @@ function topPeopleOf(map: Map<string, number>): { name: string; count: number }[
 /** "ภาพรวมงาน (Task)" — the Analytics section's left twin (§2.6; Report
  * Overview is its right-hand pair, same StatusOverviewDonut shape). */
 export function TaskStatusPie() {
+  const tx = useTranslations("rt");
   const tasks = useDashboardTasks();
   const allTasks = useVisibleTasks();
   const personId = useDashboardFilterStore((s) => s.personId);
@@ -52,22 +54,22 @@ export function TaskStatusPie() {
 
   return (
     <StatusOverviewDonut
-      title="ภาพรวมงาน (Task)"
-      subtitle="สถานะงานทั้งหมด · คลิกที่วงกลมเพื่อดูอันดับรายคน"
+      title={tx.raw("k171")}
+      subtitle={tx.raw("k172")}
       icon={<KanbanSquare className="h-4.5 w-4.5 text-[var(--ink-soft)]" />}
       domain="task"
       buckets={buckets}
       labels={{
-        onTime: "เสร็จ ตรงเวลา",
-        lateDone: "เสร็จช้าแต่เลยกำหนด",
-        pending: "ยังไม่เสร็จ ในกำหนด",
-        overdue: "ยังไม่เสร็จ เลยกำหนด",
-        exempt: "ยกเว้น",
+        onTime: tx.raw("k173"),
+        lateDone: tx.raw("k174"),
+        pending: tx.raw("k175"),
+        overdue: tx.raw("k176"),
+        exempt: tx.raw("k177"),
       }}
-      unitLabel="งาน"
-      centerLabel="สำเร็จ"
-      totalLabel={`${buckets.total} งานที่ต้องทำ`}
-      emptyMessage="ยังไม่มีงานในช่วงเวลานี้"
+      unitLabel={tx.raw("k178")}
+      centerLabel={tx.raw("k179")}
+      totalLabel={tx("k180", { p0: String(buckets.total) })}
+      emptyMessage={tx.raw("k181")}
       topPersonByBucket={{ overdue: topPeopleOf(byAssignee.overdue), pending: topPeopleOf(byAssignee.pending) }}
       prevSuccessRate={prevSuccessRate}
       peopleByBucket={{

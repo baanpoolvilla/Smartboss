@@ -10,6 +10,8 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { REPORT_TASK_BASE } from "@/modules/report_task/constants";
 import { Sparkles, Lock, Loader2, ChevronRight } from "lucide-react";
 import { InsightText, formatGeneratedAt, successRateStatus, TrendBadge } from "@/modules/report_task/components/dashboard/ai-insight-shared";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/modules/report_task/lib/use-label";
 
 /** Dashboard widget: summary only — headline, success rate, trend, and a
  * "ดูรายละเอียด" link into the full breakdown at /report-task/ai-insight.
@@ -17,6 +19,8 @@ import { InsightText, formatGeneratedAt, successRateStatus, TrendBadge } from "@
  * which made the dashboard itself scroll forever; it now lives on that
  * route instead, reusing the same live data via useAiInsight(). */
 export function AiInsightCard() {
+  const tl = useLabel();
+  const tx = useTranslations("rt");
   const router = useRouter();
   const { enabled, setEnabled, status, analyzing } = useAiInsight();
 
@@ -41,17 +45,13 @@ export function AiInsightCard() {
           >
             <Lock className="h-4.5 w-4.5" />
           </div>
-          <p className="text-sm font-semibold">ให้ AI ช่วยจับตาแนวโน้มทั้งบริษัท</p>
-          <p className="text-[12.5px] text-[var(--ink-soft)] max-w-[42ch]">
-            วิเคราะห์งาน/รายงานอัตโนมัติ สรุปว่าใครควรตามงาน แผนกไหนแนวโน้มแย่ลง พร้อมคำแนะนำ — อยู่ในแพ็กเกจ Pro ขึ้นไป
-          </p>
+          <p className="text-sm font-semibold">{tx.raw("k1")}</p>
+          <p className="text-[12.5px] text-[var(--ink-soft)] max-w-[42ch]">{tx.raw("k2")}</p>
           <Button
             size="sm"
             className="mt-1 text-white"
             style={{ background: "linear-gradient(135deg, var(--chart-violet), var(--chart-blue))" }}
-          >
-            ดูแพ็กเกจ Pro
-          </Button>
+          >{tx.raw("k3")}</Button>
         </CardContent>
       </Card>
     );
@@ -62,9 +62,9 @@ export function AiInsightCard() {
       <Switch
         checked={enabled}
         onCheckedChange={(v) => setEnabled(v)}
-        aria-label="เปิด/ปิด AI Insight"
+        aria-label={tx.raw("k4")}
       />
-      <span className="text-[11px] font-medium text-[var(--ink-soft)]">{enabled ? "เปิดใช้งาน" : "ปิดอยู่"}</span>
+      <span className="text-[11px] font-medium text-[var(--ink-soft)]">{enabled ? tx.raw("k5") : tx.raw("k6")}</span>
     </div>
   );
 
@@ -84,7 +84,7 @@ export function AiInsightCard() {
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">AI Insight</span>
               </div>
-              <p className="text-[11.5px] text-[var(--ink-faint)]">ปิดการวิเคราะห์ AI อยู่ · เปิดสวิตช์เพื่อดูสรุปแนวโน้ม (ไม่กินโควตาขณะปิด)</p>
+              <p className="text-[11.5px] text-[var(--ink-faint)]">{tx.raw("k7")}</p>
             </div>
             {headerSwitch}
           </div>
@@ -128,27 +128,27 @@ export function AiInsightCard() {
               </p>
             ) : (
               <p className="text-[12.5px] text-[var(--ink-soft)]">
-                {analyzing ? "กำลังวิเคราะห์ข้อมูลทั้งหมด..." : "ยังไม่เคยวิเคราะห์ — เข้าไปหน้ารายละเอียดเพื่อเริ่ม"}
+                {analyzing ? tx.raw("k8") : tx.raw("k9")}
               </p>
             )}
             {result && (
               <p className="text-[11.5px] mt-1 flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold tabular-nums text-[var(--ink)]">{status.state.combinedSuccessRate}% สำเร็จรวม</span>
+                <span className="font-bold tabular-nums text-[var(--ink)]">{status.state.combinedSuccessRate}{tx.raw("k10")}</span>
                 <span className={cn("text-[10px] font-semibold rounded-full px-1.5 py-0.5", successRateStatus(status.state.combinedSuccessRate).className)}>
-                  {successRateStatus(status.state.combinedSuccessRate).label}
+                  {tl(successRateStatus(status.state.combinedSuccessRate).label)}
                 </span>
                 {status.state.companyTrend ? (
                   <>
                     <TrendBadge trend={status.state.companyTrend} goodDir="up" suffix="%" />
-                    <span className="text-[var(--ink-faint)]">จากช่วงก่อนหน้า</span>
+                    <span className="text-[var(--ink-faint)]">{tx.raw("k11")}</span>
                   </>
                 ) : (
-                  <span className="text-[var(--ink-faint)]">ยังไม่มีข้อมูลพอเทียบเทรนด์ (ต้องวิเคราะห์อีก 1-2 รอบ)</span>
+                  <span className="text-[var(--ink-faint)]">{tx.raw("k12")}</span>
                 )}
               </p>
             )}
             {status.state.generatedAt && (
-              <p className="text-[10.5px] text-[var(--ink-faint)] mt-0.5">อัปเดตล่าสุด {formatGeneratedAt(status.state.generatedAt)}</p>
+              <p className="text-[10.5px] text-[var(--ink-faint)] mt-0.5">{tx.raw("k13")}{formatGeneratedAt(status.state.generatedAt)}</p>
             )}
           </div>
           {headerSwitch}
@@ -171,10 +171,10 @@ export function AiInsightCard() {
           <span className="flex flex-col items-start gap-0.5 text-left">
             <span>
               {result && result.actions.length > 0
-                ? `ดูว่าควรแก้อะไรก่อน · ${result.actions.length} ข้อแนะนำ`
-                : "ดูรายละเอียดทั้งหมด"}
+                ? tx("k14", { p0: String(result.actions.length) })
+                : tx.raw("k15")}
             </span>
-            <span className="text-[10.5px] font-normal text-white/80">รายชื่อ สาเหตุ คำแนะนำ และพยากรณ์แบบเจาะจง</span>
+            <span className="text-[10.5px] font-normal text-white/80">{tx.raw("k16")}</span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0" />
         </button>

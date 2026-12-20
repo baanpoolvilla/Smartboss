@@ -17,6 +17,7 @@ import { previousPeriodRange } from "@/modules/report_task/lib/dashboard-trend";
 import { rankedPeople } from "@/modules/report_task/lib/ranked-people";
 import { MessageSquareText } from "lucide-react";
 import { StatusOverviewDonut } from "./status-overview-donut";
+import { useTranslations } from "next-intl";
 
 type UserCounts = { onTime: number; lateDone: number; pending: number; missed: number; exempt: number };
 
@@ -44,6 +45,7 @@ function topPeopleOf(byUser: Map<string, UserCounts>, ids: Set<string>, field: "
 /** "ภาพรวมรายงาน (Report)" — the Analytics section's right twin of Task
  * Overview (§2.6, same StatusOverviewDonut shape, same 5-group buckets). */
 export function ReportFeedStatusPie() {
+  const tx = useTranslations("rt");
   const topics = useVisibleReportTopics();
   const posts = useReportFeedStore((s) => s.posts);
   const personId = useDashboardFilterStore((s) => s.personId);
@@ -68,22 +70,22 @@ export function ReportFeedStatusPie() {
 
   return (
     <StatusOverviewDonut
-      title="ภาพรวมรายงาน (Report)"
-      subtitle="การส่งรายงาน · คลิกที่วงกลมเพื่อดูอันดับรายคน"
+      title={tx.raw("k110")}
+      subtitle={tx.raw("k111")}
       icon={<MessageSquareText className="h-4.5 w-4.5 text-[var(--ink-soft)]" />}
       domain="report"
       buckets={buckets}
       labels={{
-        onTime: "ส่งแล้ว ตรงเวลา",
-        lateDone: "ส่งช้าแต่เลยกำหนด",
-        pending: "ยังไม่ส่ง ในกำหนด",
-        overdue: "ยังไม่ส่ง เลยกำหนด",
-        exempt: "ยกเว้น (ลา/หยุด)",
+        onTime: tx.raw("k112"),
+        lateDone: tx.raw("k113"),
+        pending: tx.raw("k114"),
+        overdue: tx.raw("k115"),
+        exempt: tx.raw("k116"),
       }}
-      unitLabel="ครั้ง"
-      centerLabel="สำเร็จ"
-      totalLabel={`${buckets.total} ครั้งที่ต้องส่ง`}
-      emptyMessage={hasTrackedRooms ? "ยังไม่มีข้อมูลในช่วงเวลานี้" : "ยังไม่มีห้องที่ตั้งรอบเวลา (cutoff) — ตั้งค่าได้ที่ ตั้งค่า > ห้อง Report"}
+      unitLabel={tx.raw("k117")}
+      centerLabel={tx.raw("k118")}
+      totalLabel={tx("k119", { p0: String(buckets.total) })}
+      emptyMessage={hasTrackedRooms ? tx.raw("k120") : tx.raw("k121")}
       topPersonByBucket={{
         overdue: topPeopleOf(byUser, inScope, "missed"),
         pending: topPeopleOf(byUser, inScope, "pending"),

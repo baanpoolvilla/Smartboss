@@ -15,6 +15,8 @@ import { TrendText, tierFor } from "@/modules/report_task/components/shared/tren
 import type { RankedPerson } from "@/modules/report_task/lib/ranked-people";
 import { issueSuggestion, type IssueTipKey } from "@/modules/report_task/lib/issue-tips";
 import { Lightbulb, AlertTriangle, CircleCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/modules/report_task/lib/use-label";
 
 interface Slice {
   key: string;
@@ -90,6 +92,8 @@ export function StatusOverviewDonut({
    * green stays green and red stays red regardless of which slice it is. */
   peopleByBucket?: Partial<Record<"onTime" | "lateDone" | "pending" | "overdue", RankedPerson[]>>;
 }) {
+  const tl = useLabel();
+  const tx = useTranslations("rt");
   // "ยกเว้น" (leave/holiday-exempt) isn't shown here — mixed in with the
   // on-time/late/pending/overdue spectrum it reads as a 5th outcome on equal
   // footing with the others, which is confusing when it's actually "this
@@ -171,7 +175,7 @@ export function StatusOverviewDonut({
         {buckets.total > 0 && (
           <div className="flex items-center gap-2 mt-1">
             <span className={cn("text-[11px] font-medium px-2 py-0.5 rounded-full", tier.bg)} style={{ color: tier.color }}>
-              {tier.label}
+              {tl(tier.label)}
             </span>
             <TrendText trend={trend} higherIsGood={true} />
           </div>
@@ -249,34 +253,32 @@ export function StatusOverviewDonut({
                   // slices underneath.
                   <button
                     onClick={() => setSelectedKey(null)}
-                    aria-label="กลับไปดูภาพรวม"
+                    aria-label={tx.raw("k122")}
                     className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[62%] w-[62%] flex flex-col items-center justify-center rounded-full outline-none cursor-pointer"
                   >
                     <span className="text-2xl font-semibold tabular-nums leading-tight" style={{ color: selected.color }}>
                       {selected.percent}%
                     </span>
                     <span className="text-[11px] text-[var(--ink-soft)] leading-snug mt-1 line-clamp-2 text-center max-w-[85%]">
-                      {selected.label}
+                      {tl(selected.label)}
                     </span>
                   </button>
                 ) : (
                   <Popover>
                     <PopoverTrigger
                       className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[62%] w-[62%] flex flex-col items-center justify-center rounded-full outline-none cursor-help"
-                      aria-label={`${centerLabel} ${buckets.successRate}% คำนวณยังไง`}
+                      aria-label={tx("k123", { p0: String(centerLabel), p1: String(buckets.successRate) })}
                     >
                       <span className="text-4xl font-semibold tabular-nums">{buckets.successRate}%</span>
                       <span className="text-[13px] text-[var(--ink-soft)] mt-0.5">{centerLabel}</span>
                     </PopoverTrigger>
                     <PopoverContent align="center" className="w-64 text-xs space-y-1.5">
                       <p className="font-semibold">
-                        {centerLabel} {buckets.successRate}% คือ
-                      </p>
+                        {centerLabel} {buckets.successRate}{tx.raw("k124")}</p>
                       <p className="text-[var(--ink-soft)]">
-                        {labels.onTime} + {labels.lateDone} ({buckets.onTime + buckets.lateDone}) ÷ ทั้งหมด ({buckets.total})
+                        {labels.onTime} + {labels.lateDone} ({buckets.onTime + buckets.lateDone}{tx.raw("k125")}{buckets.total})
                       </p>
-                      <p className="text-[var(--ink-soft)]">
-                        ตรงเวลา {buckets.onTimeRate}% · ส่งช้า {buckets.lateRate}%
+                      <p className="text-[var(--ink-soft)]">{tx.raw("k126")}{buckets.onTimeRate}{tx.raw("k127")}{buckets.lateRate}%
                       </p>
                     </PopoverContent>
                   </Popover>
@@ -292,8 +294,7 @@ export function StatusOverviewDonut({
                   // 3 slices sitting around dimmed).
                   <div className="flex flex-col gap-2">
                     <p className="text-[11px] font-semibold text-[var(--ink-soft)] uppercase tracking-wide px-1">
-                      {selected.label} — เรียงมากไปน้อย
-                      {peopleByBucket[selected.key as keyof typeof peopleByBucket]!.some((p) => p.details?.length) && " · กดชื่อเพื่อดูวันที่"}
+                      {tl(selected.label)}{tx.raw("k128")}{peopleByBucket[selected.key as keyof typeof peopleByBucket]!.some((p) => p.details?.length) && tx.raw("k129")}
                     </p>
                     {(() => {
                       const people = peopleByBucket[selected.key as keyof typeof peopleByBucket]!;
@@ -321,7 +322,7 @@ export function StatusOverviewDonut({
                                 type="button"
                                 onClick={() => setExpandedPerson(expanded ? null : p.name)}
                                 aria-expanded={expanded}
-                                title="กดเพื่อดูว่าวันไหน รอบไหน"
+                                title={tx.raw("k130")}
                                 className="w-full flex items-center gap-2 px-1 rounded-md hover:bg-[var(--bg-soft)] text-left"
                               >
                                 {row}
@@ -343,9 +344,7 @@ export function StatusOverviewDonut({
                     <button
                       onClick={() => setSelectedKey(null)}
                       className="self-start text-[11.5px] font-semibold text-[var(--ink-soft)] hover:text-[var(--ink)] hover:underline px-1 mt-1"
-                    >
-                      ‹ กลับไปดูภาพรวม
-                    </button>
+                    >{tx.raw("k131")}</button>
                   </div>
                 ) : (
                   <>
@@ -389,7 +388,7 @@ export function StatusOverviewDonut({
                   <AlertTriangle className="h-4 w-4 text-[var(--chart-red-dark)] shrink-0 mt-0.5" />
                   <div className="text-[12px] text-[var(--ink)] flex-1">
                     <p>
-                      <span className="font-semibold text-[var(--chart-red-dark)]">ปัญหาหลัก:</span> {mainIssue.label}
+                      <span className="font-semibold text-[var(--chart-red-dark)]">{tx.raw("k132")}</span> {mainIssue.label}
                       {shownPeople.length > 0 ? (
                         <>
                           {" — "}
@@ -409,7 +408,7 @@ export function StatusOverviewDonut({
                         onClick={() => setShowAllPeople((v) => !v)}
                         className="mt-1 text-[11.5px] font-semibold text-[var(--brand-green-dark)] hover:underline"
                       >
-                        {showAllPeople ? "ย่อกลับ" : `+${people.length - 1} คน`}
+                        {showAllPeople ? tx.raw("k133") : tx("k134", { p0: String(people.length - 1) })}
                       </button>
                     )}
                   </div>
@@ -417,7 +416,7 @@ export function StatusOverviewDonut({
                 <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2">
                   <Lightbulb className="h-4 w-4 text-[var(--chart-amber-dark)] shrink-0 mt-0.5" />
                   <p className="text-[12px] text-[var(--ink)]">
-                    <span className="font-semibold text-[var(--chart-amber-dark)]">คำแนะนำ:</span>{" "}
+                    <span className="font-semibold text-[var(--chart-amber-dark)]">{tx.raw("k135")}</span>{" "}
                     <span className="text-[var(--ink-soft)]">{issueSuggestion(issueTipKey!, people.length, people[0]?.count ?? mainIssue!.count)}</span>
                   </p>
                 </div>
@@ -435,11 +434,9 @@ export function StatusOverviewDonut({
               <div className="flex items-start gap-2 rounded-lg bg-green-50 px-3 py-2">
                 <CircleCheck className="h-4 w-4 text-[var(--brand-green-dark)] shrink-0 mt-0.5" />
                 <p className="text-[12px] text-[var(--ink)]">
-                  <span className="font-semibold text-[var(--brand-green-dark)]">ยังไม่มีปัญหาหลักตอนนี้ —</span>{" "}
+                  <span className="font-semibold text-[var(--brand-green-dark)]">{tx.raw("k136")}</span>{" "}
                   <span className="text-[var(--ink-soft)]">
-                    {buckets.pending} {unitLabel}ที่เห็น &quot;{labels.pending}&quot; ยังไม่ถึงกำหนดส่งจริง ไม่นับเป็นปัญหา
-                    ปัญหาหลักจะขึ้นก็ต่อเมื่อมีคน &quot;{labels.overdue}&quot; จริง — พลาดกำหนดไปแล้ว ไม่ใช่แค่ยังไม่ถึงเวลา
-                  </span>
+                    {buckets.pending} {unitLabel}{tx.raw("k137")}{labels.pending}{tx.raw("k138")}{labels.overdue}{tx.raw("k139")}</span>
                 </p>
               </div>
             )}
@@ -448,7 +445,7 @@ export function StatusOverviewDonut({
               {/* The ตรงเวลา/ส่งช้า rates used to repeat here too — already
                   on screen via the center-% popover above, so this just
                   says what the count is. */}
-              <p className="text-[13px] text-[var(--ink-soft)]">ทั้งหมด {totalLabel}</p>
+              <p className="text-[13px] text-[var(--ink-soft)]">{tx.raw("k140")}{totalLabel}</p>
             </div>
           </>
         )}

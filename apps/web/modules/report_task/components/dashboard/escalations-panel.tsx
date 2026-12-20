@@ -27,8 +27,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/modules/report_task/c
 import { AlertOctagon, Info } from "lucide-react";
 import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
 import { effectiveDueDate } from "@/modules/report_task/lib/task-flags";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/modules/report_task/lib/use-label";
 
 export function EscalationsPanel() {
+  const tl = useLabel();
+  const tx = useTranslations("rt");
   const tasks = useVisibleTasks();
   const addReaction = useTaskStore((s) => s.addReaction);
   const stickers = useStickerStore((s) => s.stickers);
@@ -77,7 +81,7 @@ export function EscalationsPanel() {
   }, [tasks, personId, preset, customFrom, customTo, departmentId, scope.length]);
 
   const canPickScope = personId === "all";
-  const scopeLabel = departmentId === "all" ? "ทั้งองค์กร" : `ทีม${getDepartment(departmentId)?.name}`;
+  const scopeLabel = departmentId === "all" ? tx.raw("k76") : tx("k77", { p0: String(getDepartment(departmentId)?.name) });
   const { visible, remaining, expanded, toggle } = useShowMore(scope, 5);
 
   function flagAngry(taskId: string, title: string, recipientName: string) {
@@ -101,9 +105,7 @@ export function EscalationsPanel() {
     <Card className={cn(DASHBOARD_CARD, "h-full flex flex-col", "border-[var(--chart-red)]/20")}>
       <CardHeader>
         <CardTitle className="text-base font-semibold flex items-center gap-2">
-          <AlertOctagon className="h-4.5 w-4.5 text-[var(--chart-red)]" />
-          งานที่เลยกำหนด
-          {scope.length > 0 && (
+          <AlertOctagon className="h-4.5 w-4.5 text-[var(--chart-red)]" />{tx.raw("k78")}{scope.length > 0 && (
             <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
               {scope.length}
             </span>
@@ -128,7 +130,7 @@ export function EscalationsPanel() {
       </CardHeader>
       <CardContent className="flex-1 flex flex-col">
         {scope.length === 0 && (
-          <p className="text-sm text-[var(--ink-soft)] py-6 text-center">ไม่มีงานเลยกำหนด ทุกอย่างตามแผน 🎉</p>
+          <p className="text-sm text-[var(--ink-soft)] py-6 text-center">{tx.raw("k79")}</p>
         )}
         {/* max-h + its own scroll once "แสดงเพิ่มเติม" is expanded — the list
             used to just grow with every extra row, pushing the whole
@@ -161,17 +163,15 @@ export function EscalationsPanel() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-sm font-medium truncate min-w-0">{t.title}</span>
-                  <span className="text-xs text-[var(--chart-red)] font-medium shrink-0 whitespace-nowrap">
-                    เกินกำหนด {days} วัน
-                  </span>
+                  <span className="text-xs text-[var(--chart-red)] font-medium shrink-0 whitespace-nowrap">{tx.raw("k80")}{days}{tx.raw("k81")}</span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                   <Badge variant="outline" className={cn("text-[10px]", statusMeta[t.status].badgeClass)}>
-                    {statusMeta[t.status].label}
+                    {tl(statusMeta[t.status].label)}
                   </Badge>
                   <span className="text-xs text-[var(--ink-soft)] truncate">
                     {assignee?.name} · {formatShortDate(t.dueDate)}
-                    {angryCount > 0 && <span className="text-[var(--chart-red)]"> · ถูกตัดคะแนนแล้ว {angryCount} ครั้ง</span>}
+                    {angryCount > 0 && <span className="text-[var(--chart-red)]">{tx.raw("k82")}{angryCount}{tx.raw("k83")}</span>}
                   </span>
                   {t.taskMode === "group" &&
                     (() => {
@@ -181,13 +181,13 @@ export function EscalationsPanel() {
                         <Tooltip>
                           <TooltipTrigger
                             render={
-                              <button onClick={(e) => e.stopPropagation()} className="text-[var(--brand-green-dark)]" aria-label="ดูรายละเอียดผู้ที่เสร็จ/ยังไม่เสร็จ">
+                              <button onClick={(e) => e.stopPropagation()} className="text-[var(--brand-green-dark)]" aria-label={tx.raw("k84")}>
                                 <Info className="h-3.5 w-3.5" />
                               </button>
                             }
                           />
                           <TooltipContent className="text-xs">
-                            <p className="font-medium">{doneCount}/{t.assigneeIds.length} คนเสร็จแล้ว</p>
+                            <p className="font-medium">{doneCount}/{t.assigneeIds.length}{tx.raw("k85")}</p>
                             {t.assigneeIds.map((uid) => (
                               <p key={uid} className={cn((t.completedAssigneeIds ?? []).includes(uid) ? "text-[var(--chart-green)]" : "opacity-80")}>
                                 {(t.completedAssigneeIds ?? []).includes(uid) ? "✓" : "○"} {getUser(uid)?.name}
@@ -206,7 +206,7 @@ export function EscalationsPanel() {
                   className="shrink-0 border-red-200 text-[var(--chart-red)] hover:bg-red-50 h-7 px-2 text-xs"
                   onClick={(e) => {
                     e.stopPropagation();
-                    flagAngry(t.id, t.title, assignee?.name ?? "ผู้รับผิดชอบ");
+                    flagAngry(t.id, t.title, assignee?.name ?? tx.raw("k86"));
                   }}
                 >
                   😡

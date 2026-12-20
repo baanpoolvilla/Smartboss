@@ -3,6 +3,7 @@
 import type { Trend } from "@/modules/report_task/lib/dashboard-trend";
 import { cn } from "@/modules/report_task/lib/utils";
 import { ArrowUp, ArrowDown, Minus } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * "ดีเยี่ยม/ต้องระวัง/วิกฤต" tier for a 0-100 rate — shared so every widget
@@ -27,11 +28,11 @@ export function tierFor(rate: number): { label: string; color: string; bg: strin
  * overdue count is not.
  */
 export function TrendText({ trend, higherIsGood }: { trend: Trend | null; higherIsGood: boolean }) {
+  const tx = useTranslations("rt");
   if (!trend || trend.direction === "flat" || trend.percent === null) {
     return (
       <span className="inline-flex items-center gap-0.5 text-[11px] text-[var(--ink-soft)]">
-        <Minus className="h-2.5 w-2.5" /> คงที่
-      </span>
+        <Minus className="h-2.5 w-2.5" />{tx.raw("k199")}</span>
     );
   }
   const rose = trend.direction === "up";
@@ -39,7 +40,6 @@ export function TrendText({ trend, higherIsGood }: { trend: Trend | null; higher
   return (
     <span className={cn("inline-flex items-center gap-0.5 text-[11px] font-medium", good ? "text-[var(--brand-green-dark)]" : "text-[var(--chart-red)]")}>
       {rose ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />}
-      {good ? "ดีขึ้น" : "แย่ลง"} {Math.abs(trend.percent)}% จากช่วงก่อนหน้า
-    </span>
+      {good ? tx.raw("k200") : tx.raw("k201")} {Math.abs(trend.percent)}{tx.raw("k202")}</span>
   );
 }

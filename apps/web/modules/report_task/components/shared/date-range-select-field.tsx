@@ -15,6 +15,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/modules/report_task/c
 import { FilterField, filterFieldTriggerClass } from "@/modules/report_task/components/shared/filter-field";
 import { datePresetLabels, datePresetGroups, type DatePreset } from "@/modules/report_task/lib/date-filter";
 import { CalendarClock, Info } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/modules/report_task/lib/use-label";
 
 /**
  * The boxed "ช่วงเวลา" filter field — full 12-preset `DatePreset` dropdown +
@@ -38,40 +40,39 @@ export function DateRangeSelectField({
   onCustomRangeChange: (from: string, to: string) => void;
   widthClass?: string;
 }) {
+  const tl = useLabel();
+  const tx = useTranslations("rt");
   return (
     <>
       <FilterField
-        label="ช่วงเวลา"
+        label={tx.raw("k187")}
         labelExtra={
           <Tooltip>
             <TooltipTrigger
               render={
-                <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label="ความหมายของแต่ละช่วงเวลา">
+                <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label={tx.raw("k188")}>
                   <Info className="h-3 w-3" />
                 </button>
               }
             />
             <TooltipContent className="max-w-[260px]">
-              <b>สะสมราย(สัปดาห์/เดือน/ปี)</b> = นับตั้งแต่ต้นรอบนั้นถึง<b>วันนี้</b>เท่านั้น (รอบยังไม่จบ)
-              <br />
-              <b>(สัปดาห์/เดือน/ปี)นี้</b> = ทั้งรอบเต็มๆ ตั้งแต่ต้นจนจบ (รวมวันที่ยังไม่ถึงด้วย)
-              <br />
-              <b>(สัปดาห์/เดือน/ปี)ที่แล้ว</b> = รอบก่อนหน้าทั้งรอบ
-            </TooltipContent>
+              <b>{tx.raw("k189")}</b>{tx.raw("k190")}<b>{tx.raw("k191")}</b>{tx.raw("k192")}<br />
+              <b>{tx.raw("k193")}</b>{tx.raw("k194")}<br />
+              <b>{tx.raw("k195")}</b>{tx.raw("k196")}</TooltipContent>
           </Tooltip>
         }
       >
         <Select value={preset} onValueChange={(v) => v && onPresetChange(v as DatePreset)}>
           <SelectTrigger className={filterFieldTriggerClass(preset !== "all", widthClass)}>
             <CalendarClock className="h-4 w-4 shrink-0" />
-            <SelectValue placeholder="ช่วงเวลา">{datePresetLabels[preset]}</SelectValue>
+            <SelectValue placeholder={tx.raw("k197")}>{tl(datePresetLabels[preset])}</SelectValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
             {datePresetGroups.map((group, i) => (
               <SelectGroup key={i}>
                 {group.label && <SelectLabel>{group.label}</SelectLabel>}
                 {group.presets.map((p) => (
-                  <SelectItem key={p} value={p}>{datePresetLabels[p]}</SelectItem>
+                  <SelectItem key={p} value={p}>{tl(datePresetLabels[p])}</SelectItem>
                 ))}
                 {i < datePresetGroups.length - 1 && <SelectSeparator />}
               </SelectGroup>
@@ -89,7 +90,7 @@ export function DateRangeSelectField({
               stored date differently. This always renders วัน/เดือน/ปี
               (Thai, dd MMM yyyy), matching every other date shown in the app. */}
           <DatePickerField value={customFrom} onChange={(v) => onCustomRangeChange(v, customTo)} className="w-[150px] max-w-full" />
-          <span className="text-[var(--ink-soft)] text-sm">ถึง</span>
+          <span className="text-[var(--ink-soft)] text-sm">{tx.raw("k198")}</span>
           <DatePickerField value={customTo} onChange={(v) => onCustomRangeChange(customFrom, v)} minDate={customFrom} className="w-[150px] max-w-full" />
         </div>
       )}

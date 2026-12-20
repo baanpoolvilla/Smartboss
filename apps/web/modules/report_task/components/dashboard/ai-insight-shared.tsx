@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import { cn } from "@/modules/report_task/lib/utils";
 import { AlertOctagon, Clock, TrendingUp, ArrowUp, ArrowDown, Send } from "lucide-react";
@@ -18,6 +20,7 @@ import type {
 } from "@/modules/report_task/lib/ai-insight/types";
 import type { PlanCode } from "@/modules/report_task/lib/plan";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 export interface StatusResponse {
   plan: PlanCode;
@@ -82,6 +85,7 @@ export function CollapsibleList<T>({
   renderItem: (item: T) => ReactNode;
   initialCount?: number;
 }) {
+  const tx = useTranslations("rt");
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? items : items.slice(0, initialCount);
   const hiddenCount = items.length - visible.length;
@@ -91,14 +95,10 @@ export function CollapsibleList<T>({
         <div key={keyOf(item)}>{renderItem(item)}</div>
       ))}
       {hiddenCount > 0 && (
-        <button type="button" onClick={() => setExpanded(true)} className="text-left text-[11px] font-semibold text-[var(--chart-violet)] hover:underline">
-          ดูเพิ่มอีก {hiddenCount} รายการ ▾
-        </button>
+        <button type="button" onClick={() => setExpanded(true)} className="text-left text-[11px] font-semibold text-[var(--chart-violet)] hover:underline">{tx.raw("k17")}{hiddenCount}{tx.raw("k18")}</button>
       )}
       {expanded && items.length > initialCount && (
-        <button type="button" onClick={() => setExpanded(false)} className="text-left text-[11px] font-semibold text-[var(--ink-faint)] hover:underline">
-          ย่อ ▴
-        </button>
+        <button type="button" onClick={() => setExpanded(false)} className="text-left text-[11px] font-semibold text-[var(--ink-faint)] hover:underline">{tx.raw("k19")}</button>
       )}
     </div>
   );
@@ -108,12 +108,13 @@ export function CollapsibleList<T>({
  * one-line recommendation doesn't turn into a wall of text; the concrete
  * "ทำยังไง" steps are one click away for whoever actually wants them. */
 export function ApproachToggle({ approach }: { approach?: string[] }) {
+  const tx = useTranslations("rt");
   const [open, setOpen] = useState(false);
   if (!approach || approach.length === 0) return null;
   return (
     <div className="mt-1">
       <button type="button" onClick={() => setOpen((v) => !v)} className="text-left text-[10.5px] font-semibold text-[var(--chart-violet)] hover:underline">
-        {open ? "ซ่อนแนวทาง ▴" : "💡 แนวทางที่ AI แนะนำ ▾"}
+        {open ? tx.raw("k20") : tx.raw("k21")}
       </button>
       {open && (
         <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[11px] text-[var(--ink-soft)]">
@@ -155,9 +156,10 @@ export function LedgerRow({ r }: { r: AiInsightLedgerRecord }) {
  * a person's open total) actually reads as improvement for this subject —
  * the badge's color follows that, not the raw direction. */
 export function TrendBadge({ trend, goodDir, suffix }: { trend: AiInsightTrend | null; goodDir: "up" | "down"; suffix: string }) {
+  const tx = useTranslations("rt");
   if (!trend) return null;
   if (trend.dir === "flat") {
-    return <span className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[var(--ink-faint)]">→ เท่าเดิม</span>;
+    return <span className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[var(--ink-faint)]">{tx.raw("k22")}</span>;
   }
   const good = trend.dir === goodDir;
   return (
@@ -168,7 +170,7 @@ export function TrendBadge({ trend, goodDir, suffix }: { trend: AiInsightTrend |
       )}
     >
       {trend.dir === "up" ? <ArrowUp className="h-2.5 w-2.5" /> : <ArrowDown className="h-2.5 w-2.5" />}
-      {good ? "ดีขึ้น" : "แย่ลง"} {Math.abs(trend.change)}
+      {good ? tx.raw("k23") : tx.raw("k24")} {Math.abs(trend.change)}
       {suffix}
     </span>
   );
