@@ -409,78 +409,80 @@ export function RequestsHome({
               </span>
             </div>
           )}
-          {summary.total === 0 ? (
-            <div className="rounded-(--radius-lg) border border-dashed border-(--line) bg-(--bg) px-4 py-16 text-center text-sm text-(--ink-soft)">
-              {tab === "me" ? "ไม่มีใบรอคุณอนุมัติ" : tab === "pay" ? "ไม่มีใบรอจ่าย" : activeFilters ? "ไม่มีรายการตามตัวกรอง" : monthly ? "ไม่มีรายการในเดือนนี้" : "ยังไม่มีรายการ"}
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-(--radius-lg) border border-(--line) bg-(--bg)">
-              <div className="hidden grid-cols-[minmax(0,1fr)_170px_100px_160px_110px] gap-4 border-b border-(--line) bg-(--bg-soft) px-4 py-2 text-xs font-semibold text-(--ink-soft) xl:grid">
-                <span>รายการ</span>
-                <span>ของใคร</span>
-                <span>วันที่</span>
-                <span>สถานะ</span>
-                <span className="text-right">ยอด</span>
+          <div aria-busy={stale} className={stale ? "pointer-events-none opacity-50 transition-opacity" : "contents"}>
+            {summary.total === 0 ? (
+              <div className="rounded-(--radius-lg) border border-dashed border-(--line) bg-(--bg) px-4 py-16 text-center text-sm text-(--ink-soft)">
+                {tab === "me" ? "ไม่มีใบรอคุณอนุมัติ" : tab === "pay" ? "ไม่มีใบรอจ่าย" : activeFilters ? "ไม่มีรายการตามตัวกรอง" : monthly ? "ไม่มีรายการในเดือนนี้" : "ยังไม่มีรายการ"}
               </div>
-              <ul className="divide-y divide-(--line)">
-                {shown.slice(0, paging.count).map((r, i) => (
-                  <li key={r.id}>
-                    {monthly && r.workDate !== shown[i - 1]?.workDate && (
-                      <div className="flex items-baseline justify-between gap-2 bg-(--bg-soft) px-4 py-1.5 text-xs font-semibold text-(--ink-soft)">
-                        <span>
-                          {dayLabel(r.workDate)} · {dayCount(r.workDate)} ใบ
-                        </span>
-                        <span className="tabular-nums text-(--ink)">{baht(dayTotal(r.workDate))}</span>
-                      </div>
-                    )}
-                    <Link
-                      href={`/requests/${r.id}`}
-                      className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 hover:bg-(--bg-soft) xl:grid-cols-[minmax(0,1fr)_170px_100px_160px_110px] xl:items-center xl:gap-4 ${r.waitingMe || r.toPay ? "bg-red-50/50" : ""}`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <KindChip kind={r.kind} />
-                          <span className="truncate text-sm font-semibold text-(--ink)">{r.title}</span>
-                        </div>
-                        <div className="mt-0.5 truncate text-xs text-(--ink-soft)">
-                          {r.code}
-                          {r.meta ? ` · ${r.meta}` : ""}
-                          <span className="xl:hidden"> · {r.beneficiaryName} · {thaiDate(r.workDate)}</span>
-                        </div>
-                      </div>
-                      <div className="hidden min-w-0 xl:block">
-                        <div className="truncate text-sm text-(--ink)">{r.beneficiaryName}</div>
-                        <div className="text-xs text-(--ink-soft)">{r.beneficiaryLabel}</div>
-                      </div>
-                      <div className="hidden text-sm text-(--ink) xl:block">{thaiDate(r.workDate)}</div>
-                      <div className="col-start-1 row-start-2 xl:col-auto xl:row-auto">
-                        <StatusChip info={r.status} />
-                      </div>
-                      <div className="row-span-2 self-center text-right text-base font-bold tabular-nums text-(--ink) xl:row-span-1">
-                        {r.amountHidden ? <span className="text-xs font-medium text-(--ink-soft)" title={`ยอด OT บอกเงินเดือนได้ — เห็นเฉพาะเจ้าตัว / ${ceo} / ผู้ดูแลเงินเดือน`}>ซ่อนยอด</span> : baht(r.amount)}
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {paging.count < summary.total && (
-                <div ref={paging.sentinel} className="border-t border-(--line) p-2 text-center">
-                  <button type="button" onClick={paging.more} className="h-9 px-4 text-sm font-semibold text-(--ink)">
-                    ดูเพิ่มอีก {summary.total - paging.count} รายการ
-                  </button>
+            ) : (
+              <div className="overflow-hidden rounded-(--radius-lg) border border-(--line) bg-(--bg)">
+                <div className="hidden grid-cols-[minmax(0,1fr)_170px_100px_160px_110px] gap-4 border-b border-(--line) bg-(--bg-soft) px-4 py-2 text-xs font-semibold text-(--ink-soft) xl:grid">
+                  <span>รายการ</span>
+                  <span>ของใคร</span>
+                  <span>วันที่</span>
+                  <span>สถานะ</span>
+                  <span className="text-right">ยอด</span>
                 </div>
-              )}
-              <div className="flex justify-between border-t border-(--line) bg-(--bg-soft) px-4 py-2 text-xs text-(--ink-soft)">
-                <span>
-                  {summary.total} รายการ{monthly ? ` · ${monthTitle(viewMonth)}` : ""}
-                </span>
-                <span>
-                  รวม <strong className="text-(--ink)">{baht(sum)}</strong>
-                  {hiddenCount > 0 && <> (ไม่รวม OT ที่ซ่อนยอด {hiddenCount} ใบ)</>}
-                </span>
+                <ul className="divide-y divide-(--line)">
+                  {shown.slice(0, paging.count).map((r, i) => (
+                    <li key={r.id}>
+                      {monthly && r.workDate !== shown[i - 1]?.workDate && (
+                        <div className="flex items-baseline justify-between gap-2 bg-(--bg-soft) px-4 py-1.5 text-xs font-semibold text-(--ink-soft)">
+                          <span>
+                            {dayLabel(r.workDate)} · {dayCount(r.workDate)} ใบ
+                          </span>
+                          <span className="tabular-nums text-(--ink)">{baht(dayTotal(r.workDate))}</span>
+                        </div>
+                      )}
+                      <Link
+                        href={`/requests/${r.id}`}
+                        className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 hover:bg-(--bg-soft) xl:grid-cols-[minmax(0,1fr)_170px_100px_160px_110px] xl:items-center xl:gap-4 ${r.waitingMe || r.toPay ? "bg-red-50/50" : ""}`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <KindChip kind={r.kind} />
+                            <span className="truncate text-sm font-semibold text-(--ink)">{r.title}</span>
+                          </div>
+                          <div className="mt-0.5 truncate text-xs text-(--ink-soft)">
+                            {r.code}
+                            {r.meta ? ` · ${r.meta}` : ""}
+                            <span className="xl:hidden"> · {r.beneficiaryName} · {thaiDate(r.workDate)}</span>
+                          </div>
+                        </div>
+                        <div className="hidden min-w-0 xl:block">
+                          <div className="truncate text-sm text-(--ink)">{r.beneficiaryName}</div>
+                          <div className="text-xs text-(--ink-soft)">{r.beneficiaryLabel}</div>
+                        </div>
+                        <div className="hidden text-sm text-(--ink) xl:block">{thaiDate(r.workDate)}</div>
+                        <div className="col-start-1 row-start-2 xl:col-auto xl:row-auto">
+                          <StatusChip info={r.status} />
+                        </div>
+                        <div className="row-span-2 self-center text-right text-base font-bold tabular-nums text-(--ink) xl:row-span-1">
+                          {r.amountHidden ? <span className="text-xs font-medium text-(--ink-soft)" title={`ยอด OT บอกเงินเดือนได้ — เห็นเฉพาะเจ้าตัว / ${ceo} / ผู้ดูแลเงินเดือน`}>ซ่อนยอด</span> : baht(r.amount)}
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {paging.count < summary.total && (
+                  <div ref={paging.sentinel} className="border-t border-(--line) p-2 text-center">
+                    <button type="button" onClick={paging.more} className="h-9 px-4 text-sm font-semibold text-(--ink)">
+                      ดูเพิ่มอีก {summary.total - paging.count} รายการ
+                    </button>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-(--line) bg-(--bg-soft) px-4 py-2 text-xs text-(--ink-soft)">
+                  <span>
+                    {summary.total} รายการ{monthly ? ` · ${monthTitle(viewMonth)}` : ""}
+                  </span>
+                  <span>
+                    รวม <strong className="text-(--ink)">{baht(sum)}</strong>
+                    {hiddenCount > 0 && <> (ไม่รวม OT ที่ซ่อนยอด {hiddenCount} ใบ)</>}
+                  </span>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         {/* จอใหญ่: คอลัมน์ขวา */}
         {(stats || petty.length > 0) && (

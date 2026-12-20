@@ -209,12 +209,15 @@ for (const file of files) {
       };
     }
     const typedBody = found.body && Object.keys(found.body).length;
-    const takesBody = typedBody || found.form || found.fields.length || /\.(json|formData|text|arrayBuffer)\(\)/.test(handler?.getText() ?? "") && method !== "GET";
+    const takesBody = typedBody || found.form || found.fields.length || /\.(json|formData|text|arrayBuffer)\(\)|\bread\w*Json\(|\b(PUT|put\w*)\(\s*(req|request)\b/.test(handler?.getText() ?? "") && method !== "GET";
     if (method !== "GET" && (typedBody || found.fields.length)) {
       const schema = typedBody ? found.body : { type: "object", properties: Object.fromEntries(found.fields.map((f) => [f, {}])) };
       op.requestBody = { content: { [found.form ? "multipart/form-data" : "application/json"]: { schema } } };
     }
-    const known = Object.keys(found.responses).length > 0 ? "typed" : (found.other ?? "pending");
+    // schema ว่างเปล่า (any/unknown) หรือ object ที่ไม่มีช่อง = ยังไม่ได้บอกอะไร ไม่นับว่ามีรูปแบบ
+    const useful = (s) => (s.anyOf ? s.anyOf.every(useful) : Object.keys(s).length > 0 && !(s.type === "object" && !s.properties && !s.additionalProperties));
+    const ok = Object.entries(found.responses).filter(([status]) => Number(status) < 300).flatMap(([, list]) => list);
+    const known = ok.length && ok.every(useful) ? "typed" : (found.other ?? "pending");
     const bodyKind = method === "GET" || !takesBody ? "none" : typedBody ? "typed" : found.fields.length ? "fields" : "pending";
     op["x-schema"] = { request: bodyKind, response: known };
   }
