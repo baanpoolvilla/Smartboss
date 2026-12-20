@@ -13,6 +13,7 @@ import { readSettings as readSalarySettings, withSalaryTenant } from "@/modules/
 import { periodDates, periodLabel, periodOfDate, thaiDate } from "@/modules/salary/lib/types";
 import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { getTx } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +22,16 @@ const ROLE_TH: Record<string, string> = {
   MARKETING: "การตลาด", CEO: "CEO", TECHNICIAN: "ช่าง", CARETAKER: "ผู้ดูแลบ้าน", STAFF: "พนักงาน",
 };
 /** บทบาทหลักของคนนั้นเป็นภาษาไทย — ใช้แยกคนชื่อซ้ำในช่องค้นหา */
-const roleLabel = (roles: string[]) => roles.map((r) => ROLE_TH[r]).find(Boolean) ?? null;
+const ROLE_EN: Record<string, string> = {
+  ADMIN: "Admin", MANAGER: "Manager", HR_OFFICER: "HR", ACCOUNTANT: "Accounting", SALE_ADMIN: "Sales admin",
+  MARKETING: "Marketing", CEO: "CEO", TECHNICIAN: "Technician", CARETAKER: "House caretaker", STAFF: "Staff",
+};
+const roleLabel = (roles: string[], en = false) => roles.map((r) => (en ? ROLE_EN : ROLE_TH)[r]).find(Boolean) ?? null;
 
 /** ยื่นคำขอ — ประเภทที่เห็นขึ้นกับสิทธิ์: ทุกคนเบิกค่าใช้จ่าย/เบิกไปก่อนของตัวเองได้ · OT เบิกล่วงหน้า ช่างภายนอก = คนที่ลงให้คนอื่นได้ */
 export default async function NewRequestPage({ searchParams }: { searchParams: Promise<{ kind?: string; from?: string; who?: string }> }) {
+  const tx = await getTx("req");
+  const en = tx.raw("lang") === "en";
   const ceo = await ceoTitle();
   const { session, viewer } = await requestsPage();
   const sp = await searchParams;
@@ -70,11 +77,11 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   const today = bangkokToday();
   const advanceRound =
     kinds.includes("advance") && (await usesSalaryModule(session.orgId))
-      ? await withSalaryTenant(session.orgId, async (tx) => {
-          const { cutoffDay, payDay } = await readSalarySettings(tx, session.orgId);
+      ? await withSalaryTenant(session.orgId, async (db) => {
+          const { cutoffDay, payDay } = await readSalarySettings(db, session.orgId);
           const p = periodOfDate(today, cutoffDay);
           const d = periodDates(p, cutoffDay, payDay);
-          return `เบิกวันนี้ → หักคืนในเงินเดือนรอบ ${periodLabel(p)} (${thaiDate(d.startsOn, false)}–${thaiDate(d.endsOn, false)} จ่าย ${thaiDate(d.payDate, false)})`;
+          return tx("k704", { p0: String(periodLabel(p)), p1: String(thaiDate(d.startsOn, en)), p2: String(thaiDate(d.endsOn, en)), p3: String(thaiDate(d.payDate, en)) });
         })
       : null;
   // เปิดจากคนงานรายวัน › จ่ายเงิน › OT คนงาน
@@ -82,7 +89,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   const initialKind = workerOnly ? "ot" : source ? source.kind : KINDS.includes(sp.kind as RequestKind) ? (sp.kind as RequestKind) : null;
 
   return (
-    <AppScaffold title={source ? `เบิกซ้ำ: ${source.title}` : workerOnly ? "ลง OT คนงาน" : "ยื่นคำขอ"} backHref={workerOnly ? "/daily-workers/pay/ot" : "/requests"} width="max-w-none">
+    <AppScaffold title={source ? tx("k705", { p0: String(source.title) }) : workerOnly ? tx.raw("k706") : tx.raw("k707")} backHref={workerOnly ? "/daily-workers/pay/ot" : "/requests"} width="max-w-none">
       <RequestForm
         initial={repeat}
         kinds={workerOnly ? ["ot"] : kinds}
@@ -92,7 +99,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         canFileOthers={viewer.canFileOthers}
         canSetWorkerRate={viewer.canApprove || viewer.canApproveCeo}
         canManageVendors={await canManageVendors(session)}
-        people={people.filter((p) => !workerOnly || p.isWorker).map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles) ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
+        people={people.filter((p) => !workerOnly || p.isWorker).map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles, en) ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
         properties={properties}
         workOrders={workOrders}
         vendors={vendors.map((v) => ({ id: v.id, name: v.name, whtPercent: v.whtPercent, vatRegistered: v.vatRegistered }))}

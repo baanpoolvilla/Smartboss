@@ -7,7 +7,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 
 import { createOtGroupAction, createRequestAction, previewRequestAction, updateRequestAction, type Preview, type UploadedFile } from "../actions";
 import {
-  KIND_META,
+  kindMeta,
   amountMismatch,
   baht,
   borneBreakdown,
@@ -33,6 +33,7 @@ import { KindChip, MoneyRow, Notice } from "./ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { useTranslations } from "next-intl";
 export interface FormPerson {
   userId: string;
   name: string;
@@ -133,6 +134,8 @@ export function RequestForm({
   workerOtPercent?: number;
   initial?: EditInitial;
 }) {
+  const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const ceo = useCeoTitle();
   const router = useRouter();
   const [kind, setKind] = useState<RequestKind | null>(initialKind && kinds.includes(initialKind) ? initialKind : kinds.length === 1 ? kinds[0]! : null);
@@ -411,7 +414,7 @@ export function RequestForm({
   const picker = (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {kinds.map((k) => {
-        const m = KIND_META[k];
+        const m = kindMeta(k, en);
         const on = kind === k;
         return (
           <button
@@ -422,7 +425,7 @@ export function RequestForm({
             className={`flex flex-col items-start gap-1 rounded-(--radius-lg) border p-3.5 text-left transition-colors ${on ? "border-2 border-(--brand-navy) bg-slate-50 p-[13px]" : "border-(--line) bg-(--bg) hover:bg-(--bg-soft)"}`}
           >
             <span className="flex items-center gap-2">
-              <KindChip kind={k} />
+              <KindChip kind={k} en={en} />
               <span className="text-sm font-bold text-(--ink)">{m.label}</span>
             </span>
             <span className="text-xs text-(--ink-soft)">{m.hint}</span>
@@ -438,7 +441,7 @@ export function RequestForm({
   if (!kind) {
     return (
       <div className="flex flex-col gap-3">
-        <h2 className="text-base font-bold text-(--ink)">จะยื่นเรื่องอะไร</h2>
+        <h2 className="text-base font-bold text-(--ink)">{tx.raw("k473")}</h2>
         {picker}
       </div>
     );
@@ -448,8 +451,8 @@ export function RequestForm({
   const pendingBox = (
     <div className="flex flex-col gap-2 rounded-(--radius) border border-amber-300 bg-amber-50 p-3">
       <label className={labelCls}>
-        <span className={labelText}>ชื่อคนที่ยังไม่มีในระบบ</span>
-        <input className={field} value={pendingName ?? ""} onChange={(e) => setPendingName(e.target.value)} placeholder="ชื่อ-นามสกุล หรือชื่อที่เรียก" maxLength={120} autoFocus />
+        <span className={labelText}>{tx.raw("k474")}</span>
+        <input className={field} value={pendingName ?? ""} onChange={(e) => setPendingName(e.target.value)} placeholder={tx.raw("k475")} maxLength={120} autoFocus />
       </label>
       <NameHints
         value={pendingName ?? ""}
@@ -464,17 +467,15 @@ export function RequestForm({
           setBeneficiary(id);
         }}
       />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="เป็นคนงานหรือพนักงาน">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tx.raw("k476")}>
         {pendingKinds.map((k) => (
           <button key={k} type="button" aria-pressed={pendingKind === k} onClick={() => setPendingKind(k)} className={`h-9 rounded-full px-3.5 text-sm ${pendingKind === k ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
-            {k === "worker" ? "คนงานรายวัน" : "พนักงานรายเดือน"}
+            {k === "worker" ? tx.raw("k477") : tx.raw("k478")}
           </button>
         ))}
       </div>
-      <span className="text-xs text-(--ink-soft)">อนุมัติและจ่ายได้ตามปกติ · เพิ่มคนนี้เข้าระบบแล้วกดผูกชื่อในใบ{kind === "advance" ? ` · เบิกล่วงหน้าต้องให้ ${ceo} อนุมัติ ยังไม่นับเพดานจนกว่าจะผูก` : ""}</span>
-      <button type="button" className="self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setPendingName(null)}>
-        เลือกจากรายชื่อแทน
-      </button>
+      <span className="text-xs text-(--ink-soft)">{tx.raw("k479")}{kind === "advance" ? tx("k480", { p0: String(ceo) }) : ""}</span>
+      <button type="button" className="self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setPendingName(null)}>{tx.raw("k481")}</button>
     </div>
   );
   const pendingLink =
@@ -487,9 +488,7 @@ export function RequestForm({
           setBeneficiary("");
           setPendingKind(pendingKinds.includes(kind === "advance" ? "worker" : "staff") ? (kind === "advance" ? "worker" : "staff") : pendingKinds[0]!);
         }}
-      >
-        ＋ ยังไม่มีในระบบ? พิมพ์ชื่อไว้ก่อน
-      </button>
+      >{tx.raw("k482")}</button>
     ) : null;
 
   // รายชื่อสำหรับช่องค้นหา — บรรทัดรองแยกคนชื่อซ้ำ (แผนก · บทบาท · อีเมล)
@@ -499,17 +498,17 @@ export function RequestForm({
       .map((p) => ({
         id: p.userId,
         name: p.name,
-        badge: p.isWorker ? "คนงาน" : undefined,
-        sub: [p.departmentName, p.isWorker ? "คนงานรายวัน" : p.roleLabel, p.email].filter(Boolean).join(" · "),
+        badge: p.isWorker ? tx.raw("k483") : undefined,
+        sub: [p.departmentName, p.isWorker ? tx.raw("k484") : p.roleLabel, p.email].filter(Boolean).join(" · "),
         keywords: p.email ?? "",
       }));
 
   const placeFields = (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <PersonPicker
-        label="บ้าน / สถานที่ (ถ้ามี)"
-        placeholder="พิมพ์ชื่อบ้าน"
-        emptyText="ไม่พบบ้านนี้"
+        label={tx.raw("k485")}
+        placeholder={tx.raw("k486")}
+        emptyText={tx.raw("k487")}
         allowClear
         items={properties.map((p) => ({ id: p.id, name: p.name, sub: "" }))}
         value={propertyId}
@@ -519,9 +518,9 @@ export function RequestForm({
         }}
       />
       <PersonPicker
-        label="ใบงานที่เกี่ยวข้อง (ถ้ามี)"
-        placeholder="พิมพ์เลขใบงานหรือชื่องาน"
-        emptyText="ไม่พบใบงาน"
+        label={tx.raw("k488")}
+        placeholder={tx.raw("k489")}
+        emptyText={tx.raw("k490")}
         allowClear
         items={wos.map((w) => ({ id: w.id, name: `${w.code} · ${w.title}`, sub: properties.find((p) => p.id === w.propertyId)?.name ?? "" }))}
         value={workOrderId}
@@ -538,18 +537,18 @@ export function RequestForm({
     <div className="flex flex-col gap-4">
       {editId ? (
         <div className="flex items-center gap-2 rounded-(--radius-lg) border border-(--line) bg-(--bg) px-4 py-3">
-          <KindChip kind={kind} />
-          <span className="text-sm font-bold text-(--ink)">แก้ไข{KIND_META[kind].label}</span>
-          <span className="ml-auto text-xs text-(--ink-soft)">แก้ได้จนกว่าจะมีคนอนุมัติ</span>
+          <KindChip kind={kind} en={en} />
+          <span className="text-sm font-bold text-(--ink)">{tx.raw("k491")}{kindMeta(kind, en).label}</span>
+          <span className="ml-auto text-xs text-(--ink-soft)">{tx.raw("k492")}</span>
         </div>
       ) : (
       <details className="group rounded-(--radius-lg) border border-(--line) bg-(--bg)">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3">
           <span className="flex items-center gap-2">
-            <KindChip kind={kind} />
-            <span className="text-sm font-bold text-(--ink)">{KIND_META[kind].label}</span>
+            <KindChip kind={kind} en={en} />
+            <span className="text-sm font-bold text-(--ink)">{kindMeta(kind, en).label}</span>
           </span>
-          <span className="text-xs font-medium text-(--app-strong)">เปลี่ยนประเภท</span>
+          <span className="text-xs font-medium text-(--app-strong)">{tx.raw("k493")}</span>
         </summary>
         <div className="border-t border-(--line) p-3">{picker}</div>
       </details>
@@ -562,11 +561,11 @@ export function RequestForm({
           {kind === "contractor" ? (
             <div className="flex flex-col gap-2">
               <PersonPicker
-                label="จ้างใคร"
-                placeholder="พิมพ์ชื่อช่าง/ร้าน"
-                emptyText="ยังไม่มีในทะเบียน — พิมพ์ชื่อในช่องด้านล่าง"
+                label={tx.raw("k494")}
+                placeholder={tx.raw("k495")}
+                emptyText={tx.raw("k496")}
                 allowClear
-                items={vendors.map((v) => ({ id: v.id, name: v.name, sub: [v.whtPercent ? `หัก ณ ที่จ่าย ${v.whtPercent}%` : "ไม่หัก ณ ที่จ่าย", v.vatRegistered ? "จด VAT" : ""].filter(Boolean).join(" · ") }))}
+                items={vendors.map((v) => ({ id: v.id, name: v.name, sub: [v.whtPercent ? tx("k497", { p0: String(v.whtPercent) }) : tx.raw("k498"), v.vatRegistered ? tx.raw("k499") : ""].filter(Boolean).join(" · ") }))}
                 value={vendorId}
                 onChange={(v) => {
                   setVendorId(v);
@@ -574,31 +573,25 @@ export function RequestForm({
                 }}
               />
               {!vendorId && (
-                <input className={field} placeholder="ชื่อช่าง/ร้าน (ยังไม่อยู่ในทะเบียน)" value={vendorName} onChange={(e) => setVendorName(e.target.value)} aria-label="ชื่อช่างหรือร้าน" />
+                <input className={field} placeholder={tx.raw("k500")} value={vendorName} onChange={(e) => setVendorName(e.target.value)} aria-label={tx.raw("k501")} />
               )}
               {canManageVendors && (
-                <Link href="/requests/vendors" className="self-start text-xs font-medium text-(--app-strong) underline-offset-2 hover:underline">
-                  + เพิ่มเข้าทะเบียน (เก็บเลขภาษี บัญชีธนาคาร ไว้ใช้ครั้งต่อไป)
-                </Link>
+                <Link href="/requests/vendors" className="self-start text-xs font-medium text-(--app-strong) underline-offset-2 hover:underline">{tx.raw("k502")}</Link>
               )}
             </div>
           ) : selfKind ? (
             <div className="flex flex-col gap-2">
               {!onBehalf ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm">
-                  <span>
-                    เบิกให้: <strong>{me.name}</strong> (ตัวเอง)
-                  </span>
+                  <span>{tx.raw("k503")}<strong>{me.name}</strong>{tx.raw("k504")}</span>
                   {canFileOthers && (
-                    <button type="button" className="text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setOnBehalf(true)}>
-                      ยื่นแทนคนอื่น
-                    </button>
+                    <button type="button" className="text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setOnBehalf(true)}>{tx.raw("k505")}</button>
                   )}
                 </div>
               ) : pendingActive ? (
                 pendingBox
               ) : (
-                <PersonPicker label="ยื่นแทนใคร" items={peopleItems(null)} value={beneficiary} onChange={setBeneficiary} />
+                <PersonPicker label={tx.raw("k506")} items={peopleItems(null)} value={beneficiary} onChange={setBeneficiary} />
               )}
               {onBehalf && pendingLink}
             </div>
@@ -606,27 +599,27 @@ export function RequestForm({
             pendingBox
           ) : (
             <PersonPicker
-              label={kind === "ot" ? "ใครทำ OT" : "เบิกให้ใคร"}
+              label={kind === "ot" ? tx.raw("k507") : tx.raw("k508")}
               items={kind === "advance" && settings.advanceRules.who !== "all" ? peopleItems(me.userId).filter((i) => !!people.find((p) => p.userId === i.id)?.isWorker === (settings.advanceRules.who === "worker")) : peopleItems(me.userId)}
               value={beneficiary}
               onChange={setBeneficiary}
-              hint={kind === "ot" ? "ลง OT ให้ตัวเองไม่ได้" : kind === "advance" && settings.advanceRules.who !== "all" ? (settings.advanceRules.who === "worker" ? "เบิกล่วงหน้าได้เฉพาะคนงานรายวัน" : "เบิกล่วงหน้าได้เฉพาะพนักงานรายเดือน") : "ขอให้ตัวเองไม่ได้"}
+              hint={kind === "ot" ? tx.raw("k509") : kind === "advance" && settings.advanceRules.who !== "all" ? (settings.advanceRules.who === "worker" ? tx.raw("k510") : tx.raw("k511")) : tx.raw("k512")}
             />
           )}
           {kind === "advance" && pendingLink}
           {groupMode && (effectiveBeneficiary || pendingList.length > 0 || typing !== null) && (
             <div className="flex flex-col gap-2 rounded-(--radius) border border-dashed border-(--line) p-3">
               {pendingList.length > 0 && (
-                <ul className="flex flex-col gap-1.5" aria-label="คนที่ยังไม่มีในระบบ">
+                <ul className="flex flex-col gap-1.5" aria-label={tx.raw("k513")}>
                   {pendingList.map((n) => (
                     <li key={n} className="flex flex-wrap items-center justify-between gap-2 rounded-(--radius) bg-amber-50 px-3 py-1.5 text-sm">
                       <span className="min-w-0 flex-1 truncate">
                         <span className="font-semibold text-(--ink)">{n}</span>
-                        <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{pendingStaff.includes(n) ? "พนักงาน" : "คนงาน"} · ยังไม่มีในระบบ</span>
+                        <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{pendingStaff.includes(n) ? tx.raw("k514") : tx.raw("k515")}{tx.raw("k516")}</span>
                       </span>
                       <button
                         type="button"
-                        aria-label={`เอา ${n} ออก`}
+                        aria-label={tx("k517", { p0: String(n) })}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg)"
                         onClick={() => {
                           setPendingNames(pendingNames.filter((x) => x !== n));
@@ -640,18 +633,18 @@ export function RequestForm({
                 </ul>
               )}
               {extraIds.length > 0 && (
-                <ul className="flex flex-col gap-1.5" aria-label="คนที่ทำด้วยกัน">
+                <ul className="flex flex-col gap-1.5" aria-label={tx.raw("k518")}>
                   {extraIds.map((id) => {
                     const p = people.find((x) => x.userId === id);
                     return (
                       <li key={id} className="flex items-center justify-between gap-2 rounded-(--radius) bg-(--bg-soft) px-3 py-1.5 text-sm">
                         <span className="min-w-0 truncate">
                           <span className="font-semibold text-(--ink)">{p?.name ?? id}</span>
-                          {p?.isWorker && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">คนงาน</span>}
+                          {p?.isWorker && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{tx.raw("k519")}</span>}
                         </span>
                         <button
                           type="button"
-                          aria-label={`เอา ${p?.name ?? ""} ออก`}
+                          aria-label={tx("k520", { p0: String(p?.name ?? "") })}
                           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg)"
                           onClick={() => setExtras(extras.filter((x) => x !== id))}
                         >
@@ -664,21 +657,21 @@ export function RequestForm({
               )}
               {effectiveBeneficiary && realCount + pendingList.length < 30 && (
                 <PersonPicker
-                  label={realCount + pendingList.length > 1 ? `เพิ่มคนที่ทำด้วยกันอีก (รวม ${realCount + pendingList.length} คน)` : "มีคนทำด้วยกันอีกไหม (ถ้ามี)"}
-                  placeholder="พิมพ์ชื่อคนที่ทำงานนี้ด้วยกัน"
+                  label={realCount + pendingList.length > 1 ? tx("k521", { p0: String(realCount + pendingList.length) }) : tx.raw("k522")}
+                  placeholder={tx.raw("k523")}
                   items={peopleItems(me.userId).filter((i) => i.id !== effectiveBeneficiary && !extras.includes(i.id))}
                   value=""
                   onChange={(v) => v && setExtras([...extras, v])}
-                  hint="วันที่ เวลา อัตรา และงานเดียวกัน · ส่งแล้วแยกเป็นใบละคน แต่ละคนคิดเงินจากเงินเดือน/ค่าแรงของตัวเอง ไม่หารกัน"
+                  hint={tx.raw("k524")}
                 />
               )}
               {typing !== null && (
                 <div className="flex flex-col gap-1.5 text-sm">
-                  <label htmlFor="pending-name" className="font-semibold text-(--ink)">ชื่อคนที่ยังไม่มีในระบบ</label>
-                  <div className="flex flex-wrap gap-2" role="group" aria-label="เป็นคนงานหรือพนักงาน">
+                  <label htmlFor="pending-name" className="font-semibold text-(--ink)">{tx.raw("k525")}</label>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label={tx.raw("k526")}>
                     {(workerOnly ? (["worker"] as const) : (["worker", "staff"] as const)).map((k) => (
                       <button key={k} type="button" aria-pressed={typingKind === k} onClick={() => setTypingKind(k)} className={`h-9 rounded-full px-3.5 text-sm ${typingKind === k ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
-                        {k === "worker" ? "คนงานรายวัน" : "พนักงานรายเดือน"}
+                        {k === "worker" ? tx.raw("k527") : tx.raw("k528")}
                       </button>
                     ))}
                   </div>
@@ -687,7 +680,7 @@ export function RequestForm({
                       id="pending-name"
                       autoFocus
                       className={`${fieldNoW} min-w-0 flex-1`}
-                      placeholder="เช่น มิ้นต์ (คนงานใหม่)"
+                      placeholder={tx.raw("k529")}
                       value={typing}
                       maxLength={120}
                       onChange={(e) => setTyping(e.target.value)}
@@ -705,12 +698,8 @@ export function RequestForm({
                       onClick={() => {
                         addPending(typing);
                       }}
-                    >
-                      เพิ่ม
-                    </button>
-                    <button type="button" className="h-11 shrink-0 rounded-(--radius) border border-(--line) px-3 text-sm text-(--ink-soft)" onClick={() => setTyping(null)}>
-                      ยกเลิก
-                    </button>
+                    >{tx.raw("k530")}</button>
+                    <button type="button" className="h-11 shrink-0 rounded-(--radius) border border-(--line) px-3 text-sm text-(--ink-soft)" onClick={() => setTyping(null)}>{tx.raw("k531")}</button>
                   </div>
                   <NameHints
                     value={typing}
@@ -726,20 +715,18 @@ export function RequestForm({
                       else if (id !== beneficiary && !extras.includes(id)) setExtras([...extras, id]);
                     }}
                   />
-                  <span className="text-xs text-(--ink-soft)">กรอกแค่ชื่อกับเวลา · HR จะใส่เงินค่า OT ในใบเอง แล้วอนุมัติ{typingKind === "staff" ? " · พนักงานที่ยังไม่มีในระบบ จ่ายเงินสด/โอนแยก ไม่เข้ารอบเงินเดือน (ไม่นับประกันสังคม/ภาษี)" : ""}</span>
+                  <span className="text-xs text-(--ink-soft)">{tx.raw("k532")}{typingKind === "staff" ? tx.raw("k533") : ""}</span>
                 </div>
               )}
             </div>
           )}
           {groupMode && typing === null && realCount + pendingList.length < 30 && (
             <button type="button" className="-mt-2 self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setTyping("")}>
-              ＋ {workerOnly ? "คนงาน" : "คนงาน/พนักงาน"}ยังไม่มีในระบบ? พิมพ์ชื่อไว้ก่อน
-            </button>
+              ＋ {workerOnly ? tx.raw("k534") : tx.raw("k535")}{tx.raw("k536")}</button>
           )}
           {person?.isWorker && kind === "advance" && (
             <Notice tone="warn">
-              <strong>คนงานรายวัน</strong> — จ่ายแล้วลงเป็น &quot;เบิกล่วงหน้า&quot; ในบัญชีค่าแรง หักคืนจากค่าแรงวันถัดไปเอง
-            </Notice>
+              <strong>{tx.raw("k537")}</strong>{tx.raw("k538")}</Notice>
           )}
 
           {/* OT */}
@@ -747,37 +734,34 @@ export function RequestForm({
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className={labelCls}>
-                  <span className={labelText}>วันที่ทำ</span>
+                  <span className={labelText}>{tx.raw("k539")}</span>
                   <input type="date" className={field} value={workDate} max={today} onChange={(e) => setWorkDate(e.target.value)} />
                 </label>
                 <label className={labelCls}>
-                  <span className={labelText}>เริ่ม</span>
+                  <span className={labelText}>{tx.raw("k540")}</span>
                   <input type="time" className={field} value={otStart} onChange={(e) => setOtStart(e.target.value)} />
                 </label>
                 <label className={labelCls}>
-                  <span className={labelText}>ถึง</span>
+                  <span className={labelText}>{tx.raw("k541")}</span>
                   <input type="time" className={field} value={otEnd} onChange={(e) => setOtEnd(e.target.value)} />
                 </label>
               </div>
-              {otMinutes > 0 && <div className="-mt-2 text-xs text-(--ink-soft)">รวม {hoursText(otMinutes)}{otEnd <= otStart ? " (ข้ามเที่ยงคืน)" : ""}</div>}
+              {otMinutes > 0 && <div className="-mt-2 text-xs text-(--ink-soft)">{tx.raw("k542")}{hoursText(otMinutes, en)}{otEnd <= otStart ? tx.raw("k543") : ""}</div>}
               {/* คนงานรายวัน กับ พนักงานรายเดือน คิดคนละแบบ — แยกกล่องให้เห็นชัดตอนลงใบ (ผู้ใช้ 2/12/2569) */}
               {hasWorker && canSetWorkerRate && (
                 <section className="flex flex-col gap-2.5 rounded-(--radius) border-2 border-amber-300 bg-amber-50/60 p-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">คนงานรายวัน</span>
-                    <span className="text-sm font-semibold text-(--ink)">คิดจากค่าแรงรายวันของคนงานคนนั้น</span>
+                    <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">{tx.raw("k544")}</span>
+                    <span className="text-sm font-semibold text-(--ink)">{tx.raw("k545")}</span>
                   </div>
-                  <div className="rounded-(--radius) bg-(--bg) px-3 py-2 text-sm text-(--ink)">
-                    ค่าแรง/วัน ÷ ชั่วโมงทำงานปกติต่อวัน (ปกติ 8) = ค่าแรงต่อชั่วโมง × <b>อัตรา</b> × ชั่วโมงที่ทำ
-                    {person?.isWorker && preview?.formula && preview.baseKind === "daily" && (
+                  <div className="rounded-(--radius) bg-(--bg) px-3 py-2 text-sm text-(--ink)">{tx.raw("k546")}<b>{tx.raw("k547")}</b>{tx.raw("k548")}{person?.isWorker && preview?.formula && preview.baseKind === "daily" && (
                       <div className="mt-1 text-xs text-(--ink-soft)">{person.name}: {preview.formula} = <b className="text-(--ink)">{baht(preview.amount ?? 0)}</b></div>
                     )}
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <span className={labelText}>อัตรา OT ใบนี้</span>
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="อัตรา OT คนงาน">
-                      <button type="button" aria-pressed={workerPct === null && !customMult} onClick={() => { setWorkerPct(null); setCustomMult(""); }} className={`h-9 rounded-full px-3.5 text-sm ${workerPct === null && !customMult ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
-                        ตามที่ตั้งไว้{person?.isWorker && workerPct === null && preview?.percent ? ` (${multText(preview.percent)})` : ""}
+                    <span className={labelText}>{tx.raw("k549")}</span>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label={tx.raw("k550")}>
+                      <button type="button" aria-pressed={workerPct === null && !customMult} onClick={() => { setWorkerPct(null); setCustomMult(""); }} className={`h-9 rounded-full px-3.5 text-sm ${workerPct === null && !customMult ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>{tx.raw("k551")}{person?.isWorker && workerPct === null && preview?.percent ? ` (${multText(preview.percent)})` : ""}
                       </button>
                       {WORKER_OT_PRESETS.map((pct) => (
                         <button key={pct} type="button" aria-pressed={workerPct === pct && !customMult} onClick={() => { setWorkerPct(pct); setCustomMult(""); }} className={`h-9 min-w-12 rounded-full px-3.5 text-sm tabular-nums ${workerPct === pct && !customMult ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
@@ -788,8 +772,8 @@ export function RequestForm({
                         ×
                         <input
                           inputMode="decimal"
-                          aria-label="อัตราอื่น (เท่า)"
-                          placeholder="อื่น ๆ"
+                          aria-label={tx.raw("k552")}
+                          placeholder={tx.raw("k553")}
                           value={customMult}
                           onChange={(e) => {
                             const v = e.target.value.replace(/[^\d.]/g, "").slice(0, 4);
@@ -800,70 +784,63 @@ export function RequestForm({
                         />
                       </label>
                     </div>
-                    {customMult && workerPct === null && <span className="text-xs text-red-700">ใส่ได้ตั้งแต่ ×1 ถึง ×5 (เช่น 2.5)</span>}
-                    <span className="text-xs text-(--ink-soft)">
-                      ปกติใช้ “ตามที่ตั้งไว้” (ตั้งอัตราประจำรายคน/ทั้งบริษัทได้ที่ คนงานรายวัน › จ่ายเงิน › ตั้งค่าแรง) · เลือกอัตราอื่นเฉพาะใบนี้ เช่น วันหยุด ×2 · HR ปรับได้อีกตอนตรวจ
-                    </span>
+                    {customMult && workerPct === null && <span className="text-xs text-red-700">{tx.raw("k554")}</span>}
+                    <span className="text-xs text-(--ink-soft)">{tx.raw("k555")}</span>
                   </div>
-                  {hasSystemWorker && <span className="text-xs text-amber-900">คนงานในระบบ: อนุมัติแล้ว ค่า OT เข้าบัญชีค่าแรงของคนงานเอง จ่ายพร้อมค่าแรง — ไม่ต้องลงซ้ำที่หน้าคนงาน</span>}
-                  {hasTypedWorker && <span className="text-xs text-amber-900">คนงานที่พิมพ์ชื่อไว้ (ยังไม่มีในระบบ): HR ใส่ค่าแรงตอนตรวจ ระบบคิดด้วยอัตราที่เลือกนี้ หรือ HR กรอกยอดเอง · อนุมัติแล้วจ่ายเงินสด/โอนแยก</span>}
+                  {hasSystemWorker && <span className="text-xs text-amber-900">{tx.raw("k556")}</span>}
+                  {hasTypedWorker && <span className="text-xs text-amber-900">{tx.raw("k557")}</span>}
                 </section>
               )}
               {hasStaff && (
                 <section className="flex flex-col gap-2.5 rounded-(--radius) border-2 border-(--brand-navy)/30 bg-(--bg-soft) p-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-(--brand-navy) px-2.5 py-0.5 text-xs font-bold text-white">พนักงานรายเดือน</span>
-                    <span className="text-sm font-semibold text-(--ink)">{hasSystemStaff ? "คิดจากเงินเดือน ÷ 30 ÷ 8 ชม. × ชั่วโมงที่ทำ" : "ยังไม่มีในระบบ — HR กรอกยอดเอง"}</span>
+                    <span className="rounded-full bg-(--brand-navy) px-2.5 py-0.5 text-xs font-bold text-white">{tx.raw("k558")}</span>
+                    <span className="text-sm font-semibold text-(--ink)">{hasSystemStaff ? tx.raw("k559") : tx.raw("k560")}</span>
                   </div>
-                  {hasTypedStaff && <span className="text-xs text-(--ink)">พนักงานที่พิมพ์ชื่อไว้: ไม่มีเงินเดือนในระบบให้คิด HR กรอกยอดตอนตรวจ · จ่ายเงินสด/โอนแยก ไม่เข้ารอบเงินเดือน</span>}
+                  {hasTypedStaff && <span className="text-xs text-(--ink)">{tx.raw("k561")}</span>}
                   {!hasSystemStaff ? null : settings.otRateMode === "flat" ? (
-                    <div className="text-xs text-(--ink-soft)">อัตราเดียว ตามที่บริษัทตั้งไว้ · ยอดเข้ารอบเงินเดือน</div>
+                    <div className="text-xs text-(--ink-soft)">{tx.raw("k562")}</div>
                   ) : (
                     <label className={labelCls}>
-                      <span className={labelText}>อัตรา OT</span>
+                      <span className={labelText}>{tx.raw("k563")}</span>
                       <select className={field} value={rateId} onChange={(e) => setRateId(e.target.value)}>
                         {otRates.map((r) => (
                           <option key={r.id} value={r.id}>{r.label} · {r.percent}%</option>
                         ))}
                       </select>
-                      <span className="text-xs text-(--ink-soft)">เปลี่ยนอัตราได้ที่เมนู ตั้งค่า · ยอดเข้ารอบเงินเดือน (ยอดเห็นเฉพาะเจ้าตัว / {ceo} / ผู้ดูแลเงินเดือน)</span>
+                      <span className="text-xs text-(--ink-soft)">{tx.raw("k564")}{ceo}{tx.raw("k565")}</span>
                     </label>
                   )}
                 </section>
               )}
               {canTypeOtMoney &&
                 (otMoney === null ? (
-                  <button type="button" className="self-start rounded-full border border-(--line) bg-(--bg) px-4 py-2 text-sm font-medium text-(--app-strong) hover:bg-(--bg-soft)" onClick={() => setOtMoney("")}>
-                    ＋ รู้ค่า OT แล้ว? ใส่เงินเลย
-                  </button>
+                  <button type="button" className="self-start rounded-full border border-(--line) bg-(--bg) px-4 py-2 text-sm font-medium text-(--app-strong) hover:bg-(--bg-soft)" onClick={() => setOtMoney("")}>{tx.raw("k566")}</button>
                 ) : (
                   <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3">
                     <label className="flex flex-wrap items-center gap-2 text-sm text-(--ink)">
-                      <span className="font-semibold">ค่า OT ครั้งนี้</span>
-                      <input inputMode="decimal" aria-label="ค่า OT ครั้งนี้" className={`${fieldNoW} w-32 text-right text-base`} value={otMoney} onChange={(e) => setOtMoney(e.target.value)} placeholder="0" autoFocus />
-                      <span>บาท</span>
+                      <span className="font-semibold">{tx.raw("k567")}</span>
+                      <input inputMode="decimal" aria-label={tx.raw("k568")} className={`${fieldNoW} w-32 text-right text-base`} value={otMoney} onChange={(e) => setOtMoney(e.target.value)} placeholder="0" autoFocus />
+                      <span>{tx.raw("k569")}</span>
                     </label>
-                    <span className="text-xs text-(--ink-soft)">HR จะเห็นยอดนี้ แก้ได้ และยังต้องกดอนุมัติ</span>
-                    <button type="button" className="self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setOtMoney(null)}>
-                      ไม่รู้ ให้ HR ใส่
-                    </button>
+                    <span className="text-xs text-(--ink-soft)">{tx.raw("k570")}</span>
+                    <button type="button" className="self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setOtMoney(null)}>{tx.raw("k571")}</button>
                   </div>
                 ))}
               {manualOt && (
                 <div className="rounded-(--radius) border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                  {preview?.needsManual} — ส่งได้เลย ไม่ต้องกรอกเงิน
-                </div>
+                  {preview?.needsManual}{tx.raw("k572")}</div>
               )}
               <label className={labelCls}>
-                <span className={labelText}>ทำอะไร</span>
-                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น ซ่อมปั๊มสระด่วนหลังเลิกงาน" maxLength={160} />
+                <span className={labelText}>{tx.raw("k573")}</span>
+                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx.raw("k574")} maxLength={160} />
               </label>
               <label className={labelCls}>
-                <span className={labelText}>รายละเอียด <span className="font-normal text-(--ink-soft)">(ทำไมต้องทำนอกเวลา ใครสั่ง)</span></span>
+                <span className={labelText}>{tx.raw("k575")}<span className="font-normal text-(--ink-soft)">{tx.raw("k576")}</span></span>
                 <textarea rows={3} className={`${field} h-auto py-2`} value={detail} onChange={(e) => setDetail(e.target.value)} />
               </label>
               {placeFields}
-              <FilePicker role="evidence" files={files} onChange={setFiles} label="หลักฐาน (ถ้ามี)" hint="ไม่บังคับ — HR ตรวจจากเวลาสแกนเข้า-ออกได้ ถ้ามีรูปงาน/แชทสั่งงานแนบไว้จะตรวจง่ายขึ้น" today={today} />
+              <FilePicker role="evidence" files={files} onChange={setFiles} label={tx.raw("k577")} hint={tx.raw("k578")} today={today} />
             </>
           )}
 
@@ -873,41 +850,39 @@ export function RequestForm({
               {settings.noReceiptMax !== null && (
                 <label className="flex items-start gap-3 rounded-(--radius) border border-(--line) px-3 py-2.5 text-sm">
                   <input type="checkbox" className="mt-1 h-4 w-4" checked={noBill} onChange={(e) => setNoBill(e.target.checked)} />
-                  <span>
-                    ร้านไม่มีบิล (ตลาด / ร้านเล็ก)
-                    <span className="block text-xs text-(--ink-soft)">กรอกใบรับรองแทนใบเสร็จ + ถ่ายรูปของที่ซื้อ · ใบละไม่เกิน {baht(settings.noReceiptMax)}</span>
+                  <span>{tx.raw("k579")}<span className="block text-xs text-(--ink-soft)">{tx.raw("k580")}{baht(settings.noReceiptMax)}</span>
                   </span>
                 </label>
               )}
               {noBill ? (
                 <div className="flex flex-col gap-3 rounded-(--radius) border border-amber-200 bg-amber-50/60 p-3">
-                  <div className="text-sm font-semibold text-(--ink)">ใบรับรองแทนใบเสร็จรับเงิน</div>
+                  <div className="text-sm font-semibold text-(--ink)">{tx.raw("k581")}</div>
                   <label className={labelCls}>
-                    <span className={labelText}>ซื้อจากร้าน / คนขาย</span>
-                    <input className={field} value={nrSeller} onChange={(e) => setNrSeller(e.target.value)} placeholder="เช่น แผงผักป้าแดง ตลาดเช้าบ่อผุด" maxLength={120} />
+                    <span className={labelText}>{tx.raw("k582")}</span>
+                    <input className={field} value={nrSeller} onChange={(e) => setNrSeller(e.target.value)} placeholder={tx.raw("k583")} maxLength={120} />
                   </label>
                   <label className={labelCls}>
-                    <span className={labelText}>ที่ตั้งร้าน <span className="font-normal text-(--ink-soft)">(ถ้ามี)</span></span>
+                    <span className={labelText}>{tx.raw("k584")}<span className="font-normal text-(--ink-soft)">{tx.raw("k585")}</span></span>
                     <input className={field} value={nrAddress} onChange={(e) => setNrAddress(e.target.value)} maxLength={200} />
                   </label>
                   <label className={labelCls}>
-                    <span className={labelText}>ทำไมไม่มีบิล</span>
+                    <span className={labelText}>{tx.raw("k586")}</span>
                     <select className={field} value={nrReason} onChange={(e) => setNrReason(e.target.value)}>
                       {NO_RECEIPT_REASONS.map((r) => (
                         <option key={r} value={r}>{r}</option>
                       ))}
                     </select>
                   </label>
-                  <FilePicker role="evidence" files={files} onChange={setFiles} label="รูปของที่ซื้อ หรือรูปหน้าร้าน *" hint="แทนบิล — ให้เห็นของและจำนวนชัด ๆ" today={today} />
-                  <span className="text-xs text-(--ink-soft)">รายการและยอดด้านล่างคือรายการในใบรับรอง · คนยื่นเป็นผู้รับรอง</span>
+                  <FilePicker role="evidence" files={files} onChange={setFiles} label={tx.raw("k587")} hint={tx.raw("k588")} today={today} />
+                  <span className="text-xs text-(--ink-soft)">{tx.raw("k589")}</span>
                 </div>
               ) : (
               <FilePicker
                 role="receipt"
                 files={files}
                 onChange={setFiles}
-                label="ใบเสร็จ (อย่างน้อย 1 ใบ)"
-                hint="ถ่ายให้เห็นยอดและวันที่ชัด ๆ — ระบบอ่านยอดให้"
+                label={tx.raw("k590")}
+                hint={tx.raw("k591")}
                 claimDate={workDate}
                 today={today}
                 maxAgeDays={settings.receiptMaxAgeDays}
@@ -934,57 +909,55 @@ export function RequestForm({
               />
               )}
               <label className={labelCls}>
-                <span className={labelText}>เบิกค่าอะไร</span>
-                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น ค่าทางด่วน ไป–กลับ ร้านอะไหล่" maxLength={160} />
+                <span className={labelText}>{tx.raw("k592")}</span>
+                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx.raw("k593")} maxLength={160} />
               </label>
               <label className={labelCls}>
-                <span className={labelText}>หมวด</span>
-                <select className={field} value={category} onChange={(e) => setCategory(e.target.value)} aria-label="หมวดค่าใช้จ่าย">
-                  <option value="">— เลือกหมวด —</option>
+                <span className={labelText}>{tx.raw("k594")}</span>
+                <select className={field} value={category} onChange={(e) => setCategory(e.target.value)} aria-label={tx.raw("k595")}>
+                  <option value="">{tx.raw("k596")}</option>
                   {PETTY_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
               </label>
               <label className={labelCls}>
-                <span className={labelText}>วันที่จ่าย (ตามใบเสร็จ)</span>
+                <span className={labelText}>{tx.raw("k597")}</span>
                 <input type="date" className={field} value={workDate} max={today} onChange={(e) => setWorkDate(e.target.value)} />
               </label>
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-(--ink)">รายการ</span>
+                  <span className="text-sm font-semibold text-(--ink)">{tx.raw("k598")}</span>
                   {properties.length > 1 && (
                     <label className="flex items-center gap-2 text-xs text-(--ink-soft)">
-                      <input type="checkbox" className="h-4 w-4" checked={multiHouse} onChange={(e) => setMultiHouse(e.target.checked)} /> ซื้อให้หลายบ้าน (เลือกบ้านต่อรายการ)
-                    </label>
+                      <input type="checkbox" className="h-4 w-4" checked={multiHouse} onChange={(e) => setMultiHouse(e.target.checked)} />{tx.raw("k599")}</label>
                   )}
                 </div>
                 {lines.map((l, i) => (
                   <div key={i} className="flex flex-wrap gap-2 sm:flex-nowrap">
                     {multiHouse && (
-                      <select className={`${fieldNoW} w-full sm:w-40`} value={l.propertyId ?? ""} aria-label={`บ้านของรายการที่ ${i + 1}`} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, propertyId: e.target.value } : x)))}>
-                        <option value="">บ้าน…</option>
+                      <select className={`${fieldNoW} w-full sm:w-40`} value={l.propertyId ?? ""} aria-label={tx("k600", { p0: String(i + 1) })} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, propertyId: e.target.value } : x)))}>
+                        <option value="">{tx.raw("k601")}</option>
                         {properties.map((p) => (
                           <option key={p.id} value={p.id}>{p.name}</option>
                         ))}
                       </select>
                     )}
-                    <input className={`${fieldNoW} min-w-0 flex-1`} placeholder="รายการ" value={l.item} aria-label={`รายการที่ ${i + 1}`} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, item: e.target.value } : x)))} />
-                    <input className={`${fieldNoW} w-28 shrink-0 text-right`} inputMode="decimal" placeholder="บาท" value={l.amount} aria-label={`จำนวนเงินรายการที่ ${i + 1}`} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
+                    <input className={`${fieldNoW} min-w-0 flex-1`} placeholder={tx.raw("k602")} value={l.item} aria-label={tx("k603", { p0: String(i + 1) })} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, item: e.target.value } : x)))} />
+                    <input className={`${fieldNoW} w-28 shrink-0 text-right`} inputMode="decimal" placeholder={tx.raw("k604")} value={l.amount} aria-label={tx("k605", { p0: String(i + 1) })} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
                     {lines.length > 1 && (
-                      <button type="button" aria-label="ลบรายการ" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-(--radius) border border-(--line) text-(--ink-soft) hover:bg-(--bg-soft)" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
+                      <button type="button" aria-label={tx.raw("k606")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-(--radius) border border-(--line) text-(--ink-soft) hover:bg-(--bg-soft)" onClick={() => setLines(lines.filter((_, j) => j !== i))}>
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
                   </div>
                 ))}
                 <button type="button" className="inline-flex items-center gap-1 self-start text-sm font-medium text-(--app-strong) hover:underline" onClick={() => setLines([...lines, { item: "", amount: "" }])}>
-                  <Plus className="h-4 w-4" aria-hidden="true" /> เพิ่มรายการ
-                </button>
+                  <Plus className="h-4 w-4" aria-hidden="true" />{tx.raw("k607")}</button>
               </div>
               {placeFields}
               <label className={labelCls}>
-                <span className={labelText}>หมายเหตุ <span className="font-normal text-(--ink-soft)">(ถ้ามี)</span></span>
+                <span className={labelText}>{tx.raw("k608")}<span className="font-normal text-(--ink-soft)">{tx.raw("k609")}</span></span>
                 <textarea rows={2} className={`${field} h-auto py-2`} value={detail} onChange={(e) => setDetail(e.target.value)} />
               </label>
             </>
@@ -994,17 +967,17 @@ export function RequestForm({
           {kind === "cash_advance" && (
             <>
               <label className={labelCls}>
-                <span className={labelText}>เอาไปซื้ออะไร</span>
-                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น ซื้ออะไหล่ปั๊มสระ BS-M1" maxLength={160} />
+                <span className={labelText}>{tx.raw("k610")}</span>
+                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx.raw("k611")} maxLength={160} />
               </label>
               <label className={labelCls}>
-                <span className={labelText}>ขอเงิน (บาท)</span>
+                <span className={labelText}>{tx.raw("k612")}</span>
                 <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
               </label>
               <label className={labelCls}>
-                <span className={labelText}>หมวด</span>
-                <select className={field} value={category} onChange={(e) => setCategory(e.target.value)} aria-label="หมวดค่าใช้จ่าย">
-                  <option value="">— เลือกหมวด —</option>
+                <span className={labelText}>{tx.raw("k613")}</span>
+                <select className={field} value={category} onChange={(e) => setCategory(e.target.value)} aria-label={tx.raw("k614")}>
+                  <option value="">{tx.raw("k615")}</option>
                   {PETTY_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
@@ -1012,11 +985,11 @@ export function RequestForm({
               </label>
               {placeFields}
               <label className={labelCls}>
-                <span className={labelText}>รายละเอียด</span>
+                <span className={labelText}>{tx.raw("k616")}</span>
                 <textarea rows={2} className={`${field} h-auto py-2`} value={detail} onChange={(e) => setDetail(e.target.value)} />
               </label>
-              <Notice>ได้เงินแล้ว ซื้อเสร็จต้อง<strong>ส่งใบเสร็จ + คืนเงินทอนภายใน {settings.clearDueDays} วัน</strong> — ระบบเตือนเมื่อใกล้ครบกำหนด</Notice>
-              <FilePicker role="evidence" files={files} onChange={setFiles} label="ไฟล์ประกอบ (ถ้ามี)" hint="ใบเสนอราคา รูปของที่จะซื้อ" today={today} />
+              <Notice>{tx.raw("k617")}<strong>{tx.raw("k618")}{settings.clearDueDays}{tx.raw("k619")}</strong>{tx.raw("k620")}</Notice>
+              <FilePicker role="evidence" files={files} onChange={setFiles} label={tx.raw("k621")} hint={tx.raw("k622")} today={today} />
             </>
           )}
 
@@ -1024,18 +997,18 @@ export function RequestForm({
           {kind === "advance" && (
             <>
               <label className={labelCls}>
-                <span className={labelText}>จำนวนเงิน (บาท)</span>
+                <span className={labelText}>{tx.raw("k623")}</span>
                 <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
               </label>
               <label className={labelCls}>
-                <span className={labelText}>เหตุผล</span>
-                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น ค่ารักษาลูก" maxLength={160} />
+                <span className={labelText}>{tx.raw("k624")}</span>
+                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx.raw("k625")} maxLength={160} />
               </label>
               <label className={labelCls}>
-                <span className={labelText}>รายละเอียดเพิ่ม <span className="font-normal text-(--ink-soft)">(เห็นเฉพาะผู้อนุมัติ/HR)</span></span>
+                <span className={labelText}>{tx.raw("k626")}<span className="font-normal text-(--ink-soft)">{tx.raw("k627")}</span></span>
                 <textarea rows={2} className={`${field} h-auto py-2`} value={detail} onChange={(e) => setDetail(e.target.value)} />
               </label>
-              <FilePicker role="evidence" files={files} onChange={setFiles} label="ไฟล์ประกอบ (ถ้ามี)" today={today} />
+              <FilePicker role="evidence" files={files} onChange={setFiles} label={tx.raw("k628")} today={today} />
             </>
           )}
 
@@ -1043,29 +1016,28 @@ export function RequestForm({
           {kind === "contractor" && (
             <>
               <label className={labelCls}>
-                <span className={labelText}>จ้างทำอะไร</span>
-                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น ล้างแอร์ + เติมน้ำยา 3 เครื่อง" maxLength={160} />
+                <span className={labelText}>{tx.raw("k629")}</span>
+                <input className={field} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx.raw("k630")} maxLength={160} />
               </label>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className={labelCls}>
-                  <span className={labelText}>วันที่ทำงาน</span>
+                  <span className={labelText}>{tx.raw("k631")}</span>
                   <input type="date" className={field} value={workDate} max={today} onChange={(e) => setWorkDate(e.target.value)} />
                 </label>
                 <label className={labelCls}>
-                  <span className={labelText}>ค่าจ้าง (ก่อน VAT)</span>
+                  <span className={labelText}>{tx.raw("k632")}</span>
                   <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
                 </label>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="flex h-11 items-center gap-2 rounded-(--radius) border border-(--line) px-3 text-sm">
-                  <input type="checkbox" checked={vatOn} onChange={(e) => setVatOn(e.target.checked)} className="h-4 w-4" />
-                  ร้านนี้จด VAT (บวก VAT {settings.vatPercent}%)
+                  <input type="checkbox" checked={vatOn} onChange={(e) => setVatOn(e.target.checked)} className="h-4 w-4" />{tx.raw("k633")}{settings.vatPercent}%)
                 </label>
                 <label className={labelCls}>
-                  <span className="sr-only">หัก ณ ที่จ่าย</span>
-                  <select className={field} value={whtPercent} onChange={(e) => setWhtPercent(Number(e.target.value))} aria-label="หัก ณ ที่จ่าย">
+                  <span className="sr-only">{tx.raw("k634")}</span>
+                  <select className={field} value={whtPercent} onChange={(e) => setWhtPercent(Number(e.target.value))} aria-label={tx.raw("k635")}>
                     {[...new Set([...settings.whtRates, whtPercent])].sort((a, b) => a - b).map((w) => (
-                      <option key={w} value={w}>{w === 0 ? "ไม่หัก ณ ที่จ่าย" : `หัก ณ ที่จ่าย ${w}%`}</option>
+                      <option key={w} value={w}>{w === 0 ? tx.raw("k636") : tx("k637", { p0: String(w) })}</option>
                     ))}
                   </select>
                 </label>
@@ -1074,17 +1046,17 @@ export function RequestForm({
                 <label className={`flex items-start gap-2 rounded-(--radius) border px-3 py-2.5 text-sm ${whtBorne ? "border-amber-300 bg-amber-50" : "border-(--line)"}`}>
                   <input type="checkbox" checked={whtBorneTick} onChange={(e) => setWhtBorne(e.target.checked)} className="mt-0.5 h-4 w-4" />
                   <span>
-                    <span className="font-semibold text-(--ink)">จ่ายร้านไปเต็มจำนวนแล้ว ไม่ได้หัก {whtPercent}%</span>
-                    <span className="block text-xs text-(--ink-soft)">บริษัทต้องออกภาษีให้เอง (เสียเพิ่ม) · ใบนี้ต้องให้ {ceoText("CEO", ceo)} อนุมัติ · ใส่ค่าจ้างที่จ่ายร้านไปจริง · ใบนี้จะคืนเงินให้คนที่สำรองจ่าย</span>
+                    <span className="font-semibold text-(--ink)">{tx.raw("k638")}{whtPercent}%</span>
+                    <span className="block text-xs text-(--ink-soft)">{tx.raw("k639")}{ceoText("CEO", ceo)}{tx.raw("k640")}</span>
                   </span>
                 </label>
               )}
               {placeFields}
               <label className={labelCls}>
-                <span className={labelText}>รายละเอียด</span>
-                <textarea rows={2} className={`${field} h-auto py-2`} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={whtBorne ? "ใครสำรองจ่าย ทำไมจ่ายไปก่อน (เช่น ซ่อมด่วน ช่างไม่รอ)" : undefined} />
+                <span className={labelText}>{tx.raw("k641")}</span>
+                <textarea rows={2} className={`${field} h-auto py-2`} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={whtBorne ? tx.raw("k642") : undefined} />
               </label>
-              <FilePicker role="evidence" files={files} onChange={setFiles} label="หลักฐาน (อย่างน้อย 1)" hint="ใบเสนอราคา ใบแจ้งหนี้ ใบเสร็จ รูปงาน" today={today} />
+              <FilePicker role="evidence" files={files} onChange={setFiles} label={tx.raw("k643")} hint={tx.raw("k644")} today={today} />
             </>
           )}
         </div>
@@ -1093,18 +1065,18 @@ export function RequestForm({
         <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 lg:sticky lg:top-4">
           <div className="flex flex-col gap-2.5 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-(--ink)">สรุปยอด</span>
-              {checking && <Loader2 className="h-4 w-4 animate-spin text-(--ink-soft)" aria-label="กำลังคำนวณ" />}
+              <span className="text-sm font-bold text-(--ink)">{tx.raw("k645")}</span>
+              {checking && <Loader2 className="h-4 w-4 animate-spin text-(--ink-soft)" aria-label={tx.raw("k646")} />}
             </div>
             {kind === "ot" && (
               <>
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className="text-(--ink-soft)">เวลา</span>
-                  <span className="text-(--ink)">{otMinutes ? `${otStart}–${otEnd} · ${hoursText(otMinutes)}` : "—"}</span>
+                  <span className="text-(--ink-soft)">{tx.raw("k647")}</span>
+                  <span className="text-(--ink)">{otMinutes ? `${otStart}–${otEnd} · ${hoursText(otMinutes, en)}` : "—"}</span>
                 </div>
                 {groupCount > 0 ? (
                   <div className="flex flex-col gap-1.5 border-t border-(--line) pt-2">
-                    <span className="text-xs font-semibold text-(--ink)">ค่า OT รายคน · {groupCount} ใบ{groupCount > 1 ? " ไม่หารกัน" : ""}</span>
+                    <span className="text-xs font-semibold text-(--ink)">{tx.raw("k648")}{groupCount}{tx.raw("k649")}{groupCount > 1 ? tx.raw("k650") : ""}</span>
                     {[...(effectiveBeneficiary ? [effectiveBeneficiary] : []), ...extraIds].map((id, i) => {
                       const pv = i === 0 && id === effectiveBeneficiary ? preview : extraPreviews[id];
                       const who = people.find((x) => x.userId === id);
@@ -1114,7 +1086,7 @@ export function RequestForm({
                         <div key={id} className="flex items-baseline justify-between gap-2 text-sm">
                           <span className={`min-w-0 truncate ${bad ? "text-red-700" : "text-(--ink)"}`}>{who?.name ?? ""}</span>
                           <span className={`shrink-0 tabular-nums ${noSalary && !bad ? "text-amber-700" : "text-(--ink)"}`}>
-                            {!pv ? "…" : bad ? "ติดปัญหา" : noSalary ? "HR ใส่ยอด" : pv.payHidden ? "คิดจากเงินเดือน" : baht(pv.amount ?? 0)}
+                            {!pv ? "…" : bad ? tx.raw("k651") : noSalary ? tx.raw("k652") : pv.payHidden ? tx.raw("k653") : baht(pv.amount ?? 0)}
                           </span>
                         </div>
                       );
@@ -1122,29 +1094,27 @@ export function RequestForm({
                     {pendingList.map((n) => (
                       <div key={`p-${n}`} className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="min-w-0 truncate text-(--ink)">{n}</span>
-                        {typedOtMoney !== null ? <span className="shrink-0 tabular-nums text-(--ink)">{baht(typedOtMoney)}</span> : <span className="shrink-0 text-amber-700">HR ใส่ยอด</span>}
+                        {typedOtMoney !== null ? <span className="shrink-0 tabular-nums text-(--ink)">{baht(typedOtMoney)}</span> : <span className="shrink-0 text-amber-700">{tx.raw("k654")}</span>}
                       </div>
                     ))}
-                    <span className="text-[11px] text-(--ink-soft)">ยอดของพนักงานประจำเห็นเฉพาะเจ้าตัว / {ceo} / ผู้ดูแลเงินเดือน</span>
+                    <span className="text-[11px] text-(--ink-soft)">{tx.raw("k655")}{ceo}{tx.raw("k656")}</span>
                   </div>
                 ) : (
                 <>
                 {preview?.formula && typedOtMoney === null && <div className="rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-xs text-(--ink-soft)">{preview.formula}</div>}
                 {typedOtMoney !== null ? (
-                  <MoneyRow strong label="ค่า OT" value={typedOtMoney} hint="ยอดที่คุณใส่ · HR แก้ได้ตอนตรวจ" />
+                  <MoneyRow strong label={tx.raw("k657")} value={typedOtMoney} hint={tx.raw("k658")} />
                 ) : person && preview?.payHidden ? (
-                  <div className="border-t border-(--line) pt-2 text-sm text-(--ink-soft)">
-                    ค่า OT: ระบบคิดจากเงินเดือนให้เอง ({preview.rateLabel ?? `${preview.percent ?? ""}%`}) — ยอดเงินเห็นเฉพาะเจ้าตัว / {ceo} / ผู้ดูแลเงินเดือน
-                  </div>
+                  <div className="border-t border-(--line) pt-2 text-sm text-(--ink-soft)">{tx.raw("k659")}{preview.rateLabel ?? `${preview.percent ?? ""}%`}{tx.raw("k660")}{ceo}{tx.raw("k661")}</div>
                 ) : person && manualOt ? (
                   <div className="flex items-center justify-between border-t border-(--line) pt-2 text-sm">
-                    <span className="font-semibold text-(--ink)">ค่า OT</span>
-                    <span className="text-amber-700">HR ใส่ยอดตอนตรวจ</span>
+                    <span className="font-semibold text-(--ink)">{tx.raw("k662")}</span>
+                    <span className="text-amber-700">{tx.raw("k663")}</span>
                   </div>
                 ) : person ? (
-                  <MoneyRow strong label="ค่า OT" value={Number.isFinite(otAmount ?? NaN) ? (otAmount as number) : 0} hint={person.isWorker ? "คิดตามค่าแรงในโมดูลคนงาน" : preview?.rateLabel ?? undefined} />
+                  <MoneyRow strong label={tx.raw("k664")} value={Number.isFinite(otAmount ?? NaN) ? (otAmount as number) : 0} hint={person.isWorker ? tx.raw("k665") : preview?.rateLabel ?? undefined} />
                 ) : (
-                  <div className="border-t border-(--line) pt-2 text-sm text-(--ink-soft)">เลือกคนที่ทำ OT ก่อน ระบบจะคิดค่า OT ให้</div>
+                  <div className="border-t border-(--line) pt-2 text-sm text-(--ink-soft)">{tx.raw("k666")}</div>
                 )}
                 </>
                 )}
@@ -1153,67 +1123,66 @@ export function RequestForm({
             {kind === "expense" && (
               <>
                 {lines.filter((l) => l.item || l.amount).map((l, i) => (
-                  <MoneyRow key={i} label={l.item || `รายการ ${i + 1}`} value={Number.isFinite(parseMoney(l.amount)) ? parseMoney(l.amount) : 0} />
+                  <MoneyRow key={i} label={l.item || tx("k667", { p0: String(i + 1) })} value={Number.isFinite(parseMoney(l.amount)) ? parseMoney(l.amount) : 0} />
                 ))}
-                <MoneyRow strong label="ขอเบิกรวม" value={linesTotal} />
+                <MoneyRow strong label={tx.raw("k668")} value={linesTotal} />
                 {mismatch && <Notice tone="warn">{mismatch}</Notice>}
               </>
             )}
-            {(kind === "cash_advance" || kind === "advance") && <MoneyRow strong label={kind === "advance" ? "เบิกล่วงหน้า" : "ขอเงินไปซื้อของ"} value={Number.isFinite(parseMoney(amount)) ? parseMoney(amount) : 0} />}
+            {(kind === "cash_advance" || kind === "advance") && <MoneyRow strong label={kind === "advance" ? tx.raw("k669") : tx.raw("k670")} value={Number.isFinite(parseMoney(amount)) ? parseMoney(amount) : 0} />}
             {kind === "advance" && advanceRound && !person?.isWorker && (
               <div className="rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-xs font-medium text-(--ink)">{advanceRound}</div>
             )}
             {kind === "advance" && preview && (
               <div className="rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-xs text-(--ink-soft)">
-                {preview.cap === null ? `ไม่จำกัดยอด${preview.capLabel ? ` · ${preview.capLabel}` : ""}` : `เพดาน${preview.capLabel ?? "เดือนนี้"} ${baht(preview.cap)} · ใช้ไปแล้ว ${baht(preview.capUsed)} · เหลือ ${baht(Math.max(0, preview.cap - preview.capUsed))}`}
-                {preview.countMax !== null && <div>เบิกไปแล้ว {preview.countUsed} จาก {preview.countMax} ครั้งในรอบนี้</div>}
+                {preview.cap === null ? tx("k671", { p0: String(preview.capLabel ? ` · ${preview.capLabel}` : "") }) : tx("k673", { p0: String(preview.capLabel ?? tx.raw("k672")), p1: String(baht(preview.cap)), p2: String(baht(preview.capUsed)), p3: String(baht(Math.max(0, preview.cap - preview.capUsed))) })}
+                {preview.countMax !== null && <div>{tx.raw("k674")}{preview.countUsed}{tx.raw("k675")}{preview.countMax}{tx.raw("k676")}</div>}
               </div>
             )}
             {kind === "contractor" && borne && (
               <>
-                <MoneyRow label="ค่าจ้างที่จ่ายร้านไป (ก่อน VAT)" value={borne.paidBase} />
+                <MoneyRow label={tx.raw("k677")} value={borne.paidBase} />
                 {borne.vat > 0 && <MoneyRow label={`VAT ${borne.vatPercent}%`} value={borne.vat} />}
-                <MoneyRow strong label="จ่ายร้านไปแล้ว (คืนคนสำรองจ่าย)" value={borne.paid} />
-                <MoneyRow label={`บริษัทออกภาษีให้ ${borne.whtPercent}%`} hint={`${baht(borne.paidBase)} × ${borne.whtPercent}/${100 - borne.whtPercent} · บริษัทนำส่งเอง · 50 ทวิ เงินได้ ${baht(borne.income)}`} value={borne.tax} />
-                <MoneyRow label="ค่าใช้จ่ายบริษัทรวม" value={borne.cost} />
+                <MoneyRow strong label={tx.raw("k678")} value={borne.paid} />
+                <MoneyRow label={tx("k679", { p0: String(borne.whtPercent) })} hint={tx("k680", { p0: String(baht(borne.paidBase)), p1: String(borne.whtPercent), p2: String(100 - borne.whtPercent), p3: String(baht(borne.income)) })} value={borne.tax} />
+                <MoneyRow label={tx.raw("k681")} value={borne.cost} />
               </>
             )}
             {kind === "contractor" && breakdown && !borne && (
               <>
-                <MoneyRow label="ค่าจ้าง (ก่อน VAT)" value={breakdown.base} />
+                <MoneyRow label={tx.raw("k682")} value={breakdown.base} />
                 {breakdown.vat > 0 && <MoneyRow label={`VAT ${breakdown.vatPercent}%`} value={breakdown.vat} />}
-                <MoneyRow label="ยอดตามบิลร้าน" value={breakdown.gross} />
-                {breakdown.wht > 0 && <MoneyRow label={`หัก ณ ที่จ่าย ${breakdown.whtPercent}%`} hint="คิดจากยอดก่อน VAT · บริษัทนำส่งสรรพากรแทนร้าน" value={breakdown.wht} minus />}
-                <MoneyRow strong label="จ่ายให้ร้านจริง" value={breakdown.net} />
+                <MoneyRow label={tx.raw("k683")} value={breakdown.gross} />
+                {breakdown.wht > 0 && <MoneyRow label={tx("k684", { p0: String(breakdown.whtPercent) })} hint={tx.raw("k685")} value={breakdown.wht} minus />}
+                <MoneyRow strong label={tx.raw("k686")} value={breakdown.net} />
               </>
             )}
           </div>
 
           {preview?.limit && (
             <div className={`rounded-(--radius-lg) border p-4 text-sm ${preview.limit.auto ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
-              <div className="text-xs text-(--ink-soft)">วงเงินของ{onBehalf && person ? ` ${person.name}` : "ฉัน"} · {preview.limit.name}</div>
-              <div className="mt-0.5 text-lg font-bold tabular-nums text-(--ink)">เหลือ {baht(preview.limit.left)}</div>
-              <div className="text-xs text-(--ink-soft)">จาก {baht(preview.limit.perWeek)} ต่อสัปดาห์ · ครั้งละไม่เกิน {baht(preview.limit.perRequest)}</div>
+              <div className="text-xs text-(--ink-soft)">{tx.raw("k687")}{onBehalf && person ? ` ${person.name}` : tx.raw("k688")} · {preview.limit.name}</div>
+              <div className="mt-0.5 text-lg font-bold tabular-nums text-(--ink)">{tx.raw("k689")}{baht(preview.limit.left)}</div>
+              <div className="text-xs text-(--ink-soft)">{tx.raw("k690")}{baht(preview.limit.perWeek)}{tx.raw("k691")}{baht(preview.limit.perRequest)}</div>
               <div className={`mt-2 font-semibold ${preview.limit.auto ? "text-emerald-800" : "text-amber-900"}`}>
-                {preview.limit.auto ? "อยู่ในวงเงิน · ผ่านทันที ไม่ต้องรออนุมัติ" : (preview.limit.reason ?? "ใส่ยอดเพื่อดูว่าอยู่ในวงเงินไหม")}
+                {preview.limit.auto ? tx.raw("k692") : (preview.limit.reason ?? tx.raw("k693"))}
               </div>
             </div>
           )}
 
           {preview?.approverLevel && !preview.limit?.auto && (
             <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 text-sm">
-              <div className="font-bold text-(--ink)">ใครอนุมัติ</div>
+              <div className="font-bold text-(--ink)">{tx.raw("k694")}</div>
               <div className="mt-1 text-(--ink-soft)">
                 {preview.approverLevel === "ceo" ? ceo : "HR"}
                 {preview.approverNames.length > 0 ? ` · ${preview.approverNames.join(", ")}` : ""}
               </div>
               {preview.needCeo && (
-                <div className="mt-1 text-(--ink-soft)">
-                  → แล้วต่อ {ceo}{preview.ceoNames.length > 0 ? ` · ${preview.ceoNames.join(", ")}` : ""}
-                  <span className="block text-xs">ยอดเกินเกณฑ์ที่บริษัทตั้งไว้</span>
+                <div className="mt-1 text-(--ink-soft)">{tx.raw("k695")}{ceo}{preview.ceoNames.length > 0 ? ` · ${preview.ceoNames.join(", ")}` : ""}
+                  <span className="block text-xs">{tx.raw("k696")}</span>
                 </div>
               )}
-              {kind === "ot" && <div className="mt-1 text-xs text-(--ink-soft)">HR ตรวจว่าทำจริง (ดูเวลาสแกน + หลักฐาน)</div>}
+              {kind === "ot" && <div className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k697")}</div>}
             </div>
           )}
 
@@ -1232,11 +1201,10 @@ export function RequestForm({
             className="inline-flex h-12 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-base font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            {editId ? `บันทึกการแก้ไข${total > 0 ? ` ${baht(total)}` : ""}` : kind === "ot" ? (groupCount > 0 ? `ส่งให้ HR (${groupCount} คน)` : "ส่งให้ HR ตรวจ") : preview?.limit?.auto ? `ส่งคำขอ ${baht(total)} · ผ่านทันที` : `ส่งขออนุมัติ${total > 0 ? ` ${baht(total)}` : ""}`}
+            {editId ? tx("k698", { p0: String(total > 0 ? ` ${baht(total)}` : "") }) : kind === "ot" ? (groupCount > 0 ? tx("k699", { p0: String(groupCount) }) : tx.raw("k700")) : preview?.limit?.auto ? tx("k701", { p0: String(baht(total)) }) : tx("k702", { p0: String(total > 0 ? ` ${baht(total)}` : "") })}
           </button>
           <p className="text-center text-xs text-(--ink-soft)">
-            {thaiDate(workDate)} · แก้ไขได้จนกว่าจะมีคนอนุมัติ
-          </p>
+            {thaiDate(workDate, en)}{tx.raw("k703")}</p>
         </aside>
       </div>
     </div>
