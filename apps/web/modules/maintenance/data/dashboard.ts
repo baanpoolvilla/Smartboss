@@ -1,4 +1,5 @@
 import "server-only";
+import { cached } from "@/lib/cache";
 import { prisma } from "@smartboss/database";
 import {
   workOrderVisibilityWhere,
@@ -16,7 +17,18 @@ function visible(access: WorkOrderAccess) {
   return w ? [w, { isPrivate: false }] : [{ isPrivate: false }];
 }
 
-export async function dashboardStats(orgId: string, access: WorkOrderAccess) {
+/**
+ * ตัวเลขบนแดชบอร์ดแคชได้ (TOR แถว 13, 150 · CACHE_TTL_SECONDS ปิดอยู่เป็นค่าเริ่มต้น)
+ * คีย์รวมขอบเขตการมองเห็นทั้งก้อน — คนที่เห็นคนละชุดไม่มีทางได้ตัวเลขของกัน · เก็บเฉพาะตัวเลขล้วน
+ * แนะนำ: ถ้าต้องการให้ตัวเลขเปลี่ยนทันทีหลังแก้ใบงาน ให้ลบคีย์ตอนบันทึกแทนการรอหมดอายุ
+ */
+const cacheKey = (name: string, orgId: string, access: WorkOrderAccess) => `${name}:${orgId}:${JSON.stringify(access)}`;
+
+export function dashboardStats(orgId: string, access: WorkOrderAccess) {
+  return cached(cacheKey("maint-stats", orgId, access), () => loadDashboardStats(orgId, access));
+}
+
+async function loadDashboardStats(orgId: string, access: WorkOrderAccess) {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   const end = new Date(start);
@@ -51,7 +63,11 @@ export async function dashboardStats(orgId: string, access: WorkOrderAccess) {
 }
 
 /** ใบงานที่ปิดแล้วแต่ยังไม่ได้บันทึกค่าใช้จ่าย (การ์ดสรุปบนแดชบอร์ด) */
-export async function noExpenseWorkOrderCount(
+export function noExpenseWorkOrderCount(orgId: string, access: WorkOrderAccess): Promise<number> {
+  return cached(cacheKey("maint-no-expense", orgId, access), () => loadNoExpenseWorkOrderCount(orgId, access));
+}
+
+async function loadNoExpenseWorkOrderCount(
   orgId: string,
   access: WorkOrderAccess
 ): Promise<number> {

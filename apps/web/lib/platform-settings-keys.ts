@@ -18,6 +18,7 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { key: "I18N", label: "ปุ่มสลับภาษา ไทย/อังกฤษ", type: "bool", tor: "95", advice: "ตอนนี้แปลเมนูและหน้าเข้าสู่ระบบ ควรแปลให้ครบก่อนเปิดให้ลูกค้าต่างชาติ" },
   { key: "IMAGE_WEBP", label: "แปลงรูปเป็น WebP ก่อนเก็บ (ว่าง = เปิด)", type: "bool", tor: "14, 152", advice: "ปิดเฉพาะเมื่อมีระบบปลายทางที่เปิด WebP ไม่ได้" },
   { key: "CACHE_TTL_SECONDS", label: "อายุแคช Redis (วินาที, 0 = ปิด)", type: "number", tor: "13, 150", advice: "30–60 พอ · ยิ่งนาน ข้อมูลที่แก้แล้วยิ่งเห็นช้า", min: 0, max: 3600 },
+  { key: "REQUESTS_SERVER_PAGE", label: "หน้าเบิกจ่ายส่งรายการจากเซิร์ฟเวอร์ทีละชุด", type: "bool", tor: "153", advice: "เปิดเมื่อใบเบิกหลายร้อยขึ้นไป · สลับแท็บจะรอโหลดแวบหนึ่ง" },
   { key: "SEMANTIC_SEARCH", label: "ผู้ช่วย AI ค้นรายงานตามความหมาย", type: "bool", tor: "50, 51", advice: "มีค่า AI · เมื่อข้อมูลหลายหมื่นรายการควรย้ายไป pgvector" },
   { key: "BILLING_PRICE_PER_MONTH", label: "ค่าบริการต่อเดือน (บาท)", type: "number", tor: "21", advice: "ว่าง = ปิดหน้าค่าบริการ", min: 0, max: 1000000 },
   { key: "BILLING_PROMPTPAY_ID", label: "พร้อมเพย์รับเงิน (เบอร์/เลขผู้เสียภาษี)", type: "text", tor: "21", advice: "ควรใช้บัญชีบริษัท ไม่ใช่บัญชีส่วนตัว" },

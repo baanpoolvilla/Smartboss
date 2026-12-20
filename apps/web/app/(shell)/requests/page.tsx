@@ -13,6 +13,7 @@ import { canSeePay, maskRequest, payPrivacy } from "@/modules/requests/lib/pay-p
 import { Notice } from "@/modules/requests/components/ui";
 import { bangkokToday, baht, costOf, hoursText, monthTitle, round2, type RequestKind } from "@/modules/requests/lib/types";
 import { ceoTitle } from "@/lib/ceo-title";
+import { defaultTab, filterRows, fromQuery, summarize, tabCounts, toQuery } from "@/modules/requests/lib/list-page";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
  * เบิกจ่าย & OT — หน้ารวม: ตัวเลขเดือนนี้ + รายการ (รอฉันอนุมัติ / รอจ่าย / ของฉัน / ทั้งหมด)
  * ใบที่ต้องทำอะไรอยู่ขึ้นพื้นแดงอ่อน (แบบเดียวกับการ์ดบนบอร์ดงาน)
  */
-export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ created?: string }> }) {
+export default async function RequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const createdCount = Math.floor(Number(sp.created));
   const { session, viewer } = await requestsPage();
@@ -54,7 +55,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
   const ceoIds = new Set(await usersWithPermission(session.orgId, REQ_PERMS.approveCeo));
   const pureHr = (await usersWithPermission(session.orgId, REQ_PERMS.approve)).filter((id) => !ceoIds.has(id));
   const cashConfirm = (await loadSettings(session.orgId)).cashConfirmMode;
-  return <Body all={all} viewer={viewer} today={today} month={month} petty={petty} pureHr={pureHr} createdCount={createdCount} awaitingAmount={awaitingAmount} cashConfirm={cashConfirm} />;
+  return <Body all={all} viewer={viewer} today={today} month={month} petty={petty} pureHr={pureHr} createdCount={createdCount} awaitingAmount={awaitingAmount} cashConfirm={cashConfirm} sp={sp} />;
 }
 
 async function Body({
@@ -67,7 +68,9 @@ async function Body({
   createdCount,
   awaitingAmount,
   cashConfirm,
+  sp,
 }: {
+  sp: Record<string, string | undefined>;
   all: ReturnType<typeof maskRequest>[] | null;
   viewer: Awaited<ReturnType<typeof requestsPage>>["viewer"];
   today: string;
@@ -157,9 +160,22 @@ async function Body({
     { label: "ช่าง/ร้านภายนอก", value: sumKind(["contractor"]), sub: `${thisMonth.filter((r) => r.kind === "contractor").length} งาน` },
   ];
 
+  // TOR แถว 153: REQUESTS_SERVER_PAGE=1 ส่งให้เบราว์เซอร์เฉพาะชุดที่กำลังดู (ปิดอยู่ = ส่งทั้งรายการแบบเดิม)
+  let sent = rows;
+  let server: React.ComponentProps<typeof RequestsHome>["server"] = null;
+  if (process.env.REQUESTS_SERVER_PAGE === "1") {
+    const counts = tabCounts(rows);
+    const showPayTab = viewer.canPay || viewer.isPettyHolder;
+    const { filter, limit } = fromQuery(sp, { tab: defaultTab(counts, showPayTab, seesAll), viewMonth: month });
+    const shown = filterRows(rows, filter);
+    sent = shown.slice(0, limit);
+    server = { query: toQuery(filter, limit), filter, counts, summary: summarize(shown) };
+  }
+
   return (
     <RequestsHome
-      rows={rows}
+      server={server}
+      rows={sent}
       month={month}
       stats={seesAll ? stats : null}
       statsTitle={monthTitle(month)}

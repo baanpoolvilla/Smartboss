@@ -30,7 +30,7 @@
 | แถว | TOR ขอ | เราใช้ | ทำที่ไหน | ผล | ต่างจาก TOR / เหตุผล | อยู่ที่ |
 |---|---|---|---|---|---|---|
 | 12, 75 | PostgreSQL | PostgreSQL 18 | `deploy/docker-compose.yml` | ✅ | | เว็บ |
-| 13, 77, 150 | Redis cache สิทธิ์ แผนก Dashboard | แคชแผนกและโมดูลใน Redis · สิทธิ์อยู่ในโทเคน | `apps/web/lib/cache.ts` (`CACHE_TTL_SECONDS`) | 🟡 | ยังไม่แคชข้อมูล Dashboard · ยังไม่เคยลองกับ Redis จริง | เครื่องพัฒนา |
+| 13, 77, 150 | Redis cache สิทธิ์ แผนก Dashboard | แคชแผนก โมดูล และตัวเลขแดชบอร์ดแจ้งซ่อม · สิทธิ์อยู่ในโทเคน | `apps/web/lib/cache.ts` (`CACHE_TTL_SECONDS`) | 🟡 | แคชปิดเป็นค่าเริ่มต้น · ยังไม่เคยลองกับ Redis จริง · แดชบอร์ดอื่นยังอ่านสด | เครื่องพัฒนา |
 | 14, 79, 152 | ไฟล์บน cloud + แปลง WebP | MinIO (S3) + `sharp` | `apps/web/lib/storage/to-webp.ts` | ✅ | MinIO อยู่บนเครื่องเดียวกับเว็บ ไม่ใช่ cloud ภายนอก | เว็บ (แปลงทันที) |
 | 101 | Prisma | Prisma (เว็บ) + Drizzle 0.45 (ระบบบุคคล) | `packages/database`, `packages/workforce/db` | 🔁 | type-safe ทั้งคู่ เขียนใหม่เสี่ยงข้อมูลเวลาทำงาน | เว็บ |
 | 25–27, 81 | คิว Bull คำนวณเกรด/ส่งแจ้งเตือน | cron + outbox ใน PostgreSQL | `deploy/smartboss.crontab`, `apps/workforce-worker` | 🟡 | ยังไม่ได้ใช้ Bull · แจ้งเตือนของเว็บส่งทันทีในคำขอ | เว็บ |
@@ -85,7 +85,7 @@
 |---|---|---|---|---|---|---|
 | 32, 71 | Docker + Kubernetes หยุด ≤ 1 นาที | Dockerfile + manifest (ของจริงยังใช้ systemd) | `deploy/k8s/` | 🟡 | มีไฟล์รองรับแล้ว ยังไม่เคย build/รันจริง ยังไม่ได้จับเวลาหยุด · แนะนำคง release.sh บนเครื่องเดียว | เครื่องพัฒนา |
 | 151 | CDN | Cloudflare | `docs/tor-cloudflare.md` | ❌ | พร้อมข้อ 133 | |
-| 153 | แบ่งหน้า / ทยอยโหลด | ทยอยแสดงชุดละ 25–40 รายการ | `use-scroll-paging.ts`, หน้ารายงาน | 🟡 | เซิร์ฟเวอร์ยังส่งรายการเบิกสูงสุด 1,000 ใบครั้งเดียว | เว็บ |
+| 153 | แบ่งหน้า / ทยอยโหลด | ทยอยแสดงชุดละ 40 · หน้าเบิกจ่ายเลือกให้เซิร์ฟเวอร์ส่งทีละชุดได้ | `modules/requests/lib/list-page.ts` (`REQUESTS_SERVER_PAGE=1`), `use-scroll-paging.ts` | 🟡 | ทดสอบแล้วผลตรงกับแบบเดิม 360 ชุดตัวกรอง · ฐานข้อมูลยังอ่านสูงสุด 1,000 ใบล่าสุด · แนะนำย้ายการกรองลง SQL เมื่อใบเกินหลักพัน | เครื่องพัฒนา |
 | 156–158 | LCP, INP, CLS | Lighthouse | คำสั่งใน `scripts/tor/measure.mjs` | 📏 | | |
 | 159 | API p95 ≤ 300 ms | สคริปต์วัด | `scripts/tor/measure.mjs` | 📏 | หน้าล็อกอินวัดจากภายนอกได้ p95 191 ms (ยังไม่ได้วัดหน้าที่ต้องล็อกอิน) | |
 

@@ -2,12 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Clock, Inbox, PenLine, Plus, Search, SlidersHorizontal, Wallet, X } from "lucide-react";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { KIND_META, KINDS, baht, monthTitle, shiftMonthOf, thaiDate, type BeneficiaryKind, type RequestKind, type StatusInfo } from "../lib/types";
 import { KindChip, Notice, StatusChip } from "./ui";
 import { useScrollPaging } from "./use-scroll-paging";
+import { defaultTab, filterRows, isMonthly, summarize, tabCounts, toQuery, type ListFilter, type ListSummary, type TabCounts } from "../lib/list-page";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 export interface ListRow {
@@ -57,6 +59,7 @@ export function RequestsHome({
   showAllTab,
   showApproveTab,
   queue = null,
+  server = null,
 }: {
   rows: ListRow[];
   /** เดือนนี้ (YYYY-MM เวลาไทย) — แท็บ ทั้งหมด/ของฉัน เปิดมาที่เดือนนี้ */
@@ -73,21 +76,17 @@ export function RequestsHome({
   showApproveTab: boolean;
   /** คิว "รอจ่ายวันนี้" (จ่ายรวดเดียว) — null = ไม่แสดง */
   queue?: React.ReactNode;
+  server?: { query: string; filter: ListFilter; counts: TabCounts; summary: ListSummary } | null;
 }) {
   const ceo = useCeoTitle();
-  const counts = {
-    me: rows.filter((r) => r.waitingMe).length,
-    pay: rows.filter((r) => r.toPay).length,
-    mine: rows.filter((r) => r.mine).length,
-    open: rows.filter((r) => r.open).length,
-  };
-  const [tab, setTab] = useState<Tab>(counts.me > 0 ? "me" : counts.pay > 0 && showPayTab ? "pay" : showAllTab ? (counts.open > 0 ? "open" : "all") : "mine");
-  const [kinds, setKinds] = useState<RequestKind[]>([]);
-  const [who, setWho] = useState<BeneficiaryKind | null>(null);
-  const [q, setQ] = useState("");
+  const counts = server?.counts ?? tabCounts(rows);
+  const [tab, setTab] = useState<Tab>(server?.filter.tab ?? defaultTab(counts, showPayTab, showAllTab));
+  const [kinds, setKinds] = useState<RequestKind[]>(server?.filter.kinds ?? []);
+  const [who, setWho] = useState<BeneficiaryKind | null>(server?.filter.who ?? null);
+  const [q, setQ] = useState(server?.filter.q ?? "");
   const [filterOpen, setFilterOpen] = useState(false);
   // ทั้งหมด/ของฉัน ดูทีละเดือน แบ่งตามวัน (ผู้ใช้ 31/10/2569 "กลัวมีเยอะแล้วมองไม่ออก") — แท็บงานค้างไม่แบ่งเดือน, พิมพ์ค้นหา = ค้นทุกเดือน
-  const [viewMonth, setViewMonth] = useState(month);
+  const [viewMonth, setViewMonth] = useState(server?.filter.viewMonth ?? month);
   const filterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -113,35 +112,31 @@ export function RequestsHome({
   ];
   const activeFilters = kinds.length + (who ? 1 : 0) + (q.trim() ? 1 : 0);
 
-  const monthly = (tab === "all" || tab === "mine") && !q.trim();
-  const shown = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const list = rows.filter((r) => {
-      if (monthly && !r.workDate.startsWith(viewMonth)) return false;
-      if (tab === "me" && !r.waitingMe) return false;
-      if (tab === "pay" && !r.toPay) return false;
-      if (tab === "mine" && !r.mine) return false;
-      if (tab === "open" && !r.open) return false;
-      if (kinds.length > 0 && !kinds.includes(r.kind)) return false;
-      if (who && r.beneficiaryKind !== who) return false;
-      if (needle && ![r.code, r.title, r.beneficiaryName, r.createdByName, r.meta].some((s) => s.toLowerCase().includes(needle))) return false;
-      return true;
-    });
-    // เรียงตามวันที่ในใบ ใหม่ก่อน (ลำดับเดิมในวันเดียวกันคงไว้) เพื่อจัดกลุ่มรายวัน
-    return monthly ? list.map((r, i) => ({ r, i })).sort((a, b) => b.r.workDate.localeCompare(a.r.workDate) || a.i - b.i).map((x) => x.r) : list;
-  }, [rows, tab, kinds, who, q, monthly, viewMonth]);
-  // ทยอยแสดงทีละชุด (TOR แถว 153) — ยอดรวม/จำนวนยังคิดจากทั้งรายการ · เปลี่ยนแท็บ/ตัวกรองเริ่มชุดแรกใหม่
-  const paging = useScrollPaging(shown.length, `${tab}|${viewMonth}|${q}|${who ?? ""}|${kinds.join(",")}`);
-  const dayTotal = (d: string) => shown.filter((r) => r.workDate === d && !r.amountHidden).reduce((t, r) => t + r.amount, 0);
-  const dayCount = (d: string) => shown.filter((r) => r.workDate === d).length;
+  const filter = { tab, kinds, who, q, viewMonth };
+  const monthly = isMonthly(filter);
+  // แบ่งหน้าฝั่งเซิร์ฟเวอร์ (TOR แถว 153): rows คือชุดที่กรองและตัดมาแล้ว ยอดรวมมาจากเซิร์ฟเวอร์
+  const shown = useMemo(() => (server ? rows : filterRows(rows, { tab, kinds, who, q, viewMonth })), [server, rows, tab, kinds, who, q, viewMonth]);
+  const summary = server ? server.summary : summarize(shown);
+  // ทยอยแสดงทีละชุด (TOR แถว 153) — เปลี่ยนแท็บ/ตัวกรองเริ่มชุดแรกใหม่
+  const paging = useScrollPaging(summary.total, `${tab}|${viewMonth}|${q}|${who ?? ""}|${kinds.join(",")}`);
+  const router = useRouter();
+  const query = server ? toQuery(filter, paging.count) : "";
+  const stale = !!server && query !== server.query;
+  useEffect(() => {
+    if (!stale) return;
+    const timer = setTimeout(() => router.replace(`?${query}`, { scroll: false }), 300);
+    return () => clearTimeout(timer);
+  }, [stale, query, router]);
+  const dayTotal = (d: string) => summary.days[d]?.total ?? 0;
+  const dayCount = (d: string) => summary.days[d]?.count ?? 0;
   // เขียนเองไม่ใช้ toLocaleDateString — เซิร์ฟเวอร์กับเบราว์เซอร์ออกไม่ตรงกันได้ (hydration)
   const dayLabel = (d: string) => {
     const [y, m, day] = d.split("-").map(Number);
     const dow = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."][new Date(Date.UTC(y!, m! - 1, day!)).getUTCDay()];
     return `${dow} ${thaiDate(d)}`;
   };
-  const sum = shown.reduce((s, r) => s + (r.amountHidden ? 0 : r.amount), 0);
-  const hiddenCount = shown.filter((r) => r.amountHidden).length;
+  const sum = summary.sum;
+  const hiddenCount = summary.hidden;
 
   const tabButtons = () =>
     tabs
@@ -272,7 +267,7 @@ export function RequestsHome({
               </div>
             </div>
             <div className="flex items-center justify-between border-t border-(--line) pt-3 text-xs text-(--ink-soft)">
-              <span>เจอ {shown.length} รายการ</span>
+              <span>เจอ {summary.total} รายการ</span>
               <button
                 type="button"
                 className="inline-flex items-center gap-1 font-medium text-(--app-strong) hover:underline disabled:opacity-40"
@@ -410,11 +405,11 @@ export function RequestsHome({
                 </button>
               )}
               <span className="ml-auto text-xs text-(--ink-soft)">
-                ทั้งเดือน <strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong> · {shown.length} ใบ
+                ทั้งเดือน <strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong> · {summary.total} ใบ
               </span>
             </div>
           )}
-          {shown.length === 0 ? (
+          {summary.total === 0 ? (
             <div className="rounded-(--radius-lg) border border-dashed border-(--line) bg-(--bg) px-4 py-16 text-center text-sm text-(--ink-soft)">
               {tab === "me" ? "ไม่มีใบรอคุณอนุมัติ" : tab === "pay" ? "ไม่มีใบรอจ่าย" : activeFilters ? "ไม่มีรายการตามตัวกรอง" : monthly ? "ไม่มีรายการในเดือนนี้" : "ยังไม่มีรายการ"}
             </div>
@@ -468,16 +463,16 @@ export function RequestsHome({
                   </li>
                 ))}
               </ul>
-              {paging.count < shown.length && (
+              {paging.count < summary.total && (
                 <div ref={paging.sentinel} className="border-t border-(--line) p-2 text-center">
                   <button type="button" onClick={paging.more} className="h-9 px-4 text-sm font-semibold text-(--ink)">
-                    ดูเพิ่มอีก {shown.length - paging.count} รายการ
+                    ดูเพิ่มอีก {summary.total - paging.count} รายการ
                   </button>
                 </div>
               )}
               <div className="flex justify-between border-t border-(--line) bg-(--bg-soft) px-4 py-2 text-xs text-(--ink-soft)">
                 <span>
-                  {shown.length} รายการ{monthly ? ` · ${monthTitle(viewMonth)}` : ""}
+                  {summary.total} รายการ{monthly ? ` · ${monthTitle(viewMonth)}` : ""}
                 </span>
                 <span>
                   รวม <strong className="text-(--ink)">{baht(sum)}</strong>

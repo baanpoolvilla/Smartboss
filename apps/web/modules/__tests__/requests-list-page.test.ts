@@ -1,0 +1,53 @@
+// TOR แถว 153: แบ่งหน้าฝั่งเซิร์ฟเวอร์ต้องได้ผลเท่าการกรองในเบราว์เซอร์แบบเดิมทุกแท็บ/เดือน/ตัวกรอง/คำค้น
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { filterRows, fromQuery, summarize, tabCounts, toQuery, type ListFilter } from "../requests/lib/list-page";
+import type { ListRow } from "../requests/components/request-list";
+
+let seed = 7;
+const rand = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+const pick = <T,>(list: T[]) => list[rand(list.length)]!;
+const rows = Array.from({ length: 600 }, (_, i) => ({
+  id: String(i), code: `RQ-${i}`, kind: pick(["ot", "expense", "advance"]), title: pick(["ค่าน้ำมัน", "OT ดึก", "ซื้อของ"]), meta: pick(["บ้าน A", ""]),
+  beneficiaryName: pick(["สมชาย", "มาลี"]), beneficiaryKind: pick(["staff", "worker", "vendor"]), beneficiaryLabel: "", createdByName: pick(["ก", "ข"]),
+  workDate: `2026-${pick(["10", "11", "12"])}-${String(1 + rand(28)).padStart(2, "0")}`, amount: rand(5000), amountHidden: rand(9) === 0,
+  status: { label: "", tone: "slate" }, waitingMe: rand(5) === 0, toPay: rand(5) === 0, mine: rand(3) === 0, open: rand(2) === 0,
+})) as unknown as ListRow[];
+
+/** ตรรกะเดิมในหน้าจอ ก่อนแยกออกมา — เก็บไว้เป็นตัวเทียบ */
+function original(f: ListFilter) {
+  const needle = f.q.trim().toLowerCase();
+  const monthly = (f.tab === "all" || f.tab === "mine") && !f.q.trim();
+  const list = rows.filter(
+    (r) =>
+      !(monthly && !r.workDate.startsWith(f.viewMonth)) && !(f.tab === "me" && !r.waitingMe) && !(f.tab === "pay" && !r.toPay) &&
+      !(f.tab === "mine" && !r.mine) && !(f.tab === "open" && !r.open) && !(f.kinds.length > 0 && !f.kinds.includes(r.kind)) &&
+      !(f.who && r.beneficiaryKind !== f.who) && !(needle && ![r.code, r.title, r.beneficiaryName, r.createdByName, r.meta].some((s) => s.toLowerCase().includes(needle))),
+  );
+  return monthly ? [...list].sort((a, b) => b.workDate.localeCompare(a.workDate)) : list;
+}
+
+test("ทุกชุดตัวกรอง: ต่อทุกหน้าเข้าด้วยกัน = รายการเดิม · ยอดรวมตรง", () => {
+  let cases = 0;
+  for (const tab of ["me", "pay", "mine", "open", "all"] as const)
+    for (const viewMonth of ["2026-10", "2026-12", "2027-01"])
+      for (const kinds of [[], ["ot"], ["ot", "advance"]] as ListFilter["kinds"][])
+        for (const who of [null, "worker"] as ListFilter["who"][])
+          for (const q of ["", "น้ำมัน", "rq-1", "ไม่มีแน่"]) {
+            const f: ListFilter = { tab, viewMonth, kinds, who, q };
+            const expected = original(f);
+            const back = fromQuery(Object.fromEntries(new URLSearchParams(toQuery(f, 80))), { tab: "all", viewMonth: "2000-01" });
+            assert.deepEqual(back, { filter: f, limit: 80 });
+            const shown = filterRows(rows, back.filter);
+            assert.deepEqual(shown.map((r) => r.id), expected.map((r) => r.id));
+            const s = summarize(shown);
+            assert.equal(s.total, expected.length);
+            assert.equal(s.sum, expected.reduce((t, r) => t + (r.amountHidden ? 0 : r.amount), 0));
+            assert.equal(s.hidden, expected.filter((r) => r.amountHidden).length);
+            for (const [d, v] of Object.entries(s.days)) assert.equal(v.count, expected.filter((r) => r.workDate === d).length);
+            cases++;
+          }
+  assert.equal(cases, 360);
+  assert.equal(tabCounts(rows).me, rows.filter((r) => r.waitingMe).length);
+});
