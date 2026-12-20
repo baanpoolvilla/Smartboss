@@ -1,9 +1,8 @@
 import { PoRemovablePhotos } from "@/modules/maintenance/components/po-removable-photos";
-import { workOrderScoreChips } from "@/modules/maintenance/data/work-order-score-chips";
-import { loadPerformanceSettings } from "@/lib/performance";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect, notFound } from "next/navigation";
+import { readData } from "@/lib/data-api/read";
 import {
   Info,
   Home as HomeIcon,
@@ -26,35 +25,13 @@ import {
 } from "lucide-react";
 import { requireOrg, hasPermission, canViewAll, hasRole, isSuperAdmin as isTopAdmin } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { prisma } from "@smartboss/database";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import {
-  getWorkOrder,
-  listWorkOrderComments,
-  commentImages,
-  workOrderOwnerId,
-} from "@/modules/maintenance/data/work-orders";
+import { commentImages } from "@/modules/maintenance/data/work-orders";
 import { WorkOrderComment } from "@/modules/maintenance/components/work-order-comment";
-import { listProperties } from "@/modules/maintenance/data/properties";
-import {
-  workOrderAccess,
-  canSeeWorkOrder,
-} from "@/modules/maintenance/data/work-order-access";
-import { getAsset } from "@/modules/maintenance/data/assets";
-import { userNameMap } from "@/modules/maintenance/data/users";
 import { WorkOrderReviewBox } from "@/modules/maintenance/components/work-order-review-box";
-import { canReviewOrder, needsReview } from "@/modules/maintenance/lib/work-order-review";
-import { loadWoReviewEnabled, pmReviewCtx } from "@/modules/maintenance/data/work-order-review";
-import { workOrderMentionPeople } from "@/modules/maintenance/data/wo-mentions";
-import { listExpenses } from "@/modules/maintenance/data/expenses";
-import { listPurchaseOrdersForWorkOrder } from "@/modules/maintenance/data/purchase-orders";
+import { canReviewOrder } from "@/modules/maintenance/lib/work-order-review";
 import { returnStatusMeta } from "@/modules/maintenance/data/equipment-returns";
 import { poItemsFromJson, poStatusMeta } from "@/modules/maintenance/lib/po";
-import { getPmScheduleIdForAsset } from "@/modules/maintenance/data/pm";
-import {
-  getActiveUploadLink,
-  listExternalPhotos,
-} from "@/modules/maintenance/data/external-upload";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { priorityLabel, PRIORITY_ORDER } from "@/modules/maintenance/lib/priority";
 import { WoInfoEditor } from "@/modules/maintenance/components/wo-info-editor";
@@ -87,24 +64,18 @@ import {
 } from "../actions";
 import { EditWorkOrderProperties } from "@/modules/maintenance/components/edit-work-order-properties";
 import { checklistOnCardIds } from "@/modules/report_task/lib/db/wo-checklist-on-card";
-import { WoChecklist, WoTeamEditButton, type ChecklistView } from "@/modules/maintenance/components/work-order-team";
-import { canTickItem, checklistAllowsClose, itemsOf, readChecklist, remainingCount } from "@/modules/maintenance/lib/work-order-checklist";
-import { listOrgUsers } from "@/modules/maintenance/data/users";
-import { roleLabel } from "@/modules/maintenance/lib/role-label";
-import { WorkOrderDueRequest, type DueRequestView } from "@/modules/maintenance/components/work-order-due-request";
-import { buildScoreQueue } from "@/lib/score-request-views";
+import { WoChecklist, WoTeamEditButton } from "@/modules/maintenance/components/work-order-team";
+import { remainingCount } from "@/modules/maintenance/lib/work-order-checklist";
+import { WorkOrderDueRequest } from "@/modules/maintenance/components/work-order-due-request";
 import { ScoreRequestCard } from "@/app/(shell)/hr/penalty-requests/score-requests-queue";
-import { listDueRequests } from "@/modules/maintenance/data/work-order-due-requests";
-import { expenseHasSource, expenseLinks, isExpenseBoss, closerSettleFor, listExpenseDueRequests, loadExpenseTracking, requestsOfExpenses } from "@/modules/maintenance/data/expense-tracking";
-import { groupExpenseBatches, realExpenseTotal } from "@/modules/maintenance/lib/expense-batches";
+import { expenseHasSource } from "@/modules/maintenance/data/expense-tracking";
 import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
-import { expenseDaysLeft, expenseDueAt, isExpenseBacklog, mayRecordWoExpense, trackingActive } from "@/modules/maintenance/lib/expense-deadline";
+import { expenseDaysLeft, isExpenseBacklog } from "@/modules/maintenance/lib/expense-deadline";
 import { paymentMethodLabel } from "@/modules/maintenance/lib/receipt-read";
-import { ExpenseDeadlineBox, type ExpenseRequestView } from "@/modules/maintenance/components/expense-deadline-box";
-import { canDecideDueRequest, canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/due-request-access";
-import { isDueBoss } from "@/modules/maintenance/data/due-boss";
+import { ExpenseDeadlineBox } from "@/modules/maintenance/components/expense-deadline-box";
+import { canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/due-request-access";
 import { canDeleteWorkOrderWithPerm } from "@/modules/maintenance/lib/work-order-delete";
-import { COMPLETION_RULE_LABEL, earliestPendingDue, isWorkOrderMember, memberDueAt, waitingOnMembers, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
+import { COMPLETION_RULE_LABEL, earliestPendingDue, isWorkOrderMember, memberDueAt, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
 
 import { ceoTitle } from "@/lib/ceo-title";
 const STATUS_COLOR: Record<string, string> = {
@@ -142,128 +113,15 @@ export default async function WorkOrderDetailPage({
   // เปิดมาจากการ์ดบนบอร์ดงาน (?from=tasks — maintenance-card.tsx) = ปุ่มย้อนกลับพากลับบอร์ดงาน
   const fromTasks = (await searchParams).from === "tasks";
   const session = await requireOrg();
-  const pmMissedPoints = Math.abs((await loadPerformanceSettings(session.orgId)).rulePoints.pm_missed);
-  if (!hasPermission(session, MAINT_PERMS.workorderView)) redirect("/");
-  const orgId = session.orgId;
+  const data = await readData("maintenance.workOrder", { id });
+  if ("redirect" in data) redirect(data.redirect as string);
+  if ("notFound" in data) notFound();
+  const { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
+  const recordExpenseHref = `/maintenance/expenses/new?workOrderId=${id}${pmForExpense ? `&pmScheduleId=${pmForExpense}` : ""}${fromTasks ? "&from=tasks" : ""}`;
 
-  const wo = await getWorkOrder(orgId, id);
-  if (!wo) notFound();
-
-  // row-level: เห็นเฉพาะใบที่ตัวเองเกี่ยวข้อง (คนเปิด/ผู้รับมอบหมาย/CC/
-  // ผู้ดูแลบ้านหลังนั้น) — กติกาเดียวกับที่หน้ารายการใช้กรอง ไม่งั้นจะเกิด
-  // "ไม่เห็นในลิสต์ แต่เปิดลิงก์ตรงเข้ามาดูได้"
-  const access = await workOrderAccess(session);
-  if (!canSeeWorkOrder(access, wo)) redirect("/maintenance/work-orders");
-
-  const canManage = hasPermission(session, MAINT_PERMS.workorderManage);
-  const isOwnJob =
-    isWorkOrderMember(wo, session.userId) || wo.createdBy === session.userId;
-
-  const canEditPhotos = (canManage || isOwnJob) && wo.status !== "cancelled";
-  const waitingOnGroup = waitingOnMembers(wo, session.userId);
-  const groupAll = wo.groupMemberIds.length > 0 && (wo.completionRule ?? "all") === "all";
-  // ใบกลุ่ม: สมาชิกเห็นและขอเลื่อนวันของตัวเอง · คนอื่นเห็นวันใกล้สุดของคนที่ยังไม่เสร็จ
-  const viewerDue = isWorkOrderMember(wo, session.userId) ? (memberDueAt(wo, session.userId) ?? earliestPendingDue(wo)) : earliestPendingDue(wo);
-  const canChangeStatus =
-    canManage ||
-    (hasPermission(session, MAINT_PERMS.workorderComplete) && isOwnJob);
-  const canExpense = hasPermission(session, MAINT_PERMS.expenseManage);
-  const canSeePo = hasPermission(session, MAINT_PERMS.poView);
-  // ผู้รับผิดชอบใบงานที่ไม่มีสิทธิ์ดู PR/PO ยังเห็น "PR ของใบงานตัวเองถึงไหนแล้ว" (ชื่อ + สถานะ ไม่มีราคา ไม่มีลิงก์)
-  // ผู้ใช้ 2/11/2569 — เดิมไม่เห็นอะไรเลย ต้องรอแจ้งเตือนอย่างเดียว
-  const seeOwnPoStatus = !canSeePo && isWorkOrderMember(wo, session.userId);
-  const canCreatePo = hasPermission(session, MAINT_PERMS.poCreate);
-  // ใบงานที่ยกเลิกไปแล้ว / ใบส่วนตัว (กันลืม ไม่นับเป็นงานบริษัท — ค่าใช้จ่ายจาก PR จะไปนับ) ไม่เปิดใบสั่งซื้อ
-  const canOpenPoHere = canCreatePo && wo.status !== "cancelled" && !wo.isPrivate;
-  // คนที่ @ ได้ในคอมเมนต์ — ใช้ทั้งกล่องพิมพ์ (เลือกคน) และตอนแสดง (ชื่อขึ้นสีเด่น)
-  const mentionPeople = await workOrderMentionPeople(orgId, wo);
-  const isSuperAdmin = hasPermission(session, MAINT_PERMS.admin);
-  const isTechnicianOnly = !canManage;
-
-  const [properties, asset, comments, expenses, externalPhotos, linkedPos, dueRequests] =
-    await Promise.all([
-      listProperties(orgId),
-      wo.assetId ? getAsset(orgId, wo.assetId) : Promise.resolve(null),
-      listWorkOrderComments(orgId, id),
-      listExpenses(orgId, { workOrderId: id }),
-      listExternalPhotos(orgId, id),
-      canSeePo || seeOwnPoStatus
-        ? listPurchaseOrdersForWorkOrder(orgId, id)
-        : Promise.resolve([]),
-      listDueRequests(orgId, id),
-    ]);
-
-  // เรื่องคืนของที่ยังไม่จบของ PR ใบงานนี้ — บอกไว้ใต้ PR ให้รู้ว่าของยังไม่ครบ/รอเปลี่ยน
-  const openReturns = new Map<string, string>(
-    linkedPos.length === 0
-      ? []
-      : (
-          await prisma.equipmentReturn.findMany({
-            where: { orgId, purchaseOrderId: { in: linkedPos.map((p) => p.id) }, status: { in: ["pending", "processing"] } },
-            select: { purchaseOrderId: true, status: true },
-            orderBy: { createdAt: "asc" },
-          })
-        ).map((r) => [r.purchaseOrderId, r.status])
-  );
-
-  const propNames: Record<string, string> = Object.fromEntries(
-    properties.map((p) => [p.id, p.name])
-  );
-  const names = await userNameMap(orgId, [
-    wo.assignedTo,
-    ...wo.groupMemberIds,
-    wo.createdBy,
-    wo.reviewedBy,
-    ...wo.ccUserIds,
-    ...comments.map((c) => c.userId),
-    ...dueRequests.flatMap((r) => [r.requestedBy, r.decidedBy]),
-    ...readChecklist(wo.checklist).flatMap((c) => [c.ownerId, c.doneBy]),
-  ]);
-
-  const uploadLink = canManage ? await getActiveUploadLink(orgId, id) : null;
   const host = (await headers()).get("host") ?? "localhost:3000";
   const proto = host.startsWith("localhost") ? "http" : "https";
   const uploadUrl = uploadLink ? `${proto}://${host}/u/${uploadLink.token}` : null;
-
-  const hasExpense = expenses.length > 0;
-  // แก้บ้าน (เลือกผิดตอนเปิดใบ) — เงื่อนไขเดียวกับ updateWorkOrderPropertiesAction
-  const canEditProperties =
-    (canManage || wo.createdBy === session.userId) &&
-    !wo.autoCreated &&
-    !wo.pmScheduleId &&
-    wo.pmScheduleIds.length === 0 &&
-    !hasExpense;
-  const pmForExpense =
-    wo.status === "completed" && !hasExpense && wo.assetId
-      ? await getPmScheduleIdForAsset(orgId, wo.assetId)
-      : null;
-
-  const pr = {
-    label: priorityLabel(wo.priority),
-    color: PRIORITY_COLOR[wo.priority] ?? "#2563EB",
-  };
-  const overdue =
-    wo.dueDate != null && wo.dueDate < new Date() && wo.status !== "completed";
-  const isOpenOrRunning = wo.status !== "completed" && wo.status !== "cancelled";
-  // การเปลี่ยนกำหนดส่งครั้งล่าสุด (แก้ตรง ๆ / อนุมัติคำขอเลื่อน) — โชว์ใต้วันที่ ไม่ต้องเลื่อนไปหาในความคิดเห็น
-  // ("แก้แล้วไม่เห็นมีบอกเลยใครแก้" 19/10/2569) · อ่านจากแถว log ที่ due-request-actions.ts เขียนไว้
-  const lastDueChange = [...comments]
-    .reverse()
-    .find((c) => c.kind === "log" && /^(แก้กำหนดส่ง|อนุมัติเลื่อนกำหนดส่ง) /.test(c.content ?? ""));
-  const viewAll = canViewAll(session);
-  // คนเปิดใบ — ใบ PM อัตโนมัติ = คนสร้างแผน PM (อนุมัติ/แก้กำหนดส่งได้แทน CEO)
-  const ownerId = await workOrderOwnerId(orgId, wo);
-  // เลื่อน/อนุมัติกำหนดส่ง: คนเปิดใบ หรือ Boss ตามกติกาของงาน — สิทธิ์ดูทั้งบริษัทอย่างเดียวไม่พอ
-  const dueBoss = await isDueBoss(session);
-
-  // แก้ผู้รับผิดชอบ + เช็กลิสต์ (team-actions.ts) — คนแก้ทีม = คนแก้กำหนดส่งได้
-  const isOpenNow = wo.status === "open" || wo.status === "in_progress";
-  // ใบที่โดนหักคะแนนแล้ว: ลบต้องใส่เหตุผล คนที่โดนหักได้รู้ (ผู้ใช้ 6/11/2569)
-  const scoreChip = (await workOrderScoreChips(orgId, [wo])).get(wo.id);
-  const deleteDocked = scoreChip?.kind === "docked" ? scoreChip.points : 0;
-  // ป้าย "เลยกำหนด" + ผลการหักคะแนน ตำแหน่งเดียวกับหน้างาน (ใต้กำหนดส่ง) — นับเป็นวันตามเวลาไทย ครบกำหนดวันนี้ยังไม่ถือว่าเลย
-  const viewerDueDay = viewerDue ? ymdBkk(viewerDue) : null;
-  const pastDue = isOpenOrRunning && viewerDueDay != null && viewerDueDay < ymdBkk(new Date());
   const scorePill = scoreChip ? (
     <span
       data-testid="wo-score-status"
@@ -283,105 +141,6 @@ export default async function WorkOrderDetailPage({
         {scorePill}
       </span>
     ) : null;
-  // ใบส่วนตัว: คนเปิดใบแก้ทีมเองได้ (เพิ่ม/เอาคนออก · คนเปิดอยู่ในใบเสมอ) — ผู้ใช้ 10/11/2569
-  const canEditTeam = isOpenNow && (wo.isPrivate ? wo.createdBy === session.userId : canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId }));
-  const teamUsers = canEditTeam
-    ? (await listOrgUsers(orgId))
-        // เลือกได้ทั้งองค์กร — เดิมผู้ดูแลบ้านเห็นแค่ช่าง/ผู้ดูแลบ้าน (ผู้ใช้ 6/11/2569)
-        .map((u) => ({ id: u.id, label: u.name, sub: roleLabel(u.roleCodes) }))
-    : [];
-  const checkItems = readChecklist(wo.checklist);
-  const isGroupWo = wo.groupMemberIds.length > 0;
-  const sharedWo = isGroupWo && (wo.completionRule ?? "all") === "shared";
-  const myItems = itemsOf(checkItems, session.userId, wo);
-  const checklistReady = checklistAllowsClose(wo, checkItems);
-  const checklistViews: ChecklistView[] = checkItems.map((c) => ({
-    id: c.id,
-    text: c.text,
-    done: c.done,
-    ownerName: isGroupWo && !sharedWo && c.ownerId ? (names[c.ownerId] ?? "-") : null,
-    doneByName: c.done && c.doneBy && (isGroupWo || c.doneBy !== c.ownerId) ? (names[c.doneBy] ?? "-") : null,
-    mine: c.ownerId === session.userId && isGroupWo && !sharedWo,
-    canTick: canTickItem(c, session.userId, wo, viewAll),
-    // เช็กลิสต์กำหนดโดยคนเปิดใบ (หรือ CEO/ผู้ดูแล) — ผู้รับงานติ๊กได้อย่างเดียว (IS-0009 ผู้ใช้ 8/11/2569)
-    canRemove: canEditTeam,
-  }));
-  const checklistHint =
-    checkItems.length === 0
-      ? "ไม่บังคับ · ใส่ขั้นตอนที่ต้องทำ ติ๊กครบแล้วถึงปิดงานได้"
-      : checklistReady
-        ? "ติ๊กครบแล้ว ปิดงานได้"
-        : !isGroupWo
-          ? `เหลือ ${remainingCount(checkItems)} ข้อ · ติ๊กครบถึงปิดงานได้`
-          : sharedWo
-            ? `ช่วยกันทำ: ใครในกลุ่มติ๊กข้อไหนก็ได้ · เหลือ ${remainingCount(checkItems)} ข้อ`
-            : myItems.length > 0
-              ? `ข้อของคุณเหลือ ${myItems.filter((c) => !c.done).length} ข้อ · ติ๊กครบ = ส่วนของคุณเสร็จ`
-              : (wo.completionRule ?? "all") === "any"
-                ? "ใครติ๊กข้อของตัวเองครบก่อน ปิดงานได้"
-                : "แต่ละคนติ๊กข้อของตัวเองให้ครบ";
-  const dueRequestViews: DueRequestView[] = dueRequests.map((r) => ({
-    id: r.id,
-    requestedBy: r.requestedBy,
-    requestedByName: names[r.requestedBy] ?? "-",
-    previousDate: r.previousDate ? ymdBkk(r.previousDate) : null,
-    newDate: ymdBkk(r.newDate),
-    reason: r.reason,
-    status: r.status as DueRequestView["status"],
-    decidedByName: r.decidedBy ? (names[r.decidedBy] ?? "-") : null,
-    decisionNote: r.decisionNote,
-    createdAt: r.createdAt.toISOString(),
-    canDecide: r.status === "pending" && isOpenOrRunning && canDecideDueRequest({ userId: session.userId, viewAll: dueBoss }, { createdBy: ownerId }, r.requestedBy),
-    forUserIds: r.forUserIds ?? [],
-  }));
-  // รอบันทึกค่าใช้จ่าย + เปิดใช้กำหนดบันทึกแล้ว — กล่องบอกเหลือกี่วัน ปุ่มบันทึก ขอเลื่อน/อนุมัติ
-  const tracking = await loadExpenseTracking(orgId);
-  // ปุ่มลง/แก้ค่าใช้จ่ายของใบนี้ — บริษัทเปิด "เฉพาะผู้บันทึกและ Boss" แล้ว คนอื่นไม่เห็นปุ่ม (ผู้ใช้ 26/11/2569)
-  const canRecordExpense = canExpense && mayRecordWoExpense({ userId: session.userId, isBoss: isExpenseBoss(session) }, wo, tracking);
-  const expenseOn = trackingActive(tracking);
-  // กล่องตรวจ: ผ่านแล้วเกิดอะไรต่อ ตามที่ผู้ปิดงานเลือก (lib/closer-settle.ts)
-  const closeInfo = wo.reviewClose as { quickNone?: boolean; settle?: { qty: number; price: number }[] | null } | null;
-  const closeTotal = (closeInfo?.settle ?? []).reduce((n, l) => n + Math.round(l.qty * l.price * 100), 0) / 100;
-  const reviewPassText = !wo.requiresExpense || closeInfo?.quickNone
-    ? "จบงาน ไม่มีค่าใช้จ่าย"
-    : closeTotal > 0
-      ? `ลงค่าใช้จ่าย ฿${closeTotal.toLocaleString()} แล้วจบงาน`
-      : "ส่งต่อไปบันทึกค่าใช้จ่าย";
-  const pmReview = await pmReviewCtx(orgId, wo);
-  const settleReview = needsReview(wo, await loadWoReviewEnabled(orgId), pmReview);
-  const settleInfo = isOpenOrRunning ? await closerSettleFor(orgId, wo) : null;
-  const noExpenseYet = expenseOn && wo.status === "completed" && wo.reviewState !== "pending" && wo.requiresExpense && !wo.isPrivate && !hasExpense;
-  const expenseLink = noExpenseYet ? (await expenseLinks(orgId, [id])).get(id) : undefined;
-  // ยังมี PR/PO หรือใบเบิกไม่จบ: ต้นทางจะลงยอดให้เอง ถ้าลงที่นี่ด้วยยอดจะเบิ้ล
-  const expenseHeld = !!expenseLink?.hold;
-  const expenseWaiting = noExpenseYet && !expenseHeld;
-  const expenseDue = expenseWaiting ? expenseDueAt({ ...wo, clockFrom: expenseLink?.clockFrom }, tracking) : null;
-  const expenseRequests = expenseWaiting ? await listExpenseDueRequests(orgId, id) : [];
-  const expenseNames = expenseRequests.length ? await userNameMap(orgId, expenseRequests.flatMap((r) => [r.requestedBy, r.decidedBy])) : {};
-  const expenseRequestViews: ExpenseRequestView[] = expenseRequests.map((r) => ({
-    id: r.id,
-    requestedBy: r.requestedBy,
-    requestedByName: expenseNames[r.requestedBy] ?? "-",
-    newDate: ymdBkk(r.newDate),
-    reason: r.reason,
-    status: r.status as ExpenseRequestView["status"],
-    decidedByName: r.decidedBy ? (expenseNames[r.decidedBy] ?? "-") : null,
-    decisionNote: r.decisionNote,
-  }));
-  const canSeeExpense = hasPermission(session, MAINT_PERMS.expenseView) || canExpense;
-  const expenseTotal = realExpenseTotal(expenses);
-  const closerDraft = wo.expenseDraft as { name?: string; price?: string } | null;
-  const expenseBatches = groupExpenseBatches(expenses);
-  const expenseRequestLinks = hasExpense && canSeeExpense ? await requestsOfExpenses(orgId, expenses.map((e) => e.id)) : new Map<string, { id: string; code: string }>();
-  const expenseRecorderNames = hasExpense && canSeeExpense ? await userNameMap(orgId, expenses.map((e) => e.createdBy)) : {};
-  const recordExpenseHref = `/maintenance/expenses/new?workOrderId=${id}${pmForExpense ? `&pmScheduleId=${pmForExpense}` : ""}${fromTasks ? "&from=tasks" : ""}`;
-  // ช่างนอกส่งข้อความเปล่าได้ (ไม่มีรูป) แถวแบบนั้น storagePath เป็นค่าว่าง
-  const externalUrls = externalPhotos
-    .map((p) => p.storagePath)
-    .filter((u) => u !== "");
-  const externalNotes = externalPhotos.filter((p) => p.note);
-
-  const scoreQueue = await buildScoreQueue(session, (r) => r.target.kind === "work_order" && r.target.id === wo.id);
 
   return (
     <AppScaffold

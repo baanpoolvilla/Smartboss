@@ -1,62 +1,24 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { readData } from "@/lib/data-api/read";
 import { ExternalLink, FileText, MessageSquare } from "lucide-react";
-import { requireOrg, hasPermission, SUPER_ADMIN_ROLE } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { getLineConfig, usersWithPermission } from "@/modules/maintenance/data/notify";
-import { userNameMap } from "@/modules/maintenance/data/users";
-import { loadCloserSettle, loadExpenseSimpleForm, loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
 import {
   AppScaffold,
   AppBarLink,
 } from "@/modules/maintenance/components/app-scaffold";
 import { savePoInspectAction, savePoTasksAction, saveCloserSettleAction, saveExpenseSimpleFormAction, saveLineConfigAction, savePmReviewAction, saveWoReviewAction } from "./actions";
 import { ExpenseTrackingForm } from "@/modules/maintenance/components/expense-tracking-form";
-import { prisma } from "@smartboss/database";
-import { todayIso } from "@/modules/hr/lib/date";
-import { loadPmReviewEnabled, loadWoReviewEnabled } from "@/modules/maintenance/data/work-order-review";
 import { ClipboardCheck, Receipt, ShoppingCart } from "lucide-react";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
-import { DEFAULT_PO_STAGE_DAYS } from "@/modules/report_task/lib/po-board";
 
 export default async function MaintenanceSettingsPage() {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.admin)) redirect("/");
+  const data = await readData("maintenance.settings", {  });
+  if ("redirect" in data) redirect(data.redirect as string);
+  const { lineCfg, canSeeUsers, tracking, expenseHolders, holderNames, recorderOptions, todayBkk, pendingCount, reviewOn, pmReviewOn, settleOn, simpleFormOn, poSet, poDays } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
 
-  const lineCfg = await getLineConfig(session.orgId);
-  const canSeeUsers = hasPermission(session, ADMIN_PERMS.userView);
-  const tracking = await loadExpenseTracking(session.orgId);
-  const expenseHolders = await usersWithPermission(session.orgId, MAINT_PERMS.expenseManage);
-  // ชื่อของทั้งคนที่มีสิทธิ์และคนที่เคยติ๊กไว้ (ปิดบัญชี/ถอนสิทธิ์แล้วก็ยังขึ้นชื่อให้เอาออกได้)
-  const holderNames = await userNameMap(session.orgId, [...expenseHolders, ...tracking.recorderIds]);
-  // รายชื่อให้เลือก: แยกแผนก · ไม่รวมผู้ดูแลระบบสูงสุด (ไม่ใช่คนทำงานจริง)
-  const holderRows = await prisma.user.findMany({
-    where: { orgId: session.orgId, id: { in: expenseHolders } },
-    select: { id: true, name: true, department: { select: { name: true } }, roles: { select: { role: { select: { code: true } } } } },
-    orderBy: { name: "asc" },
-  });
-  const recorderOptions = holderRows
-    .filter((u) => !u.roles.some((r) => r.role.code === SUPER_ADMIN_ROLE))
-    .map((u) => ({ id: u.id, name: u.name, dept: u.department?.name ?? "ไม่ระบุแผนก" }));
-  const todayBkk = todayIso();
-  const pendingCount = (await pendingExpenseWorkOrders(session.orgId)).length;
-  const reviewOn = await loadWoReviewEnabled(session.orgId);
-  const pmReviewOn = await loadPmReviewEnabled(session.orgId);
-  const settleOn = await loadCloserSettle(session.orgId);
-  const simpleFormOn = await loadExpenseSimpleForm(session.orgId);
-  const poSet = await prisma.performanceSetting.findUnique({
-    where: { orgId: session.orgId },
-    select: { poDockFrom: true, poDaysPending: true, poDaysApproved: true, poDaysOrdered: true, poInspectEnabled: true },
-  });
-  const poDays = {
-    pending: poSet?.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
-    approved: poSet?.poDaysApproved ?? DEFAULT_PO_STAGE_DAYS.approved,
-    ordered: poSet?.poDaysOrdered ?? DEFAULT_PO_STAGE_DAYS.ordered,
-  };
 
   return (
     <AppScaffold

@@ -1,0 +1,17 @@
+import { requireOrg } from "@smartboss/auth";
+
+import { encode } from "@/lib/data-api/codec";
+import { INTERNAL_HEADER, internalKey } from "@/lib/data-api/internal";
+import { loaders } from "@/lib/data-api/registry";
+
+export const dynamic = "force-dynamic";
+
+/** GET /api/data/{name} — API กลางที่หน้าเว็บใช้อ่านข้อมูล (เรียกจากเซิร์ฟเวอร์ของเว็บเท่านั้น) */
+export async function GET(request: Request, { params }: { params: Promise<{ name: string }> }) {
+  if (request.headers.get(INTERNAL_HEADER) !== internalKey()) return Response.json({ error: "ไม่ได้รับอนุญาต" }, { status: 403 });
+  const { name } = await params;
+  if (!Object.hasOwn(loaders, name)) return Response.json({ error: "ไม่พบข้อมูลชุดนี้" }, { status: 404 });
+  const session = await requireOrg();
+  const data = await loaders[name as keyof typeof loaders](session, Object.fromEntries(new URL(request.url).searchParams));
+  return new Response(encode(data), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}

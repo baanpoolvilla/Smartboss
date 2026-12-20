@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PoRemovablePhotos } from "@/modules/maintenance/components/po-removable-photos";
 import { PoCommentItem } from "@/modules/maintenance/components/po-comment-item";
 import { redirect, notFound } from "next/navigation";
+import { readData } from "@/lib/data-api/read";
 import {
   ClipboardList,
   Home as HomeIcon,
@@ -14,19 +15,10 @@ import {
   PackageCheck,
   Info,
 } from "lucide-react";
-import { requireOrg, hasPermission, isSuperAdmin, canViewAll } from "@smartboss/auth";
+import { requireOrg, canViewAll } from "@smartboss/auth";
 import { poDueAccess } from "@/modules/maintenance/lib/due-request-access";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import {
-  getPurchaseOrder,
-  listPoComments,
-} from "@/modules/maintenance/data/purchase-orders";
 import { PoMetaEditor } from "@/modules/maintenance/components/po-meta-editor";
-import { getProperty, listProperties } from "@/modules/maintenance/data/properties";
-import { getWorkOrder } from "@/modules/maintenance/data/work-orders";
-import { listOrgUsers, userNameMap } from "@/modules/maintenance/data/users";
-import { poItemsFromJson, poStatusMeta } from "@/modules/maintenance/lib/po";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { ROLE_LABEL_TH } from "@/modules/maintenance/lib/roles";
 import { SectionCard } from "@/modules/maintenance/components/ui";
@@ -68,11 +60,8 @@ import {
 } from "../actions";
 import { PoItemsEditButton } from "@/modules/maintenance/components/po-items-editor";
 import { ceoTitle } from "@/lib/ceo-title";
-import { prisma } from "@smartboss/database";
 import { PoDuePanel, PoInspectPanel } from "@/modules/maintenance/components/po-stage-panel";
-import { DEFAULT_PO_STAGE_DAYS, bangkokDayOf, poDueAt, poDueRequestOf, poResponsibleId } from "@/modules/report_task/lib/po-board";
-import { MentionText } from "@/modules/maintenance/components/mention-text";
-import { orgMentionPeople } from "@/modules/maintenance/data/wo-mentions";
+import { bangkokDayOf, poDueAt, poDueRequestOf, poResponsibleId } from "@/modules/report_task/lib/po-board";
 
 function TimelineRow({
   icon,
@@ -119,88 +108,11 @@ export default async function PoDetailPage({
       ? "/report-task/tasks"
       : "/maintenance/purchase-orders";
   const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.poView)) redirect("/");
-  const orgId = session.orgId;
+  const data = await readData("maintenance.purchaseOrder", { id });
+  if ("redirect" in data) redirect(data.redirect as string);
+  if ("notFound" in data) notFound();
+  const { po, property, comments, users, sourceWo, allProperties, dueHistory, names, isCeo, canManagePo, mentionPeople, isAdmin, isAssignedUser, canRemoveImages, canEditOrdered, canEditMeta, canEditItems, poDays, meta, items, total, receiptUrls } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
 
-  const po = await getPurchaseOrder(orgId, id);
-  if (!po) notFound();
-
-  // ใบงานต้นทาง — ดึงเฉพาะคนที่มีสิทธิ์ดูใบงาน คนที่ดูได้แค่ PR/PO ไม่ควรเห็น
-  // หัวข้องานของใบงานที่ตัวเองเข้าไม่ถึงอยู่ดี
-  const canSeeWo = hasPermission(session, MAINT_PERMS.workorderView);
-  const [property, comments, users, sourceWo, allProperties] = await Promise.all([
-    po.propertyId ? getProperty(orgId, po.propertyId) : Promise.resolve(null),
-    listPoComments(orgId, id),
-    listOrgUsers(orgId),
-    po.workOrderId && canSeeWo
-      ? getWorkOrder(orgId, po.workOrderId)
-      : Promise.resolve(null),
-    listProperties(orgId),
-  ]);
-  // ประวัติอนุมัติ/ไม่อนุมัติคำขอเลื่อน 3 ครั้งล่าสุด (เหมือนใบงาน) — จาก Log การใช้งาน ไม่ต้องมีตารางใหม่
-  const dueHistory = ["approved", "ordered"].includes(po.status)
-    ? (
-        await prisma.maintenanceActivity.findMany({
-          where: { orgId, entity: "purchase_order", entityId: id, detail: { path: ["dueKind"], equals: "decided" } },
-          orderBy: { createdAt: "desc" },
-          take: 3,
-          select: { userId: true, detail: true },
-        })
-      ).map((a) => {
-        const d = (a.detail ?? {}) as { status?: string; requestedBy?: string; from?: string | null; to?: string; note?: string | null };
-        return { status: d.status === "approved" ? ("approved" as const) : ("rejected" as const), by: String(d.requestedBy ?? ""), from: d.from ?? null, to: String(d.to ?? ""), note: d.note ?? null, decidedBy: a.userId };
-      })
-    : [];
-  const names = await userNameMap(orgId, [
-    ...dueHistory.flatMap((h) => [h.by, h.decidedBy]),
-    po.createdBy,
-    po.poAssignedTo,
-    po.receiverAssignedTo,
-    po.orderedBy,
-    po.receivedBy,
-    po.inspectedBy,
-    poDueRequestOf(po.dueRequest)?.by ?? null,
-    ...comments.map((c) => c.userId),
-  ]);
-
-  const isCeo = hasPermission(session, MAINT_PERMS.poApprove);
-  // ดำเนินการ/รับของ/คืนของ/ลบความเห็นของคนอื่น — CEO + ผู้ดูแลโมดูล (IT) · อนุมัติ/ปฏิเสธยังเป็นของ CEO
-  // คนเดียว (isCeo) — เดิมใช้ isCeo ทั้งหมด ⇒ ADMIN ต้องมีสิทธิ์อนุมัติถึงจะจัดการได้ เลยได้แจ้งเตือน PR ทุกใบ
-  const canManagePo = isCeo || hasPermission(session, MAINT_PERMS.admin);
-  // คนที่ @ ได้ในคอมเมนต์ใบสั่งซื้อ (ทุกคนในบริษัท) — กล่องพิมพ์เลือกคน + ชื่อในข้อความขึ้นสีเด่น
-  const mentionPeople = await orgMentionPeople(session.orgId);
-  const isAdmin = isSuperAdmin(session);
-  // ต้องรวมผู้รับของที่ถูกมอบหมายด้วย ไม่งั้นเขาจะไม่เห็นปุ่ม "รับของ"
-  // (ฝั่ง action เช็คซ้ำด้วยเกณฑ์เดียวกัน — ดู assertCanProcess)
-  const isAssignedUser =
-    po.poAssignedTo === session.userId ||
-    po.createdBy === session.userId ||
-    po.receiverAssignedTo === session.userId;
-
-  // แก้รายการอุปกรณ์ได้เฉพาะตอนรออนุมัติ — คนเปิด PR หรือคนจัดการ PR/PO (action เช็คซ้ำ)
-  const canRemoveImages = canManagePo || isAssignedUser || hasPermission(session, MAINT_PERMS.poApprove);
-  const canEditOrdered = ["ordered", "received"].includes(po.status) && (canManagePo || isAssignedUser);
-  const canEditMeta = po.status !== "cancelled" && (canManagePo || isAssignedUser);
-  const canEditItems = po.status === "pending" && (po.createdBy === session.userId || canManagePo);
-
-  const poSet = await prisma.performanceSetting.findUnique({
-    where: { orgId },
-    select: { poDaysPending: true, poDaysApproved: true, poDaysOrdered: true },
-  });
-  const poDays = {
-    pending: poSet?.poDaysPending ?? DEFAULT_PO_STAGE_DAYS.pending,
-    approved: poSet?.poDaysApproved ?? DEFAULT_PO_STAGE_DAYS.approved,
-    ordered: poSet?.poDaysOrdered ?? DEFAULT_PO_STAGE_DAYS.ordered,
-  };
-  const meta = poStatusMeta(po.status, ceo);
-  const items = poItemsFromJson(po.items);
-  const total = Number(po.totalPrice);
-  const receiptUrls =
-    po.receiptImageUrls.length > 0
-      ? po.receiptImageUrls
-      : po.receiptImageUrl
-        ? [po.receiptImageUrl]
-        : [];
 
   return (
     <AppScaffold

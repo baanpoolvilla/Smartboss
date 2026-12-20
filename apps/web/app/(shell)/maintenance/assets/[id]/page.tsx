@@ -2,10 +2,10 @@ import { FormDateField } from "@/modules/maintenance/components/form-date-field"
 import { PmDeleteButton } from "@/modules/maintenance/components/pm-delete-button";
 import { AssigneeAndCc } from "@/modules/maintenance/components/multi-picker";
 import { readChecklistTemplate } from "@/modules/maintenance/lib/work-order-checklist";
-import { loadPerformanceSettings } from "@/lib/performance";
 import { PmRulesNote } from "@/modules/maintenance/components/pm-rules-note";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
+import { readData } from "@/lib/data-api/read";
 import {
   Pencil,
   Plus,
@@ -16,21 +16,14 @@ import {
 } from "lucide-react";
 import { requireOrg, hasPermission, canViewAll } from "@smartboss/auth";
 import { canEditDueDate } from "@/modules/maintenance/lib/due-request-access";
-import { prisma } from "@smartboss/database";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { getAsset, lastMaintenanceDates } from "@/modules/maintenance/data/assets";
-import { getProperty } from "@/modules/maintenance/data/properties";
-import { listPmForAsset } from "@/modules/maintenance/data/pm";
-import { listOrgUsers } from "@/modules/maintenance/data/users";
 import { freqLabel, PM_FREQUENCIES } from "@/modules/maintenance/lib/pm-schedule";
 import { toDateInput } from "@/modules/maintenance/lib/format";
-import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 import { updateAssetAction, deleteAssetAction } from "../actions";
 import { deletePmAction, updatePmAction } from "../../pm/actions";
-import { pmIdsWithHiddenOpenRounds } from "@/modules/maintenance/data/pm-hidden-rounds";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 
@@ -58,51 +51,15 @@ export default async function AssetDetailPage({
 }) {
   const { id } = await params;
   const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.assetView)) redirect("/");
-  const orgId = session.orgId;
+  const data = await readData("maintenance.asset", { id });
+  if ("redirect" in data) redirect(data.redirect as string);
+  if ("notFound" in data) notFound();
+  const { asset, canManage, canManagePm, perf, property, lastMap, schedules, users, today, pendingWos, pending, hiddenRoundPms, warrantyExpired } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
 
-  const asset = await getAsset(orgId, id);
-  if (!asset) notFound();
-
-  const canManage = hasPermission(session, MAINT_PERMS.assetManage);
-  const canManagePm = hasPermission(session, MAINT_PERMS.pmManage);
-  const perf = await loadPerformanceSettings(session.orgId);
-  const [property, lastMap, schedules, users] = await Promise.all([
-    getProperty(orgId, asset.propertyId),
-    lastMaintenanceDates(orgId, [id]),
-    listPmForAsset(orgId, id),
-    canManagePm ? listOrgUsers(orgId) : Promise.resolve([]),
-  ]);
-  const today = todayBangkok();
-  // ใบงานที่เปิดค้างของแต่ละแผน (เหมือนหน้าปฏิทิน PM) — รอบของแผนเดินต่อเมื่อปิดใบนี้ ไม่ใช่ตอนสร้างใบ
-  // เดิมหน้านี้ไม่บอก ⇒ สร้างใบแล้วยังขึ้น "เกินกำหนด" กับปุ่มสร้างใบงานเหมือนยังไม่มีใคร ("ทำไมสร้างใบงานไปแล้ว…")
-  const pmIds = schedules.map((s) => s.id);
-  const pendingWos = pmIds.length
-    ? await prisma.workOrder.findMany({
-        where: {
-          orgId,
-          status: { in: ["open", "in_progress"] },
-          OR: [{ pmScheduleId: { in: pmIds } }, { pmScheduleIds: { hasSome: pmIds } }],
-        },
-        select: { id: true, code: true, status: true, pmScheduleId: true, pmScheduleIds: true, pmRoundDate: true, dueDate: true },
-        orderBy: { createdAt: "desc" },
-      })
-    : [];
-  const pending = new Map<string, (typeof pendingWos)[number]>();
-  for (const w of [...pendingWos].reverse()) {
-    if (w.pmScheduleId) pending.set(w.pmScheduleId, w);
-    for (const pid of w.pmScheduleIds) pending.set(pid, w);
-  }
-  // ใบที่เปิดค้างทั้งหมดของแต่ละแผน เรียงตามวันครบกำหนด — แผนรอบสั้นมีได้หลายใบพร้อมกัน
-  // nextDueDate คือรอบถัดไปที่ยังไม่เปิดใบ ถ้าโชว์เป็น "ครบกำหนด" จะดูเหมือนวันที่เลือกเด้งไปไกล (ผู้ใช้ 4/11/2569)
-  // แผนที่มีใบรอบซึ่งคนนี้มองไม่เห็น — แก้วันไม่ได้ (updatePmAction) ล็อกช่องพร้อมบอกเหตุผล
-  const hiddenRoundPms = canManagePm ? await pmIdsWithHiddenOpenRounds(session, pmIds) : new Set<string>();
   const openWosOf = (pid: string) =>
     pendingWos
       .filter((w) => w.pmScheduleId === pid || w.pmScheduleIds.includes(pid))
       .sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity));
-  const warrantyExpired =
-    asset.warrantyExpiry != null && asset.warrantyExpiry < new Date();
 
   return (
     <AppScaffold

@@ -1,11 +1,6 @@
-import { prisma } from "@smartboss/database";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { listProperties } from "@/modules/maintenance/data/properties";
-import { listOrgUsers } from "@/modules/maintenance/data/users";
-import { pmPlansSkipExpense } from "@/modules/maintenance/data/pm";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { WorkOrderCreateForm } from "@/modules/maintenance/components/wo-create-form";
 
@@ -26,28 +21,10 @@ export default async function NewWorkOrderPage({
     fromReport?: string;
   }>;
 }) {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.workorderManage)) {
-    redirect("/maintenance/work-orders");
-  }
   const sp = await searchParams;
-  const pmIds = [sp.pmScheduleId, ...(sp.pmScheduleIds?.split(",") ?? [])].filter((x): x is string => !!x);
-  const [properties, users, defaultNoExpense] = await Promise.all([
-    listProperties(session.orgId),
-    listOrgUsers(session.orgId),
-    pmPlansSkipExpense(session.orgId, pmIds),
-  ]);
-  // เปิดใบจากแผน PM: ทีม วิธีปิดงาน และเช็กลิสต์ตามแผน (แก้ในฟอร์มได้)
-  const plan = sp.pmScheduleId
-    ? await prisma.pmSchedule.findFirst({
-        where: { orgId: session.orgId, id: sp.pmScheduleId },
-        select: { assignedTo: true, groupMemberIds: true, completionRule: true, checklist: true },
-      })
-    : null;
-
-  // เห็นช่อง "เปิด PR ต่อเลย" เฉพาะคนที่เปิด PR ได้จริง — ติ๊กแล้วไปต่อหน้า PR
-  // ซึ่ง guard ด้วยสิทธิ์เดียวกัน คนที่เปิดไม่ได้ติ๊กไปก็เจอแค่หน้าเด้งกลับ
-  const canOpenPr = hasPermission(session, MAINT_PERMS.poCreate);
+  const data = await readData("maintenance.workOrderNew", { pmScheduleId: sp.pmScheduleId, pmScheduleIds: sp.pmScheduleIds });
+  if (data.redirect !== undefined) redirect(data.redirect);
+  const { properties, users, defaultNoExpense, plan, canOpenPr, currentUserId } = data;
 
   return (
     <AppScaffold
@@ -62,7 +39,7 @@ export default async function NewWorkOrderPage({
           plan={plan}
           properties={properties}
           users={users}
-          currentUserId={session.userId}
+          currentUserId={currentUserId}
           canOpenPr={canOpenPr}
           defaultNoExpense={defaultNoExpense}
         />
