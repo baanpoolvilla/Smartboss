@@ -166,7 +166,9 @@ for (const file of rest) {
   const statement = client ? 'import { useTranslations } from "next-intl";' : 'import { getTx } from "@/lib/i18n-server";';
   if (!out.includes(statement)) {
     const lastImport = [...ts.createSourceFile(full, out, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX).statements].filter(ts.isImportDeclaration).pop();
-    const at = lastImport ? lastImport.end : 0;
+    // ไฟล์ที่ไม่มี import อื่น: ต้องวางหลัง "use client" เสมอ
+    const directive = out.match(/["']use client["'];?/);
+    const at = lastImport ? lastImport.end : directive ? directive.index + directive[0].length : 0;
     out = out.slice(0, at) + "\n" + statement + out.slice(at);
   }
   writeFileSync(full, src.includes("\r\n") ? out.replace(/\r?\n/g, "\r\n") : out);

@@ -1,5 +1,6 @@
+"use client";
 
-import { useTranslations } from "next-intl";"use client";
+import { useTranslations } from "next-intl";
 
 /**
  * ใต้ช่อง "พิมพ์ชื่อคนที่ยังไม่มีในระบบ" (ผู้ใช้ 2/12/2569):
