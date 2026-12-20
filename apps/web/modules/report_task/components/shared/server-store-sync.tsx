@@ -137,6 +137,8 @@ export function ServerStoreSync<T, S>({
       }
       const res = await fetch(`/api/report-task/store/${apiKey}`, { cache: "no-store", headers });
       // ไม่มีอะไรเปลี่ยนตั้งแต่ครั้งก่อนที่เปิด — ใช้ชุดที่เซิร์ฟเวอร์ยืนยันไว้ ไม่ต้องโหลดก้อนใหญ่ใหม่
+      // บัญชีที่ไม่สังกัดบริษัท (ผู้ดูแลแพลตฟอร์ม) ถูกเซิร์ฟเวอร์พาไปหน้าแรก — ไม่มีข้อมูลให้โหลด ไม่ใช่ข้อผิดพลาด
+      if (res.redirected && new URL(res.url).pathname === "/") return { slice: null, version: null };
       if (known && res.status === 204) return { slice: known.slice as S | null, version: known.version };
       const version = Number(res.headers.get("X-Data-Version")) || null;
       if (known && res.headers.get("X-Delta") === "1") {
