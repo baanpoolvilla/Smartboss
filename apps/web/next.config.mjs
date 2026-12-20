@@ -1,4 +1,12 @@
 import { execSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/**
+ * รากของ monorepo — ต้องบอกเอง: Next 16.4 ไม่เดาให้เมื่อรากนั้นเป็น home ของผู้ใช้
+ * (บนเครื่องจริง /opt/smartboss คือ home ของผู้ใช้ smartboss ⇒ หา next/package.json ไม่เจอ build ล้ม)
+ */
+const repoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 /**
  * รหัสของ build นี้ — ฝังลงทั้งฝั่ง client และ server ตอน build (NEXT_PUBLIC_BUILD_ID)
@@ -33,6 +41,8 @@ const NATIVE_EXTERNALS = ["argon2", "@prisma/client", ".prisma/client", "ioredis
 
 const nextConfig = {
   reactStrictMode: true,
+  turbopack: { root: repoRoot },
+  outputFileTracingRoot: repoRoot,
   env: {
     NEXT_PUBLIC_BUILD_ID: buildId(),
   },
