@@ -5,9 +5,11 @@ import { Plus, Trash2 } from "lucide-react";
 
 import { PETTY_CATEGORIES } from "../lib/types";
 import { LIMIT_KINDS, type LimitKind, type SpendLimitRule } from "../lib/spend-rules";
+import { useTranslations } from "next-intl";
 
 const field = "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)";
 const chip = (on: boolean) => `inline-flex h-9 items-center rounded-full px-3 text-sm ${on ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line)"}`;
+const KIND_LABEL_EN: Record<LimitKind, string> = { cash_advance: "Money to buy things", expense: "Expense claim (paid first)" };
 const KIND_LABEL: Record<LimitKind, string> = { cash_advance: "เบิกเงินไปซื้อของ", expense: "เบิกค่าใช้จ่าย (จ่ายเองไปก่อน)" };
 
 export interface WorkloadState {
@@ -23,6 +25,7 @@ export interface WorkloadState {
  *   วงเงินรายคน · ใบรับรองแทนใบเสร็จ · จ่ายเงินสดให้ผู้รับกดยืนยัน · ยอดตรงปิดใบเอง
  */
 export function WorkloadSettings({ value, onChange, people }: { value: WorkloadState; onChange: (v: WorkloadState) => void; people: { userId: string; name: string; isWorker: boolean }[] }) {
+  const tx = useTranslations("req");
   const set = (patch: Partial<WorkloadState>) => onChange({ ...value, ...patch });
   const setRule = (i: number, patch: Partial<SpendLimitRule>) => set({ spendLimits: value.spendLimits.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   const addRule = () =>
@@ -36,24 +39,21 @@ export function WorkloadSettings({ value, onChange, people }: { value: WorkloadS
   return (
     <section className="flex flex-col gap-4 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
       <div>
-        <h2 className="text-sm font-bold text-(--ink)">ลดงานอนุมัติและจ่ายเงิน</h2>
-        <p className="text-xs text-(--ink-soft)">ทุกข้อปิดไว้เป็นค่าเริ่มต้น ไม่เปิด = ทำงานแบบเดิมทุกอย่าง</p>
+        <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k1192")}</h2>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k1193")}</p>
       </div>
 
       {/* วงเงินรายคน */}
       <div className="flex flex-col gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-(--ink)">วงเงินรายคน — ใบในวงเงินผ่านเอง ไม่ต้องรอใครกด</h3>
-          <p className="text-xs text-(--ink-soft)">
-            เกินครั้งละ / เกินวงเงินสัปดาห์ / นอกหมวด = ไปหาคนอนุมัติตามปกติ · ยังต้องจ่ายเงินและส่งใบเสร็จเหมือนเดิม · ใบของคนที่อนุมัติได้เอง ใบที่ต้องผ่าน CEO และคนที่ค้างส่งใบเสร็จเกินกำหนด ไม่ผ่านเอง
-          </p>
+          <h3 className="text-sm font-semibold text-(--ink)">{tx.raw("k1194")}</h3>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k1195")}</p>
         </div>
         {value.spendLimits.map((r, i) => (
           <RuleCard key={r.id} rule={r} people={people} onChange={(patch) => setRule(i, patch)} onRemove={() => set({ spendLimits: value.spendLimits.filter((_, j) => j !== i) })} />
         ))}
         <button type="button" onClick={addRule} className="inline-flex items-center gap-1 self-start text-sm font-medium text-(--app-strong) hover:underline">
-          <Plus className="h-4 w-4" aria-hidden="true" /> เพิ่มวงเงิน
-        </button>
+          <Plus className="h-4 w-4" aria-hidden="true" />{tx.raw("k1196")}</button>
       </div>
 
       <div className="h-px bg-(--line)" />
@@ -61,34 +61,28 @@ export function WorkloadSettings({ value, onChange, people }: { value: WorkloadS
       {/* ใบรับรองแทนใบเสร็จ */}
       <label className="flex items-start gap-3 text-sm text-(--ink)">
         <input type="checkbox" className="mt-1 h-4 w-4" checked={value.noReceiptOn} onChange={(e) => set({ noReceiptOn: e.target.checked, noReceiptMax: e.target.checked && !value.noReceiptMax ? "500" : value.noReceiptMax })} />
-        <span>
-          ร้านไม่มีบิล ใช้ “ใบรับรองแทนใบเสร็จรับเงิน” ได้
-          <span className="block text-xs text-(--ink-soft)">กรอกในมือถือ (วันที่ ร้าน รายการ ยอด) + แนบรูปของที่ซื้อ ใช้แทนบิลได้ทั้งตอนยื่นเบิก ตอนส่งเคลียร์ และเงินสดย่อย · ขึ้นป้าย “ไม่มีบิล” ให้เห็นทุกใบ</span>
+        <span>{tx.raw("k1197")}<span className="block text-xs text-(--ink-soft)">{tx.raw("k1198")}</span>
         </span>
       </label>
       {value.noReceiptOn && (
         <label className="flex max-w-xs flex-col gap-1.5 pl-7 text-sm">
-          <span className="font-semibold">ใบละไม่เกิน (บาท)</span>
-          <input inputMode="decimal" className={field} value={value.noReceiptMax} onChange={(e) => set({ noReceiptMax: e.target.value })} aria-label="ใบรับรองแทนใบเสร็จ ใบละไม่เกิน" />
-          <span className="text-xs text-(--ink-soft)">เกินนี้ต้องมีบิลจริง</span>
+          <span className="font-semibold">{tx.raw("k1199")}</span>
+          <input inputMode="decimal" className={field} value={value.noReceiptMax} onChange={(e) => set({ noReceiptMax: e.target.value })} aria-label={tx.raw("k1200")} />
+          <span className="text-xs text-(--ink-soft)">{tx.raw("k1201")}</span>
         </label>
       )}
 
       {/* จ่ายเงินสด ให้ผู้รับยืนยัน */}
       <label className="flex items-start gap-3 text-sm text-(--ink)">
         <input type="checkbox" className="mt-1 h-4 w-4" checked={value.cashConfirmMode} onChange={(e) => set({ cashConfirmMode: e.target.checked })} />
-        <span>
-          จ่ายเงินสด ไม่ต้องถ่ายรูป — ให้คนรับกด “ได้รับเงินแล้ว” ในมือถือแทน
-          <span className="block text-xs text-(--ink-soft)">ใช้กับพนักงานที่มีบัญชีในระบบ · ระบบเก็บชื่อและเวลาที่กดเป็นหลักฐาน · ติ๊กจ่ายหลายใบพร้อมกันได้ · คนงาน/ช่างภายนอกยังต้องแนบรูปเหมือนเดิม</span>
+        <span>{tx.raw("k1202")}<span className="block text-xs text-(--ink-soft)">{tx.raw("k1203")}</span>
         </span>
       </label>
 
       {/* ยอดตรงปิดเอง */}
       <label className="flex items-start gap-3 text-sm text-(--ink)">
         <input type="checkbox" className="mt-1 h-4 w-4" checked={value.autoCloseClear} onChange={(e) => set({ autoCloseClear: e.target.checked })} />
-        <span>
-          ส่งใบเสร็จแล้วยอดตรง ปิดใบเอง
-          <span className="block text-xs text-(--ink-soft)">ใช้จริง + เงินทอน = ที่ได้ไป และยอดที่ระบบอ่านจากใบเสร็จตรงกับที่กรอก · ไม่มีเงินทอน = ปิดทันที · มีเงินทอน = ปิดเมื่อคนถือเงินกด “ได้รับเงินทอน” · ยอดไม่ตรง = HR ตรวจเหมือนเดิม</span>
+        <span>{tx.raw("k1204")}<span className="block text-xs text-(--ink-soft)">{tx.raw("k1205")}</span>
         </span>
       </label>
     </section>
@@ -96,6 +90,7 @@ export function WorkloadSettings({ value, onChange, people }: { value: WorkloadS
 }
 
 function RuleCard({ rule, people, onChange, onRemove }: { rule: SpendLimitRule; people: { userId: string; name: string; isWorker: boolean }[]; onChange: (p: Partial<SpendLimitRule>) => void; onRemove: () => void }) {
+  const tx = useTranslations("req");
   const [query, setQuery] = useState("");
   const picked = new Set(rule.userIds);
   const shown = useMemo(() => people.filter((p) => !query.trim() || p.name.toLowerCase().includes(query.trim().toLowerCase())), [people, query]);
@@ -103,26 +98,25 @@ function RuleCard({ rule, people, onChange, onRemove }: { rule: SpendLimitRule; 
   return (
     <div className={`flex flex-col gap-3 rounded-(--radius) border p-3 ${rule.active ? "border-(--line)" : "border-dashed border-(--line) opacity-70"}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <input className={`${field} min-w-0 flex-1`} value={rule.name} onChange={(e) => onChange({ name: e.target.value })} aria-label="ชื่อวงเงิน" placeholder="เช่น ของใช้ในบ้านประจำ" />
+        <input className={`${field} min-w-0 flex-1`} value={rule.name} onChange={(e) => onChange({ name: e.target.value })} aria-label={tx.raw("k1206")} placeholder={tx.raw("k1207")} />
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="h-4 w-4" checked={rule.active} onChange={(e) => onChange({ active: e.target.checked })} /> ใช้อยู่
-        </label>
-        <button type="button" onClick={onRemove} aria-label={`ลบวงเงิน ${rule.name}`} className="flex h-10 w-10 items-center justify-center rounded-(--radius) border border-(--line) text-(--ink-soft) hover:bg-(--bg-soft)">
+          <input type="checkbox" className="h-4 w-4" checked={rule.active} onChange={(e) => onChange({ active: e.target.checked })} />{tx.raw("k1208")}</label>
+        <button type="button" onClick={onRemove} aria-label={tx("k1209", { p0: String(rule.name) })} className="flex h-10 w-10 items-center justify-center rounded-(--radius) border border-(--line) text-(--ink-soft) hover:bg-(--bg-soft)">
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs text-(--ink-soft)">ใช้กับใบ</span>
+        <span className="text-xs text-(--ink-soft)">{tx.raw("k1210")}</span>
         <div className="flex flex-wrap gap-1.5">
           {LIMIT_KINDS.map((k) => (
             <button key={k} type="button" aria-pressed={rule.kinds.includes(k)} onClick={() => onChange({ kinds: toggle(rule.kinds, k).length ? toggle(rule.kinds, k) : rule.kinds })} className={chip(rule.kinds.includes(k))}>
-              {KIND_LABEL[k]}
+              {(tx.raw("lang") === "en" ? KIND_LABEL_EN : KIND_LABEL)[k]}
             </button>
           ))}
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs text-(--ink-soft)">หมวดที่ใช้ได้ (ไม่เลือก = ทุกหมวด)</span>
+        <span className="text-xs text-(--ink-soft)">{tx.raw("k1211")}</span>
         <div className="flex flex-wrap gap-1.5">
           {PETTY_CATEGORIES.map((c) => (
             <button key={c} type="button" aria-pressed={rule.categories.includes(c)} onClick={() => onChange({ categories: toggle(rule.categories, c) })} className={chip(rule.categories.includes(c))}>
@@ -133,22 +127,22 @@ function RuleCard({ rule, people, onChange, onRemove }: { rule: SpendLimitRule; 
       </div>
       <div className="grid grid-cols-2 gap-2 sm:max-w-md">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold">ครั้งละไม่เกิน (บาท)</span>
-          <input inputMode="decimal" className={field} value={rule.perRequest || ""} onChange={(e) => onChange({ perRequest: Number(e.target.value.replace(/,/g, "")) || 0 })} aria-label={`${rule.name} ครั้งละไม่เกิน`} />
+          <span className="font-semibold">{tx.raw("k1212")}</span>
+          <input inputMode="decimal" className={field} value={rule.perRequest || ""} onChange={(e) => onChange({ perRequest: Number(e.target.value.replace(/,/g, "")) || 0 })} aria-label={tx("k1213", { p0: String(rule.name) })} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-semibold">ต่อสัปดาห์ไม่เกิน (บาท)</span>
-          <input inputMode="decimal" className={field} value={rule.perWeek || ""} onChange={(e) => onChange({ perWeek: Number(e.target.value.replace(/,/g, "")) || 0 })} aria-label={`${rule.name} ต่อสัปดาห์ไม่เกิน`} />
+          <span className="font-semibold">{tx.raw("k1214")}</span>
+          <input inputMode="decimal" className={field} value={rule.perWeek || ""} onChange={(e) => onChange({ perWeek: Number(e.target.value.replace(/,/g, "")) || 0 })} aria-label={tx("k1215", { p0: String(rule.name) })} />
         </label>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs text-(--ink-soft)">คนที่ใช้วงเงินนี้ได้ ({rule.userIds.length} คน) · สัปดาห์ = จันทร์–อาทิตย์ นับต่อคน</span>
-        <input className={field} placeholder="ค้นหาชื่อ" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={`ค้นหาคนในวงเงิน ${rule.name}`} />
+        <span className="text-xs text-(--ink-soft)">{tx.raw("k1216")}{rule.userIds.length}{tx.raw("k1217")}</span>
+        <input className={field} placeholder={tx.raw("k1218")} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={tx("k1219", { p0: String(rule.name) })} />
         <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
           {shown.map((p) => (
             <button key={p.userId} type="button" aria-pressed={picked.has(p.userId)} onClick={() => onChange({ userIds: toggle(rule.userIds, p.userId) })} className={chip(picked.has(p.userId))}>
               {p.name}
-              {p.isWorker ? " · คนงาน" : ""}
+              {p.isWorker ? tx.raw("k1220") : ""}
             </button>
           ))}
         </div>

@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import { markPayrollAction } from "../actions";
 import { baht, thaiDate } from "../lib/types";
 import { Notice } from "./ui";
+import { useTranslations } from "next-intl";
 
 export interface PayrollItem {
   id: string;
@@ -22,6 +23,7 @@ export interface PayrollItem {
 
 /** ติ๊กรายการที่ใส่ในงวดเงินเดือนนี้แล้ว → บันทึกทีเดียว (เก็บว่าใครกด งวดไหน) */
 export function PayrollForm({ period, periodLabel, pays, deducts }: { period: string; periodLabel: string; pays: PayrollItem[]; deducts: PayrollItem[] }) {
+  const tx = useTranslations("req");
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +47,7 @@ export function PayrollForm({ period, periodLabel, pays, deducts }: { period: st
         setError(res.error);
         return;
       }
-      setDone(`บันทึกแล้ว ${res.done} รายการ`);
+      setDone(tx("k1313", { p0: String(res.done) }));
       router.refresh();
     });
   }
@@ -57,12 +59,11 @@ export function PayrollForm({ period, periodLabel, pays, deducts }: { period: st
           <h2 className="text-sm font-bold text-(--ink)">{title}</h2>
           <p className="text-xs text-(--ink-soft)">{hint}</p>
         </div>
-        <div className="text-sm">
-          เลือก {[...set].filter((id) => items.some((i) => i.id === id)).length}/{items.length} · <strong className="tabular-nums">{sign}{baht(total)}</strong>
+        <div className="text-sm">{tx.raw("k1314")}{[...set].filter((id) => items.some((i) => i.id === id)).length}/{items.length} · <strong className="tabular-nums">{sign}{baht(total)}</strong>
         </div>
       </div>
       {items.length === 0 ? (
-        <div className="px-4 py-6 text-center text-sm text-(--ink-soft)">ไม่มีรายการ</div>
+        <div className="px-4 py-6 text-center text-sm text-(--ink-soft)">{tx.raw("k1315")}</div>
       ) : (
         <ul className="divide-y divide-(--line)">
           {items.map((i) => (
@@ -71,7 +72,7 @@ export function PayrollForm({ period, periodLabel, pays, deducts }: { period: st
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold text-(--ink)">{i.name} · {i.title}</div>
                 <div className="truncate text-xs text-(--ink-soft)">
-                  <Link href={`/requests/${i.id}`} className="hover:underline">{i.code}</Link> · {thaiDate(i.date)}{i.note ? ` · ${i.note}` : ""}{i.self ? " · ของคุณเอง ให้ HR อีกคนบันทึก" : ""}
+                  <Link href={`/requests/${i.id}`} className="hover:underline">{i.code}</Link> · {thaiDate(i.date, tx.raw("lang") === "en")}{i.note ? ` · ${i.note}` : ""}{i.self ? tx.raw("k1316") : ""}
                 </div>
               </div>
               <div className="shrink-0 text-sm font-bold tabular-nums">{baht(i.amount)}</div>
@@ -84,15 +85,13 @@ export function PayrollForm({ period, periodLabel, pays, deducts }: { period: st
 
   return (
     <div className="flex flex-col gap-4">
-      {table("บวกเข้าเงินเดือน", "OT พนักงานที่อนุมัติแล้ว ยังไม่ได้จ่าย", pays, payIds, setPayIds, payTotal, "+")}
-      {table("หักจากเงินเดือน", "เบิกล่วงหน้า / เงินเบิกไปก่อนที่ไม่ได้คืน — ยังไม่ได้หัก", deducts, deductIds, setDeductIds, deductTotal, "−")}
+      {table(tx.raw("k1317"), tx.raw("k1318"), pays, payIds, setPayIds, payTotal, "+")}
+      {table(tx.raw("k1319"), tx.raw("k1320"), deducts, deductIds, setDeductIds, deductTotal, "−")}
       {error && <Notice tone="danger">{error}</Notice>}
       {done && <Notice tone="ok">{done}</Notice>}
       <button type="button" onClick={save} disabled={busy || (payIds.size === 0 && deductIds.size === 0)} className="inline-flex h-12 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-base font-semibold text-white hover:brightness-95 disabled:opacity-50">
-        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-        ใส่ในงวด {periodLabel} แล้ว — บันทึก
-      </button>
-      <p className="text-center text-xs text-(--ink-soft)">กดหลังจากใส่ยอดในระบบเงินเดือน/โอนเงินเดือนแล้ว · รายการที่ไม่ได้ติ๊กจะยกไปงวดถัดไป</p>
+        {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k1321")}{periodLabel}{tx.raw("k1322")}</button>
+      <p className="text-center text-xs text-(--ink-soft)">{tx.raw("k1323")}</p>
     </div>
   );
 }

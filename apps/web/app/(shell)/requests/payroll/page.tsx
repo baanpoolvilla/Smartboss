@@ -8,6 +8,7 @@ import { loadRequests, withRequestsTenant } from "@/modules/requests/lib/db";
 import { requestsPage } from "@/modules/requests/lib/page";
 import { PayrollForm, type PayrollItem } from "@/modules/requests/components/payroll-form";
 import { round2 } from "@/modules/requests/lib/types";
+import { getTx } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
  * ของงวดก่อนที่ยังไม่ได้ทำ ยกมาด้วย (ไม่มีอะไรหลุดหาย)
  */
 export default async function RequestsPayrollPage() {
+  const tx = await getTx("req");
   const { session } = await requestsPage(REQ_PERMS.pay);
   const orgId = session.orgId;
   // ตั้งแต่บริษัทเริ่มใช้โมดูลเงินเดือน: OT/เบิกล่วงหน้าเข้ารอบเงินเดือนเอง — หน้านี้ใช้ซ้ำไม่ได้แล้ว
@@ -25,13 +27,13 @@ export default async function RequestsPayrollPage() {
   const block = await payrollHandoffBlock(session);
   if (block) {
     return (
-      <AppScaffold title="ส่งเข้าเงินเดือน" backHref="/requests" width="max-w-none">
+      <AppScaffold title={tx.raw("k1137")} backHref="/requests" width="max-w-none">
         <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) px-4 py-3 text-sm text-(--ink)">
           {block}
           {block.startsWith("ตั้งแต่") && (
             <>
               {" "}
-              <Link href="/salary" className="font-semibold text-(--app-strong) underline">ไปที่เงินเดือน</Link>
+              <Link href="/salary" className="font-semibold text-(--app-strong) underline">{tx.raw("k1138")}</Link>
             </>
           )}
         </div>
@@ -57,16 +59,14 @@ export default async function RequestsPayrollPage() {
   });
 
   return (
-    <AppScaffold title="ส่งเข้าเงินเดือน" backHref="/requests" width="max-w-none">
+    <AppScaffold title={tx.raw("k1139")} backHref="/requests" width="max-w-none">
       <div className="flex flex-col gap-4">
-        <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) px-4 py-3 text-sm">
-          งวด <strong>{scorePeriodLabel(config, period)}</strong> — ตามรอบตัดเกรด
-        </div>
+        <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) px-4 py-3 text-sm">{tx.raw("k1140")}<strong>{scorePeriodLabel(config, period)}</strong>{tx.raw("k1141")}</div>
         <PayrollForm
           period={period}
           periodLabel={scorePeriodLabel(config, period)}
           pays={pays.map((r) => toItem(r, round2(r.netAmount - r.paidTotal), r.otMinutes ? `${r.otStart}–${r.otEnd}` : ""))}
-          deducts={deducts.map((r) => toItem(r, r.deductAmount, r.kind === "advance" ? "เบิกล่วงหน้า" : "เบิกไปก่อนแล้วไม่ได้คืน"))}
+          deducts={deducts.map((r) => toItem(r, r.deductAmount, r.kind === "advance" ? tx.raw("k1142") : tx.raw("k1143")))}
         />
       </div>
     </AppScaffold>

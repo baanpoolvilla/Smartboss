@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export interface PickItem {
   id: string;
@@ -44,6 +45,7 @@ export function PersonPicker({
   /** ช่องไม่บังคับ — มีปุ่ม "เอาออก" */
   allowClear?: boolean;
 }) {
+  const tx = useTranslations("req");
   const id = useId();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -120,9 +122,7 @@ export function PersonPicker({
           </div>
           <div className="flex shrink-0 items-center">
             {allowClear && (
-              <button type="button" className="rounded-full px-2.5 py-1 text-xs font-medium text-(--ink-soft) hover:bg-(--bg-soft)" onClick={() => onChange("")}>
-                เอาออก
-              </button>
+              <button type="button" className="rounded-full px-2.5 py-1 text-xs font-medium text-(--ink-soft) hover:bg-(--bg-soft)" onClick={() => onChange("")}>{tx.raw("k1333")}</button>
             )}
             <button
               type="button"
@@ -131,9 +131,7 @@ export function PersonPicker({
                 setOpen(true);
                 setTimeout(() => inputRef.current?.focus(), 0);
               }}
-            >
-              เปลี่ยน
-            </button>
+            >{tx.raw("k1334")}</button>
           </div>
         </div>
       ) : (
@@ -158,7 +156,7 @@ export function PersonPicker({
             className="h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) pl-9 pr-9 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25"
           />
           {picked && (
-            <button type="button" aria-label="ปิดการค้นหา" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-(--ink-soft) hover:bg-(--bg-soft)" onClick={() => setOpen(false)}>
+            <button type="button" aria-label={tx.raw("k1335")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-(--ink-soft) hover:bg-(--bg-soft)" onClick={() => setOpen(false)}>
               <X className="h-4 w-4" />
             </button>
           )}
@@ -186,7 +184,7 @@ export function PersonPicker({
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-sm text-(--ink)">{item.name}</span>
                     {item.badge && <span className="shrink-0 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{item.badge}</span>}
-                    {dup && <span className="shrink-0 rounded-full bg-red-100 px-1.5 text-[11px] font-semibold text-red-800">ชื่อซ้ำ ดูบรรทัดล่าง</span>}
+                    {dup && <span className="shrink-0 rounded-full bg-red-100 px-1.5 text-[11px] font-semibold text-red-800">{tx.raw("k1336")}</span>}
                   </div>
                   {item.sub && <div className="truncate text-xs text-(--ink-soft)">{item.sub}</div>}
                 </div>
@@ -194,7 +192,7 @@ export function PersonPicker({
             );
           })}
           {matches.length > MAX_SHOWN && (
-            <li className="border-t border-(--line) px-3 py-2 text-xs text-(--ink-soft)">อีก {matches.length - MAX_SHOWN} คน — พิมพ์เพิ่มเพื่อให้แคบลง</li>
+            <li className="border-t border-(--line) px-3 py-2 text-xs text-(--ink-soft)">{tx.raw("k1337")}{matches.length - MAX_SHOWN}{tx.raw("k1338")}</li>
           )}
         </ul>
       )}

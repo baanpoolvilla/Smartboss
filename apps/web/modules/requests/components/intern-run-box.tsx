@@ -4,12 +4,14 @@ import { loadInternPeriod, loadInterns } from "../lib/intern-pay";
 import { fmtBaht } from "@/modules/salary/lib/types";
 import { bangkokToday, thaiDate } from "../lib/types";
 import { InternPayForm } from "./intern-pay";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * กล่องเด็กฝึกงานในหน้ารอบเงินเดือน — จ่ายรายสัปดาห์ จึงไม่เป็นแถวในตารางเงินเดือน (ไม่เข้ายอด/อนุมัติ/สลิป)
  * บริษัทที่ไม่มีเด็กฝึกงาน = ไม่แสดงอะไร
  */
 export async function InternRunBox({ orgId, period, salaryNet, canPay }: { orgId: string; period: string; salaryNet: number; canPay: boolean }) {
+  const tx = await getTx("req");
   const sheet = await loadInternPeriod(orgId, period);
   const today = bangkokToday();
   const upTo = sheet.endsOn < today ? sheet.endsOn : today;
@@ -19,16 +21,16 @@ export async function InternRunBox({ orgId, period, salaryNet, canPay }: { orgId
     <section className="flex flex-col gap-3 rounded-(--radius) border border-(--line) bg-(--bg) p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-(--ink)">เด็กฝึกงาน · จ่ายรายสัปดาห์</h2>
-          <p className="text-xs text-(--ink-soft)">ไม่รวมในยอดเงินเดือนด้านบน ไม่ต้องส่งอนุมัติ ไม่มีสลิป</p>
+          <h2 className="text-base font-bold text-(--ink)">{tx.raw("k1292")}</h2>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k1293")}</p>
         </div>
         <div className="flex gap-6 text-right">
           <div>
-            <p className="text-xs text-(--ink-soft)">จ่ายเด็กฝึกงานแล้วรอบนี้</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k1294")}</p>
             <p className="text-lg font-bold tabular-nums text-(--ink)">{fmtBaht(sheet.total)}</p>
           </div>
           <div>
-            <p className="text-xs text-(--ink-soft)">เงินเดือนสุทธิ + ฝึกงาน</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k1295")}</p>
             <p className="text-2xl font-bold tabular-nums text-(--ink)">{fmtBaht(Math.round((salaryNet + sheet.total) * 100) / 100)}</p>
           </div>
         </div>
@@ -38,7 +40,7 @@ export async function InternRunBox({ orgId, period, salaryNet, canPay }: { orgId
         <div key={r.employmentId} className="flex flex-col gap-2 border-t border-(--line) pt-3">
           <p className="flex flex-wrap justify-between gap-2 text-sm text-(--ink)">
             <span>
-              <strong>{r.name}</strong> · ยังไม่ได้จ่าย {r.unpaid.length} วัน ({r.unpaid.map((d) => thaiDate(d.date)).join(", ")})
+              <strong>{r.name}</strong>{tx.raw("k1296")}{r.unpaid.length}{tx.raw("k1297")}{r.unpaid.map((d) => thaiDate(d.date, tx.raw("lang") === "en")).join(", ")})
             </span>
             <strong className="tabular-nums">{fmtBaht(r.total)}</strong>
           </p>
@@ -49,14 +51,13 @@ export async function InternRunBox({ orgId, period, salaryNet, canPay }: { orgId
       {sheet.people.map((p) => (
         <div key={p.name} className="border-t border-(--line) pt-3 text-sm text-(--ink)">
           <p className="flex justify-between gap-2 font-bold">
-            <span>{p.name} · จ่าย {p.rounds.length} รอบ</span>
+            <span>{p.name}{tx.raw("k1298")}{p.rounds.length}{tx.raw("k1299")}</span>
             <span className="tabular-nums">{fmtBaht(p.total)}</span>
           </p>
           <ol className="mt-1 flex flex-col gap-1">
             {p.rounds.map((r, i) => (
               <li key={i} className="flex justify-between gap-2 pl-3 text-(--ink-soft)">
-                <span>
-                  รอบที่ {i + 1} · จ่าย {thaiDate(r.paidOn)} · มา {r.days.length} วัน · โดย {r.paidByName}
+                <span>{tx.raw("k1300")}{i + 1}{tx.raw("k1301")}{thaiDate(r.paidOn, tx.raw("lang") === "en")}{tx.raw("k1302")}{r.days.length}{tx.raw("k1303")}{r.paidByName}
                   {r.note ? ` · ${r.note}` : ""}
                 </span>
                 <span className="tabular-nums">{fmtBaht(r.amount)}</span>
@@ -67,9 +68,7 @@ export async function InternRunBox({ orgId, period, salaryNet, canPay }: { orgId
       ))}
 
       {canPay && (
-        <Link href={`/requests/interns?period=${period}`} className="self-start text-sm text-(--app-strong) hover:underline">
-          ประวัติ ยกเลิกใบจ่าย และตั้งค่าแรง →
-        </Link>
+        <Link href={`/requests/interns?period=${period}`} className="self-start text-sm text-(--app-strong) hover:underline">{tx.raw("k1304")}</Link>
       )}
     </section>
   );

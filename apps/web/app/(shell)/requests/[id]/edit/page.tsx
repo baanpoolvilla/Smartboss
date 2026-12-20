@@ -9,6 +9,7 @@ import { RequestForm, type EditInitial } from "@/modules/requests/components/req
 import { activeOtRates, bangkokToday, round2 } from "@/modules/requests/lib/types";
 import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { getTx } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,15 @@ const ROLE_TH: Record<string, string> = {
   ADMIN: "แอดมิน", MANAGER: "ผู้จัดการ", HR_OFFICER: "HR", ACCOUNTANT: "บัญชี", SALE_ADMIN: "แอดมินฝ่ายขาย",
   MARKETING: "การตลาด", CEO: "CEO", TECHNICIAN: "ช่าง", CARETAKER: "ผู้ดูแลบ้าน", STAFF: "พนักงาน",
 };
-const roleLabel = (roles: string[]) => roles.map((r) => ROLE_TH[r]).find(Boolean) ?? null;
+const ROLE_EN: Record<string, string> = {
+  ADMIN: "Admin", MANAGER: "Manager", HR_OFFICER: "HR", ACCOUNTANT: "Accounting", SALE_ADMIN: "Sales admin",
+  MARKETING: "Marketing", CEO: "CEO", TECHNICIAN: "Technician", CARETAKER: "House caretaker", STAFF: "Staff",
+};
+const roleLabel = (roles: string[], en = false) => roles.map((r) => (en ? ROLE_EN : ROLE_TH)[r]).find(Boolean) ?? null;
 
 /** แก้ไขใบที่ยังรออนุมัติ — เฉพาะคนยื่น · ใบที่มีคนตัดสินแล้ว (รวมขั้นแรกของ HR) กลับไปหน้าใบ */
 export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
+  const tx = await getTx("req");
   const ceo = await ceoTitle();
   const { session, viewer } = await requestsPage();
   const { id } = await params;
@@ -72,7 +78,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   };
 
   return (
-    <AppScaffold title={`แก้ไข ${r.code}`} backHref={`/requests/${id}`} width="max-w-none">
+    <AppScaffold title={tx("k1146", { p0: String(r.code) })} backHref={`/requests/${id}`} width="max-w-none">
       <RequestForm
         editId={id}
         initial={initial}
@@ -82,7 +88,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
         canFileOthers={viewer.canFileOthers}
         canSetWorkerRate={viewer.canApprove || viewer.canApproveCeo}
         canManageVendors={await canManageVendors(session)}
-        people={people.map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles) ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
+        people={people.map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles, tx.raw("lang") === "en") ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
         properties={properties}
         workOrders={workOrders}
         vendors={vendors.map((v) => ({ id: v.id, name: v.name, whtPercent: v.whtPercent, vatRegistered: v.vatRegistered }))}
