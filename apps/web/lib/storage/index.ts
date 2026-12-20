@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { docThumbKey, isDocFileKey } from "@/lib/doc-thumb";
+import { toWebp } from "./to-webp";
 import {
   S3Client,
   PutObjectCommand,
@@ -206,6 +207,11 @@ export async function putFile(
       buf = jpg;
       ext = "jpg";
     }
+  }
+  const webp = await toWebp(buf, ext, prefix);
+  if (webp) {
+    buf = webp;
+    ext = "webp";
   }
   const key = `${prefix}/${Date.now()}-${randomBytes(8).toString("hex")}.${ext}`;
 

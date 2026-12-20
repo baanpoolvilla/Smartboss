@@ -83,6 +83,7 @@ const day = { type: "string", description: "YYYY-MM-DD (ค.ศ.) ว่าง =
 const TOOLS: OpenAI.Responses.FunctionTool[] = [
   fn("search_reports", "ค้นรายงานจากห้องรายงาน (daily/weekly/monthly และห้องอื่น) ตามช่วงวัน คำค้น คน หรือห้อง — คืนข้อความรายงานแบบย่อ + ความคิดเห็นใต้รายงาน", {
     from: day, to: day, keyword: str("คำที่ต้องมีในรายงาน เช่น HS2, สินเชื่อ"), person: str("ชื่อคนส่ง (บางส่วนก็ได้)"), room: str("ชื่อห้อง (บางส่วนก็ได้)"),
+    tag: str("ชื่อแท็กที่ติดไว้กับรายงาน (บางส่วนก็ได้) เช่น ซ่อมปั๊มน้ำ"),
     page: { type: "integer", description: "หน้าที่ 1–3 (หน้าละ 80 ฉบับ ใหม่สุดก่อน) ใช้เมื่อหน้าแรกบอกว่ามีอีก" },
   }),
   fn("count_mentions", "นับว่าเรื่อง/คำนี้ถูกพูดถึงในรายงานและแชทกลุ่มกี่ครั้ง แยกตามเดือน/สัปดาห์/คน/ห้อง พร้อมวันแรก-วันล่าสุดและตัวอย่างสั้น ๆ — ใช้ก่อนเสมอกับคำถามแบบ 'กี่ครั้ง' 'บ่อยแค่ไหน' 'ช่วงไหน' 'ใครพูดถึง' หรือช่วงเวลายาว (ย้อนได้ 3 ปี) ถูกกว่าอ่านรายงานทีละฉบับมาก", {
@@ -136,16 +137,23 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
     }
     case "search_reports": {
       const { from, to } = span(a, ctx);
-      const kw = s(a.keyword, 60), room = s(a.room, 60);
+      const kw = s(a.keyword, 60), room = s(a.room, 60), tag = s(a.tag, 60);
       const who = peopleMatching(ctx, s(a.person, 60));
-      const [{ data }, imgText] = await Promise.all([readStoreCached<{ topics?: ReportTopic[]; posts?: ReportPost[] }>(orgId, "report-feed"), imageTextByPost(orgId)]);
+      const [{ data }, imgText, { data: tagStore }] = await Promise.all([
+        readStoreCached<{ topics?: ReportTopic[]; posts?: ReportPost[] }>(orgId, "report-feed"),
+        imageTextByPost(orgId),
+        readStoreCached<{ tags?: { id: string; name: string }[] }>(orgId, "report-tags"),
+      ]);
       const topicName = new Map((data?.topics ?? []).map((t) => [t.id, t.name]));
+      const tagName = new Map((tagStore?.tags ?? []).map((t) => [t.id, t.name]));
+      const tagsOf = (p: ReportPost) => (p.tagIds ?? []).map((id) => tagName.get(id)).filter((n): n is string => !!n);
       const rows = (data?.posts ?? [])
         .filter((p) => {
           const d = dayOf(p.createdAt)!;
           if (d < from || d > to) return false;
           if (who && !who.has(p.authorId)) return false;
           if (room && !has(topicName.get(p.topicId) ?? "", room)) return false;
+          if (tag && !tagsOf(p).some((n) => has(n, tag))) return false;
           const replies = (p.replies ?? []).map((r) => r.body).join("\n");
           return has(postText(p) + "\n" + replies + "\n" + (imgText.get(p.id) ?? ""), kw);
         })
@@ -159,6 +167,7 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
           date: dayOf(p.createdAt),
           room: topicName.get(p.topicId) ?? "",
           person: nameOf(ctx, p.authorId),
+          tags: tagsOf(p).join(", ") || undefined,
           text: postText(p).slice(0, kw ? 900 : 450),
           imageText: imgText.get(p.id)?.slice(0, kw ? 1500 : 600) || undefined,
           comments: (p.replies ?? []).slice(-2).map((r) => `${nameOf(ctx, r.authorId)}: ${r.body.slice(0, 120)}`),

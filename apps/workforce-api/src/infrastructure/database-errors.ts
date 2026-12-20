@@ -8,6 +8,17 @@ interface PostgresError {
   table?: string;
 }
 
+/**
+ * Drizzle ≥ 0.44 ห่อ error ของ driver เป็น DrizzleQueryError แล้วเก็บตัวจริงไว้ใน `cause`
+ * ต้องแกะออกก่อน ไม่งั้นรหัส constraint หายและผู้ใช้ได้ 500 · ข้อความของตัวห่อยังมี SQL + ค่าพารามิเตอร์
+ * (อาจเป็นเงินเดือน) ด้วย จึงคืนตัวจริงแทนเสมอ
+ */
+export function unwrapDatabaseError(error: unknown): unknown {
+  const cause = (error as { query?: unknown; cause?: unknown } | null)?.cause;
+  const wrapped = typeof (error as { query?: unknown } | null)?.query === 'string';
+  return wrapped && cause !== undefined ? cause : error;
+}
+
 function asPostgresError(error: unknown): PostgresError | null {
   if (typeof error !== 'object' || error === null) return null;
   const candidate = error as PostgresError;
@@ -23,6 +34,7 @@ function asPostgresError(error: unknown): PostgresError | null {
  */
 export function mapDatabaseError(error: unknown): unknown {
   if (isAppError(error)) return error;
+  error = unwrapDatabaseError(error);
 
   const pgError = asPostgresError(error);
   if (pgError === null) return error;

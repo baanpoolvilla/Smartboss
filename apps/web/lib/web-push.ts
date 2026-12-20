@@ -3,6 +3,7 @@ import { createECDH, createHmac, createCipheriv, createPrivateKey, randomBytes, 
 import { prisma } from "@smartboss/database";
 
 import { viewingEndpoints } from "@/lib/realtime/server";
+import { isTransientPushStatus, sendWithRetry } from "@/lib/push-retry";
 
 /**
  * Web Push (แจ้งเตือนเด้งแม้ปิดเว็บ) — เขียนเองด้วย node:crypto ตามมาตรฐาน
@@ -124,10 +125,12 @@ export async function sendWebPush(orgId: string, userIds: string[], payload: Web
   if (subs.length === 0) return;
   const { ttl, ...rest } = payload;
   const data = Buffer.from(JSON.stringify(rest));
-  const gone: string[] = [];
+
+  const remove = (ids: string[]) =>
+    prisma.webPushSubscription.deleteMany({ where: { orgId, id: { in: ids } } }).then(() => {}, () => {});
 
   await Promise.all(
-    subs.map(async (s) => {
+    subs.map((s) => sendWithRetry(async () => {
       try {
         const res = await fetch(s.endpoint, {
           method: "POST",
@@ -141,15 +144,16 @@ export async function sendWebPush(orgId: string, userIds: string[], payload: Web
           body: new Uint8Array(encrypt(s.p256dh, s.auth, data)),
           signal: AbortSignal.timeout(10_000),
         });
-        if (res.status === 404 || res.status === 410) gone.push(s.id);
-        else if (!res.ok) console.warn("[web-push] push rejected", res.status, await res.text().catch(() => ""));
+        if (res.status === 404 || res.status === 410) await remove([s.id]);
+        else if (!res.ok) {
+          console.warn("[web-push] push rejected", res.status, await res.text().catch(() => ""));
+          if (isTransientPushStatus(res.status)) return "retry";
+        }
+        return "done";
       } catch (err) {
         console.warn("[web-push] push failed", err instanceof Error ? err.message : err);
+        return "retry";
       }
-    })
+    }))
   );
-
-  if (gone.length > 0) {
-    await prisma.webPushSubscription.deleteMany({ where: { orgId, id: { in: gone } } }).catch(() => {});
-  }
 }

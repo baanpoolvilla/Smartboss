@@ -35,3 +35,18 @@ onlyBuiltDependencies:
   - prisma
   - sharp
   - unrs-resolver
+
+# ปิดช่องโหว่ High ในแพ็กเกจที่ติดมาทางอ้อม (pnpm audit 20/12/2569) — ลบได้เมื่อแพ็กเกจต้นทางอัปเกรดเอง
+overrides:
+  "next>sharp": "^0.35.5"
+  "next>postcss": "^8.5.18"
+  "brace-expansion@1": "^1.1.20"
+  "brace-expansion@2": "^2.1.6"
+  "nanoid@3": "^3.3.18"
+  "fast-uri@3": "^3.1.7"
+  "fast-uri@4": "^4.1.4"
+  "browserslist": "^4.28.7"
+  "source-map-js": "^1.2.2"
+  "unzipper": "^0.12.5"
+  "effect@3": "^3.22.1"
+  "fastify": "^5.12.2"

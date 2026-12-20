@@ -2,6 +2,7 @@ import "server-only";
 import { getSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 import { loadSecuritySettings, twoFactorRequiredFor } from "./security-settings";
+import { platformAdminPolicy, strictestIdle } from "./platform-security";
 
 export interface SecurityGuardState {
   /** ไม่แตะหน้าจอกี่นาทีแล้วออกจากระบบเอง · 0 = ไม่ใช้ */
@@ -18,12 +19,15 @@ const OFF: SecurityGuardState = { idleMinutes: 0, mustSetupTwoFactor: false };
  */
 export async function loadSecurityGuards(): Promise<SecurityGuardState> {
   const session = await getSession();
-  if (!session?.orgId) return OFF;
-  const settings = await loadSecuritySettings(session.orgId).catch(() => null);
-  if (!settings) return OFF;
+  if (!session) return OFF;
+  // Super Admin อาจไม่สังกัดบริษัท และหน้าตั้งค่าของบริษัทบังคับบทบาทนี้ไม่ได้ ⇒ คุมด้วย env ของแพลตฟอร์ม
+  const platform = session.roles.includes("SUPER_ADMIN") ? platformAdminPolicy() : null;
+  const settings = session.orgId ? await loadSecuritySettings(session.orgId).catch(() => null) : null;
+  const companyNeeds = settings ? await twoFactorMissing(session.userId, session.roles, settings) : false;
+  const platformNeeds = platform?.requireTwoFactor ? await twoFactorNotEnabled(session.userId) : false;
   return {
-    idleMinutes: settings.idleLogoutMinutes,
-    mustSetupTwoFactor: await twoFactorMissing(session.userId, session.roles, settings),
+    idleMinutes: strictestIdle(settings?.idleLogoutMinutes ?? 0, platform?.idleMinutes ?? 0),
+    mustSetupTwoFactor: companyNeeds || platformNeeds,
   };
 }
 
@@ -34,6 +38,10 @@ export async function twoFactorMissing(
   settings: { twoFactorRoles: string[] }
 ): Promise<boolean> {
   if (!twoFactorRequiredFor(settings, roles)) return false;
+  return twoFactorNotEnabled(userId);
+}
+
+async function twoFactorNotEnabled(userId: string): Promise<boolean> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { totpEnabledAt: true } });
   return !user?.totpEnabledAt;
 }

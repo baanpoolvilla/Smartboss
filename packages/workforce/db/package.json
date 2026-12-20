@@ -12,7 +12,7 @@
   "dependencies": {
     "@workforce/config": "workspace:*",
     "@workforce/domain": "workspace:*",
-    "drizzle-orm": "^0.38.3",
+    "drizzle-orm": "^0.45.2",
     "pg": "^8.13.1"
   },
   "devDependencies": {

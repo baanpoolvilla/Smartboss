@@ -182,7 +182,7 @@ describe('immutability guards', () => {
           VALUES (gen_random_uuid(), ${seed.tenantId}, ${employmentId}, 'MONTHLY', 40000, '2026-06-01')
         `);
       }),
-    ).rejects.toThrow(/overlaps/);
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/overlaps/) } });
   });
 
   it('allows a non-overlapping successor period', async () => {

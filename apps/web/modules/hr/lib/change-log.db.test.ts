@@ -50,7 +50,11 @@ describe.skipIf(!RUN)("Log การบันทึกระบบบุคค�
       expect(hit?.target?.name).toBe(emp.name);
       expect(hit?.details).toEqual([{ label: "วันต่อเดือน", before: "ตามค่าของประเภท", after: "6 วัน" }]);
     } finally {
-      await prisma.auditLog.delete({ where: { id: row.id } });
+      // ตาราง log ห้ามลบภายใน 90 วัน — เทสเปิดช่องเฉพาะ transaction นี้เพื่อเก็บกวาดแถวทดสอบ
+      await prisma.$transaction([
+        prisma.$executeRawUnsafe(`SET LOCAL smartboss.audit_purge = 'on'`),
+        prisma.auditLog.delete({ where: { id: row.id } }),
+      ]);
     }
   }, 60_000);
 

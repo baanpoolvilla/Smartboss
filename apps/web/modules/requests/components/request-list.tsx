@@ -7,6 +7,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Clock, Inbox, Pe
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { KIND_META, KINDS, baht, monthTitle, shiftMonthOf, thaiDate, type BeneficiaryKind, type RequestKind, type StatusInfo } from "../lib/types";
 import { KindChip, Notice, StatusChip } from "./ui";
+import { useScrollPaging } from "./use-scroll-paging";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 export interface ListRow {
@@ -129,6 +130,8 @@ export function RequestsHome({
     // เรียงตามวันที่ในใบ ใหม่ก่อน (ลำดับเดิมในวันเดียวกันคงไว้) เพื่อจัดกลุ่มรายวัน
     return monthly ? list.map((r, i) => ({ r, i })).sort((a, b) => b.r.workDate.localeCompare(a.r.workDate) || a.i - b.i).map((x) => x.r) : list;
   }, [rows, tab, kinds, who, q, monthly, viewMonth]);
+  // ทยอยแสดงทีละชุด (TOR แถว 153) — ยอดรวม/จำนวนยังคิดจากทั้งรายการ · เปลี่ยนแท็บ/ตัวกรองเริ่มชุดแรกใหม่
+  const paging = useScrollPaging(shown.length, `${tab}|${viewMonth}|${q}|${who ?? ""}|${kinds.join(",")}`);
   const dayTotal = (d: string) => shown.filter((r) => r.workDate === d && !r.amountHidden).reduce((t, r) => t + r.amount, 0);
   const dayCount = (d: string) => shown.filter((r) => r.workDate === d).length;
   // เขียนเองไม่ใช้ toLocaleDateString — เซิร์ฟเวอร์กับเบราว์เซอร์ออกไม่ตรงกันได้ (hydration)
@@ -425,7 +428,7 @@ export function RequestsHome({
                 <span className="text-right">ยอด</span>
               </div>
               <ul className="divide-y divide-(--line)">
-                {shown.map((r, i) => (
+                {shown.slice(0, paging.count).map((r, i) => (
                   <li key={r.id}>
                     {monthly && r.workDate !== shown[i - 1]?.workDate && (
                       <div className="flex items-baseline justify-between gap-2 bg-(--bg-soft) px-4 py-1.5 text-xs font-semibold text-(--ink-soft)">
@@ -465,6 +468,13 @@ export function RequestsHome({
                   </li>
                 ))}
               </ul>
+              {paging.count < shown.length && (
+                <div ref={paging.sentinel} className="border-t border-(--line) p-2 text-center">
+                  <button type="button" onClick={paging.more} className="h-9 px-4 text-sm font-semibold text-(--ink)">
+                    ดูเพิ่มอีก {shown.length - paging.count} รายการ
+                  </button>
+                </div>
+              )}
               <div className="flex justify-between border-t border-(--line) bg-(--bg-soft) px-4 py-2 text-xs text-(--ink-soft)">
                 <span>
                   {shown.length} รายการ{monthly ? ` · ${monthTitle(viewMonth)}` : ""}

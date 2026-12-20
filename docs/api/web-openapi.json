@@ -1,0 +1,5619 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SmartBoss Web API",
+    "version": "1.0.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sb_access"
+      },
+      "cronSecret": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "agentToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/api/ads/accounts": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/accounts — รายชื่อบัญชีและสถานะซิงค์ (spec §8)",
+        "description": "GET /api/ads/accounts — รายชื่อบัญชีและสถานะซิงค์ (spec §8)",
+        "x-source": "apps/web/app/api/ads/accounts/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/accounts — รายชื่อบัญชีและสถานะซิงค์ (spec §8)",
+        "description": "GET /api/ads/accounts — รายชื่อบัญชีและสถานะซิงค์ (spec §8)",
+        "x-source": "apps/web/app/api/ads/accounts/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/accounts — รายชื่อบัญชีและสถานะซิงค์ (spec §8)",
+        "description": "GET /api/ads/accounts — รายชื่อบัญชีและสถานะซิงค์ (spec §8)",
+        "x-source": "apps/web/app/api/ads/accounts/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/ad-groups": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/ad-groups?campaign_id=&from=&to= — ตารางกลุ่มโฆษณาพร้อมสถานะ",
+        "description": "GET /api/ads/ad-groups?campaign_id=&from=&to= — ตารางกลุ่มโฆษณาพร้อมสถานะ",
+        "x-source": "apps/web/app/api/ads/ad-groups/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/agent/settings": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "POST /api/ads/agent/settings — { webhook_url, allowed_types, max_budget_change_pct, proposal_expiry_hours, self_approve }",
+        "description": "POST /api/ads/agent/settings — { webhook_url, allowed_types, max_budget_change_pct, proposal_expiry_hours, self_approve }",
+        "x-source": "apps/web/app/api/ads/agent/settings/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "POST /api/ads/agent/settings — { webhook_url, allowed_types, max_budget_change_pct, proposal_expiry_hours, self_approve }",
+        "description": "POST /api/ads/agent/settings — { webhook_url, allowed_types, max_budget_change_pct, proposal_expiry_hours, self_approve }",
+        "x-source": "apps/web/app/api/ads/agent/settings/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/agent/tokens/{id}": {
+      "delete": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "DELETE /api/ads/agent/tokens/:id — ยกเลิก token (n8n ที่ใช้ตัวนี้เรียกไม่ได้ทันที)",
+        "description": "DELETE /api/ads/agent/tokens/:id — ยกเลิก token (n8n ที่ใช้ตัวนี้เรียกไม่ได้ทันที)",
+        "x-source": "apps/web/app/api/ads/agent/tokens/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/agent/tokens": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/agent/tokens — token ของ n8n (ไม่มีตัวเต็ม)",
+        "description": "GET /api/ads/agent/tokens — token ของ n8n (ไม่มีตัวเต็ม)",
+        "x-source": "apps/web/app/api/ads/agent/tokens/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/agent/tokens — token ของ n8n (ไม่มีตัวเต็ม)",
+        "description": "GET /api/ads/agent/tokens — token ของ n8n (ไม่มีตัวเต็ม)",
+        "x-source": "apps/web/app/api/ads/agent/tokens/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/ai-actions/{id}": {
+      "patch": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "PATCH /api/ads/ai-actions/{id} — อัปเดตสถานะแผนปฏิบัติการ { status }",
+        "description": "PATCH /api/ads/ai-actions/{id} — อัปเดตสถานะแผนปฏิบัติการ { status }",
+        "x-source": "apps/web/app/api/ads/ai-actions/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/ai-reports/{id}/ask": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "POST /api/ads/ai-reports/{id}/ask — ถามคำถามเกี่ยวกับรายงาน (spec §6.5)",
+        "description": "POST /api/ads/ai-reports/{id}/ask — ถามคำถามเกี่ยวกับรายงาน (spec §6.5)\nbody: { question, history?: [{ q, a }] } — AI เห็นแค่ input/output ของรายงานนี้",
+        "x-source": "apps/web/app/api/ads/ai-reports/[id]/ask/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/ai-reports/{id}": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/ai-reports/{id} — ดึงรายงาน AI",
+        "description": "GET /api/ads/ai-reports/{id} — ดึงรายงาน AI",
+        "x-source": "apps/web/app/api/ads/ai-reports/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/ai-reports": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "POST /api/ads/ai-reports — สั่งให้ AI วิเคราะห์ช่วงที่กำหนด",
+        "description": "POST /api/ads/ai-reports — สั่งให้ AI วิเคราะห์ช่วงที่กำหนด\nbody: { customer_id, from, to, compare? } (compare รูปแบบเดียวกับ query string)",
+        "x-source": "apps/web/app/api/ads/ai-reports/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/benchmarks": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/benchmarks?customer_id= — อ่านเกณฑ์ KPI",
+        "description": "GET /api/ads/benchmarks?customer_id= — อ่านเกณฑ์ KPI\nไม่ระบุ customer_id = ค่าเริ่มต้นทุกบัญชีของบริษัท",
+        "x-source": "apps/web/app/api/ads/benchmarks/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/benchmarks?customer_id= — อ่านเกณฑ์ KPI",
+        "description": "GET /api/ads/benchmarks?customer_id= — อ่านเกณฑ์ KPI\nไม่ระบุ customer_id = ค่าเริ่มต้นทุกบัญชีของบริษัท",
+        "x-source": "apps/web/app/api/ads/benchmarks/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/campaigns": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/campaigns?customer_id=&from=&to= — ตารางแคมเปญพร้อมสถานะ",
+        "description": "GET /api/ads/campaigns?customer_id=&from=&to= — ตารางแคมเปญพร้อมสถานะ",
+        "x-source": "apps/web/app/api/ads/campaigns/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/daily": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/daily?customer_id=&from=&to= — ข้อมูลรายวันสำหรับกราฟ",
+        "description": "GET /api/ads/daily?customer_id=&from=&to= — ข้อมูลรายวันสำหรับกราฟ",
+        "x-source": "apps/web/app/api/ads/daily/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/proposals/{id}/decision": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "POST /api/ads/proposals/:id/decision — { action: \"approve\"|\"reject\", keywords?, value?, note? }",
+        "description": "POST /api/ads/proposals/:id/decision — { action: \"approve\"|\"reject\", keywords?, value?, note? }\nกดจากการ์ดในกลุ่มแชท 🤖 Ads Agent หรือหน้าคำขอปรับ · ไม่ต้องมี permission เฉพาะ —\ndecideProposal เช็คว่าเป็นสมาชิกกลุ่ม Ads Agent (ผู้ใช้ 17/11/2569: \"คนที่ถูก add เข้าไปกด approve ได้หมด\")",
+        "x-source": "apps/web/app/api/ads/proposals/[id]/decision/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/search-terms/wasted": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/search-terms/wasted?customer_id=&from=&to= — คำค้นหาที่เสียเงิน (§5.4)",
+        "description": "GET /api/ads/search-terms/wasted?customer_id=&from=&to= — คำค้นหาที่เสียเงิน (§5.4)",
+        "x-source": "apps/web/app/api/ads/search-terms/wasted/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/settings": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/settings?customer_id= — อ่านกฎตรวจสอบและเป้าหมายธุรกิจของบัญชี",
+        "description": "GET /api/ads/settings?customer_id= — อ่านกฎตรวจสอบและเป้าหมายธุรกิจของบัญชี",
+        "x-source": "apps/web/app/api/ads/settings/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/settings?customer_id= — อ่านกฎตรวจสอบและเป้าหมายธุรกิจของบัญชี",
+        "description": "GET /api/ads/settings?customer_id= — อ่านกฎตรวจสอบและเป้าหมายธุรกิจของบัญชี",
+        "x-source": "apps/web/app/api/ads/settings/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/summary": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/summary?customer_id=&from=&to=&compare= — KPI รวม + สถานะ + การเปลี่ยนแปลง",
+        "description": "GET /api/ads/summary?customer_id=&from=&to=&compare= — KPI รวม + สถานะ + การเปลี่ยนแปลง",
+        "x-source": "apps/web/app/api/ads/summary/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/sync-logs": {
+      "get": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "GET /api/ads/sync-logs?customer_id= — ประวัติการรับข้อมูลจาก n8n",
+        "description": "GET /api/ads/sync-logs?customer_id= — ประวัติการรับข้อมูลจาก n8n",
+        "x-source": "apps/web/app/api/ads/sync-logs/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ads/sync": {
+      "post": {
+        "tags": [
+          "ads"
+        ],
+        "summary": "POST /api/ads/sync — สั่งซิงค์ทันที (spec §3.1)",
+        "description": "POST /api/ads/sync — สั่งซิงค์ทันที (spec §3.1)\nbody: { customer_id?, job_type?: \"manual\" | \"backfill\", months?: 12–24, wait?: boolean }\nไม่ระบุ customer_id = ทุกบัญชีที่เปิดซิงค์ · งานรันเบื้องหลังหลังตอบกลับแล้ว ดูผลที่ GET /api/ads/sync-logs\nwait = true (ปุ่ม \"ดึงข้อมูล\" บนแดชบอร์ด) รอจนดึงเสร็จก่อนตอบ ใช้ได้เฉพาะ manual",
+        "x-source": "apps/web/app/api/ads/sync/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/accounts": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/accounts — บัญชีโฆษณาที่มีในบริษัท",
+        "description": "GET /api/agent/ads/accounts — บัญชีโฆษณาที่มีในบริษัท",
+        "x-source": "apps/web/app/api/agent/ads/accounts/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/accounts — บัญชีโฆษณาที่มีในบริษัท",
+        "description": "GET /api/agent/ads/accounts — บัญชีโฆษณาที่มีในบริษัท",
+        "x-source": "apps/web/app/api/agent/ads/accounts/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/group": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/group — กลุ่ม 🤖 Ads Agent: id ห้อง + สมาชิก (= คนที่อนุมัติได้) ไว้ให้ AI แท็ก/รู้ว่าใครตัดสิน",
+        "description": "GET /api/agent/ads/group — กลุ่ม 🤖 Ads Agent: id ห้อง + สมาชิก (= คนที่อนุมัติได้) ไว้ให้ AI แท็ก/รู้ว่าใครตัดสิน",
+        "x-source": "apps/web/app/api/agent/ads/group/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/heartbeat": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/heartbeat — n8n บอกว่ายังออนไลน์ { version?, workflow?, note? } (แนะนำทุก 5 นาที)",
+        "description": "POST /api/agent/ads/heartbeat — n8n บอกว่ายังออนไลน์ { version?, workflow?, note? } (แนะนำทุก 5 นาที)",
+        "x-source": "apps/web/app/api/agent/ads/heartbeat/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/ingest/ad-groups": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/ingest/ad-groups — { customer_id, rows: [...] }",
+        "description": "POST /api/agent/ads/ingest/ad-groups — { customer_id, rows: [...] }",
+        "x-source": "apps/web/app/api/agent/ads/ingest/ad-groups/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/ingest/campaigns": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/ingest/campaigns — { customer_id, rows: [...] } ดูรูปแถวใน modules/ads/data/ingest.ts",
+        "description": "POST /api/agent/ads/ingest/campaigns — { customer_id, rows: [...] } ดูรูปแถวใน modules/ads/data/ingest.ts",
+        "x-source": "apps/web/app/api/agent/ads/ingest/campaigns/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/ingest/complete": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/ingest/complete — จบรอบดึงข้อมูล { customer_id, from, to, status, rows_upserted, duration_ms, error? }",
+        "description": "POST /api/agent/ads/ingest/complete — จบรอบดึงข้อมูล { customer_id, from, to, status, rows_upserted, duration_ms, error? }",
+        "x-source": "apps/web/app/api/agent/ads/ingest/complete/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/ingest/keywords": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/ingest/keywords — { customer_id, rows: [...] }",
+        "description": "POST /api/agent/ads/ingest/keywords — { customer_id, rows: [...] }",
+        "x-source": "apps/web/app/api/agent/ads/ingest/keywords/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/ingest/search-terms": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/ingest/search-terms — { customer_id, rows: [...] }",
+        "description": "POST /api/agent/ads/ingest/search-terms — { customer_id, rows: [...] }",
+        "x-source": "apps/web/app/api/agent/ads/ingest/search-terms/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/messages": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/messages — บอทส่งข้อความเข้ากลุ่ม \"🤖 Ads Agent\"",
+        "description": "POST /api/agent/ads/messages — บอทส่งข้อความเข้ากลุ่ม \"🤖 Ads Agent\"\n{ text, reply_to_message_id?, mention_user_ids? }\nตอบ bot.message: reply_to_message_id = message_id ที่ได้มา + mention_user_ids = [user_id] ให้เด้งหาคนถาม",
+        "x-source": "apps/web/app/api/agent/ads/messages/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/proposals/{id}/claim": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/proposals/:id/claim — จองสิทธิ์ยิง (approved → executing) ต้องเรียกก่อนแตะ Google Ads ทุกครั้ง",
+        "description": "POST /api/agent/ads/proposals/:id/claim — จองสิทธิ์ยิง (approved → executing) ต้องเรียกก่อนแตะ Google Ads ทุกครั้ง\n409 = ยังไม่อนุมัติ / มีรอบอื่นจองไปแล้ว / ถูกปฏิเสธ — ห้ามยิง",
+        "x-source": "apps/web/app/api/agent/ads/proposals/[id]/claim/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/proposals/{id}/measurement": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/proposals/:id/measurement — { days: 7, summary, metrics? } ผลหลังปรับ (ขึ้นในการ์ด)",
+        "description": "POST /api/agent/ads/proposals/:id/measurement — { days: 7, summary, metrics? } ผลหลังปรับ (ขึ้นในการ์ด)",
+        "x-source": "apps/web/app/api/agent/ads/proposals/[id]/measurement/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/proposals/{id}/result": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/proposals/:id/result — { status: \"applied\"|\"failed\"|\"stale\", result?, error? }",
+        "description": "POST /api/agent/ads/proposals/:id/result — { status: \"applied\"|\"failed\"|\"stale\", result?, error? }",
+        "x-source": "apps/web/app/api/agent/ads/proposals/[id]/result/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/proposals/{id}": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/proposals/:id — สถานะปัจจุบัน + ค่าที่อนุมัติจริง (approved)",
+        "description": "GET /api/agent/ads/proposals/:id — สถานะปัจจุบัน + ค่าที่อนุมัติจริง (approved)",
+        "x-source": "apps/web/app/api/agent/ads/proposals/[id]/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/proposals": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/proposals?status=approved,applied&since=ISO&customer_id=&limit= — ตามเก็บงานค้าง / ประวัติให้ AI เรียนรู้",
+        "description": "GET /api/agent/ads/proposals?status=approved,applied&since=ISO&customer_id=&limit= — ตามเก็บงานค้าง / ประวัติให้ AI เรียนรู้",
+        "x-source": "apps/web/app/api/agent/ads/proposals/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/proposals?status=approved,applied&since=ISO&customer_id=&limit= — ตามเก็บงานค้าง / ประวัติให้ AI เรียนรู้",
+        "description": "GET /api/agent/ads/proposals?status=approved,applied&since=ISO&customer_id=&limit= — ตามเก็บงานค้าง / ประวัติให้ AI เรียนรู้",
+        "x-source": "apps/web/app/api/agent/ads/proposals/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/report": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/report?customer_id=&from=&to=&compare=previous|none|YYYY-MM-DD,YYYY-MM-DD — ตัวเลข + สถานะ + ข้อสังเกตจาก Rule Engine",
+        "description": "GET /api/agent/ads/report?customer_id=&from=&to=&compare=previous|none|YYYY-MM-DD,YYYY-MM-DD — ตัวเลข + สถานะ + ข้อสังเกตจาก Rule Engine",
+        "x-source": "apps/web/app/api/agent/ads/report/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/search-terms": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/search-terms?customer_id=&from=&to=&campaign_id=&ad_group_id=&min_clicks=&max_conversions=&contains=&sort=&limit=",
+        "description": "GET /api/agent/ads/search-terms?customer_id=&from=&to=&campaign_id=&ad_group_id=&min_clicks=&max_conversions=&contains=&sort=&limit=",
+        "x-source": "apps/web/app/api/agent/ads/search-terms/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/settings": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "GET /api/agent/ads/settings?customer_id= — เกณฑ์ KPI · กฎ · เป้าหมายธุรกิจ · นโยบายคำขอปรับ",
+        "description": "GET /api/agent/ads/settings?customer_id= — เกณฑ์ KPI · กฎ · เป้าหมายธุรกิจ · นโยบายคำขอปรับ",
+        "x-source": "apps/web/app/api/agent/ads/settings/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/summaries": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/summaries — { customer_id?, period_from?, period_to?, title, body, highlights?, notify?: \"approvers\"|\"all\"|[userId], chat_text? }",
+        "description": "POST /api/agent/ads/summaries — { customer_id?, period_from?, period_to?, title, body, highlights?, notify?: \"approvers\"|\"all\"|[userId], chat_text? }",
+        "x-source": "apps/web/app/api/agent/ads/summaries/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/agent/ads/typing": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "POST /api/agent/ads/typing — ขึ้น \"Ads Agent กำลังพิมพ์…\" ในกลุ่ม (หายเองในไม่กี่วินาที ส่งซ้ำระหว่าง AI คิดได้)",
+        "description": "POST /api/agent/ads/typing — ขึ้น \"Ads Agent กำลังพิมพ์…\" ในกลุ่ม (หายเองในไม่กี่วินาที ส่งซ้ำระหว่าง AI คิดได้)",
+        "x-source": "apps/web/app/api/agent/ads/typing/route.ts",
+        "security": [
+          {
+            "agentToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ai-assistant": {
+      "get": {
+        "tags": [
+          "ai-assistant"
+        ],
+        "summary": "ผู้ช่วย AI ลอยทุกหน้า (น้อง SmartBoss) — เฉพาะ Boss (CEO ของบริษัทที่ล็อกอิน) · ข้อมูลเฉพาะบริษัทนั้น",
+        "description": "ผู้ช่วย AI ลอยทุกหน้า (น้อง SmartBoss) — เฉพาะ Boss (CEO ของบริษัทที่ล็อกอิน) · ข้อมูลเฉพาะบริษัทนั้น\nGET            แชทของฉัน + ใช้เงินไปเท่าไร (allowed=false = ไม่ต้องแสดงปุ่ม)\nPOST {action:\"ask\", question, path}  ถาม (AI ค้นข้อมูลบริษัทเอง ตอบพร้อมลิงก์)\nPOST {action:\"clear\"}                 ล้างแชทของฉัน",
+        "x-source": "apps/web/app/api/ai-assistant/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ai-assistant"
+        ],
+        "summary": "ผู้ช่วย AI ลอยทุกหน้า (น้อง SmartBoss) — เฉพาะ Boss (CEO ของบริษัทที่ล็อกอิน) · ข้อมูลเฉพาะบริษัทนั้น",
+        "description": "ผู้ช่วย AI ลอยทุกหน้า (น้อง SmartBoss) — เฉพาะ Boss (CEO ของบริษัทที่ล็อกอิน) · ข้อมูลเฉพาะบริษัทนั้น\nGET            แชทของฉัน + ใช้เงินไปเท่าไร (allowed=false = ไม่ต้องแสดงปุ่ม)\nPOST {action:\"ask\", question, path}  ถาม (AI ค้นข้อมูลบริษัทเอง ตอบพร้อมลิงก์)\nPOST {action:\"clear\"}                 ล้างแชทของฉัน",
+        "x-source": "apps/web/app/api/ai-assistant/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/ai-settings": {
+      "get": {
+        "tags": [
+          "ai-settings"
+        ],
+        "summary": "หน้าตั้งค่า AI (15/11/2569) — Boss (CEO) ดู+แก้ · SUPER_ADMIN ดู + ตั้งการเชื่อม OpenAI ของบริษัทที่ล็อกอินอยู่",
+        "description": "หน้าตั้งค่า AI (15/11/2569) — Boss (CEO) ดู+แก้ · SUPER_ADMIN ดู + ตั้งการเชื่อม OpenAI ของบริษัทที่ล็อกอินอยู่\nGET                                         ทุกอย่างในหน้า\nPOST {action:\"settings\", monthlyCapThb?, detailModel?, askModel?, assistantEnabled?}   (CEO)\nPOST {action:\"rooms\", topicIds}             ห้องที่ให้สรุป (CEO)\nPOST {action:\"billing\", projectId?, apiKey?, clearKey?} | {action:\"test\"} | {action:\"sync\"}   (SUPER_ADMIN)",
+        "x-source": "apps/web/app/api/ai-settings/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ai-settings"
+        ],
+        "summary": "หน้าตั้งค่า AI (15/11/2569) — Boss (CEO) ดู+แก้ · SUPER_ADMIN ดู + ตั้งการเชื่อม OpenAI ของบริษัทที่ล็อกอินอยู่",
+        "description": "หน้าตั้งค่า AI (15/11/2569) — Boss (CEO) ดู+แก้ · SUPER_ADMIN ดู + ตั้งการเชื่อม OpenAI ของบริษัทที่ล็อกอินอยู่\nGET                                         ทุกอย่างในหน้า\nPOST {action:\"settings\", monthlyCapThb?, detailModel?, askModel?, assistantEnabled?}   (CEO)\nPOST {action:\"rooms\", topicIds}             ห้องที่ให้สรุป (CEO)\nPOST {action:\"billing\", projectId?, apiKey?, clearKey?} | {action:\"test\"} | {action:\"sync\"}   (SUPER_ADMIN)",
+        "x-source": "apps/web/app/api/ai-settings/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/app-install": {
+      "get": {
+        "tags": [
+          "app-install"
+        ],
+        "summary": "บัญชีนี้เปิด SmartBoss จากแอปที่ติดตั้งบนเครื่องแบบไหนล่าสุดเมื่อไหร่",
+        "description": "บัญชีนี้เปิด SmartBoss จากแอปที่ติดตั้งบนเครื่องแบบไหนล่าสุดเมื่อไหร่\n(core.app_installs — ดูเหตุผลที่ต้องจำที่บัญชีใน core.prisma model AppInstall)",
+        "x-source": "apps/web/app/api/app-install/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "app-install"
+        ],
+        "summary": "บัญชีนี้เปิด SmartBoss จากแอปที่ติดตั้งบนเครื่องแบบไหนล่าสุดเมื่อไหร่",
+        "description": "บัญชีนี้เปิด SmartBoss จากแอปที่ติดตั้งบนเครื่องแบบไหนล่าสุดเมื่อไหร่\n(core.app_installs — ดูเหตุผลที่ต้องจำที่บัญชีใน core.prisma model AppInstall)",
+        "x-source": "apps/web/app/api/app-install/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/join": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "รับคำเชิญ (13/12/2569): สร้างบัญชีตามบทบาทที่เชิญ แล้วเข้าระบบให้ทันที",
+        "description": "รับคำเชิญ (13/12/2569): สร้างบัญชีตามบทบาทที่เชิญ แล้วเข้าระบบให้ทันที",
+        "x-source": "apps/web/app/api/auth/join/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/line/link": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "ผูกบัญชี LINE เข้ากับพนักงาน — ทำครั้งเดียวตอนเปิดแอปครั้งแรก",
+        "description": "ผูกบัญชี LINE เข้ากับพนักงาน — ทำครั้งเดียวตอนเปิดแอปครั้งแรก\n\nยืนยันตัวตนสองชั้นพร้อมกัน: ID token จาก LINE (ว่าเป็นเจ้าของบัญชี LINE จริง)\n+ อีเมล/รหัสผ่านของ Smartboss (ว่าเป็นเจ้าของบัญชีพนักงานจริง) ⇒ ผูกได้เฉพาะ\nคนที่ถือทั้งสองอย่าง\n\nทำเสร็จแล้วออกเซสชันให้เลย ผู้ใช้จะได้ไม่ต้องกดเข้าสู่ระบบซ้ำอีกรอบ",
+        "x-source": "apps/web/app/api/auth/line/link/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/line": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "ค่าจาก `liff.getIDToken()` — ต้องมี scope `openid` ไม่งั้นจะเป็น null",
+        "description": "ค่าจาก `liff.getIDToken()` — ต้องมี scope `openid` ไม่งั้นจะเป็น null",
+        "x-source": "apps/web/app/api/auth/line/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "POST /api/auth/login",
+        "x-source": "apps/web/app/api/auth/login/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "POST /api/auth/logout",
+        "x-source": "apps/web/app/api/auth/logout/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "GET /api/auth/me",
+        "x-source": "apps/web/app/api/auth/me/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/refresh/current": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "\"เครื่องนี้คือใบไหน\" — ให้หน้า บัญชีของฉัน › ความปลอดภัย ติดป้าย \"เครื่องนี้\" ในรายการอุปกรณ์",
+        "description": "\"เครื่องนี้คือใบไหน\" — ให้หน้า บัญชีของฉัน › ความปลอดภัย ติดป้าย \"เครื่องนี้\" ในรายการอุปกรณ์\nต้องอยู่ใต้ /api/auth/refresh เพราะ cookie ของ refresh token ส่งมาเฉพาะ path นี้\nคืนแค่ id ของแถว (ไม่ใช่ตัว token) และไม่หมุนใบ — อ่านอย่างเดียว",
+        "x-source": "apps/web/app/api/auth/refresh/current/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/refresh/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "ออกจากระบบ — ตัวที่ **ตัด session ฝั่งเซิร์ฟเวอร์ได้จริง**",
+        "description": "ออกจากระบบ — ตัวที่ **ตัด session ฝั่งเซิร์ฟเวอร์ได้จริง**\n\ncookie ของ refresh token ผูก path ไว้ที่ /api/auth/refresh เบราว์เซอร์จึงไม่ส่งมันไปที่\n/api/auth/logout (ตัวเดิม) เลย — ตัวเดิมล้าง cookie ในเครื่องได้ แต่ใบ refresh ในฐานข้อมูล\nยังใช้ได้ต่อจนหมดอายุ 7 วัน (ใครคัดลอก cookie ไว้ก่อนก็ยังต่ออายุได้) ตัวนี้อยู่ใต้ path\nเดียวกับ cookie จึงเห็นและเพิกถอนได้ · ตัวเดิมเก็บไว้ให้หน้าเว็บรุ่นเก่าที่ยังเปิดค้างอยู่\n\nbody `{ \"reason\": \"idle\" }` = ออกเองเพราะไม่ได้ใช้งานตามที่บริษัทตั้ง (บันทึกประวัติแยกให้เห็น)",
+        "x-source": "apps/web/app/api/auth/refresh/logout/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "ต่ออายุ session ด้วย refresh token — คืน null = สำเร็จ, ไม่งั้นคืนข้อความเหตุผล",
+        "description": "ต่ออายุ session ด้วย refresh token — คืน null = สำเร็จ, ไม่งั้นคืนข้อความเหตุผล\nใช้ทั้ง POST (หน้าเว็บที่เปิดอยู่ต่ออายุเงียบ ๆ — SessionRefresher) และ GET (proxy ส่ง\nมาตอนเปิดหน้าใหม่ด้วย access token ที่หมดอายุแล้ว ดู proxy.ts)",
+        "x-source": "apps/web/app/api/auth/refresh/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "ต่ออายุ session ด้วย refresh token — คืน null = สำเร็จ, ไม่งั้นคืนข้อความเหตุผล",
+        "description": "ต่ออายุ session ด้วย refresh token — คืน null = สำเร็จ, ไม่งั้นคืนข้อความเหตุผล\nใช้ทั้ง POST (หน้าเว็บที่เปิดอยู่ต่ออายุเงียบ ๆ — SessionRefresher) และ GET (proxy ส่ง\nมาตอนเปิดหน้าใหม่ด้วย access token ที่หมดอายุแล้ว ดู proxy.ts)",
+        "x-source": "apps/web/app/api/auth/refresh/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/reset": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "ลืมรหัสผ่าน (13/12/2569) — ขอรหัส 6 หลักทางอีเมล แล้วตั้งรหัสใหม่",
+        "description": "ลืมรหัสผ่าน (13/12/2569) — ขอรหัส 6 หลักทางอีเมล แล้วตั้งรหัสใหม่\nไม่บอกว่าอีเมลมีบัญชีไหม (ตอบเหมือนกันเสมอ) · ตั้งใหม่แล้วออกจากระบบทุกเครื่อง แล้วเข้าระบบให้เครื่องนี้",
+        "x-source": "apps/web/app/api/auth/reset/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/signup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "สมัครใช้งานเอง (13/12/2569) — แบบสากล 3 ขั้น ในเส้นทางเดียว (step):",
+        "description": "สมัครใช้งานเอง (13/12/2569) — แบบสากล 3 ขั้น ในเส้นทางเดียว (step):\n start    : ชื่อ อีเมล รหัสผ่าน → ส่งรหัส 6 หลักทางอีเมล\n verify   : กรอกรหัส → ได้ ticket (ผูกขั้นสุดท้ายกับคนที่ยืนยันอีเมลจริง)\n complete : ข้อมูลบริษัท → สร้างบริษัท (คนสมัครเป็นเจ้าของ) แล้วเข้าระบบทันที",
+        "x-source": "apps/web/app/api/auth/signup/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/albums/{albumId}/items/{itemId}": {
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เอารูปออกจากอัลบั้ม (คนที่เพิ่ม หรือแอดมินห้อง)",
+        "description": "เอารูปออกจากอัลบั้ม (คนที่เพิ่ม หรือแอดมินห้อง)",
+        "x-source": "apps/web/app/api/chat/albums/[albumId]/items/[itemId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "albumId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/albums/{albumId}/items": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เพิ่มรูป { items: [{ url, thumbUrl?, name?, width?, height?, sourceMessageId? }] }",
+        "description": "เพิ่มรูป { items: [{ url, thumbUrl?, name?, width?, height?, sourceMessageId? }] }",
+        "x-source": "apps/web/app/api/chat/albums/[albumId]/items/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "albumId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/albums/{albumId}": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อัลบั้ม + รูปทั้งหมด",
+        "description": "อัลบั้ม + รูปทั้งหมด",
+        "x-source": "apps/web/app/api/chat/albums/[albumId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "albumId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อัลบั้ม + รูปทั้งหมด",
+        "description": "อัลบั้ม + รูปทั้งหมด",
+        "x-source": "apps/web/app/api/chat/albums/[albumId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "albumId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อัลบั้ม + รูปทั้งหมด",
+        "description": "อัลบั้ม + รูปทั้งหมด",
+        "x-source": "apps/web/app/api/chat/albums/[albumId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "albumId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/calls/{id}/{action}": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "answer / rejoin → { call, url, token } · decline / end → { ok } (ปุ่มปฏิเสธในแจ้งเตือนเรียก decline ตรงจาก sw.js)",
+        "description": "answer / rejoin → { call, url, token } · decline / end → { ok } (ปุ่มปฏิเสธในแจ้งเตือนเรียก decline ตรงจาก sw.js)",
+        "x-source": "apps/web/app/api/chat/calls/[id]/[action]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/calls": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เปิดใช้การโทรไหม + สายที่ยังไม่จบของฉัน (เปิดแอปจากแจ้งเตือนสายเข้า / รีเฟรชระหว่างคุย)",
+        "description": "เปิดใช้การโทรไหม + สายที่ยังไม่จบของฉัน (เปิดแอปจากแจ้งเตือนสายเข้า / รีเฟรชระหว่างคุย)",
+        "x-source": "apps/web/app/api/chat/calls/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เปิดใช้การโทรไหม + สายที่ยังไม่จบของฉัน (เปิดแอปจากแจ้งเตือนสายเข้า / รีเฟรชระหว่างคุย)",
+        "description": "เปิดใช้การโทรไหม + สายที่ยังไม่จบของฉัน (เปิดแอปจากแจ้งเตือนสายเข้า / รีเฟรชระหว่างคุย)",
+        "x-source": "apps/web/app/api/chat/calls/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/albums": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อัลบั้มของห้อง (ใหม่ → เก่า)",
+        "description": "อัลบั้มของห้อง (ใหม่ → เก่า)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/albums/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อัลบั้มของห้อง (ใหม่ → เก่า)",
+        "description": "อัลบั้มของห้อง (ใหม่ → เก่า)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/albums/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/avatar": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "ชนิดรูปที่รับ — เช็คจากไบต์จริงของไฟล์ ไม่เชื่อนามสกุล/ชนิดที่เบราว์เซอร์บอก (เหมือนรูปโปรไฟล์)",
+        "description": "ชนิดรูปที่รับ — เช็คจากไบต์จริงของไฟล์ ไม่เชื่อนามสกุล/ชนิดที่เบราว์เซอร์บอก (เหมือนรูปโปรไฟล์)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/avatar/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "ชนิดรูปที่รับ — เช็คจากไบต์จริงของไฟล์ ไม่เชื่อนามสกุล/ชนิดที่เบราว์เซอร์บอก (เหมือนรูปโปรไฟล์)",
+        "description": "ชนิดรูปที่รับ — เช็คจากไบต์จริงของไฟล์ ไม่เชื่อนามสกุล/ชนิดที่เบราว์เซอร์บอก (เหมือนรูปโปรไฟล์)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/avatar/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/media": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "คลังของห้อง ?kind=media|file|link&before=<seq>",
+        "description": "คลังของห้อง ?kind=media|file|link&before=<seq>",
+        "x-source": "apps/web/app/api/chat/channels/[id]/media/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/members": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เพิ่มสมาชิก { userIds }",
+        "description": "เพิ่มสมาชิก { userIds }",
+        "x-source": "apps/web/app/api/chat/channels/[id]/members/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เพิ่มสมาชิก { userIds }",
+        "description": "เพิ่มสมาชิก { userIds }",
+        "x-source": "apps/web/app/api/chat/channels/[id]/members/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เพิ่มสมาชิก { userIds }",
+        "description": "เพิ่มสมาชิก { userIds }",
+        "x-source": "apps/web/app/api/chat/channels/[id]/members/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/messages/{messageId}/reactions": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "กด/เอาอีโมจิออก { emoji }",
+        "description": "กด/เอาอีโมจิออก { emoji }",
+        "x-source": "apps/web/app/api/chat/channels/[id]/messages/[messageId]/reactions/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/messages/{messageId}": {
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "แก้ไขข้อความของตัวเอง — เก็บข้อความเดิมไว้ในประวัติ",
+        "description": "แก้ไขข้อความของตัวเอง — เก็บข้อความเดิมไว้ในประวัติ",
+        "x-source": "apps/web/app/api/chat/channels/[id]/messages/[messageId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "แก้ไขข้อความของตัวเอง — เก็บข้อความเดิมไว้ในประวัติ",
+        "description": "แก้ไขข้อความของตัวเอง — เก็บข้อความเดิมไว้ในประวัติ",
+        "x-source": "apps/web/app/api/chat/channels/[id]/messages/[messageId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/messages": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "ข้อความของห้อง — ?before=<seq> เลื่อนดูเก่า, ?after=<seq> ดึงส่วนที่พลาด,",
+        "description": "ข้อความของห้อง — ?before=<seq> เลื่อนดูเก่า, ?after=<seq> ดึงส่วนที่พลาด,\n?around=<messageId> กระโดดไปข้อความนั้น, ?q=<คำ> ค้นหา",
+        "x-source": "apps/web/app/api/chat/channels/[id]/messages/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "ข้อความของห้อง — ?before=<seq> เลื่อนดูเก่า, ?after=<seq> ดึงส่วนที่พลาด,",
+        "description": "ข้อความของห้อง — ?before=<seq> เลื่อนดูเก่า, ?after=<seq> ดึงส่วนที่พลาด,\n?around=<messageId> กระโดดไปข้อความนั้น, ?q=<คำ> ค้นหา",
+        "x-source": "apps/web/app/api/chat/channels/[id]/messages/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/notes": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "โน้ตของห้อง (ใหม่ → เก่า)",
+        "description": "โน้ตของห้อง (ใหม่ → เก่า)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/notes/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "โน้ตของห้อง (ใหม่ → เก่า)",
+        "description": "โน้ตของห้อง (ใหม่ → เก่า)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/notes/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/read": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อ่านห้องนี้ถึงข้อความล่าสุดแล้ว (ล้างตัวเลข + ส่ง \"อ่านแล้ว\" ให้คนอื่นในห้อง)",
+        "description": "อ่านห้องนี้ถึงข้อความล่าสุดแล้ว (ล้างตัวเลข + ส่ง \"อ่านแล้ว\" ให้คนอื่นในห้อง)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/read/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "รายละเอียดห้อง: สมาชิก, อ่านถึงไหนต่อคน, ประกาศ, สิทธิ์จัดการ",
+        "description": "รายละเอียดห้อง: สมาชิก, อ่านถึงไหนต่อคน, ประกาศ, สิทธิ์จัดการ",
+        "x-source": "apps/web/app/api/chat/channels/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "รายละเอียดห้อง: สมาชิก, อ่านถึงไหนต่อคน, ประกาศ, สิทธิ์จัดการ",
+        "description": "รายละเอียดห้อง: สมาชิก, อ่านถึงไหนต่อคน, ประกาศ, สิทธิ์จัดการ",
+        "x-source": "apps/web/app/api/chat/channels/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "รายละเอียดห้อง: สมาชิก, อ่านถึงไหนต่อคน, ประกาศ, สิทธิ์จัดการ",
+        "description": "รายละเอียดห้อง: สมาชิก, อ่านถึงไหนต่อคน, ประกาศ, สิทธิ์จัดการ",
+        "x-source": "apps/web/app/api/chat/channels/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/task-card": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เปิดงานจากข้อความในห้องแชทกลุ่ม → การ์ดงานขึ้นในห้องนั้น ตอบกลับข้อความต้นทาง (ผู้ใช้ 8/11/2569)",
+        "description": "เปิดงานจากข้อความในห้องแชทกลุ่ม → การ์ดงานขึ้นในห้องนั้น ตอบกลับข้อความต้นทาง (ผู้ใช้ 8/11/2569)\nbody: { taskId, title, replyToId? } · ห้อง 1:1 ไม่โพสต์ (การ์ดลงแชทส่วนตัวอยู่แล้ว)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/task-card/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels/{id}/typing": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "\"กำลังพิมพ์…\" — เครื่องส่งมาไม่เกินทุก 3 วิระหว่างพิมพ์ ไม่บันทึกลงฐานข้อมูล",
+        "description": "\"กำลังพิมพ์…\" — เครื่องส่งมาไม่เกินทุก 3 วิระหว่างพิมพ์ ไม่บันทึกลงฐานข้อมูล\nห้องรวมทั้งบริษัทไม่ส่ง (คนเป็นพัน ไม่มีประโยชน์และเปลือง)",
+        "x-source": "apps/web/app/api/chat/channels/[id]/typing/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/channels": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "รายการห้องของผู้ใช้ + ยังไม่อ่าน/ถูกแท็ก ต่อห้อง",
+        "description": "รายการห้องของผู้ใช้ + ยังไม่อ่าน/ถูกแท็ก ต่อห้อง",
+        "x-source": "apps/web/app/api/chat/channels/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "รายการห้องของผู้ใช้ + ยังไม่อ่าน/ถูกแท็ก ต่อห้อง",
+        "description": "รายการห้องของผู้ใช้ + ยังไม่อ่าน/ถูกแท็ก ต่อห้อง",
+        "x-source": "apps/web/app/api/chat/channels/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/keep/{id}": {
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "ย้ายเข้า/ออกคอลเลกชัน { collectionIds: string[] }",
+        "description": "ย้ายเข้า/ออกคอลเลกชัน { collectionIds: string[] }",
+        "x-source": "apps/web/app/api/chat/keep/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "ย้ายเข้า/ออกคอลเลกชัน { collectionIds: string[] }",
+        "description": "ย้ายเข้า/ออกคอลเลกชัน { collectionIds: string[] }",
+        "x-source": "apps/web/app/api/chat/keep/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/keep/collections/{id}": {
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เปลี่ยนชื่อ { name }",
+        "description": "เปลี่ยนชื่อ { name }",
+        "x-source": "apps/web/app/api/chat/keep/collections/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เปลี่ยนชื่อ { name }",
+        "description": "เปลี่ยนชื่อ { name }",
+        "x-source": "apps/web/app/api/chat/keep/collections/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/keep/collections": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "สร้างคอลเลกชัน { name }",
+        "description": "สร้างคอลเลกชัน { name }",
+        "x-source": "apps/web/app/api/chat/keep/collections/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/keep": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "คลัง Keep ของตัวเอง ?tab=all|image|video|link|file|text &q= &collection= &before=<createdAt>",
+        "description": "คลัง Keep ของตัวเอง ?tab=all|image|video|link|file|text &q= &collection= &before=<createdAt>",
+        "x-source": "apps/web/app/api/chat/keep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "คลัง Keep ของตัวเอง ?tab=all|image|video|link|file|text &q= &collection= &before=<createdAt>",
+        "description": "คลัง Keep ของตัวเอง ?tab=all|image|video|link|file|text &q= &collection= &before=<createdAt>",
+        "x-source": "apps/web/app/api/chat/keep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/notes/{noteId}/comments/{commentId}": {
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "แก้คอมเมนต์ของตัวเอง { body }",
+        "description": "แก้คอมเมนต์ของตัวเอง { body }",
+        "x-source": "apps/web/app/api/chat/notes/[noteId]/comments/[commentId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "DELETE /api/chat/notes/{noteId}/comments/{commentId}",
+        "x-source": "apps/web/app/api/chat/notes/[noteId]/comments/[commentId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/notes/{noteId}/comments": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "คอมเมนต์ { body }",
+        "description": "คอมเมนต์ { body }",
+        "x-source": "apps/web/app/api/chat/notes/[noteId]/comments/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/notes/{noteId}/like": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "กด/เลิกกดถูกใจ",
+        "description": "กด/เลิกกดถูกใจ",
+        "x-source": "apps/web/app/api/chat/notes/[noteId]/like/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/notes/{noteId}": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "โน้ต + คอมเมนต์",
+        "description": "โน้ต + คอมเมนต์",
+        "x-source": "apps/web/app/api/chat/notes/[noteId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "โน้ต + คอมเมนต์",
+        "description": "โน้ต + คอมเมนต์",
+        "x-source": "apps/web/app/api/chat/notes/[noteId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "โน้ต + คอมเมนต์",
+        "description": "โน้ต + คอมเมนต์",
+        "x-source": "apps/web/app/api/chat/notes/[noteId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "noteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/project-rooms": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เลขยังไม่อ่านของห้องแชทโปรเจกต์/ห้องรวมของหัวข้อ ที่เราอยู่ — หน้าโปรเจกต์ใช้โชว์ 💬 ตัวเลข · { rooms: { [channelId]: { unread, mentions } } }",
+        "description": "เลขยังไม่อ่านของห้องแชทโปรเจกต์/ห้องรวมของหัวข้อ ที่เราอยู่ — หน้าโปรเจกต์ใช้โชว์ 💬 ตัวเลข · { rooms: { [channelId]: { unread, mentions } } }",
+        "x-source": "apps/web/app/api/chat/project-rooms/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/reactions": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อีโมจิที่ฉันกดบ่อย/ล่าสุด — ใช้เรียงแถบกดอีโมจิ",
+        "description": "อีโมจิที่ฉันกดบ่อย/ล่าสุด — ใช้เรียงแถบกดอีโมจิ",
+        "x-source": "apps/web/app/api/chat/reactions/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/sticker-packs/{id}": {
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เปลี่ยนชื่อหมวด (แอดมินแชท) — { name }",
+        "description": "เปลี่ยนชื่อหมวด (แอดมินแชท) — { name }",
+        "x-source": "apps/web/app/api/chat/sticker-packs/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เปลี่ยนชื่อหมวด (แอดมินแชท) — { name }",
+        "description": "เปลี่ยนชื่อหมวด (แอดมินแชท) — { name }",
+        "x-source": "apps/web/app/api/chat/sticker-packs/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/sticker-packs": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "สร้างหมวดสติกเกอร์ (แอดมินแชท) — { name }",
+        "description": "สร้างหมวดสติกเกอร์ (แอดมินแชท) — { name }",
+        "x-source": "apps/web/app/api/chat/sticker-packs/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/stickers/{id}": {
+      "patch": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "แก้ชื่อ/คำค้น/ย้ายหมวด (แอดมินแชท) — { name?, keywords?, packId? }",
+        "description": "แก้ชื่อ/คำค้น/ย้ายหมวด (แอดมินแชท) — { name?, keywords?, packId? }",
+        "x-source": "apps/web/app/api/chat/stickers/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "แก้ชื่อ/คำค้น/ย้ายหมวด (แอดมินแชท) — { name?, keywords?, packId? }",
+        "description": "แก้ชื่อ/คำค้น/ย้ายหมวด (แอดมินแชท) — { name?, keywords?, packId? }",
+        "x-source": "apps/web/app/api/chat/stickers/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/stickers/order": {
+      "put": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "เรียงหมวด/สติกเกอร์ใหม่ (แอดมินแชท) — { packIds?: string[], stickerIds?: string[] } ตามลำดับที่ต้องการ",
+        "description": "เรียงหมวด/สติกเกอร์ใหม่ (แอดมินแชท) — { packIds?: string[], stickerIds?: string[] } ตามลำดับที่ต้องการ",
+        "x-source": "apps/web/app/api/chat/stickers/order/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/stickers": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "หมวด + สติกเกอร์ของบริษัททั้งหมด + บอกว่าคนนี้จัดการได้ไหม",
+        "description": "หมวด + สติกเกอร์ของบริษัททั้งหมด + บอกว่าคนนี้จัดการได้ไหม",
+        "x-source": "apps/web/app/api/chat/stickers/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "หมวด + สติกเกอร์ของบริษัททั้งหมด + บอกว่าคนนี้จัดการได้ไหม",
+        "description": "หมวด + สติกเกอร์ของบริษัททั้งหมด + บอกว่าคนนี้จัดการได้ไหม",
+        "x-source": "apps/web/app/api/chat/stickers/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/unread": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "ตัวเลขบนเมนู \"แชท\" — รวมยังไม่อ่านทุกห้องที่ไม่ได้ปิดเสียง (ปิดเสียงนับเฉพาะที่ถูกแท็ก)",
+        "description": "ตัวเลขบนเมนู \"แชท\" — รวมยังไม่อ่านทุกห้องที่ไม่ได้ปิดเสียง (ปิดเสียงนับเฉพาะที่ถูกแท็ก)",
+        "x-source": "apps/web/app/api/chat/unread/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/uploads": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "อัปโหลดไฟล์แนบของแชท — รูปถูกย่อในเครื่องก่อนส่งแล้ว (lib/image-compress.ts)",
+        "description": "อัปโหลดไฟล์แนบของแชท — รูปถูกย่อในเครื่องก่อนส่งแล้ว (lib/image-compress.ts)\nจึงปกติเหลือไม่กี่ร้อย KB ส่วนรูปย่อ (thumbnail) ก็อัปผ่านทางนี้เป็นอีกไฟล์\n\nด่านตรวจ: สนิฟฟ์เนื้อไฟล์จริงแทนเชื่อ file.type, ตั้งชื่อไฟล์ใหม่จากนามสกุลที่ตรวจได้,\nเช็คเพดานพื้นที่ของบริษัท (คลังไฟล์ + แชทรวมกัน), จำกัดจำนวนครั้งต่อคน\nทุกไฟล์ลงแถว chat.files — ใช้นับพื้นที่ และตรวจตอนส่งข้อความว่าไฟล์เป็นของบริษัทนี้จริง\n\nขนาดสูงสุด 25MB ตามเพดาน request ของ Caddy (deploy/Caddyfile)",
+        "x-source": "apps/web/app/api/chat/uploads/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/chat/users": {
+      "get": {
+        "tags": [
+          "chat"
+        ],
+        "summary": "พนักงานทั้งบริษัท (ชื่อ/รูป/แผนก) + ใครออนไลน์อยู่ + ใครหยุดวันนี้ — เครื่องดึงซ้ำทุก 60 วิเพื่ออัปเดตจุดเขียว",
+        "description": "พนักงานทั้งบริษัท (ชื่อ/รูป/แผนก) + ใครออนไลน์อยู่ + ใครหยุดวันนี้ — เครื่องดึงซ้ำทุก 60 วิเพื่ออัปเดตจุดเขียว",
+        "x-source": "apps/web/app/api/chat/users/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/company-files/share/{token}": {
+      "get": {
+        "tags": [
+          "company-files"
+        ],
+        "summary": "เสิร์ฟไฟล์ให้คนถือ \"ลิงก์แชร์\" — ไม่ต้อง login เลย (อาจเป็นคนนอกบริษัท) ต่าง",
+        "description": "เสิร์ฟไฟล์ให้คนถือ \"ลิงก์แชร์\" — ไม่ต้อง login เลย (อาจเป็นคนนอกบริษัท) ต่าง\nจาก /api/files/[...key] ที่บังคับ session เสมอ ความปลอดภัยของเส้นทางนี้อยู่ที่\nตัว token เอง (สุ่ม 24 ไบต์, เพิกถอน/หมดอายุได้ — ดู resolveShareLink) ไม่ใช่คุกกี้",
+        "x-source": "apps/web/app/api/company-files/share/[token]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/company-files/uploads": {
+      "post": {
+        "tags": [
+          "company-files"
+        ],
+        "summary": "อัปโหลดไฟล์ของโมดูล \"ไฟล์บริษัท\" — เก็บผ่านชั้นเก็บไฟล์กลางเดียวกับ",
+        "description": "อัปโหลดไฟล์ของโมดูล \"ไฟล์บริษัท\" — เก็บผ่านชั้นเก็บไฟล์กลางเดียวกับ\nreport-task/chat/maintenance (apps/web/lib/storage) คนละ prefix\n(`<orgId>/company-files`) ไม่ปนกับไฟล์โมดูลอื่น\n\nแค่เก็บไบต์ + คืน storageKey/ขนาด/ชนิดที่ตรวจจริงแล้ว — ไม่สร้างแถวในฐานข้อมูล\nที่นี่ (นั่นเป็นหน้าที่ของ createFile()/addFileVersion() ใน data/files.ts\nซึ่งเรียกหลังอัปโหลดสำเร็จ) เพื่อให้จุดเดียวเท่านั้นที่เขียนแถว CompanyFile/\nCompanyFileVersion — กันแถวกำพร้าถ้าอัปโหลดสำเร็จแต่บันทึกฐานข้อมูลพัง",
+        "x-source": "apps/web/app/api/company-files/uploads/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/cron/ads": {
+      "get": {
+        "tags": [
+          "cron"
+        ],
+        "summary": "Cron ของโมดูล Google Ads Report (spec §3.1 / §6.6) — ปัจจุบันไม่ได้อยู่ใน crontab (กดดึงเอง) ถ้าจะเปิดกลับ:",
+        "description": "Cron ของโมดูล Google Ads Report (spec §3.1 / §6.6) — ปัจจุบันไม่ได้อยู่ใน crontab (กดดึงเอง) ถ้าจะเปิดกลับ:\n  0 6 * * *     ?task=sync        ซิงค์ย้อนหลัง 30 วันทุกบัญชี\n  0 7 * * 1     ?task=weekly      AI สรุป 7 วันล่าสุด\n  0 7 1,16 * *  ?task=half-month  AI รายงานรอบครึ่งเดือน (&force=1 = ทดสอบวันอื่นได้)\nกันด้วย CRON_SECRET เหมือน /api/cron/maintenance",
+        "x-source": "apps/web/app/api/cron/ads/route.ts",
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/cron/maintenance": {
+      "get": {
+        "tags": [
+          "cron"
+        ],
+        "summary": "Cron ของโมดูลแจ้งซ่อมบำรุง (แทน DB trigger / RPC เดิมของ ChangYai)",
+        "description": "Cron ของโมดูลแจ้งซ่อมบำรุง (แทน DB trigger / RPC เดิมของ ChangYai)\n  - สร้างใบงานจาก PM ที่ถึงกำหนด\n  - แจ้งเตือน PM ใกล้ครบกำหนด (?task=pm-notify)\n  - เตือนใบงานที่ยังไม่บันทึกค่าใช้จ่าย (?task=expense-reminder)\n  - หักคะแนนงานที่ปล่อยค้าง + ผลลงเวลา (?task=performance) → หน้าสรุปรายคนของผู้บริหาร\n  - ลบรูป/วิดีโอ/เสียงในแชทที่หมดอายุ ไม่อยู่ในอัลบั้ม (?task=chat-media, &dryRun=1 ดูอย่างเดียว)\n  - แจ้งเตือนมาสายของวันนี้ ให้ตัวพนักงาน (?task=late-alerts — ต้องมีบรรทัด crontab แยก ทุก 5 นาทีช่วงเช้า ดู docs/deploy.md)\n  - แจ้งผู้อนุมัติว่ามี OT ค้างรออนุมัติกี่รายการ (?task=ot-pending — วันละครั้ง อยู่ใน all ตอน 08:00)\n  - เด้งเวลาเข้า/ออกงานเข้าห้องแชท \"ระบบลงเวลา\" ของแต่ละคน (?task=attendance-chat — crontab ทุกนาที\n    แยกบรรทัด ดู docs/deploy.md · ไม่อยู่ใน all เพราะ all รันวันละครั้ง)\n  - ดึงวันหยุดนักขัตฤกษ์จาก Google เข้าปฏิทินวันหยุดบริษัทของทุกบริษัท (?task=holidays — อยู่ใน all, &dryRun=1 ดูอย่างเดียว)\n  - งานคะแนนรายชั่วโมง (?task=score-hourly — crontab แยกบรรทัด 59 * * * * · ไม่อยู่ใน all):\n    หักคะแนนลงเวลาเมื่อกะจบ (กะปกติ/ไม่มีกะ ภายใน 23:59 · กะดึกหลังเลิกกะ 2 ชม.)\n    + รอบหักคะแนนรายงาน/งานเลยกำหนดของทุกบริษัท ไม่ต้องรอให้มีคนเปิดเว็บ\n  - รอบเก็บตกของวัน (?task=score-final — crontab 5 0 * * * · ไม่อยู่ใน all): เหมือน score-hourly + คืนคะแนนลงเวลา\n    ที่ไม่ควรหักแล้ว ⇒ ของวันตัดรอบครบก่อนเกรดพร้อมใช้ 00:30 (score-period.ts scorePeriodReadyAt)\n  - เตือนเจ้าของโปรเจกต์อัปเดตสถานะทุกวันศุกร์ (?task=project-reminders — อยู่ใน all, &force=1 รันวันอื่นได้)\n  - โน้ตของห้องรายงาน (?task=notes — อยู่ใน all และ score-hourly ที่รันทุกชั่วโมงอยู่แล้ว): บีบชุดแก้ที่ค้าง,\n    พักประวัติหน้าที่แก้แล้วเงียบไป, ลบถาวรหน้าที่อยู่ในถังขยะเกิน 30 วัน\n  - แจ้งเตือนใกล้ถึงกำหนด งาน/ประชุม/รีพอต ของทุกบริษัท (?task=reminders · พ่วงไปกับ attendance-chat ที่ crontab\n    เรียกทุกนาทีอยู่แล้ว ไม่ต้องเพิ่มบรรทัด crontab) — ตัวเดียวกับที่แท็บที่เปิดอยู่เรียก ⇒ เตือนเช้าตรงเวลาแม้ไม่มีใครเปิดเว็บ\n  - ตัดสินคำขอสลับ Day-Off ที่ไม่ได้รับอนุมัติและวันนั้นจบแล้ว (?task=swap-forfeit — crontab 06:10 · ไม่อยู่ใน all)\n  - ?task=all รันทั้งหมด\nเรียกด้วย header `Authorization: Bearer $CRON_SECRET` เท่านั้น (ไม่รับ `?key=` แล้ว — รหัสจะค้างใน log)\nroute นี้อยู่นอก auth ของ proxy จึงกันด้วย CRON_SECRET เท่านั้น →\nบน production ถ้าไม่ตั้ง secret ต้อง **ปิด** ไม่ใช่เปิดโล่ง (dev ยังเรียกได้เลย)",
+        "x-source": "apps/web/app/api/cron/maintenance/route.ts",
+        "security": [
+          {
+            "cronSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/file-preview": {
+      "get": {
+        "tags": [
+          "file-preview"
+        ],
+        "summary": "หน้าดูไฟล์ในแอป (lib/doc-preview.ts) — ?file=/api/files/... และอย่างใดอย่างหนึ่ง:",
+        "description": "หน้าดูไฟล์ในแอป (lib/doc-preview.ts) — ?file=/api/files/... และอย่างใดอย่างหนึ่ง:\n  &info=1   → { pages, total } ของ PDF/Office\n  &page=N   → รูป PNG หน้า N\n  &text=1   → เนื้อไฟล์ .txt/.csv/.html (ข้อความล้วน — หน้าเว็บเอา HTML ไปใส่กรอบแยก)\n  &raw=1    → เนื้อไฟล์ 3D / Photoshop / Excel / dxf / อีเมล ให้หน้าเว็บอ่านเอง (โดเมนเดียวกับแอป ไม่ติดสิทธิ์ข้ามโดเมน)\n  &list=1   → รายชื่อไฟล์ใน zip / rar / 7z / tar / gz\n  &video=1  → วิดีโอที่แปลงเป็น MP4 ให้เบราว์เซอร์เล่นได้ (HEVC จาก iPhone ฯลฯ) รองรับ Range ให้กรอได้\n\nสิทธิ์เท่ากับไฟล์ต้นทางใน /api/files (lib/file-access.ts) — เช็คก่อนอ่าน/แปลงไฟล์เสมอ",
+        "x-source": "apps/web/app/api/file-preview/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/files/{key}": {
+      "get": {
+        "tags": [
+          "files"
+        ],
+        "summary": "เสิร์ฟไฟล์แนบของทุกโมดูล (รายงาน/แชท/ไฟล์บริษัท/งานซ่อม ฯลฯ)",
+        "description": "เสิร์ฟไฟล์แนบของทุกโมดูล (รายงาน/แชท/ไฟล์บริษัท/งานซ่อม ฯลฯ)\nไฟล์เหล่านี้เป็นข้อมูลของบริษัท — **ต้อง login + ต้องเป็นไฟล์ของบริษัทตัวเองเท่านั้น**\n\n⚠ Multi-tenant: storageKey ทุกไฟล์ (ยกเว้น maintenance รุ่นเก่า ดูด้านล่าง)\nขึ้นต้นด้วย `<orgId>/...` (ดู putFile ใน lib/storage + ทุก upload route) จึงกันการ\nข้ามบริษัทได้ด้วยการบังคับว่า segment แรกของ key ต้องตรงกับ orgId ของ session\nแค่ login อย่างเดียวไม่พอ ไม่งั้นผู้ใช้บริษัทอื่นที่ได้ URL ไฟล์ (หลุด/แชร์ผิด) จะ\nโหลดไฟล์ของบริษัทเราได้ และคนในบริษัทเดียวกันที่ไม่ได้อยู่ในห้องก็ยังเปิดไฟล์ห้อง\nนั้นด้วย URL ตรง ๆ ไม่ได้ (คลังไฟล์กลางจะไม่รั่วผ่านทางนี้)\n\nลิงก์แชร์สาธารณะไม่ได้ผ่าน route นี้ — ใช้ /api/company-files/share/[token] ที่มี\nการตรวจสิทธิ์/รหัสผ่านของตัวเอง จึงไม่กระทบ\n\nโหมด object storage: 302 ไป presigned URL (หมดอายุสั้น) ให้ browser โหลดตรง",
+        "x-source": "apps/web/app/api/files/[...key]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/m/checkin-issue": {
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "\"ลงเวลาไม่ได้ · แจ้งไอที\" — สร้างตั๋วในระบบแจ้งปัญหาเดิม (store \"issue-reports\" ของบริษัท ที่ทีมไอที",
+        "description": "\"ลงเวลาไม่ได้ · แจ้งไอที\" — สร้างตั๋วในระบบแจ้งปัญหาเดิม (store \"issue-reports\" ของบริษัท ที่ทีมไอที\nเห็นในคอนโซล /admin/issue-reports) แล้วแจ้งเตือนทีมรับเรื่องทันที\n\nทำที่เซิร์ฟเวอร์ ไม่ใช่ addTicket ฝั่ง client เหมือนปุ่มแจ้งบัคบนแถบบน เพราะหน้าลงเวลาเปิดได้ใน\nLINE Mini App (/m) ที่ไม่มี ServerStoreSync ของ store นี้ — และคนที่ลงเวลาไม่ได้มักอยู่หน้างาน เน็ตไม่ดี\nยิงคำขอเดียวจบดีกว่า\n\nกดปุ่มเดียว ไม่ให้เลือกปัญหา — ไอทีตรวจสาเหตุเอง (\"กดแค่ลงเวลาไม่ได้พอ เดี๋ยวไอทีเช็คเอง\")\nแต่ต้องมีหลักฐานว่ากดลงเวลาจริง: แนบใบยืนยันการกดที่ไม่ผ่านซึ่งเซิร์ฟเวอร์ลงลายเซ็นไว้\n(checkin-attempt-proof.ts — เวลาเซิร์ฟเวอร์ พิกัด เหตุผล แก้ไม่ได้) + ตำแหน่งตอนกดแจ้ง + เวลาที่แจ้ง",
+        "x-source": "apps/web/app/api/m/checkin-issue/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/m/checkin-sites": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "สถานที่ + รัศมีที่ตัวเองเช็คอินได้ — ให้หน้าแผนที่วาดวงก่อนกดเช็คอินจริง",
+        "description": "สถานที่ + รัศมีที่ตัวเองเช็คอินได้ — ให้หน้าแผนที่วาดวงก่อนกดเช็คอินจริง\n\nเรียก `/me/checkin-sites` ของ workforce ตรง ๆ (ไม่ใช่ `/sites` ของหลังบ้าน\nที่ต้องการ workforce.people.read ซึ่งพนักงานทั่วไปไม่มี) — endpoint นี้\nกรองมาแล้วว่าเป็นของนโยบายที่มีผลกับตัวเองเท่านั้น",
+        "x-source": "apps/web/app/api/m/checkin-sites/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/m/checkin": {
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "JPEG/PNG เป็น base64 ล้วน (ไม่มีส่วนหัว data: URI)",
+        "description": "JPEG/PNG เป็น base64 ล้วน (ไม่มีส่วนหัว data: URI)",
+        "x-source": "apps/web/app/api/m/checkin/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/m/days-off": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "เดือนที่ขอ — `YYYY-MM` · ไม่ส่งมา = เดือนปัจจุบันตามเวลาไทย",
+        "description": "เดือนที่ขอ — `YYYY-MM` · ไม่ส่งมา = เดือนปัจจุบันตามเวลาไทย",
+        "x-source": "apps/web/app/api/m/days-off/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/m/my-month": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "\"เดือนนี้ของฉัน\" ของคนงาน (บทบาท WORKER) บนหน้าลงเวลา — ไม่ใช่คนงาน = { worker: false }",
+        "description": "\"เดือนนี้ของฉัน\" ของคนงาน (บทบาท WORKER) บนหน้าลงเวลา — ไม่ใช่คนงาน = { worker: false }\nเห็นเฉพาะของตัวเอง ไม่ต้องมีสิทธิ์ของโมดูลคนงานรายวัน",
+        "x-source": "apps/web/app/api/m/my-month/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/m/today": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "คนนี้ผูกกะทำงานไว้ไหม = \"ต้องลงเวลาเข้า-ออก\" (เจ้าของงานตัดสิน 2026-10-07: ไอคอนลงเวลาขึ้นเฉพาะคนที่ต้องสแกน)",
+        "description": "คนนี้ผูกกะทำงานไว้ไหม = \"ต้องลงเวลาเข้า-ออก\" (เจ้าของงานตัดสิน 2026-10-07: ไอคอนลงเวลาขึ้นเฉพาะคนที่ต้องสแกน)\nนับทั้งตารางประจำสัปดาห์ที่ยังมีผล และตารางที่ประกาศรายวันช่วง ±7 วัน — คนในทะเบียนพนักงานที่ไม่ได้ผูกกะเลย\n(เช่น ผู้บริหาร) ระบบบุคคลไม่คิดสาย/ขาดให้อยู่แล้ว จึงไม่ต้องเห็นปุ่ม\nอ่านไม่ได้ = ถือว่าต้องลง (โชว์ไอคอนไว้ก่อน ดีกว่าคนที่ต้องลงหาปุ่มไม่เจอ)",
+        "x-source": "apps/web/app/api/m/today/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/maintenance/receipt-read": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "อ่านใบเสร็จตอนเลือกรูปในฟอร์มค่าใช้จ่าย — เป็น route ไม่ใช่ server action เพราะไม่ใช่การบันทึก (toast กลางจะขึ้น \"สำเร็จ\")",
+        "description": "อ่านใบเสร็จตอนเลือกรูปในฟอร์มค่าใช้จ่าย — เป็น route ไม่ใช่ server action เพราะไม่ใช่การบันทึก (toast กลางจะขึ้น \"สำเร็จ\")",
+        "x-source": "apps/web/app/api/maintenance/receipt-read/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/me/emoji-recent": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "อิโมจิ \"ใช้ล่าสุด\" ของคนที่ล็อกอินอยู่ — ผูก session เท่านั้น ไม่รับ userId จากหน้าเว็บ",
+        "description": "อิโมจิ \"ใช้ล่าสุด\" ของคนที่ล็อกอินอยู่ — ผูก session เท่านั้น ไม่รับ userId จากหน้าเว็บ\nตารางยังไม่มี (ลืมรัน migration) = ตอบรายการว่าง/เงียบ ไม่ทำให้ตัวเลือกอิโมจิพัง",
+        "x-source": "apps/web/app/api/me/emoji-recent/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "me"
+        ],
+        "summary": "อิโมจิ \"ใช้ล่าสุด\" ของคนที่ล็อกอินอยู่ — ผูก session เท่านั้น ไม่รับ userId จากหน้าเว็บ",
+        "description": "อิโมจิ \"ใช้ล่าสุด\" ของคนที่ล็อกอินอยู่ — ผูก session เท่านั้น ไม่รับ userId จากหน้าเว็บ\nตารางยังไม่มี (ลืมรัน migration) = ตอบรายการว่าง/เงียบ ไม่ทำให้ตัวเลือกอิโมจิพัง",
+        "x-source": "apps/web/app/api/me/emoji-recent/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/notifications/maintenance": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "แจ้งเตือนงานซ่อมบำรุงของผู้ใช้ที่ล็อกอินอยู่ — ให้ฝั่ง client (bell",
+        "description": "แจ้งเตือนงานซ่อมบำรุงของผู้ใช้ที่ล็อกอินอยู่ — ให้ฝั่ง client (bell\npopover + หน้าเต็ม /notifications) ดึงมารวมกับแจ้งเตือนของ report_task\nได้เป็นลิสต์เดียว (ดู modules/notifications/use-unified-notifications.ts)\n\nผูก userId จาก session เท่านั้น ไม่รับ userId จาก client — กัน user คนหนึ่ง\nขอดู/มาร์คอ่านแจ้งเตือนของอีกคนโดยการยัด id เข้ามาเอง\n\n`?scope=org` เพิ่มภาพรวม \"วันนี้ทั้งบริษัทมีอะไรเกิดขึ้นบ้าง\" (PM/ใบงานช่าง/\nHR ของทุกคน) ต่อท้ายมาใน `orgItems` — ตรวจสิทธิ์ \"เป็นเจ้าของบริษัทไหม\" ที่\nนี่เองจากฐานข้อมูลจริง (เดียวกับที่ report_task ใช้ตัดสิน isOwner) ไม่เชื่อ\nflag จาก client เด็ดขาด ถ้าไม่ใช่เจ้าของก็แค่เงียบ ๆ ไม่ส่ง orgItems กลับไป\nแทนที่จะ error — ป้องกันได้ทั้งคนพยายามยัด query param เข้ามาเอง และไม่ทำ\nให้แจ้งเตือนส่วนตัวธรรมดาพังไปด้วยเพราะสิทธิ์ไม่พอสำหรับส่วนเสริมนี้",
+        "x-source": "apps/web/app/api/notifications/maintenance/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "แจ้งเตือนงานซ่อมบำรุงของผู้ใช้ที่ล็อกอินอยู่ — ให้ฝั่ง client (bell",
+        "description": "แจ้งเตือนงานซ่อมบำรุงของผู้ใช้ที่ล็อกอินอยู่ — ให้ฝั่ง client (bell\npopover + หน้าเต็ม /notifications) ดึงมารวมกับแจ้งเตือนของ report_task\nได้เป็นลิสต์เดียว (ดู modules/notifications/use-unified-notifications.ts)\n\nผูก userId จาก session เท่านั้น ไม่รับ userId จาก client — กัน user คนหนึ่ง\nขอดู/มาร์คอ่านแจ้งเตือนของอีกคนโดยการยัด id เข้ามาเอง\n\n`?scope=org` เพิ่มภาพรวม \"วันนี้ทั้งบริษัทมีอะไรเกิดขึ้นบ้าง\" (PM/ใบงานช่าง/\nHR ของทุกคน) ต่อท้ายมาใน `orgItems` — ตรวจสิทธิ์ \"เป็นเจ้าของบริษัทไหม\" ที่\nนี่เองจากฐานข้อมูลจริง (เดียวกับที่ report_task ใช้ตัดสิน isOwner) ไม่เชื่อ\nflag จาก client เด็ดขาด ถ้าไม่ใช่เจ้าของก็แค่เงียบ ๆ ไม่ส่ง orgItems กลับไป\nแทนที่จะ error — ป้องกันได้ทั้งคนพยายามยัด query param เข้ามาเอง และไม่ทำ\nให้แจ้งเตือนส่วนตัวธรรมดาพังไปด้วยเพราะสิทธิ์ไม่พอสำหรับส่วนเสริมนี้",
+        "x-source": "apps/web/app/api/notifications/maintenance/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/notifications/preferences": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "ตั้งค่าแจ้งเตือนของผู้ใช้ที่ล็อกอินอยู่ (หน้า /notifications/settings + กระดิ่ง) — ผูกกับ session",
+        "description": "ตั้งค่าแจ้งเตือนของผู้ใช้ที่ล็อกอินอยู่ (หน้า /notifications/settings + กระดิ่ง) — ผูกกับ session\nเท่านั้น ไม่รับ userId จาก client · ค่าที่ส่งมาถูกทำความสะอาดใน normalizePrefs (แชท/บัญชีปิดไม่ได้)",
+        "x-source": "apps/web/app/api/notifications/preferences/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "ตั้งค่าแจ้งเตือนของผู้ใช้ที่ล็อกอินอยู่ (หน้า /notifications/settings + กระดิ่ง) — ผูกกับ session",
+        "description": "ตั้งค่าแจ้งเตือนของผู้ใช้ที่ล็อกอินอยู่ (หน้า /notifications/settings + กระดิ่ง) — ผูกกับ session\nเท่านั้น ไม่รับ userId จาก client · ค่าที่ส่งมาถูกทำความสะอาดใน normalizePrefs (แชท/บัญชีปิดไม่ได้)",
+        "x-source": "apps/web/app/api/notifications/preferences/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/push/subscribe": {
+      "get": {
+        "tags": [
+          "push"
+        ],
+        "summary": "กุญแจสาธารณะให้เบราว์เซอร์ใช้สมัครรับแจ้งเตือน — null = ยังไม่ได้ตั้งค่าบนเซิร์ฟเวอร์",
+        "description": "กุญแจสาธารณะให้เบราว์เซอร์ใช้สมัครรับแจ้งเตือน — null = ยังไม่ได้ตั้งค่าบนเซิร์ฟเวอร์",
+        "x-source": "apps/web/app/api/push/subscribe/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "กุญแจสาธารณะให้เบราว์เซอร์ใช้สมัครรับแจ้งเตือน — null = ยังไม่ได้ตั้งค่าบนเซิร์ฟเวอร์",
+        "description": "กุญแจสาธารณะให้เบราว์เซอร์ใช้สมัครรับแจ้งเตือน — null = ยังไม่ได้ตั้งค่าบนเซิร์ฟเวอร์",
+        "x-source": "apps/web/app/api/push/subscribe/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "push"
+        ],
+        "summary": "กุญแจสาธารณะให้เบราว์เซอร์ใช้สมัครรับแจ้งเตือน — null = ยังไม่ได้ตั้งค่าบนเซิร์ฟเวอร์",
+        "description": "กุญแจสาธารณะให้เบราว์เซอร์ใช้สมัครรับแจ้งเตือน — null = ยังไม่ได้ตั้งค่าบนเซิร์ฟเวอร์",
+        "x-source": "apps/web/app/api/push/subscribe/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/realtime/presence": {
+      "post": {
+        "tags": [
+          "realtime"
+        ],
+        "summary": "แท็บบอกว่ากำลังดูหน้าเว็บอยู่ไหม — { visible: true, tab, endpoint } ส่งตอนหน้าเว็บขึ้นจอและทุก ~30 วิ,",
+        "description": "แท็บบอกว่ากำลังดูหน้าเว็บอยู่ไหม — { visible: true, tab, endpoint } ส่งตอนหน้าเว็บขึ้นจอและทุก ~30 วิ,\n{ visible: false, tab } ส่งทันทีตอนย่อเบราว์เซอร์/สลับแอป/ล็อกจอ (sendBeacon)\nendpoint = การสมัคร Web Push ของเครื่องนี้ ⇒ เซิร์ฟเวอร์ข้าม Push เฉพาะเครื่องที่ดูจออยู่ เครื่องอื่นยังเด้ง\n(lib/realtime/server.ts viewingEndpoints) · แท็บโค้ดเก่าไม่ส่ง tab/endpoint ⇒ ใช้ \"legacy\"",
+        "x-source": "apps/web/app/api/realtime/presence/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/realtime": {
+      "get": {
+        "tags": [
+          "realtime"
+        ],
+        "summary": "heartbeat ถี่กว่า timeout ของ proxy ทั่วไป (Caddy/เบราว์เซอร์ ~60 วิ) และใช้ต่ออายุ \"ออนไลน์\"",
+        "description": "heartbeat ถี่กว่า timeout ของ proxy ทั่วไป (Caddy/เบราว์เซอร์ ~60 วิ) และใช้ต่ออายุ \"ออนไลน์\"",
+        "x-source": "apps/web/app/api/realtime/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/ai-insight": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "Current cached state — settings, last result, this month's usage. No",
+        "description": "Current cached state — settings, last result, this month's usage. No\nOpenAI call happens here, so it's cheap to poll on every dashboard load.",
+        "x-source": "apps/web/app/api/report-task/ai-insight/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "Current cached state — settings, last result, this month's usage. No",
+        "description": "Current cached state — settings, last result, this month's usage. No\nOpenAI call happens here, so it's cheap to poll on every dashboard load.",
+        "x-source": "apps/web/app/api/report-task/ai-insight/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/boss-brief": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "การ์ดสรุปให้ Boss (12/11/2569) — เห็นเฉพาะ CEO",
+        "description": "การ์ดสรุปให้ Boss (12/11/2569) — เห็นเฉพาะ CEO\nGET ?topicId=  สรุปของห้องนี้ + ตั้งค่า + ใช้เงินไปเท่าไรเดือนนี้ (พ่วงรอบตรวจ: เผื่อเครื่องไม่มี cron)\nPOST {action:\"ask\", briefId, question} | {action:\"settings\", ...} | {action:\"toggleRoom\", topicId, on}\n     | {action:\"range\", topicId, from, to}  สรุปรวมหลายวัน — ทำเบื้องหลัง ตอบ {id, status: \"pending\"|\"done\"}",
+        "x-source": "apps/web/app/api/report-task/boss-brief/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "การ์ดสรุปให้ Boss (12/11/2569) — เห็นเฉพาะ CEO",
+        "description": "การ์ดสรุปให้ Boss (12/11/2569) — เห็นเฉพาะ CEO\nGET ?topicId=  สรุปของห้องนี้ + ตั้งค่า + ใช้เงินไปเท่าไรเดือนนี้ (พ่วงรอบตรวจ: เผื่อเครื่องไม่มี cron)\nPOST {action:\"ask\", briefId, question} | {action:\"settings\", ...} | {action:\"toggleRoom\", topicId, on}\n     | {action:\"range\", topicId, from, to}  สรุปรวมหลายวัน — ทำเบื้องหลัง ตอบ {id, status: \"pending\"|\"done\"}",
+        "x-source": "apps/web/app/api/report-task/boss-brief/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/doc-thumbnail": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "รูปหน้าแรกของเอกสาร — ทุกที่ที่แสดงไฟล์แนบเรียกตรงนี้ (ดู lib/doc-thumb.ts)",
+        "description": "รูปหน้าแรกของเอกสาร — ทุกที่ที่แสดงไฟล์แนบเรียกตรงนี้ (ดู lib/doc-thumb.ts)\n\nมีรูปแล้ว: เด้งไปไฟล์รูป · ยังไม่มีและเป็น PDF: สร้างตอนนี้แล้วเก็บไว้ คนถัดไปได้ของเดิม\nไฟล์เก่าที่ตอนอัปโหลดสร้างรูปไม่สำเร็จจึงกลับมาเป็นรูปได้เองโดยไม่ต้องอัปโหลดใหม่\n\nWord/Excel/PowerPoint ไม่สร้างที่นี่: ต้องใช้ soffice ซึ่งหนักเกินกว่าจะรันตอนแค่เปิดดู\nมีรูปเฉพาะที่สร้างได้ตอนอัปโหลด\n\nสิทธิ์เท่ากับไฟล์ต้นทางใน /api/files (lib/file-access.ts) รวมห้องจำกัดสิทธิ์และใบเบิก\nต้องเช็คก่อนอ่านไฟล์ คนไม่มีสิทธิ์ต้องไม่ทำให้เครื่องอ่านหรือแปลงไฟล์นั้นเลย\nตอบ 404/503 → ฝั่งหน้าเว็บเจอ onError แล้วแสดงการ์ดไอคอน",
+        "x-source": "apps/web/app/api/report-task/doc-thumbnail/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/form-lab": {
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "⚠ ตัวอย่างทดลอง (prototype) ของ \"ฟอร์มรายงาน + AI\" — ใช้บน localhost เท่านั้น ไม่ขึ้นเครื่องจริง",
+        "description": "⚠ ตัวอย่างทดลอง (prototype) ของ \"ฟอร์มรายงาน + AI\" — ใช้บน localhost เท่านั้น ไม่ขึ้นเครื่องจริง\n(ตอบ 404 ใน production และไฟล์นี้อยู่ใน .git/info/exclude) มีไว้ให้ลองเล่นและวัดจำนวน token จริง\nก่อนตัดสินใจสร้างของจริง · ไม่เขียนฐานข้อมูล · ข้อความที่ส่งมาถูกส่งต่อให้ OpenAI ด้วยกุญแจของเครื่องนี้\n\nmode:\n  split   — แยกข้อความรายงานลงหัวข้อของฟอร์ม + ใส่สีสถานะ (ตอบเป็น JSON)\n  analyze — วิเคราะห์รายงานหนึ่งฉบับ: สรุป จุดเสี่ยง ควรทำอย่างไร\n  chat    — ถามตอบต่อจากรายงานฉบับนั้น",
+        "x-source": "apps/web/app/api/report-task/form-lab/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/google-calendar/events": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "Owner's choice: shared with the whole team, or private to just them.",
+        "description": "Owner's choice: shared with the whole team, or private to just them.",
+        "x-source": "apps/web/app/api/report-task/google-calendar/events/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/google-calendar/link": {
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "Not locked to Google specifically — Outlook, Apple/iCloud, and most other",
+        "description": "Not locked to Google specifically — Outlook, Apple/iCloud, and most other\ncalendar apps all expose the same kind of \"secret .ics feed\" link, and\nnode-ical parses the standard iCal format regardless of who issued it.\n`assertPublicHttpsUrl` requires https AND blocks private/internal\naddresses, so this can't be used to probe the internal network (SSRF).",
+        "x-source": "apps/web/app/api/report-task/google-calendar/link/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "Not locked to Google specifically — Outlook, Apple/iCloud, and most other",
+        "description": "Not locked to Google specifically — Outlook, Apple/iCloud, and most other\ncalendar apps all expose the same kind of \"secret .ics feed\" link, and\nnode-ical parses the standard iCal format regardless of who issued it.\n`assertPublicHttpsUrl` requires https AND blocks private/internal\naddresses, so this can't be used to probe the internal network (SSRF).",
+        "x-source": "apps/web/app/api/report-task/google-calendar/link/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "Not locked to Google specifically — Outlook, Apple/iCloud, and most other",
+        "description": "Not locked to Google specifically — Outlook, Apple/iCloud, and most other\ncalendar apps all expose the same kind of \"secret .ics feed\" link, and\nnode-ical parses the standard iCal format regardless of who issued it.\n`assertPublicHttpsUrl` requires https AND blocks private/internal\naddresses, so this can't be used to probe the internal network (SSRF).",
+        "x-source": "apps/web/app/api/report-task/google-calendar/link/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/google-calendar/status": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ปฏิทินที่ผู้ใช้คนนี้ต่อไว้",
+        "description": "ปฏิทินที่ผู้ใช้คนนี้ต่อไว้\n\nต้นทางรับ userId จาก query string — ที่นี่ใช้จาก session แทน\nใครก็เดา userId คนอื่นแล้วดูปฏิทินเขาไม่ได้",
+        "x-source": "apps/web/app/api/report-task/google-calendar/status/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/holidays/countries": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "GET /api/report-task/holidays/countries",
+        "x-source": "apps/web/app/api/report-task/holidays/countries/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/holidays": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "GET /api/report-task/holidays",
+        "x-source": "apps/web/app/api/report-task/holidays/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/home-badge": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "เลขบนไอคอนหน้าหลัก — เซิร์ฟเวอร์นับให้ ส่งกลับแค่ { count }",
+        "description": "เลขบนไอคอนหน้าหลัก — เซิร์ฟเวอร์นับให้ ส่งกลับแค่ { count }\n\nเดิมเครื่องผู้ใช้โหลดฟีดรายงานทั้งก้อน (prod 4.3 MB) / งานทุกใบ (0.9 MB) มาเพื่อนับเลขตัวเดียว ทุกครั้งที่เข้าหน้าหลัก\n(243 ครั้ง/วัน — 18/11/2569) มือถือในแอป LINE ต้องโหลดและแปลงเองช้ามาก · เซิร์ฟเวอร์ก็ต้องแปลงก้อนใหญ่ส่งออกทุกครั้ง\n\nสูตรนับตัวเดียวกับหน้าจอ (lib/home-badge-count.ts) ข้อมูลชุดเดียวกับที่เครื่องเคยโหลด (route เดิมแต่ละตัว)\nฟีดกับงานอ่านจากชุดที่จำไว้ตามเลขรุ่น (ไม่ต้องอ่าน/แปลงจากฐานข้อมูลใหม่ถ้าไม่มีใครแก้)\nถ้า route นี้พัง หน้าหลักย้อนไปนับแบบเดิมเอง (app-tile-review-badge.tsx)",
+        "x-source": "apps/web/app/api/report-task/home-badge/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/hr/holiday-balance": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ยอด Holiday (แบบสะสม) ที่ผู้ใช้ปัจจุบันยังลงได้ในเดือนที่ถาม — ของใครของมัน ดึงจากฝ่ายบุคคล (workforce)",
+        "description": "ยอด Holiday (แบบสะสม) ที่ผู้ใช้ปัจจุบันยังลงได้ในเดือนที่ถาม — ของใครของมัน ดึงจากฝ่ายบุคคล (workforce)\nใช้กับการ์ด \"วันหยุดของฉัน\" ในปฏิทินของโมดูลรายงานและงาน\n\nitems ว่าง = บริษัทไม่ได้ใช้ Holiday แบบสะสม (หรือบัญชีนี้ยังไม่ผูกทะเบียนพนักงาน) ⇒ การ์ดไม่แสดงช่องนี้\nexpiringDays = ส่วนที่ต้องใช้ภายในเดือนนี้ ไม่งั้นถูกตัดทิ้ง\n\n?detail=1 (กดดูรายละเอียดในการ์ด — holiday-detail-dialog.tsx) เพิ่ม:\n  grants = สิทธิ์แต่ละเดือนที่ยังอยู่ในช่วงใช้ได้ (ได้/เหลือ/ใช้ได้ถึง) พร้อมชื่อวันหยุดที่ทำให้ได้สิทธิ์นั้น\n  used   = วันที่ลง Holiday ไปแล้วในช่วงเดียวกัน (รออนุมัติ + อนุมัติแล้ว — นับเป็นการใช้เหมือนฝั่งระบบบุคคล)\nไม่ส่งมาตลอดเพราะการ์ดโหลดทุกครั้งที่เปลี่ยนเดือน แต่รายละเอียดเปิดดูนาน ๆ ครั้ง",
+        "x-source": "apps/web/app/api/report-task/hr/holiday-balance/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/hr/leave-context": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ช่วงกว้างพอครอบคลุมวันลาที่ยังขอสลับได้จริง — ไม่ผูกกับเดือนที่ปฏิทิน",
+        "description": "ช่วงกว้างพอครอบคลุมวันลาที่ยังขอสลับได้จริง — ไม่ผูกกับเดือนที่ปฏิทิน\nกำลังดูอยู่ตอนนี้ เพื่อไม่ต้องยิงซ้ำทุกครั้งที่เปลี่ยนเดือน",
+        "x-source": "apps/web/app/api/report-task/hr/leave-context/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/hr/my-work-days": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "วันมาทำงาน / ขาด / สาย / OT ของผู้ใช้ปัจจุบันในช่วงที่ปฏิทินแสดง — ของใครของมัน",
+        "description": "วันมาทำงาน / ขาด / สาย / OT ของผู้ใช้ปัจจุบันในช่วงที่ปฏิทินแสดง — ของใครของมัน\nใช้กับการ์ด \"วันหยุดของฉัน\" ในปฏิทินทีม (ผู้ใช้ขอ 27/10/2569 \"สรุปวันทำงานในเดือนนั้น ทำไปกี่วัน หยุดกี่วัน มาทำ OT กี่วัน\")\nมาทำงาน/ขาด/สาย = ผลลงเวลาของระบบบุคคล (เกณฑ์เดียวกับรอบเงินเดือน salary/lib/inputs.ts)\nOT = ใบ OT ที่อนุมัติ/จ่ายแล้วในโมดูลเบิกจ่าย & OT\n?from=YYYY-MM-DD&to=YYYY-MM-DD (to ไม่รวมวันนั้น เหมือนช่วงของปฏิทิน)\ntracked=false = บัญชีนี้ไม่ได้ผูกทะเบียนพนักงาน ⇒ การ์ดไม่แสดงช่องเหล่านี้",
+        "x-source": "apps/web/app/api/report-task/hr/my-work-days/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/maintenance-board/reactions": {
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ติด / ยกเลิกสติกเกอร์บนการ์ดใบงานซ่อมในบอร์ดงาน — ตรวจสิทธิ์ + บันทึกคะแนนอยู่ใน",
+        "description": "ติด / ยกเลิกสติกเกอร์บนการ์ดใบงานซ่อมในบอร์ดงาน — ตรวจสิทธิ์ + บันทึกคะแนนอยู่ใน\nlib/db/work-order-reactions.ts · ผู้ให้มาจาก session เสมอ ไม่รับจาก body",
+        "x-source": "apps/web/app/api/report-task/maintenance-board/reactions/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ติด / ยกเลิกสติกเกอร์บนการ์ดใบงานซ่อมในบอร์ดงาน — ตรวจสิทธิ์ + บันทึกคะแนนอยู่ใน",
+        "description": "ติด / ยกเลิกสติกเกอร์บนการ์ดใบงานซ่อมในบอร์ดงาน — ตรวจสิทธิ์ + บันทึกคะแนนอยู่ใน\nlib/db/work-order-reactions.ts · ผู้ให้มาจาก session เสมอ ไม่รับจาก body",
+        "x-source": "apps/web/app/api/report-task/maintenance-board/reactions/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/maintenance-board": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ใบงานซ่อม + สั่งซื้ออุปกรณ์ที่คนนี้เห็น สำหรับแสดงบนบอร์ดงาน (อ่านอย่างเดียว) — ดู lib/db/maintenance-board.ts",
+        "description": "ใบงานซ่อม + สั่งซื้ออุปกรณ์ที่คนนี้เห็น สำหรับแสดงบนบอร์ดงาน (อ่านอย่างเดียว) — ดู lib/db/maintenance-board.ts\nไม่มีสิทธิ์ดูแจ้งซ่อม = รายการว่าง (ไม่ใช่ 403 — บอร์ดงานยังใช้ได้ปกติ)",
+        "x-source": "apps/web/app/api/report-task/maintenance-board/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/me/collapsed-topics": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "หัวข้อรายงานที่ \"ฉัน\" ย่อไว้ (topic-sidebar.tsx) — เก็บที่เซิร์ฟเวอร์ต่อคน แบบเดียวกับ sticker-usage",
+        "description": "หัวข้อรายงานที่ \"ฉัน\" ย่อไว้ (topic-sidebar.tsx) — เก็บที่เซิร์ฟเวอร์ต่อคน แบบเดียวกับ sticker-usage\nเดิมอยู่แค่ localStorage ⇒ ปิดแอป/เปิดอีกเครื่อง/เบราว์เซอร์ล้างข้อมูล แล้วกางออกหมดทุกห้อง\nข้อมูลเป็นแค่ id ของหัวข้อ · ไม่เคยบันทึก = ids: null (ให้ client ส่งของในเครื่องขึ้นมาครั้งแรก)",
+        "x-source": "apps/web/app/api/report-task/me/collapsed-topics/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "หัวข้อรายงานที่ \"ฉัน\" ย่อไว้ (topic-sidebar.tsx) — เก็บที่เซิร์ฟเวอร์ต่อคน แบบเดียวกับ sticker-usage",
+        "description": "หัวข้อรายงานที่ \"ฉัน\" ย่อไว้ (topic-sidebar.tsx) — เก็บที่เซิร์ฟเวอร์ต่อคน แบบเดียวกับ sticker-usage\nเดิมอยู่แค่ localStorage ⇒ ปิดแอป/เปิดอีกเครื่อง/เบราว์เซอร์ล้างข้อมูล แล้วกางออกหมดทุกห้อง\nข้อมูลเป็นแค่ id ของหัวข้อ · ไม่เคยบันทึก = ids: null (ให้ client ส่งของในเครื่องขึ้นมาครั้งแรก)",
+        "x-source": "apps/web/app/api/report-task/me/collapsed-topics/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/me/sticker-usage": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "อีโมจิ/สติกเกอร์ที่ \"ฉัน\" กดบ่อย — เก็บที่เซิร์ฟเวอร์ต่อคน (เดิมอยู่ใน localStorage เครื่องเดียว",
+        "description": "อีโมจิ/สติกเกอร์ที่ \"ฉัน\" กดบ่อย — เก็บที่เซิร์ฟเวอร์ต่อคน (เดิมอยู่ใน localStorage เครื่องเดียว\nปิด LINE / ออกจากระบบ / เปลี่ยนเครื่องแล้วหาย) ใช้ตาราง report_task.stores คีย์ user:<id>:sticker-usage\nข้อมูลเป็นแค่ { \"emoji:👍\": 12, \"sticker:<id>\": 3, ... }",
+        "x-source": "apps/web/app/api/report-task/me/sticker-usage/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "อีโมจิ/สติกเกอร์ที่ \"ฉัน\" กดบ่อย — เก็บที่เซิร์ฟเวอร์ต่อคน (เดิมอยู่ใน localStorage เครื่องเดียว",
+        "description": "อีโมจิ/สติกเกอร์ที่ \"ฉัน\" กดบ่อย — เก็บที่เซิร์ฟเวอร์ต่อคน (เดิมอยู่ใน localStorage เครื่องเดียว\nปิด LINE / ออกจากระบบ / เปลี่ยนเครื่องแล้วหาย) ใช้ตาราง report_task.stores คีย์ user:<id>:sticker-usage\nข้อมูลเป็นแค่ { \"emoji:👍\": 12, \"sticker:<id>\": 3, ... }",
+        "x-source": "apps/web/app/api/report-task/me/sticker-usage/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/notes/{pageId}": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "เปิดหน้า: สถานะเอกสารเต็ม (Yjs, base64) + ข้อมูลหน้า",
+        "description": "เปิดหน้า: สถานะเอกสารเต็ม (Yjs, base64) + ข้อมูลหน้า",
+        "x-source": "apps/web/app/api/report-task/notes/[pageId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "เปิดหน้า: สถานะเอกสารเต็ม (Yjs, base64) + ข้อมูลหน้า",
+        "description": "เปิดหน้า: สถานะเอกสารเต็ม (Yjs, base64) + ข้อมูลหน้า",
+        "x-source": "apps/web/app/api/report-task/notes/[pageId]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/notes/{pageId}/versions": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ประวัติการแก้ไขของหน้า · ?id= เวอร์ชันเดียว (สถานะ + ข้อความ + ข้อความเวอร์ชันก่อนหน้าไว้เทียบ)",
+        "description": "ประวัติการแก้ไขของหน้า · ?id= เวอร์ชันเดียว (สถานะ + ข้อความ + ข้อความเวอร์ชันก่อนหน้าไว้เทียบ)",
+        "x-source": "apps/web/app/api/report-task/notes/[pageId]/versions/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/notes/presence": {
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "เปิดแท็บโน้ต/เปิดหน้า/เคอร์เซอร์ขยับ/ออก — คืนรายชื่อคนที่ดูอยู่ + เคอร์เซอร์ของคนในหน้าเดียวกัน",
+        "description": "เปิดแท็บโน้ต/เปิดหน้า/เคอร์เซอร์ขยับ/ออก — คืนรายชื่อคนที่ดูอยู่ + เคอร์เซอร์ของคนในหน้าเดียวกัน",
+        "x-source": "apps/web/app/api/report-task/notes/presence/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/notes": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "รายชื่อส่วน/หน้าของห้อง · ?trash=1 ถังขยะ · ?q= ค้นหา (ชื่อหน้า + เนื้อหา)",
+        "description": "รายชื่อส่วน/หน้าของห้อง · ?trash=1 ถังขยะ · ?q= ค้นหา (ชื่อหน้า + เนื้อหา)",
+        "x-source": "apps/web/app/api/report-task/notes/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "รายชื่อส่วน/หน้าของห้อง · ?trash=1 ถังขยะ · ?q= ค้นหา (ชื่อหน้า + เนื้อหา)",
+        "description": "รายชื่อส่วน/หน้าของห้อง · ?trash=1 ถังขยะ · ?q= ค้นหา (ชื่อหน้า + เนื้อหา)",
+        "x-source": "apps/web/app/api/report-task/notes/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/reminders/sweep": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "แจ้งเตือน \"ใกล้ถึงกำหนด\" (งาน/ประชุม/รอบส่งรีพอต) — คนละงานกับ",
+        "description": "แจ้งเตือน \"ใกล้ถึงกำหนด\" (งาน/ประชุม/รอบส่งรีพอต) — คนละงานกับ\ntasks/sweep (ที่หักคะแนนงานที่ \"เลยกำหนดไปแล้ว\") ไฟล์นี้มองไปข้างหน้า\nไม่ใช่ย้อนหลัง จึงแยก route ต่างหากแทนที่จะยัดเข้า sweep เดิม\n\nเรียกจากฝั่ง client เหมือน tasks/sweep เป๊ะๆ (ดู task-sync.tsx) — ทริกเกอร์\nทุก 60 วิระหว่างมีแท็บเปิดอยู่ · ฝั่งเซิร์ฟเวอร์รันตัวเดียวกันทุกนาทีผ่าน\n/api/cron/maintenance (พ่วงกับ task=attendance-chat) (ไม่ต้องรอให้มีคนเปิดเว็บ — เตือนเช้าตรงเวลา)",
+        "x-source": "apps/web/app/api/report-task/reminders/sweep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "แจ้งเตือน \"ใกล้ถึงกำหนด\" (งาน/ประชุม/รอบส่งรีพอต) — คนละงานกับ",
+        "description": "แจ้งเตือน \"ใกล้ถึงกำหนด\" (งาน/ประชุม/รอบส่งรีพอต) — คนละงานกับ\ntasks/sweep (ที่หักคะแนนงานที่ \"เลยกำหนดไปแล้ว\") ไฟล์นี้มองไปข้างหน้า\nไม่ใช่ย้อนหลัง จึงแยก route ต่างหากแทนที่จะยัดเข้า sweep เดิม\n\nเรียกจากฝั่ง client เหมือน tasks/sweep เป๊ะๆ (ดู task-sync.tsx) — ทริกเกอร์\nทุก 60 วิระหว่างมีแท็บเปิดอยู่ · ฝั่งเซิร์ฟเวอร์รันตัวเดียวกันทุกนาทีผ่าน\n/api/cron/maintenance (พ่วงกับ task=attendance-chat) (ไม่ต้องรอให้มีคนเปิดเว็บ — เตือนเช้าตรงเวลา)",
+        "x-source": "apps/web/app/api/report-task/reminders/sweep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/reports/penalty-events": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "รายการ event หักคะแนนรายงาน (report_missed/report_late) ที่ยัง active อยู่",
+        "description": "รายการ event หักคะแนนรายงาน (report_missed/report_late) ที่ยัง active อยู่\n(ยังไม่เคยถูกคืนคะแนน) ของคน+หมวดหนึ่ง — ใช้เติมตัวเลือก \"รอบไหน\" ในไดอะล็อก\nขอแก้ไข เพราะหน้าคะแนน & เกรด โชว์แค่ยอดรวมต่อหมวด (เช่น \"-2 ×14\") ไม่ได้\nแยกเป็นรายครั้งให้เลือก",
+        "x-source": "apps/web/app/api/report-task/reports/penalty-events/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/reports/penalty-requests/{id}/decide": {
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "อนุมัติ/ไม่อนุมัติคำร้องขอแก้ไขคะแนน — **CEO เท่านั้น** (ยืนยันจากผู้ใช้ตรง ๆ",
+        "description": "อนุมัติ/ไม่อนุมัติคำร้องขอแก้ไขคะแนน — **CEO เท่านั้น** (ยืนยันจากผู้ใช้ตรง ๆ\nว่าอนุมัติได้คนเดียวคือ CEO ไม่ใช่หัวหน้าแผนกทุกคน) SUPER_ADMIN ผ่านได้\nเหมือนทุกจุดอื่นในระบบ (ดู guard.ts's isSuperAdmin)",
+        "x-source": "apps/web/app/api/report-task/reports/penalty-requests/[id]/decide/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/reports/penalty-requests": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "คำร้องขอแก้ไข/ขอส่งย้อนหลังของคะแนนรายงาน",
+        "description": "คำร้องขอแก้ไข/ขอส่งย้อนหลังของคะแนนรายงาน\n\nยื่น/ดูของตัวเองได้ทุกคน (แค่ต้องเข้าโมดูลบุคคลได้ — HR_PERMS.access) ไม่ว่า\nจะยื่นจากหน้า \"คะแนนของฉัน\" (/hr/my-score, ทุกคนเข้าได้) หรือหัวหน้า/HR ยื่น\nแทนจากหน้าคะแนน & เกรดรวม (/hr/employees?tab=score, core.performance.view\nเท่านั้น) — เห็น \"ของคนอื่น\" หรือ \"ทั้งหมด\" (?all=1) ถึงต้องมี performanceView\n\nGET: ?all=1 (เฉพาะ CEO/SUPER_ADMIN เห็นของทุกคน) ไม่งั้นเห็นเฉพาะของตัวเอง\nPOST: ยื่นคำร้องใหม่ — แจ้งเตือนไปหา CEO ทุกคนในบริษัททันที (เข้าคิว\n/hr/penalty-requests ผ่านลิงก์ในแจ้งเตือน หรือเมนู \"คำร้องขอแก้ไขคะแนน\")",
+        "x-source": "apps/web/app/api/report-task/reports/penalty-requests/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "คำร้องขอแก้ไข/ขอส่งย้อนหลังของคะแนนรายงาน",
+        "description": "คำร้องขอแก้ไข/ขอส่งย้อนหลังของคะแนนรายงาน\n\nยื่น/ดูของตัวเองได้ทุกคน (แค่ต้องเข้าโมดูลบุคคลได้ — HR_PERMS.access) ไม่ว่า\nจะยื่นจากหน้า \"คะแนนของฉัน\" (/hr/my-score, ทุกคนเข้าได้) หรือหัวหน้า/HR ยื่น\nแทนจากหน้าคะแนน & เกรดรวม (/hr/employees?tab=score, core.performance.view\nเท่านั้น) — เห็น \"ของคนอื่น\" หรือ \"ทั้งหมด\" (?all=1) ถึงต้องมี performanceView\n\nGET: ?all=1 (เฉพาะ CEO/SUPER_ADMIN เห็นของทุกคน) ไม่งั้นเห็นเฉพาะของตัวเอง\nPOST: ยื่นคำร้องใหม่ — แจ้งเตือนไปหา CEO ทุกคนในบริษัททันที (เข้าคิว\n/hr/penalty-requests ผ่านลิงก์ในแจ้งเตือน หรือเมนู \"คำร้องขอแก้ไขคะแนน\")",
+        "x-source": "apps/web/app/api/report-task/reports/penalty-requests/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/reports/sweep": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "รันจริงเมื่อมีเหตุให้ผลเปลี่ยนเท่านั้น (เดิมรันทุก 30 วิทั้งวัน รอบละ ~1.5 วิ บน prod — 8/11/2569):",
+        "description": "รันจริงเมื่อมีเหตุให้ผลเปลี่ยนเท่านั้น (เดิมรันทุก 30 วิทั้งวัน รอบละ ~1.5 วิ บน prod — 8/11/2569):\n  - สิ่งที่ตัวหักคะแนนใช้เปลี่ยน: โพสต์/ห้อง/ตั้งค่า/คำร้อง/ใบลา/OT/วันหยุด (report-sweep-inputs.ts)\n    — การอ่าน ตอบ กดสติกเกอร์ไม่นับ\n  - เพิ่งเลยเวลาปิดรอบ/ปิดรับของห้องใดห้องหนึ่ง หรือขึ้นวันใหม่\n  - ไม่มีอะไรเลย ก็ยังรันทุก 5 นาทีกันพลาด\nทั้งหมดยังไม่ถี่กว่า 30 วิ/บริษัทเหมือนเดิม (sweep-throttle.ts) · cron รายชั่วโมงเรียกตัวงานตรง ไม่ผ่านตรงนี้",
+        "x-source": "apps/web/app/api/report-task/reports/sweep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "รันจริงเมื่อมีเหตุให้ผลเปลี่ยนเท่านั้น (เดิมรันทุก 30 วิทั้งวัน รอบละ ~1.5 วิ บน prod — 8/11/2569):",
+        "description": "รันจริงเมื่อมีเหตุให้ผลเปลี่ยนเท่านั้น (เดิมรันทุก 30 วิทั้งวัน รอบละ ~1.5 วิ บน prod — 8/11/2569):\n  - สิ่งที่ตัวหักคะแนนใช้เปลี่ยน: โพสต์/ห้อง/ตั้งค่า/คำร้อง/ใบลา/OT/วันหยุด (report-sweep-inputs.ts)\n    — การอ่าน ตอบ กดสติกเกอร์ไม่นับ\n  - เพิ่งเลยเวลาปิดรอบ/ปิดรับของห้องใดห้องหนึ่ง หรือขึ้นวันใหม่\n  - ไม่มีอะไรเลย ก็ยังรันทุก 5 นาทีกันพลาด\nทั้งหมดยังไม่ถี่กว่า 30 วิ/บริษัทเหมือนเดิม (sweep-throttle.ts) · cron รายชั่วโมงเรียกตัวงานตรง ไม่ผ่านตรงนี้",
+        "x-source": "apps/web/app/api/report-task/reports/sweep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/score-period": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "วันตัดรอบเกรดของบริษัท (อ่านอย่างเดียว) — ให้แดชบอร์ดรายงานตัดช่วงส่งย้อนหลังที่วันตัดรอบเหมือนตัวหักคะแนน",
+        "description": "วันตัดรอบเกรดของบริษัท (อ่านอย่างเดียว) — ให้แดชบอร์ดรายงานตัดช่วงส่งย้อนหลังที่วันตัดรอบเหมือนตัวหักคะแนน\nไม่ใส่ \"score-period\" ใน store-registry โดยตั้งใจ — ไม่งั้นพนักงานคนไหนก็ PUT ทับวันตัดรอบได้\n(แก้ได้ที่ /admin/performance/settings เท่านั้น)",
+        "x-source": "apps/web/app/api/report-task/score-period/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/store/{key}": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ที่เก็บสถานะที่แชร์กันทั้งทีมของโมดูลรายงานและงาน (ลา ประชุม วันหยุด ฟีดรายงาน",
+        "description": "ที่เก็บสถานะที่แชร์กันทั้งทีมของโมดูลรายงานและงาน (ลา ประชุม วันหยุด ฟีดรายงาน\nแจ้งเตือน บันทึกกิจกรรม พนักงาน แผนก ...) — เขียนทั้งก้อนต่อคีย์\n\nต่างจากต้นฉบับของ workspace ตรงที่:\n  1. เก็บลง Postgres (report_task.stores) ไม่ใช่ไฟล์ JSON ใน data/\n     — ไฟล์ใช้กับหลายบริษัทไม่ได้ และ serverless เขียนดิสก์ไม่ได้\n  2. **แยกตามบริษัท** ทุกคำขอผูกกับ orgId จาก session ไม่ใช่จากสิ่งที่ client ส่งมา\n     ⇒ บริษัทหนึ่งอ่าน/เขียนข้อมูลของอีกบริษัทไม่ได้แม้จะเดา key ถูก\n\n`key` ตรวจกับ whitelist (store-registry.ts) ไม่ได้เอาไปต่อเป็น path\nสัญญากับฝั่ง client เหมือนเดิมทุกอย่าง — UI และ store ไม่ต้องแก้",
+        "x-source": "apps/web/app/api/report-task/store/[key]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ที่เก็บสถานะที่แชร์กันทั้งทีมของโมดูลรายงานและงาน (ลา ประชุม วันหยุด ฟีดรายงาน",
+        "description": "ที่เก็บสถานะที่แชร์กันทั้งทีมของโมดูลรายงานและงาน (ลา ประชุม วันหยุด ฟีดรายงาน\nแจ้งเตือน บันทึกกิจกรรม พนักงาน แผนก ...) — เขียนทั้งก้อนต่อคีย์\n\nต่างจากต้นฉบับของ workspace ตรงที่:\n  1. เก็บลง Postgres (report_task.stores) ไม่ใช่ไฟล์ JSON ใน data/\n     — ไฟล์ใช้กับหลายบริษัทไม่ได้ และ serverless เขียนดิสก์ไม่ได้\n  2. **แยกตามบริษัท** ทุกคำขอผูกกับ orgId จาก session ไม่ใช่จากสิ่งที่ client ส่งมา\n     ⇒ บริษัทหนึ่งอ่าน/เขียนข้อมูลของอีกบริษัทไม่ได้แม้จะเดา key ถูก\n\n`key` ตรวจกับ whitelist (store-registry.ts) ไม่ได้เอาไปต่อเป็น path\nสัญญากับฝั่ง client เหมือนเดิมทุกอย่าง — UI และ store ไม่ต้องแก้",
+        "x-source": "apps/web/app/api/report-task/store/[key]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "ที่เก็บสถานะที่แชร์กันทั้งทีมของโมดูลรายงานและงาน (ลา ประชุม วันหยุด ฟีดรายงาน",
+        "description": "ที่เก็บสถานะที่แชร์กันทั้งทีมของโมดูลรายงานและงาน (ลา ประชุม วันหยุด ฟีดรายงาน\nแจ้งเตือน บันทึกกิจกรรม พนักงาน แผนก ...) — เขียนทั้งก้อนต่อคีย์\n\nต่างจากต้นฉบับของ workspace ตรงที่:\n  1. เก็บลง Postgres (report_task.stores) ไม่ใช่ไฟล์ JSON ใน data/\n     — ไฟล์ใช้กับหลายบริษัทไม่ได้ และ serverless เขียนดิสก์ไม่ได้\n  2. **แยกตามบริษัท** ทุกคำขอผูกกับ orgId จาก session ไม่ใช่จากสิ่งที่ client ส่งมา\n     ⇒ บริษัทหนึ่งอ่าน/เขียนข้อมูลของอีกบริษัทไม่ได้แม้จะเดา key ถูก\n\n`key` ตรวจกับ whitelist (store-registry.ts) ไม่ได้เอาไปต่อเป็น path\nสัญญากับฝั่ง client เหมือนเดิมทุกอย่าง — UI และ store ไม่ต้องแก้",
+        "x-source": "apps/web/app/api/report-task/store/[key]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/stores": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "อ่านหลาย store ในคำขอเดียว — ตอนเข้าโมดูลรายงานและงาน ServerStoreSync ~25 ตัวเคยยิง",
+        "description": "อ่านหลาย store ในคำขอเดียว — ตอนเข้าโมดูลรายงานและงาน ServerStoreSync ~25 ตัวเคยยิง\nGET /api/report-task/store/<key> พร้อมกันคนละคำขอ เซิร์ฟเวอร์ 2 core ต้องตรวจ session/ผ่าน proxy\nทีละคำขอแล้วเข้าคิว ⇒ คีย์เล็ก ๆ ที่ควรเสร็จในไม่กี่สิบ ms ใช้ 0.3–0.9 วิ บางทีเกิน 1–3 วิ\n(slow-pages.sh 2026-10-11) — ตอนนี้ client รวมคีย์ที่โหลดพร้อมกันส่งมาที่นี่ทีเดียว\n(lib/store-batch.ts) · อ่านอย่างเดียว การเขียน/poll ยังเป็นรายคีย์เหมือนเดิม\n\nGET ?keys=a,b,c → { stores: { a: { data, version }, ... } } — คีย์ที่อ่านพลาดไม่อยู่ในผล\n(client ย้อนไปอ่านคีย์นั้นแบบเดิมเอง) · ฟีดรายงาน (หลาย MB) client ไม่ส่งมาทางนี้",
+        "x-source": "apps/web/app/api/report-task/stores/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/tasks": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)",
+        "description": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)\n\nต่างจากต้นฉบับของ workspace ตรงที่เก็บลง Postgres แยกตามบริษัท ไม่ใช่ไฟล์\n`data/tasks/tasks.json` ที่ทุกบริษัทใช้ร่วมกัน — orgId มาจาก session เท่านั้น\n\nใช้ตารางเดียวกับ /store/{key} โดยจองคีย์ \"tasks\" ไว้ ต่างกันแค่ route นี้\nตรวจรูปร่างข้อมูลด้วย zod ก่อนเขียน (ต้นทางก็ทำ) ส่วน store อื่นยังไม่มี schema",
+        "x-source": "apps/web/app/api/report-task/tasks/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)",
+        "description": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)\n\nต่างจากต้นฉบับของ workspace ตรงที่เก็บลง Postgres แยกตามบริษัท ไม่ใช่ไฟล์\n`data/tasks/tasks.json` ที่ทุกบริษัทใช้ร่วมกัน — orgId มาจาก session เท่านั้น\n\nใช้ตารางเดียวกับ /store/{key} โดยจองคีย์ \"tasks\" ไว้ ต่างกันแค่ route นี้\nตรวจรูปร่างข้อมูลด้วย zod ก่อนเขียน (ต้นทางก็ทำ) ส่วน store อื่นยังไม่มี schema",
+        "x-source": "apps/web/app/api/report-task/tasks/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)",
+        "description": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)\n\nต่างจากต้นฉบับของ workspace ตรงที่เก็บลง Postgres แยกตามบริษัท ไม่ใช่ไฟล์\n`data/tasks/tasks.json` ที่ทุกบริษัทใช้ร่วมกัน — orgId มาจาก session เท่านั้น\n\nใช้ตารางเดียวกับ /store/{key} โดยจองคีย์ \"tasks\" ไว้ ต่างกันแค่ route นี้\nตรวจรูปร่างข้อมูลด้วย zod ก่อนเขียน (ต้นทางก็ทำ) ส่วน store อื่นยังไม่มี schema",
+        "x-source": "apps/web/app/api/report-task/tasks/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)",
+        "description": "งานทั้งหมดของบริษัท — เขียนทั้งคอลเลกชันต่อครั้ง (write-through)\n\nต่างจากต้นฉบับของ workspace ตรงที่เก็บลง Postgres แยกตามบริษัท ไม่ใช่ไฟล์\n`data/tasks/tasks.json` ที่ทุกบริษัทใช้ร่วมกัน — orgId มาจาก session เท่านั้น\n\nใช้ตารางเดียวกับ /store/{key} โดยจองคีย์ \"tasks\" ไว้ ต่างกันแค่ route นี้\nตรวจรูปร่างข้อมูลด้วย zod ก่อนเขียน (ต้นทางก็ทำ) ส่วน store อื่นยังไม่มี schema",
+        "x-source": "apps/web/app/api/report-task/tasks/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/tasks/sweep": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "หักคะแนนงานที่เลยกำหนด — ตัวงานอยู่ที่ task-penalty-sweep-run.ts",
+        "description": "หักคะแนนงานที่เลยกำหนด — ตัวงานอยู่ที่ task-penalty-sweep-run.ts\nTaskSync ยังเป็นตัวกระตุ้น (ตอนโหลด + ทุก 60 วิ) และ cron ทุกชั่วโมงเรียกตัวเดียวกัน",
+        "x-source": "apps/web/app/api/report-task/tasks/sweep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "หักคะแนนงานที่เลยกำหนด — ตัวงานอยู่ที่ task-penalty-sweep-run.ts",
+        "description": "หักคะแนนงานที่เลยกำหนด — ตัวงานอยู่ที่ task-penalty-sweep-run.ts\nTaskSync ยังเป็นตัวกระตุ้น (ตอนโหลด + ทุก 60 วิ) และ cron ทุกชั่วโมงเรียกตัวเดียวกัน",
+        "x-source": "apps/web/app/api/report-task/tasks/sweep/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/tasks/version": {
+      "get": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "เลขรุ่นของคอลเลกชัน Task อย่างเดียว (R1) — ให้ poll ยิงตัวนี้ก่อนทุกครั้ง",
+        "description": "เลขรุ่นของคอลเลกชัน Task อย่างเดียว (R1) — ให้ poll ยิงตัวนี้ก่อนทุกครั้ง\nแทนที่จะ GET /api/report-task/tasks ทั้งก้อน (รวม comments/checklist/\nrevisions/attachment ของงานทั้งบริษัท) แล้วค่อย GET เต็มเฉพาะตอน version\nเปลี่ยนจริง — ลด payload การ poll จากหลาย MB เหลือไม่กี่สิบไบต์",
+        "x-source": "apps/web/app/api/report-task/tasks/version/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/report-task/uploads": {
+      "post": {
+        "tags": [
+          "report-task"
+        ],
+        "summary": "อัปโหลดไฟล์แนบของโมดูลรายงานและงาน",
+        "description": "อัปโหลดไฟล์แนบของโมดูลรายงานและงาน\n\nต้นทางเขียนลง `public/uploads/` ตรง ๆ ซึ่งใช้ไม่ได้ในระบบนี้:\n  - ไฟล์ปนกันทุกบริษัท และเข้าถึงได้โดยไม่ต้อง login (อยู่ใต้ public/)\n  - serverless เขียนดิสก์ไม่ได้\n\nเปลี่ยนมาใช้ชั้นเก็บไฟล์กลางของ Smartboss ซึ่งสลับ S3/ดิสก์ตาม env ให้เอง\nและคืน URL รูปแบบ `/api/files/<key>` ที่ **ต้อง login** ถึงจะเปิดได้\nโดย key นำหน้าด้วย orgId ⇒ ไฟล์ของแต่ละบริษัทแยกโฟลเดอร์กัน\n\n── ตรวจชนิดไฟล์จากเนื้อไฟล์จริงสำหรับชนิดที่รู้จัก (พอร์ตมาจากต้นทาง 2026-08-08) ──\n`file.type` ที่ client ส่งมาเป็นแค่สิ่งที่เบราว์เซอร์เดาจากนามสกุล หรือสิ่งที่\nผู้โจมตีตั้งเอง — เชื่อไม่ได้ จึงอ่าน magic byte มาเทียบกับลายเซ็นจริงอีกชั้น\nเช่นเปลี่ยนชื่อ .html เป็น .txt แล้วอัปโหลด จะถูกจับได้ตรงนี้ (แล้วเก็บเป็น\nไฟล์ทั่วไปตามนามสกุลที่ผู้ใช้ตั้งจริง ไม่ใช่ถูกปฏิเสธ — ดูหมายเหตุด้านล่าง)\n\nต่างจากต้นทางตรงที่ไม่ต้องมี route แยกสำหรับบังคับดาวน์โหลด เพราะทุกไฟล์ที่นี่\nออกทาง `/api/files/<key>` ซึ่งอยู่คนละโดเมนกับหน้าเว็บ (files.<โดเมน>)\n⇒ ต่อให้มีอะไรเรนเดอร์ได้หลุดเข้าไป ก็อ่านคุกกี้ของ app.<โดเมน> ไม่ได้\n\n── ชนิดไฟล์ที่ไม่รู้จัก (รวม .html) ──\nรับได้หมดตามที่ขอ (\"ไฟล์อื่นๆ ได้ทุกไฟล์\") แทนที่จะบล็อกด้วย allow-list — เก็บ\nตามนามสกุลที่ผู้ใช้ตั้งจริง ไม่ใช่ถูกปฏิเสธ ส่วนใหญ่ออกเป็น\n`application/octet-stream` (บังคับดาวน์โหลด) ยกเว้น .html/.htm ที่ตั้งใจให้\nเปิดดูตรง ๆ ในแท็บได้เลยตามที่ขอ (ดู contentTypeFor() ในเลเยอร์ storage) —\nสคริปต์ในไฟล์ HTML จะรันได้บนโดเมนไฟล์ (files.<โดเมน>) แต่โดเมนนั้นต้อง login\nและอ่านคุกกี้ของ app.<โดเมน> ไม่ได้ ผู้เข้าถึงคือทีมงานที่ล็อกอินแล้วเท่านั้น",
+        "x-source": "apps/web/app/api/report-task/uploads/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/version": {
+      "get": {
+        "tags": [
+          "version"
+        ],
+        "summary": "รหัส build ที่เซิร์ฟเวอร์รันอยู่ตอนนี้ — หน้าเว็บเอาไปเทียบกับรหัสที่ฝังมากับโค้ดของ",
+        "description": "รหัส build ที่เซิร์ฟเวอร์รันอยู่ตอนนี้ — หน้าเว็บเอาไปเทียบกับรหัสที่ฝังมากับโค้ดของ\nตัวเอง ถ้าไม่ตรงแปลว่ามี deploy ใหม่ (ดู components/shell/app-update-notice.tsx)",
+        "x-source": "apps/web/app/api/version/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/webhooks/multipost/notify": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Multi Post → SmartBoss: แจ้งเตือน \"งานโพสของคุณ\" เข้ากระดิ่งของคนคนนั้นคนเดียว",
+        "description": "Multi Post → SmartBoss: แจ้งเตือน \"งานโพสของคุณ\" เข้ากระดิ่งของคนคนนั้นคนเดียว\n(เริ่มโพส / โพสเสร็จ / โพสไม่สำเร็จ) — ปัญหาของระบบ Multi Post เองไม่ส่งมาที่นี่\nให้ไปเด้งในเว็บ Multi Post แทน (\"ไม่อยากให้ไปสมาร์ทบอสเยอะ มันจะงง\")\n\nยืนยันตัวด้วย token ที่ Multi Post เซ็นด้วย secret ร่วมตัวเดียวกับ SSO\n(SSO_MULTIPOST_SECRET · iss \"multipost\" · aud \"smartboss\" · อายุ 60 วินาที)\nsub = id ผู้ใช้ SmartBoss ที่บัญชี Multi Post ของเขาผูกไว้ตอนเข้าผ่าน SSO\nอยู่ใต้ /api/webhooks/ ซึ่ง proxy.ts ปล่อยผ่านโดยไม่ต้องมี session",
+        "x-source": "apps/web/app/api/webhooks/multipost/notify/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    }
+  }
+}

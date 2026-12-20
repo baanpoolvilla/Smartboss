@@ -1,0 +1,21 @@
+/**
+ * นโยบายของบัญชีระดับแพลตฟอร์ม (SUPER_ADMIN) — TOR แถว 135, 136
+ * ปิดทั้งคู่จนกว่าจะตั้ง env (เปิดโดยยังไม่ผูกแอปยืนยันตัวตน = ถูกพาไปหน้าตั้งค่าทันที)
+ *   PLATFORM_SUPERADMIN_2FA=1
+ *   PLATFORM_SUPERADMIN_IDLE_MINUTES=30
+ */
+export function platformAdminPolicy(env: Record<string, string | undefined> = process.env) {
+  const minutes = Number(env.PLATFORM_SUPERADMIN_IDLE_MINUTES ?? 0);
+  return {
+    requireTwoFactor: env.PLATFORM_SUPERADMIN_2FA === "1",
+    // ช่วงเดียวกับที่บริษัทตั้งได้ (IDLE_LOGOUT_LIMITS: 5–720 นาที) · ไฟล์นี้ไม่ import security-settings เพราะเป็น server-only
+    idleMinutes: minutes > 0 ? Math.min(720, Math.max(5, Math.round(minutes))) : 0,
+  };
+}
+
+/** เวลาออกจากระบบที่เข้มกว่า (0 = ไม่ใช้) */
+export function strictestIdle(a: number, b: number): number {
+  if (a <= 0) return Math.max(0, b);
+  if (b <= 0) return a;
+  return Math.min(a, b);
+}
