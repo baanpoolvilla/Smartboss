@@ -19,6 +19,7 @@ import {
   writeStore,
 } from "@/modules/report_task/lib/db/org-store";
 import { recordReportStickerEvents, refundDeletedReportRoundEvents } from "@/modules/report_task/lib/db/report-feed-performance";
+import { reviewNewReports } from "@/modules/report_task/lib/boss-brief/instant-review";
 import { findReportFormatViolations } from "@/modules/report_task/lib/report-format-guard";
 import type { Department } from "@/modules/report_task/types";
 import { DELTA_KEYS, deltasSince, rememberSnapshot, snapshotAt } from "@/modules/report_task/lib/db/store-delta-log";
@@ -303,6 +304,10 @@ async function put(request: NextRequest, key: string) {
   }
 
   if (key === REPORT_FEED_KEY) {
+    // ไม่รอผล — AI ช้าหรือล่มต้องไม่กระทบการส่งรายงาน
+    void reviewNewReports(session.orgId, before?.data as Parameters<typeof reviewNewReports>[1], body.data as Parameters<typeof reviewNewReports>[2]).catch((err) =>
+      console.error("[ai-instant] review failed", err instanceof Error ? err.message : err),
+    );
     await recordReportStickerEvents(
       session.orgId,
       before?.data as Parameters<typeof recordReportStickerEvents>[1],

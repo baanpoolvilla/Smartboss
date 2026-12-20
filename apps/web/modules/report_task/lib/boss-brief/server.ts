@@ -104,6 +104,7 @@ export async function saveBriefSettings(orgId: string, patch: Partial<BossBriefS
       detailModel: patch.detailModel && MODEL_PRICES_USD[patch.detailModel] ? patch.detailModel : cur.detailModel,
       modelVersion: 2,
       assistantEnabled: typeof patch.assistantEnabled === "boolean" ? patch.assistantEnabled : cur.assistantEnabled,
+      instantReview: typeof patch.instantReview === "boolean" ? patch.instantReview : cur.instantReview,
     };
     const w = version === 0 ? await createStoreIfAbsent(orgId, SETTINGS_KEY, next) : await writeStore(orgId, SETTINGS_KEY, next, version);
     if (w.ok) return next;

@@ -273,6 +273,21 @@ export function AiSettingsPage() {
         </div>
       </section>
 
+      <section className={card}>
+        <div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1">
+            <h2 className={h2}>ตรวจรายงานทันทีที่ส่ง</h2>
+            <span className={soft}>AI อ่านรายงานใหม่ในห้องที่เลือกไว้ แล้วแจ้งคุณเฉพาะฉบับที่ต้องดู · เกรดเป็นแค่ข้อเสนอ ไม่กระทบคะแนน · เสียเงินทุกฉบับ (นับในเพดานเดียวกัน)</span>
+          </span>
+          <Switch
+            label="ตรวจรายงานทันที"
+            on={view.settings.instantReview === true}
+            disabled={ro || busy}
+            onChange={(v) => post({ action: "settings", instantReview: v }, v ? "เปิดตรวจรายงานทันทีแล้ว" : "ปิดตรวจรายงานทันทีแล้ว")}
+          />
+        </div>
+      </section>
+
       {/* 6. ประวัติ */}
       <section className={card}>
         <h2 className={h2}>ใช้ AI ล่าสุด</h2>

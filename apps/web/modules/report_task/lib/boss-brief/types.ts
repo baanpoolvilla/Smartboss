@@ -146,6 +146,8 @@ export interface BossBriefSettings {
   modelVersion?: number;
   /** ตุ๊กตาผู้ช่วย AI มุมซ้ายล่างทุกหน้า (น้อง SmartBoss) — ไม่มีค่า = เปิด (15/11/2569 หน้าตั้งค่า AI) */
   assistantEnabled?: boolean;
+  /** ส่งรายงานใหม่ให้ AI ตรวจทันที (TOR แถว 57, 118) — ไม่มีค่า = ปิด เพราะมีค่า AI ทุกฉบับ */
+  instantReview?: boolean;
 }
 
 export const DEFAULT_BRIEF_SETTINGS: BossBriefSettings = {
@@ -175,8 +177,8 @@ export const MODEL_PRICES_USD: Record<string, { input: number; output: number; l
 export const THB_PER_USD = 36;
 
 /** ใช้เงินกับอะไร — แยกให้เห็นในหน้าตั้งค่า AI */
-export type AiUsageKind = "summary" | "ask" | "range" | "image";
-export const AI_USAGE_LABEL: Record<AiUsageKind, string> = { summary: "สรุปหลังปิดรอบ", ask: "ถาม AI", range: "สรุปรวมหลายวัน", image: "อ่านรูปในรายงาน" };
+export type AiUsageKind = "summary" | "ask" | "range" | "image" | "instant";
+export const AI_USAGE_LABEL: Record<AiUsageKind, string> = { summary: "สรุปหลังปิดรอบ", ask: "ถาม AI", range: "สรุปรวมหลายวัน", image: "อ่านรูปในรายงาน", instant: "ตรวจรายงานทันที" };
 /** ประวัติการเรียก AI ล่าสุด (เก็บ 200 รายการ) */
 export interface AiUsageLog {
   at: string;
