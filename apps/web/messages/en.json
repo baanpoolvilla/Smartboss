@@ -65,5 +65,39 @@
       "factory": "Factory / construction",
       "other": "Other"
     }
+  },
+  "reset": {
+    "requestFailed": "Could not request a code",
+    "finishFailed": "Could not set the new password",
+    "intro": "Enter the email you sign in with and we will send a 6-digit code.",
+    "email": "Email",
+    "send": "Send code",
+    "back": "Back to sign in",
+    "sent": "If {email} has an account, a code will arrive within a few minutes (check your spam folder too).",
+    "devCode": "This test machine cannot send email — the code is <b>{code}</b>",
+    "newPassword": "New password",
+    "finish": "Set new password and sign in",
+    "again": "Request a new code",
+    "title": "Forgot password"
+  },
+  "join": {
+    "tooShort": "The password must be at least {n} characters",
+    "mismatch": "The two passwords do not match",
+    "failed": "Sign-up failed. Please try again.",
+    "fullName": "Full name",
+    "email": "Email (used to sign in)",
+    "password": "Set a password (at least {n} characters)",
+    "confirm": "Confirm password",
+    "creating": "Creating account…",
+    "submit": "Join the company",
+    "toLogin": "Go to sign in",
+    "already": "You are already signed in. Sign out first to create a new account from this link.",
+    "home": "Back to home",
+    "title": "Join {org}",
+    "invitedBy": "{name} invited you as <b>{role}</b>",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "invited": "You have been invited as <b>{role}</b>",
+    "department": ", department {name}"
   }
 }
