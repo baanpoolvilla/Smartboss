@@ -2,7 +2,7 @@ import "server-only";
 import { getSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 import { loadSecuritySettings, twoFactorRequiredFor } from "./security-settings";
-import { platformAdminPolicy, strictestIdle } from "./platform-security";
+import { platformAdminPolicy, strictAdminIdle, strictestIdle } from "./platform-security";
 
 export interface SecurityGuardState {
   /** ไม่แตะหน้าจอกี่นาทีแล้วออกจากระบบเอง · 0 = ไม่ใช้ */
@@ -26,7 +26,7 @@ export async function loadSecurityGuards(): Promise<SecurityGuardState> {
   const companyNeeds = settings ? await twoFactorMissing(session.userId, session.roles, settings) : false;
   const platformNeeds = platform?.requireTwoFactor ? await twoFactorNotEnabled(session.userId) : false;
   return {
-    idleMinutes: strictestIdle(settings?.idleLogoutMinutes ?? 0, platform?.idleMinutes ?? 0),
+    idleMinutes: strictestIdle(strictestIdle(settings?.idleLogoutMinutes ?? 0, platform?.idleMinutes ?? 0), strictAdminIdle(session.roles)),
     mustSetupTwoFactor: companyNeeds || platformNeeds,
   };
 }

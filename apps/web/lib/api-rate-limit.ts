@@ -1,10 +1,15 @@
+import { torStrict } from "./tor-strict";
+
 /**
  * จำกัดคำขอ API ต่อ IP ต่อวินาที — TOR แถว 134
  *
  * นับในหน่วยความจำของโปรเซสเว็บ (prod มีโปรเซสเดียว) จึงไม่พึ่ง Redis
- * เกินเพดานตอบ 429 · การโหลดรูป/ไฟล์ (/api/files) ไม่นับ เพราะหน้าเดียวยิงได้หลายสิบครั้ง และทั้งออฟฟิศใช้ IP เดียวได้
+ * การโหลดรูป/ไฟล์ (/api/files) ไม่นับ เพราะหน้าเดียวยิงได้หลายสิบครั้ง
  *   API_RATE_LIMIT_PER_SEC=100   (0 = ปิด)
- *   API_RATE_LIMIT_ENFORCE=0     จดอย่างเดียว ไม่บล็อก
+ *   API_RATE_LIMIT_ENFORCE=1     ตอบ 429 จริง (TOR_STRICT=1 เปิดให้เอง · ตั้ง 0 เพื่อจดอย่างเดียว)
+ *
+ * TOR แถว 134: จำกัด 100 คำขอ/วินาที/IP · แนะนำ: ดู log "[rate-limit]" ก่อนเปิดบล็อก และย้ายไปให้ WAF จำกัด
+ * เพราะทั้งออฟฟิศออกเน็ตด้วย IP เดียว แต่ละแท็บเช็กข้อมูลทุก 4 วินาที จึงชนเพดานได้โดยไม่ได้ถูกโจมตี
  */
 const windows = new Map<string, { second: number; count: number }>();
 
@@ -30,7 +35,8 @@ export function apiRateDecision(
   if (w.count <= limit) return "ok";
   // จดครั้งเดียวต่อวินาทีต่อ IP กัน log ท่วม
   if (w.count === limit + 1) console.warn(`[rate-limit] ip=${ip} เกิน ${limit} คำขอ/วินาที`);
-  return env.API_RATE_LIMIT_ENFORCE === "0" ? "log" : "block";
+  const enforce = env.API_RATE_LIMIT_ENFORCE ? env.API_RATE_LIMIT_ENFORCE === "1" : torStrict(env);
+  return enforce ? "block" : "log";
 }
 
 export const countsForRateLimit = (pathname: string) => pathname.startsWith("/api/") && !pathname.startsWith("/api/files/");
