@@ -41,6 +41,8 @@ const GUARD_PATTERNS = [
 /** route ที่ตั้งใจไม่มี guard ตัวไหนเลยข้างบน — ต้องมีเหตุผลกำกับทุกตัว เพิ่ม
  * ใหม่ = ต้องมาแก้ที่นี่โดยตั้งใจ (เหมือน CROSS_ORG_REASONS) ห้ามเงียบ ๆ */
 const PUBLIC_OR_SECRET_ROUTES: Record<string, string> = {
+  "auth/google/route.ts": "เริ่มล็อกอินด้วย Google (ก่อนมี session) — แค่สร้าง state แล้วพาไป Google · ปิดเป็น 404 เมื่อไม่ตั้ง client id",
+  "auth/google/callback/route.ts": "รับผลจาก Google — ตรวจ state กับ cookie, จำกัดความถี่, แลก code กับ Google โดยตรง, เข้าได้เฉพาะบัญชีที่มีอยู่และไม่ได้เปิด 2 ชั้น",
   "auth/join/route.ts": "pre-login: รับคำเชิญด้วย token เฉพาะใบ (acceptInvite ตรวจเอง), rate-limited — ยังไม่มีบัญชีให้เช็ค",
   "auth/reset/route.ts": "pre-login: ลืมรหัสผ่าน ยืนยันด้วยรหัสทางอีเมล (ผิดได้ 5 ครั้ง), rate-limited",
   "auth/signup/route.ts": "pre-login: สมัครใช้งานเอง ยืนยันอีเมลด้วยรหัส + ticket, rate-limited",

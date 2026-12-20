@@ -1416,6 +1416,43 @@
         }
       }
     },
+    "/api/auth/google/callback": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "หน้าเปลี่ยนทางเอง (ไม่ใช่ 302) — cookie แบบ SameSite=Strict จะถูกส่งหลังมาจากเว็บ Google",
+        "description": "หน้าเปลี่ยนทางเอง (ไม่ใช่ 302) — cookie แบบ SameSite=Strict จะถูกส่งหลังมาจากเว็บ Google",
+        "x-source": "apps/web/app/api/auth/google/callback/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
+    "/api/auth/google": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "GET /api/auth/google",
+        "x-source": "apps/web/app/api/auth/google/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
     "/api/auth/join": {
       "post": {
         "tags": [
