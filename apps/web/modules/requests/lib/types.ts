@@ -60,12 +60,12 @@ export const KIND_META: Record<
 };
 
 /** คำอังกฤษของประเภทและวิธีจ่าย (TOR แถว 95) */
-const KIND_EN: Record<RequestKind, { label: string; short: string }> = {
-  ot: { label: "OT / extra work", short: "OT" },
-  expense: { label: "Expense claim", short: "Expense" },
-  cash_advance: { label: "Money to buy things", short: "Purchase money" },
-  advance: { label: "Advance", short: "Advance" },
-  contractor: { label: "Pay contractor / shop", short: "Contractor" },
+const KIND_EN: Record<RequestKind, { label: string; short: string; who: string; approver: string; hint: string }> = {
+  ot: { label: "OT / extra work", short: "OT", who: "Recorded by an admin (not by yourself)", approver: "HR checks it happened (high amounts → CEO)", hint: "Staff, technicians or workers called in for extra hours" },
+  expense: { label: "Expense claim", short: "Expense", who: "File it yourself with the receipt", approver: "HR approves and pays (high amounts → CEO)", hint: "Tolls, fuel or purchases you paid for first" },
+  cash_advance: { label: "Money to buy things", short: "Purchase money", who: "File it yourself, then send the receipt and change", approver: "HR approves and pays (high amounts → CEO)", hint: "Get the money before buying; send the receipt and change after" },
+  advance: { label: "Advance", short: "Advance", who: "Requested by a house caretaker / HR", approver: "HR approves (high amounts → CEO)", hint: "Money before payday, deducted from salary or wages later" },
+  contractor: { label: "Pay contractor / shop", short: "Contractor", who: "Recorded by an admin", approver: "HR approves and pays (high amounts → CEO)", hint: "Outside contractors or shops paid directly; VAT and withholding tax are calculated for you" },
 };
 const METHOD_EN: Record<PaymentMethod, string> = { transfer: "Bank transfer", cash: "Cash", petty_cash: "Petty cash", payroll: "With salary", worker_ledger: "Worker wage account" };
 export const kindMeta = (k: RequestKind, en = false) => (en ? { ...KIND_META[k], ...KIND_EN[k] } : KIND_META[k]);
