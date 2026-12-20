@@ -2,7 +2,7 @@
 //   node scripts/gen-openapi-web.mjs        → docs/api/web-openapi.json
 //   node scripts/gen-openapi-web.mjs --check  ล้มถ้าไฟล์ที่เก็บไว้ไม่ตรงกับ route ปัจจุบัน
 // ได้: เส้นทาง เมธอด พารามิเตอร์ใน path วิธียืนยันตัวตน คำอธิบายจากคอมเมนต์ และรูปแบบ body/response ที่อ่านจากชนิดข้อมูล TypeScript
-// x-schema บอกที่มา: "typed" = จากชนิดข้อมูลในโค้ด · "fields" = รู้แค่ชื่อช่อง · "binary"/"redirect" = ไฟล์หรือเปลี่ยนหน้า · "pending" = ยังอ่านไม่ได้
+// x-schema บอกที่มา: "typed" = จากชนิดข้อมูลในโค้ด · "fields" = รู้แค่ชื่อช่อง · "free" = รับ object ช่องใดก็ได้ · "binary"/"redirect" = ไฟล์หรือเปลี่ยนหน้า · "pending" = ยังอ่านไม่ได้
 // แนะนำ: ให้ route ใหม่ตรวจ body ด้วย zod เพราะได้ทั้งการตรวจข้อมูลจริงและเอกสารที่บอกข้อจำกัดครบกว่าชนิดข้อมูล
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -96,7 +96,18 @@ function inspect(handler, depth = 0) {
   let form = false;
   const fields = new Set();
   const bodyVars = new Set();
+  const fromParam = (expr) => {
+    // body ถูกส่งต่อทั้งก้อนเข้าฟังก์ชัน → ใช้ชนิดของพารามิเตอร์ที่รับ
+    let at = expr;
+    while (at.parent && (ts.isAwaitExpression(at.parent) || ts.isParenthesizedExpression(at.parent) || (ts.isBinaryExpression(at.parent) && at.parent.left === at) ||
+      (ts.isPropertyAccessExpression(at.parent) && at.parent.name.text === "catch") || (ts.isCallExpression(at.parent) && at.parent.expression === at))) at = at.parent;
+    if (!at.parent || !ts.isCallExpression(at.parent) || !at.parent.arguments.includes(at)) return;
+    const type = checker.getContextualType(at);
+    const schema = type ? schemaOf(type) : {};
+    if (Object.keys(schema).length && (schema.properties || schema.additionalProperties)) body ??= schema;
+  };
   const bodyFrom = (node) => {
+    fromParam(node);
         let at = node.parent;
         while (at && (ts.isAwaitExpression(at) || ts.isParenthesizedExpression(at) || ts.isPropertyAccessExpression(at) || (ts.isCallExpression(at) && at !== node))) at = at.parent;
         if (at && ts.isAsExpression(at)) body = schemaOf(checker.getTypeFromTypeNode(at.type));
@@ -108,6 +119,7 @@ function inspect(handler, depth = 0) {
         if (at && ts.isAsExpression(at) && ts.isVariableDeclaration(at.parent)) bodyVars.add(at.parent.name.getText());
   };
   const visit = (node) => {
+    if (ts.isIdentifier(node) && bodyVars.has(node.text)) fromParam(node);
     // ตัวช่วยอ่าน body ของโมดูล เช่น readJson(req)
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && /^read\w*Json$/.test(node.expression.text)) bodyFrom(node);
     if (ts.isNewExpression(node) && /^(NextResponse|Response)$/.test(node.expression.getText())) other ??= "binary";
@@ -218,7 +230,9 @@ for (const file of files) {
     const useful = (s) => (s.anyOf ? s.anyOf.every(useful) : Object.keys(s).length > 0 && !(s.type === "object" && !s.properties && !s.additionalProperties));
     const ok = Object.entries(found.responses).filter(([status]) => Number(status) < 300).flatMap(([, list]) => list);
     const known = ok.length && ok.every(useful) ? "typed" : (found.other ?? "pending");
-    const bodyKind = method === "GET" || !takesBody ? "none" : typedBody ? "typed" : found.fields.length ? "fields" : "pending";
+    // object เปิด (รับช่องใดก็ได้) บอกตามจริงว่า "free" ไม่นับเป็น typed
+    const open = typedBody && found.body.type === "object" && !found.body.properties;
+    const bodyKind = method === "GET" || !takesBody ? "none" : open ? "free" : typedBody ? "typed" : found.fields.length ? "fields" : "pending";
     op["x-schema"] = { request: bodyKind, response: known };
   }
 }
@@ -228,7 +242,7 @@ const count = (side, kind) => ops.filter((o) => o["x-schema"][side] === kind).le
 const coverage = {
   operations: ops.length,
   response: { typed: count("response", "typed"), binary: count("response", "binary"), redirect: count("response", "redirect"), pending: count("response", "pending") },
-  request: { typed: count("request", "typed"), fields: count("request", "fields"), pending: count("request", "pending"), none: count("request", "none") },
+  request: { typed: count("request", "typed"), fields: count("request", "fields"), free: count("request", "free"), pending: count("request", "pending"), none: count("request", "none") },
 };
 const spec = {
   openapi: "3.1.0",

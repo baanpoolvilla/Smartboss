@@ -13,9 +13,10 @@
       "pending": 4
     },
     "request": {
-      "typed": 29,
+      "typed": 25,
       "fields": 41,
-      "pending": 19,
+      "free": 17,
+      "pending": 6,
       "none": 112
     }
   },
@@ -652,8 +653,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       },
@@ -3722,8 +3733,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -3888,8 +3909,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -3937,8 +3968,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -3982,8 +4023,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -4031,8 +4082,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -4080,8 +4141,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -4758,8 +4829,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -4813,8 +4894,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -5917,8 +6008,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -8153,8 +8254,18 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -8435,7 +8546,7 @@
           }
         },
         "x-schema": {
-          "request": "typed",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -9613,7 +9724,7 @@
           }
         },
         "x-schema": {
-          "request": "typed",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -19120,8 +19231,22 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {},
+                  "keywords": {},
+                  "packId": {}
+                }
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "typed",
           "response": "typed"
         }
       },
@@ -19218,8 +19343,21 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "packIds": {},
+                  "stickerIds": {}
+                }
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "typed",
           "response": "typed"
         }
       }
@@ -24722,7 +24860,7 @@
           }
         },
         "x-schema": {
-          "request": "typed",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -27108,7 +27246,7 @@
           }
         },
         "x-schema": {
-          "request": "typed",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -27333,7 +27471,7 @@
           }
         },
         "x-schema": {
-          "request": "typed",
+          "request": "free",
           "response": "typed"
         }
       }
@@ -27589,7 +27727,7 @@
           }
         },
         "x-schema": {
-          "request": "typed",
+          "request": "free",
           "response": "typed"
         }
       }
