@@ -8,15 +8,17 @@
     "operations": 201,
     "response": {
       "typed": 188,
+      "manual": 4,
       "binary": 8,
       "redirect": 1,
-      "pending": 4
+      "pending": 0
     },
     "request": {
-      "typed": 25,
+      "typed": 27,
+      "manual": 4,
       "fields": 41,
       "free": 17,
-      "pending": 6,
+      "pending": 0,
       "none": 112
     }
   },
@@ -1112,7 +1114,16 @@
         ],
         "responses": {
           "200": {
-            "description": "สำเร็จ"
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "แถวรายงาน AI (getAiReport)"
+                }
+              }
+            }
           },
           "401": {
             "description": "ไม่ได้รับอนุญาต"
@@ -1141,7 +1152,7 @@
         },
         "x-schema": {
           "request": "none",
-          "response": "pending"
+          "response": "manual"
         }
       }
     },
@@ -2611,8 +2622,66 @@
           }
         },
         "x-schema": {
-          "request": "pending",
+          "request": "manual",
           "response": "typed"
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "primaryGoal": {
+                    "type": "string",
+                    "enum": [
+                      "lead",
+                      "sales"
+                    ]
+                  },
+                  "minClicksToJudge": {
+                    "type": "number"
+                  },
+                  "minBudgetUtilToScale": {
+                    "type": "number"
+                  },
+                  "budgetLostIsLimit": {
+                    "type": "number"
+                  },
+                  "rankLostIsLimit": {
+                    "type": "number"
+                  },
+                  "wastedTermMinClicks": {
+                    "type": "number"
+                  },
+                  "targetCpa": {
+                    "type": "number"
+                  },
+                  "avgLeadValue": {
+                    "type": "number"
+                  },
+                  "businessContext": {
+                    "type": "string"
+                  },
+                  "emailRecipients": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "primaryGoal"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -3861,8 +3930,29 @@
           }
         },
         "x-schema": {
-          "request": "pending",
+          "request": "manual",
           "response": "typed"
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  },
+                  "workflow": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
         }
       }
     },
@@ -25593,7 +25683,24 @@
             "description": "สำเร็จ",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "countryCode": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "countryCode",
+                      "name"
+                    ]
+                  }
+                }
               }
             }
           },
@@ -25624,7 +25731,7 @@
         },
         "x-schema": {
           "request": "none",
-          "response": "pending"
+          "response": "manual"
         }
       }
     },
@@ -25646,13 +25753,29 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "type": "array",
-                      "items": {}
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "date": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "localName": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "countryCode": {
+                        "type": "string"
+                      }
                     },
-                    {}
-                  ]
+                    "required": [
+                      "date",
+                      "name"
+                    ]
+                  }
                 }
               }
             }
@@ -25702,7 +25825,7 @@
         },
         "x-schema": {
           "request": "none",
-          "response": "pending"
+          "response": "manual"
         }
       }
     },
@@ -28910,41 +29033,20 @@
                 "schema": {
                   "anyOf": [
                     {
+                      "description": "JSON ใด ๆ ตามชนิดของ store"
+                    },
+                    {
                       "type": "object",
                       "properties": {
                         "deltas": {
                           "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "arrays": {
-                                "type": "object",
-                                "additionalProperties": {}
-                              },
-                              "set": {
-                                "type": "object",
-                                "additionalProperties": {}
-                              },
-                              "unset": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string"
-                                }
-                              }
-                            },
-                            "required": [
-                              "arrays",
-                              "set",
-                              "unset"
-                            ]
-                          }
+                          "items": {}
                         }
                       },
                       "required": [
                         "deltas"
                       ]
-                    },
-                    {}
+                    }
                   ]
                 }
               }
@@ -28959,7 +29061,7 @@
         },
         "x-schema": {
           "request": "none",
-          "response": "pending"
+          "response": "manual"
         }
       },
       "post": {
@@ -29148,8 +29250,48 @@
           }
         },
         "x-schema": {
-          "request": "pending",
+          "request": "manual",
           "response": "typed"
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "data": {
+                        "description": "JSON ใด ๆ ตามชนิดของ store"
+                      },
+                      "expectedVersion": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "data"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "patch": {
+                        "type": "object",
+                        "additionalProperties": true
+                      },
+                      "baseVersion": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "patch",
+                      "baseVersion"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
         }
       },
       "put": {
@@ -29338,8 +29480,48 @@
           }
         },
         "x-schema": {
-          "request": "pending",
+          "request": "manual",
           "response": "typed"
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "data": {
+                        "description": "JSON ใด ๆ ตามชนิดของ store"
+                      },
+                      "expectedVersion": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "data"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "patch": {
+                        "type": "object",
+                        "additionalProperties": true
+                      },
+                      "baseVersion": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "patch",
+                      "baseVersion"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -31000,8 +31182,322 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "done",
+                            "in_progress",
+                            "todo"
+                          ]
+                        },
+                        "priority": {
+                          "type": "string",
+                          "enum": [
+                            "critical",
+                            "high",
+                            "low",
+                            "medium"
+                          ]
+                        },
+                        "taskMode": {
+                          "type": "string",
+                          "enum": [
+                            "group",
+                            "individual"
+                          ]
+                        },
+                        "assigneeIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "assignedById": {
+                          "type": "string"
+                        },
+                        "departmentIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "dueDate": {
+                          "type": "string"
+                        },
+                        "originalDueDate": {
+                          "type": "string"
+                        },
+                        "attachments": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "comments": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "revisions": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "reactions": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "checklist": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "showChecklistOnCard": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "personalGroup": {
+                          "type": "boolean"
+                        },
+                        "selfWork": {
+                          "type": "boolean"
+                        },
+                        "mainAssigneeId": {
+                          "type": "string"
+                        },
+                        "assigneeDueDates": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "assigneeDueDateRevisions": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "completedAt": {
+                          "type": "string"
+                        },
+                        "missedDeadlineOnce": {
+                          "type": "boolean"
+                        },
+                        "reopenedOnce": {
+                          "type": "boolean"
+                        },
+                        "completedAssigneeIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "completionRule": {
+                          "type": "string",
+                          "enum": [
+                            "all",
+                            "any",
+                            "shared"
+                          ]
+                        },
+                        "reviewedBy": {
+                          "type": "string"
+                        },
+                        "reviewedAt": {
+                          "type": "string"
+                        },
+                        "dueDateRequests": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "penalty": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "points": {
+                                  "type": "number"
+                                },
+                                "byUserId": {
+                                  "type": "string"
+                                },
+                                "appliedAt": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "waived": {}
+                              },
+                              "required": [
+                                "points",
+                                "byUserId",
+                                "appliedAt"
+                              ]
+                            }
+                          ]
+                        },
+                        "penalties": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "projectTopicId": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "chat",
+                                "report_post",
+                                "report_reply"
+                              ]
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "link": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "label",
+                            "link"
+                          ]
+                        },
+                        "dueTime": {
+                          "type": "string"
+                        },
+                        "parentId": {
+                          "type": "string"
+                        },
+                        "emojiReactions": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "watcherIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "recurrence": {
+                          "type": "object",
+                          "properties": {
+                            "seriesId": {
+                              "type": "string"
+                            },
+                            "occurrence": {
+                              "type": "number"
+                            },
+                            "rule": {},
+                            "template": {},
+                            "stopped": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "seriesId",
+                            "occurrence",
+                            "rule",
+                            "template"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "project": {
+                          "type": "object",
+                          "properties": {
+                            "projectId": {
+                              "type": "string"
+                            },
+                            "sectionId": {
+                              "type": "string"
+                            },
+                            "dependsOn": {},
+                            "depRules": {}
+                          },
+                          "required": [
+                            "projectId",
+                            "sectionId"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "description",
+                        "status",
+                        "priority",
+                        "taskMode",
+                        "assigneeIds",
+                        "assignedById",
+                        "departmentIds",
+                        "startDate",
+                        "dueDate",
+                        "originalDueDate",
+                        "attachments",
+                        "comments",
+                        "revisions",
+                        "reactions",
+                        "checklist",
+                        "showChecklistOnCard",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    }
+                  },
+                  "expectedVersion": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "tasks",
+                  "expectedVersion"
+                ]
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "typed",
           "response": "typed"
         }
       },
@@ -31844,8 +32340,322 @@
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
           }
         },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tasks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "done",
+                            "in_progress",
+                            "todo"
+                          ]
+                        },
+                        "priority": {
+                          "type": "string",
+                          "enum": [
+                            "critical",
+                            "high",
+                            "low",
+                            "medium"
+                          ]
+                        },
+                        "taskMode": {
+                          "type": "string",
+                          "enum": [
+                            "group",
+                            "individual"
+                          ]
+                        },
+                        "assigneeIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "assignedById": {
+                          "type": "string"
+                        },
+                        "departmentIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "startDate": {
+                          "type": "string"
+                        },
+                        "dueDate": {
+                          "type": "string"
+                        },
+                        "originalDueDate": {
+                          "type": "string"
+                        },
+                        "attachments": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "comments": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "revisions": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "reactions": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "checklist": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "showChecklistOnCard": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "personalGroup": {
+                          "type": "boolean"
+                        },
+                        "selfWork": {
+                          "type": "boolean"
+                        },
+                        "mainAssigneeId": {
+                          "type": "string"
+                        },
+                        "assigneeDueDates": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "assigneeDueDateRevisions": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "completedAt": {
+                          "type": "string"
+                        },
+                        "missedDeadlineOnce": {
+                          "type": "boolean"
+                        },
+                        "reopenedOnce": {
+                          "type": "boolean"
+                        },
+                        "completedAssigneeIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "completionRule": {
+                          "type": "string",
+                          "enum": [
+                            "all",
+                            "any",
+                            "shared"
+                          ]
+                        },
+                        "reviewedBy": {
+                          "type": "string"
+                        },
+                        "reviewedAt": {
+                          "type": "string"
+                        },
+                        "dueDateRequests": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "penalty": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "points": {
+                                  "type": "number"
+                                },
+                                "byUserId": {
+                                  "type": "string"
+                                },
+                                "appliedAt": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "waived": {}
+                              },
+                              "required": [
+                                "points",
+                                "byUserId",
+                                "appliedAt"
+                              ]
+                            }
+                          ]
+                        },
+                        "penalties": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "projectTopicId": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "chat",
+                                "report_post",
+                                "report_reply"
+                              ]
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "link": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "label",
+                            "link"
+                          ]
+                        },
+                        "dueTime": {
+                          "type": "string"
+                        },
+                        "parentId": {
+                          "type": "string"
+                        },
+                        "emojiReactions": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "watcherIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "recurrence": {
+                          "type": "object",
+                          "properties": {
+                            "seriesId": {
+                              "type": "string"
+                            },
+                            "occurrence": {
+                              "type": "number"
+                            },
+                            "rule": {},
+                            "template": {},
+                            "stopped": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "seriesId",
+                            "occurrence",
+                            "rule",
+                            "template"
+                          ],
+                          "additionalProperties": {}
+                        },
+                        "project": {
+                          "type": "object",
+                          "properties": {
+                            "projectId": {
+                              "type": "string"
+                            },
+                            "sectionId": {
+                              "type": "string"
+                            },
+                            "dependsOn": {},
+                            "depRules": {}
+                          },
+                          "required": [
+                            "projectId",
+                            "sectionId"
+                          ],
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "description",
+                        "status",
+                        "priority",
+                        "taskMode",
+                        "assigneeIds",
+                        "assignedById",
+                        "departmentIds",
+                        "startDate",
+                        "dueDate",
+                        "originalDueDate",
+                        "attachments",
+                        "comments",
+                        "revisions",
+                        "reactions",
+                        "checklist",
+                        "showChecklistOnCard",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    }
+                  },
+                  "expectedVersion": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "tasks",
+                  "expectedVersion"
+                ]
+              }
+            }
+          }
+        },
         "x-schema": {
-          "request": "pending",
+          "request": "typed",
           "response": "typed"
         }
       },

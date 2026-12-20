@@ -2,7 +2,7 @@
 //   node scripts/gen-openapi-web.mjs        → docs/api/web-openapi.json
 //   node scripts/gen-openapi-web.mjs --check  ล้มถ้าไฟล์ที่เก็บไว้ไม่ตรงกับ route ปัจจุบัน
 // ได้: เส้นทาง เมธอด พารามิเตอร์ใน path วิธียืนยันตัวตน คำอธิบายจากคอมเมนต์ และรูปแบบ body/response ที่อ่านจากชนิดข้อมูล TypeScript
-// x-schema บอกที่มา: "typed" = จากชนิดข้อมูลในโค้ด · "fields" = รู้แค่ชื่อช่อง · "free" = รับ object ช่องใดก็ได้ · "binary"/"redirect" = ไฟล์หรือเปลี่ยนหน้า · "pending" = ยังอ่านไม่ได้
+// x-schema บอกที่มา: "typed" = จากชนิดข้อมูลในโค้ด · "fields" = รู้แค่ชื่อช่อง · "free" = รับ object ช่องใดก็ได้ · "manual" = เขียนไว้ในตัวสร้าง · "binary"/"redirect" = ไฟล์หรือเปลี่ยนหน้า · "pending" = ยังอ่านไม่ได้
 // แนะนำ: ให้ route ใหม่ตรวจ body ด้วย zod เพราะได้ทั้งการตรวจข้อมูลจริงและเอกสารที่บอกข้อจำกัดครบกว่าชนิดข้อมูล
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -171,6 +171,8 @@ function inspect(handler, depth = 0) {
             const found = inspect(declaration, depth + 1);
             for (const [status, list] of Object.entries(found.responses)) (responses[status] ??= []).push(...list);
             other ??= found.other;
+            body ??= found.body;
+            found.fields.forEach((f) => fields.add(f));
           }
         }
       }
@@ -180,6 +182,23 @@ function inspect(handler, depth = 0) {
   }
   return { responses, body, form, fields: [...fields].sort(), other };
 }
+
+/** รูปแบบที่อ่านจากชนิดข้อมูลไม่ได้ (body เป็น JSON อิสระ หรือส่งต่อจากบริการภายนอก) — เขียนจากโค้ดของ route · แก้ route แล้วแก้ตรงนี้ด้วย */
+const str = { type: "string" };
+const num = { type: "number" };
+const obj = (properties, required = []) => ({ type: "object", properties, ...(required.length ? { required } : {}) });
+const anyJson = { description: "JSON ใด ๆ ตามชนิดของ store" };
+const storeBody = { anyOf: [obj({ data: anyJson, expectedVersion: num }, ["data"]), obj({ patch: { type: "object", additionalProperties: true }, baseVersion: num }, ["patch", "baseVersion"])] };
+const MANUAL = {
+  "put /api/ads/settings": { request: obj({ primaryGoal: { type: "string", enum: ["lead", "sales"] }, minClicksToJudge: num, minBudgetUtilToScale: num, budgetLostIsLimit: num, rankLostIsLimit: num, wastedTermMinClicks: num, targetCpa: num, avgLeadValue: num, businessContext: str, emailRecipients: { anyOf: [str, { type: "array", items: str }] } }, ["primaryGoal"]) },
+  "post /api/agent/ads/heartbeat": { request: { ...obj({ version: str, workflow: str, note: str }), additionalProperties: true } },
+  "get /api/report-task/store/{key}": { response: { anyOf: [anyJson, obj({ deltas: { type: "array", items: {} } }, ["deltas"])] } },
+  "put /api/report-task/store/{key}": { request: storeBody },
+  "post /api/report-task/store/{key}": { request: storeBody },
+  "get /api/report-task/holidays": { response: { type: "array", items: obj({ date: { type: "string", format: "date" }, localName: str, name: str, countryCode: str }, ["date", "name"]) } },
+  "get /api/report-task/holidays/countries": { response: { type: "array", items: obj({ countryCode: str, name: str }, ["countryCode", "name"]) } },
+  "get /api/ads/ai-reports/{id}": { response: { type: "object", additionalProperties: true, description: "แถวรายงาน AI (getAiReport)" } },
+};
 
 const paths = {};
 for (const file of files) {
@@ -234,6 +253,15 @@ for (const file of files) {
     const open = typedBody && found.body.type === "object" && !found.body.properties;
     const bodyKind = method === "GET" || !takesBody ? "none" : open ? "free" : typedBody ? "typed" : found.fields.length ? "fields" : "pending";
     op["x-schema"] = { request: bodyKind, response: known };
+    const manual = MANUAL[`${method.toLowerCase()} ${route}`];
+    if (manual?.request && bodyKind === "pending") {
+      op.requestBody = { content: { "application/json": { schema: manual.request } } };
+      op["x-schema"].request = "manual";
+    }
+    if (manual?.response && known === "pending") {
+      op.responses[200] = { description: "สำเร็จ", content: { "application/json": { schema: manual.response } } };
+      op["x-schema"].response = "manual";
+    }
   }
 }
 
@@ -241,8 +269,8 @@ const ops = Object.values(paths).flatMap((p) => Object.values(p));
 const count = (side, kind) => ops.filter((o) => o["x-schema"][side] === kind).length;
 const coverage = {
   operations: ops.length,
-  response: { typed: count("response", "typed"), binary: count("response", "binary"), redirect: count("response", "redirect"), pending: count("response", "pending") },
-  request: { typed: count("request", "typed"), fields: count("request", "fields"), free: count("request", "free"), pending: count("request", "pending"), none: count("request", "none") },
+  response: { typed: count("response", "typed"), manual: count("response", "manual"), binary: count("response", "binary"), redirect: count("response", "redirect"), pending: count("response", "pending") },
+  request: { typed: count("request", "typed"), manual: count("request", "manual"), fields: count("request", "fields"), free: count("request", "free"), pending: count("request", "pending"), none: count("request", "none") },
 };
 const spec = {
   openapi: "3.1.0",
