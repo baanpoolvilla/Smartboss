@@ -33,7 +33,7 @@
 | 13, 77, 150 | Redis cache สิทธิ์ แผนก Dashboard | แคชแผนก โมดูล และตัวเลขแดชบอร์ดแจ้งซ่อม · สิทธิ์อยู่ในโทเคน | `apps/web/lib/cache.ts` (`CACHE_TTL_SECONDS`) | 🟡 | แคชปิดเป็นค่าเริ่มต้น · ยังไม่เคยลองกับ Redis จริง · แดชบอร์ดอื่นยังอ่านสด | เครื่องพัฒนา |
 | 14, 79, 152 | ไฟล์บน cloud + แปลง WebP | MinIO (S3) + `sharp` | `apps/web/lib/storage/to-webp.ts` | ✅ | MinIO อยู่บนเครื่องเดียวกับเว็บ ไม่ใช่ cloud ภายนอก | เว็บ (แปลงทันที) |
 | 101 | Prisma | Prisma (เว็บ) + Drizzle 0.45 (ระบบบุคคล) | `packages/database`, `packages/workforce/db` | 🔁 | type-safe ทั้งคู่ เขียนใหม่เสี่ยงข้อมูลเวลาทำงาน | เว็บ |
-| 25–27, 81 | คิว Bull คำนวณเกรด/ส่งแจ้งเตือน | cron + outbox ใน PostgreSQL | `deploy/smartboss.crontab`, `apps/workforce-worker` | 🟡 | ยังไม่ได้ใช้ Bull · แจ้งเตือนของเว็บส่งทันทีในคำขอ | เว็บ |
+| 25–27, 81 | คิว Bull คำนวณเกรด/ส่งแจ้งเตือน | คิว BullMQ สำหรับแจ้งเตือน (เลือกเปิด) · เกรดยังใช้ cron | `apps/web/lib/queue.ts` (`QUEUE_BULL=1`), `deploy/extras/compose.queue.yml` | 🟡 | เข้าคิวไม่ได้จะส่งตรงแบบเดิม · ยังไม่เคยลองกับ Redis จริง · แชทและสายเรียกเข้ายังส่งตรง | เครื่องพัฒนา |
 | 28 | ลองใหม่อัตโนมัติ | outbox + ลองใหม่ของ Web Push | `apps/web/lib/push-retry.ts` | ✅ | รอบลองใหม่ของ Push เก็บในหน่วยความจำ รีสตาร์ตแล้วหาย | เว็บ |
 
 ## 3. หน้าจอ
@@ -50,8 +50,8 @@
 
 | แถว | TOR ขอ | เราใช้ | ทำที่ไหน | ผล | ต่างจาก TOR / เหตุผล | อยู่ที่ |
 |---|---|---|---|---|---|---|
-| 50, 111 | Vector DB (Pinecone / pgvector) | เก็บเวกเตอร์ในตาราง PostgreSQL แล้วคำนวณในแอป | `core.search_vectors`, `boss-brief/semantic.ts` | 🟡 | ยังไม่ใช่ pgvector: ต้องเปลี่ยน image ฐานข้อมูลบนเครื่องจริง เมื่อข้อมูลหลายหมื่นรายการค่อยย้าย | เครื่องพัฒนา |
-| 51, 112 | ค้นตามความหมาย (Elasticsearch / Meilisearch) | OpenAI embeddings ผ่านผู้ช่วย AI | `boss-brief/semantic.ts` (`SEMANTIC_SEARCH=1`) | 🟡 | ไม่เพิ่มบริการบนเครื่อง 4GB · ค้นได้เฉพาะรายงาน และผ่านผู้ช่วย AI · ยังไม่เคยเรียก AI จริง | เครื่องพัฒนา |
+| 50, 111 | Vector DB (Pinecone / pgvector) | pgvector (เลือกเปิด) · ค่าเริ่มต้นคำนวณในแอป | `boss-brief/vector-store.ts` (`VECTOR_BACKEND=pgvector`), `deploy/enable-pgvector.sql` | 🟡 | ทดสอบ SQL กับ PGlite+pgvector ผ่าน · เครื่องจริงต้องเปลี่ยน image ฐานข้อมูล (`deploy/extras/compose.pgvector.yml`) | เครื่องพัฒนา |
+| 51, 112 | ค้นตามความหมาย (Elasticsearch / Meilisearch) | Meilisearch (เลือกเปิด) · ค่าเริ่มต้นคำนวณในแอป | `boss-brief/vector-store.ts` (`VECTOR_BACKEND=meili`), `deploy/extras/compose.search.yml` | 🟡 | ทดสอบกับปลายทางจำลองเท่านั้น ยังไม่เคยต่อ Meilisearch จริง · ค้นได้เฉพาะรายงาน ผ่านผู้ช่วย AI · แนะนำใช้ pgvector แทนบนเครื่อง 4GB | เครื่องพัฒนา |
 | 53, 117 | AI เรียกข้อมูลจริง | เครื่องมือของผู้ช่วย AI | `boss-brief/company-ai.ts` | ✅ | อ่านอย่างเดียว ไม่ให้ AI สั่งแก้ข้อมูล | เว็บ |
 | 54, 55 | ข้อมูลมีโครงสร้าง + เอกสารให้ LLM | JSON + คำอธิบายเครื่องมือ | ที่เดียวกัน | ✅ | | เว็บ |
 | 57, 118 | ส่งรายงานใหม่ให้ AI ตรวจและตัดเกรดทันที | ตรวจเมื่อส่ง แล้วแจ้ง Boss | `boss-brief/instant-review.ts` (สวิตช์ที่ตั้งค่า AI) | ✅ | เกรดเป็นข้อเสนอ ไม่ตัดคะแนนเอง เพราะมีผลกับเงิน · ยังไม่เคยเรียก AI จริง | เครื่องพัฒนา |

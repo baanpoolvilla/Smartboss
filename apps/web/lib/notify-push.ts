@@ -1,7 +1,7 @@
 import "server-only";
 
 import { publishToUsers } from "@/lib/realtime/server";
-import { sendWebPush } from "@/lib/web-push";
+import { queuedWebPush } from "@/lib/queue";
 
 /**
  * ประกาศแจ้งเตือนใหม่ของ "ทุกโมดูล" ให้ผู้รับรู้ทันที — ใช้คู่กับการบันทึกลงกระดิ่งเสมอ
@@ -24,7 +24,7 @@ export async function announceNotification(
   try {
     const url = input.url ?? "/notifications";
     publishToUsers(ids, { type: "notify.new", title: input.title, body: input.body ?? "", url });
-    await sendWebPush(orgId, ids, { title: input.title, body: input.body ?? undefined, url, tag: input.tag });
+    await queuedWebPush({ orgId, userIds: ids, payload: { title: input.title, body: input.body ?? undefined, url, tag: input.tag } });
   } catch (err) {
     console.error("[notify-push] announce failed", err);
   }

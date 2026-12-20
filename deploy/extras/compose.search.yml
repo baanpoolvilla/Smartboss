@@ -1,0 +1,17 @@
+# Meilisearch สำหรับ VECTOR_BACKEND=meili (TOR แถว 51, 112) — ใช้แรมเพิ่ม ดูแรมว่างก่อน
+#   MEILI_KEY=<รหัสยาว ≥ 16 ตัว> docker compose -f deploy/docker-compose.yml -f deploy/extras/compose.search.yml up -d meilisearch
+# แอปใช้ MEILI_URL=http://127.0.0.1:7700 · ยังไม่เคยรันจริง
+services:
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_KEY:?ตั้ง MEILI_KEY ก่อน}
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+    ports:
+      - "127.0.0.1:7700:7700"
+    volumes:
+      - meilidata:/meili_data
+volumes:
+  meilidata:

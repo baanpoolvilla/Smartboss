@@ -1,0 +1,6 @@
+# เปลี่ยน Postgres เป็น image ที่มี pgvector (รุ่นหลักเดียวกัน ข้อมูลเดิมใช้ต่อได้) — สำรองฐานก่อนเสมอ
+#   docker compose -f deploy/docker-compose.yml -f deploy/extras/compose.pgvector.yml up -d postgres
+# ยังไม่เคยรันจริง · ย้อน: up -d postgres ด้วยไฟล์หลักไฟล์เดียว (ลบ VECTOR_BACKEND ก่อน)
+services:
+  postgres:
+    image: pgvector/pgvector:pg18

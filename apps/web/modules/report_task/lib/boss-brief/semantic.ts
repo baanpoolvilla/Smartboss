@@ -4,6 +4,8 @@ import { prisma } from "@smartboss/database";
 
 import { aiClientFor } from "./ai-billing";
 import { needsIndex, rank, type Doc } from "./semantic-rules";
+import { searchWith, vectorBackend } from "./vector-store";
+import { prismaSql } from "./vector-sql";
 
 /** ปิดจนกว่าจะตั้ง SEMANTIC_SEARCH=1 (มีค่า AI: สร้างเวกเตอร์ของรายงาน) */
 export const semanticEnabled = (env: Record<string, string | undefined> = process.env) => env.SEMANTIC_SEARCH === "1";
@@ -45,7 +47,17 @@ export async function semanticSearch(orgId: string, query: string, docs: Doc[], 
   const q = await embed([query]);
   tokens += q.usage.total_tokens;
   const rows = docs.flatMap((d) => (vectors.has(d.id) ? [{ id: d.id, embedding: vectors.get(d.id)! }] : []));
-  return { hits: rank(q.data[0]!.embedding, rows, top), tokens, pending: docs.length - rows.length };
+  const queryVector = q.data[0]!.embedding;
+  // TOR แถว 50, 51, 112: ใช้ pgvector/Meilisearch เมื่อตั้ง VECTOR_BACKEND · ล้มเมื่อไรกลับมาคำนวณในแอปแบบเดิม
+  const backend = vectorBackend(prismaSql);
+  const hashOf = new Map(docs.map((d) => [d.id, d.hash]));
+  const hits = backend
+    ? await searchWith(backend, orgId, rows.map((r) => ({ ...r, hash: hashOf.get(r.id)! })), queryVector, top).catch((error: unknown) => {
+        console.warn("[search] backend ใช้ไม่ได้ คำนวณในแอปแทน:", error instanceof Error ? error.message : error);
+        return rank(queryVector, rows, top);
+      })
+    : rank(queryVector, rows, top);
+  return { hits, tokens, pending: docs.length - rows.length };
 }
 
 export const embeddingCostUsd = (tokens: number) => (tokens / 1_000_000) * PRICE_PER_M;
