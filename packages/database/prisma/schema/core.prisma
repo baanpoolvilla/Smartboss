@@ -900,3 +900,16 @@ model BillingPayment {
   @@map("billing_payments")
   @@schema("core")
 }
+
+/** เวกเตอร์ความหมายของข้อความ สำหรับค้นด้วยความหมาย (TOR แถว 50, 51) — สร้างใหม่ได้จากต้นฉบับเสมอ */
+model SearchVector {
+  orgId     String   @map("org_id")
+  sourceId  String   @map("source_id")
+  textHash  String   @map("text_hash")
+  embedding Float[]
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([orgId, sourceId])
+  @@map("search_vectors")
+  @@schema("core")
+}

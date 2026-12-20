@@ -1,3 +1,5 @@
+import { THB_PER_USD as USD_THB } from "./types";
+import { embeddingCostUsd, semanticEnabled, semanticSearch, toDoc } from "./semantic";
 import "server-only";
 import OpenAI from "openai";
 import { prisma } from "@smartboss/database";
@@ -30,7 +32,7 @@ const MAX_STEPS = 4;
 const MAX_TOOL_CHARS = 8_000;
 const DAY = 86_400_000;
 
-type Ctx = { orgId: string; today: string; names: Map<string, string>; teams: Map<string, string>; pages?: { label: string; path: string }[] };
+type Ctx = { orgId: string; today: string; names: Map<string, string>; teams: Map<string, string>; pages?: { label: string; path: string }[]; /** ค่า AI ที่เครื่องมือใช้เอง (ทำเวกเตอร์) — บวกเข้ายอดของคำถาม */ toolCostThb?: number };
 type Args = Record<string, unknown>;
 
 const s = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -113,6 +115,12 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   fn("people", "รายชื่อพนักงานทั้งหมดและแผนก — ใช้ตอนไม่แน่ใจชื่อหรือทีม", {}),
   fn("app_pages", "รายชื่อหน้าต่าง ๆ ในระบบ SmartBoss ที่ Boss เปิดได้ (ชื่อ + ลิงก์) — ใช้ตอนต้องพา Boss ไปหน้าไหน เช่น 'ไปหน้าเงินเดือน' 'ดูใบแจ้งซ่อมทั้งหมดที่ไหน'", {}),
 ];
+/** ค้นด้วยความหมาย — มีเมื่อเปิด SEMANTIC_SEARCH=1 เท่านั้น */
+const SEMANTIC_TOOL = () =>
+  fn("semantic_search", "ค้นรายงานที่ความหมายใกล้เคียง แม้ใช้คำต่างกัน (เช่น 'กลับก่อนเลิกงาน' พบ 'ออกก่อนเวลา') — ใช้เมื่อค้นด้วยคำแล้วไม่พบ หรือถามเป็นเรื่องราว", {
+    query: str("สิ่งที่ต้องการหา เป็นประโยคธรรมดา"), from: day, to: day,
+  });
+const toolList = () => (semanticEnabled() ? [...TOOLS, SEMANTIC_TOOL()] : TOOLS);
 function fn(name: string, description: string, props: Record<string, unknown>): OpenAI.Responses.FunctionTool {
   return { type: "function", name, description, parameters: { type: "object", properties: props, additionalProperties: false }, strict: false };
 }
@@ -174,6 +182,37 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
         }));
       const more = total > page * 80 && page < 3 ? ` · มีอีก ${total - page * 80} ฉบับ (ขอ page ${page + 1} ได้)` : "";
       return clip(pageRows, `รายงาน ${from} ถึง ${to} · ทั้งหมด ${total} ฉบับ · หน้า ${page}${more}`);
+    }
+    case "semantic_search": {
+      const q = s(a.query, 200);
+      if (!q) return JSON.stringify({ error: "ต้องระบุ query" });
+      const { from, to } = span(a, ctx, 90, 365);
+      const { data } = await readStoreCached<{ topics?: ReportTopic[]; posts?: ReportPost[] }>(orgId, "report-feed");
+      const topicName = new Map((data?.topics ?? []).map((t) => [t.id, t.name]));
+      const posts = (data?.posts ?? [])
+        .filter((p) => {
+          const d = dayOf(p.createdAt)!;
+          return d >= from && d <= to;
+        })
+        .sort((x, y) => y.createdAt.localeCompare(x.createdAt))
+        .slice(0, 1500);
+      const byId = new Map(posts.map((p) => [p.id, p]));
+      const { hits, tokens, pending } = await semanticSearch(orgId, q, posts.map((p) => toDoc(p.id, postText(p))));
+      ctx.toolCostThb = (ctx.toolCostThb ?? 0) + embeddingCostUsd(tokens) * USD_THB;
+      return clip(
+        hits.map((h) => {
+          const p = byId.get(h.id)!;
+          return {
+            link: `/chat-report/report-feed?topic=${encodeURIComponent(p.topicId)}&post=${encodeURIComponent(p.id)}`,
+            date: dayOf(p.createdAt),
+            room: topicName.get(p.topicId) ?? "",
+            person: nameOf(ctx, p.authorId),
+            score: Math.round(h.score * 100) / 100,
+            text: postText(p).slice(0, 600),
+          };
+        }),
+        `ค้นตามความหมาย ${from} ถึง ${to}${pending ? ` · ยังไม่ได้ทำดัชนีอีก ${pending} ฉบับ (ถามซ้ำเพื่อทำต่อ)` : ""}`,
+      );
     }
     case "count_mentions": {
       const kw = s(a.keyword, 60);
@@ -508,7 +547,7 @@ export async function askCompany(opts: {
       model: opts.model,
       instructions,
       input,
-      ...(last ? {} : { tools: TOOLS }),
+      ...(last ? {} : { tools: toolList() }),
       max_output_tokens: 2500,
     });
     const stepCost = opts.costOf(opts.model, { prompt_tokens: res.usage?.input_tokens, completion_tokens: res.usage?.output_tokens });
@@ -526,6 +565,8 @@ export async function askCompany(opts: {
       let out: string;
       try {
         out = await runTool(c.name, args, ctx);
+        cost += ctx.toolCostThb ?? 0;
+        ctx.toolCostThb = 0;
       } catch (e) {
         console.error("[company-ai] tool", c.name, e instanceof Error ? e.message : e);
         out = JSON.stringify({ error: "ค้นข้อมูลส่วนนี้ไม่สำเร็จ" });
