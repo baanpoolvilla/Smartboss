@@ -2,6 +2,7 @@ import { maybeNotifyPendingOvertime } from "@/modules/hr/lib/hr-notify";
 import { sweepDueAccountDisables } from "@/lib/offboarding";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { cached } from "@/lib/cache";
 import { LOCALE_COOKIE, resolveLocale, translateModules } from "@/lib/i18n";
 import { getSession, loadAuthUser } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
@@ -69,13 +70,12 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
   if (user.orgId) sweepDueAccountDisables(user.orgId);
 
   // โมดูลที่บริษัทของผู้ใช้เปิดใช้งาน (subscription) — platform user (ไม่มี org) = ว่าง
-  const enabledCodes = user.orgId
-    ? (
-        await prisma.orgModule.findMany({
-          where: { orgId: user.orgId, isEnabled: true },
-          include: { module: true },
-        })
-      ).map((om) => om.module.code)
+  // TOR แถว 150: อ่านทุกหน้า แคชได้ (ปิดเป็นค่าเริ่มต้น ดู lib/cache.ts) — เปิด/ปิดโมดูลแล้วเห็นผลภายในอายุแคช
+  const orgId = user.orgId;
+  const enabledCodes = orgId
+    ? await cached(`modules:${orgId}`, async () =>
+        (await prisma.orgModule.findMany({ where: { orgId, isEnabled: true }, include: { module: true } })).map((om) => om.module.code),
+      )
     : [];
 
   // แผนก IT (คนแก้) และ CEO/ADMIN (แค่รู้) ของ "บริษัทของเรา" เห็นเมนูคอนโซลแจ้งบัคด้วย —

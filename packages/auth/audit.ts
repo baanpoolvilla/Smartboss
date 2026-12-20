@@ -9,6 +9,7 @@ export type AuditAction =
   | "BILLING_SLIP_SUBMITTED"
   | "BILLING_APPROVED"
   | "BILLING_REJECTED"
+  | "PLATFORM_SETTINGS_UPDATED"
   | "INVITE_CREATED"
   | "INVITE_REVOKED"
   | "INVITE_ACCEPTED"
@@ -141,6 +142,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   BILLING_SLIP_SUBMITTED: "ส่งสลิปค่าบริการ",
   BILLING_APPROVED: "อนุมัติค่าบริการ",
   BILLING_REJECTED: "ปฏิเสธสลิปค่าบริการ",
+  PLATFORM_SETTINGS_UPDATED: "แก้ไขค่าตั้งระบบตาม TOR",
   ORG_CREATED: "เปิดบริษัทใหม่",
   ORG_WORKFORCE_PROVISIONED: "เปิดใช้โมดูลบุคคลให้บริษัท",
   PERFORMANCE_SETTINGS_UPDATED: "แก้ไขเกณฑ์คะแนนผลงาน",

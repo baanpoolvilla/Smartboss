@@ -913,3 +913,14 @@ model SearchVector {
   @@map("search_vectors")
   @@schema("core")
 }
+
+/** ค่าตั้งระดับแพลตฟอร์มที่ Super Admin กรอกจากหน้าเว็บ — ทับ env เฉพาะคีย์ที่อยู่ในรายการ (lib/platform-settings-keys.ts) */
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedBy String   @map("updated_by")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+  @@schema("core")
+}

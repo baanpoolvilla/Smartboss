@@ -1,3 +1,4 @@
+import { cached } from "@/lib/cache";
 import "server-only";
 import { prisma } from "@smartboss/database";
 
@@ -34,7 +35,8 @@ function fallbackColor(index: number): string {
 
 export async function listDepartmentsWithOverlay(orgId: string): Promise<Department[]> {
   const [departments, overlay] = await Promise.all([
-    prisma.department.findMany({ where: { orgId }, orderBy: { name: "asc" } }),
+    // TOR แถว 150: โครงสร้างแผนกแคชได้ (ปิดเป็นค่าเริ่มต้น ดู lib/cache.ts)
+    cached(`departments:${orgId}`, () => prisma.department.findMany({ where: { orgId }, orderBy: { name: "asc" }, select: { id: true, name: true } })),
     readStore<OverlayMap>(orgId, OVERLAY_KEY),
   ]);
 

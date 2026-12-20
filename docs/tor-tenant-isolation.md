@@ -4,10 +4,10 @@
 
 | กลุ่ม | จำนวนตาราง |
 |---|---|
-| มีรหัสบริษัทในตาราง (org_id / tenant_id) | 188 (ในนี้เปิด Row Level Security 101) |
+| มีรหัสบริษัทในตาราง (org_id / tenant_id) | 190 (ในนี้เปิด Row Level Security 101) |
 | ไม่มีเอง แต่ผูกกับตารางที่มีผ่าน foreign key | 7 |
-| ไม่มีทั้งสองอย่าง | 8 |
-| รวม | 203 |
+| ไม่มีทั้งสองอย่าง | 9 |
+| รวม | 206 |
 
 ## ตารางที่ไม่มีรหัสบริษัทและไม่ผูกกับตารางที่มี
 
@@ -17,6 +17,7 @@
 | `core.modules` | รายชื่อโมดูลของแพลตฟอร์ม ใช้ร่วมทุกบริษัท |
 | `core.organizations` | ตัวบริษัทเอง |
 | `core.permissions` | รายชื่อสิทธิ์ของแพลตฟอร์ม ใช้ร่วมทุกบริษัท |
+| `core.platform_settings` | ค่าตั้งของผู้ให้บริการระบบ ไม่ใช่ข้อมูลของบริษัทใด |
 | `core.user_emoji_recent` | ค่าของผู้ใช้รายคน (ผู้ใช้สังกัดบริษัทเดียว) |
 | `core.user_tour_progress` | ค่าของผู้ใช้รายคน (ผู้ใช้สังกัดบริษัทเดียว) |
 | `workforce.schema_migrations` | ประวัติเวอร์ชันฐานข้อมูล ไม่มีข้อมูลบริษัท |
@@ -78,6 +79,7 @@
 | `core.billing_payments` | ไม่เปิด (กรองในแอป) |
 | `core.commission_pools` | ไม่เปิด (กรองในแอป) |
 | `core.commission_settings` | ไม่เปิด (กรองในแอป) |
+| `core.data_changes` | ไม่เปิด (กรองในแอป) |
 | `core.day_off_quota_settings` | ไม่เปิด (กรองในแอป) |
 | `core.departments` | ไม่เปิด (กรองในแอป) |
 | `core.document_counters` | ไม่เปิด (กรองในแอป) |
@@ -93,6 +95,7 @@
 | `core.performance_events` | ไม่เปิด (กรองในแอป) |
 | `core.performance_settings` | ไม่เปิด (กรองในแอป) |
 | `core.roles` | ไม่เปิด (กรองในแอป) |
+| `core.search_vectors` | ไม่เปิด (กรองในแอป) |
 | `core.security_settings` | ไม่เปิด (กรองในแอป) |
 | `core.users` | ไม่เปิด (กรองในแอป) |
 | `core.web_push_subscriptions` | ไม่เปิด (กรองในแอป) |

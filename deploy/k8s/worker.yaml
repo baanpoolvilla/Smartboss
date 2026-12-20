@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: smartboss
+spec:
+  # ⚠ ต้องเป็น 1: log ของฟีดรายงาน ตัวจำกัดคำขอ คิว AI และท่อสด เก็บในหน่วยความจำของโปรเซส
+  # แนะนำ: จะเพิ่มจำนวนต้องย้ายของเหล่านี้ไป Redis ก่อน
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    # ตัวใหม่พร้อมก่อนจึงปิดตัวเก่า (TOR: หยุดไม่เกิน 1 นาที)
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector: { matchLabels: { app: worker } }
+  template:
+    metadata: { labels: { app: worker } }
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: worker
+          image: smartboss:VERSION
+          command: ["node", "apps/workforce-worker/dist/main.js"]
+          envFrom: [{ secretRef: { name: smartboss-env } }]

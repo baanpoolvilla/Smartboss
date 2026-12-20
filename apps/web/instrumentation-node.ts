@@ -6,6 +6,11 @@
 import { monitorEventLoopDelay } from "node:perf_hooks";
 
 export function startPerfMonitor() {
+  // ค่าตั้งจากหน้า /platform-settings ทับ env — โหลดตอนสตาร์ตและทุก 30 วินาที · ยังไม่มีตาราง/ฐานล่ม = ใช้ env ตามเดิม
+  const load = () => void import("./lib/platform-settings").then((m) => m.applyPlatformSettings()).catch(() => {});
+  load();
+  setInterval(load, 30_000).unref();
+
   const h = monitorEventLoopDelay({ resolution: 20 });
   h.enable();
   const ms = (ns: number) => Math.round(ns / 1e6);
