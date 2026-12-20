@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Check, Crown, Laptop } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { PasswordInput } from "@/components/password-input";
@@ -10,7 +11,7 @@ import { readTour, writeTour } from "@/components/tour/tour-client";
 import { TeachButton } from "@/components/tour/teach-button";
 
 const input = "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
-const STEPS = ["สร้างบัญชี", "ยืนยันอีเมล", "สร้างบริษัท"];
+const STEPS = ["step1", "step2", "step3"] as const;
 const BOSS_TITLES = ["Boss", "CEO", "เจ้าของ", "ผู้จัดการ"];
 
 async function post(body: Record<string, unknown>) {
@@ -24,6 +25,7 @@ async function post(body: Record<string, unknown>) {
  * ขั้นสุดท้ายบอกว่าได้อะไร (4 โมดูล ทดลองฟรี) และอธิบายทางเลือก "ฉันเป็น IT" (โอนเจ้าของให้หัวหน้าทีหลังได้)
  */
 export function SignupWizard({ minPassword }: { minPassword: number }) {
+  const t = useTranslations("signup");
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -58,7 +60,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
     setBusy(true);
     const r = await post({ step: "start", name, email, password, accept });
     setBusy(false);
-    if (!r.ok) return setError(r.error ?? "ส่งรหัสไม่สำเร็จ");
+    if (!r.ok) return setError(r.error ?? t("sendFailed"));
     setDevCode(r.devCode ?? null);
     setCooldown(45);
     setStep(1);
@@ -69,7 +71,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
     setBusy(true);
     const r = await post({ step: "verify", email, code });
     setBusy(false);
-    if (!r.ok) return setError(r.error ?? "รหัสไม่ถูกต้อง");
+    if (!r.ok) return setError(r.error ?? t("badCode"));
     setTicket(r.ticket ?? "");
     setStep(2);
   }
@@ -80,7 +82,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
     const r = await post({ step: "complete", email, ticket, companyName: company, businessType: biz, signerRole: signer, bossTitle });
     if (!r.ok) {
       setBusy(false);
-      return setError(r.error ?? "สร้างบริษัทไม่สำเร็จ");
+      return setError(r.error ?? t("createFailed"));
     }
     writeTour(null);
     window.location.href = r.next ?? "/start";
@@ -89,7 +91,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
   return (
     <div className="flex flex-col gap-5" data-testid="signup-wizard">
       {/* บอกว่าอยู่ขั้นไหน */}
-      <ol className="m-0 flex list-none items-center gap-2 p-0" aria-label="ขั้นตอนสมัคร">
+      <ol className="m-0 flex list-none items-center gap-2 p-0" aria-label={t("stepsLabel")}>
         {STEPS.map((s, i) => (
           <li key={s} className="flex flex-1 items-center gap-2">
             <span
@@ -97,7 +99,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
             >
               {i < step ? <Check className="h-4 w-4" /> : i + 1}
             </span>
-            <span className={`truncate text-xs ${i === step ? "font-semibold text-(--ink)" : "text-(--ink-soft)"}`}>{s}</span>
+            <span className={`truncate text-xs ${i === step ? "font-semibold text-(--ink)" : "text-(--ink-soft)"}`}>{t(s)}</span>
           </li>
         ))}
       </ol>
@@ -112,35 +114,35 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
         >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h1 className="m-0 text-lg font-semibold text-(--ink)">สมัครใช้งาน SmartBoss</h1>
+              <h1 className="m-0 text-lg font-semibold text-(--ink)">{t("title")}</h1>
               <TeachButton tour="signup-1" testid="signup-teach" />
             </div>
-            <p className="m-0 mt-1 text-sm text-(--ink-soft)">ทดลองใช้ฟรี {TRIAL_DAYS_LABEL} วัน ไม่ต้องใช้บัตรเครดิต</p>
+            <p className="m-0 mt-1 text-sm text-(--ink-soft)">{t("subtitle", { days: TRIAL_DAYS_LABEL })}</p>
           </div>
           <label className="grid gap-1 text-sm text-(--ink-soft)">
-            ชื่อ-นามสกุลของคุณ
+            {t("fullName")}
             <input value={name} onChange={(e) => setName(e.target.value)} required className={input} autoComplete="name" data-testid="signup-name" />
           </label>
           <label className="grid gap-1 text-sm text-(--ink-soft)">
-            อีเมล (ใช้เข้าสู่ระบบ)
+            {t("email")}
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={input} autoComplete="email" data-testid="signup-email" />
           </label>
           <label className="grid gap-1 text-sm text-(--ink-soft)">
-            ตั้งรหัสผ่าน (อย่างน้อย {minPassword} ตัว)
+            {t("password", { n: minPassword })}
             <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={minPassword} className={input} autoComplete="new-password" data-testid="signup-password" />
           </label>
           <label className="flex items-start gap-2 text-sm text-(--ink)">
             <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1 h-4 w-4" data-testid="signup-accept" />
-            <span>ยอมรับเงื่อนไขการใช้งานและนโยบายความเป็นส่วนตัวของ SmartBoss</span>
+            <span>{t("accept")}</span>
           </label>
           {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{error}</p>}
           <Button type="submit" disabled={busy || !accept} className="h-11" data-testid="signup-next">
-            {busy ? "กำลังส่งรหัส…" : "ถัดไป: ยืนยันอีเมล"}
+            {busy ? t("sending") : t("next")}
           </Button>
           <p className="m-0 text-center text-xs text-(--ink-soft)">
-            มีบัญชีแล้ว?{" "}
+            {t("haveAccount")}{" "}
             <Link href="/login" className="font-semibold text-(--brand-navy) underline">
-              เข้าสู่ระบบ
+              {t("signIn")}
             </Link>
           </p>
         </form>
@@ -156,16 +158,16 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
         >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h1 className="m-0 text-lg font-semibold text-(--ink)">ยืนยันอีเมล</h1>
+              <h1 className="m-0 text-lg font-semibold text-(--ink)">{t("step2")}</h1>
               <TeachButton tour="signup-2" testid="signup-teach" />
             </div>
             <p className="m-0 mt-1 text-sm text-(--ink-soft)">
-              เราส่งรหัส 6 หลักไปที่ <b className="text-(--ink)">{email}</b> แล้ว เปิดอีเมลแล้วใส่รหัสด้านล่าง (ถ้าไม่เห็น ลองดูในโฟลเดอร์จดหมายขยะ)
+              {t.rich("sentTo", { email, b: (chunks) => <b className="text-(--ink)">{chunks}</b> })}
             </p>
           </div>
           {devCode && (
             <p className="m-0 rounded-(--radius) bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="signup-dev-code">
-              เครื่องทดสอบยังไม่ได้ตั้งระบบส่งอีเมล — รหัสคือ <b>{devCode}</b>
+              {t.rich("devCode", { code: devCode, b: (chunks) => <b>{chunks}</b> })}
             </p>
           )}
           <input
@@ -180,14 +182,14 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
           />
           {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{error}</p>}
           <Button type="submit" disabled={busy || code.length !== 6} className="h-11" data-testid="signup-verify">
-            {busy ? "กำลังตรวจ…" : "ยืนยัน"}
+            {busy ? t("checking") : t("verify")}
           </Button>
           <div className="flex justify-between text-sm">
             <button type="button" className="text-(--ink-soft) underline" onClick={() => setStep(0)}>
-              แก้อีเมล
+              {t("editEmail")}
             </button>
             <button type="button" disabled={cooldown > 0 || busy} className="font-semibold text-(--brand-navy) underline disabled:text-(--ink-soft) disabled:no-underline" onClick={() => void sendCode()}>
-              {cooldown > 0 ? `ส่งรหัสอีกครั้งได้ใน ${cooldown} วินาที` : "ส่งรหัสอีกครั้ง"}
+              {cooldown > 0 ? t("resendIn", { s: cooldown }) : t("resend")}
             </button>
           </div>
         </form>
@@ -203,18 +205,18 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
         >
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h1 className="m-0 text-lg font-semibold text-(--ink)">สร้างบริษัท</h1>
+              <h1 className="m-0 text-lg font-semibold text-(--ink)">{t("step3")}</h1>
               <TeachButton tour="signup-3" testid="signup-teach" />
             </div>
-            <p className="m-0 mt-1 text-sm text-(--ink-soft)">ขั้นสุดท้าย บัญชีของคุณพร้อมแล้ว ใส่ข้อมูลบริษัทเพื่อสร้างบริษัท แก้ไขทีหลังได้ทุกข้อ</p>
+            <p className="m-0 mt-1 text-sm text-(--ink-soft)">{t("lastStep")}</p>
           </div>
           <label className="grid gap-1 text-sm text-(--ink-soft)">
-            ชื่อบริษัท / ร้าน
+            {t("companyName")}
             <input value={company} onChange={(e) => setCompany(e.target.value)} required className={input} data-testid="signup-company" />
           </label>
 
           <div className="grid gap-2" data-testid="signup-biz">
-            <span className="text-sm text-(--ink-soft)">ประเภทธุรกิจ (ใช้ตั้งแผนกเริ่มต้นให้)</span>
+            <span className="text-sm text-(--ink-soft)">{t("bizType")}</span>
             <div className="grid grid-cols-2 gap-2">
               {BUSINESS_TYPES.map((b) => (
                 <button
@@ -224,21 +226,21 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
                   onClick={() => setBiz(b.code)}
                   className={`rounded-(--radius) border px-3 py-2 text-left text-sm ${biz === b.code ? "border-(--brand-navy) font-semibold text-(--ink) ring-1 ring-(--brand-navy)" : "border-(--line) text-(--ink)"}`}
                 >
-                  {b.label}
+                  {t(`biz.${b.code}`)}
                 </button>
               ))}
             </div>
-            {biz && <p className="m-0 text-xs text-(--ink-soft)">แผนกเริ่มต้น: {BUSINESS_TYPES.find((b) => b.code === biz)?.departments.join(", ")}</p>}
+            {biz && <p className="m-0 text-xs text-(--ink-soft)">{t("defaultDepts", { list: BUSINESS_TYPES.find((b) => b.code === biz)?.departments.join(", ") ?? "" })}</p>}
           </div>
 
           <div className="grid gap-2" data-testid="signup-roles">
-            <span className="text-sm text-(--ink-soft)">คุณเป็นใครในบริษัท</span>
+            <span className="text-sm text-(--ink-soft)">{t("whoAreYou")}</span>
             {(
               [
-                { v: "boss", Icon: Crown, t: "เจ้าของกิจการ / ผู้บริหาร", d: "คุณเป็นเจ้าของบริษัท เห็นทุกอย่าง อนุมัติได้ทุกเรื่อง" },
-                { v: "it", Icon: Laptop, t: "IT / ผู้ดูแลระบบที่มาตั้งระบบให้", d: "คุณตั้งค่าและเชิญทีมก่อน แล้วโอนความเป็นเจ้าของให้หัวหน้าทีหลังได้ คุณไม่เห็นเงินเดือนรายคน" },
+                { v: "boss", Icon: Crown, title: t("ownerTitle"), d: t("ownerDesc") },
+                { v: "it", Icon: Laptop, title: t("itTitle"), d: t("itDesc") },
               ] as const
-            ).map(({ v, Icon, t, d }) => (
+            ).map(({ v, Icon, title, d }) => (
               <button
                 key={v}
                 type="button"
@@ -248,7 +250,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
               >
                 <Icon className="mt-0.5 h-5 w-5 shrink-0 text-(--brand-navy)" />
                 <span>
-                  <span className="block text-sm font-semibold text-(--ink)">{t}</span>
+                  <span className="block text-sm font-semibold text-(--ink)">{title}</span>
                   <span className="block text-xs text-(--ink-soft)">{d}</span>
                 </span>
               </button>
@@ -256,29 +258,29 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
           </div>
 
           <div className="grid gap-2" data-testid="signup-boss-title">
-            <span className="text-sm text-(--ink-soft)">เรียกหัวหน้าสูงสุดว่าอะไร (ใช้แสดงทั้งระบบ เช่น “รอ Boss อนุมัติ”)</span>
+            <span className="text-sm text-(--ink-soft)">{t("bossTitle")}</span>
             <div className="flex flex-wrap gap-2">
-              {BOSS_TITLES.map((t) => (
+              {BOSS_TITLES.map((word) => (
                 <button
-                  key={t}
+                  key={word}
                   type="button"
-                  onClick={() => setBossTitle(t)}
-                  className={`rounded-full px-3 py-1 text-sm ${bossTitle === t ? "bg-(--brand-navy) text-white" : "bg-(--bg-soft) text-(--ink)"}`}
+                  onClick={() => setBossTitle(word)}
+                  className={`rounded-full px-3 py-1 text-sm ${bossTitle === word ? "bg-(--brand-navy) text-white" : "bg-(--bg-soft) text-(--ink)"}`}
                 >
-                  {t}
+                  {word}
                 </button>
               ))}
-              <input value={bossTitle} onChange={(e) => setBossTitle(e.target.value)} maxLength={30} className={`${input} h-8 w-32`} aria-label="ชื่อเรียกอื่น" />
+              <input value={bossTitle} onChange={(e) => setBossTitle(e.target.value)} maxLength={30} className={`${input} h-8 w-32`} aria-label={t("otherTitle")} />
             </div>
           </div>
 
           <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
-            <b>คุณจะได้ใช้:</b> งานและรายงาน · ระบบบุคคล (ลงเวลา ลา เงินเดือน เบิกจ่าย) · แจ้งซ่อมบำรุง · แชท · ไฟล์บริษัท — ทดลองฟรี {TRIAL_DAYS_LABEL} วัน
+            {t.rich("benefits", { days: TRIAL_DAYS_LABEL, b: (chunks) => <b>{chunks}</b> })}
           </div>
 
           {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{error}</p>}
           <Button type="submit" disabled={busy || company.trim().length < 2 || !biz} className="h-11" data-testid="signup-complete">
-            {busy ? "กำลังสร้างบริษัท…" : "สร้างบริษัทและเริ่มใช้งาน"}
+            {busy ? t("creating") : t("create")}
           </Button>
         </form>
       )}

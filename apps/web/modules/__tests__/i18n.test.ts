@@ -28,3 +28,8 @@ test("ทุกคำในเมนูของทุกโมดูลมี�
   assert.deepEqual([...missing], []);
   assert.deepEqual(Object.keys(messagesFor("en").ui).sort(), Object.keys(messagesFor("th").ui).sort());
 });
+
+test("th.json กับ en.json มีคีย์ชุดเดียวกันทุกชั้น", () => {
+  const keys = (o: object, prefix = ""): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v, `${prefix}${k}.`) : [prefix + k])).sort();
+  assert.deepEqual(keys(messagesFor("en")), keys(messagesFor("th")));
+});

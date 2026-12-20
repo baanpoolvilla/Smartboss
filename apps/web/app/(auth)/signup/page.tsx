@@ -1,4 +1,7 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { LanguageSwitch } from "@/components/language-switch";
+import { i18nEnabled, LOCALE_COOKIE, resolveLocale } from "@/lib/i18n";
 import { getSession } from "@smartboss/auth";
 import { Logo } from "@/components/logo";
 import { SignupWizard } from "./signup-wizard";
@@ -17,6 +20,11 @@ export default async function SignupPage() {
           <Logo size="lg" />
         </div>
         <SignupWizard minPassword={SECURITY_DEFAULTS.passwordMinLength} />
+        {i18nEnabled() && (
+          <div className="mt-4 flex justify-center">
+            <LanguageSwitch locale={resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value)} />
+          </div>
+        )}
       </div>
       {/* ทัวร์ชี้ทีละช่องของหน้าสมัคร (ไม่รับทัวร์ที่ค้างจากบัญชีอื่นในเครื่องนี้) */}
       <GuidedTour role={null} canManage={false} only="signup-" />
