@@ -111,7 +111,7 @@ export const deviceCommandSchema = z.object({
     'UPDATE_CONFIG',
     'REBOOT',
   ]),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   nonce: z.string(),
   expires_at: isoDateTimeSchema,
   created_at: isoDateTimeSchema,
@@ -120,7 +120,7 @@ export const deviceCommandSchema = z.object({
 export const ackCommandSchema = z.object({
   nonce: z.string().min(1),
   outcome: z.enum(['SUCCESS', 'FAILED']),
-  result: z.record(z.unknown()).default({}),
+  result: z.record(z.string(), z.unknown()).default({}),
   /**
    * hash ของ template ที่อยู่ในเครื่องหลัง enroll สำเร็จ
    * ใช้ยืนยันว่า slot ตรงกัน — ไม่ใช่ตัว template (spec §6.2 ห้ามส่ง template plaintext)

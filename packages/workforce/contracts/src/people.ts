@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  partialForUpdate,
   auditFieldsSchema,
   currencySchema,
   cursorPaginationSchema,
@@ -25,7 +26,7 @@ export const createPersonSchema = z.object({
   national_id: z.string().trim().min(1).max(32).nullable().default(null),
 });
 
-export const updatePersonSchema = createPersonSchema.partial();
+export const updatePersonSchema = partialForUpdate(createPersonSchema);
 
 /**
  * พนักงานแก้ชื่อของตัวเอง (PATCH /me/name) — สามช่องนี้เท่านั้น อีเมล/เบอร์/เลขบัตรยังต้องให้ HR แก้

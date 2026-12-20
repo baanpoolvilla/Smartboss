@@ -52,3 +52,4 @@ overrides:
   "unzipper": "^0.12.5"
   "effect@3": "^3.22.1"
   "fastify": "^5.12.2"
+  "deepmerge-ts": "^8.0.0"

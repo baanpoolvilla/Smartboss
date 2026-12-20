@@ -1,9 +1,8 @@
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { z } from 'zod';
 import { API_BASE_PATH, problemDetailsSchema } from './common';
 
 /** response ทั่วไปสำหรับ endpoint ที่ยังไม่ได้ประกาศ schema ละเอียด */
-const genericResponseSchema = z.record(z.unknown());
+const genericResponseSchema = z.record(z.string(), z.unknown());
 import { ROUTES, type RouteDefinition } from './routes';
 import { OPERATIONAL_ROUTES } from './routes-operational';
 
@@ -29,25 +28,19 @@ function allRoutes(): RouteDefinition[] {
 
 type JsonObject = Record<string, unknown>;
 
-/**
- * zodToJsonSchema พยายาม infer โครงสร้างของ schema ที่ส่งเข้าไปทั้งก้อน
- * ซึ่งกับ schema ที่ซ้อนหลายชั้นทำให้ TypeScript ชน instantiation depth limit
- * เราสนใจแค่ผลลัพธ์ที่เป็น JSON ธรรมดา จึงตัด inference ทิ้งตรงนี้จุดเดียว
- */
-const convertToJsonSchema = zodToJsonSchema as unknown as (
-  schema: unknown,
-  options: { name: string; target: 'openApi3'; $refStrategy: 'none' },
-) => JsonObject;
-
-function toJsonSchema(schema: z.ZodTypeAny, name: string): JsonObject {
-  return convertToJsonSchema(schema, { name, target: 'openApi3', $refStrategy: 'none' });
-}
-
-function inlineSchema(schema: z.ZodTypeAny, name: string): JsonObject {
-  const generated = toJsonSchema(schema, name);
-  const definitions = generated['definitions'] as JsonObject | undefined;
-  const inlined = definitions?.[name];
-  return (inlined as JsonObject) ?? generated;
+/** JSON Schema แบบ OpenAPI 3.0 ฝังในตัว (ไม่มี $ref) — zod 4 สร้างได้เอง */
+function inlineSchema(schema: z.ZodType, _name: string): JsonObject {
+  const generated = z.toJSONSchema(schema, {
+    target: 'openapi-3.0',
+    io: 'input',
+    unrepresentable: 'any',
+    cycles: 'ref',
+    reused: 'inline',
+  });
+  // ส่วนที่อ้างวนกลับหาตัวเอง (สูตรเงินเดือน) แสดงเป็น "อะไรก็ได้" — $ref แบบท้องถิ่นชี้ผิดที่เมื่อรวมเป็นเอกสารเดียว
+  return JSON.parse(JSON.stringify(generated, (key, value: unknown) =>
+    key === '$defs' ? undefined : value && typeof value === 'object' && '$ref' in value ? {} : value,
+  )) as JsonObject;
 }
 
 function pathParameters(path: string): JsonObject[] {

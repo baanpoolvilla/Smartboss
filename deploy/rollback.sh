@@ -23,6 +23,8 @@ pnpm install --frozen-lockfile < /dev/null
 pnpm db:generate
 set -a; . "$ENV_FILE"; set +a
 export DATABASE_URL="${DATABASE_URL_UNPOOLED:-$DATABASE_URL}"
+# ล้างความจำของ tsc — เปลี่ยนแค่รุ่นแพ็กเกจ tsc ไม่รู้ว่าต้องสร้าง type ใหม่ แล้ว build ล้ม
+find apps packages -path '*/dist/*.tsbuildinfo' -not -path '*/node_modules/*' -delete
 pnpm turbo run build
 sudo -n systemctl restart smartboss-web smartboss-api smartboss-worker smartboss-gateway
 for i in $(seq 1 60); do

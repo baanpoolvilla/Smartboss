@@ -1,6 +1,6 @@
 import { Injectable, type PipeTransform } from '@nestjs/common';
 import { AppError } from '@workforce/domain';
-import { ZodError, type ZodTypeAny } from 'zod';
+import { ZodError, type ZodType } from 'zod';
 
 /**
  * Validation ด้วย Zod — มาตรฐานเดียวทั้งระบบ (spec §15, ADR-0004)
@@ -10,7 +10,7 @@ import { ZodError, type ZodTypeAny } from 'zod';
  */
 @Injectable()
 export class ZodValidationPipe implements PipeTransform {
-  constructor(private readonly schema: ZodTypeAny) {}
+  constructor(private readonly schema: ZodType) {}
 
   transform(value: unknown): unknown {
     try {
@@ -31,6 +31,6 @@ export class ZodValidationPipe implements PipeTransform {
   }
 }
 
-export function zodPipe(schema: ZodTypeAny): ZodValidationPipe {
+export function zodPipe(schema: ZodType): ZodValidationPipe {
   return new ZodValidationPipe(schema);
 }

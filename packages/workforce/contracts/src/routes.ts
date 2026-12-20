@@ -75,9 +75,9 @@ export interface RouteDefinition {
   publicReason?: string;
   /** true = ต้องส่ง Idempotency-Key (ADR-0008) */
   idempotent?: boolean;
-  query?: z.ZodTypeAny;
-  body?: z.ZodTypeAny;
-  response: z.ZodTypeAny;
+  query?: z.ZodType;
+  body?: z.ZodType;
+  response: z.ZodType;
   successStatus?: number;
 }
 

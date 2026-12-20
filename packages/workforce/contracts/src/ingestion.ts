@@ -79,7 +79,7 @@ export const heartbeatSchema = z.object({
   template_count: z.number().int().nonnegative().default(0),
   firmware_version: z.string().max(50).optional(),
   config_version: z.number().int().optional(),
-  metrics: z.record(z.unknown()).default({}),
+  metrics: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const syncStateSchema = z.object({
@@ -115,7 +115,7 @@ export const rawTimeEventSchema = z.object({
   sequence: z.number().int().nullable(),
   status: z.enum(['ACCEPTED', 'QUARANTINED']),
   quarantine_reason: z.string().nullable(),
-  evidence: z.record(z.unknown()),
+  evidence: z.record(z.string(), z.unknown()),
 });
 
 export const listRawEventsQuerySchema = cursorPaginationSchema.extend({

@@ -5,7 +5,7 @@
   "type": "commonjs",
   "main": "./dist/main.js",
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsc -b --force",
     "typecheck": "tsc -b --pretty",
     "start": "node dist/main.js",
     "dev": "node dist/main.js"

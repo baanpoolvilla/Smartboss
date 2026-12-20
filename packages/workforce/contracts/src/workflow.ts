@@ -64,7 +64,7 @@ export const setLeaveTypeApprovalNoticeSchema = z.object({
 export const setForfeitSwapSchema = z.object({ enabled: z.boolean() });
 
 /** ตัดสินผลคำขอสลับที่วันนั้นจบแล้ว — เฉพาะใบที่เพิ่งคำนวณผลลงเวลาใหม่ */
-export const settleSwapsSchema = z.object({ request_ids: z.array(z.string().uuid()).max(500) });
+export const settleSwapsSchema = z.object({ request_ids: z.array(z.guid()).max(500) });
 
 /** Holiday แบบสะสม: สิทธิ์ของแต่ละเดือนใช้ได้กี่เดือน (นับรวมเดือนนั้น) — ผู้ใช้ 19/11/2569 */
 export const setHolidayValidMonthsSchema = z.object({

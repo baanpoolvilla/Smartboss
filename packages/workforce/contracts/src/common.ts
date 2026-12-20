@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const API_BASE_PATH = '/api/workforce/v1';
 
 /** UUID ทุกตัวในระบบเป็น v7 แต่ validate เป็น uuid ทั่วไปเพื่อไม่ปฏิเสธ id ที่ import มา */
-export const uuidSchema = z.string().uuid();
+export const uuidSchema = z.guid();
 
 export const isoDateSchema = z
   .string()
@@ -34,7 +34,7 @@ export const cursorPaginationSchema = z.object({
 
 export type CursorPagination = z.infer<typeof cursorPaginationSchema>;
 
-export function pageSchema<T extends z.ZodTypeAny>(item: T) {
+export function pageSchema<T extends z.ZodType>(item: T) {
   return z.object({
     items: z.array(item),
     next_cursor: z.string().nullable(),
@@ -58,7 +58,7 @@ export const problemDetailsSchema = z.object({
   errors: z
     .array(z.object({ path: z.string(), message: z.string() }))
     .optional(),
-  meta: z.record(z.unknown()).optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type ProblemDetails = z.infer<typeof problemDetailsSchema>;
@@ -75,3 +75,17 @@ export const auditFieldsSchema = z.object({
 });
 
 export const statusSchema = z.enum(['ACTIVE', 'INACTIVE']);
+
+type WithoutDefault<T> = T extends z.ZodDefault<infer Inner> ? Inner : T;
+
+/**
+ * `.partial()` สำหรับคำขอแก้ไข — ช่องที่ไม่ได้ส่งมาต้องไม่ถูกเติมค่าเริ่มต้น
+ * zod 4 เติม default ให้แม้ครอบด้วย optional ⇒ ใช้ `.partial()` ตรง ๆ จะเขียนทับข้อมูลเดิมด้วยค่าว่าง
+ * ⚠ schema แก้ไขตัวใหม่ทุกตัวต้องใช้ฟังก์ชันนี้
+ */
+export function partialForUpdate<S extends z.ZodRawShape>(schema: z.ZodObject<S>) {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, field]) => [key, ((field instanceof z.ZodDefault ? field.unwrap() : field) as z.ZodType).optional()]),
+  );
+  return z.object(shape as unknown as { [K in keyof S]: z.ZodOptional<WithoutDefault<S[K]> & z.core.$ZodType> });
+}

@@ -26,7 +26,7 @@
     "ioredis": "^5.4.2",
     "jose": "^5.9.6",
     "server-only": "^0.0.1",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "peerDependencies": {
     "next": "^15.0.0 || ^16.0.0"

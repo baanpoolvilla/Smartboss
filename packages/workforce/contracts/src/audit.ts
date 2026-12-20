@@ -18,9 +18,9 @@ export const auditEventSchema = z.object({
   request_id: z.string().nullable(),
   company_id: uuidSchema.nullable(),
   /** redacted แล้วก่อนบันทึก (ADR-0009 ข้อ 3) */
-  before: z.unknown().nullable(),
-  after: z.unknown().nullable(),
-  metadata: z.record(z.unknown()),
+  before: z.unknown().nullable().optional(),
+  after: z.unknown().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()),
 });
 
 export const listAuditEventsQuerySchema = cursorPaginationSchema.extend({

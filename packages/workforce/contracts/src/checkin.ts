@@ -180,7 +180,7 @@ export const riskAssessmentSchema = z.object({
   decision: z.string(),
   risk_flags: z.array(z.string()),
   score: z.number().int(),
-  details: z.record(z.unknown()),
+  details: z.record(z.string(), z.unknown()),
   reviewed_at: isoDateTimeSchema.nullable(),
   review_outcome: z.string().nullable(),
   review_reason: z.string().nullable(),

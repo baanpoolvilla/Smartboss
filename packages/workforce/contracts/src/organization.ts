@@ -1,6 +1,7 @@
 import { DEFAULT_DISPLAY_NAME_FORMAT, DISPLAY_NAME_FORMATS } from '@workforce/domain';
 import { z } from 'zod';
 import {
+  partialForUpdate,
   auditFieldsSchema,
   currencySchema,
   cursorPaginationSchema,
@@ -40,8 +41,7 @@ export const createCompanySchema = z.object({
   display_name_format: z.enum(DISPLAY_NAME_FORMATS).default(DEFAULT_DISPLAY_NAME_FORMAT),
 });
 
-export const updateCompanySchema = createCompanySchema
-  .partial()
+export const updateCompanySchema = partialForUpdate(createCompanySchema)
   .omit({ code: true })
   .extend({ status: statusSchema.optional() });
 
@@ -126,8 +126,7 @@ export const createSiteSchema = siteFieldsSchema.refine(
  * `company_id` กับ `code` แก้ไม่ได้ (เหมือน updateCompanySchema ที่ omit code)
  * — ย้ายสถานที่ข้ามนิติบุคคลคือของใหม่ ไม่ใช่การแก้ไข
  */
-export const updateSiteSchema = siteFieldsSchema
-  .partial()
+export const updateSiteSchema = partialForUpdate(siteFieldsSchema)
   .omit({ company_id: true, code: true })
   .extend({ status: statusSchema.optional() })
   .refine(

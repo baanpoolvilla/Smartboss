@@ -86,7 +86,7 @@ export const createRuleSetSchema = z.object({
   effective_from: isoDateSchema,
   effective_to: isoDateSchema.nullable().default(null),
   /** ค่าตามกฎหมายทั้งหมด เช่น sso_employee_rate, sso_contribution_ceiling */
-  parameters: z.record(z.string()),
+  parameters: z.record(z.string(), z.string()),
   /** ลิงก์ประกาศ/กฎหมายที่อ้างอิง — บังคับก่อน publish (spec §9.5) */
   source_reference: z.string().trim().max(500).default(''),
 });
@@ -156,7 +156,7 @@ export const payrollResultSchema = z.object({
   total_deduction: moneySchema,
   employer_contribution: moneySchema,
   net_pay: moneySchema,
-  warnings: z.array(z.record(z.unknown())),
+  warnings: z.array(z.record(z.string(), z.unknown())),
   lines: z.array(
     z.object({
       code: z.string(),
@@ -174,7 +174,7 @@ export const payrollTraceSchema = z.object({
   calculation_type: z.string(),
   pre_round: moneySchema,
   rounding: z.string(),
-  steps: z.array(z.record(z.unknown())),
+  steps: z.array(z.record(z.string(), z.unknown())),
 });
 
 export type CreatePayItemInput = z.infer<typeof createPayItemSchema>;

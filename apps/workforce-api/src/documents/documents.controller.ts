@@ -6,7 +6,7 @@ import { zodPipe } from '../shared/zod-validation.pipe';
 import { DocumentsService } from './documents.service';
 
 const createBankProfileSchema = z.object({
-  company_id: z.string().uuid(),
+  company_id: z.guid(),
   code: z.string().trim().min(1).max(32),
   name: z.string().trim().min(1).max(120),
   bank_code: z.string().trim().min(1).max(20),
@@ -16,13 +16,13 @@ const createBankProfileSchema = z.object({
 });
 
 const createBankBatchSchema = z.object({
-  run_id: z.string().uuid(),
-  bank_profile_id: z.string().uuid(),
+  run_id: z.guid(),
+  bank_profile_id: z.guid(),
   value_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
 const markPaidSchema = z.object({
-  bank_batch_id: z.string().uuid(),
+  bank_batch_id: z.guid(),
 });
 
 @Controller()
