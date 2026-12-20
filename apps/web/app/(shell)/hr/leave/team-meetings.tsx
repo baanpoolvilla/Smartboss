@@ -19,6 +19,7 @@ import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useMeetingStore } from "@/modules/report_task/store/meeting-store";
 import type { CalendarEvent, User } from "@/modules/report_task/types";
+import { useTranslations } from "next-intl";
 
 type Ctx = {
   byDate: Record<string, CalendarEvent[]>;
@@ -77,18 +78,17 @@ export function TeamMeetingsProvider({ currentUser, children }: { currentUser: U
 
 /** แถบ "วันนี้คุณมีประชุม" เหนือปฏิทิน — ไม่มีประชุมวันนี้ไม่ขึ้น */
 export function TodayMeetingsBanner({ today }: { today: string }) {
+  const tx = useTranslations("hr");
   const ctx = useTeamMeetings();
   const list = ctx?.byDate[today] ?? [];
   if (!ctx || list.length === 0) return null;
   return (
     <div data-testid="today-meetings" className="flex flex-col gap-1.5 rounded-xl p-3 text-white" style={{ backgroundColor: MEETING_COLOR }}>
       <p className="flex items-center gap-2 text-sm font-bold">
-        <Users className="h-4 w-4" aria-hidden="true" />
-        วันนี้คุณมีประชุม {list.length} รายการ
-      </p>
+        <Users className="h-4 w-4" aria-hidden="true" />{tx.raw("k93")}{list.length}{tx.raw("k94")}</p>
       {list.map((m) => (
         <button key={m.id} type="button" onClick={() => ctx.open(m)} className="flex min-w-0 items-center gap-2 rounded-lg bg-white/15 px-2.5 py-2 text-left text-sm hover:bg-white/25">
-          <span className="shrink-0 font-bold tabular-nums">{timeOf(m) ? `${timeOf(m)} น.` : "ทั้งวัน"}</span>
+          <span className="shrink-0 font-bold tabular-nums">{timeOf(m) ? tx("k95", { p0: timeOf(m) }) : tx.raw("k96")}</span>
           <span className="min-w-0 flex-1 truncate">
             {m.title}
             {m.location && m.location !== "ไม่ระบุสถานที่" ? <span className="opacity-85"> · {m.location}</span> : null}
@@ -102,6 +102,7 @@ export function TodayMeetingsBanner({ today }: { today: string }) {
 
 /** ปุ่มสร้างประชุม — บนแถบเครื่องมือ และในหน้าต่างของวัน */
 export function CreateMeetingButton({ date, onBefore, className = "" }: { date: string; onBefore?: () => void; className?: string }) {
+  const tx = useTranslations("hr");
   const ctx = useTeamMeetings();
   if (!ctx) return null;
   return (
@@ -116,45 +117,46 @@ export function CreateMeetingButton({ date, onBefore, className = "" }: { date: 
         ctx.create(date);
       }}
     >
-      <CalendarPlus className="h-4 w-4" />
-      สร้างประชุม
-    </Button>
+      <CalendarPlus className="h-4 w-4" />{tx.raw("k97")}</Button>
   );
 }
 
 /** แถบประชุมในช่องวัน (จอกว้าง) */
 export function MeetingCellChips({ date }: { date: string }) {
+  const tx = useTranslations("hr");
   const ctx = useTeamMeetings();
   const list = ctx?.byDate[date] ?? [];
   if (list.length === 0) return null;
   return (
     <>
       {list.slice(0, 2).map((m) => (
-        <span key={m.id} data-testid="meeting-chip" title={`ประชุม · ${m.title}`} className="truncate rounded-sm px-1.5 text-[10.5px] font-bold leading-[18px] text-white" style={{ backgroundColor: MEETING_COLOR }}>
+        <span key={m.id} data-testid="meeting-chip" title={tx("k98", { p0: m.title })} className="truncate rounded-sm px-1.5 text-[10.5px] font-bold leading-[18px] text-white" style={{ backgroundColor: MEETING_COLOR }}>
           {timeOf(m) ? `${timeOf(m)} ` : ""}
           {m.title}
         </span>
       ))}
-      {list.length > 2 && <span className="self-start px-1.5 text-[11px] font-bold" style={{ color: MEETING_COLOR }}>+{list.length - 2} ประชุม</span>}
+      {list.length > 2 && <span className="self-start px-1.5 text-[11px] font-bold" style={{ color: MEETING_COLOR }}>+{list.length - 2}{tx.raw("k99")}</span>}
     </>
   );
 }
 
 /** ขีดชมพูใต้เลขวัน (มือถือ ช่องแคบใส่ชื่อไม่ได้) */
 export function MeetingCellMark({ date }: { date: string }) {
+  const tx = useTranslations("hr");
   const ctx = useTeamMeetings();
   if (!ctx?.byDate[date]?.length) return null;
-  return <span className="mx-0.5 h-1.5 shrink-0 rounded-full sm:hidden" style={{ backgroundColor: MEETING_COLOR }} title="มีประชุม" />;
+  return <span className="mx-0.5 h-1.5 shrink-0 rounded-full sm:hidden" style={{ backgroundColor: MEETING_COLOR }} title={tx.raw("k100")} />;
 }
 
 /** รายการประชุมของวันที่กด — ในหน้าต่างของวัน และใต้ปฏิทินบนมือถือ */
 export function DayMeetings({ date, onBefore }: { date: string; onBefore?: () => void }) {
+  const tx = useTranslations("hr");
   const ctx = useTeamMeetings();
   const list = ctx?.byDate[date] ?? [];
   if (!ctx || list.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-xs font-semibold text-(--ink-soft)">ประชุมของคุณวันนี้ ({list.length})</p>
+      <p className="text-xs font-semibold text-(--ink-soft)">{tx.raw("k101")}{list.length})</p>
       {list.map((m) => (
         <button
           key={m.id}
@@ -167,7 +169,7 @@ export function DayMeetings({ date, onBefore }: { date: string; onBefore?: () =>
           className="flex min-w-0 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-white hover:brightness-110"
           style={{ backgroundColor: MEETING_COLOR }}
         >
-          <span className="shrink-0 font-bold tabular-nums">{timeOf(m) || "ทั้งวัน"}</span>
+          <span className="shrink-0 font-bold tabular-nums">{timeOf(m) || tx.raw("k102")}</span>
           <span className="min-w-0 flex-1 truncate">{m.title}</span>
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>

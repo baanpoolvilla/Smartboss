@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTx } from "@/lib/i18n-server";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
@@ -47,6 +48,7 @@ export default async function HrOverviewPage({
 }: {
   searchParams: Promise<{ tab?: string; date?: string; month?: string; leave?: string }>;
 }) {
+  const tx = await getTx("hr");
   const session = await requireOrg();
   // ปุ่ม export เรียก /attendance-results ซึ่งต้องมีสิทธิ์อ่านผลลงเวลาของทุกคน
   // ฝั่ง workforce — hr.employee.manage คือสิทธิ์ที่ถูกแปลงเป็นบทบาทนั้นตอน sync
@@ -61,7 +63,7 @@ export default async function HrOverviewPage({
 
   return (
     <HrPage
-      title={TAB_TITLE[tab]}
+      title={tx(`tabTitle.${tab}`)}
       permission={HR_PERMS.access}
       // ปฏิทินทีมใช้ความกว้างเต็มหน้า ("ดันพื้นที่ให้แสดงให้เต็ม") — แท็บอื่นเป็นรายการ อ่านง่ายกว่าในคอลัมน์แคบ
       // และลดขอบบนของหน้า ("ดึงขึ้นไปอีก") — ปฏิทินได้ความสูงเพิ่ม เห็นครบเดือนโดยไม่ต้องเลื่อน
@@ -79,7 +81,7 @@ export default async function HrOverviewPage({
                     : "border-transparent text-(--ink-soft) hover:text-(--ink)"
                 }`}
               >
-                {t.label}
+                {tx(`tabs.${t.id}`)}
                 <NotifCountBadge
                   categories={["hr_leave", "hr_attendance"]}
                   types={[...t.notifTypes]}

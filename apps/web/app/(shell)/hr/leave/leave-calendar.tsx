@@ -68,9 +68,10 @@ const SPECIAL_STYLE = { borderLeft: "3px solid hsl(270 60% 50%)", backgroundColo
 /** สีของแถบ OT — ฟ้า (เดิมส้ม 28 ดูคล้ายลาพักร้อนจนงง ผู้ใช้ 31/10/2569) ไม่ชนกับเขียว (Day-Off/Holiday) / ประเภทลา */
 const OT_HUE = 205;
 
-function otHours(minutes: number): string {
+function otHours(minutes: number, en = false): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
+  if (en) return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
   return h === 0 ? `${m} นาที` : m === 0 ? `${h} ชม.` : `${h} ชม. ${m} น.`;
 }
 
@@ -276,6 +277,7 @@ function PersonToggle({ id, name, off, onToggle }: { id: string; name: string; o
 }
 
 import { CreateMeetingButton, DayMeetings, MeetingCellChips, MeetingCellMark, TodayMeetingsBanner } from "./team-meetings";
+import { useLocale, useTranslations } from "next-intl";
 
 export function LeaveCalendar({
   month,
@@ -304,6 +306,10 @@ export function LeaveCalendar({
   specialByDate?: Record<string, string>;
   people: PersonLegend[];
 }) {
+  const tx = useTranslations("hr");
+  const en = useLocale() === "en";
+  const dow = tx.raw("dow") as unknown as string[];
+  const dowFull = tx.raw("dowFull") as unknown as string[];
   const [state, formAction, pending] = useActionState(submitLeaveAction, EMPTY);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   /*
@@ -318,7 +324,7 @@ export function LeaveCalendar({
   const otsOn = (iso: string) => (showOt ? (otByDate[iso] ?? []).filter((o) => !hidden.has(o.employmentId)) : []);
   // วันนั้นคนนี้ลงวันหยุด/ลาไว้ด้วย = "มาทำ OT" ในวันหยุด
   const offThatDay = (iso: string, id: string) => (entriesByDate[iso] ?? []).some((e) => e.employmentId === id);
-  const otLabel = (iso: string, o: OtMark) => `${o.name} - ${offThatDay(iso, o.employmentId) ? "มาทำ OT" : "OT"} ${otHours(o.minutes)}`;
+  const otLabel = (iso: string, o: OtMark) => `${o.name} - ${offThatDay(iso, o.employmentId) ? tx.raw("k1") : "OT"} ${otHours(o.minutes, en)}`;
   const hasOt = Object.keys(otByDate).some((d) => d.startsWith(month));
   const [personQuery, setPersonQuery] = useState("");
   // ประเภทของบริษัท (จากฟอร์ม) + ประเภทที่มีอยู่จริงบนปฏิทินเดือนนี้ (เผื่อประเภทที่เราเองยื่นไม่ได้)
@@ -390,7 +396,7 @@ export function LeaveCalendar({
     if (swapFrom === null) return;
     if (
       !window.confirm(
-        `ขอสลับวันหยุดจาก ${swapFrom.date} เป็น ${toDate} — ต้องรออนุมัติก่อนมีผล ดำเนินการ?${leaveTypes.find((t) => t.id === swapFrom.leaveTypeId)?.forfeitsSwap ? swapForfeitWarning(swapFrom.date, toDate) : ""}`,
+        tx("k2", { p0: swapFrom.date, p1: toDate, p2: leaveTypes.find((t) => t.id === swapFrom.leaveTypeId)?.forfeitsSwap ? swapForfeitWarning(swapFrom.date, toDate) : "" }),
       )
     ) {
       return;
@@ -439,34 +445,21 @@ export function LeaveCalendar({
     <div className="flex flex-col gap-3">
       {swapFrom !== null && (
         <div className="flex items-center justify-between gap-2 rounded-(--radius) border border-(--app) bg-(--app-soft) px-3 py-2 text-sm">
-          <span>
-            กำลังสลับวันหยุดจาก <strong>{swapFrom.date}</strong> — คลิกวันที่ต้องการสลับไปในปฏิทิน
-            (ต้องรออนุมัติก่อนมีผล)
-          </span>
-          <Button type="button" size="sm" variant="outline" onClick={() => setSwapFrom(null)}>
-            ยกเลิก
-          </Button>
+          <span>{tx.raw("k3")}<strong>{swapFrom.date}</strong>{tx.raw("k4")}</span>
+          <Button type="button" size="sm" variant="outline" onClick={() => setSwapFrom(null)}>{tx.raw("k5")}</Button>
         </div>
       )}
       {swapResult?.error && <p className="text-sm text-(--danger)">{swapResult.error}</p>}
       {swapResult?.ok && (
-        <p className="text-sm text-(--ink-soft)">
-          ส่งคำขอสลับแล้ว — วันเดิมยังเป็นวันหยุดของคุณจนกว่าจะได้รับอนุมัติ
-        </p>
+        <p className="text-sm text-(--ink-soft)">{tx.raw("k6")}</p>
       )}
       {rowError && <p className="text-sm text-(--danger)">{rowError}</p>}
       {state.error && <p className="text-sm text-(--danger)">{state.error}</p>}
       {state.ok && !!state.lateNoticeDates?.length && (
-        <p className="rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
-          ลงกระชั้นชิด ({state.lateNoticeDates.map((d) => Number(d.slice(8, 10))).join(", ")}) — ส่งให้ฝ่ายบุคคลอนุมัติแล้ว
-          มีผลเมื่ออนุมัติ ระหว่างนี้ยังนับเป็นวันทำงาน
-        </p>
+        <p className="rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">{tx.raw("k7")}{state.lateNoticeDates.map((d) => Number(d.slice(8, 10))).join(", ")}{tx.raw("k8")}</p>
       )}
       {state.ok && (
-        <p className="text-sm text-(--ink-soft)">
-          บันทึกแล้ว {state.days} วัน — ประเภทที่เป็น <strong>สิทธิ์</strong> มีผลทันที ส่วนประเภทที่
-          <strong> ต้องอนุมัติ</strong> ยังถูกนับเป็นขาดงานจนกว่าจะได้รับอนุมัติ
-        </p>
+        <p className="text-sm text-(--ink-soft)">{tx.raw("k9")}{state.days}{tx.raw("k10")}<strong>{tx.raw("k11")}</strong>{tx.raw("k12")}<strong>{tx.raw("k13")}</strong>{tx.raw("k14")}</p>
       )}
 
       {/*
@@ -488,18 +481,16 @@ export function LeaveCalendar({
           className="ml-auto flex h-8 items-center gap-1.5 rounded-lg border border-(--line) px-3 text-xs font-medium text-(--ink) hover:bg-(--bg-soft)"
           style={peopleOpen || hidden.size + hiddenTypes.size + (showOt ? 0 : 1) > 0 ? { backgroundColor: "var(--app-soft)" } : undefined}
         >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          ตัวกรอง
-          {hidden.size + hiddenTypes.size + (showOt ? 0 : 1) > 0 && (
+          <SlidersHorizontal className="h-3.5 w-3.5" />{tx.raw("k15")}{hidden.size + hiddenTypes.size + (showOt ? 0 : 1) > 0 && (
             <span className="rounded-full bg-(--app) px-1.5 text-[10px] font-bold text-white">{hidden.size + hiddenTypes.size + (showOt ? 0 : 1)}</span>
           )}
         </button>
         <div className={`${peopleOpen ? "hidden sm:flex" : "hidden"} order-last shrink-0 flex-wrap items-center gap-1.5`}>
-          <span className="hidden text-(--ink-soft) sm:inline">แสดง:</span>
+          <span className="hidden text-(--ink-soft) sm:inline">{tx.raw("k16")}</span>
           {(
             [
-              [true, "วันหยุดประจำ", 150],
-              [false, "ลา", 215],
+              [true, tx.raw("k17"), 150],
+              [false, tx.raw("k18"), 215],
             ] as const
           )
             .filter(([auto]) => types.some((t) => t.autoApprove === auto))
@@ -508,12 +499,12 @@ export function LeaveCalendar({
             ))}
         </div>
         <div className={`${peopleOpen ? "order-last flex flex-wrap" : "hidden"} items-center gap-1.5`}>
-          <span className="hidden text-(--ink-soft) sm:inline">ประเภท:</span>
+          <span className="hidden text-(--ink-soft) sm:inline">{tx.raw("k19")}</span>
           {types.map((t) => (
             <FilterChip
               key={t.name}
               className={t.count === 0 ? "hidden sm:flex" : ""}
-              label={t.name === UNNAMED_TYPE ? "ไม่ระบุประเภท" : t.name}
+              label={t.name === UNNAMED_TYPE ? tx.raw("k20") : t.name}
               count={t.count}
               hue={typeHue(t.name === UNNAMED_TYPE ? null : t.name, t.autoApprove)}
               off={hiddenTypes.has(t.name)}
@@ -529,13 +520,13 @@ export function LeaveCalendar({
           type="button"
           size="sm"
           variant="outline"
-          aria-label="พิมพ์ / บันทึก PDF"
-          title="พิมพ์ / บันทึก PDF"
+          aria-label={tx.raw("k21")}
+          title={tx.raw("k22")}
           // มือถือ: ไอคอนเครื่องพิมพ์อย่างเดียว ขนาดเท่าชิป ไม่เป็นปุ่มใหญ่ตกบรรทัด
           className="h-8 w-8 shrink-0 p-0"
           onClick={() =>
             printMonth(
-              new Date(`${month}-01T00:00:00`).toLocaleDateString("th-TH", { month: "long", year: "numeric" }),
+              new Date(`${month}-01T00:00:00`).toLocaleDateString(en ? "en-GB" : "th-TH", { month: "long", year: "numeric" }),
               grid,
               (iso) =>
                 (entriesByDate[iso] ?? []).filter(
@@ -557,15 +548,15 @@ export function LeaveCalendar({
             (e) => !hidden.has(e.employmentId) && !hiddenTypes.has(e.leaveTypeName ?? UNNAMED_TYPE),
           );
           const d = new Date(`${selectedDay}T00:00:00Z`);
-          const dayLabel = `${DOW_FULL[d.getUTCDay()]} ${d.getUTCDate()}`;
+          const dayLabel = `${dowFull[d.getUTCDay()]} ${d.getUTCDate()}`;
           return (
             <div className="order-2 flex flex-col gap-1.5 rounded-(--radius) border border-(--line) p-2.5 sm:hidden">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-semibold text-(--ink)">
                   {dayLabel}
                   <span className="ml-1.5 text-xs font-normal text-(--ink-soft)">
-                    {dayEntries.length === 0 ? "ไม่มีใครหยุด" : `หยุด ${dayEntries.length} คน`}
-                    {otsOn(selectedDay).length > 0 ? ` · OT ${otsOn(selectedDay).length} คน` : ""}
+                    {dayEntries.length === 0 ? tx.raw("k23") : tx("k24", { p0: dayEntries.length })}
+                    {otsOn(selectedDay).length > 0 ? tx("k25", { p0: otsOn(selectedDay).length }) : ""}
                   </span>
                 </p>
                 <Button
@@ -580,7 +571,7 @@ export function LeaveCalendar({
                     setPicked(selectedDay);
                   }}
                 >
-                  {dayEntries.some((e) => e.mine) ? "จัดการวันหยุด" : canRequest ? "+ ลงวันหยุด" : "ดูรายละเอียด"}
+                  {dayEntries.some((e) => e.mine) ? tx.raw("k26") : canRequest ? tx.raw("k27") : tx.raw("k28")}
                 </Button>
               </div>
               <DayMeetings date={selectedDay} />
@@ -606,7 +597,7 @@ export function LeaveCalendar({
                     }}
                   >
                     <span className="min-w-0 flex-1 truncate">{labelOf(entry)}</span>
-                    {waiting && <span className="shrink-0 text-[11px] font-normal">รออนุมัติ</span>}
+                    {waiting && <span className="shrink-0 text-[11px] font-normal">{tx.raw("k29")}</span>}
                   </div>
                 );
               })}
@@ -628,36 +619,36 @@ export function LeaveCalendar({
           <div>
           {employmentId !== null && (
             <>
-              <p className="mb-1.5 text-xs font-semibold text-(--ink)">ปฏิทินของฉัน</p>
-              <PersonToggle id={employmentId} name={`${myName} (ฉัน)`} off={hidden.has(employmentId)} onToggle={toggle} />
+              <p className="mb-1.5 text-xs font-semibold text-(--ink)">{tx.raw("k30")}</p>
+              <PersonToggle id={employmentId} name={tx("k31", { p0: myName })} off={hidden.has(employmentId)} onToggle={toggle} />
               <div className="my-3 border-t border-(--line)" />
             </>
           )}
           <div className="mb-1.5 flex items-center justify-between">
-            <p className="text-xs font-semibold text-(--ink)">คนในทีม</p>
+            <p className="text-xs font-semibold text-(--ink)">{tx.raw("k32")}</p>
             {people.length > 0 && (
               <button
                 type="button"
                 className="text-[11px] font-medium text-(--app) hover:underline"
                 onClick={() => setHidden(hidden.size > 0 ? new Set() : new Set(people.map((p) => p.id)))}
               >
-                {hidden.size > 0 ? "แสดงทั้งหมด" : "ซ่อนทั้งหมด"}
+                {hidden.size > 0 ? tx.raw("k33") : tx.raw("k34")}
               </button>
             )}
           </div>
-          <p className="mb-2 text-[11px] leading-snug text-(--ink-soft)">ติ๊กเพื่อแสดง/ซ่อนวันหยุดและวันลาของแต่ละคนในปฏิทิน</p>
+          <p className="mb-2 text-[11px] leading-snug text-(--ink-soft)">{tx.raw("k35")}</p>
           {people.length > 6 && (
             <input
               value={personQuery}
               onChange={(e) => setPersonQuery(e.target.value)}
-              placeholder="ค้นหาชื่อ"
-              aria-label="ค้นหาชื่อ"
+              placeholder={tx.raw("k36")}
+              aria-label={tx.raw("k37")}
               className="mb-2 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-2.5 py-1.5 text-xs outline-none focus:border-(--app) [@media(pointer:coarse)]:text-base"
             />
           )}
           {/* <640px: รายชื่อสูงพอเห็นราว 5 คน ที่เหลือเลื่อนนิ้วในกล่อง — ไม่ดันทั้งหน้ายาวลงไปเป็นสิบแถว */}
           <div className="flex max-h-[11.5rem] flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-(--radius) border border-(--line) p-1 sm:max-h-none sm:overflow-visible sm:border-0 sm:p-0">
-            {people.length === 0 && <p className="text-xs text-(--ink-soft)">ยังไม่มีใครลงวันหยุดเดือนนี้</p>}
+            {people.length === 0 && <p className="text-xs text-(--ink-soft)">{tx.raw("k38")}</p>}
             {people
               .filter((p) => p.id !== employmentId && p.name.toLowerCase().includes(personQuery.trim().toLowerCase()))
               .map((person) => (
@@ -673,12 +664,12 @@ export function LeaveCalendar({
         <div className="order-1 min-w-0 lg:order-2">
           <div className="sm:min-w-[38rem]">
             <div className="grid grid-cols-7 border-b border-(--line) pb-1">
-              {DOW.map((d, i) => (
+              {dow.map((d, i) => (
                 <span
                   key={d}
                   // สีหลักแทนสีจาง — ธีมมืดมองไม่ออก (ผู้ใช้ 26/11/2569)
                   className="text-center text-xs font-semibold text-(--ink)"
-                  title={DOW_FULL[i]}
+                  title={dowFull[i]}
                 >
                   {d}
                 </span>
@@ -716,7 +707,7 @@ export function LeaveCalendar({
                     <span className="flex items-center justify-between">
                       {heavy && (
                         <span
-                          title={`${all.length} คนหยุดพร้อมกันวันนี้`}
+                          title={tx("k39", { p0: all.length })}
                           className="text-[10px] font-semibold"
                           style={{ color: "var(--tone-warn)" }}
                         >
@@ -786,7 +777,7 @@ export function LeaveCalendar({
                       return (
                         <span
                           key={`${entry.employmentId}-${index}`}
-                          title={`${labelOf(entry)} · ${entry.autoApprove ? "วันหยุดประจำ (สิทธิ์)" : entry.status === "APPROVED" ? "ลา · อนุมัติแล้ว" : "ลา · รออนุมัติ"}${entry.pendingSwapTo ? ` · ขอสลับไป ${entry.pendingSwapTo} (รออนุมัติ)` : ""}`}
+                          title={`${labelOf(entry)} · ${entry.autoApprove ? tx.raw("k40") : entry.status === "APPROVED" ? tx.raw("k41") : tx.raw("k42")}${entry.pendingSwapTo ? tx("k43", { p0: entry.pendingSwapTo }) : ""}`}
                           className={`truncate rounded-sm px-1.5 text-[10.5px] leading-[18px] ${index >= MAX_PER_DAY ? "hidden xl:block" : ""}`}
                           style={{
                             borderLeft: `3px solid hsl(${hue} 65% 45%)`,
@@ -807,15 +798,14 @@ export function LeaveCalendar({
                     {entries.length > MAX_PER_DAY && (
                       <span className={`self-start px-1.5 text-[11px] font-semibold text-(--app-strong) ${entries.length > MAX_PER_DAY_WIDE ? "" : "xl:hidden"}`}>
                         <span className="xl:hidden">+{entries.length - MAX_PER_DAY}</span>
-                        <span className="hidden xl:inline">+{entries.length - MAX_PER_DAY_WIDE}</span> เพิ่มเติม
-                      </span>
+                        <span className="hidden xl:inline">+{entries.length - MAX_PER_DAY_WIDE}</span>{tx.raw("k44")}</span>
                     )}
 
                     {/* OT ที่อนุมัติแล้ว — แถบส้ม ต่อท้ายวันหยุด/ลา ("มาทำ OT" = วันนั้นลงวันหยุดไว้ด้วย) */}
                     {ots.slice(0, 2).map((o) => (
                       <span
                         key={`ot-${o.employmentId}`}
-                        title={`${otLabel(cell.iso, o)}${o.times ? ` · ${o.times}` : ""} · อนุมัติแล้ว`}
+                        title={tx("k45", { p0: otLabel(cell.iso, o), p1: o.times ? ` · ${o.times}` : "" })}
                         className="truncate rounded-sm px-1.5 text-[10.5px] leading-[18px] font-medium"
                         style={{
                           borderLeft: `3px solid hsl(${OT_HUE} 85% 48%)`,
@@ -906,8 +896,8 @@ export function LeaveCalendar({
       {!canRequest && (
         <p className="border-t border-(--line) pt-3 text-sm text-(--ink-soft)">
           {employmentId === null
-            ? "บัญชีนี้ยังไม่ถูกผูกกับทะเบียนพนักงาน — ดูปฏิทินได้แต่ลงวันหยุดเองไม่ได้ แจ้งฝ่ายบุคคลให้เพิ่มคุณเข้าทะเบียนก่อน"
-            : "ยังไม่มีประเภทการลาในระบบ — ฝ่ายบุคคลต้องสร้างก่อนอย่างน้อยหนึ่งประเภท"}
+            ? tx.raw("k46")
+            : tx.raw("k47")}
         </p>
       )}
 
@@ -938,7 +928,7 @@ export function LeaveCalendar({
             });
           }}
           onCancelDay={(requestId) => {
-            if (!window.confirm(`ยกเลิกวันหยุดวันที่ ${picked} ?`)) return;
+            if (!window.confirm(tx("k48", { p0: picked }))) return;
             const form = new FormData();
             form.set("requestId", requestId);
             form.set("reason", "ยกเลิกจากปฏิทินวันหยุด");
@@ -947,7 +937,7 @@ export function LeaveCalendar({
               try {
                 await cancelLeaveAction(form);
               } catch (error) {
-                setRowError(error instanceof Error ? error.message : "ยกเลิกไม่สำเร็จ");
+                setRowError(error instanceof Error ? error.message : tx.raw("k49"));
               }
             });
           }}
@@ -1004,6 +994,7 @@ function DayDialog({
   onCancelDay: (requestId: string) => void;
   onRelabel: (requestId: string, label: string) => void;
 }) {
+  const tx = useTranslations("hr");
   // ผลที่ค้างมาจากก่อนเปิดหน้าต่างนี้ไม่นับ (เป็นของวันอื่น)
   const [resultAtOpen] = useState(result);
   const submitError = result !== resultAtOpen ? result.error : undefined;
@@ -1034,22 +1025,20 @@ function DayDialog({
   // ── โหมดแก้ไข: วันนี้เป็นวันหยุดของเราอยู่แล้ว ──
   if (mine) {
     return (
-      <Modal title={`วันหยุดของคุณ · ${date}`} onClose={onClose}>
+      <Modal title={tx("k50", { p0: date })} onClose={onClose}>
         <div className="flex flex-col gap-4">
           <p className="text-sm text-(--ink-soft)">
-            {mine.leaveTypeName ?? "วันหยุด"} ·{" "}
+            {mine.leaveTypeName ?? tx.raw("k51")} ·{" "}
             {mine.status === "APPROVED"
-              ? "มีผลแล้ว"
-              : "รออนุมัติ — ยังถูกนับเป็นขาดงานจนกว่าจะอนุมัติ"}
+              ? tx.raw("k52")
+              : tx.raw("k53")}
           </p>
           {mine.pendingSwapTo && (
-            <p className="rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)">
-              ขอสลับไปวันที่ <strong>{mine.pendingSwapTo}</strong> แล้ว · รออนุมัติ — วันนี้ยังเป็นวันหยุดของคุณจนกว่าจะอนุมัติ
-            </p>
+            <p className="rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)">{tx.raw("k54")}<strong>{mine.pendingSwapTo}</strong>{tx.raw("k55")}</p>
           )}
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-(--ink-soft)">ชื่อที่แสดงบนปฏิทิน</span>
+            <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k56")}</span>
             <input
               value={editLabel}
               onChange={(e) => setEditLabel(e.target.value)}
@@ -1057,9 +1046,7 @@ function DayDialog({
               placeholder={`${firstWord(myName)}-${mine.leaveTypeName ?? "หยุด"}`}
               className={fieldClass}
             />
-            <span className="text-xs text-(--ink-soft)">
-              ปล่อยว่างเพื่อกลับไปใช้ชื่อที่ระบบตั้งให้ (ชื่อคุณ + ประเภท)
-            </span>
+            <span className="text-xs text-(--ink-soft)">{tx.raw("k57")}</span>
           </label>
 
           <div className="flex flex-col gap-2 border-t border-(--line) pt-3">
@@ -1069,9 +1056,7 @@ function DayDialog({
                 variant="outline"
                 disabled={busy}
                 onClick={() => onStartSwap(mine)}
-              >
-                ⇄ สลับวันหยุดนี้ไปวันอื่น (ต้องรออนุมัติ)
-              </Button>
+              >{tx.raw("k58")}</Button>
             )}
             {mine.pendingSwapRequestId && (
               <Button
@@ -1079,9 +1064,7 @@ function DayDialog({
                 variant="outline"
                 disabled={busy}
                 onClick={() => onCancelDay(mine.pendingSwapRequestId!)}
-              >
-                ยกเลิกคำขอสลับ (วันหยุดอยู่วันนี้ตามเดิม)
-              </Button>
+              >{tx.raw("k59")}</Button>
             )}
             {mine.requestId && (
               <Button
@@ -1089,14 +1072,10 @@ function DayDialog({
                 variant="danger"
                 disabled={busy}
                 onClick={() => onCancelDay(mine.requestId!)}
-              >
-                ยกเลิกวันหยุดวันนี้
-              </Button>
+              >{tx.raw("k60")}</Button>
             )}
             {!mine.requestId && (
-              <p className="text-xs text-(--ink-soft)">
-                ใบนี้ไม่ได้ยื่นจากบัญชีนี้ จึงแก้ไข/ยกเลิกจากที่นี่ไม่ได้ — ติดต่อฝ่ายบุคคล
-              </p>
+              <p className="text-xs text-(--ink-soft)">{tx.raw("k61")}</p>
             )}
           </div>
 
@@ -1115,7 +1094,7 @@ function DayDialog({
                 disabled={busy || editLabel === mine.displayLabel}
                 onClick={() => onRelabel(mine.requestId!, editLabel)}
               >
-                {busy ? "กำลังบันทึก…" : "บันทึกชื่อ"}
+                {busy ? tx.raw("k62") : tx.raw("k63")}
               </Button>
             ) : null
           }
@@ -1127,14 +1106,14 @@ function DayDialog({
   // ── ดูอย่างเดียว: ลงวันหยุดเองไม่ได้ ──
   if (!canRequest || leaveTypes.length === 0) {
     return (
-      <Modal title={`วันที่ ${date}`} onClose={onClose}>
+      <Modal title={tx("k64", { p0: date })} onClose={onClose}>
         <OthersOnDay entries={entries} />
         <p className="mt-3 text-sm text-(--ink-soft)">
           {employmentId === null
-            ? "บัญชีนี้ยังไม่ถูกผูกกับทะเบียนพนักงาน จึงลงวันหยุดเองไม่ได้"
+            ? tx.raw("k65")
             : allLeaveTypes.length > 0
-              ? "สิทธิ์วันหยุดของเดือนนี้ใช้หมดแล้ว"
-              : "ยังไม่มีประเภทการลาในระบบ"}
+              ? tx.raw("k66")
+              : tx.raw("k67")}
         </p>
         <ModalActions date={date} onClose={onClose} confirm={null} />
       </Modal>
@@ -1143,7 +1122,7 @@ function DayDialog({
 
   // ── โหมดลงวันหยุดใหม่ ──
   return (
-    <Modal title={`ลงวันหยุด · ${date}`} onClose={onClose}>
+    <Modal title={tx("k68", { p0: date })} onClose={onClose}>
       {/*
         ฟอร์มจริงเป็น <form action={formAction}> ไม่ใช่ onClick แล้วเรียก action เอง
         — ยังส่งได้แม้ JS ยังโหลดไม่เสร็จ และ useActionState คุม pending ให้อยู่แล้ว
@@ -1158,7 +1137,7 @@ function DayDialog({
         ))}
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-(--ink-soft)">ประเภทการลา *</span>
+          <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k69")}</span>
           <select
             name="leave_type_id"
             required
@@ -1180,15 +1159,13 @@ function DayDialog({
             ))}
           </select>
           {lateNotice && (
-            <span className="text-xs font-medium text-(--ink)" data-testid="late-notice">
-              ลงกระชั้นชิด — ฝ่ายบุคคลต้องกดอนุมัติก่อนจึงมีผล ระหว่างรอยังนับเป็นวันทำงาน
-            </span>
+            <span className="text-xs font-medium text-(--ink)" data-testid="late-notice">{tx.raw("k70")}</span>
           )}
           {yearlyOver && <span className="text-xs font-medium text-(--danger)" data-testid="yearly-over">{yearlyOver}</span>}
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-(--ink-soft)">ชื่อที่แสดงบนปฏิทิน</span>
+          <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k71")}</span>
           <input
             name="display_label"
             value={label}
@@ -1199,13 +1176,11 @@ function DayDialog({
             maxLength={60}
             className={fieldClass}
           />
-          <span className="text-xs text-(--ink-soft)">
-            ทั้งทีมเห็นชื่อนี้ — ใส่อะไรที่คนอ่านแล้วรู้เรื่อง เช่น “Bee-Off” หรือ “กาย-ควง OT”
-          </span>
+          <span className="text-xs text-(--ink-soft)">{tx.raw("k72")}</span>
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-(--ink-soft)">หยุดถึงวันที่</span>
+          <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k73")}</span>
           <input
             type="date"
             value={endDate}
@@ -1215,15 +1190,15 @@ function DayDialog({
           />
           <span className="text-xs text-(--ink-soft)">
             {dates.length === 1
-              ? "หยุดวันเดียว"
-              : `หยุด ${dates.length} วัน (${date} ถึง ${endDate})`}
+              ? tx.raw("k74")
+              : tx("k75", { p0: dates.length, p1: date, p2: endDate })}
           </span>
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-(--ink-soft)">เหตุผล</span>
-          <input name="reason" maxLength={500} placeholder="ธุระส่วนตัว" className={fieldClass} />
-          <span className="text-xs text-(--ink-soft)">เห็นเฉพาะผู้อนุมัติ ไม่ขึ้นบนปฏิทินรวม</span>
+          <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k76")}</span>
+          <input name="reason" maxLength={500} placeholder={tx.raw("k77")} className={fieldClass} />
+          <span className="text-xs text-(--ink-soft)">{tx.raw("k78")}</span>
         </label>
       </form>
 
@@ -1243,14 +1218,14 @@ function DayDialog({
         confirm={
           <Button type="submit" form="day-off-form" disabled={submitting || !!yearlyOver}>
             {submitting
-              ? "กำลังบันทึก…"
+              ? tx.raw("k79")
               : dates.length === 1
                 ? yearlyType
-                  ? `ขอ${yearlyType.label}`
-                  : "ลงวันหยุด"
+                  ? tx("k80", { p0: yearlyType.label })
+                  : tx.raw("k81")
                 : yearlyType
-                  ? `ขอ${yearlyType.label} ${dates.length} วัน`
-                  : `ลงวันหยุด ${dates.length} วัน`}
+                  ? tx("k82", { p0: yearlyType.label, p1: dates.length })
+                  : tx("k83", { p0: dates.length })}
           </Button>
         }
       />
@@ -1260,15 +1235,16 @@ function DayDialog({
 
 /** ใครหยุดวันนี้บ้าง — ทุกโหมดของหน้าต่างใช้ร่วมกัน */
 function OthersOnDay({ entries }: { entries: DayEntry[] }) {
+  const tx = useTranslations("hr");
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   if (entries.length === 0) {
-    return <p className="text-sm text-(--ink-soft)">วันนี้ยังไม่มีใครหยุด</p>;
+    return <p className="text-sm text-(--ink-soft)">{tx.raw("k84")}</p>;
   }
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-xs font-medium text-(--ink-soft)">วันนี้หยุด {entries.length} คน</p>
+      <p className="text-xs font-medium text-(--ink-soft)">{tx.raw("k85")}{entries.length}{tx.raw("k86")}</p>
       {entries.map((e, i) => (
         <div key={`${e.employmentId}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="min-w-0 flex-1">
@@ -1277,7 +1253,7 @@ function OthersOnDay({ entries }: { entries: DayEntry[] }) {
               style={{ backgroundColor: `hsl(${typeHue(e.leaveTypeName, e.autoApprove)} 65% 45%)` }}
             />
             {labelOf(e)}
-            {e.status === "PENDING" && <span className="text-(--ink-soft)"> · รออนุมัติ</span>}
+            {e.status === "PENDING" && <span className="text-(--ink-soft)">{tx.raw("k87")}</span>}
           </span>
           {/* ผู้อนุมัติยกเลิกแทนเจ้าของใบได้ (ลงเกินโควตา/ลงผิดวัน) — ของตัวเองใช้ปุ่มยกเลิกของตัวเองด้านบน */}
           {!e.mine &&
@@ -1299,11 +1275,9 @@ function OthersOnDay({ entries }: { entries: DayEntry[] }) {
                     });
                   }}
                 >
-                  {busy ? "กำลังยกเลิก…" : "ยืนยันยกเลิก"}
+                  {busy ? tx.raw("k88") : tx.raw("k89")}
                 </Button>
-                <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={() => setConfirming(null)}>
-                  ไม่ยกเลิก
-                </Button>
+                <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={busy} onClick={() => setConfirming(null)}>{tx.raw("k90")}</Button>
               </span>
             ) : (
               <Button
@@ -1315,9 +1289,7 @@ function OthersOnDay({ entries }: { entries: DayEntry[] }) {
                   setError(null);
                   setConfirming(e.requestId!);
                 }}
-              >
-                ยกเลิกให้
-              </Button>
+              >{tx.raw("k91")}</Button>
             ))}
         </div>
       ))}
@@ -1331,6 +1303,7 @@ function OthersOnDay({ entries }: { entries: DayEntry[] }) {
  * ปุ่มยืนยันของแต่ละโหมดไว้ ไม่ต้องเขียนซ้ำสามที่
  */
 function ModalActions({ date, onClose, confirm }: { date: string; onClose: () => void; confirm: React.ReactNode }) {
+  const tx = useTranslations("hr");
   return (
     <>
       <div className="mt-3 empty:hidden">
@@ -1338,9 +1311,7 @@ function ModalActions({ date, onClose, confirm }: { date: string; onClose: () =>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-(--line) pt-3">
         <CreateMeetingButton date={date} onBefore={onClose} className="h-10" />
-        <Button type="button" variant="outline" onClick={onClose}>
-          ปิด
-        </Button>
+        <Button type="button" variant="outline" onClick={onClose}>{tx.raw("k92")}</Button>
         {confirm}
       </div>
     </>
