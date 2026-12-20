@@ -5,6 +5,9 @@ import { Logo } from "@/components/logo";
 import { ModuleStrip } from "@/components/module-strip";
 import { LoginForm } from "./login-form";
 import { googleConfig } from "@/lib/google-oauth";
+import { cookies } from "next/headers";
+import { LanguageSwitch } from "@/components/language-switch";
+import { i18nEnabled, LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i18n";
 
 export default async function LoginPage({
   searchParams,
@@ -16,6 +19,8 @@ export default async function LoginPage({
   if (session) redirect("/");
 
   const { next, idle, changed, oauth } = await searchParams;
+  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const ui = messagesFor(locale).ui;
   // บอกให้ชัดว่าทำไมถึงมาอยู่หน้านี้ — ไม่งั้นคนจะนึกว่าระบบหลุดเอง
   const idleMinutes = Number(idle);
   const oauthMessage: Record<string, string> = {
@@ -40,7 +45,7 @@ export default async function LoginPage({
           <div className="mb-6 flex flex-col items-center gap-2 text-center">
             <Logo size="lg" />
             <h1 className="mt-2 text-lg font-semibold text-(--ink)">
-              เข้าสู่ระบบ
+              {ui.signIn}
             </h1>
           </div>
 
@@ -51,25 +56,30 @@ export default async function LoginPage({
               href="/api/auth/google"
               className="mt-3 flex h-11 items-center justify-center rounded-(--radius) border border-(--line) text-sm font-semibold text-(--ink)"
             >
-              เข้าสู่ระบบด้วย Google
+              {ui.google}
             </a>
           )}
 
           {/* สมัครเอง + ลืมรหัสผ่าน (13/12/2569) */}
           <div className="mt-5 flex flex-col items-center gap-2 text-sm">
             <Link href="/forgot-password" className="text-(--ink-soft) underline" data-testid="login-forgot">
-              ลืมรหัสผ่าน?
+              {ui.forgot}
             </Link>
             <p className="m-0 text-(--ink-soft)">
-              ยังไม่มีบัญชีบริษัท?{" "}
+              {ui.noAccount}{" "}
               <Link href="/signup" className="font-semibold text-(--brand-navy) underline" data-testid="login-signup">
-                สมัครใช้งานฟรี
+                {ui.signUp}
               </Link>
             </p>
           </div>
           <p className="mt-3 text-center text-xs text-(--ink-soft)">
-            พนักงาน: ขอลิงก์เชิญจากผู้ดูแลบริษัทของคุณ
+            {ui.staffHint}
           </p>
+          {i18nEnabled() && (
+            <div className="mt-4 flex justify-center">
+              <LanguageSwitch locale={locale} />
+            </div>
+          )}
         </div>
 
         <div className="mt-6 flex flex-col items-center gap-3">

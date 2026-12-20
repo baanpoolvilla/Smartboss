@@ -1,0 +1,22 @@
+{
+  "ui": {
+    "home": "Home",
+    "chat": "Chat",
+    "reports": "Reports",
+    "tasks": "Tasks",
+    "account": "Account",
+    "more": "More",
+    "myAccount": "My account",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "confirmCode": "Verify code",
+    "email": "Email",
+    "password": "Password",
+    "forgot": "Forgot password?",
+    "noAccount": "No company account yet?",
+    "signUp": "Sign up free",
+    "staffHint": "Staff: ask your company admin for an invite link",
+    "google": "Sign in with Google",
+    "language": "Language"
+  }
+}

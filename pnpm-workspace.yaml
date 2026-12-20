@@ -17,6 +17,8 @@ supportedArchitectures:
     - glibc
 
 allowBuilds:
+  # มากับ next-intl (ใช้ตอน dev ของปลั๊กอินที่เราไม่ได้ใช้) — ไม่ต้องรันสคริปต์ติดตั้ง
+  '@parcel/watcher': false
   '@prisma/client': true
   '@prisma/engines': true
   '@swc/core': true

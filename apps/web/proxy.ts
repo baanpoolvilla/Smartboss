@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccessToken } from "@smartboss/auth/jwt";
-import { apiRateDecision, clientIp } from "./lib/api-rate-limit";
+import { apiRateDecision, clientIp, countsForRateLimit } from "./lib/api-rate-limit";
 
 /*
  * เดิมชื่อ middleware.ts — Next 16 เปลี่ยนชื่อ convention เป็น proxy
@@ -85,7 +85,7 @@ function redirectTo(req: NextRequest, url: URL): NextResponse {
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
-  if (pathname.startsWith("/api/") && apiRateDecision(clientIp(req.headers)) === "block") {
+  if (countsForRateLimit(pathname) && apiRateDecision(clientIp(req.headers)) === "block") {
     return NextResponse.json({ error: "คำขอถี่เกินไป ลองใหม่อีกครั้ง" }, { status: 429, headers: { "Retry-After": "1" } });
   }
 

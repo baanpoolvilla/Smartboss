@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { LanguageSwitch } from "@/components/language-switch";
+import { i18nEnabled, LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i18n";
 import { requireAuth } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 import { Card } from "@smartboss/ui/components/card";
@@ -31,6 +34,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ pw?: string }> }) {
   const session = await requireAuth();
+  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   const { pw } = await searchParams;
 
   const user = await prisma.user.findUniqueOrThrow({
@@ -82,6 +86,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           ให้แจ้งผู้ดูแลของบริษัท
         </p>
       </SectionCard>
+
+      {i18nEnabled() && (
+        <SectionCard title={messagesFor(locale).ui.language}>
+          <LanguageSwitch locale={locale} />
+        </SectionCard>
+      )}
 
       {/* ธีมหน้าจอ (ผู้ใช้ 23/11/2569) — จำในเครื่องนี้ · มือถือเปลี่ยนได้ที่นี่ที่เดียว */}
       <SectionCard title="ธีมหน้าจอ" description="สว่าง · มืด · หรือตามที่ตั้งไว้ในเครื่อง (มือถือ/คอมสลับโหมดเองตามเวลา) — จำไว้ในเครื่องนี้">

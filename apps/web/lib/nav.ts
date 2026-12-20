@@ -1,6 +1,8 @@
 import { maybeNotifyPendingOvertime } from "@/modules/hr/lib/hr-notify";
 import { sweepDueAccountDisables } from "@/lib/offboarding";
 import { cache } from "react";
+import { cookies } from "next/headers";
+import { LOCALE_COOKIE, resolveLocale, translateModules } from "@/lib/i18n";
 import { getSession, loadAuthUser } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 import { getVisibleModules, type ModuleManifest } from "@/module-registry";
@@ -132,7 +134,8 @@ export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
       avatarUrl: user.avatarUrl,
       roleLabel: roleLabel(user.roles),
     },
-    modules,
+    // คนงานมีภาษาของตัวเองอยู่แล้ว (daily_worker/i18n) — ไม่ทับ
+    modules: workerLang === null ? translateModules(resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value), modules) : modules,
     unread: await unreadCount(user.id),
     tour: {
       role: user.roles.includes(WORKER_ROLE_CODE) ? null : guideRoleOf(user.roles),

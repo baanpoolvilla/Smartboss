@@ -2,9 +2,9 @@
  * จำกัดคำขอ API ต่อ IP ต่อวินาที — TOR แถว 134
  *
  * นับในหน่วยความจำของโปรเซสเว็บ (prod มีโปรเซสเดียว) จึงไม่พึ่ง Redis
- * ค่าเริ่มต้น "จดอย่างเดียว ไม่บล็อก" เพราะทั้งออฟฟิศออกเน็ตด้วย IP เดียวได้ — ดู log ก่อนแล้วค่อยเปิดบล็อก
+ * เกินเพดานตอบ 429 · การโหลดรูป/ไฟล์ (/api/files) ไม่นับ เพราะหน้าเดียวยิงได้หลายสิบครั้ง และทั้งออฟฟิศใช้ IP เดียวได้
  *   API_RATE_LIMIT_PER_SEC=100   (0 = ปิด)
- *   API_RATE_LIMIT_ENFORCE=1     ตอบ 429 จริง
+ *   API_RATE_LIMIT_ENFORCE=0     จดอย่างเดียว ไม่บล็อก
  */
 const windows = new Map<string, { second: number; count: number }>();
 
@@ -30,8 +30,10 @@ export function apiRateDecision(
   if (w.count <= limit) return "ok";
   // จดครั้งเดียวต่อวินาทีต่อ IP กัน log ท่วม
   if (w.count === limit + 1) console.warn(`[rate-limit] ip=${ip} เกิน ${limit} คำขอ/วินาที`);
-  return env.API_RATE_LIMIT_ENFORCE === "1" ? "block" : "log";
+  return env.API_RATE_LIMIT_ENFORCE === "0" ? "log" : "block";
 }
+
+export const countsForRateLimit = (pathname: string) => pathname.startsWith("/api/") && !pathname.startsWith("/api/files/");
 
 /** Caddy เขียนทับ X-Forwarded-For จากภายนอก ตัวแรกจึงเป็น IP จริงของผู้เรียก */
 export function clientIp(headers: { get(name: string): string | null }): string | null {

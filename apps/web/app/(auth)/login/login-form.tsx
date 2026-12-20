@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
@@ -27,6 +28,7 @@ function resetIdleClock(value: string | null) {
 
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
   const router = useRouter();
+  const t = useTranslations("ui");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -158,7 +160,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
 
       <div className={needCode ? "hidden" : "flex flex-col gap-1.5"}>
         <label htmlFor="email" className="text-sm font-medium text-(--ink)">
-          อีเมล
+          {t("email")}
         </label>
         <Input
           id="email"
@@ -177,7 +179,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
           htmlFor="password"
           className="text-sm font-medium text-(--ink)"
         >
-          รหัสผ่าน
+          {t("password")}
         </label>
         <div className="relative">
           <Input
@@ -211,10 +213,10 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         {loading ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
-            กำลังเข้าสู่ระบบ...
+            {t("signingIn")}
           </>
         ) : (
-          needCode ? "ยืนยันรหัส" : "เข้าสู่ระบบ"
+          needCode ? t("confirmCode") : t("signIn")
         )}
       </Button>
     </form>

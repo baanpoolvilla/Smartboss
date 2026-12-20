@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { Fragment, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { IntentLink } from "@/components/shell/intent-link";
@@ -178,6 +180,7 @@ function LauncherFrame({
   tabs: MainTabs;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("ui");
   const router = useRouter();
   // มือถือ: ปุ่มย้อนกลับปิดเมนูโปรไฟล์ก่อน
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -242,7 +245,7 @@ function LauncherFrame({
               {/* รอให้เมนูปิด (และถอยช่องประวัติของปุ่มย้อนกลับ) เสร็จก่อนค่อยเปลี่ยนหน้า — บนมือถือ
                   การถอยนั้นเคยยกเลิกการไปหน้าบัญชี "กดบัญชีของฉันไม่ได้" */}
               <DropdownMenuItem onSelect={() => whenHistorySettled(() => router.push("/account"))}>
-                บัญชีของฉัน
+                {t("myAccount")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <div className="px-1 py-0.5">
@@ -404,6 +407,7 @@ function ModuleBottomNav({
   primary: ModuleMenuItem[];
   overflow: ModuleMenuItem[];
 }) {
+  const t = useTranslations("ui");
   const [sheetOpen, setSheetOpen] = useState(false);
   useBackToClose(sheetOpen, () => setSheetOpen(false));
   const overflowActive = overflow.some((m) =>
@@ -415,7 +419,7 @@ function ModuleBottomNav({
       <BottomBar>
         {/* ช่องซ้ายสุด = กลับหน้าหลัก ตำแหน่งเดียวกับ "หน้าหลัก" บนแถบของหน้าแรก — เดิมต้องกด
             "เพิ่มเติม" แล้วหา "กลับหน้ารวมแอป" ("พอไปหน้าอื่นๆมันต้องกด…ไปยังหน้าแรก") */}
-        <BottomNavItem label="หน้าหลัก" icon="Home" href="/" active={false} home />
+        <BottomNavItem label={t("home")} icon="Home" href="/" active={false} home />
         {primary.map((menu) => (
           <BottomNavItem
             dot
@@ -431,7 +435,7 @@ function ModuleBottomNav({
         {overflow.length > 0 && (
           <BottomNavItem
             dot
-            label="เพิ่มเติม"
+            label={t("more")}
             active={overflowActive}
             onClick={() => setSheetOpen(true)}
           />
@@ -591,6 +595,7 @@ function BottomBar({ children }: { children: React.ReactNode }) {
  * — "เอาออกจากหน้านี้ ให้ไปอยู่ใน HR เป็นหัวข้อนึง"
  */
 function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs }) {
+  const t = useTranslations("ui");
   const inChat = !!tabs.chatPath && (pathname === tabs.chatPath || pathname.startsWith(tabs.chatPath + "/"));
   const inReport = !!tabs.reportPath && !inChat && pathname.startsWith("/chat-report");
   const inTask = !!tabs.taskPath && pathname.startsWith("/report-task");
@@ -600,11 +605,11 @@ function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs })
 
   return (
     <BottomBar>
-      <BottomNavItem dot label="หน้าหลัก" icon="Home" href="/" active={inHome} />
-      {tabs.chatPath && <BottomNavItem dot label="แชท" icon="MessageCircle" href={tabs.chatPath} active={inChat} />}
-      {tabs.reportPath && <BottomNavItem dot label="รายงาน" icon="MessageSquareText" href={tabs.reportPath} active={inReport} />}
-      {tabs.taskPath && <BottomNavItem dot label="งาน" icon="KanbanSquare" href={tabs.taskPath} active={inTask} />}
-      <BottomNavItem dot label="บัญชี" icon="User" href="/account" active={inAccount} />
+      <BottomNavItem dot label={t("home")} icon="Home" href="/" active={inHome} />
+      {tabs.chatPath && <BottomNavItem dot label={t("chat")} icon="MessageCircle" href={tabs.chatPath} active={inChat} />}
+      {tabs.reportPath && <BottomNavItem dot label={t("reports")} icon="MessageSquareText" href={tabs.reportPath} active={inReport} />}
+      {tabs.taskPath && <BottomNavItem dot label={t("tasks")} icon="KanbanSquare" href={tabs.taskPath} active={inTask} />}
+      <BottomNavItem dot label={t("account")} icon="User" href="/account" active={inAccount} />
     </BottomBar>
   );
 }

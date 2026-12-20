@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { parseThemePref, SYSTEM_THEME_SCRIPT, THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
 import { FileLinkInterceptor } from "@/components/file-preview/file-link-interceptor";
+import { I18nProvider } from "@/components/i18n-provider";
+import { LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -25,6 +27,15 @@ export async function generateViewport(): Promise<Viewport> {
   };
 }
 
+const SCHEMA_ORG = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "SmartBoss",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description: "ระบบบริหารจัดการภายในองค์กร",
+});
+
 export default async function RootLayout({
   children,
 }: {
@@ -33,8 +44,9 @@ export default async function RootLayout({
   // ธีมหน้าจอ (lib/theme.ts) — ตั้งตั้งแต่ HTML แรก ไม่กระพริบ · ไม่เคยเลือก = สว่างแบบเดิม
   const pref = parseThemePref((await cookies()).get(THEME_COOKIE)?.value);
   const dark = pref === "dark";
+  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   return (
-    <html lang="th" data-theme-pref={pref} data-theme={dark ? "dark" : "light"} className={dark ? "dark" : undefined} suppressHydrationWarning>
+    <html lang={locale} data-theme-pref={pref} data-theme={dark ? "dark" : "light"} className={dark ? "dark" : undefined} suppressHydrationWarning>
       {pref === "system" && (
         <head>
           <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
@@ -42,7 +54,11 @@ export default async function RootLayout({
       )}
       {/* spellcheck สืบทอดลงทุกช่องพิมพ์ — ปิดที่ body ที่เดียว ไม่มีเส้นแดงใต้คำไทย/ชื่อคนอีก */}
       <body spellCheck={false}>
-        {children}
+        {/* Schema.org ทุกหน้า (TOR แถว 59) — บอกแค่ว่าเป็นระบบอะไร ไม่มีข้อมูลบริษัทหรือผู้ใช้ */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SCHEMA_ORG }} />
+        <I18nProvider locale={locale} messages={messagesFor(locale)} timeZone="Asia/Bangkok">
+          {children}
+        </I18nProvider>
         {/* ลิงก์ไฟล์ทุกที่เปิดในหน้าดูไฟล์ แทนการเปิดแท็บใหม่ (components/file-preview) */}
         <FileLinkInterceptor />
       </body>
