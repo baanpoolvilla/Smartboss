@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -490,6 +491,7 @@ export function InstallAppButton({ className = "" }: { className?: string }) {
  * ติดตั้งแล้ว (เปิดจากไอคอนแอป) = ไม่แสดงทั้งกล่อง
  */
 export function InstallAppRow() {
+  const t = useTranslations("installRow");
   const isClient = useIsClient();
   const [canPrompt, setCanPrompt] = useState(false);
   useEffect(() => onInstallAvailable(setCanPrompt), []);
@@ -497,8 +499,8 @@ export function InstallAppRow() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-(--ink)">ติดตั้งแอปลงเครื่อง</p>
-        <p className="mt-0.5 text-xs text-(--ink-soft)">เปิด SmartBoss จากไอคอนบนหน้าจอได้เลย ไม่ต้องเข้าเว็บ และรับแจ้งเตือนได้</p>
+        <p className="text-sm font-semibold text-(--ink)">{t("title")}</p>
+        <p className="mt-0.5 text-xs text-(--ink-soft)">{t("desc")}</p>
       </div>
       <button
         type="button"
@@ -516,7 +518,7 @@ export function InstallAppRow() {
         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-(--brand-navy) px-4 text-sm font-semibold text-white hover:brightness-110"
       >
         <Download className="h-4 w-4" />
-        ติดตั้งแอป
+        {t("button")}
       </button>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { createContext, useContext } from "react";
 import { CircleHelp } from "lucide-react";
 
@@ -34,6 +35,7 @@ export function TourButton() {
 
 /** หน้าบัญชี: ทางเปิดเรียนอีกครั้ง */
 export function TourReplayRow() {
+  const tr = useTranslations("tourRow");
   if (!useContext(TourAvailable).available) return null;
   return (
     <button
@@ -43,7 +45,7 @@ export function TourReplayRow() {
       className="flex w-full items-center justify-between rounded-lg border border-(--line) px-3 py-2.5 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)"
     >
       <span className="inline-flex items-center gap-2">
-        <CircleHelp className="h-4 w-4" /> สอนการใช้งาน
+        <CircleHelp className="h-4 w-4" /> {tr("replay")}
       </span>
       <span className="text-(--ink-soft)">›</span>
     </button>

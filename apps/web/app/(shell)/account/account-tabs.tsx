@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 /**
  * สลับไปมาระหว่าง "โปรไฟล์" (ข้อมูลบัญชี/รหัสผ่าน — /account เดิม) กับ
@@ -7,12 +10,13 @@ import Link from "next/link";
  * ไม่ใช่ client tab ที่สลับ state — เหมือนแพตเทิร์น SettingsSubnav ของ HR)
  */
 const TABS = [
-  { href: "/account", label: "โปรไฟล์" },
-  { href: "/account/work", label: "งานของฉัน" },
-  { href: "/account/security", label: "ความปลอดภัย" },
+  { href: "/account", key: "profile" },
+  { href: "/account/work", key: "work" },
+  { href: "/account/security", key: "security" },
 ] as const;
 
 export function AccountTabs({ active }: { active: (typeof TABS)[number]["href"] }) {
+  const tr = useTranslations("accountTabs");
   return (
     <nav className="mb-4 flex gap-1 overflow-x-auto border-b border-(--line)">
       {TABS.map((t) => {
@@ -27,7 +31,7 @@ export function AccountTabs({ active }: { active: (typeof TABS)[number]["href"] 
                 : "border-transparent text-(--ink-soft) hover:text-(--ink)"
             }`}
           >
-            {t.label}
+            {tr(t.key)}
           </Link>
         );
       })}

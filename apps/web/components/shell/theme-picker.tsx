@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { parseThemePref, THEME_COLOR, THEME_COOKIE, THEME_PREFS, type ThemePref } from "@/lib/theme";
 
@@ -39,8 +40,9 @@ function useThemePref(): [ThemePref, (p: ThemePref) => void] {
 /** ปุ่มเลือก 3 แบบ (หน้า บัญชีของฉัน) */
 export function ThemePicker() {
   const [pref, set] = useThemePref();
+  const tr = useTranslations("theme");
   return (
-    <div role="radiogroup" aria-label="ธีมหน้าจอ" className="grid grid-cols-3 gap-2 sm:max-w-md">
+    <div role="radiogroup" aria-label={tr("label")} className="grid grid-cols-3 gap-2 sm:max-w-md">
       {THEME_PREFS.map((t) => {
         const Icon = ICON[t.id];
         const on = pref === t.id;
@@ -56,7 +58,7 @@ export function ThemePicker() {
             }`}
           >
             <Icon className="h-5 w-5" aria-hidden />
-            {t.label}
+            {tr(t.id)}
           </button>
         );
       })}
@@ -76,7 +78,8 @@ export function ThemeToggleButton({ className = "" }: { className?: string }) {
     mo.observe(d, { attributes: true, attributeFilter: ["data-theme"] });
     return () => mo.disconnect();
   }, [pref]);
-  const label = isDark ? "เปลี่ยนเป็นธีมสว่าง" : "เปลี่ยนเป็นธีมมืด";
+  const tr = useTranslations("theme");
+  const label = isDark ? tr("toLight") : tr("toDark");
   return (
     <button
       type="button"

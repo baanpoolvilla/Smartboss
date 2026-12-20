@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { clearChatCache } from "@/modules/chat/lib/offline-cache";
 import { LogOut, Loader2 } from "lucide-react";
@@ -18,6 +19,7 @@ export function LogoutButton({
   /** true = ถามยืนยันก่อนออก (หน้าบัญชี) · ไม่ส่ง = ออกทันทีแบบเดิม */
   confirm?: boolean;
 }) {
+  const t = useTranslations("logout");
   const [loading, setLoading] = useState(false);
   const [asking, setAsking] = useState(false);
 
@@ -57,23 +59,23 @@ export function LogoutButton({
       ) : (
         <LogOut className="h-4 w-4" />
       )}
-      ออกจากระบบ
+      {t("signOut")}
     </button>
     {asking && (
       <Modal
-        title="ยืนยันการออกจากระบบ"
+        title={t("confirmTitle")}
         onClose={() => setAsking(false)}
         actions={
           <>
-            <Button variant="outline" onClick={() => setAsking(false)} disabled={loading}>ยกเลิก</Button>
+            <Button variant="outline" onClick={() => setAsking(false)} disabled={loading}>{t("cancel")}</Button>
             <Button variant="danger" onClick={onLogout} disabled={loading} className="gap-2">
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              ออกจากระบบ
+              {t("signOut")}
             </Button>
           </>
         }
       >
-        <p className="text-sm text-(--ink)">คุณต้องการออกจากระบบหรือไม่?</p>
+        <p className="text-sm text-(--ink)">{t("question")}</p>
       </Modal>
     )}
     </>

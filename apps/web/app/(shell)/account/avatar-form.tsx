@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import { AvatarCropper } from "@/components/avatar-cropper";
  * ใช้รูปย่อ ~480px (พอสำหรับรูปโปรไฟล์ที่แสดงใหญ่สุด 80px) ถ้าย่อไม่ได้ส่งรูปเต็มที่ย่อแล้วแทน
  */
 export function AvatarForm() {
+  const t = useTranslations("avatar");
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +27,7 @@ export function AvatarForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const file = inputRef.current?.files?.[0];
-    if (!file) return toast.error("กรุณาเลือกไฟล์รูปภาพ");
+    if (!file) return toast.error(t("pick"));
     if (file.type !== "image/gif") return setCropFile(file);
     await upload(file);
   }
@@ -41,18 +43,18 @@ export function AvatarForm() {
         toast.error(result.error);
         return;
       }
-      toast.success("เปลี่ยนรูปโปรไฟล์แล้ว");
+      toast.success(t("changed"));
       if (inputRef.current) inputRef.current.value = "";
       router.refresh();
     } catch {
-      toast.error("อัปโหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง");
+      toast.error(t("failed"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <PasteDropFiles label="ปล่อยเพื่อเปลี่ยนรูปโปรไฟล์">
+    <PasteDropFiles label={t("drop")}>
     <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <input
         ref={inputRef}
@@ -69,13 +71,13 @@ export function AvatarForm() {
         className="block w-full text-sm text-(--ink-soft) file:mr-3 file:rounded-(--radius) file:border-0 file:bg-(--bg-soft) file:px-3 file:py-2 file:text-sm file:font-medium file:text-(--ink) hover:file:bg-(--line)"
       />
       <Button type="submit" variant="outline" className="h-11 shrink-0" disabled={busy}>
-        {busy ? "กำลังอัปโหลด…" : "อัปโหลด"}
+        {busy ? t("uploading") : t("upload")}
       </Button>
     </form>
     {cropFile && (
       <AvatarCropper
         file={cropFile}
-        title="ปรับรูปโปรไฟล์"
+        title={t("crop")}
         onCancel={() => setCropFile(null)}
         onDone={(f) => {
           setCropFile(null);

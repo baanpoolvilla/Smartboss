@@ -99,5 +99,89 @@
     "signIn": "Sign in",
     "invited": "You have been invited as <b>{role}</b>",
     "department": ", department {name}"
+  },
+  "account": {
+    "title": "My account",
+    "ownerCard": "Company owner",
+    "info": "Account details",
+    "email": "Email",
+    "company": "Company",
+    "role": "Role",
+    "emailNote": "Your email is your sign-in name. Ask your company administrator to change your email or role.",
+    "theme": "Screen theme",
+    "themeDesc": "Light, dark, or follow this device (phones and computers can switch by time of day). Remembered on this device.",
+    "notifications": "Notifications",
+    "notificationsDesc": "Choose what you are notified about, by module or by topic.",
+    "notificationsLink": "🔔 Notification settings",
+    "photo": "Profile photo",
+    "photoDesc": "Shown in the top-right menu and wherever your name appears.",
+    "removePhoto": "Remove profile photo",
+    "photoHint": "JPG, PNG, WEBP or GIF, up to 5MB",
+    "displayName": "Display name",
+    "displayNameDesc": "Fill in each part; the name is built in your company’s format across HR, chat, the task board and reports.",
+    "displayNameSimple": "The name other people see",
+    "fullName": "Full name",
+    "save": "Save",
+    "changePassword": "Change password",
+    "needCurrent": "Your company requires your current password. If you forgot it, ask your administrator to set a new one.",
+    "noCurrent": "You can set a new password without entering the current one.",
+    "wrongPassword": "The current password is wrong. Nothing was changed; please try again.",
+    "currentPassword": "Current password",
+    "minLength": "At least {n} characters",
+    "confirmPassword": "Confirm new password",
+    "logoutNote": "Changing it <b>signs you out on every device</b>, including this one; then sign in with the new password. This is on purpose: people usually change a password because they think it leaked.",
+    "newPassword": "New password"
+  },
+  "accountTabs": {
+    "profile": "Profile",
+    "work": "My work",
+    "security": "Security"
+  },
+  "avatar": {
+    "pick": "Please choose an image file",
+    "changed": "Profile photo updated",
+    "failed": "Upload failed. Please try again.",
+    "drop": "Drop to change your photo",
+    "uploading": "Uploading…",
+    "upload": "Upload",
+    "crop": "Adjust your photo"
+  },
+  "ownName": {
+    "nick": "Nickname",
+    "nickExample": "e.g. Pim",
+    "first": "First name *",
+    "last": "Last name *",
+    "preview": "Others will see",
+    "format": "Company format: {name}",
+    "showing": "Currently shown as \"{name}\". Press Save to match the format.",
+    "saved": "Saved. Shown as \"{name}\"",
+    "save": "Save",
+    "formats": {
+      "NICK_FIRST": "Nickname-First name",
+      "FIRST_NICK": "First name (Nickname)",
+      "FULL_NAME": "First name Last name"
+    }
+  },
+  "theme": {
+    "label": "Screen theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Device",
+    "toLight": "Switch to light theme",
+    "toDark": "Switch to dark theme"
+  },
+  "tourRow": {
+    "replay": "How to use"
+  },
+  "logout": {
+    "confirmTitle": "Confirm sign out",
+    "cancel": "Cancel",
+    "question": "Do you want to sign out?",
+    "signOut": "Sign out"
+  },
+  "installRow": {
+    "title": "Install the app",
+    "desc": "Open SmartBoss from an icon on your screen, no browser needed, and receive notifications.",
+    "button": "Install app"
   }
 }

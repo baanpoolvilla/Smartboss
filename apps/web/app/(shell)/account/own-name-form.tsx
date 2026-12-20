@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Button } from "@smartboss/ui/components/button";
 
@@ -7,17 +8,14 @@ import { Field, inputClass } from "@/modules/admin/components/ui";
 import { previewDisplayName } from "@/modules/hr/lib/display-name-preview";
 import { updateOwnNameAction } from "./actions";
 
-const FORMAT_LABEL: Record<string, string> = {
-  NICK_FIRST: "ชื่อเล่น-ชื่อจริง",
-  FIRST_NICK: "ชื่อจริง(ชื่อเล่น)",
-  FULL_NAME: "ชื่อจริง นามสกุล",
-};
+const FORMATS = ["NICK_FIRST", "FIRST_NICK", "FULL_NAME"];
 
 /**
  * แก้ชื่อตัวเองเป็นสามช่อง — ชื่อที่แสดงประกอบตามรูปแบบที่บริษัทเลือก (ระบบบุคคล → ตั้งค่า → รูปแบบชื่อที่แสดง)
  * โชว์ตัวอย่างก่อนบันทึก กันกรอกสลับช่อง (เคสจริง: "Thunchanok-Nam" แทน "Nam-Thunchanok")
  */
 export function OwnNameForm({ firstName, lastName, preferredName, format, current }: { firstName: string; lastName: string; preferredName: string; format: string; current: string }) {
+  const t = useTranslations("ownName");
   const [first, setFirst] = useState(firstName);
   const [last, setLast] = useState(lastName);
   const [nick, setNick] = useState(preferredName);
@@ -29,21 +27,21 @@ export function OwnNameForm({ firstName, lastName, preferredName, format, curren
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Field label="ชื่อเล่น">
-          <input id="own-nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={100} placeholder="เช่น ภีม" className={inputClass} />
+        <Field label={t("nick")}>
+          <input id="own-nick" value={nick} onChange={(e) => setNick(e.target.value)} maxLength={100} placeholder={t("nickExample")} className={inputClass} />
         </Field>
-        <Field label="ชื่อ *">
+        <Field label={t("first")}>
           <input id="own-first" value={first} onChange={(e) => setFirst(e.target.value)} maxLength={100} required className={inputClass} />
         </Field>
-        <Field label="นามสกุล *">
+        <Field label={t("last")}>
           <input id="own-last" value={last} onChange={(e) => setLast(e.target.value)} maxLength={100} required className={inputClass} />
         </Field>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-lg bg-(--bg-soft) px-3 py-2 text-sm">
-        <span className="text-(--ink-soft)">ชื่อที่คนอื่นจะเห็น</span>
+        <span className="text-(--ink-soft)">{t("preview")}</span>
         <b className="text-(--ink)">{preview || "—"}</b>
-        <span className="text-xs text-(--ink-soft)">รูปแบบของบริษัท: {FORMAT_LABEL[format] ?? format}</span>
-        {current !== preview && !changed && <span className="text-xs text-(--tone-warn)">ตอนนี้แสดงเป็น &quot;{current}&quot; — กดบันทึกเพื่อให้ตรงรูปแบบ</span>}
+        <span className="text-xs text-(--ink-soft)">{t("format", { name: FORMATS.includes(format) ? t(`formats.${format}`) : format })}</span>
+        {current !== preview && !changed && <span className="text-xs text-(--tone-warn)">{t("showing", { name: current })}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button
@@ -54,11 +52,11 @@ export function OwnNameForm({ firstName, lastName, preferredName, format, curren
           onClick={() =>
             startTransition(async () => {
               const r = await updateOwnNameAction({ firstName: first, lastName: last, preferredName: nick });
-              setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: `บันทึกแล้ว · แสดงเป็น "${r.name}"` });
+              setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: t("saved", { name: r.name ?? "" }) });
             })
           }
         >
-          บันทึก
+          {t("save")}
         </Button>
         {msg && <span className={`text-sm ${msg.ok ? "text-(--tone-ok)" : "text-(--tone-danger)"}`}>{msg.text}</span>}
       </div>
