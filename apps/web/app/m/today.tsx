@@ -245,7 +245,7 @@ async function compressPhoto(file: File): Promise<string> {
     const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("อ่านไฟล์รูปไม่สำเร็จ"));
+      img.onerror = () => reject(new Error(document.cookie.includes("sb_lang=en") ? "Could not read the photo" : "อ่านไฟล์รูปไม่สำเร็จ"));
       img.src = url;
     });
     const steps = [[1280, 0.8], [1024, 0.7], [800, 0.6], [640, 0.5]] as const;

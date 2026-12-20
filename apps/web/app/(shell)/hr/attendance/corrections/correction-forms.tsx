@@ -10,6 +10,7 @@ import {
   rejectAttendanceCorrectionAction,
   requestManualAttendanceAction,
 } from "../../actions";
+import { useTranslations } from "next-intl";
 
 const STAGE_LABEL: Record<AttendanceCorrection["approval_stage"], { text: string; tone: string }> = {
   AWAITING_FIRST_APPROVAL: { text: "รอผู้จัดการคนที่ 1", tone: "var(--tone-warn)" },
@@ -35,8 +36,9 @@ const INTENT_LABEL: Record<string, string> = {
 };
 
 export function StageBadge({ stage }: { stage: AttendanceCorrection["approval_stage"] }) {
-  const { text, tone } = STAGE_LABEL[stage];
-  return <Pill tone={tone}>{text}</Pill>;
+  const tx = useTranslations("hr");
+  const { tone } = STAGE_LABEL[stage];
+  return <Pill tone={tone}>{tx(`stage.${stage}`)}</Pill>;
 }
 
 /**
@@ -44,6 +46,7 @@ export function StageBadge({ stage }: { stage: AttendanceCorrection["approval_st
  * เป็นภาพแทนข้อความ "ยังไม่มี" ที่อ่านแล้วไม่รู้ว่าใกล้เสร็จแค่ไหน (สเปคข้อ 4.2)
  */
 function ApprovalStepper({ correction }: { correction: AttendanceCorrection }) {
+  const tx = useTranslations("hr");
   const rejected = correction.status === "REJECTED" || correction.status === "CANCELLED";
   const step =
     correction.approval_stage === "AWAITING_FIRST_APPROVAL"
@@ -52,9 +55,9 @@ function ApprovalStepper({ correction }: { correction: AttendanceCorrection }) {
         ? 1
         : 2;
   const dots: { label: string; done: boolean }[] = [
-    { label: "ผู้ขอ", done: true },
-    { label: "อนุมัติ 1", done: step >= 1 },
-    { label: "อนุมัติ 2", done: step >= 2 && !rejected },
+    { label: tx.raw("k260"), done: true },
+    { label: tx.raw("k261"), done: step >= 1 },
+    { label: tx.raw("k262"), done: step >= 2 && !rejected },
   ];
   return (
     <div className="flex items-center gap-1.5 text-[11px]">
@@ -88,18 +91,19 @@ function ApprovalStepper({ correction }: { correction: AttendanceCorrection }) {
  * ที่หน้านี้จะรู้ล่วงหน้าได้ (ดูกฎ "ห้าม hard code" ของโปรเจกต์)
  */
 function CorrectionDiff({ correction }: { correction: AttendanceCorrection }) {
+  const tx = useTranslations("hr");
   const after =
     correction.adjustment_type === "IGNORE_EVENT"
-      ? "เพิกเฉยรายการสแกนนี้"
-      : `${INTENT_LABEL[correction.event_intent ?? ""] ?? correction.adjustment_type}${
+      ? tx.raw("k263")
+      : `${(INTENT_LABEL[correction.event_intent ?? ""] ? tx(`intent.${correction.event_intent}`) : correction.adjustment_type)}${
           correction.punch_at ? ` ${formatTime(correction.punch_at)}` : ""
         }`;
-  const before = correction.adjustment_type === "ADD_PUNCH" ? "ไม่มีข้อมูล" : "มีข้อมูลเดิมอยู่แล้ว";
+  const before = correction.adjustment_type === "ADD_PUNCH" ? tx.raw("k264") : tx.raw("k265");
 
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-xs">
-      <span><span className="text-(--ink-soft)">เดิม:</span> {before}</span>
-      <span><span className="text-(--ink-soft)">→ ใหม่:</span> <strong className="text-(--ink)">{after}</strong></span>
+      <span><span className="text-(--ink-soft)">{tx.raw("k266")}</span> {before}</span>
+      <span><span className="text-(--ink-soft)">{tx.raw("k267")}</span> <strong className="text-(--ink)">{after}</strong></span>
     </div>
   );
 }
@@ -122,6 +126,7 @@ export function ManualAttendanceForm({
   /** มี = ส่งแล้วเรียกกลับ (ปิดหน้าต่าง) และโชว์ข้อผิดพลาดในฟอร์มเอง แทนหน้า error */
   onSubmitted?: () => void;
 }) {
+  const tx = useTranslations("hr");
   const [employmentId, setEmploymentId] = useState(selfEmploymentId ?? "");
   const [workDate, setWorkDate] = useState(initialDate ?? "");
   const [intent, setIntent] = useState<"CLOCK_IN" | "CLOCK_OUT">(initialIntent ?? "CLOCK_IN");
@@ -134,7 +139,7 @@ export function ManualAttendanceForm({
           await requestManualAttendanceAction(fd);
           onSubmitted();
         } catch (err) {
-          setSubmitError(err instanceof Error ? err.message : "ส่งคำขอไม่สำเร็จ ลองใหม่อีกครั้ง");
+          setSubmitError(err instanceof Error ? err.message : tx.raw("k268"));
         }
       }
     : requestManualAttendanceAction;
@@ -144,7 +149,7 @@ export function ManualAttendanceForm({
       {selfEmploymentId ? (
         <input type="hidden" name="employment_id" value={selfEmploymentId} />
       ) : (
-        <Field label="พนักงาน *">
+        <Field label={tx.raw("k269")}>
           <select
             name="employment_id"
             required
@@ -155,7 +160,7 @@ export function ManualAttendanceForm({
               setWorkDate("");
             }}
           >
-            <option value="">— เลือกพนักงาน —</option>
+            <option value="">{tx.raw("k270")}</option>
             {employees.map((employee) => (
               <option key={employee.id} value={employee.id}>
                 {employee.employee_code} · {employee.full_name}
@@ -169,8 +174,8 @@ export function ManualAttendanceForm({
         <div className="sm:col-span-6">
           <p className="mb-1.5 text-xs font-medium text-(--ink-soft)">
             {personIssues.length > 0
-              ? "วันที่มีปัญหาใน 31 วันล่าสุด — กดเพื่อเลือก (วันที่และประเภทจะถูกกรอกให้)"
-              : "ไม่พบวันที่สาย/ขาด/ลืมสแกนใน 31 วันล่าสุด — กรอกวันที่เองได้ด้านล่าง"}
+              ? tx.raw("k271")
+              : tx.raw("k272")}
           </p>
           {personIssues.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -190,8 +195,8 @@ export function ManualAttendanceForm({
                         : "border-(--line) bg-(--bg) text-(--ink) hover:bg-(--bg-soft)"
                     }`}
                   >
-                    {formatDate(issue.day)} · {issue.label}
-                    {issue.actualIn ? ` (เข้า ${formatTime(issue.actualIn)})` : ""}
+                    {formatDate(issue.day, tx.raw("lang") === "en")} · {issue.label}
+                    {issue.actualIn ? tx("k273", { p0: formatTime(issue.actualIn) }) : ""}
                   </button>
                 );
               })}
@@ -200,7 +205,7 @@ export function ManualAttendanceForm({
         </div>
       )}
 
-      <Field label="วันที่ *">
+      <Field label={tx.raw("k274")}>
         {/* max = วันนี้: กันพิมพ์ปี พ.ศ. (2569) ลงช่องที่เป็น ค.ศ. — ได้วันที่ในอีก 543 ปี ซึ่งไม่มีผลกับวันจริง */}
         <input
           type="date"
@@ -213,11 +218,11 @@ export function ManualAttendanceForm({
         />
       </Field>
 
-      <Field label="เวลา *">
+      <Field label={tx.raw("k275")}>
         <input type="time" name="time" required className={inputClass} />
       </Field>
 
-      <Field label="ประเภท *">
+      <Field label={tx.raw("k276")}>
         <select
           name="event_intent"
           required
@@ -225,23 +230,23 @@ export function ManualAttendanceForm({
           value={intent}
           onChange={(e) => setIntent(e.target.value === "CLOCK_OUT" ? "CLOCK_OUT" : "CLOCK_IN")}
         >
-          <option value="CLOCK_IN">เข้างาน</option>
-          <option value="CLOCK_OUT">ออกงาน</option>
+          <option value="CLOCK_IN">{tx.raw("k277")}</option>
+          <option value="CLOCK_OUT">{tx.raw("k278")}</option>
         </select>
       </Field>
 
-      <Field label="เหตุผล *" hint="เช่น ลืมสแกน / เครื่องเสีย — ใช้เป็นหลักฐานตอนตรวจสอบ">
+      <Field label={tx.raw("k279")} hint={tx.raw("k280")}>
         <input
           name="reason"
           required
           maxLength={500}
-          placeholder="ลืมสแกนตอนเข้างาน มีหัวหน้างานยืนยัน"
+          placeholder={tx.raw("k281")}
           className={inputClass}
         />
       </Field>
 
       <div className="flex items-end">
-        <Button type="submit">ส่งคำขอ</Button>
+        <Button type="submit">{tx.raw("k282")}</Button>
       </div>
 
       {submitError && (
@@ -252,12 +257,9 @@ export function ManualAttendanceForm({
 
       <p className="text-xs text-(--ink-soft) sm:col-span-6">
         {selfEmploymentId ? (
-          <>คำขอนี้ยังไม่มีผลทันที — หัวหน้าหรือฝ่ายบุคคลต้องอนุมัติก่อน ระบบถึงจะคำนวณเวลาทำงานใหม่</>
+          <>{tx.raw("k283")}</>
         ) : (
-          <>
-            คำขอนี้ยังไม่มีผลทันที — ต้องมีผู้จัดการขึ้นไป <strong>สองคนที่ไม่ซ้ำกัน</strong> กดอนุมัติ
-            ที่ตารางด้านล่างก่อน ระบบถึงจะคำนวณเวลาทำงานใหม่
-          </>
+          <>{tx.raw("k284")}<strong>{tx.raw("k285")}</strong>{tx.raw("k286")}</>
         )}
       </p>
     </form>
@@ -278,6 +280,7 @@ export function CorrectionCard({
   /** false = ผู้ขอมาดูสถานะของตัวเอง ไม่มีปุ่มอนุมัติ/ปฏิเสธ */
   canDecide?: boolean;
 }) {
+  const tx = useTranslations("hr");
   const [showApprove, setShowApprove] = useState(false);
   const [showReject, setShowReject] = useState(false);
   const pending =
@@ -295,9 +298,9 @@ export function CorrectionCard({
             </span>
           </p>
           <p className="text-sm text-(--ink-soft)">
-            {formatDate(correction.work_date)} ·{" "}
-            {INTENT_LABEL[correction.event_intent ?? ""] ?? correction.adjustment_type}
-            {correction.punch_at && ` เวลา ${formatTime(correction.punch_at)}`}
+            {formatDate(correction.work_date, tx.raw("lang") === "en")} ·{" "}
+            {(INTENT_LABEL[correction.event_intent ?? ""] ? tx(`intent.${correction.event_intent}`) : correction.adjustment_type)}
+            {correction.punch_at && tx("k287", { p0: formatTime(correction.punch_at) })}
           </p>
         </div>
         <StageBadge stage={correction.approval_stage} />
@@ -312,29 +315,24 @@ export function CorrectionCard({
       <p className="mt-2 text-sm text-(--ink)">{correction.reason}</p>
 
       <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-0.5 text-xs text-(--ink-soft) sm:grid-cols-3">
-        <div>ผู้ขอ: {correction.requested_by_name ?? "—"}</div>
-        <div>ผู้อนุมัติ: {correction.first_approved_by_name ?? "ยังไม่มี"}</div>
+        <div>{tx.raw("k288")}{correction.requested_by_name ?? "—"}</div>
+        <div>{tx.raw("k289")}{correction.first_approved_by_name ?? tx.raw("k290")}</div>
         {/* บริษัทที่ตั้งผู้อนุมัติไว้คนเดียวไม่มีคนที่ 2 เลย — โชว์ "ยังไม่มี" ค้างไว้
             ทำให้ดูเหมือนคำขอยังไม่เสร็จทั้งที่อนุมัติจบแล้ว */}
         {(correction.second_approved_by_name !== null ||
           correction.approval_stage === "AWAITING_SECOND_APPROVAL") && (
-          <div>ผู้อนุมัติคนที่ 2: {correction.second_approved_by_name ?? "ยังไม่มี"}</div>
+          <div>{tx.raw("k291")}{correction.second_approved_by_name ?? tx.raw("k292")}</div>
         )}
       </dl>
       {correction.status === "REJECTED" && correction.rejection_reason && (
-        <p className="mt-2 text-xs text-(--tone-danger)">
-          เหตุผลที่ปฏิเสธ ({correction.rejected_by_name ?? "—"}): {correction.rejection_reason}
+        <p className="mt-2 text-xs text-(--tone-danger)">{tx.raw("k293")}{correction.rejected_by_name ?? "—"}): {correction.rejection_reason}
         </p>
       )}
 
       {pending && canDecide && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setShowApprove((v) => !v)}>
-            อนุมัติ
-          </Button>
-          <Button type="button" variant="outline" onClick={() => setShowReject((v) => !v)}>
-            ปฏิเสธ
-          </Button>
+          <Button type="button" variant="outline" onClick={() => setShowApprove((v) => !v)}>{tx.raw("k294")}</Button>
+          <Button type="button" variant="outline" onClick={() => setShowReject((v) => !v)}>{tx.raw("k295")}</Button>
         </div>
       )}
 
@@ -348,12 +346,10 @@ export function CorrectionCard({
             name="reason"
             required
             maxLength={500}
-            placeholder="เหตุผลที่อนุมัติ เช่น ตรวจสอบกับหัวหน้างานแล้ว"
+            placeholder={tx.raw("k296")}
             className={`${inputClass} h-9`}
           />
-          <Button type="submit" className="shrink-0">
-            ยืนยันอนุมัติ
-          </Button>
+          <Button type="submit" className="shrink-0">{tx.raw("k297")}</Button>
         </form>
       )}
 
@@ -367,12 +363,10 @@ export function CorrectionCard({
             name="reason"
             required
             maxLength={500}
-            placeholder="เหตุผลที่ปฏิเสธ เช่น เวลาที่ขอไม่ตรงกับหลักฐาน"
+            placeholder={tx.raw("k298")}
             className={`${inputClass} h-9`}
           />
-          <Button type="submit" variant="danger" className="shrink-0">
-            ยืนยันปฏิเสธ
-          </Button>
+          <Button type="submit" variant="danger" className="shrink-0">{tx.raw("k299")}</Button>
         </form>
       )}
     </div>

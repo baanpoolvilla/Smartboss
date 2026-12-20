@@ -147,6 +147,7 @@ function printMonth(
   grid: { iso: string; day: number; inMonth: boolean }[],
   entriesOf: (iso: string) => DayEntry[],
   specialOf: (iso: string) => string | undefined = () => undefined,
+  en = false,
 ) {
   const cellHtml = (cell: { iso: string; day: number; inMonth: boolean }) => {
     const special = specialOf(cell.iso);
@@ -166,8 +167,8 @@ function printMonth(
     .filter((week) => week.some((cell) => cell.inMonth))
     .map((week) => `<tr>${week.map(cellHtml).join("")}</tr>`)
     .join("");
-  const printedAt = new Date().toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
-  const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
+  const printedAt = new Date().toLocaleString(en ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "short" });
+  const html = `<!doctype html><html lang="${en ? "en" : "th"}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
 @page{size:A4 landscape;margin:7mm}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0;font-family:"Noto Sans Thai","Sarabun","Leelawadee UI",Tahoma,sans-serif;color:#17332f}
@@ -181,7 +182,7 @@ td.out{background:#f6f7f7;color:#9aa5a2}
 .e{font-size:7pt;line-height:1.22;padding:0 .8mm;margin-bottom:.25mm;border-left:2.5px solid;border-radius:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .e.w{opacity:.65}
 tr{break-inside:avoid}
-</style></head><body><h1>ปฏิทินทีม · ${escapeHtml(title)}</h1><p>แถบจางมีจุดนำหน้า = รออนุมัติ · พิมพ์เมื่อ ${escapeHtml(printedAt)}</p><table><thead><tr>${DOW_FULL.map((d) => `<th>${d}</th>`).join("")}</tr></thead><tbody>${cells}</tbody></table></body></html>`;
+</style></head><body><h1>${en ? "Team calendar" : "ปฏิทินทีม"} · ${escapeHtml(title)}</h1><p>${en ? "Faded with a dot = pending approval · printed" : "แถบจางมีจุดนำหน้า = รออนุมัติ · พิมพ์เมื่อ"} ${escapeHtml(printedAt)}</p><table><thead><tr>${(en ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] : DOW_FULL).map((d) => `<th>${d}</th>`).join("")}</tr></thead><tbody>${cells}</tbody></table></body></html>`;
 
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
@@ -332,7 +333,7 @@ export function LeaveCalendar({
     const byName = new Map<string, { name: string; autoApprove: boolean; count: number }>();
     // ชื่อในฟอร์มมี " (ไม่ได้ค่าจ้าง)" ต่อท้าย — ตัดออกให้ตรงกับชื่อประเภทบนรายการ
     for (const t of leaveTypes) {
-      const name = t.label.replace(/\s*\(ไม่ได้ค่าจ้าง\)$/, "");
+      const name = t.label.replace(/\s*\((ไม่ได้ค่าจ้าง|unpaid)\)$/, "");
       byName.set(name, { name, autoApprove: t.autoApprove, count: 0 });
     }
     for (const [day, list] of Object.entries(entriesByDate)) {
@@ -533,6 +534,7 @@ export function LeaveCalendar({
                   (e) => !hidden.has(e.employmentId) && !hiddenTypes.has(e.leaveTypeName ?? UNNAMED_TYPE),
                 ),
               (iso) => specialByDate[iso],
+              en,
             )
           }
         >
@@ -995,6 +997,7 @@ function DayDialog({
   onRelabel: (requestId: string, label: string) => void;
 }) {
   const tx = useTranslations("hr");
+  const isEn = tx.raw("lang") === "en";
   // ผลที่ค้างมาจากก่อนเปิดหน้าต่างนี้ไม่นับ (เป็นของวันอื่น)
   const [resultAtOpen] = useState(result);
   const submitError = result !== resultAtOpen ? result.error : undefined;
@@ -1154,7 +1157,7 @@ function DayDialog({
             {leaveTypes.map((t) => (
               <option key={t.id} value={t.id} disabled={leaveTypeDisabled(t)}>
                 {t.label}
-                {leaveTypeHint(t, daysAhead)}
+                {leaveTypeHint(t, daysAhead, isEn)}
               </option>
             ))}
           </select>

@@ -44,7 +44,10 @@ import {
   type DayEntry,
   type PersonLegend,
 } from "./leave/leave-calendar";
+import { getTx } from "@/lib/i18n-server";
 
+const EN_MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const EN_SHORT_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const THAI_MONTH = [
   "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
   "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
@@ -73,6 +76,8 @@ export async function renderCalendarTab(
   /** id ใบลาจากแจ้งเตือน "มีคำขอลาใหม่รออนุมัติ" — เปิดเดือนของใบนั้นและเลื่อนไปที่แถวอนุมัติ */
   focusLeaveId?: string,
 ): Promise<React.ReactNode> {
+  const tx = await getTx("hr");
+  const en = tx.raw("lang") === "en";
   // ไม่ได้เลือกเดือนเอง → ไปเดือนของใบที่กดมาจากแจ้งเตือน (ใบอนุมัติไปแล้ว/หาไม่เจอ = เดือนนี้เหมือนเดิม)
   let focusMonth: string | undefined;
   if (focusLeaveId && !monthParam) {
@@ -157,7 +162,7 @@ export async function renderCalendarTab(
    * จะโดนบล็อกทั้งที่ระบบพร้อมแล้ว · ตัวชี้ขาดคือปฏิทินซึ่งทุกคนเรียกได้
    */
   if (calendar === null) {
-    return <NotProvisioned what="ดูปฏิทินทีม" />;
+    return <NotProvisioned what={tx.raw("k152")} />;
   }
 
   const nameOf = new Map(
@@ -247,16 +252,16 @@ export async function renderCalendarTab(
   // OT ที่อนุมัติแล้ว — ใครมาทำ OT วันไหน (คนลง Day-Off แต่มาทำก็เห็น) · ชื่อแบบเดียวกับแถบวันหยุด
   const calendarName = new Map((calendar?.items ?? []).map((e) => [e.employment_id, e.display_name]));
   const otByDate = await loadOtMarks(session.orgId, from, to, (id, fallback) =>
-    calendarName.get(id) ?? nameOf.get(id) ?? (fallback || "ไม่ทราบชื่อ"),
+    calendarName.get(id) ?? nameOf.get(id) ?? (fallback || tx.raw("k153")),
   );
 
   // วันหยุดพิเศษบริษัท (ระบบบุคคล › ตั้งค่า › วันหยุดพิเศษบริษัท) — แถบม่วงบนสุดของวัน ทุกคนเห็น · อ่านไม่ได้ = ไม่ขึ้น ไม่ทำให้หน้าพัง
   const specialByDate: Record<string, string> = {};
-  const WHO = { staff: " (พนักงาน)", worker: " (คนงาน)", all: "" } as const;
+  const WHO = { staff: tx.raw("k154"), worker: tx.raw("k155"), all: "" } as const;
   for (const o of await outingsInRange(session.orgId, from, to).catch(() => [])) {
     for (const date of datesBetween(o.startsOn, o.endsOn)) {
       if (date < from || date > to) continue;
-      const label = `หยุดพิเศษ · ${o.name}${WHO[o.appliesTo] ?? ""}`;
+      const label = tx("k156", { p0: o.name, p1: WHO[o.appliesTo] ?? "" });
       specialByDate[date] = specialByDate[date] ? `${specialByDate[date]} / ${label}` : label;
     }
   }
@@ -312,7 +317,7 @@ export async function renderCalendarTab(
           myName={me.display_name}
           leaveTypes={(types?.items ?? []).map((t) => ({
             id: t.id,
-            label: `${t.name}${t.paid ? "" : " (ไม่ได้ค่าจ้าง)"}`,
+            label: `${t.name}${t.paid ? "" : tx.raw("k157")}`,
             weeklyDays: isDayOff(t) ? myWeekly : null,
             autoApprove: t.auto_approve,
             monthlyQuotaDays: quotaDaysOf(t),
@@ -332,32 +337,26 @@ export async function renderCalendarTab(
               <div className="flex items-center gap-1">
                 <Link href="/hr?tab=calendar">
                   {/* ไม่ปิดปุ่มตอนอยู่เดือนนี้ — ปุ่มที่ปิดจางจนมองไม่เห็นในธีมมืด (ผู้ใช้ 26/11/2569) · กดแล้วก็อยู่เดือนเดิม */}
-                  <Button size="sm" variant="outline" className="h-8 px-3 font-semibold text-(--ink)">
-                    วันนี้
-                  </Button>
+                  <Button size="sm" variant="outline" className="h-8 px-3 font-semibold text-(--ink)">{tx.raw("k158")}</Button>
                 </Link>
-                <Link href={`/hr?tab=calendar&month=${shiftMonth(month, -1)}`} aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า">
+                <Link href={`/hr?tab=calendar&month=${shiftMonth(month, -1)}`} aria-label={tx.raw("k159")} title={tx.raw("k160")}>
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Link href={`/hr?tab=calendar&month=${shiftMonth(month, 1)}`} aria-label="เดือนถัดไป" title="เดือนถัดไป">
+                <Link href={`/hr?tab=calendar&month=${shiftMonth(month, 1)}`} aria-label={tx.raw("k161")} title={tx.raw("k162")}>
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </Link>
               </div>
               <h2 className="flex items-center gap-1.5 text-base font-semibold text-(--ink)">
-                {`${THAI_MONTH[m! - 1]} ${formatBuddhistYear(y!)}`}
-                <HelpPopover label="วิธีใช้ปฏิทินทีม">
-                  กดวันไหนก็ได้เพื่อลงวันหยุด เลือกประเภท และตั้งชื่อที่จะขึ้นบนปฏิทิน · กดวันหยุดของตัวเองซ้ำเพื่อแก้ชื่อ สลับวัน
-                  หรือยกเลิก · แถบจางมีจุดนำหน้า = รออนุมัติ
-                </HelpPopover>
+                {en ? `${EN_MONTH[m! - 1]} ${y}` : `${THAI_MONTH[m! - 1]} ${formatBuddhistYear(y!)}`}
+                <HelpPopover label={tx.raw("k163")}>{tx.raw("k164")}</HelpPopover>
               </h2>
               {holidayBalances.map((b) => (
                 <Pill key={b.id} tone={b.available > 0 ? "var(--app-strong)" : "var(--tone-muted)"}>
-                  {b.name} ของฉันเหลือ {b.available} วัน
-                  {b.expiring > 0 ? ` · ${b.expiring} วันต้องใช้ในเดือนนี้` : ""}
+                  {b.name}{tx.raw("k165")}{b.available}{tx.raw("k166")}{b.expiring > 0 ? tx("k167", { p0: b.expiring }) : ""}
                 </Pill>
               ))}
               {(types?.items ?? [])
@@ -366,7 +365,7 @@ export async function renderCalendarTab(
                   const mineYearly = myYearlyByType.get(t.id) ?? { entitled: 0, used: 0, available: 0 };
                   return (
                     <Pill key={t.id} tone={mineYearly.available > 0 ? "var(--app-strong)" : "var(--tone-muted)"}>
-                      {t.name} ของฉัน ปี {y! + 543}: {yearlyText(mineYearly)}
+                      {t.name}{tx.raw("k168")}{y! + 543}: {yearlyText(mineYearly)}
                     </Pill>
                   );
                 })}
@@ -376,11 +375,11 @@ export async function renderCalendarTab(
       </SectionCard>
 
       {myForfeited.length > 0 && (
-        <SectionCard title="วันหยุดของคุณที่ถูกตัด" description="วันเหล่านี้ไม่ใช่วันหยุดแล้ว ต้องมาทำงาน ถ้าไม่ถูกต้องให้แจ้ง HR">
+        <SectionCard title={tx.raw("k169")} description={tx.raw("k170")}>
           <ul className="flex flex-col gap-1 text-sm text-(--ink)" data-testid="my-forfeited">
             {myForfeited.map((r) => (
               <li key={r.id}>
-                <span className="font-semibold">{shortThaiDate(r.starts_on)}</span> · {typeNameOf.get(r.leave_type_id) ?? "วันหยุด"}
+                <span className="font-semibold">{shortThaiDate(r.starts_on, en)}</span> · {typeNameOf.get(r.leave_type_id) ?? tx.raw("k171")}
               </li>
             ))}
           </ul>
@@ -389,18 +388,18 @@ export async function renderCalendarTab(
 
       {teamForfeited.length > 0 && (
         <SectionCard
-          title={`วันหยุดที่ถูกตัดในเดือนนี้ ${teamForfeited.length} วัน`}
-          description="ขอย้ายวันหยุดแล้วไม่ได้รับอนุมัติ และไม่มาทำงานในวันที่ขอ"
+          title={tx("k172", { p0: teamForfeited.length })}
+          description={tx.raw("k173")}
         >
           <ul className="flex flex-col gap-2 text-sm text-(--ink)" data-testid="team-forfeited">
             {teamForfeited.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  <span className="font-semibold">{nameOf.get(r.employment_id) ?? "พนักงาน"}</span> · {typeNameOf.get(r.leave_type_id) ?? "วันหยุด"} ·{" "}
-                  {shortThaiDate(r.starts_on)}
+                  <span className="font-semibold">{nameOf.get(r.employment_id) ?? tx.raw("k174")}</span> · {typeNameOf.get(r.leave_type_id) ?? tx.raw("k175")} ·{" "}
+                  {shortThaiDate(r.starts_on, en)}
                 </span>
                 {r.employment_id !== me.employment_id && (
-                  <RestoreDayOffButton requestId={r.id} name={nameOf.get(r.employment_id) ?? "พนักงาน"} dateLabel={shortThaiDate(r.starts_on)} />
+                  <RestoreDayOffButton requestId={r.id} name={nameOf.get(r.employment_id) ?? tx.raw("k176")} dateLabel={shortThaiDate(r.starts_on, en)} />
                 )}
               </li>
             ))}
@@ -410,13 +409,13 @@ export async function renderCalendarTab(
 
       {canApprove && (
         <SectionCard
-          title={`รออนุมัติ ${pending.length} ใบ`}
-          description="อนุมัติแล้วเท่านั้นที่จะไม่ถูกนับเป็นขาดงาน"
+          title={tx("k177", { p0: pending.length })}
+          description={tx.raw("k178")}
         >
           {pending.length === 0 ? (
-            <EmptyState>ไม่มีคำขอค้าง</EmptyState>
+            <EmptyState>{tx.raw("k179")}</EmptyState>
           ) : (
-            <DataTable stackOnMobile head={["พนักงาน", "ประเภท", "วันที่", "เหตุผล", "ดำเนินการ"]}>
+            <DataTable stackOnMobile head={[tx.raw("k180"), tx.raw("k181"), tx.raw("k182"), tx.raw("k183"), tx.raw("k184")]}>
               {pending.map((r) => (
                 <tr
                   key={r.id}
@@ -429,18 +428,17 @@ export async function renderCalendarTab(
                   </Td>
                   {/* ประเภทจากระบบ ไม่ใช่จากหมายเหตุที่พนักงานพิมพ์ — ยอดรายปีเห็นเฉพาะฝ่ายบุคคล/CEO (ผู้ใช้ 5/11/2569) */}
                   <Td className="max-sm:p-0">
-                    <span className="font-medium text-(--ink)">{typeNameOf.get(r.leave_type_id) ?? "ลา"}</span>
+                    <span className="font-medium text-(--ink)">{typeNameOf.get(r.leave_type_id) ?? tx.raw("k185")}</span>
                     {(() => {
                       const bal = pendingYearly.get(`${r.employment_id}|${r.leave_type_id}|${r.starts_on.slice(0, 4)}`);
                       if (!bal) return null;
-                      if (bal.entitled_days <= 0) return <span className="block text-[11px] text-(--danger)">ยังไม่ได้กำหนดสิทธิ์ปีนี้</span>;
+                      if (bal.entitled_days <= 0) return <span className="block text-[11px] text-(--danger)">{tx.raw("k186")}</span>;
                       const total = bal.used_days + bal.pending_days;
                       // ย้ายวันในปีเดียวกัน = ไม่ใช้วันลาเพิ่ม — บอกตรง ๆ ไม่งั้นเห็นสิทธิ์เต็มแล้วนึกว่าเกิน (ผู้ใช้ 3/12/2569)
                       const moveOnly = r.swap_from_date?.slice(0, 4) === r.starts_on.slice(0, 4);
                       return (
                         <span className={`block text-[11px] ${bal.available_days < 0 ? "text-(--danger)" : "text-(--ink-soft)"}`} data-testid="pending-leave-yearly">
-                          {moveOnly && <span className="block">ย้ายวัน ไม่ได้ใช้วันลาเพิ่ม</span>}
-                          ใช้สิทธิ์ {fmtDays(total)} จาก {fmtDays(bal.entitled_days)} วัน (รวมที่รออนุมัติ) · {bal.available_days < 0 ? `เกินสิทธิ์ ${fmtDays(-bal.available_days)} วัน` : `เหลือ ${fmtDays(bal.available_days)}`}
+                          {moveOnly && <span className="block">{tx.raw("k187")}</span>}{tx.raw("k188")}{fmtDays(total)}{tx.raw("k189")}{fmtDays(bal.entitled_days)}{tx.raw("k190")}{bal.available_days < 0 ? tx("k191", { p0: fmtDays(-bal.available_days) }) : tx("k192", { p0: fmtDays(bal.available_days) })}
                         </span>
                       );
                     })()}
@@ -448,7 +446,7 @@ export async function renderCalendarTab(
                   <Td className="font-mono text-xs max-sm:p-0 max-sm:font-sans max-sm:text-sm">
                     {/* มือถือเป็นการ์ด ไม่มีหัวคอลัมน์ — บอกเป็นวันที่แบบไทยให้อ่านได้ทันที */}
                     <span className="sm:hidden">
-                      {r.starts_on === r.ends_on ? shortThaiDate(r.starts_on) : `${shortThaiDate(r.starts_on)} ถึง ${shortThaiDate(r.ends_on)}`}
+                      {r.starts_on === r.ends_on ? shortThaiDate(r.starts_on, en) : tx("k193", { p0: shortThaiDate(r.starts_on, en), p1: shortThaiDate(r.ends_on, en) })}
                     </span>
                     <span className="max-sm:hidden">
                       {r.starts_on === r.ends_on
@@ -461,15 +459,12 @@ export async function renderCalendarTab(
                       ผลที่ต่างจากการอนุมัติคำขอวันหยุดธรรมดาโดยสิ้นเชิง
                     */}
                     {r.swap_from_date && (
-                      <span className="ml-1 block font-sans text-[11px] text-(--ink-soft)">
-                        ย้ายจาก {shortThaiDate(r.swap_from_date)}
-                        {r.swap_outcome !== "FORFEITED" && !r.swap_original_gone && ` · ถ้าอนุมัติ วันที่ ${shortThaiDate(r.swap_from_date)} จะกลับเป็นวันทำงาน`}
+                      <span className="ml-1 block font-sans text-[11px] text-(--ink-soft)">{tx.raw("k194")}{shortThaiDate(r.swap_from_date, en)}
+                        {r.swap_outcome !== "FORFEITED" && !r.swap_original_gone && tx("k195", { p0: shortThaiDate(r.swap_from_date, en) })}
                       </span>
                     )}
                     {r.swap_original_gone && (
-                      <span className="ml-1 block font-sans text-[11px] font-medium text-(--danger)" data-testid="pending-swap-gone">
-                        วันหยุด {shortThaiDate(r.swap_from_date!)} ถูกยกเลิกไปแล้ว ไม่มีวันให้สลับ · อนุมัติไม่ได้ กด “ไม่อนุมัติ”
-                      </span>
+                      <span className="ml-1 block font-sans text-[11px] font-medium text-(--danger)" data-testid="pending-swap-gone">{tx.raw("k196")}{shortThaiDate(r.swap_from_date!, en)}{tx.raw("k197")}</span>
                     )}
                     {r.swap_from_date && !r.swap_original_gone && forfeitTypeIds.has(r.leave_type_id) && (
                       <span
@@ -477,22 +472,20 @@ export async function renderCalendarTab(
                         data-testid="pending-swap-forfeit"
                       >
                         {r.swap_outcome === "FORFEITED"
-                          ? `ไม่มาทำงานวันนั้น วันหยุด ${shortThaiDate(r.swap_from_date)} ถูกตัดแล้ว · ถ้าอนุมัติ วันที่ขอจะนับเป็นวันหยุดแทน`
+                          ? tx("k198", { p0: shortThaiDate(r.swap_from_date, en) })
                           : r.swap_outcome === "REVIEW"
-                            ? "ระบบตัดสินเองไม่ได้ ให้ HR ตรวจ"
+                            ? tx.raw("k199")
                             : r.swap_outcome === "RESTORED"
-                              ? `HR คืนวันหยุด ${shortThaiDate(r.swap_from_date)} ให้แล้ว`
-                              : `ถ้าไม่อนุมัติและไม่มาทำงาน จะเสียวันหยุด ${shortThaiDate(r.swap_from_date)}`}
+                              ? tx("k200", { p0: shortThaiDate(r.swap_from_date, en) })
+                              : tx("k201", { p0: shortThaiDate(r.swap_from_date, en) })}
                       </span>
                     )}
                     {!r.swap_from_date && autoApproveTypeIds.has(r.leave_type_id) && (
-                      <span className="ml-1 block font-sans text-[11px] font-medium text-(--ink)" data-testid="pending-leave-late">
-                        ลงกระชั้นชิด
-                      </span>
+                      <span className="ml-1 block font-sans text-[11px] font-medium text-(--ink)" data-testid="pending-leave-late">{tx.raw("k202")}</span>
                     )}
                   </Td>
                   <Td className={`text-(--ink-soft) max-sm:p-0 ${r.reason ? "" : "max-sm:hidden"}`}>
-                    <span className="sm:hidden">เหตุผล: </span>
+                    <span className="sm:hidden">{tx.raw("k203")}</span>
                     {r.reason || "—"}
                   </Td>
                   <Td className="max-sm:p-0 max-sm:pt-1.5">
@@ -501,15 +494,15 @@ export async function renderCalendarTab(
                         <form action={decideLeaveAction} className="max-sm:flex-1">
                           <input type="hidden" name="requestId" value={r.id} />
                           <input type="hidden" name="outcome" value="APPROVED" />
-                          <Button type="submit" size="sm" className="max-sm:h-10 max-sm:w-full">อนุมัติ</Button>
+                          <Button type="submit" size="sm" className="max-sm:h-10 max-sm:w-full">{tx.raw("k204")}</Button>
                         </form>
                       )}
                       <div className="max-sm:flex-1">
                         <RejectLeaveButton
                           requestId={r.id}
-                          name={nameOf.get(r.employment_id) ?? "พนักงาน"}
-                          typeName={typeNameOf.get(r.leave_type_id) ?? "ลา"}
-                          dateLabel={r.starts_on === r.ends_on ? shortThaiDate(r.starts_on) : `${shortThaiDate(r.starts_on)} ถึง ${shortThaiDate(r.ends_on)}`}
+                          name={nameOf.get(r.employment_id) ?? tx.raw("k205")}
+                          typeName={typeNameOf.get(r.leave_type_id) ?? tx.raw("k206")}
+                          dateLabel={r.starts_on === r.ends_on ? shortThaiDate(r.starts_on, en) : tx("k207", { p0: shortThaiDate(r.starts_on, en), p1: shortThaiDate(r.ends_on, en) })}
                         />
                       </div>
                     </div>
@@ -526,34 +519,34 @@ export async function renderCalendarTab(
 
       {history && (
         <SectionCard
-          title={`ประวัติการลง / ยกเลิก / สลับ · ${THAI_MONTH[Number(month.slice(5, 7)) - 1]} ${formatBuddhistYear(Number(month.slice(0, 4)))}`}
-          description="ทุกครั้งที่มีคนลงวันหยุด ยกเลิก สลับวัน อนุมัติ หรือเปลี่ยนชื่อบนปฏิทิน ของวันในเดือนนี้ — บันทึกแก้หรือลบไม่ได้ แถวแดง = ยกเลิกตอนวันนั้นถึงแล้วหรือผ่านไปแล้ว"
+          title={tx("k208", { p0: (en ? EN_MONTH : THAI_MONTH)[Number(month.slice(5, 7)) - 1]!, p1: en ? month.slice(0, 4) : formatBuddhistYear(Number(month.slice(0, 4))) })}
+          description={tx.raw("k209")}
         >
           {history.length === 0 ? (
-            <EmptyState>ยังไม่มีการเปลี่ยนแปลงในเดือนนี้</EmptyState>
+            <EmptyState>{tx.raw("k210")}</EmptyState>
           ) : (
-            <LeaveHistoryTable head={["เวลาที่กด", "ใครทำ", "ทำอะไร", "ของใคร", "วันหยุด", "หมายเหตุ"]}>
+            <LeaveHistoryTable head={[tx.raw("k211"), tx.raw("k212"), tx.raw("k213"), tx.raw("k214"), tx.raw("k215"), tx.raw("k216")]}>
               {history.map((h) => {
                 const late = h.action === "cancel" && h.occurredOn >= h.startsOn;
                 const backdated = h.action === "submit" && h.occurredOn > h.startsOn;
                 return (
                   <tr key={h.id} className={late ? "bg-red-50" : "hover:bg-(--bg-soft)"}>
-                    <Td className="whitespace-nowrap text-xs tabular-nums">{bangkokDateTime(h.occurredAt)}</Td>
+                    <Td className="whitespace-nowrap text-xs tabular-nums">{bangkokDateTime(h.occurredAt, en)}</Td>
                     <Td className="whitespace-nowrap">{h.actorName}</Td>
                     <Td className="whitespace-nowrap">
-                      <span className={`font-medium ${late ? "text-(--danger)" : ""}`}>{historyVerb(h)}</span>
-                      {late && <span className="ml-1 text-xs text-(--danger)">· หลังถึงวันแล้ว</span>}
-                      {backdated && <span className="ml-1 text-xs text-amber-700">· ลงย้อนหลัง</span>}
+                      <span className={`font-medium ${late ? "text-(--danger)" : ""}`}>{historyVerb(h, en)}</span>
+                      {late && <span className="ml-1 text-xs text-(--danger)">{tx.raw("k217")}</span>}
+                      {backdated && <span className="ml-1 text-xs text-amber-700">{tx.raw("k218")}</span>}
                       <UsageLine h={h} u={usage.get(h.requestId)} />
                     </Td>
                     <Td className="whitespace-nowrap font-medium">{nameOf.get(h.employmentId) || h.ownerName || "—"}</Td>
                     <Td className="whitespace-nowrap text-xs">
-                      {shortThaiDate(h.startsOn)}
-                      {h.endsOn !== h.startsOn && ` → ${shortThaiDate(h.endsOn)}`}
+                      {shortThaiDate(h.startsOn, en)}
+                      {h.endsOn !== h.startsOn && ` → ${shortThaiDate(h.endsOn, en)}`}
                       {h.typeName && <span className="text-(--ink-soft)"> · {h.typeName}</span>}
-                      {h.swapFromDate && <span className="block text-[11px] text-(--ink-soft)">สลับมาจาก {shortThaiDate(h.swapFromDate)}</span>}
+                      {h.swapFromDate && <span className="block text-[11px] text-(--ink-soft)">{tx.raw("k219")}{shortThaiDate(h.swapFromDate, en)}</span>}
                     </Td>
-                    <Td className="text-xs text-(--ink-soft)">{historyNote(h) || "—"}</Td>
+                    <Td className="text-xs text-(--ink-soft)">{historyNote(h, en) || "—"}</Td>
                   </tr>
                 );
               })}
@@ -569,14 +562,12 @@ export async function renderCalendarTab(
       */}
       {canManageTypes && (
         <SectionCard
-          title="ประเภทการลา"
-          description="ตัวที่กำหนดว่าพนักงานหยุดเองได้ทันที หรือต้องรออนุมัติ"
+          title={tx.raw("k220")}
+          description={tx.raw("k221")}
         >
           <div className="mb-3 flex flex-wrap gap-1.5">
             {(types?.items ?? []).length === 0 ? (
-              <p className="text-sm text-(--ink-soft)">
-                ยังไม่มีประเภทวันหยุด/การลา — พนักงานจึงยังลงวันหยุดเองไม่ได้
-              </p>
+              <p className="text-sm text-(--ink-soft)">{tx.raw("k222")}</p>
             ) : (
               (types?.items ?? []).map((t) => (
                 <Pill
@@ -585,8 +576,8 @@ export async function renderCalendarTab(
                 >
                   {t.name}
                   {t.auto_approve
-                    ? ` · สิทธิ์${quotaDaysOf(t) > 0 ? ` ${quotaDaysOf(t)} วัน/เดือน` : ""}`
-                    : " · ต้องอนุมัติ"}
+                    ? tx("k224", { p0: quotaDaysOf(t) > 0 ? tx("k223", { p0: quotaDaysOf(t) }) : "" })
+                    : tx.raw("k225")}
                 </Pill>
               ))
             )}
@@ -594,9 +585,7 @@ export async function renderCalendarTab(
           <Link
             href="/hr/settings/leave-types"
             className="text-sm text-(--app-strong) hover:underline"
-          >
-            เพิ่ม/แก้ที่หน้า “ตั้งค่า” →
-          </Link>
+          >{tx.raw("k226")}</Link>
         </SectionCard>
       )}
     </div>
@@ -606,14 +595,14 @@ export async function renderCalendarTab(
 const SHORT_MONTH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
 /** "12 ต.ค." จาก YYYY-MM-DD — ไม่พึ่ง timezone ของเครื่อง */
-function shortThaiDate(ymd: string): string {
-  return `${Number(ymd.slice(8, 10))} ${SHORT_MONTH[Number(ymd.slice(5, 7)) - 1]}`;
+function shortThaiDate(ymd: string, en = false): string {
+  return `${Number(ymd.slice(8, 10))} ${(en ? EN_SHORT_MONTH : SHORT_MONTH)[Number(ymd.slice(5, 7)) - 1]}`;
 }
 
 /** เวลาไทยเสมอ (เครื่องจริงอาจตั้งเป็น UTC) */
-function bangkokDateTime(iso: string): string {
+function bangkokDateTime(iso: string, en = false): string {
   const d = new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString();
-  return `${shortThaiDate(d.slice(0, 10))} ${d.slice(11, 16)}`;
+  return `${shortThaiDate(d.slice(0, 10), en)} ${d.slice(11, 16)}`;
 }
 
 /**
@@ -624,69 +613,72 @@ function bangkokDateTime(iso: string): string {
  *   ลาไปแล้ว 3 วันใน พ.ย. (ประเภทนี้ไม่จำกัดจำนวน)
  *   ใบนี้ถูกยกเลิกหรือไม่อนุมัติแล้ว จึงไม่นับเป็นวันลา
  */
-function UsageLine({ h, u }: { h: LeaveHistoryRow; u: LeaveUsage | undefined }) {
-  const dates = `${shortThaiDate(h.startsOn)}${h.endsOn !== h.startsOn ? ` ถึง ${shortThaiDate(h.endsOn)}` : ""}`;
+async function UsageLine({ h, u }: { h: LeaveHistoryRow; u: LeaveUsage | undefined }) {
+  const tx = await getTx("hr");
+  const en = tx.raw("lang") === "en";
+  const dates = `${shortThaiDate(h.startsOn, en)}${h.endsOn !== h.startsOn ? tx("k227", { p0: shortThaiDate(h.endsOn, en) }) : ""}`;
   const used = u ? Number(u.nth.split("–").pop()) : 0;
-  const where = u?.period === "year" ? `ปี ${formatBuddhistYear(Number(h.startsOn.slice(0, 4)))}` : SHORT_MONTH[Number(h.startsOn.slice(5, 7)) - 1]!;
+  const where = u?.period === "year" ? tx("k228", { p0: en ? h.startsOn.slice(0, 4) : formatBuddhistYear(Number(h.startsOn.slice(0, 4))) }) : (en ? EN_SHORT_MONTH : SHORT_MONTH)[Number(h.startsOn.slice(5, 7)) - 1]!;
   const over = !!u?.counted && u.quota !== null && used > u.quota;
   let count: string | null = null;
-  if (u && !u.counted) count = "ใบนี้ถูกยกเลิกหรือไม่อนุมัติแล้ว จึงไม่นับเป็นวันลา";
-  else if (u && u.quota !== null) count = `ใช้สิทธิ์ไปแล้ว ${fmtDays(used)} จาก ${fmtDays(u.quota)} วัน (${where})`;
-  else if (u) count = `ลาประเภทนี้ไปแล้ว ${fmtDays(used)} วันใน${u.period === "year" ? where : `เดือน ${where}`}`;
+  if (u && !u.counted) count = tx.raw("k229");
+  else if (u && u.quota !== null) count = tx("k230", { p0: fmtDays(used), p1: fmtDays(u.quota), p2: where });
+  else if (u) count = tx("k232", { p0: fmtDays(used), p1: u.period === "year" ? where : tx("k231", { p0: where }) });
   return (
     <span className="mt-0.5 block text-[11px] leading-snug text-(--ink-soft)" data-testid="leave-history-usage">
       <span className="block">
-        {h.typeName || "วันหยุด"} วันที่ {dates}
+        {h.typeName || tx.raw("k233")}{tx.raw("k234")}{dates}
       </span>
       {count && (
         <span
           className={`block ${over ? "font-medium text-(--danger)" : u?.counted ? "text-(--ink)" : ""}`}
-          title={u?.counted ? "นับรวมใบนี้กับใบที่ลงไว้ก่อนหน้าในช่วงเดียวกัน (ไม่นับใบที่ยกเลิก)" : undefined}
+          title={u?.counted ? tx.raw("k235") : undefined}
         >
           {count}
-          {over && ` · เกินสิทธิ์ ${fmtDays(used - u!.quota!)} วัน`}
+          {over && tx("k236", { p0: fmtDays(used - u!.quota!) })}
         </span>
       )}
     </span>
   );
 }
 
-function historyVerb(h: LeaveHistoryRow): string {
+function historyVerb(h: LeaveHistoryRow, en = false): string {
   switch (h.action) {
     case "submit":
-      return h.swapFromDate ? "ขอสลับวันหยุด" : "ลงวันหยุด";
+      return h.swapFromDate ? (en ? "Swap request" : "ขอสลับวันหยุด") : (en ? "Added day off" : "ลงวันหยุด");
     case "decide":
-      return h.after?.status === "APPROVED" ? "อนุมัติ" : h.after?.status === "REJECTED" ? "ไม่อนุมัติ" : "ตัดสินใบลา";
+      return h.after?.status === "APPROVED" ? (en ? "Approved" : "อนุมัติ") : h.after?.status === "REJECTED" ? (en ? "Rejected" : "ไม่อนุมัติ") : (en ? "Decided" : "ตัดสินใบลา");
     case "cancel":
-      return h.byOwner ? "ยกเลิกเอง" : "ยกเลิกให้";
+      return h.byOwner ? (en ? "Cancelled own" : "ยกเลิกเอง") : (en ? "Cancelled for them" : "ยกเลิกให้");
     case "forfeit":
-      return "ตัดวันหยุด";
+      return (en ? "Day off forfeited" : "ตัดวันหยุด");
     case "restore":
-      return "คืนวันหยุด";
+      return (en ? "Day off restored" : "คืนวันหยุด");
     case "relabel":
-      return "เปลี่ยนชื่อบนปฏิทิน";
+      return (en ? "Renamed on calendar" : "เปลี่ยนชื่อบนปฏิทิน");
     default:
-      return "แก้ไข";
+      return (en ? "Edited" : "แก้ไข");
   }
 }
 
-function historyNote(h: LeaveHistoryRow): string {
+function historyNote(h: LeaveHistoryRow, en = false): string {
   if (h.action === "relabel") {
-    const before = String(h.before?.display_label ?? "") || "(ชื่ออัตโนมัติ)";
-    const after = String(h.after?.display_label ?? "") || "(ชื่ออัตโนมัติ)";
+    const before = String(h.before?.display_label ?? "") || (en ? "(automatic name)" : "(ชื่ออัตโนมัติ)");
+    const after = String(h.after?.display_label ?? "") || (en ? "(automatic name)" : "(ชื่ออัตโนมัติ)");
     return `${before} → ${after}`;
   }
   // วันเดิมของคำขอสลับที่อนุมัติแล้ว — workforce ใส่เหตุผลเป็นภาษาอังกฤษ (leave.service decideRequest)
   const swapped = h.reason?.match(/^swapped to (\d{4}-\d{2}-\d{2})$/);
-  if (swapped) return `สลับไปวันที่ ${shortThaiDate(swapped[1]!)}`;
-  if (h.reason === "came to work on the requested day") return "มาทำงานในวันที่ขอหยุด วันหยุดเดิมยังอยู่";
-  if (h.reason === "the day off to swap from was forfeited") return "วันหยุดเดิมถูกตัดแล้ว";
-  if (h.action === "forfeit" && h.after?.swap_day) return `ขอย้ายไป ${shortThaiDate(String(h.after.swap_day))} ไม่ได้รับอนุมัติ และไม่มาทำงาน`;
+  if (swapped) return en ? `swapped to ${shortThaiDate(swapped[1]!, en)}` : `สลับไปวันที่ ${shortThaiDate(swapped[1]!)}`;
+  if (h.reason === "came to work on the requested day") return en ? "Worked on the requested day; the original day off stays" : "มาทำงานในวันที่ขอหยุด วันหยุดเดิมยังอยู่";
+  if (h.reason === "the day off to swap from was forfeited") return en ? "The original day off was forfeited" : "วันหยุดเดิมถูกตัดแล้ว";
+  if (h.action === "forfeit" && h.after?.swap_day) return en ? `Move to ${shortThaiDate(String(h.after.swap_day), en)} not approved and did not work` : `ขอย้ายไป ${shortThaiDate(String(h.after.swap_day))} ไม่ได้รับอนุมัติ และไม่มาทำงาน`;
   return h.reason ?? "";
 }
 
 /** คนที่ล็อกอิน ในรูปแบบที่ store ของโมดูลงานใช้ — null = บริษัทไม่ได้เปิดโมดูลงาน */
 async function loadMeetingUser(orgId: string, userId: string) {
+  const tx = await getTx("hr");
   const [enabled, me] = await Promise.all([
     prisma.orgModule.count({ where: { orgId, isEnabled: true, module: { code: "report_task" } } }),
     prisma.user.findFirst({ where: { orgId, id: userId }, select: { id: true, name: true, email: true, roles: { select: { role: { select: { code: true, name: true } } } } } }),
@@ -699,7 +691,7 @@ async function loadMeetingUser(orgId: string, userId: string) {
     email: me.email,
     ...(me.roles.some((r) => r.role.code === "SUPER_ADMIN") ? { isOwner: true as const } : {}),
     avatar: parts.length > 1 ? `${parts[0]![0]}${parts[1]![0]}` : (parts[0] ?? "?").slice(0, 2),
-    role: me.roles[0]?.role.name ?? "พนักงาน",
+    role: me.roles[0]?.role.name ?? tx.raw("k237"),
     departmentId: "",
   };
 }

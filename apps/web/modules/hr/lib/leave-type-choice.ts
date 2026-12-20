@@ -75,7 +75,24 @@ export function leaveTypeHint(
   t: Pick<LeaveTypeChoice, "autoApprove" | "monthlyQuotaDays" | "availableDays" | "usedDays" | "yearly" | "approvalNoticeDays" | "weeklyDays">,
   /** วันแรกที่เลือก − วันนี้ — ใช้บอกว่าลงกระชั้นชิดต้องรออนุมัติ · ไม่ส่ง = ไม่ดู */
   daysAhead: number | null = null,
+  en = false,
 ): string {
+  if (en) {
+    const y = t.yearly;
+    const rest = t.weeklyDays
+      ? `${t.weeklyDays} days a week (Mon–Sun)`
+      : y
+        ? `${fmtDays(y.available)} of ${fmtDays(y.entitled)} days left this year`
+        : t.availableDays != null
+          ? `${t.availableDays} days left`
+          : t.autoApprove && t.monthlyQuotaDays > 0
+            ? t.usedDays != null
+              ? `used ${t.usedDays} of ${t.monthlyQuotaDays} days`
+              : `${t.monthlyQuotaDays} days/month`
+            : "";
+    const rule = needsLateNoticeApproval(t, daysAhead) ? " — short notice, needs approval" : t.autoApprove ? " — no approval needed" : " — needs approval";
+    return `${rule}${rest ? ` (${rest})` : ""}`;
+  }
   const left = t.weeklyDays
     ? `สัปดาห์ละ ${t.weeklyDays} วัน (นับจันทร์–อาทิตย์)`
     : t.yearly

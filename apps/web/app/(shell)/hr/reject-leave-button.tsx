@@ -5,12 +5,14 @@ import { useFormStatus } from "react-dom";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "@/components/module/dialog";
 import { decideLeaveAction } from "./actions";
+import { useTranslations } from "next-intl";
 
 function ConfirmButton() {
+  const tx = useTranslations("hr");
   const { pending } = useFormStatus();
   return (
     <Button type="submit" size="sm" variant="danger" disabled={pending} data-testid="reject-leave-confirm">
-      {pending ? "กำลังบันทึก…" : "ยืนยันไม่อนุมัติ"}
+      {pending ? tx.raw("k310") : tx.raw("k311")}
     </Button>
   );
 }
@@ -20,21 +22,18 @@ function ConfirmButton() {
  * ผู้ใช้ 5/11/2569 · ปุ่มอนุมัติยังกดแล้วมีผลทันทีตามเดิม
  */
 export function RejectLeaveButton({ requestId, name, typeName, dateLabel }: { requestId: string; name: string; typeName: string; dateLabel: string }) {
+  const tx = useTranslations("hr");
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" size="sm" variant="danger" className="max-sm:h-10 max-sm:w-full" onClick={() => setOpen(true)}>
-        ไม่อนุมัติ
-      </Button>
+      <Button type="button" size="sm" variant="danger" className="max-sm:h-10 max-sm:w-full" onClick={() => setOpen(true)}>{tx.raw("k312")}</Button>
       {open && (
         <Modal
-          title="ยืนยันไม่อนุมัติใบลานี้?"
+          title={tx.raw("k313")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" size="sm" variant="outline" onClick={() => setOpen(false)}>
-                กลับไปก่อน
-              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setOpen(false)}>{tx.raw("k314")}</Button>
               <form action={decideLeaveAction} onSubmit={() => setTimeout(() => setOpen(false), 0)}>
                 <input type="hidden" name="requestId" value={requestId} />
                 <input type="hidden" name="outcome" value="REJECTED" />
@@ -46,7 +45,7 @@ export function RejectLeaveButton({ requestId, name, typeName, dateLabel }: { re
           <p className="text-sm text-(--ink)">
             <span className="font-semibold">{name}</span> · {typeName} · {dateLabel}
           </p>
-          <p className="mt-1 text-sm text-(--ink-soft)">ระบบจะแจ้งผลให้เจ้าของใบทันที</p>
+          <p className="mt-1 text-sm text-(--ink-soft)">{tx.raw("k315")}</p>
         </Modal>
       )}
     </>

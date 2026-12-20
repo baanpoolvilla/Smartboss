@@ -5,6 +5,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "@/components/module/dialog";
 import type { Employment } from "@/modules/hr/lib/api";
 import { ManualAttendanceForm, type AttendanceIssue } from "./correction-forms";
+import { useTranslations } from "next-intl";
 
 /**
  * ฟอร์มส่งคำขอลงเวลาใหม่ — เดิมกางอยู่ตลอดเวลาทั้งที่งานหลักของหน้านี้คือ
@@ -21,15 +22,14 @@ export function NewCorrectionButton({
   selfEmploymentId?: string;
   issues?: Record<string, AttendanceIssue[]>;
 }) {
+  const tx = useTranslations("hr");
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button type="button" size="sm" onClick={() => setOpen(true)}>
-        + ส่งคำขอลงเวลาใหม่
-      </Button>
+      <Button type="button" size="sm" onClick={() => setOpen(true)}>{tx.raw("k300")}</Button>
       {open && (
-        <Modal title="ส่งคำขอลงเวลาใหม่" onClose={() => setOpen(false)} wide>
+        <Modal title={tx.raw("k301")} onClose={() => setOpen(false)} wide>
           <ManualAttendanceForm
             employees={employees}
             issues={issues}

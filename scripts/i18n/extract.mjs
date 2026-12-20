@@ -12,7 +12,9 @@ import { fileURLToPath } from "node:url";
 const web = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../apps/web");
 const ts = createRequire(path.join(web, "package.json"))("typescript");
 const THAI = /[\u0E01-\u0E3A\u0E40-\u0E5B]/;
-const [mode, ns, ...rest] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const makeAsync = argv.includes("--async");
+const [mode, ns, ...rest] = argv.filter((a) => a !== "--async");
 const translations = new Map();
 if (mode === "apply") {
   for (const line of readFileSync(rest.shift(), "utf8").split(/\r?\n/)) {
@@ -52,15 +54,21 @@ function isData(node) {
   return false;
 }
 
-/** component หรือ hook ชั้นนอกสุดที่ครอบโหนดนี้ (ต้องมีตัวเป็นบล็อก) */
-function ownerOf(node) {
-  let owner = null;
+const isAsync = (fn) => !!fn.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
+const fnName = (at) => at.name?.text ?? (ts.isVariableDeclaration(at.parent) ? at.parent.name.getText() : "");
+
+/** ฟังก์ชันที่จะประกาศตัวแปล: client = component/hook ชั้นนอกสุด · server = ฟังก์ชัน async ชั้นนอกสุด หรือ component ชั้นนอกสุด */
+function ownerOf(node, client) {
+  let component = null;
+  let asyncFn = null;
   for (let at = node.parent; at; at = at.parent) {
     if (!(ts.isFunctionDeclaration(at) || ts.isArrowFunction(at) || ts.isFunctionExpression(at))) continue;
-    const name = at.name?.text ?? (ts.isVariableDeclaration(at.parent) ? at.parent.name.getText() : "");
-    if (/^([A-Z]|use[A-Z])/.test(name) && !/^[A-Z_0-9]+$/.test(name) && at.body && ts.isBlock(at.body)) owner = at;
+    if (!at.body || !ts.isBlock(at.body)) continue;
+    const name = fnName(at);
+    if (/^([A-Z]|use[A-Z])/.test(name) && !/^[A-Z_0-9]+$/.test(name)) component = at;
+    if (isAsync(at)) asyncFn = at;
   }
-  return owner;
+  return client ? component : (asyncFn ?? component);
 }
 
 let n = 0;
@@ -74,10 +82,10 @@ for (const file of rest) {
   const owners = new Set();
 
   const usable = (node) => {
-    const owner = ownerOf(node);
-    const isAsync = owner?.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
-    if (!owner || (!client && !isAsync)) {
-      skipped.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${!owner ? "นอก component" : "server component ไม่ async"} ${node.getText().trim().slice(0, 70)}`);
+    const owner = ownerOf(node, client);
+    // server component ที่ยังไม่ async เติม async ให้ได้เมื่อระบุ --async (ต้องไม่มีหน้า client เรียกใช้ไฟล์นี้)
+    if (!owner || (!client && !isAsync(owner) && !makeAsync)) {
+      skipped.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${!owner ? "นอกฟังก์ชันที่ใช้ได้" : "server component ไม่ async"} ${node.getText().trim().slice(0, 70)}`);
       return null;
     }
     return owner;
@@ -146,6 +154,10 @@ for (const file of rest) {
   for (const owner of owners) {
     const line = client ? `\n  const tx = useTranslations("${ns}");` : `\n  const tx = await getTx("${ns}");`;
     top.push({ start: owner.body.getStart() + 1, end: owner.body.getStart() + 1, text: line });
+    if (!client && !isAsync(owner)) {
+      const at = ts.isFunctionDeclaration(owner) ? src.indexOf("function", owner.getStart()) : owner.getStart();
+      top.push({ start: at, end: at, text: "async " });
+    }
   }
   let out = src;
   for (const e of top.sort((a, b) => b.start - a.start || b.end - a.end)) out = out.slice(0, e.start) + e.text + out.slice(e.end);

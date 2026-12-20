@@ -25,6 +25,7 @@ import { formatDate } from "@/modules/hr/lib/labels";
 import { requireOrg } from "@smartboss/auth";
 import { workerEmploymentIds } from "@/modules/daily_worker/lib/data";
 import { outingNameOn, outingsInRange } from "@/modules/hr/lib/outing-days";
+import { getTx } from "@/lib/i18n-server";
 
 /** ช่วงที่สั่งคำนวณย้อนหลัง — คงที่ทุกครั้ง ไม่ผูกกับวันที่กำลังดูอยู่ */
 const RECALC_DAYS = 30;
@@ -36,6 +37,7 @@ export async function renderTodayTab(
   dateParam: string | undefined,
   canExport: boolean,
 ): Promise<React.ReactNode> {
+  const tx = await getTx("hr");
   const now = new Date();
   const todayReal = now.toISOString().slice(0, 10);
   const from = new Date(now.getTime() - RECALC_DAYS * 86_400_000)
@@ -110,7 +112,7 @@ export async function renderTodayTab(
 
   // ตัวชี้ขาดว่าเข้าหน้านี้ได้ไหมคือกระดาน/Timeline ซึ่งทุกคนที่เข้าระบบเรียกได้
   if (board === null && timeline === null) {
-    return <NoPermission what="การลงเวลา" />;
+    return <NoPermission what={tx.raw("k104")} />;
   }
 
   // คนงานรายวัน (บทบาท WORKER) ไม่แสดงที่นี่ — ดูที่โมดูล "คนงานรายวัน" ซึ่งใช้กติกาของคนงาน
@@ -212,7 +214,7 @@ export async function renderTodayTab(
   const leaveByEmployment = new Map(
     (todayLeave?.items ?? []).map((l) => [
       l.employment_id,
-      leaveTypeName.get(l.leave_type_id) ?? "ลา",
+      leaveTypeName.get(l.leave_type_id) ?? tx.raw("k105"),
     ]),
   );
 
@@ -252,7 +254,7 @@ export async function renderTodayTab(
   });
   const absentCount = missingRows.filter((m) => m.status === "ABSENT").length;
 
-  const dayLabel = isToday ? "วันนี้" : "วันที่เลือก";
+  const dayLabel = isToday ? tx.raw("k106") : tx.raw("k107");
 
   const exportMonth = viewDate.slice(0, 7);
 
@@ -284,7 +286,7 @@ export async function renderTodayTab(
       // สแกนครั้งเดียว = ยังไม่ออก · ครั้งล่าสุดถือเป็นเวลาออก (เครื่องสแกนนิ้วไม่ได้บอกว่าเข้าหรือออก)
       lastScanAt: a.scan_count > 1 ? a.last_scan_at : undefined,
       lateMinutes: a.late_minutes,
-      offLabel: a.status === "REST_DAY" ? "วันหยุดตามกะ" : undefined,
+      offLabel: a.status === "REST_DAY" ? tx.raw("k108") : undefined,
       sourceType: latestEventByEmployment.get(a.employment_id)?.source_type ?? null,
     })),
     ...missingRows.map((m) => ({
@@ -295,11 +297,11 @@ export async function renderTodayTab(
       scheduledStartMinutes: m.scheduled_start_minutes,
       offLabel:
         m.status === "ON_LEAVE"
-          ? (m.leave_name ?? "ลา")
+          ? (m.leave_name ?? tx.raw("k109"))
           : m.status === "OUTING"
-            ? `หยุดพิเศษ · ${m.outing_name ?? ""}`
+            ? tx("k110", { p0: m.outing_name ?? "" })
             : m.status === "REST_DAY"
-              ? "วันหยุด"
+              ? tx.raw("k111")
               : undefined,
     })),
   ];
@@ -314,16 +316,16 @@ export async function renderTodayTab(
       <AttendanceDateNav date={viewDate} today={todayReal} />
 
       {needsAttentionCount > 0 && (
-        <SectionCard title={`ต้องจัดการ (${needsAttentionCount})`} className="mb-4">
+        <SectionCard title={tx("k112", { p0: needsAttentionCount })} className="mb-4">
           <div className="flex flex-col divide-y divide-(--line)">
             {unassigned.map((m) => (
               <div key={m.employment_id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-(--ink)">{m.display_name}</p>
-                  <p className="text-xs text-(--ink-soft)">ยังไม่ผูกกะ</p>
+                  <p className="text-xs text-(--ink-soft)">{tx.raw("k113")}</p>
                 </div>
                 <Link href={`/hr/employees/${m.employment_id}`}>
-                  <Pill tone="var(--tone-muted)">ผูกกะ →</Pill>
+                  <Pill tone="var(--tone-muted)">{tx.raw("k114")}</Pill>
                 </Link>
               </div>
             ))}
@@ -331,10 +333,10 @@ export async function renderTodayTab(
               <div key={c.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-(--ink)">{c.full_name}</p>
-                  <p className="text-xs text-(--ink-soft)">ขอแก้เวลา {formatDate(c.work_date)}</p>
+                  <p className="text-xs text-(--ink-soft)">{tx.raw("k115")}{formatDate(c.work_date, tx.raw("lang") === "en")}</p>
                 </div>
                 <Link href="/hr?tab=corrections">
-                  <Pill tone="var(--tone-warn)">ตรวจสอบ →</Pill>
+                  <Pill tone="var(--tone-warn)">{tx.raw("k116")}</Pill>
                 </Link>
               </div>
             ))}
@@ -345,18 +347,14 @@ export async function renderTodayTab(
       <SectionCard
         title={
           <>
-            {`รายชื่อวันนี้ · ${peopleCount} คน`}
-            <HelpPopover label="คำอธิบายรายชื่อวันนี้">
-              อ่านจากการสแกนสด ๆ ไม่ต้องรอสั่งคำนวณ — ตัวเลขสรุปรายเดือนและ OT
-              ยังต้องกดคำนวณตามเดิม ไอคอนท้ายแถวบอกช่องทางที่ใช้ลงเวลา
-              (เครื่องสแกนนิ้ว / แอปมือถือ / เว็บ / เจ้าหน้าที่บันทึกให้) กดไอคอนเพื่อดูว่าสแกนจากจุดไหน
-            </HelpPopover>
+            {tx("k117", { p0: peopleCount })}
+            <HelpPopover label={tx.raw("k118")}>{tx.raw("k119")}</HelpPopover>
           </>
         }
         description={[
-          `ลงเวลาแล้ว ${arrivals.length} คน`,
-          lateCount > 0 ? `มาสาย ${lateCount} คน` : null,
-          absentCount > 0 ? `ขาดงาน ${absentCount} คน` : null,
+          tx("k120", { p0: arrivals.length }),
+          lateCount > 0 ? tx("k121", { p0: lateCount }) : null,
+          absentCount > 0 ? tx("k122", { p0: absentCount }) : null,
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -370,7 +368,7 @@ export async function renderTodayTab(
             loadOrigin={canExport ? getTimeEventOriginAction : undefined}
           />
         ) : (
-          <p className="p-10 text-center text-sm text-(--ink-soft)">ยังไม่มีพนักงานในระบบ</p>
+          <p className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("k123")}</p>
         )}
       </SectionCard>
 
@@ -382,8 +380,8 @@ export async function renderTodayTab(
       */}
       {canExport && (
         <SectionCard
-          title="รายงานการเข้างาน"
-          description="สรุปทั้งเดือนและรายวันทีละคน จัดหน้าเหมือนเอกสาร พิมพ์หรือบันทึกเป็น PDF ได้"
+          title={tx.raw("k124")}
+          description={tx.raw("k125")}
         >
           <form
             method="get"
@@ -392,7 +390,7 @@ export async function renderTodayTab(
             className="flex flex-wrap items-end gap-2"
           >
             <label className="flex min-w-44 flex-col gap-1">
-              <span className="text-xs font-medium text-(--ink-soft)">เดือน</span>
+              <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k126")}</span>
               <input
                 type="month"
                 name="month"
@@ -401,20 +399,9 @@ export async function renderTodayTab(
                 className={inputClass}
               />
             </label>
-            <Button type="submit">
-              เปิดรายงาน
-            </Button>
+            <Button type="submit">{tx.raw("k127")}</Button>
           </form>
-          <p className="mt-3 text-xs text-(--ink-soft)">
-            เปิดในแท็บใหม่ — สรุปรายคนทั้งเดือน ตามด้วยตารางรายวันทีละคน (พิมพ์แล้วคนละหน้า)
-            <br />
-            ตั้งรอบเงินเดือนไว้ (เช่น ตัดวันที่ 25) = แสดงตามรอบ 26 – 25 · สลับเป็นทั้งเดือนได้ในหน้ารายงาน
-            <br />
-            ขาดงาน = ขาดเกิน 4 ชั่วโมง นิยามเดียวกับระบบคะแนน · ลืมสแกนไม่นับเป็นขาดงาน
-            <br />
-            ⚠ ไฟล์อ่านจาก<strong>ผลคำนวณ</strong> ไม่ใช่การสแกนดิบ — เดือนที่เก่ากว่า 30 วัน
-            อาจได้ข้อมูลไม่ครบถ้ายังไม่เคยสั่งคำนวณ
-          </p>
+          <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k128")}<br />{tx.raw("k129")}<br />{tx.raw("k130")}<br />{tx.raw("k131")}<strong>{tx.raw("k132")}</strong>{tx.raw("k133")}</p>
         </SectionCard>
       )}
     </>

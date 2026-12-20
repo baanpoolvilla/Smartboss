@@ -9,6 +9,7 @@ import { AttendanceTimeline } from "./attendance-timeline";
 import { TimeEventOriginDialog, type LoadOrigin } from "./time-event-origin-dialog";
 import { eventSourceIcon, eventSourceLabel, formatTime } from "../lib/labels";
 import type { TimeEvent } from "../lib/api";
+import { useTranslations } from "next-intl";
 
 export type RosterCategory = "ok" | "late" | "absent" | "off" | "noshift";
 
@@ -58,6 +59,7 @@ export function AttendanceRoster({
   /** server action ส่งมาจากหน้า — ไม่ส่ง = ไอคอนช่องทางเป็นแค่ไอคอน กดไม่ได้ */
   loadOrigin?: LoadOrigin;
 }) {
+  const tx = useTranslations("hr");
   const [active, setActive] = useState<Set<string>>(new Set());
   const [showTimeline, setShowTimeline] = useState(false);
   const [originFor, setOriginFor] = useState<RosterRow | null>(null);
@@ -70,7 +72,7 @@ export function AttendanceRoster({
 
   const options: FilterChipOption[] = CATEGORY_DEFS.filter((c) => counts[c.key] > 0).map((c) => ({
     key: c.key,
-    label: c.label,
+    label: tx(`cat.${c.key}`),
     count: counts[c.key],
     tone: c.tone,
   }));
@@ -93,7 +95,7 @@ export function AttendanceRoster({
       <div className="flex flex-col gap-2">
         {visible.length === 0 ? (
           <div className="rounded-(--radius) border border-(--line) bg-(--bg) p-10 text-center text-sm text-(--ink-soft)">
-            {rows.length === 0 ? "ยังไม่มีพนักงานในระบบ" : "ไม่มีรายการที่ตรงกับตัวกรองที่เลือก"}
+            {rows.length === 0 ? tx.raw("k243") : tx.raw("k244")}
           </div>
         ) : (
           visible.map((row) => {
@@ -109,7 +111,7 @@ export function AttendanceRoster({
                   <p className="truncate text-[11px] text-(--ink-soft)">
                     {row.code}
                     {row.scheduledStartMinutes !== null && (
-                      <> · เข้ากะ {fromMinutes(row.scheduledStartMinutes)}</>
+                      <>{tx.raw("k245")}{fromMinutes(row.scheduledStartMinutes)}</>
                     )}
                   </p>
                 </div>
@@ -117,12 +119,10 @@ export function AttendanceRoster({
                 <div className="flex items-center gap-2">
                   {(row.category === "ok" || row.category === "late") && row.firstScanAt && (
                     <>
-                      <span className="font-mono text-sm tabular-nums text-(--ink)">
-                        เข้า {formatTime(row.firstScanAt)}
+                      <span className="font-mono text-sm tabular-nums text-(--ink)">{tx.raw("k246")}{formatTime(row.firstScanAt)}
                       </span>
                       {/* ยังสแกนครั้งเดียว = ยังไม่ออก ขึ้น --:-- จาง ๆ ให้รู้ว่ายังอยู่ */}
-                      <span className={`font-mono text-sm tabular-nums ${row.lastScanAt ? "text-(--ink)" : "text-(--ink-soft)"}`}>
-                        · ออก {row.lastScanAt ? formatTime(row.lastScanAt) : "--:--"}
+                      <span className={`font-mono text-sm tabular-nums ${row.lastScanAt ? "text-(--ink)" : "text-(--ink-soft)"}`}>{tx.raw("k247")}{row.lastScanAt ? formatTime(row.lastScanAt) : "--:--"}
                       </span>
                     </>
                   )}
@@ -131,25 +131,21 @@ export function AttendanceRoster({
                       <span
                         className="rounded-full px-2 py-px text-[10px] font-medium"
                         style={{ color: def.tone, backgroundColor: `color-mix(in srgb, ${def.tone} 14%, transparent)` }}
-                      >
-                        สาย {row.lateMinutes} นาที
-                      </span>
+                      >{tx.raw("k248")}{row.lateMinutes}{tx.raw("k249")}</span>
                     </>
                   )}
                   {row.category === "absent" && (
                     <span
                       className="rounded-full px-2 py-px text-[10px] font-medium"
                       style={{ color: def.tone, backgroundColor: `color-mix(in srgb, ${def.tone} 14%, transparent)` }}
-                    >
-                      ขาดงาน
-                    </span>
+                    >{tx.raw("k250")}</span>
                   )}
                   {row.category === "off" && (
                     <span
                       className="rounded-full px-2 py-px text-[10px] font-medium"
                       style={{ color: def.tone, backgroundColor: `color-mix(in srgb, ${def.tone} 14%, transparent)` }}
                     >
-                      {row.offLabel ?? "วันหยุด"}
+                      {row.offLabel ?? tx.raw("k251")}
                     </span>
                   )}
                   {row.category === "noshift" && (
@@ -157,10 +153,8 @@ export function AttendanceRoster({
                       href={`/hr/employees/${row.employmentId}`}
                       className="rounded-full px-2 py-px text-[10px] font-medium hover:underline"
                       style={{ color: def.tone, backgroundColor: `color-mix(in srgb, ${def.tone} 14%, transparent)` }}
-                      title="ไปผูกกะของคนนี้"
-                    >
-                      ยังไม่ผูกกะ →
-                    </Link>
+                      title={tx.raw("k252")}
+                    >{tx.raw("k253")}</Link>
                   )}
                 </div>
 
@@ -172,8 +166,8 @@ export function AttendanceRoster({
                       onClick={() => setOriginFor(row)}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:text-(--ink) hover:ring-2 hover:ring-(--app)/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/40"
                       style={{ backgroundColor: "var(--bg-soft)" }}
-                      title={`${eventSourceLabel(row.sourceType)} — กดดูว่าสแกนจากไหน`}
-                      aria-label={`ดูที่มาการลงเวลาของ ${row.name}`}
+                      title={tx("k254", { p0: eventSourceLabel(row.sourceType) })}
+                      aria-label={tx("k255", { p0: row.name })}
                     >
                       <Icon name={eventSourceIcon(row.sourceType)} className="h-4 w-4" />
                     </button>
@@ -198,8 +192,7 @@ export function AttendanceRoster({
           onClick={() => setShowTimeline((v) => !v)}
           className="text-xs font-medium text-(--app-strong,var(--ink)) hover:underline"
         >
-          {showTimeline ? "ซ่อน" : "ดู"}ทุกครั้งที่มีการสแกนวันนี้ ({timelineEvents.length} ครั้ง)
-        </button>
+          {showTimeline ? tx.raw("k256") : tx.raw("k257")}{tx.raw("k258")}{timelineEvents.length}{tx.raw("k259")}</button>
         {showTimeline && (
           <div className="mt-3">
             <AttendanceTimeline events={timelineEvents} />

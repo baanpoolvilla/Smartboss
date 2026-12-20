@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import { LocateFixed, MapPinOff, RefreshCw } from "lucide-react";
 import { rememberPosition } from "./last-position";
+import { useTranslations } from "next-intl";
 
 /**
  * แผนที่ตัวเอง vs วงรัศมีที่เช็คอินได้ — โชว์ก่อนกดปุ่มลงเวลาจริง
@@ -80,6 +81,7 @@ function siteIcon(color: string): L.DivIcon {
 }
 
 export function CheckinMap() {
+  const tx = useTranslations("hr");
   const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -97,7 +99,7 @@ export function CheckinMap() {
         const data = (await response.json()) as SitesResponse;
         sites = data.sites;
       } catch {
-        if (!cancelled) setState({ kind: "error", message: "โหลดข้อมูลสถานที่ไม่สำเร็จ" });
+        if (!cancelled) setState({ kind: "error", message: tx.raw("k302") });
         return;
       }
 
@@ -238,21 +240,15 @@ export function CheckinMap() {
         {state.kind === "ready" && <div ref={containerRef} className="isolate h-full w-full" />}
 
         {state.kind === "loading" && (
-          <div className="flex h-full items-center justify-center text-sm text-(--ink-soft)">
-            กำลังหาตำแหน่ง…
-          </div>
+          <div className="flex h-full items-center justify-center text-sm text-(--ink-soft)">{tx.raw("k303")}</div>
         )}
 
         {state.kind === "no_sites" && (
-          <MapMessage icon={<MapPinOff className="h-6 w-6" />}>
-            บริษัทยังไม่ได้ตั้งสถานที่ทำงานไว้ — แจ้งฝ่ายบุคคลให้ตั้งค่าก่อน
-          </MapMessage>
+          <MapMessage icon={<MapPinOff className="h-6 w-6" />}>{tx.raw("k304")}</MapMessage>
         )}
 
         {state.kind === "denied" && (
-          <MapMessage icon={<MapPinOff className="h-6 w-6" />}>
-            เบราว์เซอร์ปฏิเสธการขอตำแหน่ง — กดอนุญาตแล้วรีเฟรชอีกครั้ง
-          </MapMessage>
+          <MapMessage icon={<MapPinOff className="h-6 w-6" />}>{tx.raw("k305")}</MapMessage>
         )}
 
         {state.kind === "error" && <MapMessage icon={<MapPinOff className="h-6 w-6" />}>{state.message}</MapMessage>}

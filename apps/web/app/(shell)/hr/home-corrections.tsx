@@ -11,6 +11,7 @@ import { HelpPopover } from "@/modules/hr/components/design-kit-client";
 import { CorrectionCard } from "./attendance/corrections/correction-forms";
 import { NewCorrectionButton } from "./attendance/corrections/new-correction-button";
 import type { AttendanceIssue } from "./attendance/corrections/correction-forms";
+import { getTx } from "@/lib/i18n-server";
 
 interface ResultRow {
   employment_id: string;
@@ -31,7 +32,7 @@ const ISSUE_DAYS = 31;
  * กดเลือกได้เลย ไม่ต้องไปเปิดดูทีละวันแล้วมานั่งกรอกวันที่เอง (และกรอกปีผิดเป็น พ.ศ.)
  * ข้ามวันลา/วันหยุด และวันที่มีคำขอรออยู่หรืออนุมัติแล้ว
  */
-function issuesByEmployment(results: ResultRow[], corrections: AttendanceCorrection[], today: string) {
+function issuesByEmployment(results: ResultRow[], corrections: AttendanceCorrection[], today: string, en = false) {
   const requested = new Set(
     corrections
       .filter((c) => c.status === "PENDING" || c.status === "APPROVED")
@@ -44,13 +45,13 @@ function issuesByEmployment(results: ResultRow[], corrections: AttendanceCorrect
     if (requested.has(`${r.employment_id}:${day}`)) continue;
     let issue: AttendanceIssue | null = null;
     if (!r.actual_in_at && !r.actual_out_at) {
-      if (day < today && Number(r.absence_minutes) > 0) issue = { day, kind: "absent", intent: "CLOCK_IN", label: "ขาดงาน / ไม่มีสแกน" };
+      if (day < today && Number(r.absence_minutes) > 0) issue = { day, kind: "absent", intent: "CLOCK_IN", label: en ? "Absent / no scan" : "ขาดงาน / ไม่มีสแกน" };
     } else if (!r.actual_in_at) {
-      issue = { day, kind: "no_in", intent: "CLOCK_IN", label: "ไม่มีเวลาเข้า" };
+      issue = { day, kind: "no_in", intent: "CLOCK_IN", label: en ? "No clock-in" : "ไม่มีเวลาเข้า" };
     } else if (Number(r.late_minutes) > 0) {
-      issue = { day, kind: "late", intent: "CLOCK_IN", label: `สาย ${r.late_minutes} นาที`, actualIn: r.actual_in_at };
+      issue = { day, kind: "late", intent: "CLOCK_IN", label: en ? `Late ${r.late_minutes} min` : `สาย ${r.late_minutes} นาที`, actualIn: r.actual_in_at };
     } else if (!r.actual_out_at && day < today) {
-      issue = { day, kind: "no_out", intent: "CLOCK_OUT", label: "ไม่มีเวลาออก" };
+      issue = { day, kind: "no_out", intent: "CLOCK_OUT", label: en ? "No clock-out" : "ไม่มีเวลาออก" };
     }
     if (!issue) continue;
     (out[r.employment_id] ??= []).push(issue);
@@ -71,13 +72,12 @@ function newestFirst(list: AttendanceCorrection[]): AttendanceCorrection[] {
  * ไม่เห็นของคนอื่น ไม่มีปุ่มอนุมัติ (workforce API บังคับซ้ำอีกชั้น)
  */
 async function renderMyCorrections(today: string, from: string): Promise<React.ReactNode> {
+  const tx = await getTx("hr");
   const me = await wfFetch<Me>("/me");
   if (me.employment_id === null) {
     return (
-      <SectionCard title="คำขอแก้เวลาของฉัน">
-        <EmptyState>
-          บัญชีนี้ยังไม่ได้ผูกกับทะเบียนพนักงาน จึงยื่นคำขอแก้เวลาไม่ได้ — แจ้งฝ่ายบุคคลให้ผูกบัญชีก่อน
-        </EmptyState>
+      <SectionCard title={tx.raw("k134")}>
+        <EmptyState>{tx.raw("k135")}</EmptyState>
       </SectionCard>
     );
   }
@@ -86,26 +86,21 @@ async function renderMyCorrections(today: string, from: string): Promise<React.R
     wfFetch<{ items: AttendanceCorrection[] }>("/me/attendance-correction-requests"),
     wfTry<{ items: ResultRow[] }>(`/me/attendance-results?from=${from}&to=${today}`),
   ]);
-  const issues = issuesByEmployment(results?.items ?? [], corrections.items, today);
+  const issues = issuesByEmployment(results?.items ?? [], corrections.items, today, (await getTx("hr")).raw("lang") === "en");
   const pending = corrections.items.filter((c) => c.status === "PENDING");
   const decided = newestFirst(corrections.items.filter((c) => c.status !== "PENDING"));
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium text-(--ink-soft)">
-          ลืมสแกนหรือเวลาไม่ตรง ยื่นขอแก้ได้ที่นี่
-          <HelpPopover label="คำขอมีผลเมื่อไหร่">
-            คำขอ<strong>ยังไม่มีผลทันที</strong> — หัวหน้าหรือฝ่ายบุคคลต้องอนุมัติก่อน
-            ระบบถึงจะคำนวณเวลาทำงานใหม่ · ติดตามสถานะได้ในรายการด้านล่าง
-          </HelpPopover>
+        <h2 className="flex items-center gap-1.5 text-sm font-medium text-(--ink-soft)">{tx.raw("k136")}<HelpPopover label={tx.raw("k137")}>{tx.raw("k138")}<strong>{tx.raw("k139")}</strong>{tx.raw("k140")}</HelpPopover>
         </h2>
         <NewCorrectionButton selfEmploymentId={me.employment_id} issues={issues} />
       </div>
 
-      <SectionCard title={`รออนุมัติ (${pending.length})`}>
+      <SectionCard title={tx("k141", { p0: pending.length })}>
         {pending.length === 0 ? (
-          <EmptyState>ไม่มีคำขอที่รออนุมัติ</EmptyState>
+          <EmptyState>{tx.raw("k142")}</EmptyState>
         ) : (
           <div className="space-y-3">
             {pending.map((correction) => (
@@ -116,7 +111,7 @@ async function renderMyCorrections(today: string, from: string): Promise<React.R
       </SectionCard>
 
       {decided.length > 0 && (
-        <SectionCard title={`ประวัติ (${decided.length})`}>
+        <SectionCard title={tx("k143", { p0: decided.length })}>
           <div className="space-y-3">
             {decided.map((correction) => (
               <CorrectionCard key={correction.id} correction={correction} canDecide={false} />
@@ -130,6 +125,7 @@ async function renderMyCorrections(today: string, from: string): Promise<React.R
 
 /** เนื้อหาแท็บ "คำขอแก้เวลา" ของหน้าหลัก — เดิมคือหน้า /hr/attendance/corrections */
 export async function renderCorrectionsTab(canManage: boolean): Promise<React.ReactNode> {
+  const tx = await getTx("hr");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
   const from = new Date(Date.parse(`${today}T00:00:00Z`) - ISSUE_DAYS * 86_400_000).toISOString().slice(0, 10);
   if (!canManage) return renderMyCorrections(today, from);
@@ -142,7 +138,7 @@ export async function renderCorrectionsTab(canManage: boolean): Promise<React.Re
     // ไม่มีสิทธิ์อ่านผลลงเวลาของทุกคน = ไม่มีปุ่มลัด ฟอร์มยังกรอกเองได้ตามปกติ
     wfTry<{ items: ResultRow[] }>(`/attendance-results?from=${from}&to=${today}`),
   ]);
-  const issues = issuesByEmployment(results?.items ?? [], corrections.items, today);
+  const issues = issuesByEmployment(results?.items ?? [], corrections.items, today, (await getTx("hr")).raw("lang") === "en");
 
   const activeEmployees = employments.items.filter((e) => e.terminated_on === null);
   const pending = corrections.items.filter((c) => c.status === "PENDING");
@@ -151,21 +147,14 @@ export async function renderCorrectionsTab(canManage: boolean): Promise<React.Re
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium text-(--ink-soft)">
-          ตรวจสอบและอนุมัติเวลาที่พนักงานขอแก้ไข
-          <HelpPopover label="ใครอนุมัติได้บ้าง">
-            การแก้เวลาลงงานกระทบเงินเดือนโดยตรง — <strong>ผู้อนุมัติต้องไม่ใช่คนที่ขอ</strong>{" "}
-            เสมอ · จำนวนผู้อนุมัติที่ต้องมีตั้งได้ที่ ตั้งค่า → การลงเวลา (ค่าเริ่มต้น 1 คน
-            อนุมัติแล้วมีผลทันที) ถ้าตั้งไว้ 2 คน คนที่ 2 ต้องต่างจากคนแรก และอนุมัติคนแรก
-            ยังไม่มีผลจนกว่าจะครบ · ปฏิเสธได้ตลอดจนกว่าจะอนุมัติครบ
-          </HelpPopover>
+        <h2 className="flex items-center gap-1.5 text-sm font-medium text-(--ink-soft)">{tx.raw("k144")}<HelpPopover label={tx.raw("k145")}>{tx.raw("k146")}<strong>{tx.raw("k147")}</strong>{" "}{tx.raw("k148")}</HelpPopover>
         </h2>
         <NewCorrectionButton employees={activeEmployees} issues={issues} />
       </div>
 
-      <SectionCard title={`รอดำเนินการ (${pending.length})`}>
+      <SectionCard title={tx("k149", { p0: pending.length })}>
         {pending.length === 0 ? (
-          <EmptyState>ไม่มีคำขอที่รออนุมัติ</EmptyState>
+          <EmptyState>{tx.raw("k150")}</EmptyState>
         ) : (
           <div className="space-y-3">
             {pending.map((correction) => (
@@ -176,7 +165,7 @@ export async function renderCorrectionsTab(canManage: boolean): Promise<React.Re
       </SectionCard>
 
       {decided.length > 0 && (
-        <SectionCard title={`ประวัติ (${decided.length})`}>
+        <SectionCard title={tx("k151", { p0: decided.length })}>
           <div className="space-y-3">
             {decided.map((correction) => (
               <CorrectionCard key={correction.id} correction={correction} />

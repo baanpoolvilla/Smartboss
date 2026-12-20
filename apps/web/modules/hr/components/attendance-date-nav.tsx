@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatShortDate } from "../lib/labels";
+import { useTranslations } from "next-intl";
 
 /** ISO date (YYYY-MM-DD) → ISO date ของอีก N วัน — บวกลบตรงๆ ไม่ผ่าน Date เพื่อกัน timezone เพี้ยน */
 function shiftDate(iso: string, deltaDays: number): string {
@@ -19,6 +20,7 @@ function shiftDate(iso: string, deltaDays: number): string {
  * เกินวันนี้ไม่ได้ ปฏิทินก็เลือกเกินวันนี้ไม่ได้เหมือนกัน (attr max)
  */
 export function AttendanceDateNav({ date, today }: { date: string; today: string }) {
+  const tx = useTranslations("hr");
   const router = useRouter();
   const isToday = date === today;
 
@@ -31,7 +33,7 @@ export function AttendanceDateNav({ date, today }: { date: string; today: string
       <Link
         href={`/hr?date=${shiftDate(date, -1)}`}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-(--line) bg-(--bg) text-(--ink-soft) transition-colors hover:bg-(--bg-soft)"
-        aria-label="วันก่อนหน้า"
+        aria-label={tx.raw("k238")}
       >
         <ChevronLeft className="h-4 w-4" />
       </Link>
@@ -45,14 +47,12 @@ export function AttendanceDateNav({ date, today }: { date: string; today: string
             if (e.target.value) go(e.target.value);
           }}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-          aria-label="เลือกวันที่"
+          aria-label={tx.raw("k239")}
         />
         <div className="pointer-events-none flex h-9 items-center justify-center rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm font-medium text-(--ink)">
-          {formatShortDate(date)}
+          {formatShortDate(date, { en: tx.raw("lang") === "en" })}
           {isToday && (
-            <span className="ml-2 rounded-full bg-(--app-soft,#EFF5FF) px-2 py-px text-[11px] font-bold text-(--app-strong,var(--ink))">
-              วันนี้
-            </span>
+            <span className="ml-2 rounded-full bg-(--app-soft,#EFF5FF) px-2 py-px text-[11px] font-bold text-(--app-strong,var(--ink))">{tx.raw("k240")}</span>
           )}
         </div>
       </div>
@@ -70,7 +70,7 @@ export function AttendanceDateNav({ date, today }: { date: string; today: string
             shiftDate(date, 1) === today ? "/hr?tab=today" : `/hr?date=${shiftDate(date, 1)}`
           }
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-(--line) bg-(--bg) text-(--ink-soft) transition-colors hover:bg-(--bg-soft)"
-          aria-label="วันถัดไป"
+          aria-label={tx.raw("k241")}
         >
           <ChevronRight className="h-4 w-4" />
         </Link>
@@ -80,9 +80,7 @@ export function AttendanceDateNav({ date, today }: { date: string; today: string
         <Link
           href="/hr?tab=today"
           className="shrink-0 rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-xs font-medium text-(--ink-soft) transition-colors hover:bg-(--bg-soft)"
-        >
-          กลับวันนี้
-        </Link>
+        >{tx.raw("k242")}</Link>
       )}
     </div>
   );

@@ -213,24 +213,24 @@ export function formatMoney(value: string | null | undefined): string {
   }).format(numeric);
 }
 
-export function formatDate(value: string | null | undefined): string {
+export function formatDate(value: string | null | undefined, en = false): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", {
     dateStyle: "medium",
-    calendar: "buddhist",
+    calendar: en ? "gregory" : "buddhist",
   }).format(date);
 }
 
-export function formatDateTime(value: string | null | undefined): string {
+export function formatDateTime(value: string | null | undefined, en = false): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", {
     dateStyle: "short",
     timeStyle: "short",
-    calendar: "buddhist",
+    calendar: en ? "gregory" : "buddhist",
   }).format(date);
 }
 
@@ -239,15 +239,15 @@ export function formatDateTime(value: string | null | undefined): string {
  * ตรงตัวเพราะ input เป็น ISO date ล้วน "YYYY-MM-DD" ที่ประกอบเป็นเที่ยงคืน UTC
  * ไว้แล้วตอนเรียก — ใช้ timeZone ท้องถิ่นตรงนี้จะเลื่อนวันผิดได้)
  */
-export function formatShortDate(iso: string, opts?: { weekday?: boolean }): string {
+export function formatShortDate(iso: string, opts?: { weekday?: boolean; en?: boolean }): string {
   const date = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(opts?.en ? "en-GB" : "th-TH", {
     ...(opts?.weekday === false ? {} : { weekday: "short" }),
     day: "numeric",
     month: "short",
     year: "numeric",
-    calendar: "buddhist",
+    calendar: opts?.en ? "gregory" : "buddhist",
     timeZone: "UTC",
   }).format(date);
 }
