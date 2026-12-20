@@ -2,7 +2,11 @@ import "server-only";
 import { prisma } from "@smartboss/database";
 
 import { activeUserIds } from "@/lib/realtime/server";
-import { sendWebPush } from "@/lib/web-push";
+import { queuedWebPush } from "@/lib/queue";
+
+/** แจ้งเตือนข้อความแชทผ่านคิว Bull เมื่อเปิด QUEUE_BULL (TOR แถว 27) · ปิดอยู่ = ส่งตรงแบบเดิม · สายเรียกเข้ายังส่งตรงเสมอ */
+const chatPush = (orgId: string, userIds: string[], payload: { title: string; body?: string; url?: string; tag?: string }) =>
+  queuedWebPush({ orgId, userIds, payload });
 import { notifyUsers } from "@/modules/maintenance/data/notify";
 import { isUserMessageKind, type ChatMessageDTO } from "../types";
 import { otherMemberIds } from "./messages";
@@ -93,7 +97,7 @@ export async function notifyNewMessage(
     const pushes: Promise<void>[] = [];
     if (others.length > 0) {
       pushes.push(
-        sendWebPush(actor.orgId, others, {
+        chatPush(actor.orgId, others, {
           title: isDm ? authorName : groupTitle,
           body: isDm ? preview : `${authorName}: ${preview}`,
           url,
@@ -103,7 +107,7 @@ export async function notifyNewMessage(
     }
     if (replied.length > 0) {
       pushes.push(
-        sendWebPush(actor.orgId, replied, {
+        chatPush(actor.orgId, replied, {
           title: `${authorName} ตอบกลับข้อความของคุณ${isDm ? "" : ` ใน ${groupTitle}`}`,
           body: preview,
           url,
@@ -113,7 +117,7 @@ export async function notifyNewMessage(
     }
     if (mentioned.length > 0) {
       pushes.push(
-        sendWebPush(actor.orgId, mentioned, {
+        chatPush(actor.orgId, mentioned, {
           title: `${authorName} แท็กคุณ${isDm ? "" : ` ใน ${groupTitle}`}`,
           body: preview,
           url,

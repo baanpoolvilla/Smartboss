@@ -8,6 +8,7 @@ import {
 import { AppError, isAppError } from '@workforce/domain';
 import type { FastifyReply } from 'fastify';
 import { RequestContextService } from './request-context';
+import { reportError } from './sentry';
 
 interface ProblemBody {
   type: string;
@@ -38,6 +39,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const problem = this.toProblem(exception, requestId);
 
     if (problem.status >= 500) {
+      reportError(exception);
       this.logger.error(
         { requestId, err: exception instanceof Error ? exception.message : String(exception) },
         exception instanceof Error ? exception.stack : undefined,
