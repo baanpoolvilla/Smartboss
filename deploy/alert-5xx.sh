@@ -3,6 +3,8 @@
 #
 # ตั้งใน /etc/smartboss/smartboss.env:
 #   ALERT_WEBHOOK_URL=https://...   (n8n / Discord / Slack · รับ JSON {"text": "..."})
+#   ALERT_LINE_TOKEN=...  ALERT_LINE_TO=...   (LINE Messaging API: channel access token และ userId/groupId ของทีม IT)
+# ตั้งทางไหนก็ได้ หรือทั้งสองทาง · ส่งสำเร็จอย่างน้อยหนึ่งทางถือว่าแจ้งแล้ว
 # ค่าปรับได้: ALERT_5XX_PERCENT=5  ALERT_MIN_REQUESTS=20  ALERT_COOLDOWN_SEC=900
 #
 # ทดสอบโดยไม่ต้องมีเครื่องจริง: LOG_FILE=ไฟล์.log ENV_FILE=/dev/null bash deploy/alert-5xx.sh
@@ -36,10 +38,18 @@ LAST=$(cat "$STATE" 2>/dev/null || echo 0)
 
 MSG="SmartBoss: 5xx $BAD จาก $TOTAL คำขอใน 5 นาที (เกิน $PERCENT%)"
 echo "$MSG"
+SENT=0 TRIED=0
 if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
-  # จดเวลาเมื่อส่งสำเร็จเท่านั้น — ส่งไม่ผ่านรอบหน้าลองใหม่เอง
-  curl -fsS -m 15 -H 'Content-Type: application/json' -d "{\"text\":\"$MSG\"}" "$ALERT_WEBHOOK_URL" >/dev/null
-else
-  echo "⚠ ไม่ได้ตั้ง ALERT_WEBHOOK_URL" >&2
+  TRIED=1
+  curl -fsS -m 15 -H 'Content-Type: application/json' -d "{\"text\":\"$MSG\"}" "$ALERT_WEBHOOK_URL" >/dev/null && SENT=1
 fi
+if [ -n "${ALERT_LINE_TOKEN:-}" ] && [ -n "${ALERT_LINE_TO:-}" ]; then
+  TRIED=1
+  # token ส่งทาง stdin ไม่ให้โผล่ใน ps
+  printf 'header = "Authorization: Bearer %s"\n' "$ALERT_LINE_TOKEN" | curl -fsS -m 15 -K - -H 'Content-Type: application/json' \
+    -d "{\"to\":\"$ALERT_LINE_TO\",\"messages\":[{\"type\":\"text\",\"text\":\"$MSG\"}]}" https://api.line.me/v2/bot/message/push >/dev/null && SENT=1
+fi
+[ "$TRIED" = 1 ] || echo "⚠ ไม่ได้ตั้ง ALERT_WEBHOOK_URL หรือ ALERT_LINE_TOKEN/ALERT_LINE_TO" >&2
+# จดเวลาเมื่อส่งสำเร็จเท่านั้น — ส่งไม่ผ่านรอบหน้าลองใหม่เอง
+if [ "$TRIED" = 1 ] && [ "$SENT" = 0 ]; then exit 1; fi
 echo "$NOW" > "$STATE"

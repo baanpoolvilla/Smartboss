@@ -14,3 +14,10 @@ export async function register() {
     startPerfMonitor();
   }
 }
+
+/** error ของคำขอฝั่งเซิร์ฟเวอร์ → Sentry (TOR แถว 145) · ไม่ตั้ง SENTRY_DSN = ไม่ทำอะไร */
+export async function onRequestError(error: unknown, request: { path: string }) {
+  if (process.env.NEXT_RUNTIME !== "nodejs" || !process.env.SENTRY_DSN) return;
+  const { reportError } = await import("./lib/sentry-lite");
+  await reportError(error, request.path);
+}
