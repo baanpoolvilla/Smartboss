@@ -28,7 +28,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "User", "Role", "Department", "Notification", "OrgModule", "SecuritySetting",
   "PerformanceEvent", "PerformanceSetting", "DocumentCounter", "ExampleItem",
   "DayOffQuotaSetting", "EmployeeDayOffQuota", "EmployeeDayOffQuotaDefault", "InternPayment",
-  "WebPushSubscription", "AppInstall", "NotificationPreference",
+  "WebPushSubscription", "AppInstall", "NotificationPreference", "BillingPayment",
   // report_task
   "ReportTask", "ReportTaskCollection", "ReportTaskStore", "ReportBossBrief",
   // chat

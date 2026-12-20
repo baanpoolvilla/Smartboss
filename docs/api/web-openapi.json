@@ -1639,6 +1639,42 @@
         }
       }
     },
+    "/api/billing/slip/{id}": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "สลิปของลูกค้าให้ทีมแพลตฟอร์มดู — /api/files กันข้ามบริษัทไว้ จึงต้องมีทางนี้เฉพาะ SUPER_ADMIN",
+        "description": "สลิปของลูกค้าให้ทีมแพลตฟอร์มดู — /api/files กันข้ามบริษัทไว้ จึงต้องมีทางนี้เฉพาะ SUPER_ADMIN",
+        "x-source": "apps/web/app/api/billing/slip/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        }
+      }
+    },
     "/api/chat/albums/{albumId}/items/{itemId}": {
       "delete": {
         "tags": [

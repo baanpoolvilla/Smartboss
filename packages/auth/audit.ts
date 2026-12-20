@@ -6,6 +6,9 @@ export type AuditAction =
   | "LOGIN_FAILED"
   // ── สมัครใช้งานเอง / คำเชิญ / เจ้าของบริษัท (13/12/2569) ──
   | "SIGNUP_COMPLETED"
+  | "BILLING_SLIP_SUBMITTED"
+  | "BILLING_APPROVED"
+  | "BILLING_REJECTED"
   | "INVITE_CREATED"
   | "INVITE_REVOKED"
   | "INVITE_ACCEPTED"
@@ -135,6 +138,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   MODULE_ENABLED: "เปิดใช้โมดูล",
   MODULE_DISABLED: "ปิดใช้โมดูล",
   ORG_UPDATED: "แก้ไขข้อมูลบริษัท",
+  BILLING_SLIP_SUBMITTED: "ส่งสลิปค่าบริการ",
+  BILLING_APPROVED: "อนุมัติค่าบริการ",
+  BILLING_REJECTED: "ปฏิเสธสลิปค่าบริการ",
   ORG_CREATED: "เปิดบริษัทใหม่",
   ORG_WORKFORCE_PROVISIONED: "เปิดใช้โมดูลบุคคลให้บริษัท",
   PERFORMANCE_SETTINGS_UPDATED: "แก้ไขเกณฑ์คะแนนผลงาน",

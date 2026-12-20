@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
+import { billingConfig, isBillableOrg } from "@/lib/billing/rules";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
@@ -35,6 +37,11 @@ export default async function AdminOrganizationPage() {
   return (
     <AppScaffold title="ข้อมูลบริษัท" width="max-w-none">
       <div className="flex flex-col gap-4">
+        {billingConfig() && isBillableOrg(org) && (
+          <SectionCard title="ค่าบริการ">
+            <Link href="/billing" className="text-sm underline">ดูอายุการใช้งาน / ชำระค่าบริการ</Link>
+          </SectionCard>
+        )}
         <SectionCard title="เจ้าของบริษัท">
           <OwnerCard
             view={{

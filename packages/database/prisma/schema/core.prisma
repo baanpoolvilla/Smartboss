@@ -873,3 +873,30 @@ model UserTourProgress {
   @@map("user_tour_progress")
   @@schema("core")
 }
+
+/** ค่าบริการ SmartBoss ที่บริษัทลูกค้าโอนมา (TOR แถว 21) — อายุใช้งาน = paidUntil มากสุดของรายการ approved */
+model BillingPayment {
+  id          String    @id @default(uuid())
+  orgId       String    @map("org_id")
+  months      Int
+  amount      Decimal   @db.Decimal(12, 2)
+  slipUrl     String    @map("slip_url")
+  slipHash    String    @map("slip_hash")
+  /// เลขอ้างอิงธนาคารจากบริการตรวจสลิป — ซ้ำไม่ได้ (สลิปใบเดียวใช้ได้ครั้งเดียว)
+  transRef    String?   @unique @map("trans_ref")
+  /// pending | approved | rejected
+  status      String    @default("pending")
+  /// auto = บริการตรวจสลิป · admin = ทีมแพลตฟอร์มกดเอง
+  decidedVia  String?   @map("decided_via")
+  note        String    @default("")
+  createdById String    @map("created_by_id")
+  decidedById String?   @map("decided_by_id")
+  decidedAt   DateTime? @map("decided_at")
+  paidUntil   DateTime? @map("paid_until")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([orgId, createdAt])
+  @@index([status])
+  @@map("billing_payments")
+  @@schema("core")
+}

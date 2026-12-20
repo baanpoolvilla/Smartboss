@@ -53,6 +53,9 @@ export const CROSS_ORG_REASONS = [
   // requireOrg()+isSuperAdmin() เองก่อนเสมอ (ดู requireSuperAdmin() ใน
   // issue-ticket-actions.ts) ไม่ใช่ query ที่ลืมกรอง orgId
   "admin:platform-support-console-cross-company-users",
+  // apps/web/lib/billing/data.ts — หน้าตรวจค่าบริการของทีมแพลตฟอร์ม ดูรายการโอนของทุกบริษัท
+  // ผู้เรียกทุกจุดเช็ค SUPER_ADMIN ก่อน (lib/billing/data.ts: listForReview / findForReview)
+  "billing:platform-review-cross-company",
 ] as const;
 
 export type CrossOrgReason = (typeof CROSS_ORG_REASONS)[number];

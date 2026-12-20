@@ -16,6 +16,7 @@ test("CROSS_ORG_REASONS มีแค่เหตุผลที่รีวิ�
     [
       "admin:platform-support-console-cross-company-users",
       "auth:lookup-by-globally-unique-external-id",
+      "billing:platform-review-cross-company",
       "cron:platform-job-resolves-org-per-row",
       "notification:recipient-scoped-not-org-scoped",
     ].sort(),
