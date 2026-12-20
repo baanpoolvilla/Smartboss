@@ -111,7 +111,7 @@ export function AdvanceRulesSettings({ value, onChange, today }: { value: Advanc
                 <div className="flex flex-wrap gap-2" role="group" aria-label={tx("k1239", { p0: String(name) })}>
                   {(Object.keys(PERIOD_LABEL) as AdvancePeriod[]).map((p) => (
                     <button key={p} type="button" aria-pressed={g.period === p} onClick={() => setGroup(k, { period: p })} className={chip(g.period === p)}>
-                      {PERIOD_LABEL[p]}
+                      {tx.raw("lang") === "en" ? { month: "Per month", half: "Per half month", week: "Per week" }[p] : PERIOD_LABEL[p]}
                     </button>
                   ))}
                 </div>
@@ -149,7 +149,7 @@ export function AdvanceRulesSettings({ value, onChange, today }: { value: Advanc
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="font-semibold text-(--ink)">{tx.raw("k1248")}</span>
               <select className={field} value={value.weekStart} onChange={(e) => set({ weekStart: Number(e.target.value) })}>
-                {WEEKDAY_NAMES.map((n, i) => (
+                {(tx.raw("lang") === "en" ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] : WEEKDAY_NAMES).map((n, i) => (
                   <option key={n} value={i}>{n}</option>
                 ))}
               </select>

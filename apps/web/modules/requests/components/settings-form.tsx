@@ -103,7 +103,7 @@ export function SettingsForm({ initial, people = [] }: { initial: RequestSetting
             <li key={k} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 sm:w-44">
                 <div className="text-sm font-semibold text-(--ink)">{kindMeta(k, tx.raw("lang") === "en").label}</div>
-                <div className="text-xs text-(--ink-soft)">{ceoText(routeText(toRoute(k)), ceo)}</div>
+                <div className="text-xs text-(--ink-soft)">{ceoText(routeText(toRoute(k), tx.raw("lang") === "en"), ceo)}</div>
               </div>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx("k1150", { p0: String(kindMeta(k, tx.raw("lang") === "en").label) })}>
                 {(

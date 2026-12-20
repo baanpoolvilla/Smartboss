@@ -496,8 +496,14 @@ export function routeFor(route: ApprovalRoute | undefined, amount: number): { le
   return { level: "hr", needCeo: r.ceoAbove !== null && amount > r.ceoAbove };
 }
 
-export function routeText(route: ApprovalRoute | undefined): string {
+export function routeText(route: ApprovalRoute | undefined, en = false): string {
   const r = route ?? DEFAULT_ROUTE;
+  if (en) {
+    if (r.mode === "ceo") return "CEO approves every request";
+    if (r.ceoAbove === null) return "HR approves";
+    if (r.ceoAbove === 0) return "Every request goes to HR, then CEO";
+    return `HR approves · over ${baht(r.ceoAbove)} also needs CEO`;
+  }
   if (r.mode === "ceo") return "CEO อนุมัติทุกใบ";
   if (r.ceoAbove === null) return "HR อนุมัติ";
   if (r.ceoAbove === 0) return "ทุกใบผ่าน HR แล้วต่อ CEO";

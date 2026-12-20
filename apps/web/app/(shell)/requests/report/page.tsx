@@ -133,7 +133,7 @@ export default async function RequestsReportPage({ searchParams }: { searchParam
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5"><KindChip kind={r.kind} en={tx.raw("lang") === "en"} /><span className="truncate text-sm font-semibold">{r.title}</span></div>
                     <div className="mt-0.5 truncate text-xs text-(--ink-soft)">{r.code} · {thaiDate(r.workDate, tx.raw("lang") === "en")} · {r.beneficiaryName}</div>
-                    <div className="mt-1"><StatusChip info={statusOf(r, ceo)} /></div>
+                    <div className="mt-1"><StatusChip info={statusOf(r, ceo, tx.raw("lang") === "en")} /></div>
                   </div>
                   <div className="shrink-0 text-right">
                     <div className="text-sm font-bold tabular-nums">{r.payHidden ? tx.raw("k1079") : baht(costOf(r))}</div>
@@ -168,7 +168,7 @@ export default async function RequestsReportPage({ searchParams }: { searchParam
                     <td className="px-3 py-2">{r.title}{r.propertyName ? <span className="text-xs text-(--ink-soft)"> · {r.propertyName}</span> : null}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">{r.payHidden ? <span className="text-xs font-normal text-(--ink-soft)">{tx.raw("k1091")}</span> : baht(costOf(r))}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{r.payHidden ? "—" : baht(r.paidTotal)}</td>
-                    <td className="px-3 py-2"><StatusChip info={statusOf(r, ceo)} /></td>
+                    <td className="px-3 py-2"><StatusChip info={statusOf(r, ceo, tx.raw("lang") === "en")} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -164,7 +164,7 @@ export default async function RequestsPeoplePage({ searchParams }: { searchParam
                                     <span className="truncate">{thaiDate(r.workDate, tx.raw("lang") === "en")} · {r.kind === "ot" && r.otStart ? `${r.otStart}–${r.otEnd} · ` : ""}{r.title}</span>
                                   </span>
                                   <span className="flex items-center gap-2">
-                                    <StatusChip info={statusOf(r, ceo)} />
+                                    <StatusChip info={statusOf(r, ceo, tx.raw("lang") === "en")} />
                                     <span className="text-sm font-semibold tabular-nums">{r.payHidden ? tx.raw("k1044") : r.netAmount > 0 || r.kind !== "ot" ? baht(costOf(r)) : tx.raw("k1045")}</span>
                                   </span>
                                 </Link>

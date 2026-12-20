@@ -1907,5 +1907,8 @@
     "k1345": " requests · latest ",
     "k1346": "Outstanding ฿",
     "k1347": "Add to system"
+  },
+  "common": {
+    "print": "Print / save PDF"
   }
 }
