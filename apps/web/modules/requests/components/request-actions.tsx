@@ -14,7 +14,7 @@ import {
   voidPaymentAction,
   type UploadedFile,
 } from "../actions";
-import { METHOD_LABEL, SIMILAR_SLIP_PREFIX, baht, parseMoney, round2, thaiDate, type PaymentMethod } from "../lib/types";
+import { SIMILAR_SLIP_PREFIX, baht, parseMoney, round2, thaiDate, type PaymentMethod, methodLabel } from "../lib/types";
 import { NO_RECEIPT_REASONS } from "../lib/spend-rules";
 import { accountLabel, slipFromMatches, type CompanyAccount } from "../lib/company-accounts";
 import { FilePicker } from "./file-picker";
@@ -29,6 +29,7 @@ const dangerOutline = "inline-flex h-11 items-center justify-center gap-2 rounde
 
 function useRun() {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const router = useRouter();
   const [busy, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +52,7 @@ function useRun() {
 
 export function DecidePanel({ id, version, level, isOt, forwardsToCeo = false, firstBy = null }: { id: string; version: string; level: "hr" | "ceo"; isOt: boolean; forwardsToCeo?: boolean; firstBy?: string | null }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const ceo = useCeoTitle();
   const { busy, error, run } = useRun();
   const [note, setNote] = useState("");
@@ -115,6 +117,7 @@ export function PayPanel({
   needCompanyAccount?: boolean;
 }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const title = titleProp ?? tx.raw("k249");
   const { busy, error, run } = useRun();
   const [amount, setAmount] = useState(String(outstanding));
@@ -162,7 +165,7 @@ export function PayPanel({
         {allowed.map((m) => (
           <label key={m} className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-(--radius) border px-3 text-sm ${method === m ? "border-(--brand-navy) bg-slate-100 font-semibold" : "border-(--line)"}`}>
             <input type="radio" name={`method-${id}`} className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
-            {METHOD_LABEL[m]}
+            {methodLabel(m, en)}
           </label>
         ))}
       </fieldset>
@@ -252,6 +255,7 @@ export function PayPanel({
 
 export function CancelButton({ id, label: labelProp }: { id: string; label?: string }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const label = labelProp ?? tx.raw("k283");
   const { busy, error, run } = useRun();
   const [open, setOpen] = useState(false);
@@ -281,6 +285,7 @@ export function CancelButton({ id, label: labelProp }: { id: string; label?: str
 
 export function VoidPaymentButton({ paymentId }: { paymentId: string }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const { busy, error, run } = useRun();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -303,6 +308,7 @@ export function VoidPaymentButton({ paymentId }: { paymentId: string }) {
 
 export function ConfirmReceivedButton({ id, amount }: { id: string; amount: number }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const { busy, error, run } = useRun();
   return (
     <section className="flex flex-col gap-2 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
@@ -319,6 +325,7 @@ export function ConfirmReceivedButton({ id, amount }: { id: string; amount: numb
 
 export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceiptMax = null, title = "" }: { id: string; paid: number; dueDate: string | null; today: string; maxAgeDays: number; noReceiptMax?: number | null; title?: string }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const { busy, error, run } = useRun();
   const [spent, setSpent] = useState("");
   const [returned, setReturned] = useState("");
@@ -339,7 +346,7 @@ export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceipt
     <section className="flex flex-col gap-3 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
       <div>
         <h2 className="text-base font-bold text-(--ink)">{tx.raw("k296")}<span className="font-normal text-(--ink-soft)">{tx.raw("k297")}{baht(paid)})</span></h2>
-        {dueDate && <p className={`text-xs ${overdue ? "font-semibold text-red-700" : "text-(--ink-soft)"}`}>{overdue ? tx.raw("k298") : tx.raw("k299")} {thaiDate(dueDate)}</p>}
+        {dueDate && <p className={`text-xs ${overdue ? "font-semibold text-red-700" : "text-(--ink-soft)"}`}>{overdue ? tx.raw("k298") : tx.raw("k299")} {thaiDate(dueDate, en)}</p>}
       </div>
       {noReceiptMax !== null && (
         <label className="flex items-start gap-3 rounded-(--radius) border border-(--line) px-3 py-2.5 text-sm">
@@ -432,6 +439,7 @@ export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceipt
 /** คนถือเงินสดย่อยที่จ่ายใบนี้ — ยอดตรงแล้ว กดรับเงินทอนครั้งเดียว ใบปิดเอง (ไม่ต้องรอ HR ตรวจ) */
 export function HolderChangeButton({ id, returned, spent }: { id: string; returned: number; spent: number }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const { busy, error, run } = useRun();
   return (
     <section className="flex flex-col gap-2 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
@@ -447,6 +455,7 @@ export function HolderChangeButton({ id, returned, spent }: { id: string; return
 
 export function ClearingConfirm({ id, paid, spent, returned, holders, worker }: { id: string; paid: number; spent: number; returned: number; holders: PettyHolder[]; worker: boolean }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const { busy, error, run } = useRun();
   const [returnedTo, setReturnedTo] = useState(holders[0]?.userId ?? "");
   const [note, setNote] = useState("");

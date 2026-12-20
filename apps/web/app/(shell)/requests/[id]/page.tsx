@@ -23,24 +23,7 @@ import { WorkerOtAmountPanel } from "@/modules/requests/components/worker-ot-amo
 import { loadRequests, pettyBalances, readSettings, withRequestsTenant, type RequestView } from "@/modules/requests/lib/db";
 import { listPettyHolders } from "@/modules/requests/lib/holders";
 import { beneficiaryLabel, requestsPage, statusOf } from "@/modules/requests/lib/page";
-import {
-  KIND_META,
-  METHOD_LABEL,
-  amountMismatch,
-  bangkokToday,
-  baht,
-  contractorBreakdown,
-  hoursText,
-  receiptFlags,
-  round2,
-  multText,
-  thaiDate,
-  thaiDateTime,
-  type Attachment,
-  type PaymentMethod,
-  otCalc,
-  FLAT_OT_RATE,
-} from "@/modules/requests/lib/types";
+import { amountMismatch, bangkokToday, baht, contractorBreakdown, hoursText, receiptFlags, round2, multText, thaiDate, thaiDateTime, type Attachment, type PaymentMethod, otCalc, FLAT_OT_RATE, kindMeta, methodLabel } from "@/modules/requests/lib/types";
 import { readSettings as readSalarySettings, withSalaryTenant } from "@/modules/salary/lib/db";
 import { PERIOD_RE, periodDates, periodLabel as salaryPeriodLabel, periodOfDate, thaiDate as salaryThaiDate } from "@/modules/salary/lib/types";
 import { KindChip, MoneyRow, Notice, StatusChip, Steps } from "@/modules/requests/components/ui";
@@ -65,10 +48,11 @@ export const dynamic = "force-dynamic";
 /** ใบรับรองแทนใบเสร็จรับเงิน (บก.111) — ร้านไม่มีบิล */
 async function NoReceiptCard({ nr }: { nr: NoReceipt }) {
   const tx = await getTx("req");
+  const en = tx.raw("lang") === "en";
   return (
     <div className="mt-1 rounded-(--radius) border border-amber-200 bg-amber-50/70 p-3 text-sm">
       <div className="font-semibold text-(--ink)">{tx.raw("k79")}</div>
-      <div className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k80")}{thaiDate(nr.date)}{tx.raw("k81")}{nr.seller}{nr.sellerAddress ? ` (${nr.sellerAddress})` : ""}{tx.raw("k82")}{nr.reason}
+      <div className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k80")}{thaiDate(nr.date, en)}{tx.raw("k81")}{nr.seller}{nr.sellerAddress ? ` (${nr.sellerAddress})` : ""}{tx.raw("k82")}{nr.reason}
       </div>
       <ul className="mt-2 flex flex-col gap-0.5">
         {nr.items.map((x, i) => (
@@ -76,13 +60,14 @@ async function NoReceiptCard({ nr }: { nr: NoReceipt }) {
         ))}
       </ul>
       <div className="mt-1 flex justify-between border-t border-amber-200 pt-1 font-semibold tabular-nums"><span>{tx.raw("k83")}</span><span>{baht(nr.total)}</span></div>
-      <div className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k84")}{nr.signedName}{tx.raw("k85")}{thaiDateTime(nr.signedAt)}</div>
+      <div className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k84")}{nr.signedName}{tx.raw("k85")}{thaiDateTime(nr.signedAt, en)}</div>
     </div>
   );
 }
 
 async function Files({ files, title, flagsFor }: { files: Attachment[]; title: string; flagsFor?: (a: Attachment) => { level: "block" | "warn"; text: string }[] }) {
   const tx = await getTx("req");
+  const en = tx.raw("lang") === "en";
   if (files.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -110,9 +95,9 @@ async function Files({ files, title, flagsFor }: { files: Attachment[]; title: s
               </a>
               <div className="min-w-0 text-xs">
                 <a href={fileUrlWithName(f.url, f.name)} target="_blank" rel="noreferrer" className="block truncate font-medium text-(--ink) hover:underline">{f.name}</a>
-                <div className="text-(--ink-soft)">{f.by} · {thaiDateTime(f.at)}</div>
+                <div className="text-(--ink-soft)">{f.by} · {thaiDateTime(f.at, en)}</div>
                 {f.ai && (f.ai.amount || f.ai.date) && (
-                  <div className="mt-0.5 text-(--ink-soft)">{tx.raw("k86")}{[f.ai.amount ? baht(f.ai.amount) : null, f.ai.date ? thaiDate(f.ai.date) : null, f.ai.vendor, f.ai.receiptNo ? tx("k87", { p0: String(f.ai.receiptNo) }) : null].filter(Boolean).join(" · ")}</div>
+                  <div className="mt-0.5 text-(--ink-soft)">{tx.raw("k86")}{[f.ai.amount ? baht(f.ai.amount) : null, f.ai.date ? thaiDate(f.ai.date, en) : null, f.ai.vendor, f.ai.receiptNo ? tx("k87", { p0: String(f.ai.receiptNo) }) : null].filter(Boolean).join(" · ")}</div>
                 )}
                 {flags.map((fl, k) => (
                   <div key={k} className={`mt-0.5 font-medium ${fl.level === "block" ? "text-red-700" : "text-amber-700"}`}>! {fl.text}</div>
@@ -128,6 +113,7 @@ async function Files({ files, title, flagsFor }: { files: Attachment[]; title: s
 
 export default async function RequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; edited?: string }> }) {
   const tx = await getTx("req");
+  const en = tx.raw("lang") === "en";
   const ceo = await ceoTitle();
   const { session, viewer } = await requestsPage();
   const { id } = await params;
@@ -160,8 +146,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const payHidden = !canSeePay(privacy, r);
   const shown = maskRequest(privacy, r);
   const today = bangkokToday();
-  const st = statusOf(r, ceo);
-  const meta = KIND_META[r.kind];
+  const st = statusOf(r, ceo, en);
+  const meta = kindMeta(r.kind, en);
 
   const scanNote = await otScanNote(orgId, r);
 
@@ -208,26 +194,26 @@ export default async function RequestDetailPage({ params, searchParams }: { para
         })
       : null;
   const steps: { title: string; sub?: string; state: "done" | "now" | "todo" | "stop" }[] = [
-    { title: tx("k89", { p0: String(r.createdByName) }), sub: thaiDateTime(r.createdAt), state: "done" },
+    { title: tx("k89", { p0: String(r.createdByName) }), sub: thaiDateTime(r.createdAt, en), state: "done" },
     r.status === "rejected"
       ? { title: tx("k90", { p0: String(r.decidedByName) }), sub: r.decisionNote ?? "", state: "stop" }
       : r.status === "cancelled" && !r.decidedAt
         ? { title: tx.raw("k91"), sub: `${r.cancelledByName} · ${r.cancelReason}`, state: "stop" }
         : r.decidedAt
-          ? { title: tx("k92", { p0: String(r.decidedByName) }), sub: `${thaiDateTime(r.decidedAt)}${r.decisionNote ? ` · ${r.decisionNote}` : ""}`, state: "done" }
+          ? { title: tx("k92", { p0: String(r.decidedByName) }), sub: `${thaiDateTime(r.decidedAt, en)}${r.decisionNote ? ` · ${r.decisionNote}` : ""}`, state: "done" }
           : r.needCeo && !r.firstDecidedAt
             ? { title: tx.raw("k93"), sub: tx("k94", { p0: String(ceo) }), state: "now" }
             : { title: tx("k95", { p0: String(r.approverLevel === "ceo" ? ceo : "HR") }), sub: tx.raw("k96"), state: "now" },
   ];
   // อนุมัติสองขั้น (ยอดเกินเกณฑ์): แทรกขั้น HR ที่ผ่านแล้ว / ขั้น CEO ที่ยังไม่ถึง
-  if (r.firstDecidedAt) steps.splice(1, 0, { title: tx("k97", { p0: String(r.firstDecidedByName) }), sub: `${thaiDateTime(r.firstDecidedAt)}${r.firstDecisionNote ? ` · ${r.firstDecisionNote}` : ""}`, state: "done" });
+  if (r.firstDecidedAt) steps.splice(1, 0, { title: tx("k97", { p0: String(r.firstDecidedByName) }), sub: `${thaiDateTime(r.firstDecidedAt, en)}${r.firstDecisionNote ? ` · ${r.firstDecisionNote}` : ""}`, state: "done" });
   else if (r.needCeo && r.status === "pending") steps.push({ title: tx("k98", { p0: String(ceo) }), sub: tx.raw("k99"), state: "todo" });
   if (r.status !== "rejected" && !(r.status === "cancelled" && !r.decidedAt)) {
     if (workerOt) steps.push({ title: tx.raw("k100"), sub: r.status === "paid" ? tx.raw("k101") : undefined, state: r.status === "paid" ? "done" : "todo" });
     else {
       steps.push({ title: tx.raw("k102"), sub: payHidden ? (r.kind === "ot" ? tx.raw("k103") : undefined) : r.paidTotal > 0 ? tx("k105", { p0: String(baht(r.paidTotal)), p1: String(outstanding > 0.005 ? tx("k104", { p0: baht(outstanding) }) : "") }) : undefined, state: r.status === "paid" ? "done" : r.status === "approved" ? "now" : "todo" });
-      if (r.kind === "cash_advance") steps.push({ title: tx.raw("k106"), sub: r.clearedAt ? tx("k107", { p0: String(r.clearedByName) }) : r.clearStatus === "submitted" ? tx.raw("k108") : r.clearDueDate ? tx("k109", { p0: String(thaiDate(r.clearDueDate)) }) : undefined, state: r.clearedAt ? "done" : r.status === "paid" ? "now" : "todo" });
-      if (r.beneficiaryKind !== "vendor" && !noAccount && !!r.beneficiaryUserId) steps.push({ title: tx.raw("k110"), sub: r.receivedAt ? thaiDateTime(r.receivedAt) : undefined, state: r.receivedAt ? "done" : r.paidTotal > 0 && !r.payments.every((p) => p.method === "payroll") ? "now" : "todo" });
+      if (r.kind === "cash_advance") steps.push({ title: tx.raw("k106"), sub: r.clearedAt ? tx("k107", { p0: String(r.clearedByName) }) : r.clearStatus === "submitted" ? tx.raw("k108") : r.clearDueDate ? tx("k109", { p0: String(thaiDate(r.clearDueDate, en)) }) : undefined, state: r.clearedAt ? "done" : r.status === "paid" ? "now" : "todo" });
+      if (r.beneficiaryKind !== "vendor" && !noAccount && !!r.beneficiaryUserId) steps.push({ title: tx.raw("k110"), sub: r.receivedAt ? thaiDateTime(r.receivedAt, en) : undefined, state: r.receivedAt ? "done" : r.paidTotal > 0 && !r.payments.every((p) => p.method === "payroll") ? "now" : "todo" });
       if (r.kind === "advance" && !r.beneficiaryUserId) {
         // คนที่ยังไม่มีในระบบ: HR กด "หักคืนแล้ว" เอง หรือผูกชื่อให้ระบบหักต่อ (2/12/2569)
         const left = round2(r.paidTotal - r.repaidTotal);
@@ -315,7 +301,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <KindChip kind={r.kind} />
+                    <KindChip kind={r.kind} en={en} />
                     <StatusChip info={st} />
                   </div>
                   <h1 className="mt-1.5 text-lg font-bold text-(--ink)">{r.title}</h1>
@@ -341,8 +327,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               </div>
               <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k143")}</dt><dd className="font-medium text-(--ink)">{r.beneficiaryName} <span className="font-normal text-(--ink-soft)">({beneficiaryLabel(r)})</span>{(unlinked || unlinkedPerson) && <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{tx.raw("k144")}</span>}</dd></div>
-                <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k145")}</dt><dd className="text-(--ink)">{r.createdByName} · {thaiDateTime(r.createdAt)}</dd></div>
-                <div><dt className="text-xs text-(--ink-soft)">{r.kind === "ot" ? tx.raw("k146") : r.kind === "advance" ? tx.raw("k147") : tx.raw("k148")}</dt><dd className="text-(--ink)">{thaiDate(r.workDate)}{r.kind === "ot" && r.otMinutes ? ` · ${r.otStart}–${r.otEnd} (${hoursText(r.otMinutes)})` : ""}</dd></div>
+                <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k145")}</dt><dd className="text-(--ink)">{r.createdByName} · {thaiDateTime(r.createdAt, en)}</dd></div>
+                <div><dt className="text-xs text-(--ink-soft)">{r.kind === "ot" ? tx.raw("k146") : r.kind === "advance" ? tx.raw("k147") : tx.raw("k148")}</dt><dd className="text-(--ink)">{thaiDate(r.workDate, en)}{r.kind === "ot" && r.otMinutes ? ` · ${r.otStart}–${r.otEnd} (${hoursText(r.otMinutes, en)})` : ""}</dd></div>
                 {r.category && <div><dt className="text-xs text-(--ink-soft)">{tx.raw("k149")}</dt><dd className="text-(--ink)">{r.category}</dd></div>}
                 {r.limitRuleId && (
                   <div>
@@ -377,7 +363,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               {r.kind === "ot" && payHidden && (
                 <>
                   <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
-                    {hoursText(r.otMinutes ?? 0)}{r.otRateLabel === FLAT_OT_RATE.label ? "" : ` × ${r.otPercent}%`} ({r.otRateLabel})
+                    {hoursText(r.otMinutes ?? 0, en)}{r.otRateLabel === FLAT_OT_RATE.label ? "" : ` × ${r.otPercent}%`} ({r.otRateLabel})
                     <div className="text-xs text-(--ink-soft)">{tx.raw("k156")}{ceoText(HIDDEN_PAY_LABEL, ceo)}{tx.raw("k157")}</div>
                   </div>
                   {scanNote && <Notice tone={scanNote.tone}>{scanNote.text}</Notice>}
@@ -388,27 +374,27 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                   <>
                     <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
                       {r.otBase && r.otBaseKind === "daily"
-                        ? <>{tx.raw("k158")}{baht(r.otBase)}{tx.raw("k159")}{r.otDayHours ?? 8} = {baht(round2(r.otBase / (r.otDayHours ?? 8)))}{tx.raw("k160")}{multText(r.otPercent ?? 150).slice(1)}{tx.raw("k161")}{hoursText(r.otMinutes ?? 0)}</>
-                        : <>{tx.raw("k162")}{hoursText(r.otMinutes ?? 0)}</>}
+                        ? <>{tx.raw("k158")}{baht(r.otBase)}{tx.raw("k159")}{r.otDayHours ?? 8} = {baht(round2(r.otBase / (r.otDayHours ?? 8)))}{tx.raw("k160")}{multText(r.otPercent ?? 150).slice(1)}{tx.raw("k161")}{hoursText(r.otMinutes ?? 0, en)}</>
+                        : <>{tx.raw("k162")}{hoursText(r.otMinutes ?? 0, en)}</>}
                       <div className="text-xs text-(--ink-soft)">{r.otRateLabel}</div>
                     </div>
                     <MoneyRow strong label={tx.raw("k163")} value={r.netAmount} />
                   </>
                 ) : (
-                  <div className="text-sm text-amber-700">{tx.raw("k164")}{hoursText(r.otMinutes ?? 0)}{!unlinkedStaff && (r.otRateLabel ?? "").includes("เลือกในใบ") ? ` · ${r.otRateLabel}` : ""}</div>
+                  <div className="text-sm text-amber-700">{tx.raw("k164")}{hoursText(r.otMinutes ?? 0, en)}{!unlinkedStaff && (r.otRateLabel ?? "").includes("เลือกในใบ") ? ` · ${r.otRateLabel}` : ""}</div>
                 )
               )}
               {r.kind === "ot" && !payHidden && !unlinked && (
                 <>
                   {r.otBaseKind === "manual" ? (
                     r.netAmount > 0 ? (
-                      <div className="text-sm text-(--ink-soft)">{r.beneficiaryKind === "worker" ? tx.raw("k165") : tx.raw("k166")}{tx.raw("k167")}{hoursText(r.otMinutes ?? 0)}{r.otRateLabel ? <div className="text-xs">{r.otRateLabel}</div> : null}</div>
+                      <div className="text-sm text-(--ink-soft)">{r.beneficiaryKind === "worker" ? tx.raw("k165") : tx.raw("k166")}{tx.raw("k167")}{hoursText(r.otMinutes ?? 0, en)}{r.otRateLabel ? <div className="text-xs">{r.otRateLabel}</div> : null}</div>
                     ) : (
-                      <div className="text-sm text-amber-700">{tx.raw("k168")}{hoursText(r.otMinutes ?? 0)}</div>
+                      <div className="text-sm text-amber-700">{tx.raw("k168")}{hoursText(r.otMinutes ?? 0, en)}</div>
                     )
                   ) : r.otBase ? (
                     <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
-                      {r.otBaseKind === "monthly" ? tx("k169", { p0: String(baht(r.otBase)) }) : tx("k170", { p0: String(baht(r.otBase)), p1: String(r.otDayHours ?? 8) })} = {baht(round2(r.otBaseKind === "monthly" ? r.otBase / 240 : r.otBase / (r.otDayHours ?? 8)))}{tx.raw("k171")}{r.otRateLabel === FLAT_OT_RATE.label ? "" : r.otBaseKind === "daily" ? tx("k172", { p0: String(multText(r.otPercent ?? 150).slice(1)) }) : ` × ${r.otPercent}%`} × {hoursText(r.otMinutes ?? 0)}
+                      {r.otBaseKind === "monthly" ? tx("k169", { p0: String(baht(r.otBase)) }) : tx("k170", { p0: String(baht(r.otBase)), p1: String(r.otDayHours ?? 8) })} = {baht(round2(r.otBaseKind === "monthly" ? r.otBase / 240 : r.otBase / (r.otDayHours ?? 8)))}{tx.raw("k171")}{r.otRateLabel === FLAT_OT_RATE.label ? "" : r.otBaseKind === "daily" ? tx("k172", { p0: String(multText(r.otPercent ?? 150).slice(1)) }) : ` × ${r.otPercent}%`} × {hoursText(r.otMinutes ?? 0, en)}
                       <div className="text-xs text-(--ink-soft)">{r.otRateLabel}{tx.raw("k173")}</div>
                     </div>
                   ) : (
@@ -499,12 +485,12 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                   <div key={p.id} className={`rounded-(--radius) border border-(--line) p-3 ${p.voided ? "opacity-60" : ""}`}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <div className="text-sm">
-                        <span className={`font-bold tabular-nums ${p.voided ? "line-through" : ""}`}>{payHidden ? "฿•••" : baht(p.amount)}</span> · {METHOD_LABEL[p.method]}
+                        <span className={`font-bold tabular-nums ${p.voided ? "line-through" : ""}`}>{payHidden ? "฿•••" : baht(p.amount)}</span> · {methodLabel(p.method, en)}
                         {p.payrollPeriod ? tx("k212", { p0: String(p.payrollPeriod) }) : ""}
                         {p.pettyHolderId ? ` (${holders.find((h) => h.userId === p.pettyHolderId)?.name ?? ""})` : ""}
                         {p.companyAccountLabel ? <span className="block text-xs text-(--ink-soft)">{tx.raw("k213")}{p.companyAccountLabel}</span> : null}
                       </div>
-                      <div className="text-xs text-(--ink-soft)">{thaiDate(p.paidOn)}{tx.raw("k214")}{p.byName}</div>
+                      <div className="text-xs text-(--ink-soft)">{thaiDate(p.paidOn, en)}{tx.raw("k214")}{p.byName}</div>
                     </div>
                     {p.note && <div className="mt-1 text-xs text-(--ink-soft)">{p.note}</div>}
                     {p.voided && <div className="mt-1 text-xs font-medium text-red-700">{tx.raw("k215")}{p.voided.byName} · {p.voided.reason}</div>}
@@ -535,7 +521,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               <ol className="mt-2 flex flex-col gap-2">
                 {events.map((e) => (
                   <li key={e.id} className="text-xs">
-                    <span className="text-(--ink-soft)">{thaiDateTime(e.at.toISOString())} · {e.byName}</span>
+                    <span className="text-(--ink-soft)">{thaiDateTime(e.at.toISOString(), en)} · {e.byName}</span>
                     <div className="text-sm text-(--ink)">{payHidden ? hideBaht(e.summary) : e.summary}</div>
                   </li>
                 ))}

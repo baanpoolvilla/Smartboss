@@ -59,6 +59,19 @@ export const KIND_META: Record<
   },
 };
 
+/** คำอังกฤษของประเภทและวิธีจ่าย (TOR แถว 95) */
+const KIND_EN: Record<RequestKind, { label: string; short: string }> = {
+  ot: { label: "OT / extra work", short: "OT" },
+  expense: { label: "Expense claim", short: "Expense" },
+  cash_advance: { label: "Money to buy things", short: "Purchase money" },
+  advance: { label: "Advance", short: "Advance" },
+  contractor: { label: "Pay contractor / shop", short: "Contractor" },
+};
+const METHOD_EN: Record<PaymentMethod, string> = { transfer: "Bank transfer", cash: "Cash", petty_cash: "Petty cash", payroll: "With salary", worker_ledger: "Worker wage account" };
+export const kindMeta = (k: RequestKind, en = false) => (en ? { ...KIND_META[k], ...KIND_EN[k] } : KIND_META[k]);
+export const methodLabel = (m: PaymentMethod, en = false) => (en ? METHOD_EN[m] : METHOD_LABEL[m]);
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
   transfer: "โอนเข้าบัญชี",
   cash: "เงินสด",
@@ -185,9 +198,10 @@ export function minutesBetween(start: string, end: string): number {
   return diff;
 }
 
-export function hoursText(minutes: number): string {
+export function hoursText(minutes: number, en = false): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
+  if (en) return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
   if (h === 0) return `${m} นาที`;
   return m === 0 ? `${h} ชม.` : `${h} ชม. ${m} นาที`;
 }
@@ -315,22 +329,23 @@ export function amountMismatch(receipts: Pick<Attachment, "ai">[], claimed: numb
 const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
 /** "2026-10-21" → "21 ต.ค. 2569" */
-export function thaiDate(ymd: string | null | undefined): string {
+export function thaiDate(ymd: string | null | undefined, en = false): string {
   if (!ymd || !/^\d{4}-\d{2}-\d{2}/.test(ymd)) return "—";
   const [y, m, d] = ymd.slice(0, 10).split("-").map(Number) as [number, number, number];
-  return `${d} ${TH_MONTHS[m - 1]} ${y + 543}`;
+  return en ? `${d} ${EN_MONTHS[m - 1]} ${y}` : `${d} ${TH_MONTHS[m - 1]} ${y + 543}`;
 }
 
 /** ISO timestamp → "21 ต.ค. 2569 14:05" ตามเวลาไทย */
-export function thaiDateTime(iso: string | null | undefined): string {
+export function thaiDateTime(iso: string | null | undefined, en = false): string {
   if (!iso) return "—";
   const d = new Date(iso);
   const ymd = d.toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   const hm = d.toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
-  return `${thaiDate(ymd)} ${hm}`;
+  return `${thaiDate(ymd, en)} ${hm}`;
 }
 
-export function monthTitle(month: string): string {
+export function monthTitle(month: string, en = false): string {
+  if (en) return `${EN_MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
   return `${TH_MONTHS[Number(month.slice(5, 7)) - 1]} ${Number(month.slice(0, 4)) + 543}`;
 }
 
@@ -602,3 +617,45 @@ export function similarSlip(a: ReceiptAi | null | undefined, b: ReceiptAi | null
 
 /** error จากการบันทึกจ่ายที่ขึ้นต้นแบบนี้ = สลิปคล้ายของใบอื่น หน้าเว็บถามยืนยันก่อนส่งซ้ำ ("SIMILAR|<เลขที่ใบ>|<ข้อความ>") */
 export const SIMILAR_SLIP_PREFIX = "SIMILAR|";
+
+const STATUS_EN: [RegExp, string][] = [
+  [/^รอ (.+) อนุมัติ · ไม่มีในระบบ$/, "Waiting for $1 · not in system"],
+  [/^อนุมัติแล้ว HR จ่ายเงินสด\/โอนเอง.*$/, "HR pays cash/transfer after approval, or link the name first to use the wage account"],
+  [/^รอ HR ใส่ยอด$/, "Waiting for HR to enter the amount"],
+  [/^HR ใส่เงินค่า OT ในใบ.*$/, "HR enters the OT amount (or links the name to a worker)"],
+  [/^ยังไม่มีเงินเดือนในระบบ.*$/, "No salary in the system: HR enters the OT amount, then approves"],
+  [/^HR ผ่านแล้ว · รอ (.+)$/, "HR passed · waiting for $1"],
+  [/^(.+) อนุมัติ \(ยอดเกินเกณฑ์\)$/, "$1 approves (over the limit)"],
+  [/^HR ตรวจ แล้วต่อ (.+) \(ยอดเกินเกณฑ์\)$/, "HR checks, then $1 (over the limit)"],
+  [/^(.+) ตรวจว่ามีจริง$/, "$1 checks that it happened"],
+  [/^รอ (.+) อนุมัติ$/, "Waiting for $1"],
+  [/^รอ (.+) ตัดสิน$/, "Waiting for $1 to decide"],
+  [/^ไม่อนุมัติ$/, "Rejected"],
+  [/^ยกเลิก$/, "Cancelled"],
+  [/^จบแล้ว$/, "Done"],
+  [/^อนุมัติ · รอจ่าย$/, "Approved · to be paid"],
+  [/^HR จ่ายเลย หรือรวมกับเงินเดือน$/, "HR pays now or with salary"],
+  [/^จ่ายแล้วบางส่วน$/, "Partly paid"],
+  [/^เหลือ (.+)$/, "$1 remaining"],
+  [/^HR บันทึกจ่าย \+ แนบสลิป$/, "HR records the payment and attaches the slip"],
+  [/^จ่ายแล้ว · คืนครบแล้ว$/, "Paid · fully repaid"],
+  [/^จ่ายแล้ว · ค้างคืน (.+)$/, "Paid · $1 to repay"],
+  [/^จ่ายแล้ว · รอหักคืน$/, "Paid · to be deducted"],
+  [/^หักตอนจ่ายค่าแรง.*$/, "Deduct when paying wages/salary and press Repaid, or add the person and link the name"],
+  [/^เข้าบัญชีค่าแรงแล้ว$/, "In the wage account"],
+  [/^จ่ายพร้อมค่าแรงที่หน้าจ่ายเงินคนงาน$/, "Paid with wages on the worker payment page"],
+  [/^จ่ายแล้ว · หักจากค่าแรงอัตโนมัติ$/, "Paid · deducted from wages automatically"],
+  [/^ระบบคนงาน(หักจากค่าแรงวันถัดไปเอง|หักเอง)$/, "The worker system deducts it automatically"],
+  [/^ส่งใบเสร็จแล้ว · รอ HR ตรวจ$/, "Receipt sent · waiting for HR"],
+  [/^HR ตรวจใบเสร็จและเงินทอน$/, "HR checks the receipt and change"],
+  [/^จ่ายแล้ว · รอส่งใบเสร็จ$/, "Paid · waiting for receipt"],
+  [/^คนเบิกส่งใบเสร็จ \+ คืนเงินทอน$/, "Requester sends the receipt and change"],
+  [/^จ่ายแล้ว · รอหักเงินเดือน$/, "Paid · to be deducted from salary"],
+  [/^HR หักในงวดเงินเดือน$/, "HR deducts in the salary period"],
+  [/^จ่ายแล้ว$/, "Paid"],
+];
+export const statusText = (text: string, en = false): string => {
+  if (!en) return text;
+  const hit = STATUS_EN.find(([re]) => re.test(text));
+  return hit ? text.replace(hit[0], hit[1]) : text;
+};

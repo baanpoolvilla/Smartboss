@@ -7,6 +7,7 @@ import { Loader2, Lock, Pencil } from "lucide-react";
 import { editStaffOtAmountAction } from "../actions";
 import { baht, parseMoney, round2 } from "../lib/types";
 import { Notice } from "./ui";
+import { useTranslations } from "next-intl";
 
 const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 
@@ -15,6 +16,7 @@ const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 tex
  * แก้ได้ = ปุ่ม "แก้ยอด" · แก้ไม่ได้ = ไอคอนกุญแจ + เหตุผล + ทางที่ต้องทำแทน
  */
 export function EditStaffOtAmountPanel({ id, current, canEdit, reason }: { id: string; current: number; canEdit: boolean; reason: string }) {
+  const tx = useTranslations("req");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(current));
@@ -27,21 +29,21 @@ export function EditStaffOtAmountPanel({ id, current, canEdit, reason }: { id: s
   return (
     <section className={`flex flex-col gap-2 rounded-(--radius-lg) border p-4 ${canEdit ? "border-(--line) bg-(--bg)" : "border-(--line) bg-(--bg-soft)"}`}>
       <div className="flex items-center gap-2">
-        <h2 className="text-base font-bold text-(--ink)">ยอดเงิน OT</h2>
+        <h2 className="text-base font-bold text-(--ink)">{tx.raw("k363")}</h2>
         <b className="ml-auto text-lg tabular-nums text-(--ink)">{baht(current)}</b>
       </div>
       {canEdit ? (
         <p className="flex items-start gap-1.5 text-xs text-(--ink-soft)">
           <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
-            <b className="text-(--ink)">แก้ยอดได้</b> · {reason}
+            <b className="text-(--ink)">{tx.raw("k364")}</b> · {reason}
           </span>
         </p>
       ) : (
         <p className="flex items-start gap-1.5 text-xs text-(--ink-soft)">
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
-            <b className="text-(--ink)">แก้ยอดไม่ได้</b> · {reason}
+            <b className="text-(--ink)">{tx.raw("k365")}</b> · {reason}
           </span>
         </p>
       )}
@@ -51,18 +53,17 @@ export function EditStaffOtAmountPanel({ id, current, canEdit, reason }: { id: s
           onClick={() => setOpen(true)}
           className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-(--radius) border border-(--line) bg-white px-4 text-sm font-medium text-[var(--brand-navy)] hover:border-[var(--brand-navy)]"
         >
-          <Pencil className="h-4 w-4" aria-hidden="true" /> แก้ยอด
-        </button>
+          <Pencil className="h-4 w-4" aria-hidden="true" />{tx.raw("k366")}</button>
       )}
       {canEdit && open && (
         <div className="flex flex-col gap-2">
           <label className="flex flex-wrap items-center gap-2 text-sm text-(--ink)">
-            <span>ยอดใหม่</span>
-            <input inputMode="decimal" autoFocus className={`${field} w-36 text-right text-base`} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="ยอดเงิน OT ใหม่ (บาท)" />
-            <span>บาท</span>
+            <span>{tx.raw("k367")}</span>
+            <input inputMode="decimal" autoFocus className={`${field} w-36 text-right text-base`} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={tx.raw("k368")} />
+            <span>{tx.raw("k369")}</span>
           </label>
-          <input className={`${field} w-full`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="เหตุผล เช่น ตกลงเหมาจ่าย (ไม่บังคับ)" maxLength={200} aria-label="เหตุผลที่แก้ยอด" />
-          <p className="text-xs text-(--ink-soft)">ระบบบันทึกไว้ในประวัติของใบนี้ว่าใครแก้ เมื่อไหร่ จาก {baht(current)} เป็นเท่าไหร่ และเหตุผล</p>
+          <input className={`${field} w-full`} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k370")} maxLength={200} aria-label={tx.raw("k371")} />
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k372")}{baht(current)}{tx.raw("k373")}</p>
           {error && <Notice tone="danger">{error}</Notice>}
           <div className="flex gap-2">
             <button
@@ -83,11 +84,9 @@ export function EditStaffOtAmountPanel({ id, current, canEdit, reason }: { id: s
               }
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {ok ? `บันทึก ${baht(round2(a))}` : "บันทึก"}
+              {ok ? tx("k374", { p0: String(baht(round2(a))) }) : tx.raw("k375")}
             </button>
-            <button type="button" className="h-10 rounded-(--radius) border border-(--line) px-4 text-sm" onClick={() => { setOpen(false); setAmount(String(current)); setError(null); }}>
-              ยกเลิก
-            </button>
+            <button type="button" className="h-10 rounded-(--radius) border border-(--line) px-4 text-sm" onClick={() => { setOpen(false); setAmount(String(current)); setError(null); }}>{tx.raw("k376")}</button>
           </div>
         </div>
       )}

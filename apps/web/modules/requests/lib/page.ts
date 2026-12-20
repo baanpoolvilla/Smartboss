@@ -6,7 +6,7 @@ import { REQ_PERMS, VENDOR_PERMS } from "../permissions";
 import { isPettyHolder } from "./holders";
 import type { Viewer } from "./data";
 import type { RequestView } from "./db";
-import { statusInfo } from "./types";
+import { statusText, statusInfo } from "./types";
 import { ceoText, DEFAULT_CEO_TITLE } from "@/lib/ceo-title-shared";
 
 /** เปิดหน้าของโมดูล — ไม่มีสิทธิ์ (หรือเป็นคนงาน) กลับหน้าแรก */
@@ -53,7 +53,7 @@ export function payableByHolder(r: RequestView & { payHidden: boolean }, userId:
   );
 }
 
-export const statusOf = (r: RequestView, ceo = DEFAULT_CEO_TITLE) => {
+export const statusOf = (r: RequestView, ceo = DEFAULT_CEO_TITLE, en = false) => {
   // ชื่อเรียกตำแหน่งสูงสุดของบริษัท (CEO/Boss) — lib/ceo-title.ts
   const info = statusInfo({
     kind: r.kind,
@@ -71,10 +71,12 @@ export const statusOf = (r: RequestView, ceo = DEFAULT_CEO_TITLE) => {
     otBaseKind: r.otBaseKind,
     repaidTotal: r.repaidTotal,
   });
-  return { ...info, label: ceoText(info.label, ceo), next: info.next === undefined ? info.next : ceoText(info.next, ceo) };
+  const say = (v: string) => ceoText(statusText(v, en), ceo);
+  return { ...info, label: say(info.label), next: info.next === undefined ? info.next : say(info.next) };
 };
 
-export const beneficiaryLabel = (r: Pick<RequestView, "beneficiaryKind">) =>
+export const beneficiaryLabel = (r: Pick<RequestView, "beneficiaryKind">, en = false) =>
+  en ? (r.beneficiaryKind === "vendor" ? "External" : r.beneficiaryKind === "worker" ? "Worker" : "Staff") :
   r.beneficiaryKind === "worker" ? "คนงาน" : r.beneficiaryKind === "vendor" ? "ภายนอก" : "พนักงาน";
 
 /** ใบนี้ยังมีอะไรต้องทำต่อไหม */

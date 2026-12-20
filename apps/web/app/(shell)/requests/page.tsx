@@ -83,6 +83,7 @@ async function Body({
   cashConfirm: boolean;
 }) {
   const tx = await getTx("req");
+  const en = tx.raw("lang") === "en";
   const ceo = await ceoTitle();
   if (!all) {
     return (
@@ -106,7 +107,7 @@ async function Body({
   const hasPureHr = (r: (typeof all)[number]) => pureHr.some((id) => id !== r.createdBy && id !== r.beneficiaryUserId);
   const rows: ListRow[] = all.map((r) => {
     const meta = [
-      r.kind === "ot" && r.otMinutes ? `${r.otStart}–${r.otEnd} (${hoursText(r.otMinutes)})` : null,
+      r.kind === "ot" && r.otMinutes ? `${r.otStart}–${r.otEnd} (${hoursText(r.otMinutes, en)})` : null,
       r.propertyName,
       r.workOrderCode,
     ]
@@ -120,12 +121,12 @@ async function Body({
       meta,
       beneficiaryName: r.beneficiaryName,
       beneficiaryKind: r.beneficiaryKind,
-      beneficiaryLabel: beneficiaryLabel(r),
+      beneficiaryLabel: beneficiaryLabel(r, en),
       createdByName: r.createdByName,
       workDate: r.workDate,
       amount: r.netAmount,
       amountHidden: r.payHidden,
-      status: statusOf(r, ceo),
+      status: statusOf(r, ceo, en),
       waitingMe: awaitingAmount.has(r.id)
         ? awaitingAmount.get(r.id)! && (!viewer.canApproveCeo || !hasPureHr(r))
         : canDecide(r, viewer) && (r.approverLevel === "ceo" || !viewer.canApproveCeo || !hasPureHr(r)),
@@ -155,7 +156,7 @@ async function Body({
     {
       label: "OT",
       value: sumKind(["ot"]),
-      sub: tx("k69", { p0: thisMonth.filter((r) => r.kind === "ot").length, p1: hoursText(otMinutes), p2: hiddenOt > 0 ? tx("k68", { p0: hiddenOt }) : "" }),
+      sub: tx("k69", { p0: thisMonth.filter((r) => r.kind === "ot").length, p1: hoursText(otMinutes, en), p2: hiddenOt > 0 ? tx("k68", { p0: hiddenOt }) : "" }),
     },
     { label: tx.raw("k70"), value: sumKind(["expense", "cash_advance"]), sub: tx.raw("k71") },
     { label: tx.raw("k72"), value: sumKind(["advance"]), sub: advanceOutstanding > 0 ? tx("k73", { p0: baht(advanceOutstanding) }) : tx.raw("k74") },
@@ -180,7 +181,7 @@ async function Body({
       rows={sent}
       month={month}
       stats={seesAll ? stats : null}
-      statsTitle={monthTitle(month)}
+      statsTitle={monthTitle(month, en)}
       petty={petty}
       createdNote={Number.isFinite(createdCount) && createdCount > 1 ? tx("k77", { p0: createdCount }) : null}
       overdueNote={

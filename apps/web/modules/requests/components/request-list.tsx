@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, Clock, Inbox, PenLine, Plus, Search, SlidersHorizontal, Wallet, X } from "lucide-react";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { KIND_META, KINDS, baht, monthTitle, shiftMonthOf, thaiDate, type BeneficiaryKind, type RequestKind, type StatusInfo } from "../lib/types";
+import { KINDS, baht, monthTitle, shiftMonthOf, thaiDate, type BeneficiaryKind, type RequestKind, type StatusInfo, kindMeta } from "../lib/types";
 import { KindChip, Notice, StatusChip } from "./ui";
 import { useScrollPaging } from "./use-scroll-paging";
 import { defaultTab, filterRows, isMonthly, summarize, tabCounts, toQuery, type ListFilter, type ListSummary, type TabCounts } from "../lib/list-page";
@@ -80,6 +80,7 @@ export function RequestsHome({
   server?: { query: string; filter: ListFilter; counts: TabCounts; summary: ListSummary } | null;
 }) {
   const tx = useTranslations("req");
+  const en = tx.raw("lang") === "en";
   const ceo = useCeoTitle();
   const counts = server?.counts ?? tabCounts(rows);
   const [tab, setTab] = useState<Tab>(server?.filter.tab ?? defaultTab(counts, showPayTab, showAllTab));
@@ -135,7 +136,7 @@ export function RequestsHome({
   const dayLabel = (d: string) => {
     const [y, m, day] = d.split("-").map(Number);
     const dow = [tx.raw("k6"), tx.raw("k7"), tx.raw("k8"), tx.raw("k9"), tx.raw("k10"), tx.raw("k11"), tx.raw("k12")][new Date(Date.UTC(y!, m! - 1, day!)).getUTCDay()];
-    return `${dow} ${thaiDate(d)}`;
+    return `${dow} ${thaiDate(d, en)}`;
   };
   const sum = summary.sum;
   const hiddenCount = summary.hidden;
@@ -246,7 +247,7 @@ export function RequestsHome({
                   const on = kinds.includes(k);
                   return (
                     <button key={k} type="button" aria-pressed={on} onClick={() => setKinds(on ? kinds.filter((x) => x !== k) : [...kinds, k])} className={`h-8 rounded-full px-3 text-xs ${on ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) text-(--ink) hover:bg-(--bg-soft)"}`}>
-                      {KIND_META[k].label}
+                      {kindMeta(k, en).label}
                     </button>
                   );
                 })}
@@ -375,7 +376,7 @@ export function RequestsHome({
               <span className="text-(--ink-soft)">{tx.raw("k35")}</span>
               {kinds.map((k) => (
                 <button key={k} type="button" onClick={() => setKinds(kinds.filter((x) => x !== k))} className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 font-medium text-(--ink)">
-                  {KIND_META[k].short} <X className="h-3 w-3" aria-label={tx.raw("k36")} />
+                  {kindMeta(k, en).short} <X className="h-3 w-3" aria-label={tx.raw("k36")} />
                 </button>
               ))}
               {who && (
@@ -396,7 +397,7 @@ export function RequestsHome({
               <button type="button" onClick={() => setViewMonth(shiftMonthOf(viewMonth, -1))} aria-label={tx.raw("k42")} className="rounded-full border border-(--line) p-2 hover:bg-(--bg-soft)">
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <div className="min-w-28 text-center text-sm font-bold text-(--ink)">{monthTitle(viewMonth)}</div>
+              <div className="min-w-28 text-center text-sm font-bold text-(--ink)">{monthTitle(viewMonth, en)}</div>
               <button type="button" onClick={() => setViewMonth(shiftMonthOf(viewMonth, 1))} aria-label={tx.raw("k43")} className="rounded-full border border-(--line) p-2 hover:bg-(--bg-soft)">
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -436,20 +437,20 @@ export function RequestsHome({
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <KindChip kind={r.kind} />
+                            <KindChip kind={r.kind} en={en} />
                             <span className="truncate text-sm font-semibold text-(--ink)">{r.title}</span>
                           </div>
                           <div className="mt-0.5 truncate text-xs text-(--ink-soft)">
                             {r.code}
                             {r.meta ? ` · ${r.meta}` : ""}
-                            <span className="xl:hidden"> · {r.beneficiaryName} · {thaiDate(r.workDate)}</span>
+                            <span className="xl:hidden"> · {r.beneficiaryName} · {thaiDate(r.workDate, en)}</span>
                           </div>
                         </div>
                         <div className="hidden min-w-0 xl:block">
                           <div className="truncate text-sm text-(--ink)">{r.beneficiaryName}</div>
                           <div className="text-xs text-(--ink-soft)">{r.beneficiaryLabel}</div>
                         </div>
-                        <div className="hidden text-sm text-(--ink) xl:block">{thaiDate(r.workDate)}</div>
+                        <div className="hidden text-sm text-(--ink) xl:block">{thaiDate(r.workDate, en)}</div>
                         <div className="col-start-1 row-start-2 xl:col-auto xl:row-auto">
                           <StatusChip info={r.status} />
                         </div>
@@ -467,7 +468,7 @@ export function RequestsHome({
                 )}
                 <div className="flex justify-between border-t border-(--line) bg-(--bg-soft) px-4 py-2 text-xs text-(--ink-soft)">
                   <span>
-                    {summary.total}{tx.raw("k62")}{monthly ? ` · ${monthTitle(viewMonth)}` : ""}
+                    {summary.total}{tx.raw("k62")}{monthly ? ` · ${monthTitle(viewMonth, en)}` : ""}
                   </span>
                   <span>{tx.raw("k63")}<strong className="text-(--ink)">{baht(sum)}</strong>
                     {hiddenCount > 0 && <>{tx.raw("k64")}{hiddenCount}{tx.raw("k65")}</>}

@@ -8,6 +8,7 @@ import { setWorkerOtAmountAction } from "../actions";
 import { WORKER_OT_PRESETS, baht, multText, otCalc, parseMoney, parseWorkerOtPercent, round2 } from "../lib/types";
 import { parseDayHours } from "@/modules/daily_worker/lib/types";
 import { Notice } from "./ui";
+import { useTranslations } from "next-intl";
 
 const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 
@@ -26,6 +27,7 @@ export function WorkerOtAmountPanel({
   /** pct = อัตราที่ใบใช้อยู่ (คิดจากค่าแรง) */
   current: { manual: boolean; amount: number; pct: number | null; dayHours: number | null };
 }) {
+  const tx = useTranslations("req");
   const router = useRouter();
   const [mode, setMode] = useState<"system" | "manual">(current.manual ? "manual" : "system");
   const [amount, setAmount] = useState(current.manual ? String(current.amount) : "");
@@ -50,35 +52,35 @@ export function WorkerOtAmountPanel({
 
   return (
     <section className="flex flex-col gap-3 rounded-(--radius-lg) border-2 border-(--app) bg-blue-50 p-4">
-      <h2 className="text-base font-bold text-(--ink)">ค่า OT</h2>
+      <h2 className="text-base font-bold text-(--ink)">{tx.raw("k377")}</h2>
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-semibold text-(--ink)">คิดยังไง</span>
+        <span className="font-semibold text-(--ink)">{tx.raw("k378")}</span>
         <select className={`${field} w-full font-semibold`} value={mode} onChange={(e) => setMode(e.target.value as "system" | "manual")}>
-          <option value="system">คิดจากค่าแรงในระบบ (ปกติ)</option>
-          <option value="manual">กรอกยอดเอง (เหมาจ่าย / ตกลงกัน)</option>
+          <option value="system">{tx.raw("k379")}</option>
+          <option value="manual">{tx.raw("k380")}</option>
         </select>
       </label>
       {mode === "system" && system && (
         <div className="flex flex-col gap-1.5 text-sm">
           <label className="flex flex-wrap items-center gap-2 text-sm text-(--ink)">
-            <span>ทำงานปกติวันละ</span>
-            <input inputMode="decimal" aria-label="ชั่วโมงทำงานปกติต่อวัน" className={`${field} w-20 text-right`} value={hours} onChange={(e) => setHours(e.target.value)} />
-            <span>ชม.</span>
-            {h === null && <span className="text-xs text-red-700">ใส่ได้ 1–24</span>}
+            <span>{tx.raw("k381")}</span>
+            <input inputMode="decimal" aria-label={tx.raw("k382")} className={`${field} w-20 text-right`} value={hours} onChange={(e) => setHours(e.target.value)} />
+            <span>{tx.raw("k383")}</span>
+            {h === null && <span className="text-xs text-red-700">{tx.raw("k384")}</span>}
           </label>
-          <span className="font-semibold text-(--ink)">อัตรา OT</span>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="อัตรา OT">
+          <span className="font-semibold text-(--ink)">{tx.raw("k385")}</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={tx.raw("k386")}>
             {[...new Set([system.ownPct, ...WORKER_OT_PRESETS])].map((x) => (
               <button key={x} type="button" aria-pressed={pct === x && !custom} onClick={() => { setPct(x); setCustom(""); }} className={chip(pct === x && !custom)}>
-                {multText(x)}{x === system.ownPct ? " (ที่ตั้งไว้)" : ""}
+                {multText(x)}{x === system.ownPct ? tx.raw("k387") : ""}
               </button>
             ))}
             <label className={`flex h-9 items-center gap-1 rounded-full px-3 text-sm ${custom ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg)"}`}>
               ×
               <input
                 inputMode="decimal"
-                aria-label="อัตราอื่น (เท่า)"
-                placeholder="อื่น ๆ"
+                aria-label={tx.raw("k388")}
+                placeholder={tx.raw("k389")}
                 value={custom}
                 onChange={(e) => {
                   const v = e.target.value.replace(/[^\d.]/g, "").slice(0, 4);
@@ -89,35 +91,34 @@ export function WorkerOtAmountPanel({
               />
             </label>
           </div>
-          {custom && pct === null && <span className="text-xs text-red-700">ใส่ได้ตั้งแต่ ×1 ถึง ×5 (เช่น 2.5)</span>}
+          {custom && pct === null && <span className="text-xs text-red-700">{tx.raw("k390")}</span>}
         </div>
       )}
       {mode === "manual" && (
         <>
           <label className="flex flex-wrap items-center gap-2 text-sm text-(--ink)">
-            <span>จ่าย OT ครั้งนี้</span>
+            <span>{tx.raw("k391")}</span>
             <input inputMode="decimal" className={`${field} w-32 text-right text-base`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" autoFocus />
-            <span>บาท</span>
+            <span>{tx.raw("k392")}</span>
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-semibold text-(--ink)">
-              หมายเหตุ <span className="font-normal text-(--ink-soft)">(ไม่บังคับ)</span>
+            <span className="font-semibold text-(--ink)">{tx.raw("k393")}<span className="font-normal text-(--ink-soft)">{tx.raw("k394")}</span>
             </span>
-            <input className={`${field} w-full`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="เช่น หัวหน้าตกลงเหมา" maxLength={200} />
+            <input className={`${field} w-full`} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k395")} maxLength={200} />
           </label>
         </>
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-(--radius) bg-emerald-50 px-3 py-2.5">
-        <span className="text-sm text-(--ink)">ค่า OT ที่จะได้</span>
+        <span className="text-sm text-(--ink)">{tx.raw("k396")}</span>
         <span className="text-2xl font-bold tabular-nums text-emerald-700">{result !== null ? baht(result) : "—"}</span>
         <span className="basis-full text-xs text-(--ink-soft)">
           {mode === "system"
-            ? (calc ? `คิดจาก ${calc.formula}` : system ? "เลือกอัตรา OT" : "ยังไม่ได้ตั้งค่าแรงของคนงานคนนี้ — ตั้งที่หน้าคนงานรายวัน หรือเลือกกรอกยอดเอง")
-            : `กรอกเอง${system ? ` · ถ้าคิดจากค่าแรง (${multText(system.ownPct)}) จะได้ ${baht(otCalc("daily", system.wage, system.ownPct, system.minutes, system.roundBaht, true, system.dayHours).amount)}` : ""}`}
+            ? (calc ? tx("k397", { p0: String(calc.formula) }) : system ? tx.raw("k398") : tx.raw("k399"))
+            : tx("k401", { p0: String(system ? tx("k400", { p0: String(multText(system.ownPct)), p1: String(baht(otCalc("daily", system.wage, system.ownPct, system.minutes, system.roundBaht, true, system.dayHours).amount)) }) : "") })}
         </span>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
-      {dirty && <span className="text-xs font-semibold text-amber-700">ยังไม่ได้บันทึก กด &quot;บันทึกยอด&quot; ก่อนอนุมัติ</span>}
+      {dirty && <span className="text-xs font-semibold text-amber-700">{tx.raw("k402")}</span>}
       {dirty && (
         <button
           type="button"
@@ -135,9 +136,7 @@ export function WorkerOtAmountPanel({
             })
           }
         >
-          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-          บันทึกยอด
-        </button>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k403")}</button>
       )}
     </section>
   );

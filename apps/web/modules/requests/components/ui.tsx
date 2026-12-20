@@ -1,8 +1,8 @@
-import { KIND_CLASS, KIND_META, TONE_CLASS, baht, type RequestKind, type StatusInfo } from "../lib/types";
+import { KIND_CLASS, TONE_CLASS, kindMeta, baht, type RequestKind, type StatusInfo } from "../lib/types";
 
 /** ชิปประเภทคำขอ — สีเดียวกันทุกหน้า */
-export function KindChip({ kind, className = "" }: { kind: RequestKind; className?: string }) {
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${KIND_CLASS[kind]} ${className}`}>{KIND_META[kind].short}</span>;
+export function KindChip({ kind, className = "", en = false }: { kind: RequestKind; className?: string; en?: boolean }) {
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${KIND_CLASS[kind]} ${className}`}>{kindMeta(kind, en).short}</span>;
 }
 
 export function StatusChip({ info, className = "" }: { info: StatusInfo; className?: string }) {
