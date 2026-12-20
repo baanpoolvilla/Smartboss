@@ -3,41 +3,59 @@
 #
 #   sudo bash deploy/backup-offsite.sh            # ฐานข้อมูล + ไฟล์แนบ + ไฟล์ค่าตั้ง
 #
-# ต้องตั้งใน /etc/smartboss/smartboss.env:
-#   BACKUP_BUCKET=ชื่อบัคเก็ต                      (สร้างด้วย deploy/setup-backup-bucket.sh)
-#   BACKUP_PASSPHRASE_FILE=/etc/smartboss/backup.pass   (รหัสเข้ารหัสไฟล์ env · ต้องจดเก็บไว้นอกเครื่องด้วย)
+# ต้องตั้ง BACKUP_* ใน /etc/smartboss/smartboss.env (รายชื่อและคำอธิบายอยู่ที่ deploy/offsite-lib.sh)
+# ตรวจว่าปลายทางใช้ได้ก่อน: sudo bash deploy/setup-backup-bucket.sh
 #
-# ใช้ pg_dump เต็มทุกชั่วโมงแทน incremental: ฐานยังเล็ก กู้ได้ในคำสั่งเดียว ไม่ต้องเรียง WAL และไม่ต้องรีสตาร์ต Postgres
-# เมื่อ dump หนึ่งรอบใช้เวลาเกิน ~10 นาที ค่อยเปลี่ยนเป็น WAL archiving
+# TOR แถว 139: incremental backup · แนะนำ: pg_dump เต็มทุกชั่วโมง เพราะฐานยังเล็ก กู้ได้ในคำสั่งเดียว ไม่ต้องเรียง WAL
+# และไม่ต้องรีสตาร์ต Postgres · เมื่อ dump หนึ่งรอบใช้เวลาเกิน ~10 นาที ค่อยเปลี่ยนเป็น WAL archiving
 set -euo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd)
 ENV_FILE=${ENV_FILE:-/etc/smartboss/smartboss.env}
 set -a; . "$ENV_FILE"; set +a
 : "${DATABASE_URL:?ไม่มี DATABASE_URL}"
-: "${BACKUP_BUCKET:?ไม่ได้ตั้ง BACKUP_BUCKET — สำรองในเครื่องอย่างเดียวไม่ช่วยเมื่อเครื่องเสีย}"
+. "$HERE/offsite-lib.sh"
+offsite_check
 
 COMPOSE=${COMPOSE_FILE_PATH:-/opt/smartboss/deploy/docker-compose.yml}
-FILES_DIR=${FILES_DIR:-/var/lib/docker/volumes/smartboss_miniodata/_data}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 umask 077
 STAMP=$(date +%Y%m%d-%H%M%S)
+mkdir "$TMP/db" "$TMP/env"
 
 # 1) ฐานข้อมูล
 DUMP="$TMP/smartboss-$STAMP.dump"
 docker compose -f "$COMPOSE" exec -T postgres pg_dump -Fc -d "$DATABASE_URL" > "$DUMP"
 [ "$(stat -c%s "$DUMP")" -ge 10000 ] || { echo "dump ขนาดผิดปกติ — ถือว่าล้มเหลว" >&2; exit 1; }
-gcloud storage cp "$DUMP" "gs://$BACKUP_BUCKET/db/" --quiet
+offsite_encrypt "$DUMP" "$TMP/db/smartboss-$STAMP.dump.enc"
+rc "$TMP/db" copy /src "off:$BACKUP_BUCKET/db"
 
-# 2) ไฟล์แนบ (ใบเสร็จ รูปหน้างาน สลิป) — ส่งเฉพาะที่เปลี่ยน ไม่ลบของปลายทางตามต้นทาง
-gcloud storage rsync -r "$FILES_DIR" "gs://$BACKUP_BUCKET/files" --quiet
+# 2) ไฟล์ค่าตั้ง (มี FIELD_ENCRYPTION_KEY — หายแล้วเลขบัญชี/รหัส 2 ชั้นอ่านไม่ได้)
+offsite_encrypt "$ENV_FILE" "$TMP/env/env-$(date +%Y%m%d).enc"
+rc "$TMP/env" copy /src "off:$BACKUP_BUCKET/env"
 
-# 3) ไฟล์ค่าตั้ง (มี FIELD_ENCRYPTION_KEY — หายแล้วเลขบัญชี/รหัส 2 ชั้นอ่านไม่ได้) เข้ารหัสก่อนส่งเสมอ
-if [ -n "${BACKUP_PASSPHRASE_FILE:-}" ] && [ -s "$BACKUP_PASSPHRASE_FILE" ]; then
-  openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$BACKUP_PASSPHRASE_FILE" -in "$ENV_FILE" -out "$TMP/env.enc"
-  gcloud storage cp "$TMP/env.enc" "gs://$BACKUP_BUCKET/env/env-$(date +%Y%m%d).enc" --quiet
-else
-  echo "⚠ ไม่ได้ตั้ง BACKUP_PASSPHRASE_FILE — ไม่ได้สำรองไฟล์ค่าตั้ง/กุญแจ" >&2
-fi
+# 3) ไฟล์แนบ — ดึงผ่าน MinIO ได้เป็นไฟล์จริง · ส่งเฉพาะที่เปลี่ยน ไม่ลบปลายทางตามต้นทาง
+#    ของที่ถูกเขียนทับย้ายไปเก็บใน files-old/<เวลา>
+export RCLONE_CONFIG_SRC_TYPE=s3 RCLONE_CONFIG_SRC_PROVIDER=Minio RCLONE_CONFIG_SRC_FORCE_PATH_STYLE=true
+export RCLONE_CONFIG_SRC_ENDPOINT="${STORAGE_ENDPOINT:-${S3_ENDPOINT:?ไม่มี STORAGE_ENDPOINT/S3_ENDPOINT}}"
+export RCLONE_CONFIG_SRC_ACCESS_KEY_ID="${STORAGE_ACCESS_KEY_ID:-${S3_ACCESS_KEY_ID:-}}"
+export RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY="${STORAGE_SECRET_ACCESS_KEY:-${S3_SECRET_ACCESS_KEY:-}}"
+for B in $(printf '%s\n' "${STORAGE_BUCKET:-}" "${S3_BUCKET:-}" | sed '/^$/d' | sort -u); do
+  rc - copy "src:$B" "off:$BACKUP_BUCKET/files/$B" --backup-dir "off:$BACKUP_BUCKET/files-old/$STAMP/$B"
+done
+
+# 4) ลบของหมดอายุ (เก็บ 35 วัน เกินเกณฑ์ 30) — ทำหลังส่งของใหม่สำเร็จแล้วเท่านั้น
+KEEP=${BACKUP_KEEP_DAYS:-35}
+rc - delete "off:$BACKUP_BUCKET/db" --min-age "${KEEP}d"
+rc - delete "off:$BACKUP_BUCKET/env" --min-age "${KEEP}d"
+# files-old ดูอายุจากชื่อโฟลเดอร์ (วันที่ถูกเขียนทับ) ไม่ใช่วันที่ของไฟล์ ซึ่งอาจเก่ามาแต่เดิม
+CUTOFF=$(date -d "$KEEP days ago" +%Y%m%d)
+OLD=$(rc - lsf --dirs-only "off:$BACKUP_BUCKET/files-old" 2>/dev/null || true)
+for D in $OLD; do
+  D=${D%/}
+  [[ $D =~ ^[0-9]{8}-[0-9]{6}$ ]] || continue
+  if [ "${D%-*}" -lt "$CUTOFF" ]; then rc - purge "off:$BACKUP_BUCKET/files-old/$D"; fi
+done
 
 echo "$(date '+%F %T') สำรองนอกเครื่องสำเร็จ $STAMP"

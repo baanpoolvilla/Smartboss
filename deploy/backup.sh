@@ -3,10 +3,10 @@
 #
 #   sudo bash deploy/backup.sh
 #
-# เก็บ 14 วันล่าสุดไว้บนเครื่อง และถ้าตั้ง BACKUP_BUCKET ไว้จะส่งขึ้น Cloud Storage ด้วย
+# เก็บ 14 วันล่าสุดไว้บนเครื่อง และถ้าตั้ง BACKUP_BUCKET ไว้จะส่งสำเนาเข้ารหัสขึ้นที่เก็บแบบ S3 ด้วย
 #
 # ⚠ backup ที่อยู่บนเครื่องเดียวกับฐานข้อมูล ไม่ใช่ backup — VM หายไปก็หายด้วยกัน
-#   ตั้ง BACKUP_BUCKET เสมอ หรืออย่างน้อยเปิด snapshot schedule ของดิสก์
+#   ตั้ง BACKUP_BUCKET เสมอ หรืออย่างน้อยเปิด Backups/Snapshots ของผู้ให้บริการเครื่อง
 set -euo pipefail
 
 ENV_FILE=${ENV_FILE:-/etc/smartboss/smartboss.env}
@@ -36,11 +36,22 @@ fi
 chmod 600 "$FILE"
 echo "เขียนแล้ว: $FILE ($((SIZE / 1024 / 1024)) MB)"
 
+# ส่งสำเนาออกนอกเครื่อง (ตั้ง BACKUP_* แล้วเท่านั้น) — ส่งไม่สำเร็จก็ยังล้างของเก่าในเครื่องต่อ แล้วจบด้วยรหัสผิดพลาด
+FAILED=0
 if [ -n "${BACKUP_BUCKET:-}" ]; then
-  gcloud storage cp "$FILE" "gs://$BACKUP_BUCKET/db/" --quiet
-  echo "ส่งขึ้น gs://$BACKUP_BUCKET/db/ แล้ว"
+  (
+    set -e
+    . "$(dirname "$0")/offsite-lib.sh"
+    offsite_check
+    TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+    offsite_encrypt "$FILE" "$TMP/$(basename "$FILE").enc"
+    rc "$TMP" copy /src "off:$BACKUP_BUCKET/db"
+    echo "ส่งขึ้น $BACKUP_BUCKET/db/ แล้ว (เข้ารหัส)"
+  ) &
+  wait $! || { FAILED=1; echo "⚠ ส่งสำเนาออกนอกเครื่องไม่สำเร็จ" >&2; }
 fi
 
 # ล้างของเก่าหลังจากตัวใหม่สำเร็จแล้วเท่านั้น
 find "$OUT_DIR" -name 'smartboss-*.dump' -mtime "+$KEEP_DAYS" -delete
 echo "เหลือไฟล์ในเครื่อง: $(find "$OUT_DIR" -name 'smartboss-*.dump' | wc -l) ไฟล์"
+exit $FAILED

@@ -66,16 +66,16 @@
 | 31 | ปฏิเสธผู้ไม่มีสิทธิ์ + สแกนไม่มี High/Critical | ด่านสิทธิ์ + `pnpm audit` | `pnpm-workspace.yaml` | 🟡 | critical 5→0, high 44→2 (zod รุ่นเก่า, deepmerge) · ยังไม่ได้สแกนเว็บด้วย OWASP ZAP | เว็บ |
 | 33 | เอกสาร API | OpenAPI สร้างจากโค้ด | `docs/api/web-openapi.json` | 🟡 | ยังไม่มีรูปแบบข้อมูลเข้า/ออกของฝั่งเว็บ | เว็บ |
 | 83 | JWT + OAuth 2.0 | JWT + ล็อกอินด้วย Google | `app/api/auth/google`, `lib/google-oauth.ts` | ✅ | เข้าได้เฉพาะบัญชีที่มีอยู่ · บัญชีเปิด 2 ชั้นต้องใช้รหัสผ่าน · LINE Login ตัดตามโครงการ · ยังไม่เคยต่อ Google จริง | เครื่องพัฒนา |
-| 128 | AES-256 ตอนจัดเก็บ | เข้ารหัสเลขบัญชีรายฟิลด์ + ดิสก์ | `packages/database/field-crypto.ts` | 🟡 | ต้องเก็บหลักฐานการเข้ารหัสดิสก์จากผู้ให้บริการเครื่อง | เว็บ |
+| 128 | AES-256 ตอนจัดเก็บ | เข้ารหัสเลขบัญชีรายฟิลด์ + ข้อมูลสำรองที่ส่งออกนอกเครื่อง | `packages/database/field-crypto.ts`, `deploy/offsite-lib.sh` | 🟡 | เครื่องจริงเป็น DigitalOcean และดิสก์ในตัว Droplet **ไม่เข้ารหัส** ([หน้าผู้ให้บริการ](https://www.digitalocean.com/security/shared-responsibility-model-droplets)) · ต้องย้ายฐานข้อมูลและไฟล์ไปไว้บน Volume ซึ่งเข้ารหัสให้ ([รายละเอียด](https://docs.digitalocean.com/products/volumes/details/features)) | เว็บ + เครื่องจริง |
 | 129 | TLS 1.3 ห้ามต่ำกว่า | TLS 1.2 ขั้นต่ำ ใช้ 1.3 เมื่อเครื่องรองรับ | `deploy/Caddyfile` | 🔁 | ผู้ใช้และลูกค้ามีเครื่องเก่า · มีสวิตช์บังคับ 1.3 | เว็บ (Caddy ยังไม่โหลดค่าใหม่) |
 | 130 | ฐานข้อมูลไม่มี Public IP | ฐานผูกกับ 127.0.0.1 | `deploy/docker-compose.yml` | 🟡 | ไม่ได้แยกเป็นวงเครือข่ายส่วนตัว | เว็บ |
 | 133 | WAF / Anti-DDoS | Cloudflare | `docs/tor-cloudflare.md` | ❌ | มีขั้นตอนแล้ว ต้องแก้ DNS (ตกลงทำท้ายสุด) | |
 | 134 | 100 คำขอ/วินาที/IP | ตัวนับในแอป | `lib/api-rate-limit.ts`, `proxy.ts` | ✅ | บล็อกเมื่อเปิด `TOR_STRICT=1` (ค่าปกติจดอย่างเดียว กันทั้งออฟฟิศ IP เดียวโดนบล็อก) · ครอบเฉพาะ API ของเว็บ | เครื่องพัฒนา (บนเว็บเป็นแบบจด) |
 | 135 | ออกจากระบบเมื่อว่าง 30 นาที | ค่าตั้งของบริษัท + env ของแพลตฟอร์ม | `lib/security-guards.ts` | ✅ | ต้องเปิดใช้ | เว็บ (ยังไม่เปิด) |
 | 136 | บังคับ 2FA ผู้ดูแลสูงสุด | Google Authenticator | `lib/platform-security.ts` | ✅ | `PLATFORM_SUPERADMIN_2FA=1` | เว็บ (ยังไม่เปิด) |
-| 139 | Incremental backup สูญไม่เกิน 1 ชม. | dump เต็มทุกชั่วโมง ส่งขึ้น Cloud Storage | `deploy/backup-offsite.sh` | 🔁 | ฐานยังเล็ก กู้ง่ายกว่า | เว็บ (ยังไม่เปิด) |
+| 139 | Incremental backup สูญไม่เกิน 1 ชม. | dump เต็มทุกชั่วโมง เข้ารหัสแล้วส่งขึ้นที่เก็บแบบ S3 (เช่น DigitalOcean Spaces) | `deploy/backup-offsite.sh` | 🔁 | ฐานยังเล็ก กู้ง่ายกว่า · สคริปต์ยังไม่เคยรันจริง | เว็บ (ยังไม่เปิด) |
 | 140 | กู้ภายใน 4 ชม. | สคริปต์ซ้อมกู้จับเวลา | `deploy/restore-drill.sh` | 🟡 | ยังไม่ได้ซ้อมจริง | เว็บ (ยังไม่เปิด) |
-| 141 | เก็บ ≥ 30 วัน คนละ Region | บัคเก็ตคนละ Region + versioning | `deploy/setup-backup-bucket.sh` | ✅ | ต้องสร้างบัคเก็ต | เว็บ (ยังไม่เปิด) |
+| 141 | เก็บ ≥ 30 วัน คนละ Region | บัคเก็ตคนละ Region เก็บ 35 วัน รวมไฟล์รุ่นเก่าที่ถูกเขียนทับ | `deploy/offsite-lib.sh`, `deploy/setup-backup-bucket.sh` | 🟡 | ต้องสร้างบัคเก็ตและกุญแจ · สคริปต์ยังไม่เคยรันจริง | เว็บ (ยังไม่เปิด) |
 | 144 | บันทึกการกระทำ แก้ไม่ได้ 90 วัน | trigger บันทึกค่าก่อน/หลังของตารางเงิน คะแนน สิทธิ์ + audit log เดิม | migration `20261220130000`, `core.data_changes` | ✅ | ครบทุกการแก้/ลบในตารางที่ระบุ · ตารางนี้ไม่รู้ว่าใครทำ ต้องดูคู่กับ audit log ของโมดูล | เครื่องพัฒนา |
 | 145 | แจ้ง IT เมื่อ 5xx > 5% (LINE + Datadog/Sentry) | อ่าน log ของ Caddy แล้วยิง webhook | `deploy/alert-5xx.sh` | 🔁 | ไม่มีค่าบริการ ข้อมูลไม่ออกนอก · LINE ตัดตามโครงการ | เว็บ (ยังไม่เปิด) |
 

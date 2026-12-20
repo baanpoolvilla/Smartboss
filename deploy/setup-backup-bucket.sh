@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# สร้างบัคเก็ตสำรองคนละ Region กับ VM (VM อยู่ asia-southeast1) — รันครั้งเดียวจากเครื่องที่มีสิทธิ์ gcloud
+# ตรวจว่าที่เก็บสำรองปลายทางใช้ได้จริง (เขียน อ่าน ลบ ไฟล์ทดสอบหนึ่งไฟล์) — ไม่สร้างหรือแก้อย่างอื่น
 #
-#   bash deploy/setup-backup-bucket.sh ชื่อบัคเก็ต [region]
+#   sudo bash deploy/setup-backup-bucket.sh
 #
-# เปิด versioning: ไฟล์ที่ถูกทับ/ลบ เก็บรุ่นเก่าไว้อีก 30 วัน · dump ฐานข้อมูลลบเองเมื่ออายุ 35 วัน
-# (ไม่ใช้ retention policy เพราะเปิดคู่กับ versioning ไม่ได้ และห้ามเขียนทับ ซึ่งการซิงก์ไฟล์ต้องเขียนทับ)
-# กันคนที่ยึดเครื่องได้: ให้ service account ของ VM แค่ roles/storage.objectUser ไม่ให้สิทธิ์แก้ค่าบัคเก็ต
-# เข้ารหัสที่ปลายทาง: Cloud Storage ใช้ AES-256 ให้เป็นค่าเริ่มต้น
+# ก่อนรัน สร้างเองในหน้าเว็บผู้ให้บริการ (DigitalOcean: Spaces Object Storage → Create):
+#   1) บัคเก็ตใน Region คนละที่กับเครื่อง   2) กุญแจเข้าถึง (Access Key)   3) ใส่ BACKUP_* ใน smartboss.env
 set -euo pipefail
-BUCKET=${1:?ใส่ชื่อบัคเก็ต}
-REGION=${2:-asia-southeast2}
+HERE=$(cd "$(dirname "$0")" && pwd)
+ENV_FILE=${ENV_FILE:-/etc/smartboss/smartboss.env}
+set -a; . "$ENV_FILE"; set +a
+. "$HERE/offsite-lib.sh"
+offsite_check
 
-gcloud storage buckets create "gs://$BUCKET" --location="$REGION" --uniform-bucket-level-access --public-access-prevention
-gcloud storage buckets update "gs://$BUCKET" --versioning
-LIFE=$(mktemp)
-cat > "$LIFE" <<'JSON'
-{ "rule": [
-  { "action": { "type": "Delete" }, "condition": { "age": 35, "matchesPrefix": ["db/", "env/"] } },
-  { "action": { "type": "Delete" }, "condition": { "daysSinceNoncurrentTime": 30 } }
-] }
-JSON
-gcloud storage buckets update "gs://$BUCKET" --lifecycle-file="$LIFE"
-rm -f "$LIFE"
+# เครื่อง DigitalOcean บอก Region ของตัวเองได้ — เทียบกับ endpoint ของปลายทาง
+HERE_REGION=$(curl -s -m 3 http://169.254.169.254/metadata/v1/region || true)
+if [[ $HERE_REGION =~ ^[a-z]{3}[0-9]$ && $BACKUP_ENDPOINT == *"$HERE_REGION."* ]]; then
+  echo "ปลายทางอยู่ Region เดียวกับเครื่อง ($HERE_REGION) — TOR แถว 141 ให้คนละ Region" >&2; exit 1
+fi
 
-echo "เสร็จ — ให้ service account ของ VM มีสิทธิ์ roles/storage.objectUser บน gs://$BUCKET"
-echo "และ VM ต้องมี access scope ของ storage แบบเขียนได้ (cloud-platform)"
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+PROBE="probe-$(date +%s).txt"
+echo ok > "$TMP/$PROBE"
+rc "$TMP" copy /src "off:$BACKUP_BUCKET/probe"
+[ "$(rc - cat "off:$BACKUP_BUCKET/probe/$PROBE")" = ok ] || { echo "อ่านไฟล์ทดสอบกลับมาไม่ตรง" >&2; exit 1; }
+rc - deletefile "off:$BACKUP_BUCKET/probe/$PROBE"
+echo "ใช้ได้: เขียน อ่าน ลบ บน $BACKUP_BUCKET สำเร็จ"
