@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useTranslations } from "next-intl";
 
 /** "7 ธ.ค. 2569" — เดือนเป็นคำ อ่านสลับกับวันไม่ได้ */
 export function thaiDateText(ymd: string, year: "numeric" | "2-digit" = "numeric"): string {
@@ -109,6 +110,7 @@ export function FormDateField({
   label?: string;
   placeholder?: string;
 }) {
+  const tx = useTranslations("maint");
   const [inner, setInner] = useState(defaultValue);
   const [from, setFrom] = useState(defaultValue);
   if (from !== defaultValue) {
@@ -134,16 +136,14 @@ export function FormDateField({
   return (
     <div id={id} role="group" aria-label={label} className="relative flex min-w-0 items-center gap-2">
       <div inert={disabled} className={cn("min-w-0 flex-1", disabled && "opacity-60")}>
-        <DatePickerField value={value} onChange={set} minDate={minDate} aboveModal={aboveModal} startYear={startYear} placeholder={placeholder ?? "เลือกวัน"}
+        <DatePickerField value={value} onChange={set} minDate={minDate} aboveModal={aboveModal} startYear={startYear} placeholder={placeholder ?? tx.raw("k13")}
           display={value ? <DateText ymd={value} tight={tight} onTight={setTight} /> : undefined}
           calendarProps={calendarProps}
           trailing={<ChevronDown data-date-chevron="" className={cn("ml-auto h-4 w-4 shrink-0 text-(--ink-soft)", tight && value && "hidden")} aria-hidden="true" />}
           className={cn("h-11 whitespace-nowrap font-normal text-(--ink)", className)} />
       </div>
       {clearable && value && !disabled && (
-        <button type="button" onClick={() => set("")} className="shrink-0 cursor-pointer text-xs text-(--ink-soft) hover:underline">
-          ล้าง
-        </button>
+        <button type="button" onClick={() => set("")} className="shrink-0 cursor-pointer text-xs text-(--ink-soft) hover:underline">{tx.raw("k14")}</button>
       )}
       {/* ช่องที่ส่งค่าจริง — ไม่ใช้ hidden เพราะเบราว์เซอร์ไม่เตือนช่องบังคับให้ */}
       <input

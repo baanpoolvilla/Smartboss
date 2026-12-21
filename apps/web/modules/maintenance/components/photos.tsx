@@ -4,6 +4,7 @@ import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/
 import { useState } from "react";
 import { Paperclip } from "lucide-react";
 import { ReportImageLightbox } from "@/modules/report_task/components/report-feed/report-image-lightbox";
+import { useTranslations } from "next-intl";
 
 /**
  * แถวรูปเลื่อนแนวนอน + แตะเพื่อดูเต็มจอ
@@ -23,6 +24,7 @@ export function PhotoStrip({
   /** ตำแหน่งของ urls[0] ใน viewerUrls */
   viewerStart?: number;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState<number | null>(null);
   if (urls.length === 0) return null;
 
@@ -40,7 +42,7 @@ export function PhotoStrip({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={url}
-              alt={`รูปที่ ${i + 1}`}
+              alt={tx("k43", { p0: String(i + 1) })}
               className="h-full w-full object-cover"
             />
           </button>
@@ -51,7 +53,7 @@ export function PhotoStrip({
           "การกดดูภาพ ใน task กับ แจ้งซ่อมทำงานได้ไม่เหมือนกัน" — ตัวนี้วางที่ body เอง แถบหัวใบงานไม่ทับ */}
       {open !== null && (
         <ReportImageLightbox
-          images={(viewerUrls ?? urls).map((url, i) => ({ id: `${url}-${i}`, url, name: `รูปที่ ${i + 1}.jpg`, mime: "image/jpeg" }))}
+          images={(viewerUrls ?? urls).map((url, i) => ({ id: `${url}-${i}`, url, name: tx("k44", { p0: String(i + 1) }), mime: "image/jpeg" }))}
           index={viewerUrls ? viewerStart + open : open}
           onIndexChange={(i) => setOpen(viewerUrls ? i - viewerStart : i)}
           onClose={() => setOpen(null)}
@@ -76,6 +78,7 @@ export function FilePreviewInput({
   /** ปุ่มเส้นประแบบหน้าสร้างงาน แทนช่องเลือกไฟล์ของเบราว์เซอร์ — ไม่ส่ง = แบบเดิม */
   attachStyle?: boolean;
 }) {
+  const tx = useTranslations("maint");
   const picked = usePickedPhotos(multiple ? Infinity : 1);
 
   return (
@@ -90,9 +93,7 @@ export function FilePreviewInput({
         </span>
         {attachStyle && (
           <span className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-(--line) px-3 py-1.5 text-sm text-(--ink-soft) hover:border-(--app) hover:text-(--ink)">
-            <Paperclip className="h-4 w-4" aria-hidden="true" />
-            แนบรูปภาพ
-          </span>
+            <Paperclip className="h-4 w-4" aria-hidden="true" />{tx.raw("k45")}</span>
         )}
         <input
           type="file"
@@ -104,7 +105,7 @@ export function FilePreviewInput({
           className={attachStyle ? "sr-only" : "text-sm text-(--ink) file:mr-3 file:rounded-(--radius) file:border file:border-(--line) file:bg-(--bg-soft) file:px-3 file:py-1.5 file:text-sm"}
         />
       </label>
-      {attachStyle && <p className="hidden text-[11px] text-(--ink-soft) sm:block">หรือแคปหน้าจอ/คัดลอกรูปแล้วกด Ctrl+V วางในฟอร์มนี้ได้เลย</p>}
+      {attachStyle && <p className="hidden text-[11px] text-(--ink-soft) sm:block">{tx.raw("k46")}</p>}
     </div>
   );
 }

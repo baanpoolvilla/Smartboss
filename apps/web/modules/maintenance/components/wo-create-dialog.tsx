@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/modules/report_task/components/ui/dialog";
+import { useTranslations } from "next-intl";
 
 /** ปิดหน้าต่างสร้างใบงาน — null = ฟอร์มอยู่บนหน้าเต็ม (/work-orders/new) */
 const CloseContext = createContext<(() => void) | null>(null);
@@ -15,6 +16,7 @@ const CloseContext = createContext<(() => void) | null>(null);
  * กดในนั้น (หรือกด Esc) ต้องไม่ทำให้หน้าต่างนี้ปิดแล้วข้อความที่พิมพ์หายหมด
  */
 export function WoCreateDialog({ label, children }: { label: string; children: React.ReactNode }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -38,7 +40,7 @@ export function WoCreateDialog({ label, children }: { label: string; children: R
       >
         <DialogContent className="sm:max-w-lg md:max-w-2xl max-h-[92dvh] gap-0 p-0">
           <DialogHeader className="px-5 pt-5 pb-1">
-            <DialogTitle>สร้างใบแจ้งซ่อม</DialogTitle>
+            <DialogTitle>{tx.raw("k19")}</DialogTitle>
           </DialogHeader>
           <div className="p-5">
             <CloseContext.Provider value={() => setOpen(false)}>{children}</CloseContext.Provider>
@@ -50,17 +52,14 @@ export function WoCreateDialog({ label, children }: { label: string; children: R
 }
 
 export function WoCancel({ inDialog }: { inDialog: boolean }) {
+  const tx = useTranslations("maint");
   const close = useContext(CloseContext);
   const className =
     "inline-flex h-10 items-center rounded-(--radius) border border-(--line) px-4 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)";
   return inDialog && close ? (
-    <button type="button" onClick={close} className={className}>
-      ยกเลิก
-    </button>
+    <button type="button" onClick={close} className={className}>{tx.raw("k20")}</button>
   ) : (
-    <Link href="/maintenance/work-orders" className={className}>
-      ยกเลิก
-    </Link>
+    <Link href="/maintenance/work-orders" className={className}>{tx.raw("k21")}</Link>
   );
 }
 

@@ -7,6 +7,7 @@ import { EditedBadge } from "@/components/edited-badge";
 import { CommentTextarea } from "./comment-textarea";
 import { MentionText } from "./mention-text";
 import { PhotoStrip } from "./photos";
+import { useTranslations } from "next-intl";
 
 type Action = (formData: FormData) => void | Promise<void>;
 
@@ -41,6 +42,7 @@ export function PoCommentItem({
   /** "log" = บรรทัดบันทึกระบบสีเทา แก้/ลบไม่ได้ (หน้าตาเดียวกับใบแจ้งซ่อม) */
   kind?: string | null;
 }) {
+  const tx = useTranslations("maint");
   const [editing, setEditing] = useState(false);
   const isPhotoOnly = content === "📷";
   if (kind === "log") {
@@ -72,7 +74,7 @@ export function PoCommentItem({
             <button
               type="button"
               onClick={() => setEditing(true)}
-              aria-label="แก้ไขความเห็นนี้"
+              aria-label={tx.raw("k22")}
               className="shrink-0 rounded p-1 text-(--ink-soft) opacity-50 hover:bg-(--bg-soft) hover:text-(--ink) hover:opacity-100"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -82,7 +84,7 @@ export function PoCommentItem({
             <button
               type="button"
               onClick={() => setEditing(false)}
-              aria-label="ยกเลิกการแก้ไข"
+              aria-label={tx.raw("k23")}
               className="shrink-0 rounded p-1 text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
             >
               <X className="h-3.5 w-3.5" />
@@ -101,12 +103,10 @@ export function PoCommentItem({
               className="flex flex-col gap-2"
             >
               <input type="hidden" name="commentId" value={commentId} />
-              <CommentTextarea defaultValue={isPhotoOnly ? "" : content} autoFocus ariaLabel="แก้ไขความเห็น" mentionPeople={mentionPeople} />
+              <CommentTextarea defaultValue={isPhotoOnly ? "" : content} autoFocus ariaLabel={tx.raw("k24")} mentionPeople={mentionPeople} />
               <div className="flex items-center gap-2">
-                <Button type="submit" size="sm">
-                  บันทึก
-                </Button>
-                <span className="text-xs text-(--ink-soft)">Shift+Enter ขึ้นบรรทัดใหม่</span>
+                <Button type="submit" size="sm">{tx.raw("k25")}</Button>
+                <span className="text-xs text-(--ink-soft)">{tx.raw("k26")}</span>
               </div>
             </form>
           ) : (

@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { FolderInput } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * ย้ายบ้านเข้าหมวด จากหน้ารายชื่อบ้านโดยตรง
@@ -21,6 +22,7 @@ export function PropertyCategoryPicker({
   categories: { id: string; displayName: string }[];
   action: (formData: FormData) => void | Promise<void>;
 }) {
+  const tx = useTranslations("maint");
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
@@ -32,17 +34,17 @@ export function PropertyCategoryPicker({
           borderColor: categoryId ? "var(--line)" : "#EA580C66",
           color: categoryId ? "var(--ink-soft)" : "#EA580C",
         }}
-        title="ย้ายเข้าหมวดอื่น"
+        title={tx.raw("k10")}
       >
         <FolderInput className="h-3.5 w-3.5 shrink-0" />
         <select
           name="categoryId"
           defaultValue={categoryId ?? ""}
           onChange={() => formRef.current?.requestSubmit()}
-          aria-label="หมวดหมู่ของบ้านนี้"
+          aria-label={tx.raw("k11")}
           className="cursor-pointer border-0 bg-transparent pr-1 text-xs outline-none"
         >
-          <option value="">ยังไม่จัดหมวด</option>
+          <option value="">{tx.raw("k12")}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.displayName}

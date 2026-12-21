@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
+import { useTranslations } from "next-intl";
 
 /**
  * ลบความเห็นทีละอัน — ถามยืนยันก่อนเสมอ
@@ -28,6 +29,7 @@ export function CommentDeleteButton({
   imageUrl?: string;
   logged?: boolean;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
 
   return (
@@ -35,7 +37,7 @@ export function CommentDeleteButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={imageUrl ? "ลบรูปนี้" : "ลบความเห็นนี้"}
+        aria-label={imageUrl ? tx.raw("k62") : tx.raw("k63")}
         className="shrink-0 rounded p-1 text-(--ink-soft) opacity-50 hover:bg-[#FEF2F2] hover:text-[#DC2626] hover:opacity-100"
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -43,7 +45,7 @@ export function CommentDeleteButton({
 
       {open && (
         <Modal
-          title={imageUrl ? "ลบรูป" : "ลบความเห็น"}
+          title={imageUrl ? tx.raw("k64") : tx.raw("k65")}
           onClose={() => setOpen(false)}
           actions={
             <>
@@ -52,29 +54,21 @@ export function CommentDeleteButton({
                 variant="ghost"
                 size="sm"
                 onClick={() => setOpen(false)}
-              >
-                ยกเลิก
-              </Button>
+              >{tx.raw("k66")}</Button>
               <form action={action}>
                 <input type="hidden" name="commentId" value={commentId} />
                 {imageUrl && <input type="hidden" name="imageUrl" value={imageUrl} />}
-                <Button type="submit" variant="danger" size="sm">
-                  ลบ
-                </Button>
+                <Button type="submit" variant="danger" size="sm">{tx.raw("k67")}</Button>
               </form>
             </>
           }
         >
           {logged ? (
             <p className="text-sm text-(--ink)">
-              {imageUrl ? "ต้องการลบรูปนี้หรือไม่?" : "ต้องการลบความเห็นนี้หรือไม่?"} ระบบจะบันทึกไว้ในความคิดเห็นว่าใครลบ เมื่อไหร่
-            </p>
+              {imageUrl ? tx.raw("k68") : tx.raw("k69")}{tx.raw("k70")}</p>
           ) : (
-            <p className="text-sm text-(--ink)">
-              ต้องการลบความเห็นนี้หรือไม่?
-              {hasImages && " รูปที่แนบมาจะถูกลบออกจากระบบด้วย"}
-              {"\n\n"}การดำเนินการนี้ไม่สามารถย้อนกลับได้
-            </p>
+            <p className="text-sm text-(--ink)">{tx.raw("k71")}{hasImages && tx.raw("k72")}
+              {"\n\n"}{tx.raw("k73")}</p>
           )}
         </Modal>
       )}

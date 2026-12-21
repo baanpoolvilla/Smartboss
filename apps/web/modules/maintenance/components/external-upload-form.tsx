@@ -8,6 +8,7 @@ import { Camera, ClipboardPaste } from "lucide-react";
 
 import { FORM_UPLOAD_MAX_BYTES, firstTooLarge, totalTooLargeMessage } from "@/lib/file-limits";
 import { hasClipboardText } from "@/lib/annotate/annotate";
+import { useTranslations } from "next-intl";
 
 /** ตัดข้อความที่ 500 ตัว — ต้องตรงกับ NOTE_MAX ฝั่งเซิร์ฟเวอร์ */
 const NOTE_MAX = 500;
@@ -29,6 +30,7 @@ export function ExternalUploadForm({
   action: (formData: FormData) => void | Promise<void>;
   remaining: number;
 }) {
+  const tx = useTranslations("maint");
   const picked = usePickedPhotos(remaining);
   const count = picked.count;
   const [note, setNote] = useState("");
@@ -80,8 +82,7 @@ export function ExternalUploadForm({
       className="flex flex-col gap-3"
     >
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-(--radius) border border-[#0D9488] py-2.5 text-sm text-[#0F766E]">
-        <Camera className="h-4 w-4" /> ถ่ายรูป
-        <input
+        <Camera className="h-4 w-4" />{tx.raw("k107")}<input
           type="file"
           name="photos"
           accept="image/*"
@@ -107,22 +108,18 @@ export function ExternalUploadForm({
       <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
 
       <p className="inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
-        <ClipboardPaste className="h-3.5 w-3.5" />
-        ก๊อปรูปมาแล้วกด Ctrl+V วางตรงนี้ได้เลย
-        {pasted > 0 && <span className="text-[#0F766E]">— วางแล้ว {pasted} รูป</span>}
+        <ClipboardPaste className="h-3.5 w-3.5" />{tx.raw("k108")}{pasted > 0 && <span className="text-[#0F766E]">{tx.raw("k109")}{pasted}{tx.raw("k110")}</span>}
       </p>
 
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-(--ink)">
-          ข้อความถึงผู้ดูแล (ไม่บังคับ)
-        </span>
+        <span className="text-sm font-medium text-(--ink)">{tx.raw("k111")}</span>
         <textarea
           name="note"
           rows={3}
           maxLength={NOTE_MAX}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="เช่น เปลี่ยนคอมเพรสเซอร์แล้ว เหลือรอสั่งอะไหล่อีก 1 ชิ้น"
+          placeholder={tx.raw("k112")}
           className="rounded-(--radius) border border-(--line) bg-(--bg) p-2.5 text-sm text-(--ink)"
         />
         <span className="self-end text-xs text-(--ink-soft)">
@@ -136,18 +133,14 @@ export function ExternalUploadForm({
         </p>
       )}
 
-      <p className="text-xs text-(--ink-soft)">
-        เลือกได้อีกสูงสุด {remaining} รูป
-        {count > 0 && ` · เลือกไว้ ${count} รูป`}
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k113")}{remaining}{tx.raw("k114")}{count > 0 && tx("k115", { p0: String(count) })}
       </p>
 
-      <SubmitButton disabled={nothingToSend} pendingText="กำลังส่ง…">
-        {count === 0 && note.trim() !== "" ? "ส่งข้อความ" : "ส่งรูป"}
+      <SubmitButton disabled={nothingToSend} pendingText={tx.raw("k116")}>
+        {count === 0 && note.trim() !== "" ? tx.raw("k117") : tx.raw("k118")}
       </SubmitButton>
       {nothingToSend && (
-        <p className="text-xs text-(--ink-soft)">
-          แนบรูปหรือพิมพ์ข้อความอย่างน้อยอย่างใดอย่างหนึ่ง
-        </p>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k119")}</p>
       )}
     </form>
   );

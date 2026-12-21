@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
+import { useTranslations } from "next-intl";
 
 /**
  * ช่องพิมพ์คอมเมนต์ — Enter = ส่ง, Shift+Enter = ขึ้นบรรทัดใหม่
@@ -31,6 +32,7 @@ export function CommentTextarea({
   ariaLabel?: string;
   mentionPeople?: { id: string; name: string }[];
 }) {
+  const tx = useTranslations("maint");
   const ref = useRef<HTMLTextAreaElement>(null);
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null);
   const [active, setActive] = useState(0);
@@ -117,7 +119,7 @@ export function CommentTextarea({
         <ul
           ref={listRef}
           role="listbox"
-          aria-label="แท็กคน"
+          aria-label={tx.raw("k2")}
           // กดแถบเลื่อนของรายชื่อแล้วช่องพิมพ์ไม่หลุดโฟกัส (เดิมหลุดแล้วรายชื่อปิด เลื่อนดูคนท้าย ๆ ไม่ได้)
           onMouseDown={(e) => e.preventDefault()}
           className={`absolute left-0 z-20 max-h-80 w-64 overflow-y-auto ${below ? "top-full mt-1" : "bottom-full mb-1"} rounded-(--radius) border border-(--line) bg-(--bg) py-1 shadow-lg`}
@@ -139,9 +141,7 @@ export function CommentTextarea({
             </li>
           ))}
           {matches.length > 6 && (
-            <li role="presentation" className="sticky bottom-0 border-t border-(--line) bg-(--bg) px-3 py-1.5 text-xs text-(--ink-soft)">
-              ทั้งหมด {matches.length} คน · เลื่อนดู หรือพิมพ์ชื่อต่อ
-            </li>
+            <li role="presentation" className="sticky bottom-0 border-t border-(--line) bg-(--bg) px-3 py-1.5 text-xs text-(--ink-soft)">{tx.raw("k3")}{matches.length}{tx.raw("k4")}</li>
           )}
         </ul>
       )}

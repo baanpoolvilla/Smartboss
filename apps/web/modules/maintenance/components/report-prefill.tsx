@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { WORK_ORDER_PREFILL_KEY, type WorkOrderPrefill } from "@/modules/maintenance/lib/report-prefill";
+import { useTranslations } from "next-intl";
 
 /**
  * เติมฟอร์มสร้างใบงานจากข้อความในรีพอต (ผู้ใช้ 2/11/2569)
@@ -10,6 +11,7 @@ import { WORK_ORDER_PREFILL_KEY, type WorkOrderPrefill } from "@/modules/mainten
  * ฟอร์มเป็น server component ช่องเป็นแบบ uncontrolled จึงเติมค่าลงช่องตรง ๆ ได้
  */
 export function ReportPrefill() {
+  const tx = useTranslations("maint");
   const anchorRef = useRef<HTMLSpanElement>(null);
   const doneRef = useRef(false);
   const [source, setSource] = useState<WorkOrderPrefill["source"] | null>(null);
@@ -44,7 +46,7 @@ export function ReportPrefill() {
             const res = await fetch(img.url);
             if (!res.ok) return null;
             const blob = await res.blob();
-            return new File([blob], img.name || "รูปจากรีพอต", { type: img.mime || blob.type });
+            return new File([blob], img.name || tx.raw("k1"), { type: img.mime || blob.type });
           } catch {
             return null;
           }

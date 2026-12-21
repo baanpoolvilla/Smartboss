@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FastForward } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
+import { useTranslations } from "next-intl";
 
 /**
  * ทำรอบล่วงหน้า (ผู้ใช้ 10/11/2569) — คนตั้ง PM เลือกรอบในอนาคตมาเปิดใบตอนนี้
@@ -24,6 +25,7 @@ export function PmEarlyRound({
   windowDays: number;
   action: (formData: FormData) => Promise<{ error?: string; id?: string }>;
 }) {
+  const tx = useTranslations("maint");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(options[0]?.value ?? "");
@@ -47,30 +49,25 @@ export function PmEarlyRound({
   return (
     <>
       <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => setOpen(true)} data-testid="pm-early-round">
-        <FastForward className="h-4 w-4" /> ทำรอบล่วงหน้า
-      </Button>
+        <FastForward className="h-4 w-4" />{tx.raw("k95")}</Button>
       {open && (
         <Modal
-          title="ทำรอบล่วงหน้า"
+          title={tx.raw("k96")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>{tx.raw("k97")}</Button>
               <Button type="button" size="sm" onClick={submit} disabled={!round || pending} data-testid="pm-early-round-submit">
-                {pending ? "กำลังเปิดใบ…" : "เปิดใบงานรอบนี้"}
+                {pending ? tx.raw("k98") : tx.raw("k99")}
               </Button>
             </>
           }
         >
           <div className="space-y-3 text-sm text-(--ink)" data-testid="pm-early-round-dialog">
             <p className="font-medium">{title}</p>
-            <p className="text-(--ink-soft)">
-              เลือกรอบที่จะทำก่อน ระบบเปิดใบงานให้ตอนนี้เลย ทำเสร็จแล้วรอบนั้นจบ ถึงวันของรอบระบบไม่เปิดซ้ำ
-            </p>
+            <p className="text-(--ink-soft)">{tx.raw("k100")}</p>
             <fieldset className="space-y-1.5">
-              <legend className="sr-only">รอบที่จะทำก่อน</legend>
+              <legend className="sr-only">{tx.raw("k101")}</legend>
               {options.map((o, i) => (
                 <label
                   key={o.value}
@@ -86,15 +83,14 @@ export function PmEarlyRound({
                     onChange={() => setRound(o.value)}
                     className="accent-(--brand-navy,#1b2537)"
                   />
-                  <span className="flex-1">
-                    รอบ {o.label}
-                    {i === 0 ? <span className="ml-1.5 text-xs text-(--ink-soft)">(รอบถัดไป)</span> : null}
+                  <span className="flex-1">{tx.raw("k102")}{o.label}
+                    {i === 0 ? <span className="ml-1.5 text-xs text-(--ink-soft)">{tx.raw("k103")}</span> : null}
                   </span>
-                  <span className="text-xs text-(--ink-soft)">ทำให้เสร็จภายใน {o.dueLabel}</span>
+                  <span className="text-xs text-(--ink-soft)">{tx.raw("k104")}{o.dueLabel}</span>
                 </label>
               ))}
             </fieldset>
-            <p className="text-xs text-(--ink-soft)">กำหนดส่งเหมือนรอบปกติ = วันของรอบ + {windowDays} วัน · ผู้รับผิดชอบของแผนได้แจ้งเตือนทันที</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k105")}{windowDays}{tx.raw("k106")}</p>
             {error && <p className="text-xs text-(--tone-danger,#b91c1c)">{error}</p>}
           </div>
         </Modal>

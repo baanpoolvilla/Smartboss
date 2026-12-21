@@ -60,6 +60,8 @@ export async function createPmSchedule(orgId: string, data: PmInput) {
         nextDueDate: toDateOnly(data.nextDueDate),
         anchorDate: toDateOnly(data.anchorDate ?? data.nextDueDate),
         roundsPerYear: data.roundsPerYear ?? null,
+        // เลือกวันเองตั้งแต่สร้าง (MM-DD ซ้ำทุกปี) — ไม่ส่ง = แผนตามความถี่เหมือนเดิม
+        ...(data.fixedDates && data.fixedDates.length > 0 ? { fixedDates: data.fixedDates } : {}),
         totalRounds: data.totalRounds ?? null,
         assignedTo: data.assignedTo ?? null,
         groupMemberIds: data.groupMemberIds ?? [],

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /**
  * รูปที่เลือกไว้ในฟอร์ม — เห็นทีละรูป ลบทีละรูปได้ และเลือกเพิ่มแล้วรูปเดิมไม่หาย
@@ -89,18 +90,19 @@ export function usePickedPhotos(limit = Infinity) {
 
 /** แถวรูปย่อ มีปุ่มกากบาทลบทีละรูป */
 export function PickedThumbs({ photos, onRemove, size = 100 }: { photos: PickedPhoto[]; onRemove: (index: number) => void; size?: number }) {
+  const tx = useTranslations("maint");
   if (photos.length === 0) return null;
   return (
     <ul className="flex gap-2 overflow-x-auto py-1">
       {photos.map((p, i) => (
         <li key={p.url} className="relative shrink-0" style={{ width: size, height: size }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.url} alt={`รูปที่ ${i + 1}`} className="h-full w-full rounded-(--radius) border border-(--line) object-cover" />
+          <img src={p.url} alt={tx("k7", { p0: String(i + 1) })} className="h-full w-full rounded-(--radius) border border-(--line) object-cover" />
           <button
             type="button"
             onClick={() => onRemove(i)}
-            aria-label={`ลบรูปที่ ${i + 1}`}
-            title="ลบรูปนี้"
+            aria-label={tx("k8", { p0: String(i + 1) })}
+            title={tx.raw("k9")}
             className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white"
           >
             <X className="h-4 w-4" aria-hidden="true" />

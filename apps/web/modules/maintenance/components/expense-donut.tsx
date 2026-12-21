@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 const COLORS = [
   "#4CAF50",
@@ -32,6 +33,7 @@ function baht(n: number): string {
  * port จาก _buildExpenseChart + _DonutChartPainter
  */
 export function ExpenseDonut({ categories }: { categories: DonutCategory[] }) {
+  const tx = useTranslations("maint");
   const [selected, setSelected] = useState<string | null>(null);
 
   const cat = selected ? categories.find((c) => c.key === selected) : null;
@@ -81,9 +83,7 @@ export function ExpenseDonut({ categories }: { categories: DonutCategory[] }) {
             onClick={() => setSelected(null)}
             className="shrink-0 rounded-full border px-3 py-1 text-xs"
             style={chip(selected === null)}
-          >
-            ทั้งหมด
-          </button>
+          >{tx.raw("k5")}</button>
           {categories.map((c) => (
             <button
               key={c.key}
@@ -129,7 +129,7 @@ export function ExpenseDonut({ categories }: { categories: DonutCategory[] }) {
             className="fill-(--ink-soft)"
             style={{ fontSize: 12 }}
           >
-            {cat ? cat.label : "รวม"}
+            {cat ? cat.label : tx.raw("k6")}
           </text>
         </svg>
       </div>

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { X, ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PhotoStrip } from "./photos";
+import { useTranslations } from "next-intl";
 
 /** แถวรูปของ PR/PO + ปุ่ม ✕ ลบรูปที่แนบไว้ (ถามยืนยันก่อน) */
 export function PoRemovablePhotos({
@@ -15,6 +16,7 @@ export function PoRemovablePhotos({
   onRemove: (url: string) => Promise<void>;
   onAdd?: (formData: FormData) => Promise<void>;
 }) {
+  const tx = useTranslations("maint");
   const router = useRouter();
   const [pending, start] = useTransition();
   const [gone, setGone] = useState<string[]>([]);
@@ -27,10 +29,10 @@ export function PoRemovablePhotos({
           <button
             type="button"
             disabled={pending}
-            title="ลบรูปนี้"
-            aria-label="ลบรูปนี้"
+            title={tx.raw("k15")}
+            aria-label={tx.raw("k16")}
             onClick={() => {
-              if (!window.confirm("ลบรูปนี้ออกจากใบนี้?")) return;
+              if (!window.confirm(tx.raw("k17"))) return;
               start(async () => {
                 await onRemove(u);
                 setGone((g) => [...g, u]);
@@ -46,9 +48,7 @@ export function PoRemovablePhotos({
         <label
           className={`flex h-[150px] w-[110px] cursor-pointer flex-col items-center justify-center gap-1 rounded-(--radius) border border-dashed border-(--line) text-xs text-(--ink-soft) hover:bg-(--bg-soft) ${pending ? "opacity-50" : ""}`}
         >
-          <ImagePlus className="h-6 w-6" />
-          เพิ่มรูป
-          <input
+          <ImagePlus className="h-6 w-6" />{tx.raw("k18")}<input
             type="file"
             accept="image/*"
             multiple

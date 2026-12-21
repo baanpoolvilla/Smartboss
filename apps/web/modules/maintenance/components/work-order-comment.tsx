@@ -8,6 +8,7 @@ import { CommentDeleteButton } from "./comment-delete-button";
 import { CommentTextarea } from "./comment-textarea";
 import { MentionText } from "./mention-text";
 import { EditedBadge } from "@/components/edited-badge";
+import { useTranslations } from "next-intl";
 
 type Action = (formData: FormData) => void | Promise<void>;
 
@@ -52,6 +53,7 @@ export function WorkOrderComment({
   editAction: Action;
   deleteAction: Action;
 }) {
+  const tx = useTranslations("maint");
   const [editing, setEditing] = useState(false);
   const [showRemoved, setShowRemoved] = useState(false);
   // "📷" = คอมเมนต์ที่มีแต่รูป (ไม่มีข้อความ) — ไม่ต้องแสดงเป็นข้อความ
@@ -67,7 +69,7 @@ export function WorkOrderComment({
           <span>· {timeLabel}</span>
           {canSeeRemoved && imageUrls.length > 0 && (
             <button type="button" onClick={() => setShowRemoved((v) => !v)} className="text-[#0F766E] underline-offset-2 hover:underline">
-              {showRemoved ? "ซ่อนรูปที่ลบ" : `ดูรูปที่ลบ (${imageUrls.length})`}
+              {showRemoved ? tx.raw("k55") : tx("k56", { p0: String(imageUrls.length) })}
             </button>
           )}
         </div>
@@ -94,7 +96,7 @@ export function WorkOrderComment({
             <button
               type="button"
               onClick={() => setEditing(true)}
-              aria-label="แก้ไขความเห็นนี้"
+              aria-label={tx.raw("k57")}
               className="shrink-0 rounded p-1 text-(--ink-soft) opacity-50 hover:bg-(--bg-soft) hover:text-(--ink) hover:opacity-100"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -112,7 +114,7 @@ export function WorkOrderComment({
             <button
               type="button"
               onClick={() => setEditing(false)}
-              aria-label="ยกเลิกการแก้ไข"
+              aria-label={tx.raw("k58")}
               className="shrink-0 rounded p-1 text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
             >
               <X className="h-3.5 w-3.5" />
@@ -134,16 +136,12 @@ export function WorkOrderComment({
             <CommentTextarea
               defaultValue={isPhotoOnly ? "" : content}
               autoFocus
-              ariaLabel="แก้ไขความเห็น"
+              ariaLabel={tx.raw("k59")}
               mentionPeople={mentionPeople}
             />
             <div className="flex items-center gap-2">
-              <Button type="submit" size="sm">
-                บันทึก
-              </Button>
-              <span className="text-xs text-(--ink-soft)">
-                Shift+Enter ขึ้นบรรทัดใหม่
-              </span>
+              <Button type="submit" size="sm">{tx.raw("k60")}</Button>
+              <span className="text-xs text-(--ink-soft)">{tx.raw("k61")}</span>
             </div>
           </form>
         ) : (

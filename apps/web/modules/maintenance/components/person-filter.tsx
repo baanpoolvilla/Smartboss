@@ -1,6 +1,7 @@
 "use client";
 
 import { UserRound } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /** ค่าพิเศษของตัวกรอง: งานที่ยังไม่ได้มอบหมายให้ใคร */
 export const UNASSIGNED = "__unassigned__";
@@ -42,6 +43,7 @@ export function PersonFilter({
   /** มือถือ: แถบหัวแคบ ย่อช่องและตัดคำนำหน้า "ผู้รับผิดชอบ:" */
   compact?: boolean;
 }) {
+  const tx = useTranslations("maint");
   const active = value !== null;
   return (
     <label
@@ -60,16 +62,16 @@ export function PersonFilter({
         aria-label={label}
         className={`${compact ? "min-w-0 max-w-[5.5rem] truncate" : "max-w-[14rem]"} cursor-pointer bg-transparent outline-none`}
       >
-        <option value="">{compact ? "ทุกคน" : `${label}: ทุกคน`}</option>
+        <option value="">{compact ? tx.raw("k36") : tx("k37", { p0: String(label) })}</option>
         {showMine && (
-          <optgroup label="ของฉัน">
-            <option value={ASSIGNED_TO_ME}>งานที่ฉันได้รับมอบหมาย</option>
-            <option value={ASSIGNED_BY_ME}>งานที่ฉันมอบหมายให้คนอื่น</option>
+          <optgroup label={tx.raw("k38")}>
+            <option value={ASSIGNED_TO_ME}>{tx.raw("k39")}</option>
+            <option value={ASSIGNED_BY_ME}>{tx.raw("k40")}</option>
           </optgroup>
         )}
         {showPeople && (
-          <optgroup label="รายคน">
-            {showUnassigned && <option value={UNASSIGNED}>ยังไม่มอบหมาย</option>}
+          <optgroup label={tx.raw("k41")}>
+            {showUnassigned && <option value={UNASSIGNED}>{tx.raw("k42")}</option>}
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
