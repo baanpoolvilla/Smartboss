@@ -164,7 +164,7 @@ export function WorkOrderCreateForm({
       {/* รูปและลิงก์อยู่หน้าฟอร์มเลย ไม่ต้องเปิดตัวเลือกขั้นสูง (ผู้ใช้ 21/12/2569 — แทนกติกา 6/11 ที่ซ่อนรูปไว้) */}
       <Row icon={Paperclip}>
         <div className="flex min-w-0 flex-col gap-2">
-          <FilePreviewInput name="photos" label="รูปภาพ" attachStyle editable />
+          <FilePreviewInput name="photos" label="รูปภาพ / วิดีโอ (รวมกันไม่เกิน 24 MB)" attachStyle editable videos />
           <WoLinkInputs />
         </div>
       </Row>

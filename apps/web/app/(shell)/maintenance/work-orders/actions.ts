@@ -1,6 +1,7 @@
 "use server";
 
 import { appendLinks } from "@/modules/maintenance/lib/wo-links";
+import { putWoFiles } from "@/modules/maintenance/lib/wo-media-store";
 import { roundDockRefId } from "@/modules/maintenance/lib/pm-rounds";
 import { createHash, randomUUID } from "node:crypto";
 import { checklistAllowsClose, checklistFromTemplate, itemsOf, readChecklist, readChecklistTemplate, remainingCount } from "@/modules/maintenance/lib/work-order-checklist";
@@ -204,7 +205,7 @@ export async function createWorkOrderAction(formData: FormData) {
   if (!dueDate) throw new Error("เลือกกำหนดส่ง (วันจบงาน) ก่อนสร้างใบแจ้งซ่อม");
 
   const photoFiles = formData.getAll("photos").filter((f): f is File => f instanceof File);
-  const photoUrls = await putFiles(`${s.orgId}/maintenance/work-orders`, photoFiles);
+  const photoUrls = await putWoFiles(`${s.orgId}/maintenance/work-orders`, photoFiles);
   const sourceLabel = String(formData.get("sourceLabel") ?? "");
   const sourceLink = String(formData.get("sourceLink") ?? "");
 
@@ -1280,7 +1281,7 @@ export async function addWoPhotosAction(workOrderId: string, kind: WoPhotoKind, 
   const g = await woPhotoGuard(workOrderId);
   if (!g) return;
   const { s, wo } = g;
-  const urls = await putFiles(
+  const urls = await putWoFiles(
     kind === "before" ? `${s.orgId}/maintenance/work-orders` : `${s.orgId}/maintenance/work-orders/after`,
     formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0)
   );

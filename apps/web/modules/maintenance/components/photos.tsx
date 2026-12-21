@@ -2,7 +2,8 @@
 
 import { PickedThumbs, usePickedPhotos } from "@/modules/maintenance/components/picked-photos";
 import { useState } from "react";
-import { Paperclip } from "lucide-react";
+import { Paperclip, Play } from "lucide-react";
+import { isVideoUrl, videoMime, WO_MEDIA_ACCEPT } from "@/modules/maintenance/lib/wo-media";
 import { ReportImageLightbox } from "@/modules/report_task/components/report-feed/report-image-lightbox";
 import { useTranslations } from "next-intl";
 
@@ -39,12 +40,15 @@ export function PhotoStrip({
             className="shrink-0 overflow-hidden rounded-(--radius) border border-(--line)"
             style={{ width: size, height: size }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={url}
-              alt={tx("k43", { p0: String(i + 1) })}
-              className="h-full w-full object-cover"
-            />
+            {isVideoUrl(url) ? (
+              <span className="relative block h-full w-full bg-black">
+                <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
+                <span className="absolute inset-0 flex items-center justify-center text-white"><Play className="h-9 w-9 drop-shadow" aria-label="วิดีโอ" /></span>
+              </span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={url} alt={tx("k43", { p0: String(i + 1) })} className="h-full w-full object-cover" />
+            )}
           </button>
         ))}
       </div>
@@ -53,7 +57,7 @@ export function PhotoStrip({
           "การกดดูภาพ ใน task กับ แจ้งซ่อมทำงานได้ไม่เหมือนกัน" — ตัวนี้วางที่ body เอง แถบหัวใบงานไม่ทับ */}
       {open !== null && (
         <ReportImageLightbox
-          images={(viewerUrls ?? urls).map((url, i) => ({ id: `${url}-${i}`, url, name: tx("k44", { p0: String(i + 1) }), mime: "image/jpeg" }))}
+          images={(viewerUrls ?? urls).map((url, i) => ({ id: `${url}-${i}`, url, name: tx("k44", { p0: String(i + 1) }), mime: isVideoUrl(url) ? videoMime(url) : "image/jpeg" }))}
           index={viewerUrls ? viewerStart + open : open}
           onIndexChange={(i) => setOpen(viewerUrls ? i - viewerStart : i)}
           onClose={() => setOpen(null)}
@@ -71,6 +75,7 @@ export function FilePreviewInput({
   multiple = true,
   attachStyle = false,
   editable = false,
+  videos = false,
 }: {
   name: string;
   label?: string;
@@ -80,6 +85,8 @@ export function FilePreviewInput({
   attachStyle?: boolean;
   /** มีปุ่มวาด/เขียนบนรูปที่เลือก */
   editable?: boolean;
+  /** รับไฟล์วิดีโอด้วย (ใบแจ้งซ่อม) */
+  videos?: boolean;
 }) {
   const tx = useTranslations("maint");
   const picked = usePickedPhotos(multiple ? Infinity : 1);
@@ -96,12 +103,12 @@ export function FilePreviewInput({
         </span>
         {attachStyle && (
           <span className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-(--line) px-3 py-1.5 text-sm text-(--ink-soft) hover:border-(--app) hover:text-(--ink)">
-            <Paperclip className="h-4 w-4" aria-hidden="true" />{tx.raw("k45")}</span>
+            <Paperclip className="h-4 w-4" aria-hidden="true" />{videos ? "แนบรูป / วิดีโอ" : tx.raw("k45")}</span>
         )}
         <input
           type="file"
           name={name}
-          accept={accept}
+          accept={videos ? WO_MEDIA_ACCEPT : accept}
           multiple={multiple}
           ref={picked.inputRef}
           onChange={picked.onPick}

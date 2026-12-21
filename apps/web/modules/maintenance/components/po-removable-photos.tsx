@@ -7,6 +7,7 @@ import { fileForEditing, openAnnotator } from "@/lib/annotate/annotate";
 import { compressImage } from "@/lib/image-compress";
 import { useRouter } from "next/navigation";
 import { PhotoStrip } from "./photos";
+import { isVideoUrl, WO_MEDIA_ACCEPT } from "@/modules/maintenance/lib/wo-media";
 import { useTranslations } from "next-intl";
 
 /** แถวรูปของ PR/PO + ปุ่ม ✕ ลบรูปที่แนบไว้ (ถามยืนยันก่อน) */
@@ -63,7 +64,7 @@ export function PoRemovablePhotos({
           >
             <X className="h-3.5 w-3.5" />
           </button>
-          {onReplace && (
+          {onReplace && !isVideoUrl(u) && (
             <button type="button" disabled={pending} title="วาด/เขียนบนรูป" aria-label="วาด/เขียนบนรูป" onClick={() => void edit(u)} className="absolute bottom-1 right-1 rounded-full bg-black/65 p-1.5 text-white">
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -76,7 +77,7 @@ export function PoRemovablePhotos({
         >
           <ImagePlus className="h-6 w-6" />{tx.raw("k18")}<input
             type="file"
-            accept="image/*"
+            accept={onReplace ? WO_MEDIA_ACCEPT : "image/*"}
             multiple
             className="hidden"
             disabled={pending}

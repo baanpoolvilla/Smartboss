@@ -127,7 +127,10 @@ function contentTypeFor(key: string): string {
     case "zip":
       return "application/zip";
     case "mp4":
+    case "m4v":
       return "video/mp4";
+    case "mov":
+      return "video/quicktime";
     case "webm":
       return "video/webm";
     // เอกสารออฟฟิศ — ต้องมีที่นี่ให้ครบ ไม่งั้นตกไป default ด้านล่าง แล้วเปิดไม่ได้เลย
