@@ -107,6 +107,8 @@ globalThis.fetch = (async (url: string) => {
 const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
   await new Promise((r) => setTimeout(r, 0));
+  // ขั้นต่อห้องใหม่โหลด livekit แบบ dynamic import (I/O จริง) — เครื่องโหลดหนักอาจช้ากว่า setTimeout(0) ทำให้เทสต์ล้มเป็นบางครั้ง (21/12/2569)
+  await new Promise((r) => setTimeout(r, 40));
 };
 
 describe("call — screen off / connection drop", () => {

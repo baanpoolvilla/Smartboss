@@ -50,8 +50,7 @@ export default async function AccountSecurityPage({
   const recoveryLeft = Number(recovery);
 
   return (
-    <LauncherPage title="บัญชีของฉัน" width="max-w-none">
-      <AccountTabs active="/account/security" />
+    <LauncherPage title="บัญชีของฉัน" width="max-w-none" tabs={<AccountTabs active="/account/security" inline />}>
 
       {required && !enabled && (
         <div role="alert" className="mb-4 rounded-(--radius) border border-(--tone-warn) p-3 sm:p-4">

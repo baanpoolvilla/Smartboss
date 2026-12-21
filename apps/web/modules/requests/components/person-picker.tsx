@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -13,6 +13,10 @@ export interface PickItem {
   badge?: string;
   /** คำที่ค้นได้เพิ่ม (อีเมล รหัส) */
   keywords?: string;
+  /** หัวข้อกลุ่ม เช่น "ในระบบ" / "ยังไม่มีในระบบ" — รายการกลุ่มเดียวกันอยู่ติดกัน มีหัวข้อคั่น (ไม่ใส่ = ไม่แยกกลุ่ม) */
+  group?: string;
+  /** มีปุ่ม ✕ ท้ายแถว (ลบชื่อที่จำไว้) — ต้องส่ง onRemove ด้วย */
+  removable?: boolean;
 }
 
 const MAX_SHOWN = 30;
@@ -34,6 +38,7 @@ export function PersonPicker({
   hint,
   emptyText = "ไม่พบชื่อนี้",
   allowClear = false,
+  onRemove,
 }: {
   label: string;
   items: PickItem[];
@@ -44,6 +49,8 @@ export function PersonPicker({
   emptyText?: string;
   /** ช่องไม่บังคับ — มีปุ่ม "เอาออก" */
   allowClear?: boolean;
+  /** กด ✕ ท้ายแถวที่ removable */
+  onRemove?: (id: string) => void;
 }) {
   const tx = useTranslations("req");
   const id = useId();
@@ -61,14 +68,21 @@ export function PersonPicker({
     return c;
   }, [items]);
 
+  // ลำดับกลุ่ม = ลำดับที่เจอก่อนหลังใน items (กลุ่มเดียวกันอยู่ติดกันเสมอ ไม่ปนกันตอนเรียงตามคำค้น)
+  const groupOrder = useMemo(() => [...new Set(items.map((i) => i.group ?? ""))], [items]);
   const matches = useMemo(() => {
     const n = norm(q);
+    const gi = (i: PickItem) => groupOrder.indexOf(i.group ?? "");
     if (!n) return items;
     const hit = items.filter((i) => norm(`${i.name} ${i.sub} ${i.keywords ?? ""}`).includes(n));
-    // ชื่อขึ้นต้นด้วยคำที่พิมพ์ขึ้นก่อน
-    return hit.sort((a, b) => Number(!norm(a.name).startsWith(n)) - Number(!norm(b.name).startsWith(n)));
-  }, [items, q]);
-  const shown = matches.slice(0, MAX_SHOWN);
+    // กลุ่มก่อน แล้วชื่อขึ้นต้นด้วยคำที่พิมพ์ขึ้นก่อน
+    return hit.sort((a, b) => gi(a) - gi(b) || Number(!norm(a.name).startsWith(n)) - Number(!norm(b.name).startsWith(n)));
+  }, [items, q, groupOrder]);
+  // มีกลุ่ม: แต่ละกลุ่มโชว์ได้ MAX_SHOWN รายการ (กลุ่มท้าย ๆ จะไม่ถูกกลุ่มแรกที่ยาวบังจนไม่เห็น) · ไม่มีกลุ่ม: เหมือนเดิม
+  const shown = useMemo(
+    () => (groupOrder.length > 1 ? groupOrder.flatMap((g) => matches.filter((i) => (i.group ?? "") === g).slice(0, MAX_SHOWN)) : matches.slice(0, MAX_SHOWN)),
+    [matches, groupOrder]
+  );
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {
@@ -152,6 +166,8 @@ export function PersonPicker({
               setOpen(true);
             }}
             onFocus={() => setOpen(true)}
+            // ช่องยังโฟกัสอยู่หลังเลือกรายการ (เช่นเลือกชื่อที่ไม่มีในระบบ) — กดซ้ำต้องเปิดรายการอีกครั้ง
+            onClick={() => setOpen(true)}
             onKeyDown={onKey}
             className="h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) pl-9 pr-9 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25"
           />
@@ -167,9 +183,15 @@ export function PersonPicker({
           {shown.length === 0 && <li className="px-3 py-3 text-sm text-(--ink-soft)">{emptyText}</li>}
           {shown.map((item, i) => {
             const dup = (dupNames.get(norm(item.name)) ?? 0) > 1;
+            const header = item.group && item.group !== shown[i - 1]?.group ? item.group : null;
             return (
+              <Fragment key={item.id}>
+              {header && (
+                <li role="presentation" className="sticky top-0 z-10 border-y border-(--line) bg-(--bg-soft) px-3 py-1 text-xs font-semibold text-(--ink-soft) first:border-t-0">
+                  {header}
+                </li>
+              )}
               <li
-                key={item.id}
                 data-idx={i}
                 role="option"
                 aria-selected={i === active}
@@ -188,11 +210,27 @@ export function PersonPicker({
                   </div>
                   {item.sub && <div className="truncate text-xs text-(--ink-soft)">{item.sub}</div>}
                 </div>
+                {item.removable && onRemove && (
+                  <button
+                    type="button"
+                    aria-label={`ลบ ${item.name} ออกจากรายการที่เคยลงไว้`}
+                    title="ลบออกจากรายการนี้"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onRemove(item.id);
+                    }}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg) hover:text-(--ink)"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
               </li>
+              </Fragment>
             );
           })}
-          {matches.length > MAX_SHOWN && (
-            <li className="border-t border-(--line) px-3 py-2 text-xs text-(--ink-soft)">{tx.raw("k1337")}{matches.length - MAX_SHOWN}{tx.raw("k1338")}</li>
+          {matches.length > shown.length && (
+            <li className="border-t border-(--line) px-3 py-2 text-xs text-(--ink-soft)">{tx.raw("k1337")}{matches.length - shown.length}{tx.raw("k1338")}</li>
           )}
         </ul>
       )}

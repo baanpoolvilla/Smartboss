@@ -15,10 +15,10 @@ const TABS = [
   { href: "/account/security", key: "security" },
 ] as const;
 
-export function AccountTabs({ active }: { active: (typeof TABS)[number]["href"] }) {
+export function AccountTabs({ active, inline = false }: { active: (typeof TABS)[number]["href"]; inline?: boolean }) {
   const tr = useTranslations("accountTabs");
   return (
-    <nav className="mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-(--line) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav className={`flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${inline ? "" : "mb-3 border-b border-(--line)"}`}>
       {TABS.map((t) => {
         const isActive = t.href === active;
         return (

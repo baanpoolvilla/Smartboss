@@ -327,13 +327,12 @@ export function RequestForm({
     }
     setTyping(null);
   };
-  // ชื่อที่เคยลงไว้ (ยังไม่มีในระบบ) — กดเพิ่มได้เลยไม่ต้องพิมพ์ใหม่ (ผู้ใช้ 21/12/2569) · ชื่อหายไปเองเมื่อผูกกับคนในระบบแล้ว
+  // ชื่อที่เคยลงไว้ (ยังไม่มีในระบบ) — อยู่ในรายการเดียวกับช่อง "ใครทำ OT" แยกหัวข้อ กดเลือกได้เลยไม่ต้องพิมพ์ใหม่
+  // (ผู้ใช้ 21/12/2569) · ชื่อหายไปเองเมื่อผูกกับคนในระบบแล้ว · ✕ ท้ายแถว = ซ่อนชื่อ (พิมพ์ผิด/เขาออก) ใบเก่าไม่ถูกแตะ
   const [forgotten, setForgotten] = useState<string[]>([]);
-  const [rememberedAll, setRememberedAll] = useState(false);
-  const rememberedPool = typedNames.filter((t) => (t.kind === "worker" || t.kind === "staff") && (!workerOnly || t.kind === "worker") && !forgotten.includes(t.name) && !pendingNames.some((n) => n.trim().toLowerCase() === t.name.trim().toLowerCase())).slice(0, 30);
-  // โชว์ 6 ชื่อแรก (ล่าสุดก่อน) — ที่เหลือกด "ดูทั้งหมด" ไม่ให้แถวนี้กินที่ฟอร์ม
-  const remembered = rememberedAll ? rememberedPool : rememberedPool.slice(0, 6);
-  // ลบชื่อออกจากแถว "เคยลงไว้" (พิมพ์ผิด/เขาออก) — ซ่อนอย่างเดียว ใบเก่าไม่ถูกแตะ
+  const rememberedPool = typedNames
+    .filter((t) => (t.kind === "worker" || t.kind === "staff") && (!workerOnly || t.kind === "worker") && !forgotten.includes(t.name) && !pendingNames.some((n) => n.trim().toLowerCase() === t.name.trim().toLowerCase()))
+    .slice(0, 200);
   const forget = async (t: TypedName) => {
     setForgotten((f) => [...f, t.name]);
     const res = await hideTypedNameAction(t.name).catch(() => ({ ok: false as const }));
@@ -348,27 +347,16 @@ export function RequestForm({
     setPendingStaff(t.kind === "staff" ? [...pendingStaff.filter((x) => x !== t.name), t.name] : pendingStaff.filter((x) => x !== t.name));
     setTyping(null);
   };
-  const rememberedRow =
-    groupMode && remembered.length > 0 ? (
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-(--ink-soft)" data-testid="ot-remembered-names">
-        <span>เคยลงไว้:</span>
-        {remembered.map((t) => (
-          <span key={t.name} className="inline-flex items-stretch overflow-hidden rounded-full border border-(--line) bg-(--bg)">
-            <button type="button" onClick={() => addRemembered(t)} className="min-h-10 px-3.5 py-1.5 text-sm text-(--ink) hover:bg-(--bg-soft)">
-              ＋ {t.name} <span className="text-(--ink-soft)">· {t.kind === "worker" ? "คนงาน" : "พนักงาน"}</span>
-            </button>
-            <button type="button" onClick={() => void forget(t)} aria-label={`ลบ ${t.name} ออกจากรายการที่เคยลงไว้`} title="ลบออกจากรายการนี้" className="flex min-h-10 w-9 items-center justify-center border-l border-(--line) text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)">
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </span>
-        ))}
-        {rememberedPool.length > 6 && (
-          <button type="button" onClick={() => setRememberedAll((v) => !v)} className="min-h-10 rounded-full px-3 text-sm font-medium text-(--app-strong) hover:underline">
-            {rememberedAll ? "ย่อ" : `ดูทั้งหมด (${rememberedPool.length})`}
-          </button>
-        )}
-      </div>
-    ) : null;
+  const TYPED_PREFIX = "typed:";
+  const typedItems: PickItem[] = groupMode
+    ? rememberedPool.map((t) => ({
+        id: `${TYPED_PREFIX}${t.name}`,
+        name: t.name,
+        sub: t.kind === "worker" ? "คนงาน · เคยลงไว้" : "พนักงาน · เคยลงไว้",
+        group: "ยังไม่มีในระบบ (เคยลงไว้)",
+        removable: true,
+      }))
+    : [];
   // ใบ OT นี้มีคนงาน/พนักงานในระบบไหม — โชว์กล่องคิดเงินของแต่ละแบบ
   const pickedPeople = [person, ...extraIds.map((id) => people.find((p) => p.userId === id) ?? null)].filter((p): p is FormPerson => !!p);
   const hasWorker = kind === "ot" && (pickedPeople.some((p) => p.isWorker) || pendingList.some((n) => !pendingStaff.includes(n)));
@@ -546,6 +534,17 @@ export function RequestForm({
         sub: [p.departmentName, p.isWorker ? tx.raw("k484") : p.roleLabel, p.email].filter(Boolean).join(" · "),
         keywords: p.email ?? "",
       }));
+  // ใบ OT: คนในระบบ + ชื่อที่เคยลงไว้ (ยังไม่มีในระบบ) ในรายการเดียว แยกหัวข้อให้ชัด — ไม่มีชื่อที่เคยลงไว้ = รายการเดิมไม่แบ่งกลุ่ม
+  const otItems = (base: PickItem[]): PickItem[] => (typedItems.length > 0 ? [...base.map((i) => ({ ...i, group: "ในระบบ" })), ...typedItems] : base);
+  const pickPerson = (id: string, inSystem: (id: string) => void) => {
+    if (!id.startsWith(TYPED_PREFIX)) return inSystem(id);
+    const t = rememberedPool.find((x) => x.name === id.slice(TYPED_PREFIX.length));
+    if (t) addRemembered(t);
+  };
+  const forgetById = (id: string) => {
+    const t = rememberedPool.find((x) => x.name === id.slice(TYPED_PREFIX.length));
+    if (t) void forget(t);
+  };
 
   const placeFields = (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -644,9 +643,10 @@ export function RequestForm({
           ) : (
             <PersonPicker
               label={kind === "ot" ? tx.raw("k507") : tx.raw("k508")}
-              items={kind === "advance" && settings.advanceRules.who !== "all" ? peopleItems(me.userId).filter((i) => !!people.find((p) => p.userId === i.id)?.isWorker === (settings.advanceRules.who === "worker")) : peopleItems(me.userId)}
+              items={kind === "advance" && settings.advanceRules.who !== "all" ? peopleItems(me.userId).filter((i) => !!people.find((p) => p.userId === i.id)?.isWorker === (settings.advanceRules.who === "worker")) : kind === "ot" ? otItems(peopleItems(me.userId)) : peopleItems(me.userId)}
               value={beneficiary}
-              onChange={setBeneficiary}
+              onChange={kind === "ot" ? (v) => pickPerson(v, setBeneficiary) : setBeneficiary}
+              onRemove={kind === "ot" ? forgetById : undefined}
               hint={kind === "ot" ? tx.raw("k509") : kind === "advance" && settings.advanceRules.who !== "all" ? (settings.advanceRules.who === "worker" ? tx.raw("k510") : tx.raw("k511")) : tx.raw("k512")}
             />
           )}
@@ -703,9 +703,10 @@ export function RequestForm({
                 <PersonPicker
                   label={realCount + pendingList.length > 1 ? tx("k521", { p0: String(realCount + pendingList.length) }) : tx.raw("k522")}
                   placeholder={tx.raw("k523")}
-                  items={peopleItems(me.userId).filter((i) => i.id !== effectiveBeneficiary && !extras.includes(i.id))}
+                  items={otItems(peopleItems(me.userId).filter((i) => i.id !== effectiveBeneficiary && !extras.includes(i.id)))}
                   value=""
-                  onChange={(v) => v && setExtras([...extras, v])}
+                  onChange={(v) => v && pickPerson(v, (id) => setExtras([...extras, id]))}
+                  onRemove={forgetById}
                   hint={tx.raw("k524")}
                 />
               )}
@@ -768,7 +769,6 @@ export function RequestForm({
             <button type="button" className="-mt-2 self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setTyping("")}>
               ＋ {workerOnly ? tx.raw("k534") : tx.raw("k535")}{tx.raw("k536")}</button>
           )}
-          {rememberedRow}
           {person?.isWorker && kind === "advance" && (
             <Notice tone="warn">
               <strong>{tx.raw("k537")}</strong>{tx.raw("k538")}</Notice>

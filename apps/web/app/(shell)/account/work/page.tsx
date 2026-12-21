@@ -20,8 +20,7 @@ export default async function MyWorkPage() {
   const overview = await buildMyWorkOverview(session.orgId, session.userId);
 
   return (
-    <LauncherPage title="บัญชีของฉัน" width="max-w-none">
-      <AccountTabs active="/account/work" />
+    <LauncherPage title="บัญชีของฉัน" width="max-w-none" tabs={<AccountTabs active="/account/work" inline />}>
 
       <SectionCard
         title="ห้องที่ต้องส่งรายงาน"

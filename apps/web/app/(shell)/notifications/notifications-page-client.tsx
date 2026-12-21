@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlarmClock, ChevronDown, Settings, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -93,6 +93,21 @@ export function NotificationsPageClient() {
   const [room, setRoom] = useState<string>("all");
   const [range, setRange] = useState<NotifRange>("all");
   const [panelOpen, setPanelOpen] = useState(false);
+  // แผงตัวกรองเป็นกล่องลอย (ไม่ดันรายการลง) — กดนอกกล่อง/Esc ปิด
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!panelOpen) return;
+    const close = (e: MouseEvent) => {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) setPanelOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setPanelOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [panelOpen]);
 
   // ตัวเลือกในฟิลเตอร์ "ประเภท"/"ห้อง" แสดงเฉพาะค่าที่มีจริงในลิสต์ — กันเมนู
   // ยาวเปล่าๆ ด้วยตัวเลือกที่ไม่มีแจ้งเตือนไหนตรงเลยสักอัน
@@ -218,7 +233,7 @@ export function NotificationsPageClient() {
 
   return (
     <div className="mx-auto">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <header className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <h1 className="whitespace-nowrap text-xl font-semibold text-(--ink) max-sm:mr-auto sm:text-2xl">การแจ้งเตือน</h1>
         <div className="flex items-center gap-3 max-sm:contents">
           {manager && (
@@ -261,7 +276,7 @@ export function NotificationsPageClient() {
       </div>
 
       {/* แถบฟิลเตอร์ — sticky บนสุด · แถวเดียว: ทั้งหมด/ยังไม่อ่าน + ปุ่ม "ตัวกรอง" (เปิดแผงตัวเลือกที่เหลือ) แทนช่องเลือก 4 อันเรียงยาว (ผู้ใช้ 21/12/2569 "ดูแปลก รก") */}
-      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-(--line) bg-(--bg)/95 px-4 py-2.5 backdrop-blur">
+      <div ref={barRef} className="sticky top-0 z-10 -mx-4 mb-3 border-b border-(--line) bg-(--bg)/95 px-4 py-2 backdrop-blur">
         <div className="flex items-center gap-2">
           <div className="inline-flex rounded-full border border-(--line) bg-(--bg-soft) p-0.5 text-xs">
             <button
@@ -307,7 +322,7 @@ export function NotificationsPageClient() {
         </div>
 
         {panelOpen && (
-          <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <div className="absolute inset-x-4 top-full z-20 mt-1 grid grid-cols-2 gap-2.5 rounded-2xl border border-(--line) bg-(--bg) p-3 shadow-(--shadow-pop) sm:right-auto sm:w-[34rem] sm:grid-cols-4">
             <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
               โมดูล
               <Select value={moduleFilter} onValueChange={(v) => setModuleFilter((v ?? "all") as ModuleFilter)}>
