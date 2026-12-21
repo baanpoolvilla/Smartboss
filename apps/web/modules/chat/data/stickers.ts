@@ -6,6 +6,7 @@ import { putFile } from "@/lib/storage";
 import { sniffMime } from "@/modules/report_task/lib/upload-sniff";
 import { checkOrgQuota, toGB } from "@/modules/company-files/lib/quota";
 import { ChatError, type ChatActor } from "./serialize";
+import { repairMojibake } from "@/lib/mojibake";
 import type { ChatStickerDTO, ChatStickerPackDTO } from "../types";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { ceoTitle } from "@/lib/ceo-title";
@@ -30,8 +31,9 @@ function toDTO(r: StickerRow): ChatStickerDTO {
   return {
     id: r.id,
     packId: r.packId,
-    name: r.name,
-    keywords: r.keywords,
+    // ชื่อที่เสียรหัสตอนอัปโหลด (ไทยกลายเป็น α╕...) ซ่อมตอนอ่าน — ของเก่าในฐานข้อมูลไม่ต้องแก้
+    name: repairMojibake(r.name),
+    keywords: repairMojibake(r.keywords),
     url: r.url,
     ...(r.width ? { width: r.width } : {}),
     ...(r.height ? { height: r.height } : {}),
@@ -100,7 +102,7 @@ export async function createSticker(
       data: {
         orgId: actor.orgId,
         packId,
-        name: input.name?.trim().slice(0, 40) || nameFromFile(input.file.name),
+        name: repairMojibake(input.name?.trim() ?? "").slice(0, 40) || nameFromFile(repairMojibake(input.file.name)),
         url,
         mime,
         size: bytes.byteLength,

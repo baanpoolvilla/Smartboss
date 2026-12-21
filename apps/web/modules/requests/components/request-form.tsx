@@ -329,9 +329,10 @@ export function RequestForm({
   };
   // ชื่อที่เคยลงไว้ (ยังไม่มีในระบบ) — กดเพิ่มได้เลยไม่ต้องพิมพ์ใหม่ (ผู้ใช้ 21/12/2569) · ชื่อหายไปเองเมื่อผูกกับคนในระบบแล้ว
   const [forgotten, setForgotten] = useState<string[]>([]);
-  const remembered = typedNames
-    .filter((t) => (t.kind === "worker" || t.kind === "staff") && (!workerOnly || t.kind === "worker") && !forgotten.includes(t.name) && !pendingNames.some((n) => n.trim().toLowerCase() === t.name.trim().toLowerCase()))
-    .slice(0, 12);
+  const [rememberedAll, setRememberedAll] = useState(false);
+  const rememberedPool = typedNames.filter((t) => (t.kind === "worker" || t.kind === "staff") && (!workerOnly || t.kind === "worker") && !forgotten.includes(t.name) && !pendingNames.some((n) => n.trim().toLowerCase() === t.name.trim().toLowerCase())).slice(0, 30);
+  // โชว์ 6 ชื่อแรก (ล่าสุดก่อน) — ที่เหลือกด "ดูทั้งหมด" ไม่ให้แถวนี้กินที่ฟอร์ม
+  const remembered = rememberedAll ? rememberedPool : rememberedPool.slice(0, 6);
   // ลบชื่อออกจากแถว "เคยลงไว้" (พิมพ์ผิด/เขาออก) — ซ่อนอย่างเดียว ใบเก่าไม่ถูกแตะ
   const forget = async (t: TypedName) => {
     setForgotten((f) => [...f, t.name]);
@@ -361,6 +362,11 @@ export function RequestForm({
             </button>
           </span>
         ))}
+        {rememberedPool.length > 6 && (
+          <button type="button" onClick={() => setRememberedAll((v) => !v)} className="min-h-10 rounded-full px-3 text-sm font-medium text-(--app-strong) hover:underline">
+            {rememberedAll ? "ย่อ" : `ดูทั้งหมด (${rememberedPool.length})`}
+          </button>
+        )}
       </div>
     ) : null;
   // ใบ OT นี้มีคนงาน/พนักงานในระบบไหม — โชว์กล่องคิดเงินของแต่ละแบบ

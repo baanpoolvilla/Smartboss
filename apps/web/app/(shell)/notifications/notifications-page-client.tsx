@@ -307,7 +307,7 @@ export function NotificationsPageClient() {
         </div>
 
         {panelOpen && (
-          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
               โมดูล
               <Select value={moduleFilter} onValueChange={(v) => setModuleFilter((v ?? "all") as ModuleFilter)}>

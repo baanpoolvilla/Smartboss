@@ -7,7 +7,7 @@ import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { pmRepeatLabel, roundDueAt, roundOpensOn, ymd } from "@/modules/maintenance/lib/pm-rounds";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PmDatePicker, mdShort } from "./pm-date-picker";
 import { firstLockedRound } from "@/modules/maintenance/lib/pm-schedule";
 import { Card } from "@smartboss/ui/components/card";
@@ -64,6 +64,10 @@ export function PmForm({
   const [picked, setPicked] = useState<string[]>([]);
   const [due, setDue] = useState("");
   const datesMode = kind === "dates" && mode === "continuous";
+  const pickedGuard = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    pickedGuard.current?.setCustomValidity(picked.length > 0 ? "" : "เลือกวันที่ต้องทำ PM อย่างน้อย 1 วัน");
+  }, [picked, datesMode]);
   const today = todayBangkok();
   const firstPicked = datesMode && picked.length > 0 ? firstLockedRound(picked, new Date(`${today}T00:00:00.000Z`)) : null;
   const [propertyId, setPropertyId] = useState(defaultPropertyId ?? "");
@@ -200,16 +204,16 @@ export function PmForm({
             <input type="hidden" name="scheduleKind" value="dates" />
             <input type="hidden" name="fixedDates" value={JSON.stringify(picked)} />
             <PmDatePicker value={picked} onChange={setPicked} today={today} />
-            {/* กดสร้างโดยยังไม่เลือกวัน = เบราว์เซอร์เตือนก่อนส่ง */}
+            {/* กดสร้างโดยยังไม่เลือกวัน = เบราว์เซอร์เตือนก่อนส่ง · ข้อความตั้ง/ล้างตามจำนวนวันที่เลือกโดยตรง
+                (เดิมล้างเฉพาะตอนมี input event ซึ่งไม่เกิดเมื่อค่ามาจาก state → เลือกวันแล้วยังกดสร้างไม่ได้) */}
             <input
+              ref={pickedGuard}
               tabIndex={-1}
               aria-hidden="true"
               required
               // ห้ามใส่ readOnly — ช่องอ่านอย่างเดียวถูกข้ามการตรวจ required (เบราว์เซอร์จะไม่เตือน)
               onChange={() => undefined}
               value={picked.length > 0 ? "ok" : ""}
-              onInvalid={(e) => e.currentTarget.setCustomValidity("เลือกวันที่ต้องทำ PM อย่างน้อย 1 วัน")}
-              onInput={(e) => e.currentTarget.setCustomValidity("")}
               className="sr-only"
             />
             {firstPicked && (

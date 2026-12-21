@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { isGenericStickerName } from "@/modules/chat/lib/sticker-name";
 import { Clock, ImagePlus, Loader2, Search, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@smartboss/ui/cn";
@@ -153,12 +154,20 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
                 onClick={(e) => pick(s, e.timeStamp)}
                 title={s.name}
                 aria-label={`ส่งสติกเกอร์ ${s.name}`}
-                className="flex w-full min-w-0 flex-col items-center gap-1 rounded-xl border border-(--line) px-1 pb-1.5 pt-2 hover:bg-(--bg-soft) focus-visible:bg-(--bg-soft) focus-visible:outline-none"
+                className="flex w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-(--line) px-1 pb-1.5 pt-2 hover:bg-(--bg-soft) focus-visible:bg-(--bg-soft) focus-visible:outline-none"
               >
-                {/* ชื่อตัวใหญ่นำ รูปเล็กลง — อ่านรู้ก่อนกดว่าสติกเกอร์พูดว่าอะไร (SB-Comment 4/12) */}
-                <span className="line-clamp-2 flex min-h-[2.5rem] w-full items-center justify-center break-words text-center text-[15px] font-semibold leading-5 text-(--ink)">{s.name}</span>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.url} alt="" loading="lazy" decoding="async" draggable={false} className="h-12 w-12 object-contain" />
+                {/* ชื่อตัวใหญ่นำ รูปเล็กลง — อ่านรู้ก่อนกดว่าสติกเกอร์พูดว่าอะไร (SB-Comment 4/12)
+                    ชื่อที่ไม่บอกอะไร ("สติกเกอร์" / เลขล้วน) ไม่โชว์ — ขยายรูปแทน (21/12/2569) */}
+                {isGenericStickerName(s.name) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={s.url} alt="" loading="lazy" decoding="async" draggable={false} className="h-[5.25rem] w-[5.25rem] object-contain" />
+                ) : (
+                  <>
+                    <span className="line-clamp-2 flex min-h-[2.5rem] w-full items-center justify-center break-words text-center text-[15px] font-semibold leading-5 text-(--ink)">{s.name}</span>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={s.url} alt="" loading="lazy" decoding="async" draggable={false} className="h-12 w-12 object-contain" />
+                  </>
+                )}
               </button>
             ))}
           </div>
