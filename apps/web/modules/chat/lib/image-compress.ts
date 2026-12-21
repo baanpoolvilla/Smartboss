@@ -78,8 +78,9 @@ export async function compressImage(file: File): Promise<CompressedImage> {
     }
     const [full, thumb] = await Promise.all([encode(src, FULL_LIMIT, baseName), encode(src, { maxEdge: THUMB_EDGE }, `${baseName}-thumb`)]);
     if ("close" in src) src.close();
-    // รูปเล็กอยู่แล้วจนย่อแล้วใหญ่กว่าเดิม → ใช้ไฟล์เดิม
-    const useFull = full && full.size < file.size ? full : file;
+    // ใช้ไฟล์ที่ผ่าน canvas เสมอ (ตัดพิกัด GPS/EXIF) แม้จะใหญ่กว่าเดิมเล็กน้อย
+    // ยกเว้น PNG (ภาพแคปจอ ไม่มีพิกัด) ที่ต้นฉบับเล็กกว่า — ส่งต้นฉบับ คมกว่าด้วย
+    const useFull = full && (full.size < file.size || file.type !== "image/png") ? full : file;
     const scale = fitScale(w, h, FULL_LIMIT);
     return {
       full: useFull,
