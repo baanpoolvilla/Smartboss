@@ -84,11 +84,12 @@ function drawToCanvasLegacy(file: File, maxWidth: number): Promise<HTMLCanvasEle
 }
 
 /**
- * รูปรายงาน/งาน: ด้านยาวสุด 2560px คุณภาพ 0.88 (ผู้ใช้ 21/12/2569 "รูปไม่ชัด" · เดิม 1280px / 0.75 แล้วเซิร์ฟเวอร์แปลง WebP ซ้ำ)
- * ตัวเลขเดียวกับตัวย่อรูปของแบบฟอร์มอื่น (lib/image-compress.ts ใช้ 2560px) — อ่านตัวหนังสือ/รอยร้าวบนรูปถ่ายมือถือได้ชัด
+ * รูปรายงาน/งาน: ด้านยาวสุด 1920px คุณภาพ 0.82 — ค่าเดียวกับแชท (ผู้ใช้ 21/12/2569 "รูปไม่ชัด" → เลือกค่าพื้นฐานทั่วไป)
+ * เดิม 1280px / 0.75 แล้วเซิร์ฟเวอร์แปลง WebP ซ้ำ · ชัดพอสำหรับดูเต็มจอคอม Full HD และซูมอ่านตัวหนังสือ แต่ไฟล์ใหญ่ขึ้นแค่ราว 2.3 เท่า
+ * (2560px/0.88 วัดแล้วใหญ่ขึ้น 4.2 เท่า ฟีดรายงานโหลดไฟล์เต็มของรูป จึงช้าลงมาก)
  */
-export const REPORT_IMAGE_MAX_EDGE = 2560;
-export const REPORT_IMAGE_QUALITY = 0.88;
+export const REPORT_IMAGE_MAX_EDGE = 1920;
+export const REPORT_IMAGE_QUALITY = 0.82;
 
 /**
  * Downscale + re-encode an image client-side, then upload it to
