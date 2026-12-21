@@ -50,7 +50,8 @@ function tryTable(input: string, table: Map<string, number>): string | null {
   }
   if (high < 3) return null; // ไบต์สูงน้อยเกินไป เช่น "café" — ไม่แตะ
   try {
-    const out = new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
+    // stream: true = ยอมให้ท้ายข้อความเป็นอักษรที่ถูกตัดกลางคัน (ชื่อถูกตัด 40 ตัวตอนอัปโหลด) แล้วทิ้งเศษนั้น — ไบต์เสียตรงกลางยังถือว่าผิด
+    const out = new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes), { stream: true });
     return THAI.test(out) ? out : null;
   } catch {
     return null;

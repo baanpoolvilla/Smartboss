@@ -37,3 +37,13 @@ test("ซ่อมแบบ Latin-1 / Windows-1252 (à¸...) ด้วย", () =
     assert.equal(repairMojibake(bad), original, `${original} ← ${bad}`);
   }
 });
+
+test("ชื่อที่ถูกตัดที่ 40 ตัวอักษรตอนอัปโหลด (ตัดกลางอักษรไทย) ก็ซ่อมได้", () => {
+  const original = "สติกเกอร์ทักทายตอนเช้าสวัสดีครับ";
+  for (const cut of [38, 39, 40]) {
+    const fixed = repairMojibake(garble(original).slice(0, cut));
+    assert.equal(fixed, original.slice(0, Math.floor(cut / 3)), `cut=${cut} → ${fixed}`);
+  }
+  const numbered = repairMojibake(`23 ${garble(original)}`.slice(0, 40));
+  assert.ok(numbered.startsWith("23 สติกเกอร์"), numbered);
+});
