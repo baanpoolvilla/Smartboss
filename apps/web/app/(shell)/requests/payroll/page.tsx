@@ -1,11 +1,9 @@
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { payrollHandoffBlock } from "@/modules/requests/lib/pay-privacy";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
-import { scorePeriodLabel, scorePeriodOf, scorePeriodRange } from "@/lib/score-period";
-import { REQ_PERMS } from "@/modules/requests/permissions";
-import { loadRequests, withRequestsTenant } from "@/modules/requests/lib/db";
-import { requestsPage } from "@/modules/requests/lib/page";
+import { scorePeriodLabel, scorePeriodOf } from "@/lib/score-period";
 import { PayrollForm, type PayrollItem } from "@/modules/requests/components/payroll-form";
 import { round2 } from "@/modules/requests/lib/types";
 import { getTx } from "@/lib/i18n-server";
@@ -19,12 +17,13 @@ export const dynamic = "force-dynamic";
  */
 export default async function RequestsPayrollPage() {
   const tx = await getTx("req");
-  const { session } = await requestsPage(REQ_PERMS.pay);
-  const orgId = session.orgId;
+  const session = await requireOrg();
+  const data = await readData("requests.payroll");
+  if ("redirect" in data) redirect(data.redirect);
+  const { block } = data;
   // ตั้งแต่บริษัทเริ่มใช้โมดูลเงินเดือน: OT/เบิกล่วงหน้าเข้ารอบเงินเดือนเอง — หน้านี้ใช้ซ้ำไม่ได้แล้ว
   // (กดที่นี่ = ใบถูกนับว่าจ่ายผ่านเงินเดือน รอบเงินเดือนจะไม่ดึงมาอีก ⇒ เงินไม่เข้าจริง)
   // ยอด OT พนักงานบอกเงินเดือนได้ — ทำหน้านี้ได้เฉพาะ CEO/ผู้ดูแลเงินเดือน (lib/pay-privacy.ts)
-  const block = await payrollHandoffBlock(session);
   if (block) {
     return (
       <AppScaffold title={tx.raw("k1137")} backHref="/requests" width="max-w-none">
@@ -40,13 +39,9 @@ export default async function RequestsPayrollPage() {
       </AppScaffold>
     );
   }
-  const config = await loadScorePeriodConfig(orgId);
+  const { config, pays, deducts } = data;
+  if (!config || !pays || !deducts) return null;
   const period = scorePeriodOf(config, new Date());
-  const range = scorePeriodRange(config, period);
-  const { pays, deducts } = await withRequestsTenant(orgId, async (tx) => ({
-    pays: await loadRequests(tx, orgId, { kind: "ot", status: "approved", beneficiaryKind: "staff", beneficiaryUserId: { not: null }, workDate: { lte: range.to } }, 500),
-    deducts: await loadRequests(tx, orgId, { beneficiaryKind: "staff", deductedAt: null, deductAmount: { gt: 0 } }, 500),
-  }));
   const toItem = (r: (typeof pays)[number], amount: number, note: string): PayrollItem => ({
     id: r.id,
     code: r.code,

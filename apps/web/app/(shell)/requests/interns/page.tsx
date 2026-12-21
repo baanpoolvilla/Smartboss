@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { hasPermission } from "@smartboss/auth";
 
@@ -5,9 +8,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
 import { periodLabel, shiftPeriod } from "@/modules/salary/lib/types";
 import { InternPayForm, InternRate, VoidInternPayment } from "@/modules/requests/components/intern-pay";
-import { loadInternPeriod, loadInterns } from "@/modules/requests/lib/intern-pay";
-import { requestsPage } from "@/modules/requests/lib/page";
-import { bangkokToday, baht, thaiDate } from "@/modules/requests/lib/types";
+import { baht, thaiDate } from "@/modules/requests/lib/types";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { getTx } from "@/lib/i18n-server";
 
@@ -16,11 +17,11 @@ export const dynamic = "force-dynamic";
 /** ค่าแรงเด็กฝึกงาน — คนจ่ายเลือกเองว่าจ่ายถึงวันไหน (ปกติรายสัปดาห์) · วันที่จ่ายแล้วไม่ถูกนับซ้ำ */
 export default async function InternPayPage({ searchParams }: { searchParams: Promise<{ to?: string; period?: string }> }) {
   const tx = await getTx("req");
-  const { session } = await requestsPage(REQ_PERMS.pay);
+  const session = await requireOrg();
   const sp = await searchParams;
-  const today = bangkokToday();
-  const upTo = sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to) && sp.to <= today ? sp.to : today;
-  const [{ rows, defaultRate }, sheet] = await Promise.all([loadInterns(session.orgId, upTo), loadInternPeriod(session.orgId, sp.period ?? null)]);
+  const data = await readData("requests.interns", { to: sp.to, period: sp.period });
+  if ("redirect" in data) redirect(data.redirect);
+  const { today, upTo, rows, defaultRate, sheet } = data;
   const card = "rounded-(--radius) border border-(--line) bg-(--bg) p-4";
 
   return (

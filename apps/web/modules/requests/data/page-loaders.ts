@@ -5,6 +5,14 @@ import { listLinkableWorkOrders, listPeople, listProperties, loadSettings, worke
 import { canManageVendors, requestsGate } from "@/modules/requests/lib/page";
 import { loadRequests, toVendor, withRequestsTenant } from "@/modules/requests/lib/db";
 import { REQ_PERMS } from "@/modules/requests/permissions";
+import { loadInternPeriod, loadInterns } from "@/modules/requests/lib/intern-pay";
+import { payrollHandoffBlock } from "@/modules/requests/lib/pay-privacy";
+import { loadScorePeriodConfig } from "@/lib/score-period-config";
+import { scorePeriodOf, scorePeriodRange } from "@/lib/score-period";
+import { loadPeopleSummary } from "@/modules/requests/lib/people-summary";
+import { groupBy, kindTotals, monthRequests } from "@/modules/requests/lib/report";
+import { moneyOutOfMonth } from "@/modules/requests/lib/petty-report";
+import { readSettings } from "@/modules/requests/lib/db";
 import { usersWithPermission } from "@/modules/maintenance/data/notify";
 import { pettyBalances } from "@/modules/requests/lib/db";
 import { listPettyHolders } from "@/modules/requests/lib/holders";
@@ -136,7 +144,73 @@ async function requestsHome(session: OrgSession) {
   return { viewer, today, month, all, awaitingAmount, petty, pureHr, cashConfirm };
 }
 
+async function internPay(session: OrgSession, params: Params) {
+  const gate = await requestsGate(session, REQ_PERMS.pay);
+  if ("redirect" in gate) return gate;
+  const today = bangkokToday();
+  const to = params.to;
+  const upTo = to && /^\d{4}-\d{2}-\d{2}$/.test(to) && to <= today ? to : today;
+  const [{ rows, defaultRate }, sheet] = await Promise.all([loadInterns(session.orgId, upTo), loadInternPeriod(session.orgId, params.period ?? null)]);
+  return { today, upTo, rows, defaultRate, sheet };
+}
+
+async function payrollHandoff(session: OrgSession) {
+  const gate = await requestsGate(session, REQ_PERMS.pay);
+  if ("redirect" in gate) return gate;
+  const orgId = session.orgId;
+  const block = await payrollHandoffBlock(session);
+  if (block) return { block };
+  const config = await loadScorePeriodConfig(orgId);
+  const period = scorePeriodOf(config, new Date());
+  const range = scorePeriodRange(config, period);
+  const { pays, deducts } = await withRequestsTenant(orgId, async (tx) => ({
+    pays: await loadRequests(tx, orgId, { kind: "ot", status: "approved", beneficiaryKind: "staff", beneficiaryUserId: { not: null }, workDate: { lte: range.to } }, 500),
+    deducts: await loadRequests(tx, orgId, { beneficiaryKind: "staff", deductedAt: null, deductAmount: { gt: 0 } }, 500),
+  }));
+  return { block: null, config, pays, deducts };
+}
+
+async function peopleSummary(session: OrgSession, params: Params) {
+  const gate = await requestsGate(session, REQ_PERMS.viewAll);
+  if ("redirect" in gate) return gate;
+  const { viewer } = gate;
+  const month = params.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month) ? params.month : bangkokToday().slice(0, 7);
+  const privacy = await payPrivacy(session);
+  const { people: everyone } = await loadPeopleSummary(session.orgId, viewer, month, (r) => maskRequest(privacy, r));
+  return { viewer, month, everyone };
+}
+
+async function monthReport(session: OrgSession, params: Params) {
+  const gate = await requestsGate(session, REQ_PERMS.viewAll);
+  if ("redirect" in gate) return gate;
+  const { viewer } = gate;
+  const month = params.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month) ? params.month : bangkokToday().slice(0, 7);
+  // ยอด OT พนักงานประจำ: เห็นเฉพาะเจ้าตัว/CEO/ผู้ดูแลเงินเดือน — ที่เหลือเป็น 0 + "ซ่อนยอด"
+  const privacy = await payPrivacy(session);
+  const rows = (await monthRequests(session.orgId, viewer, month)).map((r) => maskRequest(privacy, r));
+  const out = await moneyOutOfMonth(session.orgId, month, (r) => !canSeePay(privacy, r));
+  return { viewer, month, rows, out };
+}
+
+async function vendorsPage(session: OrgSession) {
+  const gate = await requestsGate(session);
+  if ("redirect" in gate) return gate;
+  if (!(await canManageVendors(session))) return { redirect: "/requests" };
+  const orgId = session.orgId;
+  const { vendors, jobs, settings } = await withRequestsTenant(orgId, async (tx) => ({
+    vendors: (await tx.moneyVendor.findMany({ where: { orgId }, orderBy: [{ active: "desc" }, { name: "asc" }] })).map(toVendor),
+    jobs: await loadRequests(tx, orgId, { kind: "contractor", status: { notIn: ["rejected", "cancelled"] } }, 1000),
+    settings: await readSettings(tx, orgId),
+  }));
+  return { vendors, jobs, settings };
+}
+
 export const requestsLoaders = {
+  "requests.interns": internPay,
+  "requests.payroll": payrollHandoff,
+  "requests.people": peopleSummary,
+  "requests.report": monthReport,
+  "requests.vendors": vendorsPage,
   "requests.home": requestsHome,
   "requests.new": requestNew,
   "requests.settings": settingsPage,

@@ -1,15 +1,15 @@
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
-import { REQ_PERMS } from "@/modules/requests/permissions";
-import { requestsPage, statusOf, beneficiaryLabel } from "@/modules/requests/lib/page";
-import { groupBy, kindTotals, monthRequests } from "@/modules/requests/lib/report";
+import { statusOf, beneficiaryLabel } from "@/modules/requests/lib/page";
+import { groupBy, kindTotals } from "@/modules/requests/lib/report";
 import { KindChip, StatusChip } from "@/modules/requests/components/ui";
-import { KINDS, kindMeta, bangkokToday, baht, costOf, monthTitle, round2, shiftMonthOf, thaiDate } from "@/modules/requests/lib/types";
-import { canSeePay, maskRequest, payPrivacy } from "@/modules/requests/lib/pay-privacy";
-import { moneyOutOfMonth } from "@/modules/requests/lib/petty-report";
+import { KINDS, kindMeta, baht, costOf, monthTitle, round2, shiftMonthOf, thaiDate } from "@/modules/requests/lib/types";
 
 import { ceoTitle } from "@/lib/ceo-title";
 import { getTx } from "@/lib/i18n-server";
@@ -19,12 +19,11 @@ export const dynamic = "force-dynamic";
 export default async function RequestsReportPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const tx = await getTx("req");
   const ceo = await ceoTitle();
-  const { session, viewer } = await requestsPage(REQ_PERMS.viewAll);
+  const session = await requireOrg();
   const sp = await searchParams;
-  const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : bangkokToday().slice(0, 7);
-  // ยอด OT พนักงานประจำ: เห็นเฉพาะเจ้าตัว/CEO/ผู้ดูแลเงินเดือน — ที่เหลือเป็น 0 + "ซ่อนยอด" (lib/pay-privacy.ts)
-  const privacy = await payPrivacy(session);
-  const rows = (await monthRequests(session.orgId, viewer, month)).map((r) => maskRequest(privacy, r));
+  const data = await readData("requests.report", { month: sp.month });
+  if ("redirect" in data) redirect(data.redirect);
+  const { viewer, month, rows, out } = data;
   const hiddenCount = rows.filter((r) => r.payHidden).length;
   const kinds = kindTotals(rows);
   const total = round2(rows.reduce((s, r) => s + costOf(r), 0));
@@ -32,7 +31,6 @@ export default async function RequestsReportPage({ searchParams }: { searchParam
   const people = groupBy(rows, (r) => [r.beneficiaryUserId ?? r.vendorId ?? r.beneficiaryName, `${r.beneficiaryName} (${beneficiaryLabel(r)})`]);
   const places = groupBy(rows.filter((r) => r.propertyName), (r) => [r.propertyId ?? r.propertyName!, r.propertyName!]);
   const wht = round2(rows.reduce((s, r) => s + r.whtAmount, 0));
-  const out = await moneyOutOfMonth(session.orgId, month, (r) => !canSeePay(privacy, r));
 
   return (
     <AppScaffold title={tx.raw("k1053")} backHref="/requests" width="max-w-none">

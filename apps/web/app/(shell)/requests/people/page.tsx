@@ -1,12 +1,13 @@
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
-import { REQ_PERMS } from "@/modules/requests/permissions";
-import { requestsPage, statusOf } from "@/modules/requests/lib/page";
-import { loadPeopleSummary, type PersonRow } from "@/modules/requests/lib/people-summary";
-import { maskRequest, payPrivacy } from "@/modules/requests/lib/pay-privacy";
+import { statusOf } from "@/modules/requests/lib/page";
+import { type PersonRow } from "@/modules/requests/lib/people-summary";
 import { KindChip, StatusChip } from "@/modules/requests/components/ui";
 import { RepayForm } from "@/modules/requests/components/repay-form";
 import { bangkokToday, baht, costOf, monthTitle, round2, shiftMonthOf, thaiDate } from "@/modules/requests/lib/types";
@@ -28,12 +29,12 @@ const hrs = (min: number) => {
 export default async function RequestsPeoplePage({ searchParams }: { searchParams: Promise<{ month?: string; f?: string; p?: string; who?: string }> }) {
   const tx = await getTx("req");
   const ceo = await ceoTitle();
-  const { session, viewer } = await requestsPage(REQ_PERMS.viewAll);
+  const session = await requireOrg();
   const sp = await searchParams;
-  const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : bangkokToday().slice(0, 7);
+  const data = await readData("requests.people", { month: sp.month });
+  if ("redirect" in data) redirect(data.redirect);
+  const { viewer, month, everyone } = data;
   const filter = sp.f === "unlinked" || sp.f === "borrow" ? sp.f : "all";
-  const privacy = await payPrivacy(session);
-  const { people: everyone } = await loadPeopleSummary(session.orgId, viewer, month, (r) => maskRequest(privacy, r));
   const today = bangkokToday();
   const pass = (p: PersonRow) => (filter === "unlinked" ? !p.linked : filter === "borrow" ? p.borrowLeft > 0 : true);
   // ลิงก์เปิดคนใดคนหนึ่ง (?p=) ⇒ แท็บของคนนั้น · ไม่ระบุ = คนงาน เว้นแต่มีแต่พนักงาน

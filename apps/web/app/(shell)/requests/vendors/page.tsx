@@ -1,9 +1,10 @@
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { redirect } from "next/navigation";
-import { loadRequests, readSettings, toVendor, withRequestsTenant } from "@/modules/requests/lib/db";
-import { canManageVendors, requestsPage, statusOf } from "@/modules/requests/lib/page";
+import { statusOf } from "@/modules/requests/lib/page";
 import { VendorEditToggle, VendorForm } from "@/modules/requests/components/vendor-form";
 import { StatusChip } from "@/modules/requests/components/ui";
 import { bangkokToday, baht, round2, thaiDate } from "@/modules/requests/lib/types";
@@ -19,15 +20,12 @@ export const dynamic = "force-dynamic";
 export default async function VendorsPage() {
   const tx = await getTx("req");
   const ceo = await ceoTitle();
-  const { session } = await requestsPage();
-  if (!(await canManageVendors(session))) redirect("/requests");
+  const session = await requireOrg();
+  const data = await readData("requests.vendors");
+  if ("redirect" in data) redirect(data.redirect);
   const orgId = session.orgId;
   const year = bangkokToday().slice(0, 4);
-  const { vendors, jobs, settings } = await withRequestsTenant(orgId, async (tx) => ({
-    vendors: (await tx.moneyVendor.findMany({ where: { orgId }, orderBy: [{ active: "desc" }, { name: "asc" }] })).map(toVendor),
-    jobs: await loadRequests(tx, orgId, { kind: "contractor", status: { notIn: ["rejected", "cancelled"] } }, 1000),
-    settings: await readSettings(tx, orgId),
-  }));
+  const { vendors, jobs, settings } = data;
 
   return (
     <AppScaffold title={tx.raw("k1122")} backHref="/requests" width="max-w-none">
