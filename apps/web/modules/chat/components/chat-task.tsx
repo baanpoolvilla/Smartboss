@@ -13,6 +13,7 @@ import {
 } from "@/modules/maintenance/lib/report-prefill";
 import { NewTaskDialog } from "@/modules/report_task/components/kanban/new-task-dialog";
 import { TaskDetailSheet } from "@/modules/report_task/components/kanban/task-detail-sheet";
+import { guardDuplicateWorkOrder } from "@/modules/maintenance/lib/existing-work-order";
 import { useChatStore, type RoomMessage } from "../store/chat-store";
 import type { TaskSource } from "@/modules/report_task/types";
 import type { ChatChannelSummary } from "../types";
@@ -134,13 +135,17 @@ export function ChatTaskHost({ channel }: { channel: ChatChannelSummary }) {
           link: `/chat-report/chat?c=${encodeURIComponent(channel.id)}&m=${encodeURIComponent(m.id)}`,
         },
       };
-      try {
-        sessionStorage.setItem(WORK_ORDER_PREFILL_KEY, JSON.stringify(data));
-      } catch {
-        toast.error("เติมข้อมูลจากแชทไม่ได้ กรุณากรอกในหน้าสร้างใบงานเอง");
-      }
-      // เมนูข้อความเพิ่งปิด ระบบปุ่มย้อนกลับกำลังถอยประวัติ 1 ช่อง — push ทันทีจะถูกถอยทิ้ง
-      setTimeout(() => whenHistorySettled(() => router.push("/maintenance/work-orders/new?fromReport=1")), 0);
+      const go = () => {
+        try {
+          sessionStorage.setItem(WORK_ORDER_PREFILL_KEY, JSON.stringify(data));
+        } catch {
+          toast.error("เติมข้อมูลจากแชทไม่ได้ กรุณากรอกในหน้าสร้างใบงานเอง");
+        }
+        // เมนูข้อความเพิ่งปิด ระบบปุ่มย้อนกลับกำลังถอยประวัติ 1 ช่อง — push ทันทีจะถูกถอยทิ้ง
+        setTimeout(() => whenHistorySettled(() => router.push("/maintenance/work-orders/new?fromReport=1")), 0);
+      };
+      // มีใบจากข้อความนี้แล้ว → ถามก่อน กันเปิดซ้ำเป็น 2 ใบ
+      void guardDuplicateWorkOrder(data.source.link, go, (id) => whenHistorySettled(() => router.push(`/maintenance/work-orders/${id}`)));
     };
     window.addEventListener(CHAT_CREATE_WORK_ORDER_EVENT, onCreate);
     return () => window.removeEventListener(CHAT_CREATE_WORK_ORDER_EVENT, onCreate);

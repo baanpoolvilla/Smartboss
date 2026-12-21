@@ -526,7 +526,7 @@ function BottomNavItem({
     <>
       <span
         className={cn(
-          "relative flex h-7 w-14 items-center justify-center rounded-full transition-colors",
+          "relative flex h-7 w-14 max-w-full items-center justify-center rounded-full transition-colors",
           active && !dot && "bg-(--app-soft,#CCFBF1)",
           // แถบล่างหลัก: หน้าที่อยู่ = พื้นฟ้าเด่น (ขาว) / ฟ้าเข้ม (ดำ) — ตัวอักษรกับไอคอนสีเข้ากัน
           active && dot && "sb-tab-on-pill",
@@ -598,10 +598,11 @@ function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs })
   const t = useTranslations("ui");
   const inChat = !!tabs.chatPath && (pathname === tabs.chatPath || pathname.startsWith(tabs.chatPath + "/"));
   const inReport = !!tabs.reportPath && !inChat && pathname.startsWith("/chat-report");
-  const inTask = !!tabs.taskPath && pathname.startsWith("/report-task");
+  const inCalendar = !!tabs.taskPath && pathname.startsWith("/report-task/calendar");
+  const inTask = !!tabs.taskPath && !inCalendar && pathname.startsWith("/report-task");
   const inAccount = pathname.startsWith("/account");
   // หน้าอื่นทั้งหมด (โมดูลอื่น ๆ) นับเป็นของหน้าหลัก — จะได้มีปุ่มที่สว่างอยู่เสมอ
-  const inHome = !inChat && !inReport && !inTask && !inAccount;
+  const inHome = !inChat && !inReport && !inTask && !inCalendar && !inAccount;
 
   return (
     <BottomBar>
@@ -609,6 +610,7 @@ function HomeBottomNav({ pathname, tabs }: { pathname: string; tabs: MainTabs })
       {tabs.chatPath && <BottomNavItem dot label={t("chat")} icon="MessageCircle" href={tabs.chatPath} active={inChat} />}
       {tabs.reportPath && <BottomNavItem dot label={t("reports")} icon="MessageSquareText" href={tabs.reportPath} active={inReport} />}
       {tabs.taskPath && <BottomNavItem dot label={t("tasks")} icon="KanbanSquare" href={tabs.taskPath} active={inTask} />}
+      {tabs.taskPath && <BottomNavItem dot label={t("calendar")} icon="CalendarDays" href="/report-task/calendar" active={inCalendar} />}
       <BottomNavItem dot label={t("account")} icon="User" href="/account" active={inAccount} />
     </BottomBar>
   );

@@ -18,7 +18,7 @@ const TABS = [
 export function AccountTabs({ active }: { active: (typeof TABS)[number]["href"] }) {
   const tr = useTranslations("accountTabs");
   return (
-    <nav className="mb-4 flex gap-1 overflow-x-auto border-b border-(--line)">
+    <nav className="mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-(--line) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {TABS.map((t) => {
         const isActive = t.href === active;
         return (

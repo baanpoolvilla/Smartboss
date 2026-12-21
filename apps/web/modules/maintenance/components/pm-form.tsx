@@ -8,6 +8,8 @@ import { pmRepeatLabel, roundDueAt, roundOpensOn, ymd } from "@/modules/maintena
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 
 import { useState } from "react";
+import { PmDatePicker, mdShort } from "./pm-date-picker";
+import { firstLockedRound } from "@/modules/maintenance/lib/pm-schedule";
 import { Card } from "@smartboss/ui/components/card";
 import { AssigneeAndCc, MultiPicker, type PickOption } from "./multi-picker";
 
@@ -57,7 +59,13 @@ export function PmForm({
     "continuous" | "yearlyRounds" | "limitedCount"
   >("continuous");
   const [frequency, setFrequency] = useState("monthly");
+  // ตามความถี่ (แบบเดิม) หรือเลือกวันเองจากปฏิทิน — เลือกวันเองใช้ได้กับ "ทำต่อเนื่อง" เท่านั้น
+  const [kind, setKind] = useState<"freq" | "dates">("freq");
+  const [picked, setPicked] = useState<string[]>([]);
   const [due, setDue] = useState("");
+  const datesMode = kind === "dates" && mode === "continuous";
+  const today = todayBangkok();
+  const firstPicked = datesMode && picked.length > 0 ? firstLockedRound(picked, new Date(`${today}T00:00:00.000Z`)) : null;
   const [propertyId, setPropertyId] = useState(defaultPropertyId ?? "");
   const [assetIds, setAssetIds] = useState<string[]>(
     defaultAssetId ? [defaultAssetId] : []
@@ -163,7 +171,56 @@ export function PmForm({
           ))}
         </div>
 
-        {mode !== "limitedCount" && (
+        {mode === "continuous" && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-(--ink)">ทำเมื่อไหร่ *</span>
+            <div className="inline-flex w-full rounded-(--radius) border border-(--line) bg-(--bg-soft) p-1 sm:w-fit" role="group">
+              {(
+                [
+                  ["freq", "ตามความถี่"],
+                  ["dates", "เลือกวันเองจากปฏิทิน"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setKind(v)}
+                  aria-pressed={kind === v}
+                  className={`flex-1 rounded-(--radius) px-3 py-1.5 text-sm sm:flex-none ${kind === v ? "bg-(--brand-navy) font-semibold text-white" : "text-(--ink-soft) hover:text-(--ink)"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {datesMode && (
+          <>
+            <input type="hidden" name="scheduleKind" value="dates" />
+            <input type="hidden" name="fixedDates" value={JSON.stringify(picked)} />
+            <PmDatePicker value={picked} onChange={setPicked} today={today} />
+            {/* กดสร้างโดยยังไม่เลือกวัน = เบราว์เซอร์เตือนก่อนส่ง */}
+            <input
+              tabIndex={-1}
+              aria-hidden="true"
+              required
+              // ห้ามใส่ readOnly — ช่องอ่านอย่างเดียวถูกข้ามการตรวจ required (เบราว์เซอร์จะไม่เตือน)
+              onChange={() => undefined}
+              value={picked.length > 0 ? "ok" : ""}
+              onInvalid={(e) => e.currentTarget.setCustomValidity("เลือกวันที่ต้องทำ PM อย่างน้อย 1 วัน")}
+              onInput={(e) => e.currentTarget.setCustomValidity("")}
+              className="sr-only"
+            />
+            {firstPicked && (
+              <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">
+                รอบแรก {fmtThaiDate(firstPicked)} · ถัดไป {picked.map(mdShort).join(" · ")} ทุกปี · ใบงานขึ้นในวันนั้น
+              </span>
+            )}
+          </>
+        )}
+
+        {mode !== "limitedCount" && !datesMode && (
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-(--ink)">ความถี่ *</span>
             <select
@@ -245,6 +302,7 @@ export function PmForm({
           </label>
         )}
 
+        {!datesMode && (
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-(--ink)">
             วันกำหนดรอบแรก *
@@ -260,6 +318,7 @@ export function PmForm({
             </span>
           )}
         </div>
+        )}
 
         <div className="flex flex-col gap-1" data-testid="pm-team">
           <AssigneeAndCc users={users} withMemberDue={false} withChecklist />

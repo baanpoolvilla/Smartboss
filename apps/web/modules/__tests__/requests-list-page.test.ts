@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { filterRows, fromQuery, summarize, tabCounts, toQuery, type ListFilter } from "../requests/lib/list-page";
+import { filterRows, fromQuery, isMonthly, summarize, tabCounts, toQuery, type ListFilter } from "../requests/lib/list-page";
 import type { ListRow } from "../requests/components/request-list";
 
 let seed = 7;
@@ -50,4 +50,50 @@ test("ทุกชุดตัวกรอง: ต่อทุกหน้าเ
           }
   assert.equal(cases, 360);
   assert.equal(tabCounts(rows).me, rows.filter((r) => r.waitingMe).length);
+});
+
+// ช่วงวันที่สร้างใบ (21/12/2569): กรองตามวันที่สร้าง รวมปลายสองข้าง ใช้ได้ทุกแท็บ และไม่ผูกกับเดือนที่ดูอยู่
+const dated = rows.map((r, i) => ({ ...r, createdDate: `2026-12-${String(1 + (i % 28)).padStart(2, "0")}` })) as ListRow[];
+const base: ListFilter = { tab: "all", viewMonth: "2026-10", kinds: [], who: null, q: "" };
+
+test("ช่วงวันที่สร้าง: ได้เฉพาะใบในช่วง (รวมวันต้น-ปลาย) และข้ามตัวกรองเดือน", () => {
+  const f: ListFilter = { ...base, from: "2026-12-05", to: "2026-12-10" };
+  const shown = filterRows(dated, f);
+  assert.ok(shown.length > 0);
+  assert.ok(shown.every((r) => r.createdDate >= "2026-12-05" && r.createdDate <= "2026-12-10"));
+  assert.equal(shown.length, dated.filter((r) => r.createdDate >= "2026-12-05" && r.createdDate <= "2026-12-10").length);
+  // ใส่ช่วงแล้วไม่ใช่มุมมองรายเดือน (viewMonth = ต.ค. แต่ยังเห็นใบเดือน ธ.ค.)
+  assert.equal(isMonthly(f), false);
+  assert.equal(isMonthly(base), true);
+});
+
+test("ช่วงวันที่สร้าง: ใส่ด้านเดียวได้ · ไม่ใส่เลย = เหมือนเดิมทุกอย่าง", () => {
+  const onlyFrom = filterRows(dated, { ...base, from: "2026-12-20" });
+  assert.ok(onlyFrom.every((r) => r.createdDate >= "2026-12-20"));
+  const onlyTo = filterRows(dated, { ...base, to: "2026-12-03" });
+  assert.ok(onlyTo.every((r) => r.createdDate <= "2026-12-03"));
+  assert.deepEqual(filterRows(dated, base).map((r) => r.id), original(base).map((r) => r.id));
+});
+
+test("ช่วงวันที่สร้าง: ผ่าน query แล้วกลับมาเท่าเดิม · ค่าเพี้ยนถูกทิ้ง", () => {
+  const f: ListFilter = { ...base, from: "2026-12-05", to: "2026-12-10" };
+  const back = fromQuery(Object.fromEntries(new URLSearchParams(toQuery(f, 40))), { tab: "all", viewMonth: "2000-01" });
+  assert.deepEqual(back.filter, f);
+  const bad = fromQuery({ tab: "all", m: "2026-12", from: "ไม่ใช่วันที่", to: "2026-13" }, { tab: "all", viewMonth: "2000-01" });
+  assert.equal("from" in bad.filter, false);
+  assert.equal("to" in bad.filter, false);
+});
+
+test("สรุป: นับคนไม่ซ้ำ (ไม่สนตัวพิมพ์/ช่องว่างหัวท้าย) และวันทำงานไม่ซ้ำ", () => {
+  const pick2 = [
+    { ...dated[0]!, beneficiaryName: "สมชาย", workDate: "2026-12-01", amount: 100, amountHidden: false },
+    { ...dated[1]!, beneficiaryName: " สมชาย ", workDate: "2026-12-01", amount: 50, amountHidden: false },
+    { ...dated[2]!, beneficiaryName: "มาลี", workDate: "2026-12-02", amount: 10, amountHidden: true },
+  ] as ListRow[];
+  const s = summarize(pick2);
+  assert.equal(s.people, 2);
+  assert.equal(Object.keys(s.days).length, 2);
+  assert.equal(s.total, 3);
+  assert.equal(s.sum, 150);
+  assert.equal(s.hidden, 1);
 });

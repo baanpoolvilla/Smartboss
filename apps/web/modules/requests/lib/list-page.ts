@@ -16,22 +16,32 @@ export interface ListFilter {
   q: string;
   /** YYYY-MM — ใช้เฉพาะแท็บ ทั้งหมด/ของฉัน ตอนไม่ได้ค้นหา */
   viewMonth: string;
+  /** ช่วงวันที่สร้างใบ YYYY-MM-DD (รวมปลายทั้งสองข้าง) — ใส่แล้วใช้แทนการดูทีละเดือน · ไม่ใส่ = ทำงานเหมือนเดิม */
+  from?: string;
+  to?: string;
 }
 export interface ListSummary {
   total: number;
   sum: number;
   hidden: number;
   days: Record<string, { count: number; total: number }>;
+  /** จำนวนคนไม่ซ้ำ (ชื่อผู้รับ) ในรายการที่แสดง */
+  people: number;
 }
 export type TabCounts = Record<"me" | "pay" | "mine" | "open", number>;
 
-export const isMonthly = (f: Pick<ListFilter, "tab" | "q">) => (f.tab === "all" || f.tab === "mine") && !f.q.trim();
+export const hasRange = (f: Pick<ListFilter, "from" | "to">) => !!(f.from || f.to);
+
+export const isMonthly = (f: Pick<ListFilter, "tab" | "q" | "from" | "to">) => (f.tab === "all" || f.tab === "mine") && !f.q.trim() && !hasRange(f);
 
 export function filterRows(rows: ListRow[], f: ListFilter): ListRow[] {
   const needle = f.q.trim().toLowerCase();
   const monthly = isMonthly(f);
   const list = rows.filter((r) => {
     if (monthly && !r.workDate.startsWith(f.viewMonth)) return false;
+    // ช่วงวันที่สร้างใบ — ใช้ได้ทุกแท็บ (ตรงกับคอลัมน์ "วันที่สร้าง")
+    if (f.from && r.createdDate < f.from) return false;
+    if (f.to && r.createdDate > f.to) return false;
     if (f.tab === "me" && !r.waitingMe) return false;
     if (f.tab === "pay" && !r.toPay) return false;
     if (f.tab === "mine" && !r.mine) return false;
@@ -46,7 +56,7 @@ export function filterRows(rows: ListRow[], f: ListFilter): ListRow[] {
 }
 
 export function summarize(shown: ListRow[]): ListSummary {
-  const out: ListSummary = { total: shown.length, sum: 0, hidden: 0, days: {} };
+  const out: ListSummary = { total: shown.length, sum: 0, hidden: 0, days: {}, people: new Set(shown.map((r) => r.beneficiaryName.trim().toLowerCase())).size };
   for (const r of shown) {
     const day = (out.days[r.workDate] ??= { count: 0, total: 0 });
     day.count++;
@@ -80,11 +90,16 @@ export function toQuery(f: ListFilter, limit: number): string {
   if (f.kinds.length) p.set("kinds", f.kinds.join(","));
   if (f.who) p.set("who", f.who);
   if (f.q) p.set("q", f.q);
+  if (f.from) p.set("from", f.from);
+  if (f.to) p.set("to", f.to);
   return p.toString();
 }
 
 export function fromQuery(sp: Record<string, string | undefined>, fallback: { tab: ListTab; viewMonth: string }): { filter: ListFilter; limit: number } {
   const limit = Math.floor(Number(sp.n));
+  const day = (v: string | undefined) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? "") ? v! : undefined);
+  const from = day(sp.from);
+  const to = day(sp.to);
   return {
     filter: {
       tab: TABS.includes(sp.tab as ListTab) ? (sp.tab as ListTab) : fallback.tab,
@@ -92,6 +107,8 @@ export function fromQuery(sp: Record<string, string | undefined>, fallback: { ta
       kinds: (sp.kinds?.split(",").filter(Boolean) ?? []) as RequestKind[],
       who: (sp.who as BeneficiaryKind) || null,
       q: (sp.q ?? "").slice(0, 100),
+      ...(from ? { from } : {}),
+      ...(to ? { to } : {}),
     },
     limit: limit > 0 ? Math.min(limit, 1000) : PAGE_SIZE,
   };

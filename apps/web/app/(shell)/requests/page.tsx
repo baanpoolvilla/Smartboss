@@ -64,8 +64,9 @@ async function Body({
   const live = all.filter((r) => r.status !== "rejected" && r.status !== "cancelled");
   const thisMonth = live.filter((r) => r.workDate.startsWith(month));
   const sumKind = (kinds: RequestKind[]) => round2(thisMonth.filter((r) => kinds.includes(r.kind) && !r.payHidden).reduce((s, r) => s + costOf(r), 0));
+  const otThisMonth = thisMonth.filter((r) => r.kind === "ot");
   const hiddenOt = thisMonth.filter((r) => r.kind === "ot" && r.payHidden).length;
-  const otMinutes = thisMonth.filter((r) => r.kind === "ot").reduce((s, r) => s + (r.otMinutes ?? 0), 0);
+  const otMinutes = otThisMonth.reduce((s, r) => s + (r.otMinutes ?? 0), 0);
   const advanceOutstanding = round2(
     live.filter((r) => r.kind === "advance" && r.beneficiaryKind === "staff" && r.deductAmount > 0 && !r.deductedAt).reduce((s, r) => s + r.deductAmount, 0),
   );
@@ -93,6 +94,7 @@ async function Body({
       beneficiaryLabel: beneficiaryLabel(r, en),
       createdByName: r.createdByName,
       workDate: r.workDate,
+      createdDate: new Date(r.createdAt).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }),
       amount: r.netAmount,
       amountHidden: r.payHidden,
       status: statusOf(r, ceo, en),
@@ -125,7 +127,12 @@ async function Body({
     {
       label: "OT",
       value: sumKind(["ot"]),
-      sub: tx("k69", { p0: thisMonth.filter((r) => r.kind === "ot").length, p1: hoursText(otMinutes, en), p2: hiddenOt > 0 ? tx("k68", { p0: hiddenOt }) : "" }),
+      // "N รายการ · N วัน · N คน · N ชม." (ผู้ใช้ 21/12/2569) — วัน = วันที่ทำงานไม่ซ้ำ · คน = ชื่อผู้ทำ OT ไม่ซ้ำ
+      sub: tx("k69", {
+        p0: otThisMonth.length,
+        p1: `${new Set(otThisMonth.map((r) => r.workDate)).size}${en ? " days" : " วัน"} · ${new Set(otThisMonth.map((r) => r.beneficiaryName.trim().toLowerCase())).size}${en ? " people" : " คน"} · ${hoursText(otMinutes, en)}`,
+        p2: hiddenOt > 0 ? tx("k68", { p0: hiddenOt }) : "",
+      }),
     },
     { label: tx.raw("k70"), value: sumKind(["expense", "cash_advance"]), sub: tx.raw("k71") },
     { label: tx.raw("k72"), value: sumKind(["advance"]), sub: advanceOutstanding > 0 ? tx("k73", { p0: baht(advanceOutstanding) }) : tx.raw("k74") },

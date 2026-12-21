@@ -84,12 +84,19 @@ function drawToCanvasLegacy(file: File, maxWidth: number): Promise<HTMLCanvasEle
 }
 
 /**
+ * รูปรายงาน/งาน: ด้านยาวสุด 2560px คุณภาพ 0.88 (ผู้ใช้ 21/12/2569 "รูปไม่ชัด" · เดิม 1280px / 0.75 แล้วเซิร์ฟเวอร์แปลง WebP ซ้ำ)
+ * ตัวเลขเดียวกับตัวย่อรูปของแบบฟอร์มอื่น (lib/image-compress.ts ใช้ 2560px) — อ่านตัวหนังสือ/รอยร้าวบนรูปถ่ายมือถือได้ชัด
+ */
+export const REPORT_IMAGE_MAX_EDGE = 2560;
+export const REPORT_IMAGE_QUALITY = 0.88;
+
+/**
  * Downscale + re-encode an image client-side, then upload it to
  * /api/uploads (see H4 in the production-readiness audit — this replaced
  * storing the full data URL inline in a store/file). Returns the server path
  * to reference from then on.
  */
-export async function uploadCompressedImage(file: File, maxWidth = 1280, quality = 0.75): Promise<{ url: string; size: number }> {
+export async function uploadCompressedImage(file: File, maxWidth = REPORT_IMAGE_MAX_EDGE, quality = REPORT_IMAGE_QUALITY): Promise<{ url: string; size: number }> {
   const canvas = await drawToCanvas(file, maxWidth);
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("แปลงรูปภาพไม่สำเร็จ"))), "image/jpeg", quality),

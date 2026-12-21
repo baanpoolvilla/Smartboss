@@ -3,6 +3,7 @@ import "server-only";
 import { loadRequests, withRequestsTenant, ymd, type RequestView } from "./db";
 import { borrowOwedOf, unlinkedBorrowLeft } from "./data";
 import { monthRequests } from "./report";
+import { loadHiddenNames } from "./hidden-names";
 import { costOf, daysInMonthOf, round2, type BeneficiaryKind } from "./types";
 import type { Viewer } from "./data";
 import type { MaskedRequest } from "./pay-privacy";
@@ -130,8 +131,8 @@ export async function loadPeopleSummary(orgId: string, viewer: Viewer, month: st
   return { people, month, today: ymd(new Date()) };
 }
 
-/** ชื่อที่เคยพิมพ์ไว้ (ยังไม่มีในระบบ) — เสนอให้เลือกตอนพิมพ์ชื่อใหม่ กันชื่อเดียวกันแยกเป็น 2 คน */
-export async function typedNames(orgId: string): Promise<{ name: string; kind: BeneficiaryKind; count: number; last: string }[]> {
+/** ชื่อที่เคยพิมพ์ไว้ทั้งหมด (ยังไม่มีในระบบ) รวมที่ถูกซ่อนจากแถว "เคยลงไว้" — หน้าพนักงานใช้ตัวนี้ */
+export async function typedNamesAll(orgId: string): Promise<{ name: string; kind: BeneficiaryKind; count: number; last: string }[]> {
   const rows = await withRequestsTenant(orgId, (tx) =>
     tx.moneyRequest.findMany({
       where: { orgId, beneficiaryUserId: null, beneficiaryKind: { in: ["worker", "staff"] }, status: { notIn: ["cancelled", "rejected"] } },
@@ -150,12 +151,18 @@ export async function typedNames(orgId: string): Promise<{ name: string; kind: B
   return [...map.values()];
 }
 
+/** ชื่อที่เคยพิมพ์ไว้ (ยังไม่มีในระบบ) — เสนอให้เลือกตอนพิมพ์ชื่อใหม่ กันชื่อเดียวกันแยกเป็น 2 คน · ตัดชื่อที่ผู้ใช้กดลบออกจากแถวนี้ */
+export async function typedNames(orgId: string): Promise<{ name: string; kind: BeneficiaryKind; count: number; last: string }[]> {
+  const [all, hidden] = await Promise.all([typedNamesAll(orgId), loadHiddenNames(orgId).catch(() => new Set<string>())]);
+  return hidden.size === 0 ? all : all.filter((t) => !hidden.has(normName(t.name)));
+}
+
 /**
  * คนที่ยังไม่มีในระบบ (พิมพ์ชื่อในใบ OT/เบิก) — แสดงในหน้าพนักงานไว้ก่อน (ผู้ใช้ 2/12/2569)
  * ชื่อ · คนงาน/พนักงาน · กี่ใบ · ล่าสุด · ยืมค้าง
  */
 export async function unlinkedPeople(orgId: string): Promise<{ key: string; name: string; kind: BeneficiaryKind; count: number; last: string; borrowLeft: number }[]> {
-  const names = await typedNames(orgId);
+  const names = await typedNamesAll(orgId);
   if (names.length === 0) return [];
   const borrows = await withRequestsTenant(orgId, (tx) =>
     loadRequests(tx, orgId, { beneficiaryUserId: null, kind: { in: ["advance", "cash_advance"] }, status: { notIn: ["cancelled", "rejected", "pending"] } }, 2000),

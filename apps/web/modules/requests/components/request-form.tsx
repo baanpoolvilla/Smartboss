@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2, X } from "lucide-react";
 
+import { toast } from "sonner";
+import { hideTypedNameAction } from "../hide-name-actions";
 import { createOtGroupAction, createRequestAction, previewRequestAction, updateRequestAction, type Preview, type UploadedFile } from "../actions";
 import {
   kindMeta,
@@ -325,6 +327,42 @@ export function RequestForm({
     }
     setTyping(null);
   };
+  // ชื่อที่เคยลงไว้ (ยังไม่มีในระบบ) — กดเพิ่มได้เลยไม่ต้องพิมพ์ใหม่ (ผู้ใช้ 21/12/2569) · ชื่อหายไปเองเมื่อผูกกับคนในระบบแล้ว
+  const [forgotten, setForgotten] = useState<string[]>([]);
+  const remembered = typedNames
+    .filter((t) => (t.kind === "worker" || t.kind === "staff") && (!workerOnly || t.kind === "worker") && !forgotten.includes(t.name) && !pendingNames.some((n) => n.trim().toLowerCase() === t.name.trim().toLowerCase()))
+    .slice(0, 12);
+  // ลบชื่อออกจากแถว "เคยลงไว้" (พิมพ์ผิด/เขาออก) — ซ่อนอย่างเดียว ใบเก่าไม่ถูกแตะ
+  const forget = async (t: TypedName) => {
+    setForgotten((f) => [...f, t.name]);
+    const res = await hideTypedNameAction(t.name).catch(() => ({ ok: false as const }));
+    if (!res.ok) {
+      setForgotten((f) => f.filter((n) => n !== t.name));
+      toast.error("ลบชื่อออกไม่สำเร็จ ลองอีกครั้ง");
+    }
+  };
+  const addRemembered = (t: TypedName) => {
+    if (pendingNames.includes(t.name)) return;
+    setPendingNames([...pendingNames, t.name]);
+    setPendingStaff(t.kind === "staff" ? [...pendingStaff.filter((x) => x !== t.name), t.name] : pendingStaff.filter((x) => x !== t.name));
+    setTyping(null);
+  };
+  const rememberedRow =
+    groupMode && remembered.length > 0 ? (
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-(--ink-soft)" data-testid="ot-remembered-names">
+        <span>เคยลงไว้:</span>
+        {remembered.map((t) => (
+          <span key={t.name} className="inline-flex items-stretch overflow-hidden rounded-full border border-(--line) bg-(--bg)">
+            <button type="button" onClick={() => addRemembered(t)} className="min-h-10 px-3.5 py-1.5 text-sm text-(--ink) hover:bg-(--bg-soft)">
+              ＋ {t.name} <span className="text-(--ink-soft)">· {t.kind === "worker" ? "คนงาน" : "พนักงาน"}</span>
+            </button>
+            <button type="button" onClick={() => void forget(t)} aria-label={`ลบ ${t.name} ออกจากรายการที่เคยลงไว้`} title="ลบออกจากรายการนี้" className="flex min-h-10 w-9 items-center justify-center border-l border-(--line) text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)">
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </span>
+        ))}
+      </div>
+    ) : null;
   // ใบ OT นี้มีคนงาน/พนักงานในระบบไหม — โชว์กล่องคิดเงินของแต่ละแบบ
   const pickedPeople = [person, ...extraIds.map((id) => people.find((p) => p.userId === id) ?? null)].filter((p): p is FormPerson => !!p);
   const hasWorker = kind === "ot" && (pickedPeople.some((p) => p.isWorker) || pendingList.some((n) => !pendingStaff.includes(n)));
@@ -724,6 +762,7 @@ export function RequestForm({
             <button type="button" className="-mt-2 self-start text-xs font-medium text-(--app-strong) hover:underline" onClick={() => setTyping("")}>
               ＋ {workerOnly ? tx.raw("k534") : tx.raw("k535")}{tx.raw("k536")}</button>
           )}
+          {rememberedRow}
           {person?.isWorker && kind === "advance" && (
             <Notice tone="warn">
               <strong>{tx.raw("k537")}</strong>{tx.raw("k538")}</Notice>

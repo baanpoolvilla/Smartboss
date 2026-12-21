@@ -21,16 +21,16 @@ export function LauncherPage({
 }) {
   return (
     <div className={`mx-auto w-full ${width}`}>
-      <div className="mb-4 grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-1">
+      <div className="mb-2 grid grid-cols-[2rem_1fr_2rem] items-center gap-1 sm:mb-4 sm:grid-cols-[2.5rem_1fr_2.5rem]">
         <Link
           href={backHref}
           aria-label={`ย้อนกลับไป${backLabel}`}
           title={backLabel}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:bg-(--bg) hover:text-(--ink)"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:bg-(--bg) hover:text-(--ink) sm:h-10 sm:w-10"
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
-        <h1 className="m-0 min-w-0 text-center text-xl font-semibold text-(--ink) sm:text-2xl">{title}</h1>
+        <h1 className="m-0 min-w-0 text-center text-base font-semibold text-(--ink) sm:text-2xl">{title}</h1>
       </div>
       {children}
     </div>

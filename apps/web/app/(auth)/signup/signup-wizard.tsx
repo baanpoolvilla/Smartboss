@@ -12,7 +12,8 @@ import { TeachButton } from "@/components/tour/teach-button";
 
 const input = "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
 const STEPS = ["step1", "step2", "step3"] as const;
-const BOSS_TITLES = ["Boss", "CEO", "เจ้าของ", "ผู้จัดการ"];
+/** ชื่อเรียกหัวหน้าสูงสุดตอนสมัครล็อกเป็น Boss — จุดขายของระบบ (ผู้ใช้ 21/12/2569) · เปลี่ยนทีหลังได้ในตั้งค่าบริษัทเหมือนเดิม */
+const BOSS_TITLE = "Boss";
 
 async function post(body: Record<string, unknown>) {
   const res = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -37,7 +38,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
   const [company, setCompany] = useState("");
   const [biz, setBiz] = useState("");
   const [signer, setSigner] = useState<"boss" | "it">("boss");
-  const [bossTitle, setBossTitle] = useState("Boss");
+  const bossTitle = BOSS_TITLE;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
@@ -255,23 +256,6 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
                 </span>
               </button>
             ))}
-          </div>
-
-          <div className="grid gap-2" data-testid="signup-boss-title">
-            <span className="text-sm text-(--ink-soft)">{t("bossTitle")}</span>
-            <div className="flex flex-wrap gap-2">
-              {BOSS_TITLES.map((word) => (
-                <button
-                  key={word}
-                  type="button"
-                  onClick={() => setBossTitle(word)}
-                  className={`rounded-full px-3 py-1 text-sm ${bossTitle === word ? "bg-(--brand-navy) text-white" : "bg-(--bg-soft) text-(--ink)"}`}
-                >
-                  {word}
-                </button>
-              ))}
-              <input value={bossTitle} onChange={(e) => setBossTitle(e.target.value)} maxLength={30} className={`${input} h-8 w-32`} aria-label={t("otherTitle")} />
-            </div>
           </div>
 
           <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">

@@ -18,7 +18,7 @@ export async function toWebp(
   try {
     const { default: sharp } = await import("sharp");
     // rotate() = หมุนตาม EXIF ก่อน เพราะ metadata ถูกตัดทิ้งหลังแปลง
-    const out = await sharp(buf).rotate().webp({ quality: 85 }).toBuffer();
+    const out = await sharp(buf).rotate().webp({ quality: 90 }).toBuffer();
     return out.length < buf.length ? out : null;
   } catch (err) {
     console.error("[storage] แปลง WebP ไม่สำเร็จ เก็บไฟล์เดิม", err);

@@ -123,13 +123,26 @@ export async function createPmAction(formData: FormData) {
     description: (formData.get("description") as string) || undefined,
     mode: formData.get("mode"),
     frequency: (formData.get("frequency") as string) || "monthly",
-    nextDueDate: formData.get("nextDueDate"),
+    // เลือกวันเอง: วันกำหนดรอบแรกคำนวณเองจากวันที่เลือก (ฟอร์มไม่ส่งมา)
+    nextDueDate: formData.get("nextDueDate") || (formData.get("scheduleKind") === "dates" ? todayBkkDate().toISOString().slice(0, 10) : null),
     roundsPerYear: (formData.get("roundsPerYear") as string) || undefined,
     totalRounds: (formData.get("totalRounds") as string) || undefined,
     assignedTo: (formData.get("assignedTo") as string) || undefined,
   });
   if (!parsed.success) return;
   const d = parsed.data;
+
+  // เลือกวันเองจากปฏิทิน (ใช้ได้กับ "ทำต่อเนื่อง" เท่านั้น) — ระบบล็อกวันเดิม ใช้แทนความถี่ทั้งหมด
+  let fixedDates: string[] = [];
+  if (formData.get("scheduleKind") === "dates" && d.mode === "continuous") {
+    try {
+      const raw: unknown = JSON.parse(String(formData.get("fixedDates") ?? "[]"));
+      fixedDates = cleanFixedDates(Array.isArray(raw) ? raw.map(String) : []);
+    } catch {
+      fixedDates = [];
+    }
+    if (fixedDates.length === 0) throw new Error("เลือกวันที่ต้องทำ PM อย่างน้อย 1 วัน");
+  }
 
   let roundsPerYear: number | null = null;
   let totalRounds: number | null = null;
@@ -146,8 +159,8 @@ export async function createPmAction(formData: FormData) {
     totalRounds = Number.isFinite(t) && t >= 2 ? t : 6;
   }
 
-  if (isPastDay(d.nextDueDate)) throw new Error("วันกำหนดรอบแรกย้อนหลังไม่ได้");
-  const due = parseDate(d.nextDueDate);
+  if (fixedDates.length === 0 && isPastDay(d.nextDueDate)) throw new Error("วันกำหนดรอบแรกย้อนหลังไม่ได้");
+  const due = fixedDates.length > 0 ? firstLockedRound(fixedDates, todayBkkDate()) : parseDate(d.nextDueDate);
   const session = await requireOrg();
   const ccUserIds = formData.getAll("ccUserIds").map(String).filter(Boolean);
 
@@ -160,6 +173,7 @@ export async function createPmAction(formData: FormData) {
     nextDueDate: due,
     anchorDate: due,
     roundsPerYear,
+    ...(fixedDates.length > 0 ? { fixedDates } : {}),
     totalRounds,
     assignedTo: d.assignedTo || null,
     ...(await teamFromForm(orgId, formData, d.assignedTo || null)),

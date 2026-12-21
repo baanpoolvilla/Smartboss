@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { whenHistorySettled } from "@/lib/back-to-close";
+import { guardDuplicateWorkOrder } from "@/modules/maintenance/lib/existing-work-order";
 import {
   WORK_ORDER_DESCRIPTION_MAX,
   WORK_ORDER_PREFILL_KEY,
@@ -46,13 +47,17 @@ export function useReportWorkOrderOpener(topic: ReportTopic) {
       images,
       source: { label: base.source.label, link: base.source.link },
     };
-    try {
-      sessionStorage.setItem(WORK_ORDER_PREFILL_KEY, JSON.stringify(prefill));
-    } catch {
-      toast.error("เติมข้อมูลจากรีพอตไม่ได้ กรุณากรอกในหน้าสร้างใบงานเอง");
-    }
-    // เมนู ⋯ บนมือถือเพิ่งปิด ระบบปุ่มย้อนกลับกำลังถอยประวัติ 1 ช่อง — push ทันทีจะถูกถอยทิ้ง หน้าไม่เปลี่ยน
-    setTimeout(() => whenHistorySettled(() => router.push("/maintenance/work-orders/new?fromReport=1")), 0);
+    const go = () => {
+      try {
+        sessionStorage.setItem(WORK_ORDER_PREFILL_KEY, JSON.stringify(prefill));
+      } catch {
+        toast.error("เติมข้อมูลจากรีพอตไม่ได้ กรุณากรอกในหน้าสร้างใบงานเอง");
+      }
+      // เมนู ⋯ บนมือถือเพิ่งปิด ระบบปุ่มย้อนกลับกำลังถอยประวัติ 1 ช่อง — push ทันทีจะถูกถอยทิ้ง หน้าไม่เปลี่ยน
+      setTimeout(() => whenHistorySettled(() => router.push("/maintenance/work-orders/new?fromReport=1")), 0);
+    };
+    // มีใบจากข้อความนี้แล้ว → ถามก่อน กันเปิดซ้ำเป็น 2 ใบ (ผู้ใช้ 21/12/2569)
+    void guardDuplicateWorkOrder(base.source.link, go, (id) => whenHistorySettled(() => router.push(`/maintenance/work-orders/${id}`)));
   }
 
   return { canOpen, open };

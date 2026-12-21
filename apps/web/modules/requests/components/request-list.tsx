@@ -24,6 +24,8 @@ export interface ListRow {
   beneficiaryLabel: string;
   createdByName: string;
   workDate: string;
+  /** วันที่สร้างใบ (ตามเวลาไทย, YYYY-MM-DD) — คอลัมน์วันที่ในรายการโชว์ตัวนี้ ส่วนวันที่ทำอยู่ในหน้ารายละเอียด */
+  createdDate: string;
   amount: number;
   /** ยอด OT พนักงานประจำที่คนดูไม่มีสิทธิ์เห็น (บอกเงินเดือนได้) — แสดง "ซ่อนยอด" แทนตัวเลข */
   amountHidden?: boolean;
@@ -87,6 +89,9 @@ export function RequestsHome({
   const [kinds, setKinds] = useState<RequestKind[]>(server?.filter.kinds ?? []);
   const [who, setWho] = useState<BeneficiaryKind | null>(server?.filter.who ?? null);
   const [q, setQ] = useState(server?.filter.q ?? "");
+  // ช่วงวันที่สร้างใบ (ผู้ใช้ 21/12/2569) — ใส่แล้วใช้แทนการดูทีละเดือน
+  const [from, setFrom] = useState(server?.filter.from ?? "");
+  const [to, setTo] = useState(server?.filter.to ?? "");
   const [filterOpen, setFilterOpen] = useState(false);
   // ทั้งหมด/ของฉัน ดูทีละเดือน แบ่งตามวัน (ผู้ใช้ 31/10/2569 "กลัวมีเยอะแล้วมองไม่ออก") — แท็บงานค้างไม่แบ่งเดือน, พิมพ์ค้นหา = ค้นทุกเดือน
   const [viewMonth, setViewMonth] = useState(server?.filter.viewMonth ?? month);
@@ -113,15 +118,16 @@ export function RequestsHome({
     { id: "open", label: tx.raw("k4"), n: counts.open, show: showAllTab },
     { id: "all", label: tx.raw("k5"), show: showAllTab },
   ];
-  const activeFilters = kinds.length + (who ? 1 : 0) + (q.trim() ? 1 : 0);
+  const ranged = !!(from || to);
+  const activeFilters = kinds.length + (who ? 1 : 0) + (q.trim() ? 1 : 0) + (ranged ? 1 : 0);
 
-  const filter = { tab, kinds, who, q, viewMonth };
+  const filter = { tab, kinds, who, q, viewMonth, ...(from ? { from } : {}), ...(to ? { to } : {}) };
   const monthly = isMonthly(filter);
   // แบ่งหน้าฝั่งเซิร์ฟเวอร์ (TOR แถว 153): rows คือชุดที่กรองและตัดมาแล้ว ยอดรวมมาจากเซิร์ฟเวอร์
-  const shown = useMemo(() => (server ? rows : filterRows(rows, { tab, kinds, who, q, viewMonth })), [server, rows, tab, kinds, who, q, viewMonth]);
+  const shown = useMemo(() => (server ? rows : filterRows(rows, { tab, kinds, who, q, viewMonth, ...(from ? { from } : {}), ...(to ? { to } : {}) })), [server, rows, tab, kinds, who, q, viewMonth, from, to]);
   const summary = server ? server.summary : summarize(shown);
   // ทยอยแสดงทีละชุด (TOR แถว 153) — เปลี่ยนแท็บ/ตัวกรองเริ่มชุดแรกใหม่
-  const paging = useScrollPaging(summary.total, `${tab}|${viewMonth}|${q}|${who ?? ""}|${kinds.join(",")}`);
+  const paging = useScrollPaging(summary.total, `${tab}|${viewMonth}|${q}|${who ?? ""}|${kinds.join(",")}|${from}|${to}`);
   const router = useRouter();
   const query = server ? toQuery(filter, paging.count) : "";
   const stale = !!server && query !== server.query;
@@ -269,6 +275,26 @@ export function RequestsHome({
                 ))}
               </div>
             </div>
+            <div>
+              <div className="mb-1.5 text-xs font-semibold text-(--ink-soft)">{en ? "Created between" : "วันที่สร้างใบ"}</div>
+              <div className="flex items-center gap-2">
+                <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label={en ? "From date" : "ตั้งแต่วันที่"} className="h-9 min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg) px-2 text-sm" />
+                <span className="text-xs text-(--ink-soft)">{en ? "to" : "ถึง"}</span>
+                <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label={en ? "To date" : "ถึงวันที่"} className="h-9 min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg) px-2 text-sm" />
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {(
+                  [
+                    [en ? "This month" : "เดือนนี้", `${month}-01`, `${month}-31`],
+                    [en ? "Last month" : "เดือนที่แล้ว", `${shiftMonthOf(month, -1)}-01`, `${shiftMonthOf(month, -1)}-31`],
+                  ] as [string, string, string][]
+                ).map(([label, a, b]) => (
+                  <button key={label} type="button" onClick={() => { setFrom(a); setTo(b); }} className="h-7 rounded-full border border-(--line) px-2.5 text-xs text-(--ink) hover:bg-(--bg-soft)">
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="flex items-center justify-between border-t border-(--line) pt-3 text-xs text-(--ink-soft)">
               <span>{tx.raw("k25")}{summary.total}{tx.raw("k26")}</span>
               <button
@@ -279,6 +305,8 @@ export function RequestsHome({
                   setKinds([]);
                   setWho(null);
                   setQ("");
+                  setFrom("");
+                  setTo("");
                 }}
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />{tx.raw("k27")}</button>
@@ -389,6 +417,23 @@ export function RequestsHome({
                   “{q.trim()}” <X className="h-3 w-3" aria-label={tx.raw("k41")} />
                 </button>
               )}
+              {ranged && (
+                <button type="button" onClick={() => { setFrom(""); setTo(""); }} className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 font-medium text-(--ink)">
+                  {from ? thaiDate(from, en) : "…"} – {to ? thaiDate(to, en) : "…"} <X className="h-3 w-3" aria-label={en ? "Clear date range" : "ล้างช่วงวันที่"} />
+                </button>
+              )}
+            </div>
+          )}
+
+          {ranged && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-lg) border border-(--line) bg-(--bg) px-3 py-2 text-xs text-(--ink-soft)" data-testid="range-summary">
+              <span className="text-sm font-bold text-(--ink)">{en ? "Date range" : "ช่วงวันที่สร้างใบ"}</span>
+              <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <span>{en ? "Total " : "รวม "}<strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong></span>
+                <span><strong className="tabular-nums text-(--ink)">{summary.total}</strong>{en ? " requests" : " รายการ"}</span>
+                <span><strong className="tabular-nums text-(--ink)">{Object.keys(summary.days).length}</strong>{en ? " work days" : " วันทำงาน"}</span>
+                <span><strong className="tabular-nums text-(--ink)">{summary.people}</strong>{en ? " people" : " คน"}</span>
+              </span>
             </div>
           )}
 
@@ -404,7 +449,7 @@ export function RequestsHome({
               {viewMonth !== month && (
                 <button type="button" onClick={() => setViewMonth(month)} className="text-xs font-medium text-(--app-strong) hover:underline">{tx.raw("k44")}</button>
               )}
-              <span className="ml-auto text-xs text-(--ink-soft)">{tx.raw("k45")}<strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong> · {summary.total}{tx.raw("k46")}</span>
+              <span className="ml-auto text-xs text-(--ink-soft)">{tx.raw("k45")}<strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong> · {summary.total}{tx.raw("k46")} · {Object.keys(summary.days).length}{en ? " work days" : " วันทำงาน"} · {summary.people}{en ? " people" : " คน"}</span>
             </div>
           )}
           <div aria-busy={stale} className={stale ? "pointer-events-none opacity-50 transition-opacity" : "contents"}>
@@ -443,14 +488,14 @@ export function RequestsHome({
                           <div className="mt-0.5 truncate text-xs text-(--ink-soft)">
                             {r.code}
                             {r.meta ? ` · ${r.meta}` : ""}
-                            <span className="xl:hidden"> · {r.beneficiaryName} · {thaiDate(r.workDate, en)}</span>
+                            <span className="xl:hidden"> · {r.beneficiaryName} · {thaiDate(r.createdDate, en)}</span>
                           </div>
                         </div>
                         <div className="hidden min-w-0 xl:block">
                           <div className="truncate text-sm text-(--ink)">{r.beneficiaryName}</div>
                           <div className="text-xs text-(--ink-soft)">{r.beneficiaryLabel}</div>
                         </div>
-                        <div className="hidden text-sm text-(--ink) xl:block">{thaiDate(r.workDate, en)}</div>
+                        <div className="hidden text-sm text-(--ink) xl:block">{thaiDate(r.createdDate, en)}</div>
                         <div className="col-start-1 row-start-2 xl:col-auto xl:row-auto">
                           <StatusChip info={r.status} />
                         </div>

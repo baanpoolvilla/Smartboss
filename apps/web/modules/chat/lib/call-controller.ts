@@ -686,12 +686,44 @@ export function onUpdate(call: ChatCallDTO) {
   teardown(label);
 }
 
+/**
+ * บอกระบบมือถือว่า "กำลังคุยสายอยู่" (Media Session) — เบราว์เซอร์/ระบบจะนับเป็นสื่อที่กำลังเล่น
+ * ไม่พักเสียงเร็วตอนจอดับหรือแนบหู และมีปุ่มวางสายบนจอล็อก (ผู้ใช้ 21/12/2569 "แนบหูแล้วจอดับ ไม่ได้ยิน")
+ * ช่วยได้เท่าที่เครื่อง/เบราว์เซอร์ยอม — จอที่ดับเพราะเซ็นเซอร์ใกล้ตัวเครื่อง เว็บบังคับไม่ได้ · ไม่มี API = ข้าม
+ */
+function syncMediaSession() {
+  const ms = typeof navigator !== "undefined" ? (navigator as Navigator & { mediaSession?: MediaSession }).mediaSession : undefined;
+  if (!ms) return;
+  try {
+    if (useCallStore.getState().phase === "active") {
+      if (typeof MediaMetadata !== "undefined") ms.metadata = new MediaMetadata({ title: "กำลังโทร", artist: "SmartBoss" });
+      ms.playbackState = "playing";
+      try {
+        ms.setActionHandler("hangup" as MediaSessionAction, () => void hangUp("วางสายแล้ว"));
+      } catch {
+        /* เบราว์เซอร์ไม่รู้จักปุ่มวางสาย — ข้าม */
+      }
+    } else {
+      ms.playbackState = "none";
+      ms.metadata = null;
+      try {
+        ms.setActionHandler("hangup" as MediaSessionAction, null);
+      } catch {
+        /* ข้าม */
+      }
+    }
+  } catch {
+    /* Media Session ใช้ไม่ได้ ไม่กระทบสาย */
+  }
+}
+
 // จอไม่ดับเองตลอดสาย (เรียกเข้า/รอสาย/คุยอยู่) · จบสาย = ปล่อย
 if (typeof window !== "undefined") {
   useCallStore.subscribe((s, prev) => {
     if (s.phase === prev.phase) return;
     if (inCall()) void keepScreenOn();
     else releaseScreen();
+    syncMediaSession();
   });
 }
 

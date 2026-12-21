@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlarmClock, Settings, X } from "lucide-react";
+import { AlarmClock, ChevronDown, Settings, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
@@ -27,6 +27,14 @@ const MODULE_LABEL: Record<ModuleFilter, string> = {
   maintenance: "ซ่อมบำรุง",
   hr: "ระบบบุคคล",
 };
+
+function ActiveChip({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <button type="button" onClick={onClear} className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 font-medium text-(--ink)">
+      {label} <X className="h-3 w-3" aria-label="เอาตัวกรองนี้ออก" />
+    </button>
+  );
+}
 
 /**
  * รวมแจ้งเตือนทุกแหล่ง (report_task + maintenance) เป็นลิสต์เดียว พร้อม
@@ -84,6 +92,7 @@ export function NotificationsPageClient() {
   const [category, setCategory] = useState<NotifCategory | "all">("all");
   const [room, setRoom] = useState<string>("all");
   const [range, setRange] = useState<NotifRange>("all");
+  const [panelOpen, setPanelOpen] = useState(false);
 
   // ตัวเลือกในฟิลเตอร์ "ประเภท"/"ห้อง" แสดงเฉพาะค่าที่มีจริงในลิสต์ — กันเมนู
   // ยาวเปล่าๆ ด้วยตัวเลือกที่ไม่มีแจ้งเตือนไหนตรงเลยสักอัน
@@ -112,6 +121,8 @@ export function NotificationsPageClient() {
   );
 
   const hasActiveFilters = status !== "all" || moduleFilter !== "all" || category !== "all" || room !== "all" || range !== "all";
+  // จำนวนตัวกรองในแผง (ไม่นับ ทั้งหมด/ยังไม่อ่าน ที่อยู่นอกแผง)
+  const panelFilterCount = [moduleFilter, category, room, range].filter((v) => v !== "all").length;
   function clearFilters() {
     setStatus("all");
     setModuleFilter("all");
@@ -215,16 +226,14 @@ export function NotificationsPageClient() {
               <button
                 type="button"
                 onClick={() => toggleShowAll(false)}
-                className="rounded-full px-3 py-1 font-medium transition-colors"
-                style={!showAll ? { backgroundColor: "var(--brand-green-dark)", color: "#fff" } : { color: "var(--ink-soft)" }}
+                className={`rounded-full px-3 py-1 font-medium transition-colors ${!showAll ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
               >
                 เฉพาะฉัน
               </button>
               <button
                 type="button"
                 onClick={() => toggleShowAll(true)}
-                className="rounded-full px-3 py-1 font-medium transition-colors"
-                style={showAll ? { backgroundColor: "var(--brand-green-dark)", color: "#fff" } : { color: "var(--ink-soft)" }}
+                className={`rounded-full px-3 py-1 font-medium transition-colors ${showAll ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
               >
                 {owner ? "ภาพรวมทั้งบริษัท" : "ภาพรวมแผนกที่ดูแล"}
               </button>
@@ -251,92 +260,132 @@ export function NotificationsPageClient() {
         <TooManyNotificationsBanner items={items} onGoToSettings={() => router.push("/notifications/settings")} />
       </div>
 
-      {/* แถบฟิลเตอร์ — sticky บนสุด ไม่ต้องเลื่อนขึ้นไปหาเวลาสลับ */}
-      <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2 overflow-x-auto border-b border-(--line) bg-(--bg)/95 px-4 py-2.5 backdrop-blur max-sm:[&>*]:shrink-0 sm:flex-wrap">
-        <div className="inline-flex rounded-full border border-(--line) bg-(--bg-soft) p-0.5 text-xs">
+      {/* แถบฟิลเตอร์ — sticky บนสุด · แถวเดียว: ทั้งหมด/ยังไม่อ่าน + ปุ่ม "ตัวกรอง" (เปิดแผงตัวเลือกที่เหลือ) แทนช่องเลือก 4 อันเรียงยาว (ผู้ใช้ 21/12/2569 "ดูแปลก รก") */}
+      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-(--line) bg-(--bg)/95 px-4 py-2.5 backdrop-blur">
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-full border border-(--line) bg-(--bg-soft) p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setStatus("all")}
+              className={`rounded-full px-3 py-1 font-medium transition-colors ${status === "all" ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
+            >
+              ทั้งหมด
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatus("unread")}
+              className={`rounded-full px-3 py-1 font-medium transition-colors ${status === "unread" ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
+            >
+              ยังไม่อ่าน
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setStatus("all")}
-            className="rounded-full px-3 py-1 font-medium transition-colors"
-            style={status === "all" ? { backgroundColor: "var(--brand-green-dark)", color: "#fff" } : { color: "var(--ink-soft)" }}
+            onClick={() => setPanelOpen((v) => !v)}
+            aria-expanded={panelOpen}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
+              panelFilterCount > 0 ? "border-(--brand-navy) bg-(--brand-navy) text-white" : "border-(--line) text-(--ink) hover:bg-(--bg-soft)"
+            }`}
           >
-            ทั้งหมด
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            ตัวกรอง
+            {panelFilterCount > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[11px] tabular-nums">{panelFilterCount}</span>}
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${panelOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            onClick={() => setStatus("unread")}
-            className="rounded-full px-3 py-1 font-medium transition-colors"
-            style={status === "unread" ? { backgroundColor: "var(--brand-green-dark)", color: "#fff" } : { color: "var(--ink-soft)" }}
-          >
-            ยังไม่อ่าน
-          </button>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
+            >
+              <X className="h-3 w-3" />
+              ล้าง
+            </button>
+          )}
         </div>
 
-        <Select value={moduleFilter} onValueChange={(v) => setModuleFilter((v ?? "all") as ModuleFilter)}>
-          <SelectTrigger className="h-8 w-auto min-w-[7.5rem] text-xs">
-            <SelectValue>{MODULE_LABEL[moduleFilter]}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(["all", "report", "maintenance", "hr"] as const).map((m) => (
-              <SelectItem key={m} value={m}>
-                {MODULE_LABEL[m]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {panelOpen && (
+          <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
+              โมดูล
+              <Select value={moduleFilter} onValueChange={(v) => setModuleFilter((v ?? "all") as ModuleFilter)}>
+                <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
+                  <SelectValue>{MODULE_LABEL[moduleFilter]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {(["all", "report", "maintenance", "hr"] as const).map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {MODULE_LABEL[m]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
 
-        <Select value={category} onValueChange={(v) => setCategory((v ?? "all") as NotifCategory | "all")}>
-          <SelectTrigger className="h-8 w-auto min-w-[8rem] text-xs">
-            <SelectValue>{category === "all" ? "ทุกประเภท" : labelForCategory(category)}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">ทุกประเภท</SelectItem>
-            {availableCategories.map((c) => (
-              <SelectItem key={c} value={c}>
-                {labelForCategory(c)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
+              ประเภท
+              <Select value={category} onValueChange={(v) => setCategory((v ?? "all") as NotifCategory | "all")}>
+                <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
+                  <SelectValue>{category === "all" ? "ทุกประเภท" : labelForCategory(category)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">ทุกประเภท</SelectItem>
+                  {availableCategories.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {labelForCategory(c)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
 
-        {availableRooms.length > 0 && (
-          <Select value={room} onValueChange={(v) => setRoom(v ?? "all")}>
-            <SelectTrigger className="h-8 w-auto min-w-[8rem] text-xs">
-              <SelectValue>{room === "all" ? "ทุกห้อง" : room}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">ทุกห้อง</SelectItem>
-              {availableRooms.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {r}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            {availableRooms.length > 0 && (
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
+                ห้อง
+                <Select value={room} onValueChange={(v) => setRoom(v ?? "all")}>
+                  <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
+                    <SelectValue>{room === "all" ? "ทุกห้อง" : room}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">ทุกห้อง</SelectItem>
+                    {availableRooms.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {r}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </label>
+            )}
+
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
+              ช่วงเวลา
+              <Select value={range} onValueChange={(v) => setRange((v ?? "all") as NotifRange)}>
+                <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
+                  <SelectValue>{RANGE_LABEL[range]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {(["today", "7d", "month", "all"] as const).map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {RANGE_LABEL[r]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+          </div>
         )}
 
-        <Select value={range} onValueChange={(v) => setRange((v ?? "all") as NotifRange)}>
-          <SelectTrigger className="h-8 w-auto min-w-[7.5rem] text-xs">
-            <SelectValue>{RANGE_LABEL[range]}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(["today", "7d", "month", "all"] as const).map((r) => (
-              <SelectItem key={r} value={r}>
-                {RANGE_LABEL[r]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs sm:ml-auto font-medium text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
-          >
-            <X className="h-3 w-3" />
-            ล้างฟิลเตอร์
-          </button>
+        {/* ตัวกรองที่ใช้อยู่ — เห็นตลอดแม้แผงปิด กดป้ายเพื่อเอาออกทีละอัน */}
+        {!panelOpen && panelFilterCount > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+            {moduleFilter !== "all" && <ActiveChip label={MODULE_LABEL[moduleFilter]} onClear={() => setModuleFilter("all")} />}
+            {category !== "all" && <ActiveChip label={labelForCategory(category)} onClear={() => setCategory("all")} />}
+            {room !== "all" && <ActiveChip label={room} onClear={() => setRoom("all")} />}
+            {range !== "all" && <ActiveChip label={RANGE_LABEL[range]} onClear={() => setRange("all")} />}
+          </div>
         )}
       </div>
 
