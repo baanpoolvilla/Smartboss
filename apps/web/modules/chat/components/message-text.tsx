@@ -13,7 +13,7 @@ function escapeRe(s: string): string {
 }
 
 /** แยกลิงก์ให้กดได้ */
-function linkify(text: string, keyPrefix: string): ReactNode[] {
+export function linkify(text: string, keyPrefix: string): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(URL_RE)) {

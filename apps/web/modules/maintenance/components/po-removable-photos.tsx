@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X, ImagePlus } from "lucide-react";
+import { X, ImagePlus, Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { fileForEditing, openAnnotator } from "@/lib/annotate/annotate";
+import { compressImage } from "@/lib/image-compress";
 import { useRouter } from "next/navigation";
 import { PhotoStrip } from "./photos";
 import { useTranslations } from "next-intl";
@@ -11,16 +14,34 @@ export function PoRemovablePhotos({
   urls,
   onRemove,
   onAdd,
+  onReplace,
 }: {
   urls: string[];
   onRemove: (url: string) => Promise<void>;
   onAdd?: (formData: FormData) => Promise<void>;
+  /** ส่งมา = มีปุ่มปากกาวาดบนรูปที่บันทึกแล้ว (แทนรูปเดิมตำแหน่งเดิม) */
+  onReplace?: (url: string, formData: FormData) => Promise<void>;
 }) {
   const tx = useTranslations("maint");
   const router = useRouter();
   const [pending, start] = useTransition();
   const [gone, setGone] = useState<string[]>([]);
   const shown = urls.filter((u) => !gone.includes(u));
+  const edit = async (url: string) => {
+    try {
+      const drawn = await openAnnotator(await fileForEditing(url));
+      if (!drawn || !onReplace) return;
+      if (!window.confirm("บันทึกรูปที่แก้แทนรูปเดิม?")) return;
+      const fd = new FormData();
+      fd.append("image", await compressImage(drawn));
+      start(async () => {
+        await onReplace(url, fd);
+        router.refresh();
+      });
+    } catch {
+      toast.error("เปิดรูปนี้เพื่อแก้ไขไม่ได้");
+    }
+  };
   return (
     <div className="flex flex-wrap gap-2">
       {shown.map((u) => (
@@ -42,6 +63,11 @@ export function PoRemovablePhotos({
           >
             <X className="h-3.5 w-3.5" />
           </button>
+          {onReplace && (
+            <button type="button" disabled={pending} title="วาด/เขียนบนรูป" aria-label="วาด/เขียนบนรูป" onClick={() => void edit(u)} className="absolute bottom-1 right-1 rounded-full bg-black/65 p-1.5 text-white">
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       ))}
       {onAdd && (

@@ -1,5 +1,6 @@
 "use server";
 
+import { appendLinks } from "@/modules/maintenance/lib/wo-links";
 import { roundDockRefId } from "@/modules/maintenance/lib/pm-rounds";
 import { createHash, randomUUID } from "node:crypto";
 import { checklistAllowsClose, checklistFromTemplate, itemsOf, readChecklist, readChecklistTemplate, remainingCount } from "@/modules/maintenance/lib/work-order-checklist";
@@ -134,7 +135,8 @@ export async function createWorkOrderAction(formData: FormData) {
     ccUserIds,
     priority: (formData.get("priority") as string) || "medium",
     dueDate: (formData.get("dueDate") as string) || undefined,
-    description: (formData.get("description") as string) || undefined,
+    // ลิงก์วิดีโอ/เอกสารต่อท้ายรายละเอียด (lib/wo-links.ts)
+    description: appendLinks(String(formData.get("description") ?? ""), formData.getAll("links").map(String)).description || undefined,
     assetId: (formData.get("assetId") as string) || undefined,
     pmScheduleId: (formData.get("pmScheduleId") as string) || undefined,
   });
@@ -1287,6 +1289,23 @@ export async function addWoPhotosAction(workOrderId: string, kind: WoPhotoKind, 
   const all = [...cur, ...urls];
   await updateWorkOrder(s.orgId, workOrderId, kind === "before" ? { photoUrls: all } : { afterPhotoUrls: all });
   await woLog(s, wo, "update", `เพิ่มภาพ${kind === "before" ? "ก่อน" : "หลัง"}แก้ไข ${urls.length} รูป`);
+  revalidatePath(`/maintenance/work-orders/${workOrderId}`);
+}
+
+/** วาด/เขียนบนรูปที่บันทึกแล้ว — แทนรูปเดิมตำแหน่งเดิม · สิทธิ์เดียวกับลบ/เพิ่มรูป */
+export async function replaceWoPhotoAction(workOrderId: string, kind: WoPhotoKind, url: string, formData: FormData) {
+  const g = await woPhotoGuard(workOrderId);
+  if (!g) return;
+  const { s, wo } = g;
+  const cur = kind === "before" ? wo.photoUrls : wo.afterPhotoUrls;
+  const file = formData.get("image");
+  if (!cur.includes(url) || !(file instanceof File) || file.size === 0 || !file.type.startsWith("image/")) return;
+  const [next] = await putFiles(kind === "before" ? `${s.orgId}/maintenance/work-orders` : `${s.orgId}/maintenance/work-orders/after`, [file]);
+  if (!next) return;
+  const all = cur.map((u) => (u === url ? next : u));
+  await updateWorkOrder(s.orgId, workOrderId, kind === "before" ? { photoUrls: all } : { afterPhotoUrls: all });
+  await deleteFiles([url]).catch(() => 0);
+  await woLog(s, wo, "update", `แก้ไข (วาดบน) ภาพ${kind === "before" ? "ก่อน" : "หลัง"}แก้ไข 1 รูป`);
   revalidatePath(`/maintenance/work-orders/${workOrderId}`);
 }
 

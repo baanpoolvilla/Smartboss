@@ -1,6 +1,7 @@
 import { Input } from "@smartboss/ui/components/input";
 import { textareaClass } from "@/modules/maintenance/components/ui";
 import { FilePreviewInput } from "@/modules/maintenance/components/photos";
+import { WoLinkInputs } from "@/modules/maintenance/components/wo-link-inputs";
 import { MultiPicker, AssigneeAndCc } from "@/modules/maintenance/components/multi-picker";
 import { createWorkOrderAction } from "@/app/(shell)/maintenance/work-orders/actions";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
@@ -160,12 +161,15 @@ export function WorkOrderCreateForm({
 
       {/* เช็กลิสต์เห็นในฟอร์มเลยแบบงาน (ผู้ใช้ 14/12/2569 "ต้องกดเข้าไปดู") · รูปภาพยังอยู่ในตัวเลือกขั้นสูง (6/11/2569) */}
       <div id="wo-checklist-slot" className="flex flex-col pl-8 empty:hidden" />
+      {/* รูปและลิงก์อยู่หน้าฟอร์มเลย ไม่ต้องเปิดตัวเลือกขั้นสูง (ผู้ใช้ 21/12/2569 — แทนกติกา 6/11 ที่ซ่อนรูปไว้) */}
+      <Row icon={Paperclip}>
+        <div className="flex min-w-0 flex-col gap-2">
+          <FilePreviewInput name="photos" label="รูปภาพ" attachStyle editable />
+          <WoLinkInputs />
+        </div>
+      </Row>
       <div className="pl-8">
         <WoAdvancedOptions canOpenPr={canOpenPr} defaultNoExpense={defaultNoExpense} ccOptions={userOptions}>
-          <div className="flex min-w-0 items-start gap-2">
-            <Paperclip className="mt-1 h-4 w-4 shrink-0 text-(--ink-soft)" aria-hidden="true" />
-            <FilePreviewInput name="photos" label="รูปภาพ" attachStyle />
-          </div>
         </WoAdvancedOptions>
       </div>
 

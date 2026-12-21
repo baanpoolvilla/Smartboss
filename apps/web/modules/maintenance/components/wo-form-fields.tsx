@@ -213,14 +213,12 @@ export function WoAdvancedOptions({
   // คนที่เป็นผู้รับผิดชอบอยู่แล้วไม่ต้องอยู่ใน CC — ช่องอยู่คนละส่วนของฟอร์ม อ่านค่าจาก select
   const [assignee, setAssignee] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
-  const [photoCount, setPhotoCount] = useState(0);
   const [checkCount, setCheckCount] = useState(0);
   useEffect(() => {
     const form = rootRef.current?.closest("form");
     if (!form) return;
     const read = () => {
       setAssignee(form.querySelector<HTMLSelectElement>('select[name="assignedTo"]')?.value ?? "");
-      setPhotoCount(form.querySelector<HTMLInputElement>('input[name="photos"]')?.files?.length ?? 0);
       try {
         const raw = form.querySelector<HTMLInputElement>('input[name="checklist"]')?.value;
         setCheckCount(raw ? (JSON.parse(raw) as unknown[]).length : 0);
@@ -230,20 +228,18 @@ export function WoAdvancedOptions({
     };
     read();
     form.addEventListener("change", read);
-    form.addEventListener("picked-photos", read);
     // ช่องซ่อนเช็กลิสต์เปลี่ยนค่าไม่เกิด change — ดูจากแอตทริบิวต์แทน
     const mo = new MutationObserver(read);
     mo.observe(form, { subtree: true, attributes: true, attributeFilter: ["value"] });
     return () => {
       form.removeEventListener("change", read);
-      form.removeEventListener("picked-photos", read);
       mo.disconnect();
     };
   }, []);
   // สร้างจากแผน PM ที่ตั้ง "ไม่มีค่าใช้จ่าย" ⇒ เลือกไว้ให้ก่อน (เปลี่ยนเองได้) — ดู pmPlansSkipExpense
   const [noExpense, setNoExpense] = useState(defaultNoExpense);
   const [openPr, setOpenPr] = useState(false);
-  const summary = [checklistSlotId && checkCount > 0 ? `เช็กลิสต์ ${checkCount} ข้อ` : null, photoCount > 0 ? `รูป ${photoCount}` : null, ccCount > 0 ? `CC ${ccCount} คน` : null, noExpense ? "ไม่มีค่าใช้จ่าย" : null, openPr ? "เปิด PR ต่อ" : null].filter(Boolean).join(" · ");
+  const summary = [checklistSlotId && checkCount > 0 ? `เช็กลิสต์ ${checkCount} ข้อ` : null, ccCount > 0 ? `CC ${ccCount} คน` : null, noExpense ? "ไม่มีค่าใช้จ่าย" : null, openPr ? "เปิด PR ต่อ" : null].filter(Boolean).join(" · ");
 
   return (
     <div ref={rootRef} className="flex flex-col gap-2">

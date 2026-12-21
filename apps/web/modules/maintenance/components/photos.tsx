@@ -70,6 +70,7 @@ export function FilePreviewInput({
   accept = "image/*",
   multiple = true,
   attachStyle = false,
+  editable = false,
 }: {
   name: string;
   label?: string;
@@ -77,6 +78,8 @@ export function FilePreviewInput({
   multiple?: boolean;
   /** ปุ่มเส้นประแบบหน้าสร้างงาน แทนช่องเลือกไฟล์ของเบราว์เซอร์ — ไม่ส่ง = แบบเดิม */
   attachStyle?: boolean;
+  /** มีปุ่มวาด/เขียนบนรูปที่เลือก */
+  editable?: boolean;
 }) {
   const tx = useTranslations("maint");
   const picked = usePickedPhotos(multiple ? Infinity : 1);
@@ -85,7 +88,7 @@ export function FilePreviewInput({
     // min-w-0: อยู่ในแถว flex (ไอคอนคลิป + ช่องนี้) — ไม่ใส่ แถบพรีวิวรูปดันความกว้างทั้งหน้าเกินจอมือถือ
     // หน้าเลื่อนไปทางขวา และกล่อง/ปุ่มที่ตรึงกับขอบจอ (เลือกบ้าน → ตกลง) หลุดขอบ
     <div className="flex min-w-0 flex-col gap-2">
-      <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
+      <PickedThumbs photos={picked.photos} onRemove={picked.remove} {...(editable ? { onEdit: (i: number) => void picked.edit(i), onRevert: picked.revert } : {})} />
       <label className="flex flex-col gap-1.5">
         <span className={attachStyle ? "text-xs text-(--ink-soft)" : "text-sm font-medium text-(--ink)"}>
           {label}

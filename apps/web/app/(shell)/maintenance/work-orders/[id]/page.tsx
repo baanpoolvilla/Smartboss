@@ -61,7 +61,9 @@ import {
   removeWoPhotoAction,
   updateWorkOrderInfoAction,
   addWoPhotosAction,
+  replaceWoPhotoAction,
 } from "../actions";
+import { LinkedText } from "@/modules/maintenance/components/linked-text";
 import { EditWorkOrderProperties } from "@/modules/maintenance/components/edit-work-order-properties";
 import { checklistOnCardIds } from "@/modules/report_task/lib/db/wo-checklist-on-card";
 import { WoChecklist, WoTeamEditButton } from "@/modules/maintenance/components/work-order-team";
@@ -221,7 +223,7 @@ export default async function WorkOrderDetailPage({
         <div className="mt-3">
           <p className="mb-1 text-xs text-(--ink-soft)">รายละเอียด</p>
           <div className="min-h-12 whitespace-pre-wrap rounded-(--radius) border border-(--line) px-3 py-2 text-sm text-(--ink)">
-            {wo.description || <span className="text-(--ink-soft)">ไม่มีรายละเอียด</span>}
+            {wo.description ? <LinkedText text={wo.description} /> : <span className="text-(--ink-soft)">ไม่มีรายละเอียด</span>}
           </div>
           {(canManage || wo.createdBy === session.userId) && wo.status !== "cancelled" && (
             <WoInfoEditor
@@ -634,7 +636,7 @@ export default async function WorkOrderDetailPage({
           title={`ภาพก่อนแก้ไข (${wo.photoUrls.length})`}
         >
           {canEditPhotos ? (
-            <PoRemovablePhotos urls={wo.photoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "before")} onAdd={addWoPhotosAction.bind(null, wo.id, "before")} />
+            <PoRemovablePhotos urls={wo.photoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "before")} onReplace={replaceWoPhotoAction.bind(null, wo.id, "before")} onAdd={addWoPhotosAction.bind(null, wo.id, "before")} />
           ) : (
             <PhotoStrip urls={wo.photoUrls} />
           )}
@@ -678,7 +680,7 @@ export default async function WorkOrderDetailPage({
           title={`ภาพหลังแก้ไข (${wo.afterPhotoUrls.length})`}
         >
           {canEditPhotos ? (
-            <PoRemovablePhotos urls={wo.afterPhotoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "after")} onAdd={addWoPhotosAction.bind(null, wo.id, "after")} />
+            <PoRemovablePhotos urls={wo.afterPhotoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "after")} onReplace={replaceWoPhotoAction.bind(null, wo.id, "after")} onAdd={addWoPhotosAction.bind(null, wo.id, "after")} />
           ) : (
             <PhotoStrip urls={wo.afterPhotoUrls} />
           )}

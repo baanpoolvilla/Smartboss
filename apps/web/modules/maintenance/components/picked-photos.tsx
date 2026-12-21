@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { X } from "lucide-react";
+import { Pencil, Undo2, X } from "lucide-react";
+import { openAnnotator } from "@/lib/annotate/annotate";
+import { compressImage } from "@/lib/image-compress";
 import { useTranslations } from "next-intl";
 
 /**
@@ -14,6 +16,8 @@ import { useTranslations } from "next-intl";
 export interface PickedPhoto {
   file: File;
   url: string;
+  /** รูปก่อนวาด — มีค่า = กดย้อนกลับเป็นรูปเดิมได้ */
+  original?: File;
 }
 
 const keyOf = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
@@ -68,6 +72,29 @@ export function usePickedPhotos(limit = Infinity) {
     commit(list.current.filter((_, i) => i !== index));
   }
 
+  /** สลับไฟล์ของรูปเดิม (ลำดับเท่าเดิม) */
+  function swap(index: number, file: File, original?: File) {
+    const old = list.current[index];
+    if (!old) return;
+    URL.revokeObjectURL(old.url);
+    commit(list.current.map((p, i) => (i === index ? { file, url: URL.createObjectURL(file), original } : p)));
+  }
+
+  /** เปิดหน้าต่างวาด/เขียนบนรูป — กดยกเลิกในหน้าต่าง = ไม่เปลี่ยน */
+  async function edit(index: number) {
+    const cur = list.current[index];
+    if (!cur) return;
+    const drawn = await openAnnotator(cur.file);
+    if (!drawn) return;
+    const at = list.current.indexOf(cur);
+    if (at >= 0) swap(at, await compressImage(drawn), cur.original ?? cur.file);
+  }
+
+  function revert(index: number) {
+    const cur = list.current[index];
+    if (cur?.original) swap(index, cur.original);
+  }
+
   /** ช่องถูกล้าง (เช่น ไฟล์ใหญ่เกิน) — ใส่รายการเดิมกลับ */
   function restore() {
     commit(list.current);
@@ -85,11 +112,24 @@ export function usePickedPhotos(limit = Infinity) {
     return () => form.removeEventListener("reset", reset);
   });
 
-  return { inputRef, photos, count: photos.length, add, onPick, remove, restore };
+  return { inputRef, photos, count: photos.length, add, onPick, remove, restore, edit, revert };
 }
 
 /** แถวรูปย่อ มีปุ่มกากบาทลบทีละรูป */
-export function PickedThumbs({ photos, onRemove, size = 100 }: { photos: PickedPhoto[]; onRemove: (index: number) => void; size?: number }) {
+export function PickedThumbs({
+  photos,
+  onRemove,
+  size = 100,
+  onEdit,
+  onRevert,
+}: {
+  photos: PickedPhoto[];
+  onRemove: (index: number) => void;
+  size?: number;
+  /** ส่งมา = มีปุ่มปากกาวาดบนรูป (ไม่ส่ง = เหมือนเดิม) */
+  onEdit?: (index: number) => void;
+  onRevert?: (index: number) => void;
+}) {
   const tx = useTranslations("maint");
   if (photos.length === 0) return null;
   return (
@@ -107,6 +147,16 @@ export function PickedThumbs({ photos, onRemove, size = 100 }: { photos: PickedP
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
+          {onEdit && p.file.type !== "image/gif" && (
+            <button type="button" onClick={() => onEdit(i)} aria-label={`วาด/เขียนบนรูปที่ ${i + 1}`} title="วาด/เขียนบนรูป" className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+          {onRevert && p.original && (
+            <button type="button" onClick={() => onRevert(i)} aria-label={`กลับเป็นรูปเดิม รูปที่ ${i + 1}`} title="กลับเป็นรูปเดิม" className="absolute bottom-1 left-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+              <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </li>
       ))}
     </ul>
