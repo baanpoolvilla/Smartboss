@@ -3,10 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { AppBarBack, AppBarMonthNav } from "@/modules/maintenance/components/app-bar-month-nav";
+import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
-import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
-import { listProperties } from "@/modules/maintenance/data/properties";
 import {
   formatBaht,
   categoryLabel,
@@ -21,19 +20,21 @@ export default async function ExpenseReportPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string }>;
 }) {
+  const session = await requireOrg();
 
 
-  const sp = await searchParams;  const _data = await readData("maintenance.expenseReport", {  });
-  if ("redirect" in _data) redirect(_data.redirect as string);
-  let { orgId, now, grand } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
-
+  const sp = await searchParams;
+  const now = new Date();
   const year = Number(sp.year) || now.getFullYear();
   const month = Number(sp.month) || now.getMonth() + 1;
+  let grand = 0;
 
-  const [expenses, properties] = await Promise.all([
-    listExpensesForMonth(orgId, year, month),
-    listProperties(orgId),
-  ]);
+  const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
+  const next = month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 };  const _data = await readData("maintenance.expenseReport", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { expenses, properties } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const orgId = session.orgId;
   const propNames: Record<string, string> = Object.fromEntries(
     properties.map((p) => [p.id, p.name])
   );
@@ -45,9 +46,6 @@ export default async function ExpenseReportPage({
     byProp.get(pid)!.push(e);
     grand += Number(e.amount);
   }
-
-  const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
-  const next = month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 };
 
   return (
     <AppScaffold

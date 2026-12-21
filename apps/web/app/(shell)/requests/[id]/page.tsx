@@ -1,16 +1,14 @@
 import Link from "next/link";
+import { callData } from "@/lib/data-api/call";
 import { canSeePay, hideBaht, maskRequest, payPrivacy, usesSalaryModule, HIDDEN_PAY_LABEL } from "@/modules/requests/lib/pay-privacy";
 import { notFound } from "next/navigation";
 import { FileText, Pencil } from "lucide-react";
 import { fileUrlWithName } from "@/lib/doc-thumb";
 import { DocThumbMini } from "@/modules/report_task/components/report-feed/doc-attachment-card";
-import { prisma } from "@smartboss/database";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { scorePeriodOf } from "@/lib/score-period";
-import { REQ_PERMS } from "@/modules/requests/permissions";
-import { borrowOwedOf, canDecide, canSee, canSetOtAmount, isUnlinkedOt, isUnlinkedPerson, listPeople, needsOtAmount, unlinkedBorrowLeft, workerCompanyOtPercent, workerRateOn } from "@/modules/requests/lib/data";
+import { borrowOwedOf, canDecide, canSee, canSetOtAmount, isUnlinkedOt, isUnlinkedPerson, needsOtAmount, unlinkedBorrowLeft } from "@/modules/requests/lib/data";
 import { RepayForm, RepaymentList } from "@/modules/requests/components/repay-form";
 import { otScanNote } from "@/modules/requests/lib/ot-scan";
 import { personKeyOf } from "@/modules/requests/lib/people-summary";
@@ -20,12 +18,9 @@ import { SetOtAmountPanel } from "@/modules/requests/components/set-ot-amount";
 import { EditStaffOtAmountPanel } from "@/modules/requests/components/edit-staff-ot-amount";
 import { staffOtEditState } from "@/modules/requests/lib/ot-edit";
 import { WorkerOtAmountPanel } from "@/modules/requests/components/worker-ot-amount";
-import { loadRequests, pettyBalances, readSettings, withRequestsTenant, type RequestView } from "@/modules/requests/lib/db";
-import { listPettyHolders } from "@/modules/requests/lib/holders";
 import { beneficiaryLabel, requestsPage, statusOf } from "@/modules/requests/lib/page";
-import { amountMismatch, bangkokToday, baht, contractorBreakdown, hoursText, receiptFlags, round2, multText, thaiDate, thaiDateTime, type Attachment, type PaymentMethod, otCalc, FLAT_OT_RATE, kindMeta, methodLabel } from "@/modules/requests/lib/types";
-import { readSettings as readSalarySettings, withSalaryTenant } from "@/modules/salary/lib/db";
-import { PERIOD_RE, periodDates, periodLabel as salaryPeriodLabel, periodOfDate, thaiDate as salaryThaiDate } from "@/modules/salary/lib/types";
+import { amountMismatch, bangkokToday, baht, contractorBreakdown, hoursText, receiptFlags, round2, multText, thaiDate, thaiDateTime, type Attachment, type PaymentMethod, FLAT_OT_RATE, kindMeta, methodLabel } from "@/modules/requests/lib/types";
+import { PERIOD_RE, periodLabel as salaryPeriodLabel, thaiDate as salaryThaiDate } from "@/modules/salary/lib/types";
 import { KindChip, MoneyRow, Notice, StatusChip, Steps } from "@/modules/requests/components/ui";
 import {
   CancelButton,
@@ -119,42 +114,24 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const { id } = await params;
   const sp = await searchParams;
   const orgId = session.orgId;
-  const loaded = await withRequestsTenant(orgId, async (tx) => {
-    const [r] = await loadRequests(tx, orgId, { id }, 1);
-    if (!r) return null;
-    const events = await tx.moneyRequestEvent.findMany({ where: { orgId, requestId: id }, orderBy: { at: "asc" } });
-    const settings = await readSettings(tx, orgId);
-    const balances = await pettyBalances(tx, orgId);
-    // ไฟล์ซ้ำกับใบอื่น (ไม่นับใบนี้เอง)
-    const hashes = r.attachments.map((a) => a.sha256);
-    const dupRows = hashes.length
-      ? await tx.$queryRawUnsafe<{ code: string; sha: string }[]>(
-          `SELECT r.code, a->>'sha256' AS sha FROM requests.requests r, jsonb_array_elements(r.attachments) a
-            WHERE r.org_id = $1 AND r.id <> $2 AND r.status NOT IN ('rejected','cancelled') AND a->>'sha256' = ANY($3::text[])`,
-          orgId,
-          id,
-          hashes,
-        )
-      : [];
-    return { r, events, settings, balances, dups: new Map(dupRows.map((d) => [d.sha, d.code])) };
-  });
+  const loaded = await callData("requestDetail", id);
   if (!loaded || !canSee(loaded.r, viewer)) notFound();
   const { r, events, settings, balances, dups } = loaded;
   // ยอด OT พนักงานประจำ: คนที่ไม่ใช่เจ้าตัว/CEO/ผู้ดูแลเงินเดือนเห็นแค่ชั่วโมง (lib/pay-privacy.ts)
   // ตัวเลขที่ส่งลงหน้าเว็บมาจาก `shown` (ถูกตัดแล้ว) — `r` ใช้คิดขั้นตอนฝั่งเซิร์ฟเวอร์เท่านั้น
-  const privacy = await payPrivacy(session);
+  const privacy = await callData("payPrivacy");
   const payHidden = !canSeePay(privacy, r);
   const shown = maskRequest(privacy, r);
   const today = bangkokToday();
   const st = statusOf(r, ceo, en);
   const meta = kindMeta(r.kind, en);
 
-  const scanNote = await otScanNote(orgId, r);
+  const scanNote = await callData("otScanNote", r);
 
   // ผู้ถือเงินสดย่อย (สำหรับจ่ายจากเงินสดย่อย / รับเงินทอน)
-  const holderUsers = await listPettyHolders(orgId);
+  const holderUsers = await callData("pettyHolders");
   const holders: PettyHolder[] = holderUsers.map((u) => ({ userId: u.id, name: u.name, balance: balances.get(u.id) ?? 0 }));
-  const period = scorePeriodOf(await loadScorePeriodConfig(orgId), new Date());
+  const period = scorePeriodOf(await callData("scorePeriodConfig"), new Date());
 
   const isBeneficiary = r.beneficiaryUserId === session.userId;
   const outstanding = round2(r.netAmount - r.paidTotal);
@@ -164,7 +141,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   // ยอดซ่อน = จ่ายผ่านรอบเงินเดือน (ผู้ดูแลเงินเดือนทำ) ไม่ใช่ที่หน้านี้ — จ่ายเงินโดยไม่รู้ยอดไม่ได้
   const canPayHere = r.status === "approved" && !workerOt && !isBeneficiary && !payHidden && (viewer.canPay || viewer.isPettyHolder) && outstanding > 0.005;
   const methods: PaymentMethod[] = viewer.canPay
-    ? (["transfer", "cash", ...(holders.length ? (["petty_cash"] as PaymentMethod[]) : []), ...(r.beneficiaryKind === "staff" && !!r.beneficiaryUserId && r.kind !== "advance" && !(await usesSalaryModule(orgId)) ? (["payroll"] as PaymentMethod[]) : [])] as PaymentMethod[])
+    ? (["transfer", "cash", ...(holders.length ? (["petty_cash"] as PaymentMethod[]) : []), ...(r.beneficiaryKind === "staff" && !!r.beneficiaryUserId && r.kind !== "advance" && !(await callData("usesSalaryModule")) ? (["payroll"] as PaymentMethod[]) : [])] as PaymentMethod[])
     : ["petty_cash"];
   const payHolders = viewer.canPay ? holders : holders.filter((h) => h.userId === session.userId);
   const manager = viewer.canApprove || viewer.canApproveCeo || viewer.canPay;
@@ -185,13 +162,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
 
   // เงินเบิกหักตามรอบของวันที่เบิก (วันหลังวันตัดรอบ = รอบถัดไป) — บอกให้รู้ล่วงหน้าว่าจะหักรอบไหน
   const deductRound =
-    r.deductAmount > 0 && !r.deductedAt && r.beneficiaryKind === "staff" && (await usesSalaryModule(orgId))
-      ? await withSalaryTenant(orgId, async (db) => {
-          const { cutoffDay, payDay } = await readSalarySettings(db, orgId);
-          const p = periodOfDate(r.workDate, cutoffDay);
-          const d = periodDates(p, cutoffDay, payDay);
-          return tx("k88", { p0: String(salaryPeriodLabel(p)), p1: String(salaryThaiDate(d.startsOn, false)), p2: String(salaryThaiDate(d.endsOn, false)) });
-        })
+    r.deductAmount > 0 && !r.deductedAt && r.beneficiaryKind === "staff" && (await callData("usesSalaryModule"))
+      ? await callData("salaryPeriodOf", r.workDate).then((x) => tx("k88", { p0: String(salaryPeriodLabel(x.p)), p1: String(salaryThaiDate(x.startsOn, false)), p2: String(salaryThaiDate(x.endsOn, false)) }))
       : null;
   const steps: { title: string; sub?: string; state: "done" | "now" | "todo" | "stop" }[] = [
     { title: tx("k89", { p0: String(r.createdByName) }), sub: thaiDateTime(r.createdAt, en), state: "done" },
@@ -238,7 +210,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const unlinkedStaff = unlinked && r.beneficiaryKind === "staff";
   const canLink = unlinked && !unlinkedStaff && (r.createdBy === session.userId || viewer.canApprove || viewer.canApproveCeo);
   const linkWorkers = canLink
-    ? (await listPeople(orgId))
+    ? (await callData("requestPeople"))
         .filter((p) => p.isWorker && p.userId !== r.createdBy)
         .map((p) => ({ id: p.userId, name: p.name, badge: tx.raw("k123"), sub: [p.departmentName, p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
     : [];
@@ -248,11 +220,11 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const borrowOwed = unlinkedPerson ? borrowOwedOf(r) : 0;
   const borrowLeft = unlinkedPerson ? unlinkedBorrowLeft(r) : 0;
   const repayments = unlinkedPerson && borrowOwed > 0
-    ? (await withRequestsTenant(orgId, (tx) => tx.moneyRepayment.findMany({ where: { orgId, requestId: r.id, voidedAt: null }, orderBy: { repaidOn: "asc" } }))).map((x) => ({ id: x.id, amount: Number(x.amount), repaidOn: x.repaidOn.toISOString().slice(0, 10), note: x.note, byName: x.byName }))
+    ? await callData("requestRepayments", r.id)
     : [];
   const canLinkPerson = unlinkedPerson && (r.createdBy === session.userId || viewer.canApprove || viewer.canApproveCeo || viewer.canPay);
   const linkPeople = canLinkPerson
-    ? (await listPeople(orgId))
+    ? (await callData("requestPeople"))
         .filter((p) => p.userId !== r.createdBy)
         .sort((a, b) => Number(b.isWorker === (r.beneficiaryKind === "worker")) - Number(a.isWorker === (r.beneficiaryKind === "worker")))
         .map((p) => ({ id: p.userId, name: p.name, badge: p.isWorker ? tx.raw("k124") : undefined, sub: [p.departmentName, p.isWorker ? tx.raw("k125") : tx.raw("k126"), p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
@@ -262,13 +234,13 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const staffNoSalary = r.kind === "ot" && !unlinked && r.otBaseKind === "manual";
   const canSetAmount = canSetOtAmount(r, viewer) && (unlinked || !payHidden);
   // ยอด OT พนักงาน: แก้ได้/ไม่ได้ + เหตุผล (16/11/2569) — ใบที่รอใส่ยอด (canSetAmount) ใช้กล่องเดิม · คนที่ไม่เห็นเงินไม่ได้กล่องนี้
-  const otEdit = !canSetAmount && !payHidden && r.netAmount > 0 ? await staffOtEditState(session, r) : null;
+  const otEdit = !canSetAmount && !payHidden && r.netAmount > 0 ? await callData("staffOtEditState", r) : null;
   // คนงานที่มีในระบบ: HR เลือกคิดจากค่าแรง หรือกรอกยอดเอง (ก่อนอนุมัติ)
   const canSetWorker =
     r.kind === "ot" && r.status === "pending" && !r.firstDecidedAt && r.beneficiaryKind === "worker" && !!r.beneficiaryUserId && !!r.employmentId &&
     (viewer.canApprove || viewer.canApproveCeo) && r.createdBy !== session.userId && r.beneficiaryUserId !== session.userId;
   const workerSystem = canSetWorker
-    ? await workerRateOn(orgId, r.employmentId!, r.workDate).then((rate) =>
+    ? await callData("workerRateOn", r.employmentId!, r.workDate).then((rate) =>
         rate.wage ? { wage: rate.wage, ownPct: rate.otPercent, dayHours: rate.dayHours, minutes: r.otMinutes ?? 0, roundBaht: settings.otRoundBaht } : null,
       )
     : null;
@@ -285,7 +257,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const breakdown = r.kind === "contractor" && !r.whtBorne ? contractorBreakdown(r.amount, r.vatPercent, r.whtPercent) : null;
   // จ่ายร้านไปเต็มแล้ว บริษัทออกภาษีให้: amount = เงินได้ (รวมภาษี) · wht = ภาษีที่นำส่งเอง · net = ที่จ่ายร้านไป
   const borne = r.kind === "contractor" && r.whtBorne ? { paidBase: round2(r.amount - r.whtAmount), vat: r.vatAmount, paid: r.netAmount, tax: r.whtAmount, income: r.amount, cost: round2(r.netAmount + r.whtAmount) } : null;
-  const vendor = r.vendorId ? await withRequestsTenant(orgId, (tx) => tx.moneyVendor.findFirst({ where: { orgId, id: r.vendorId! } })) : null;
+  const vendor = r.vendorId ? await callData("requestVendor", r.vendorId) : null;
 
   return (
     <AppScaffold title={r.code} backHref="/requests" width="max-w-none">
@@ -536,7 +508,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
                 id={r.id}
                 minutes={r.otMinutes ?? 0}
                 current={r.netAmount > 0 ? r.netAmount : null}
-                worker={unlinked && !unlinkedStaff ? { wage: r.otBaseKind === "daily" ? r.otBase : null, pct: r.otPercent ?? (await workerCompanyOtPercent(orgId)), roundBaht: settings.otRoundBaht, dayHours: r.otDayHours ?? 8 } : null}
+                worker={unlinked && !unlinkedStaff ? { wage: r.otBaseKind === "daily" ? r.otBase : null, pct: r.otPercent ?? (await callData("workerCompanyOtPercent")), roundBaht: settings.otRoundBaht, dayHours: r.otDayHours ?? 8 } : null}
               />
             )}
             {otEdit?.show && <EditStaffOtAmountPanel id={r.id} current={r.netAmount} canEdit={otEdit.canEdit} reason={otEdit.reason} />}

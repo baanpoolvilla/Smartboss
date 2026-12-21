@@ -1,21 +1,13 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { prisma } from "@smartboss/database";
-import { listRoles } from "@/modules/admin/data/roles";
 import { ceoTitle } from "@/lib/ceo-title";
-import { requireOrg, hasPermission } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { Field, SectionCard, inputClass } from "@/modules/admin/components/ui";
-import {
-  IDLE_LOGOUT_LIMITS,
-  SECURITY_DEFAULTS,
-  SECURITY_LIMITS,
-  ipAllowed,
-  loadSecuritySettings,
-} from "@/lib/security-settings";
+import { IDLE_LOGOUT_LIMITS, SECURITY_DEFAULTS, SECURITY_LIMITS, ipAllowed } from "@/lib/security-settings";
 
 const checkRow = "flex items-start gap-3 rounded-lg border border-(--line) p-3 text-sm text-(--ink)";
 import { saveSecuritySettingsAction } from "../actions";
@@ -52,31 +44,12 @@ export const dynamic = "force-dynamic";
 
 export default async function SecuritySettingsPage() {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.securitySettingManage)) {
-    redirect("/admin");
-  }
 
-  const s = await loadSecuritySettings(session.orgId);
-
-  // บทบาทของบริษัทนี้ + จำนวนคนที่เปิด 2 ชั้นแล้ว — ให้เห็นก่อนติ๊กบังคับว่าจะกระทบกี่คน
-  const [roles, users, boss, hdrs] = await Promise.all([
-    listRoles(session.orgId),
-    prisma.user.findMany({
-      where: { orgId: session.orgId, isActive: true },
-      select: { totpEnabledAt: true, roles: { select: { role: { select: { code: true } } } } },
-    }),
-    ceoTitle(),
-    headers(),
-  ]);
-  const roleStats = new Map<string, { total: number; ready: number }>();
-  for (const u of users) {
-    for (const r of u.roles) {
-      const st = roleStats.get(r.role.code) ?? { total: 0, ready: 0 };
-      st.total += 1;
-      if (u.totpEnabledAt) st.ready += 1;
-      roleStats.set(r.role.code, st);
-    }
-  }
+  const _data = await readData("admin.security");
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { s, roles, roleStatsList } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const roleStats = new Map<string, { total: number; ready: number }>(roleStatsList);
+  const [boss, hdrs] = await Promise.all([ceoTitle(), headers()]);
   const usedRoles = roles.filter((r) => r.code !== "SUPER_ADMIN" && (roleStats.get(r.code)?.total ?? 0) > 0);
   const myIp = (hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || hdrs.get("x-real-ip") || "").replace(/^::ffff:/, "");
   const myIpBlocked = s.salaryAllowedIps.length > 0 && !ipAllowed(s.salaryAllowedIps, myIp);

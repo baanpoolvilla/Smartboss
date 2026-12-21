@@ -1,12 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { billingConfig, isBillableOrg } from "@/lib/billing/rules";
-import { requireOrg, hasPermission } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { getOrganization } from "@/modules/admin/data/org";
-import { countOrgUsers } from "@/modules/admin/data/users";
 import {
   Field,
   SectionCard,
@@ -14,24 +12,16 @@ import {
 } from "@/modules/admin/components/ui";
 import { updateCeoTitleAction, updateOrganizationAction } from "../actions";
 import { ceoTitle } from "@/lib/ceo-title";
-import { prisma } from "@smartboss/database";
-import { countControllers, loadOwnership } from "@/modules/admin/data/ownership";
 import { OwnerCard } from "@/modules/admin/components/owner-card";
 
 export default async function AdminOrganizationPage() {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/admin");
+  const _data = await readData("admin.organization", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { org, users, ownership, members, controllers } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const [org, users] = await Promise.all([
-    getOrganization(session.orgId),
-    countOrgUsers(session.orgId),
-  ]);
   const title = await ceoTitle(session.orgId);
-  if (!org) notFound();
-  // เจ้าของบริษัท (13/12/2569)
-  const ownership = await loadOwnership(session.orgId);
-  const members = await prisma.user.findMany({ where: { orgId: session.orgId, isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } });
-  const controllers = await countControllers(session.orgId, ownership.ownerUserId);
   const canClaim = !ownership.owner && (session.roles.includes("CEO") || session.roles.includes("ADMIN"));
 
   return (

@@ -1,11 +1,11 @@
+import { callData } from "@/lib/data-api/call";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
-import { rateLog } from "@/modules/salary/lib/rate-save";
 import { notFound } from "next/navigation";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
-import { salaryAccess } from "@/modules/salary/lib/access";
 import {
   wfFetch,
   wfTry,
@@ -49,14 +49,13 @@ import { AssignShiftForm, type CurrentPattern } from "../../settings/assign-shif
 import { EmployeeDayOffCalendar } from "./employee-day-off-calendar";
 import { EnrollFingerprintForm } from "../../settings/devices/enroll-fingerprint-form";
 import { DayOffQuotaForm, InternWeeklyForm, LegacyStandingNotice } from "./day-off-quota-form";
-import { eventDay, listUserEvents, PERFORMANCE_CATEGORIES, buildPeriodScorecards, listUserPeriodEvents, withoutSupersededLateReports } from "@/lib/performance";
+import { eventDay, PERFORMANCE_CATEGORIES, withoutSupersededLateReports } from "@/lib/performance";
 import { monthDisplay } from "@/lib/performance-month";
 import { formatSatang } from "@/modules/hr/lib/commission";
 import { loadCommissionMonth } from "@/modules/hr/lib/commission-data";
 import { INTERN_DAYS_PER_WEEK, loadDayOffOverrides, loadWeeklyDayOff, resolveDayOffDays } from "@/lib/day-off-quota";
 import { ScoreBreakdown } from "@/components/performance/score-breakdown";
 import { resolveScorePeriodParam, scorePeriodOf } from "@/lib/score-period";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { accountOfEmployment, bangkokDay } from "@/lib/offboarding";
 
 interface CompensationRate {
@@ -125,13 +124,12 @@ export default async function EmployeeDetailPage({
     ? sp.month!
     : new Date().toISOString().slice(0, 7);
   const session = await requireOrg();
+  const _data = await readData("hr.employeesId", { id });
+  const { canManageSalary, wageLog } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const canManage = hasPermission(session, HR_PERMS.employeeManage);
-  // ค่าจ้าง/ค่าคอมรายคน: CEO + คนที่ CEO เลือกเท่านั้น (ผู้ใช้กำหนด 22/10/2569) — คนอื่นไม่เห็นแท็บค่าจ้างเลย
-  const canManageSalary = (await salaryAccess(session)).canEdit;
   const canSeeCommission = canManageSalary;
   const tabs = TABS.filter((t) => t.id !== "wage" || canManageSalary);
-  // ประวัติการตั้ง/แก้เงินเดือน (ใครแก้ เมื่อไหร่ จากเท่าไหร่เป็นเท่าไหร่) — ผู้ใช้ 26/11/2569
-  const wageLog = canManageSalary && session.orgId ? await rateLog(session.orgId, id).catch(() => []) : [];
   const tab: TabId = tabs.some((t) => t.id === sp.tab) ? (sp.tab as TabId) : "info";
 
   return (
@@ -340,11 +338,11 @@ export default async function EmployeeDetailPage({
         const email = person?.email?.toLowerCase();
         const now = new Date();
         // รอบเกรดปัจจุบัน (ตัดวันที่ 25 — score-period.ts)
-        const period = await loadScorePeriodConfig(session.orgId);
+        const period = await callData("scorePeriodConfig");
         const scorecard =
           email === undefined
             ? null
-            : await buildPeriodScorecards(session.orgId, period, scorePeriodOf(period, now))
+            : await callData("periodScorecards", period, scorePeriodOf(period, now))
                 .then((r) => r.cards.find((c) => c.email.toLowerCase() === email) ?? null)
                 .catch(() => null);
 
@@ -357,12 +355,12 @@ export default async function EmployeeDetailPage({
          */
         const scoreEvents =
           tab === "score" && scorecard !== null
-            ? withoutSupersededLateReports(await listUserEvents(session.orgId, scorecard.userId, { limit: 15 }))
+            ? withoutSupersededLateReports(await callData("userEvents", scorecard.userId, { limit: 15 }))
             : [];
         // ทุกเหตุการณ์ของเดือนนี้ — ให้กดขยายแต่ละหมวดใน "เสียคะแนนเพราะ" แล้วเห็นครบทุกวัน
         const monthEvents =
           tab === "score" && scorecard !== null
-            ? withoutSupersededLateReports(await listUserPeriodEvents(session.orgId, scorecard.userId, period, scorePeriodOf(period, now)))
+            ? withoutSupersededLateReports(await callData("userPeriodEvents", scorecard.userId, period, scorePeriodOf(period, now)))
             : [];
 
         // ค่าคอมเดือนนี้ของคนนี้ — คิดจากชุดเดียวกับแท็บค่าคอม ยอดจึงตรงกันเสมอ

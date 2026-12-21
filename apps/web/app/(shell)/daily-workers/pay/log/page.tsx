@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -5,8 +6,7 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { bangkokToday, loadMonth } from "@/modules/daily_worker/lib/data";
-import { readAudit } from "@/modules/daily_worker/lib/db";
+import { bangkokToday } from "@/modules/daily_worker/lib/data";
 import { shiftMonth } from "@/modules/daily_worker/lib/types";
 import { AUDIT_LABEL, AuditList } from "@/modules/daily_worker/components/audit-list";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
@@ -22,25 +22,24 @@ const MONTHS = ["มกราคม", "กุมภาพันธ์", "มี�
  */
 export default async function PayLogPage({ searchParams }: { searchParams: Promise<{ month?: string; employment?: string; action?: string }> }) {
   const session = await requireOrg();
-  if (![DW_PERMS.view, DW_PERMS.manage, DW_PERMS.override, DW_PERMS.pay].some((p) => hasPermission(session, p))) redirect("/");
+
   const sp = await searchParams;
   const today = bangkokToday();
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : today.slice(0, 7);
   const from = new Date(`${month}-01T00:00:00+07:00`);
   const to = new Date(`${shiftMonth(month, 1)}-01T00:00:00+07:00`);
-  const [events, data] = await Promise.all([
-    readAudit(session.orgId, { from, to, employmentId: sp.employment || undefined, limit: 1000 }),
-    loadMonth(session.orgId, month).catch(() => null),
-  ]);
-  const names: Record<string, string> = Object.fromEntries((data?.workers ?? []).filter((w) => w.employmentId).map((w) => [w.employmentId!, w.name]));
-  const shown = sp.action ? events.filter((e) => e.action === sp.action) : events;
   const qs = (o: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const merged = { month, employment: sp.employment, action: sp.action, ...o };
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
     return `?${p.toString()}`;
   };
-  const [y, m] = month.split("-").map(Number) as [number, number];
+  const [y, m] = month.split("-").map(Number) as [number, number];  const _data = await readData("dw.payLog", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { events, data } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const names: Record<string, string> = Object.fromEntries((data?.workers ?? []).filter((w) => w.employmentId).map((w) => [w.employmentId!, w.name]));
+  const shown = sp.action ? events.filter((e) => e.action === sp.action) : events;
 
   return (
     <AppScaffold title="จ่ายเงินคนงาน" width="max-w-none">

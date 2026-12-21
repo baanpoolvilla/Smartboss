@@ -33,6 +33,8 @@ function isPublic(pathname: string): boolean {
   if (pathname.startsWith("/api/")) {
     return (
       pathname.startsWith("/api/auth/") ||
+      // API กลางของหน้าสาธารณะที่เข้าด้วยโทเคน (/join /s /u) — เรียกจากเซิร์ฟเวอร์เว็บเอง ตัวเส้นตรวจรหัสภายในเอง (lib/data-api/internal.ts)
+      pathname.startsWith("/api/data/pub.") ||
       pathname.startsWith("/api/cron/") ||
       pathname.startsWith("/api/webhooks/") ||
       // n8n (Ads Agent) — ไม่มี session ทุก route ตรวจ Bearer token เองใน agentRoute (modules/ads/data/agent-auth.ts)

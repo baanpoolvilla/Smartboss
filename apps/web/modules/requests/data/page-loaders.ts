@@ -1,6 +1,8 @@
 import "server-only";
 import { type OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { notFound, redirect } from "next/navigation";
+import { hasPermission } from "@smartboss/auth";
 import { listLinkableWorkOrders, listPeople, listProperties, loadSettings, workerCompanyOtPercent } from "@/modules/requests/lib/data";
 import { canManageVendors, requestsGate } from "@/modules/requests/lib/page";
 import { loadRequests, toVendor, withRequestsTenant } from "@/modules/requests/lib/db";
@@ -10,7 +12,7 @@ import { payrollHandoffBlock } from "@/modules/requests/lib/pay-privacy";
 import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { scorePeriodOf, scorePeriodRange } from "@/lib/score-period";
 import { loadPeopleSummary } from "@/modules/requests/lib/people-summary";
-import { groupBy, kindTotals, monthRequests } from "@/modules/requests/lib/report";
+import { monthRequests } from "@/modules/requests/lib/report";
 import { moneyOutOfMonth } from "@/modules/requests/lib/petty-report";
 import { readSettings } from "@/modules/requests/lib/db";
 import { usersWithPermission } from "@/modules/maintenance/data/notify";
@@ -205,7 +207,18 @@ async function vendorsPage(session: OrgSession) {
   return { vendors, jobs, settings };
 }
 
+async function whtCert(session: OrgSession, params: Params) {
+  const id = params.id ?? "";
+  if (!hasPermission(session, REQ_PERMS.pay) && !hasPermission(session, REQ_PERMS.viewAll)) return { redirect: "/requests" };
+  const orgId = session.orgId;
+  const [[r], settings] = await withRequestsTenant(orgId, (tx) => Promise.all([loadRequests(tx, orgId, { id }, 1), readSettings(tx, orgId)]));
+  if (!r || r.kind !== "contractor" || r.whtAmount <= 0) return { notFound: true as const };
+  const vendor = r.vendorId ? await withRequestsTenant(orgId, (tx) => tx.moneyVendor.findFirst({ where: { orgId, id: r.vendorId! } })) : null;
+  return { r, settings, vendor };
+}
+
 export const requestsLoaders = {
+  "requests.whtCert": whtCert,
   "requests.interns": internPay,
   "requests.payroll": payrollHandoff,
   "requests.people": peopleSummary,

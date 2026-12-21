@@ -1,10 +1,7 @@
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 import Link from "next/link";
 import { cn } from "@smartboss/ui/cn";
-import { requireAdsPage } from "@/modules/ads/data/access";
-import { lastSyncedAt } from "@/modules/ads/data/accounts";
-import { proposalViewer } from "@/modules/ads/data/proposal-view";
-import { expireStale, listProposalIds, proposalCounts } from "@/modules/ads/data/proposals";
-import { ADS_PERMS } from "@/modules/ads/permissions";
 import type { ProposalView } from "@/modules/ads/lib/proposal-types";
 import { AdsPage } from "@/modules/ads/components/page-shell";
 import { ProposalGrid } from "@/modules/ads/components/agent-panels";
@@ -20,17 +17,12 @@ const TABS = [
 
 /** คำขอปรับ Google Ads ทั้งหมด — ที่เดียวกับการ์ดในแชท กดอนุมัติ/ปฏิเสธได้จากตรงนี้ */
 export default async function AdsProposalsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const session = await requireAdsPage(ADS_PERMS.access);
+  const session = await requireOrg();
+
   const sp = await searchParams;
-  const tab = TABS.find((t) => t.key === sp.tab)?.key ?? "open";
-  await expireStale(session.orgId);
-  const [ids, counts, synced] = await Promise.all([
-    listProposalIds(session.orgId, { status: tab, take: 60 }),
-    proposalCounts(session.orgId),
-    lastSyncedAt(session.orgId),
-  ]);
-  const view = await proposalViewer(session.orgId, ids);
-  const proposals = ids.map((id) => view(id, session.userId)).filter((p): p is ProposalView => !!p);
+  const tab = TABS.find((t) => t.key === sp.tab)?.key ?? "open";  const _data = await readData("ads.proposals", { tab: typeof sp.tab === "string" ? sp.tab : undefined });
+  const { proposals, counts, synced } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const openCount = (counts.pending ?? 0) + (counts.approved ?? 0) + (counts.executing ?? 0);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 

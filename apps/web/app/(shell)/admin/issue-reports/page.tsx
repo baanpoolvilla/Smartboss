@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import { Building2, ExternalLink, Mail, Search, UserCheck, type LucideIcon } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
@@ -8,11 +10,8 @@ import { iconByName } from "@/lib/icons";
 import { ModuleMenuFilter } from "@/modules/admin/components/issue-reports/module-menu-filter";
 import { moduleRegistry } from "@/module-registry";
 import { classifyIssueSource, type IssueSource, type SourceModule } from "@/modules/admin/issue-source";
-import { requireIssueConsoleAccess } from "@/modules/admin/data/issue-console-access";
-import { unreadIssueTicketIds } from "@/modules/admin/data/issue-notify-state";
 import { EmptyState, Pill, StatCard, inputClass, selectClass } from "@/modules/admin/components/ui";
-import { listAllIssueTickets, type CrossOrgIssueTicket } from "@/modules/admin/data/issue-tickets";
-import { listAllOrganizations } from "@/modules/admin/data/orgs";
+import { type CrossOrgIssueTicket } from "@/modules/admin/data/issue-tickets";
 import {
   issueCategoryMeta,
   issuePriorityMeta,
@@ -123,15 +122,13 @@ export async function renderIssueReportsPage(
   sp: SearchParams,
   { forcedTab, hideTabSwitcher }: { forcedTab?: Tab; hideTabSwitcher?: boolean }
 ) {
-  const { session } = await requireIssueConsoleAccess();
+  const session = await requireOrg();
 
   const tab: Tab = forcedTab ?? (TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "all");
 
-  const [rawTickets, organizations, unreadIds] = await Promise.all([
-    listAllIssueTickets(),
-    listAllOrganizations(),
-    unreadIssueTicketIds(session.userId).catch(() => new Set<string>()),
-  ]);
+  const data = await readData("admin.issueList");
+  if ("redirect" in data) redirect(data.redirect);
+  const { rawTickets, organizations, unreadIds } = data;
   // จัดหมวดตามหน้าที่แจ้งมา (โมดูล › เมนู) — คำนวณจาก pageUrl ที่เก็บในตั๋วอยู่แล้ว
   const allTickets = rawTickets.map((t) => {
     const source = classifyIssueSource(t.context.pageUrl, SOURCE_MODULES);

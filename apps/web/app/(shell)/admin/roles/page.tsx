@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Lock, Users } from "lucide-react";
@@ -5,15 +6,15 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold, Fab } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { listRoles } from "@/modules/admin/data/roles";
 import { Pill } from "@/modules/admin/components/ui";
 
 export default async function AdminRolesPage() {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.roleView)) redirect("/admin");
-  const canManage = hasPermission(session, ADMIN_PERMS.roleManage);
+  const _data = await readData("admin.roles", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { roles } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const roles = await listRoles(session.orgId);
+  const canManage = hasPermission(session, ADMIN_PERMS.roleManage);
   const systemRoles = roles.filter((r) => r.isSystem);
   const orgRoles = roles.filter((r) => !r.isSystem);
 

@@ -1,16 +1,11 @@
-import { notFound } from "next/navigation";
-import { prisma } from "@smartboss/database";
-import { crossOrg } from "@smartboss/database/cross-org";
+import { notFound, redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { readStore } from "@/modules/report_task/lib/db/org-store";
-import { migrateIssueStoreSlice } from "@/modules/report_task/lib/issue-migration";
-import { listAssignableStaff } from "@/modules/admin/data/issue-ticket-actions";
-import { requireIssueConsoleAccess } from "@/modules/admin/data/issue-console-access";
-import { markTicketNotificationsRead } from "@/modules/admin/data/issue-notify-state";
 import { canActOnTickets } from "@/modules/admin/support-org";
 import { classifyIssueSource } from "@/modules/admin/issue-source";
 import { moduleRegistry } from "@/module-registry";
-import { IssueTicketDetailClient, type TicketUserInfo } from "@/modules/admin/components/issue-reports/issue-ticket-detail-client";
+import { IssueTicketDetailClient } from "@/modules/admin/components/issue-reports/issue-ticket-detail-client";
 import { MarkReadOnView } from "@/modules/notifications/mark-read-on-view";
 
 export const dynamic = "force-dynamic";
@@ -29,36 +24,12 @@ export default async function AdminIssueTicketDetailPage({
 }: {
   params: Promise<{ orgId: string; id: string }>;
 }) {
-  const { session, access } = await requireIssueConsoleAccess();
-
+  const session = await requireOrg();
   const { orgId, id } = await params;
-  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { id: true, name: true } });
-  if (!org) notFound();
-
-  const { data } = await readStore<unknown>(orgId, "issue-reports");
-  const slice = migrateIssueStoreSlice(data);
-  const ticket = slice.tickets.find((t) => t.id === id);
-  if (!ticket) notFound();
-
-  const userIds = Array.from(
-    new Set([ticket.reporterId, ticket.assigneeId, ...ticket.messages.map((m) => m.authorId)].filter((x): x is string => !!x))
-  );
-  const users =
-    userIds.length > 0
-      ? await crossOrg("admin:platform-support-console-cross-company-users", () =>
-          prisma.user.findMany({
-            where: { id: { in: userIds } },
-            select: { id: true, name: true, email: true, roles: { select: { role: { select: { name: true } } } } },
-          })
-        )
-      : [];
-  const userMap: Record<string, TicketUserInfo> = {};
-  for (const u of users) userMap[u.id] = { name: u.name, email: u.email, role: u.roles[0]?.role.name ?? null };
-
-  const assignees = await listAssignableStaff();
-
-  // เปิดดูตั๋วนี้แล้ว — แจ้งเตือนของตั๋วนี้ที่ยังไม่อ่านถือว่าอ่านแล้ว (ตัวเลขแดงลดลงเอง)
-  await markTicketNotificationsRead(session.userId, id).catch((err) => console.error("[issue-reports] mark read failed", err));
+  const data = await readData("admin.issueDetail", { orgId, id });
+  if ("redirect" in data) redirect(data.redirect);
+  if ("notFound" in data) notFound();
+  const { access, org, ticket, userMap, assignees } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
 
   // แจ้งมาจากโมดูล › เมนูไหน + (ถ้าเป็นหน้ารายการเดี่ยวของบริษัทที่ผู้ดูสังกัดอยู่) ลิงก์เปิดหน้านั้น
   // — ข้อมูลบริษัทอื่นเปิดจากบัญชีนี้ไม่ได้อยู่แล้ว จึงไม่ให้ลิงก์

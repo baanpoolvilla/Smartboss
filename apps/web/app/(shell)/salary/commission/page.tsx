@@ -1,8 +1,7 @@
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { SalaryTabs } from "@/modules/salary/components/tabs";
-import { salaryPage } from "@/modules/salary/lib/page";
-import { resolveScorePeriodParam } from "@/lib/score-period";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { renderCommissionTab } from "../../hr/employees/commission-tab";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +11,11 @@ export const dynamic = "force-dynamic";
  * ผู้ใช้ 30/10/2569: รวมเรื่องคิดเงินไว้ที่เงินเดือนที่เดียว HR จะได้ไม่งง · สิทธิ์เท่าเดิม (คนทำเงินเดือน)
  */
 export default async function SalaryCommissionPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
-  const { session, access } = await salaryPage({ edit: true });
-  const sp = await searchParams;
-  const month = resolveScorePeriodParam(await loadScorePeriodConfig(session.orgId), sp.month);
+  const session = await requireOrg();
+
+  const sp = await searchParams;  const _data = await readData("salary.commission", { ...sp });
+  const { access, month } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   return (
     <AppScaffold title="เงินเดือน" width="max-w-none">
       <div className="flex flex-col gap-4">

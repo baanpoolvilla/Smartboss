@@ -3,10 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
 import { AppBarBack, AppBarMonthNav } from "@/modules/maintenance/components/app-bar-month-nav";
-import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
-import { loadMonthReceipts } from "@/modules/maintenance/data/expense-receipts";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { paymentMethodLabel } from "@/modules/maintenance/lib/receipt-read";
 
@@ -15,19 +13,18 @@ const baht = (n: number) => `฿${n.toLocaleString(undefined, { maximumFractionD
 
 /** ใบเสร็จของแจ้งซ่อม รายเดือน แยกตามบ้าน (ผู้ใช้ 3/11/2569 "โมดูลใครโมดูลมัน เอามาสรุปยอดได้") */
 export default async function ReceiptsPage({ searchParams }: { searchParams: Promise<{ year?: string; month?: string; house?: string }> }) {
-  const session = await requireOrg();
 
-  const sp = await searchParams;  const _data = await readData("maintenance.expenseReceipts", {  });
-  if ("redirect" in _data) redirect(_data.redirect as string);
-  const { now } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
-
+  const sp = await searchParams;
+  const now = new Date();
   const year = Number(sp.year) || now.getFullYear();
   const month = Number(sp.month) || now.getMonth() + 1;
   const house = sp.house || null;
-  const data = await loadMonthReceipts(session.orgId, year, month, house);
   const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
   const next = month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 };
-  const q = (y: number, m: number, h: string | null) => `/maintenance/expenses/receipts?year=${y}&month=${m}${h ? `&house=${h}` : ""}`;
+  const q = (y: number, m: number, h: string | null) => `/maintenance/expenses/receipts?year=${y}&month=${m}${h ? `&house=${h}` : ""}`;  const _data = await readData("maintenance.expenseReceipts", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { data } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   return (
     <AppScaffold

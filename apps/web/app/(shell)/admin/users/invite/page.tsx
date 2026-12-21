@@ -1,9 +1,9 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { hasPermission, requireOrg } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { STAFF_LEVEL_ROLES, listOpenInvites } from "@/modules/admin/data/invites";
+import { STAFF_LEVEL_ROLES } from "@/modules/admin/data/invites";
 import { MAIN_ROLE_CODES, roleGuide } from "@/lib/onboarding/roles";
 import { ceoTitle } from "@/lib/ceo-title";
 import { InviteForms } from "./invite-forms";
@@ -16,19 +16,17 @@ export const dynamic = "force-dynamic";
 
 export default async function InvitePage() {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.userManage)) redirect("/admin/users");
-  const canAssignAnyRole = hasPermission(session, ADMIN_PERMS.roleManage);
-  const boss = await ceoTitle(session.orgId);
-  const [roles, departments, invites] = await Promise.all([
-    prisma.role.findMany({ where: { orgId: session.orgId }, select: { code: true, name: true } }),
-    prisma.department.findMany({ where: { orgId: session.orgId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    listOpenInvites(session.orgId),
-  ]);
-  const allowed = roles.filter((r) => r.code !== "SUPER_ADMIN" && (canAssignAnyRole || STAFF_LEVEL_ROLES.includes(r.code)));
+
   const order = (c: string) => {
     const i = (MAIN_ROLE_CODES as readonly string[]).indexOf(c);
     return i < 0 ? 10 : i;
-  };
+  };  const _data = await readData("admin.usersInvite", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { roles, departments, invites } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const canAssignAnyRole = hasPermission(session, ADMIN_PERMS.roleManage);
+  const boss = await ceoTitle(session.orgId);
+  const allowed = roles.filter((r) => r.code !== "SUPER_ADMIN" && (canAssignAnyRole || STAFF_LEVEL_ROLES.includes(r.code)));
   const roleOptions = allowed
     .sort((a, b) => order(a.code) - order(b.code))
     // ฝ่ายบุคคลเป็นปุ่มให้กดเลยในหน้าเชิญ ไม่ซ่อนในรายการ (ผู้ใช้ 14/12/2569 "เชิญว่าใครเป็น HR")

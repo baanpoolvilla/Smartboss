@@ -1,8 +1,6 @@
+import { readData } from "@/lib/data-api/read";
 import { notFound } from "next/navigation";
-import { requireOrg } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ceoTitle } from "@/lib/ceo-title";
 import { FormLab } from "./form-lab";
 
 /**
@@ -14,11 +12,9 @@ export const dynamic = "force-dynamic";
 
 export default async function ReportFormLabPage() {
   if (process.env.NODE_ENV === "production") notFound();
-  const session = await requireOrg();
-  const [me, boss] = await Promise.all([
-    prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
-    ceoTitle(),
-  ]);
+  const _data = await readData("account.formLab", {  });
+  const { me, boss } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   return (
     <AppScaffold title="ฟอร์มรายงาน (ตัวอย่างทดลอง)" width="max-w-none" backHref="/">
       <FormLab userName={me?.name ?? "คุณ"} boss={boss} />

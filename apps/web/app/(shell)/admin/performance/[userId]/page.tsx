@@ -1,15 +1,12 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { EmptyState } from "@/modules/admin/components/ui";
-import { eventDay, gradeColor, PERFORMANCE_CATEGORIES, buildPeriodScorecards, listUserPeriodEvents, withoutSupersededLateReports } from "@/lib/performance";
+import { eventDay, gradeColor, PERFORMANCE_CATEGORIES } from "@/lib/performance";
 import { monthDisplay } from "@/lib/performance-month";
-import { resolveScorePeriodParam, scorePeriodOf, scorePeriodRange } from "@/lib/score-period";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 
 /**
  * ที่มาของคะแนนคนหนึ่งคนในเดือนหนึ่งเดือน — ทีละเหตุการณ์พร้อมวันที่
@@ -28,19 +25,14 @@ export default async function PerformanceUserDetailPage({
   params: Promise<{ userId: string }>;
   searchParams: Promise<{ month?: string }>;
 }) {
-  const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.performanceView)) redirect("/admin");
+
 
   const { userId } = await params;
-  const { month: monthParam } = await searchParams;
-  const period = await loadScorePeriodConfig(session.orgId);
-  const month = resolveScorePeriodParam(period, monthParam);
+  const { month: monthParam } = await searchParams;  const _data = await readData("admin.performanceUserId", { userId, monthParam });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { month, settings, card, events } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const { settings, cards } = await buildPeriodScorecards(session.orgId, period, month);
-  const card = cards.find((c) => c.userId === userId);
-  if (!card) notFound();
-
-  const events = withoutSupersededLateReports(await listUserPeriodEvents(session.orgId, userId, period, month, 300));
   const gradeOrder = settings.gradeThresholds.map(([g]) => g);
   const color = gradeColor(card.grade, gradeOrder);
 

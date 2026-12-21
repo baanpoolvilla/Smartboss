@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
@@ -5,12 +6,11 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { bangkokToday, loadMoney, summarize } from "@/modules/daily_worker/lib/data";
+import { bangkokToday, summarize } from "@/modules/daily_worker/lib/data";
 import { baht, changedAfterPay, owedOn, shiftLabel, shiftMonth } from "@/modules/daily_worker/lib/types";
 import { MoneySource } from "@/modules/daily_worker/components/money-source";
 import { PayForm, VoidPayment } from "@/modules/daily_worker/components/pay-form";
 import { AuditList } from "@/modules/daily_worker/components/audit-list";
-import { readAudit } from "@/modules/daily_worker/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -24,17 +24,19 @@ const STATUS: Record<string, string> = { m: "มา", s: "สาย", x: "ขา
  */
 export default async function WorkerLedgerPage({ params, searchParams }: { params: Promise<{ employmentId: string }>; searchParams: Promise<{ month?: string }> }) {
   const session = await requireOrg();
-  if (![DW_PERMS.view, DW_PERMS.manage, DW_PERMS.override, DW_PERMS.pay].some((p) => hasPermission(session, p))) redirect("/");
-  const canPay = hasPermission(session, DW_PERMS.manage) || hasPermission(session, DW_PERMS.pay);
-  const canAdvance = hasPermission(session, DW_PERMS.pay);
+
 
   const { employmentId } = await params;
   const { month: raw } = await searchParams;
   const today = bangkokToday();
   const month = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : today.slice(0, 7);
-  const res = await loadMoney(session.orgId, month);
-  const m = res.money.get(employmentId);
-  if (!m) notFound();
+  const [y, mo] = month.split("-").map(Number) as [number, number];  const _data = await readData("dw.worker", { employmentId, raw });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { res, m, audit } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const canPay = hasPermission(session, DW_PERMS.manage) || hasPermission(session, DW_PERMS.pay);
+  const canAdvance = hasPermission(session, DW_PERMS.pay);
   const w = m.worker;
   const s = summarize(w);
   const allPay = res.payments.filter((p) => p.employmentId === employmentId);
@@ -44,13 +46,6 @@ export default async function WorkerLedgerPage({ params, searchParams }: { param
     return c?.pay && changedAfterPay(d.date, c.pay.total, allPay);
   });
   const lastDay = m.days[m.days.length - 1];
-  const audit = await readAudit(session.orgId, {
-    from: new Date(`${month}-01T00:00:00+07:00`),
-    to: new Date(`${shiftMonth(month, 1)}-01T00:00:00+07:00`),
-    employmentId,
-    limit: 300,
-  }).catch(() => []);
-  const [y, mo] = month.split("-").map(Number) as [number, number];
 
   return (
     <AppScaffold title={w.name} width="max-w-none" backHref={`/daily-workers/pay?month=${month}`}>

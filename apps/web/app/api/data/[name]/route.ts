@@ -1,4 +1,4 @@
-import { requireOrg } from "@smartboss/auth";
+import { requireAuth, requireOrg, type OrgSession } from "@smartboss/auth";
 
 import { encode } from "@/lib/data-api/codec";
 import { INTERNAL_HEADER, internalKey } from "@/lib/data-api/internal";
@@ -11,7 +11,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
   if (request.headers.get(INTERNAL_HEADER) !== internalKey()) return Response.json({ error: "ไม่ได้รับอนุญาต" }, { status: 403 });
   const { name } = await params;
   if (!Object.hasOwn(loaders, name)) return Response.json({ error: "ไม่พบข้อมูลชุดนี้" }, { status: 404 });
-  const session = await requireOrg();
+  // account.* = หน้าบัญชีของฉัน ใช้ได้แม้ยังไม่มีบริษัท · ที่เหลือต้องมีบริษัทเสมอ
+  const session = name.startsWith("pub.") ? (null as unknown as OrgSession) : name.startsWith("account.") ? ((await requireAuth()) as OrgSession) : await requireOrg();
   try {
     const data = await loaders[name as keyof typeof loaders](session, Object.fromEntries(new URL(request.url).searchParams));
     return new Response(encode(data), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });

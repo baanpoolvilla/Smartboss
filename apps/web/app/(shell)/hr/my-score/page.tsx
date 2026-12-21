@@ -4,14 +4,14 @@ import { requireOrg } from "@smartboss/auth";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
 import { EmptyState } from "@/modules/hr/components/ui";
-import { buildUserMonthlyScores, gradeColor, buildPeriodScorecards, listUserPeriodEvents, withoutSupersededLateReports } from "@/lib/performance";
+import { callData } from "@/lib/data-api/call";
+import { gradeColor, withoutSupersededLateReports } from "@/lib/performance";
 import { hasBreakdown, ScoreBreakdown } from "@/components/performance/score-breakdown";
 import { buildMyEventDetails } from "@/lib/performance-details";
 import { monthDisplay, shiftMonth } from "@/lib/performance-month";
 import { ScoreRowAction } from "./score-row-action";
 import { buildRowActions } from "./row-actions";
 import { hasPassed, resolveScorePeriodParam, scorePeriodLabel, scorePeriodOf } from "@/lib/score-period";
-import { loadScorePeriodConfig, loadScorePeriodReadyAt } from "@/lib/score-period-config";
 import { ScorePeriodNotice, thaiDateTime } from "@/components/score-period-notice";
 
 /**
@@ -43,22 +43,22 @@ export default async function MyScorePage({
         // เดือนนี้ (1 ถึงสิ้นเดือน) ตรงกับเกรด/ค่าคอมที่ตัดรอบรายเดือน — เดิม 30 วันล่าสุด วันที่ 1
         // คะแนนเลยไม่เริ่มใหม่ ยังเห็นที่โดนหักปลายเดือนก่อน
         // รอบเกรดตัดทุกวันที่ 25 (score-period.ts) — 26 ต.ค. เป็นต้นไปคือเกรดเดือน พ.ย.
-        const period = await loadScorePeriodConfig(session.orgId);
+        const period = await callData("scorePeriodConfig");
         const thisMonth = scorePeriodOf(period, new Date());
         const month = resolveScorePeriodParam(period, sp.month);
         const history = Array.from({ length: MONTHS_BACK }, (_, i) => shiftMonth(thisMonth, -i));
 
         const [{ settings, cards }, monthly] = await Promise.all([
-          buildPeriodScorecards(session.orgId, period, month),
-          buildUserMonthlyScores(session.orgId, session.userId, history, period),
+          callData("periodScorecards", period, month),
+          callData("myMonthlyScores", history, period),
         ]);
         const card = cards.find((c) => c.userId === session.userId);
         const gradeOrder = settings.gradeThresholds.map(([g]) => g);
 
         // เกรดพร้อมใช้ (นิ่ง คิดเงินเดือนได้) ตอนไหน — ของรอบปัจจุบัน (ป้าย ⚠) และของเดือนที่เลือกดู
         const [currentReadyAt, monthReadyAt] = await Promise.all([
-          loadScorePeriodReadyAt(session.orgId, period, thisMonth),
-          loadScorePeriodReadyAt(session.orgId, period, month),
+          callData("scorePeriodReadyAt", period, thisMonth),
+          callData("scorePeriodReadyAt", period, month),
         ]);
         const notice = <ScorePeriodNotice period={period} readyAt={currentReadyAt} />;
         const monthReady = hasPassed(monthReadyAt);
@@ -146,7 +146,7 @@ export default async function MyScorePage({
         }
         // ช่วงเดียวกับที่คิดคะแนนเดือนนี้ — จำนวนในแต่ละหมวดกับรายการข้างในจึงตรงกัน
         // ดึงเสมอ (ไม่ใช่แค่ตอนมีหมวดที่ติดลบ) — หมวดที่ได้คืนคะแนนหมดแล้วยังต้องเห็นว่า "คืนแล้ว"
-        const events = withoutSupersededLateReports(await listUserPeriodEvents(session.orgId, session.userId, period, month));
+        const events = withoutSupersededLateReports(await callData("myPeriodEvents", period, month));
         const details = await buildMyEventDetails(session.orgId, events);
         // ปุ่ม "ขอแก้ไข"/สถานะคำขอใต้ทุกรายการที่โดนหัก — ทุกหมวดยื่นได้จากหน้านี้หน้าเดียว (ผู้ใช้ขอ 21/10/2569)
         const specs = await buildRowActions(session.orgId, session.userId, events, period);

@@ -1,20 +1,18 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { listOrgModules } from "@/modules/admin/data/org";
 import { Pill } from "@/modules/admin/components/ui";
 import { iconByName } from "@/lib/icons";
 import { moduleRegistry } from "@/module-registry";
 import { toggleModuleAction } from "../actions";
 
 export default async function AdminModulesPage() {
-  const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.moduleManage)) redirect("/admin");
+  const _data = await readData("admin.modules", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { modules } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const modules = await listOrgModules(session.orgId);
 
   return (
     <AppScaffold title="โมดูล" width="max-w-none">

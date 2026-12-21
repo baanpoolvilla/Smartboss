@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { Lock } from "lucide-react";
@@ -14,8 +15,6 @@ import { ADS_PERM_LABELS } from "@/modules/ads/permissions";
 import { DW_PERM_LABELS } from "@/modules/daily_worker/permissions";
 import { REQ_PERM_LABELS } from "@/modules/requests/permissions";
 import { SALARY_PERM_LABELS } from "@/modules/salary/permissions";
-import { getRole, listPermissionCatalog, listRoleHolders } from "@/modules/admin/data/roles";
-import { listDepartments } from "@/modules/admin/data/departments";
 import {
   Field,
   Pill,
@@ -54,24 +53,16 @@ export default async function RoleDetailPage({
   const ceo = await ceoTitle();
   const { id } = await params;
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.roleView)) redirect("/admin");
+  const _data = await readData("admin.rolesId", { id });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { role, groups, departments, holders } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  // listPermissionCatalog ไม่ขึ้นกับ role เลย ยิงคู่ขนานไปพร้อมกันได้
-  const [role, groups] = await Promise.all([
-    getRole(session.orgId, id),
-    listPermissionCatalog(),
-  ]);
-  if (!role) notFound();
 
   // role ระบบดูได้อย่างเดียว
   const canEdit =
     hasPermission(session, ADMIN_PERMS.roleManage) && !role.isSystem;
   const canManageDept = hasPermission(session, ADMIN_PERMS.departmentManage);
-  // ทั้งสองขึ้นกับ role แล้ว แต่ไม่ได้ขึ้นกับกันเอง ยิงคู่ขนานได้
-  const [departments, holders] = await Promise.all([
-    role.isSystem ? Promise.resolve([]) : listDepartments(session.orgId),
-    !role.isSystem && role.departmentId ? listRoleHolders(session.orgId, role.id) : Promise.resolve([]),
-  ]);
 
   return (
     <AppScaffold title={role.name} width="max-w-none" backHref="/admin/roles">

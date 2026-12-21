@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { requireOrg } from "@smartboss/auth";
+import { notFound, redirect } from "next/navigation";
+import { requireAuth, requireOrg, type OrgSession } from "@smartboss/auth";
 
 import { decode } from "./codec";
 import { apiReadEnabled, INTERNAL_HEADER, internalKey } from "./internal";
@@ -13,13 +14,15 @@ import { loaders, type Loaders } from "./registry";
  * แนะนำ: ปิดไว้เมื่อเว็บกับฐานข้อมูลอยู่เครื่องเดียวกัน เปิดแล้วช้าลงหนึ่งทอด
  */
 export async function readData<K extends keyof Loaders>(name: K, params: Record<string, string | undefined> = {}): Promise<Awaited<ReturnType<Loaders[K]>>> {
-  const session = await requireOrg();
-  if (!apiReadEnabled()) return (await loaders[name](session, params)) as Awaited<ReturnType<Loaders[K]>>;
+  // pub.* = หน้าสาธารณะที่เข้าด้วยโทเคนในลิงก์ ไม่มี session
+  const isPublic = String(name).startsWith("pub.");
+  const session = isPublic ? (null as unknown as OrgSession) : String(name).startsWith("account.") ? ((await requireAuth()) as OrgSession) : await requireOrg();
+  if (!apiReadEnabled()) return settle((await loaders[name](session, params)) as Awaited<ReturnType<Loaders[K]>>);
 
   const query = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => e[1] !== undefined));
   const base = process.env.DATA_API_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
   const res = await fetch(`${base}/api/data/${name}?${query}`, {
-    headers: { cookie: (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
+    headers: { cookie: isPublic ? "" : (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
     cache: "no-store",
     // ห้ามตามการเปลี่ยนเส้นทาง (เช่น บัตรหมดอายุกลางคำขอ → หน้าต่ออายุ) ไม่งั้นได้ HTML แทน JSON
     redirect: "manual",
@@ -29,5 +32,18 @@ export async function readData<K extends keyof Loaders>(name: K, params: Record<
     const detail = await res.text().then((t) => t.slice(0, 300)).catch(() => "");
     throw new Error(`data-api ${name}: ${res.status} ${detail}`.trim());
   }
-  return decode<Awaited<ReturnType<Loaders[K]>>>(await res.text());
+  return settle(decode<Awaited<ReturnType<Loaders[K]>>>(await res.text()));
+}
+
+/**
+ * loader ตรวจสิทธิ์เองแล้วตอบ { redirect } หรือ { notFound: true } — จัดการที่จุดนี้จุดเดียว
+ * หน้าที่ลืมเช็กจะไม่กลายเป็น error (เคยเกิดกับหน้าโฆษณาตอนไม่มีสิทธิ์ 21/12/2569)
+ */
+function settle<T>(data: T): T {
+  const d = data as { redirect?: unknown; notFound?: unknown } | null;
+  if (d && typeof d === "object") {
+    if (typeof d.redirect === "string") redirect(d.redirect);
+    if (d.notFound === true) notFound();
+  }
+  return data;
 }

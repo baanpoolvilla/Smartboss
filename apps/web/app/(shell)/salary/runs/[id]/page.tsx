@@ -1,3 +1,5 @@
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClipboardList, Download, FileText, Printer } from "lucide-react";
@@ -10,15 +12,12 @@ import { LineEditor, type EditorData } from "@/modules/salary/components/line-ed
 import { ApproveBar, DeleteRunButton, PayDialog, RecomputeButton, RunNote } from "@/modules/salary/components/run-actions";
 import { AdjustmentsDialog, type ReviewPerson } from "@/modules/salary/components/adjustments-dialog";
 import { STATUS_LABEL, card, hint, outline } from "@/modules/salary/components/ui";
-import { readRates, readSettings, withSalaryTenant } from "@/modules/salary/lib/db";
 import { ownSalaryLocked } from "@/modules/salary/lib/access";
-import { salaryPage } from "@/modules/salary/lib/page";
-import { approvalSummary, loadPayCompanies, loadRun, type ChangeItem } from "@/modules/salary/lib/views";
+import { type ChangeItem } from "@/modules/salary/lib/views";
 import { CompanyBreakdown } from "@/modules/salary/components/company-breakdown";
 import { companyKey, hasMultipleCompanies } from "@/modules/salary/lib/companies";
 import { DEFAULT_SSO, TH_MONTH, fmtBaht, periodLabel, rateOn, shiftPeriod, thaiDate } from "@/modules/salary/lib/types";
 import { WorkDaysLine } from "@/modules/salary/components/work-days";
-import { loadRequests, withRequestsTenant } from "@/modules/requests/lib/db";
 import { InternRunBox } from "@/modules/requests/components/intern-run-box";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { hasPermission } from "@smartboss/auth";
@@ -49,31 +48,28 @@ const TAG: Record<ChangeItem["tag"], { text: string; cls: string }> = {
  */
 export default async function RunPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string; co?: string }> }) {
   const ceo = await ceoTitle();
-  const { session, access } = await salaryPage({ edit: true });
+  const session = await requireOrg();
+
   const { id } = await params;
   const sp = await searchParams;
+  const steps = [
+    { id: "draft", text: "เตรียม · ตรวจ" },
+    { id: "submitted", text: `${ceo} อนุมัติ` },
+    { id: "approved", text: "โอนเงิน" },
+    { id: "paid", text: "จ่ายแล้ว · ส่งสลิป" },
+  ];  const _data = await readData("salary.runDetail", { id });
+  if ("notFound" in _data) notFound();
+  const { access, run, settings, rates, items, laterAdvances, summary, companies } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const orgId = session.orgId;
-  const run = await loadRun(orgId, id);
-  if (!run) notFound();
-  const { settings, rates } = await withSalaryTenant(orgId, async (tx) => ({ settings: await readSettings(tx, orgId), rates: await readRates(tx, orgId) }));
   const ssoP = rateOn(rates.sso, run.payDate, DEFAULT_SSO);
   // เดือนที่ต้องยื่นภาษี/ส่งประกันสังคม = เดือนถัดจากวันจ่าย
   const fileMonth = `${TH_MONTH[Number(run.payDate.slice(5, 7)) % 12]} ${Number(run.payDate.slice(0, 4)) + (run.payDate.slice(5, 7) === "12" ? 1 : 0) + 543}`;
-  const items = await withSalaryTenant(orgId, (tx) => tx.salaryItem.findMany({ where: { orgId, active: true }, orderBy: [{ sort: "asc" }, { name: "asc" }] }));
-  // เงินเบิกที่เบิกหลังวันตัดรอบ — ไม่หักรอบนี้ รอหักรอบถัดไป (บอกให้ชัดว่าไม่ได้หายไป)
-  const laterAdvances = run.status === "draft"
-    ? await withRequestsTenant(orgId, (tx) =>
-        loadRequests(tx, orgId, { beneficiaryKind: "staff", deductedAt: null, deductAmount: { gt: 0 }, workDate: { gt: new Date(`${run.endsOn}T00:00:00Z`) } }, 200),
-      )
-    : [];
   const st = { ...STATUS_LABEL[run.status]!, label: ceoText(STATUS_LABEL[run.status]!.label, ceo) };
   const editable = run.status === "draft";
   const t = run.totals ?? { people: 0, gross: 0, deductions: 0, net: 0, ssoEmployee: 0, ssoEmployer: 0, tax: 0, transferNet: 0, cashNet: 0, skipped: [], warnings: 0, negatives: 0 };
-  const summary = run.status === "submitted" || run.status === "approved" ? await approvalSummary(orgId, run) : null;
   const salaryTotal = run.lines.reduce((s, l) => s + (l.lines.find((x) => x.source === "salary")?.amount ?? 0), 0);
   const editLine = sp.edit ? run.lines.find((l) => l.employmentId === sp.edit) : undefined;
-  // หลายบริษัท (27/11/2569): แถบเลือกดูทีละบริษัท — บริษัทเดียว = หน้าตาเดิม
-  const companies = await loadPayCompanies(orgId);
   const runCompanyIds = new Set(run.lines.map((l) => companyKey(l.companyId)));
   const multiCo = hasMultipleCompanies(companies) || runCompanyIds.size > 1;
   const co = multiCo && sp.co && runCompanyIds.has(sp.co) ? sp.co : null;
@@ -113,12 +109,6 @@ export default async function RunPage({ params, searchParams }: { params: Promis
         slipHref: `/salary/runs/${run.id}/slip/${editLine.employmentId}`,
       }
     : null;
-  const steps = [
-    { id: "draft", text: "เตรียม · ตรวจ" },
-    { id: "submitted", text: `${ceo} อนุมัติ` },
-    { id: "approved", text: "โอนเงิน" },
-    { id: "paid", text: "จ่ายแล้ว · ส่งสลิป" },
-  ];
   const stepIdx = steps.findIndex((s) => s.id === run.status);
   const firstWarn = run.lines.findIndex((l) => l.warnings.length > 0);
   // ข้อที่ต้องแก้ก่อนสรุป (ข้อมูลค่าคอมไม่ครบ ฯลฯ) — ข้อความเดียวกันหลายคน แสดงครั้งเดียว

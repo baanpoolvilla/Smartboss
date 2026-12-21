@@ -1,9 +1,8 @@
+import { callData } from "@/lib/data-api/call";
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { WorkerLangProvider } from "@/app/m/worker-lang";
-import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n";
 import { requireOrg } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
 import { APP_CLOCK_ENABLED } from "@/modules/hr/lib/app-clock";
@@ -21,15 +20,17 @@ export default async function HrClockPage() {
   const tx = await getTx("hr");
   if (!APP_CLOCK_ENABLED) redirect("/hr");
   const session = await requireOrg();
-  const en = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value) === "en";
+  const _data = await readData("hr.clock", {  });
+  const { en } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   return (
     <HrPage
       title={tx.raw("k103")}
       permission={HR_PERMS.access}
       width="max-w-none"
       load={async () => {
-        const me = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } });
-        const today = <Today userName={me?.name ?? ""} showFriendHint={false} />;
+        const userName = await callData("userName");
+        const today = <Today userName={userName} showFriendHint={false} />;
         // โหมดอังกฤษใช้คำแปลชุดเดียวกับหน้าจอคนงาน · ไทยเหมือนเดิม
         return en ? <WorkerLangProvider lang="en">{today}</WorkerLangProvider> : today;
       }}

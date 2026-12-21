@@ -1,12 +1,9 @@
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { hasPermission, requireOrg } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
-import { listFolder, getFolderPath, listRoomFolders, listAllFiles, searchFiles } from "@/modules/company-files/data/files";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import { FileBrowser } from "@/modules/company-files/components/file-browser";
 import { AllFilesList } from "@/modules/company-files/components/all-files-list";
 import { StorageBar } from "@/modules/company-files/components/storage-bar";
-import { COMPANY_FILES_PERMS } from "@/modules/company-files/permissions";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,27 +15,9 @@ export default async function CompanyFilesPage({
   const { folder, q } = await searchParams;
   const query = (q ?? "").trim();
   const folderId = folder ?? null;
-  // "ห้องรายงาน" กับลิสต์ไฟล์ทั้งหมดโชว์แค่ที่หน้าราก — เข้าไปในโฟลเดอร์ใดโฟลเดอร์
-  // หนึ่งแล้วก็เป็นการเรียกดูแบบปกติ ไม่ต้อง fetch ซ้ำทุกชั้น
-  const [{ folders, files }, path, roomFolders, allFiles] = await Promise.all([
-    listFolder(folderId),
-    getFolderPath(folderId),
-    folderId === null ? listRoomFolders() : Promise.resolve([]),
-    folderId === null ? listAllFiles() : Promise.resolve(null),
-  ]);
-
-  // ชื่อคนอัปโหลด/แก้ล่าสุดของไฟล์ในโฟลเดอร์นี้ — ส่งให้ FileBrowser โชว์คอลัมน์ "แก้โดย"
-  // (query ผูก orgId ให้ครบตาม tenant-guard)
   const session = await requireOrg();
-  const nameIds = Array.from(
-    new Set(files.flatMap((f) => [f.createdBy, f.updatedBy].filter((x): x is string => !!x)))
-  );
-  const nameRows = nameIds.length
-    ? await prisma.user.findMany({ where: { id: { in: nameIds }, orgId: session.orgId }, select: { id: true, name: true } })
-    : [];
+  const { folders, files, path, roomFolders, allFiles, nameRows, searchResults, canSeeStorage } = await readData("cf.home", { folder, q });
   const uploaderNames = Object.fromEntries(nameRows.map((u) => [u.id, u.name]));
-
-  const searchResults = query ? await searchFiles(query) : null;
 
   return (
     <AppScaffold title="ไฟล์บริษัท" width="max-w-none">
@@ -46,7 +25,7 @@ export default async function CompanyFilesPage({
         {folderId === null && (
           <StorageBar
             orgId={session.orgId}
-            detailHref={hasPermission(session, COMPANY_FILES_PERMS.manage) || hasPermission(session, ADMIN_PERMS.orgManage) ? "/company-files/storage" : null}
+            detailHref={canSeeStorage ? "/company-files/storage" : null}
           />
         )}
         <form action="/company-files" method="get" className="flex items-center gap-2">

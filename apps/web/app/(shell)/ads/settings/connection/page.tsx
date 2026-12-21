@@ -1,15 +1,13 @@
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { requireAdsPage } from "@/modules/ads/data/access";
 import { isSyncing, SYNC_LOOKBACK_DAYS } from "@/modules/ads/data/sync";
-import { maskedConfig, testConnection } from "@/modules/ads/lib/google-ads-client";
+import { maskedConfig } from "@/modules/ads/lib/google-ads-client";
 import { AccountsPanel } from "@/modules/ads/components/connection-controls";
-import { lastSyncedAt, listAccounts, listSyncLogs } from "@/modules/ads/data/accounts";
-import { prisma } from "@smartboss/database";
-import { listAgentTokens } from "@/modules/ads/data/agent-auth";
-import { approverIds, botChannelId } from "@/modules/ads/data/bot";
+import { lastSyncedAt } from "@/modules/ads/data/accounts";
+import { botChannelId } from "@/modules/ads/data/bot";
 import { CHAT_PAGE_PATH } from "@/modules/chat/constants";
-import { AGENT_OFFLINE_AFTER_MINUTES, agentOnline, loadAgentSettings } from "@/modules/ads/data/agent-settings";
-import { ADS_PERMS } from "@/modules/ads/permissions";
+import { AGENT_OFFLINE_AFTER_MINUTES, agentOnline } from "@/modules/ads/data/agent-settings";
 import { JOB_TYPE_LABEL, SYNC_STATUS_LABEL } from "@/modules/ads/constants";
 import { fmtDateTime, fmtNum } from "@/modules/ads/lib/format";
 import { formatPeriod, fromDbDate } from "@/modules/ads/lib/periods";
@@ -23,29 +21,20 @@ const AUTH_LABEL = { service_account: "Service Account", oauth: "OAuth (refresh 
 
 /** การเชื่อมต่อ (ผู้ดูแลระบบ) — Google Ads API + บัญชีที่ดึง · n8n (token · webhook · นโยบาย) · ประวัติ */
 export default async function AdsConnectionPage() {
-  const session = await requireAdsPage(ADS_PERMS.admin);
+  const session = await requireOrg();
+
   const cfg = maskedConfig();
-  const [status, accounts, logs, lastSync, tokens, agent, approvers] = await Promise.all([
-    cfg.missing.length === 0 ? testConnection() : Promise.resolve({ ok: false as const, error: "ตั้งค่ายังไม่ครบ" }),
-    listAccounts(session.orgId),
-    listSyncLogs(session.orgId),
-    lastSyncedAt(session.orgId),
-    listAgentTokens(session.orgId),
-    loadAgentSettings(session.orgId),
-    approverIds(session.orgId),
-  ]);
-  const approverNames = approvers.length
-    ? (await prisma.user.findMany({ where: { orgId: session.orgId, id: { in: approvers } }, select: { name: true }, orderBy: { name: "asc" } })).map((u) => u.name)
-    : [];
-  const accountName = new Map(accounts.map((a) => [a.customerId, a.name]));
-  const online = agentOnline(agent.lastSeenAt);
 
   const row = (label: string, value: React.ReactNode) => (
     <>
       <dt className="text-(--ink-soft)">{label}</dt>
       <dd className="break-all text-(--ink)">{value ?? <span className="text-(--ink-soft)">-</span>}</dd>
     </>
-  );
+  );  const _data = await readData("ads.connection", {  });
+  const { status, accounts, logs, lastSync, tokens, agent, approverNames } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const accountName = new Map(accounts.map((a) => [a.customerId, a.name]));
+  const online = agentOnline(agent.lastSeenAt);
 
   return (
     <AdsPage title="การเชื่อมต่อ" lastSynced={lastSync}>

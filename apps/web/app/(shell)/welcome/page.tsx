@@ -1,11 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { hasPermission, requireOrg } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { ROLE_FIRST_DAY, guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
-import { ceoTitle } from "@/lib/ceo-title";
 import { TeachButton } from "@/components/tour/teach-button";
 
 /**
@@ -18,16 +17,14 @@ const LABEL = (boss: string): Record<GuideRole, string> => ({ boss, it: "IT / �
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const session = await requireOrg();
-  const { role } = await searchParams;
+
+  const { role } = await searchParams;  const _data = await readData("account.welcome", {  });
+  const { org, me, boss } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const mine = guideRoleOf(session.roles);
   const canBrowse = hasPermission(session, ADMIN_PERMS.orgManage);
   const show: GuideRole = canBrowse && role && role in ROLE_FIRST_DAY ? (role as GuideRole) : mine;
   const guide = ROLE_FIRST_DAY[show];
-  const [org, me, boss] = await Promise.all([
-    prisma.organization.findUnique({ where: { id: session.orgId }, select: { name: true } }),
-    prisma.user.findFirst({ where: { orgId: session.orgId, id: session.userId }, select: { name: true } }),
-    ceoTitle(session.orgId),
-  ]);
   const labels = LABEL(boss);
   return (
     <LauncherPage title="วันแรกของคุณ" width="max-w-3xl">

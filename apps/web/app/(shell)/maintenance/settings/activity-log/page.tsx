@@ -3,18 +3,8 @@ import { FormDateField } from "@/modules/maintenance/components/form-date-field"
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { History, ChevronLeft, ChevronRight } from "lucide-react";
-import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import {
-  ACTION_LABELS,
-  ACTIVITY_PAGE_SIZE,
-  ENTITY_LABELS,
-  activityActors,
-  listActivity,
-  type ActivityEntity,
-  type ActivityKind,
-} from "@/modules/maintenance/data/activity";
-import { userNameMap } from "@/modules/maintenance/data/users";
+import { ACTION_LABELS, ACTIVITY_PAGE_SIZE, ENTITY_LABELS, type ActivityEntity, type ActivityKind } from "@/modules/maintenance/data/activity";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 
 export const dynamic = "force-dynamic";
@@ -93,24 +83,23 @@ export default async function ActivityLogPage({
 }: {
   searchParams: Promise<{ user?: string; entity?: string; from?: string; to?: string; q?: string; page?: string }>;
 }) {
-  const session = await requireOrg();
 
-  const sp = await searchParams;  const _data = await readData("maintenance.activityLog", {  });
-  if ("redirect" in _data) redirect(_data.redirect as string);
-  const { field } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
-
+  const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const entity = sp.entity && sp.entity in ENTITY_LABELS ? sp.entity : undefined;
 
-  const [{ rows, total }, actorIds] = await Promise.all([
-    listActivity(
-      session.orgId,
-      { userId: sp.user || undefined, entity, from: parseDay(sp.from), to: parseDay(sp.to, true), q: sp.q?.trim() || undefined },
-      page
-    ),
-    activityActors(session.orgId),
-  ]);
-  const names = await userNameMap(session.orgId, [...actorIds, ...rows.map((r) => r.userId)]);
+  const pageHref = (p: number) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (v && k !== "page") q.set(k, v);
+    if (p > 1) q.set("page", String(p));
+    const s = q.toString();
+    return s ? `?${s}` : "?";
+  };
+  const filtered = !!(sp.user || entity || sp.from || sp.to || sp.q);
+  const field = "rounded-(--radius) border border-(--line) bg-(--bg) px-2.5 py-2 text-sm";  const _data = await readData("maintenance.activityLog", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { rows, total, actorIds, names } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const actors = actorIds.map((id) => ({ id, name: names[id] ?? "ผู้ใช้" })).sort((a, b) => a.name.localeCompare(b.name, "th"));
   const pages = Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE));
 
@@ -121,15 +110,6 @@ export default async function ActivityLogPage({
     if (last && last.key === key) last.items.push(r);
     else groups.push({ key, label: dayLabel(r.createdAt), items: [r] });
   }
-
-  const pageHref = (p: number) => {
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (v && k !== "page") q.set(k, v);
-    if (p > 1) q.set("page", String(p));
-    const s = q.toString();
-    return s ? `?${s}` : "?";
-  };
-  const filtered = !!(sp.user || entity || sp.from || sp.to || sp.q);
 
   return (
     <AppScaffold title="Log การใช้งาน" width="max-w-none" backHref="/maintenance/settings">

@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, Fingerprint, Smartphone } from "lucide-react";
@@ -5,10 +6,9 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { bangkokToday, loadDay } from "@/modules/daily_worker/lib/data";
+import { bangkokToday } from "@/modules/daily_worker/lib/data";
 import { hoursLabel } from "@/modules/daily_worker/lib/types";
 import { TimeEditFix } from "@/modules/daily_worker/components/time-edit-fix";
-import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -43,26 +43,18 @@ function shiftDate(date: string, delta: number) {
  */
 export default async function DailyWorkersTodayPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const session = await requireOrg();
-  if (![DW_PERMS.view, DW_PERMS.manage, DW_PERMS.override, DW_PERMS.pay].some((p) => hasPermission(session, p))) redirect("/");
-  const canFix = hasPermission(session, DW_PERMS.override);
+
 
   const { date: raw } = await searchParams;
   const today = bangkokToday();
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw <= today ? raw : today;
-  const load = () =>
-    loadDay(session.orgId, date).catch((error: unknown) => {
-      console.error("[daily-workers/today] load failed", error);
-      return null;
-    });
-  let data = await load();
-  // คนงานที่บัญชียังไม่ผูกกับทะเบียน (อีเมลต่างกันแค่ตัวพิมพ์) — ผูกให้เลยครั้งเดียว
-  if (data && data.unlinkedUserIds.length > 0) {
-    for (const userId of data.unlinkedUserIds) await syncUserToWorkforce(userId, session.orgId, session.userId);
-    data = await load();
-  }
 
   const d = new Date(`${date}T12:00:00+07:00`);
-  const title = `${WD[d.getUTCDay()]} ${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`;
+  const title = `${WD[d.getUTCDay()]} ${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`;  const _data = await readData("dw.today", { raw });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  let { data } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const canFix = hasPermission(session, DW_PERMS.override);
   const count = (s: string) => data?.rows.filter((r) => r.status === s).length ?? 0;
 
   return (

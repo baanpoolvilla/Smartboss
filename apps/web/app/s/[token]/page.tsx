@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getSession } from "@smartboss/auth";
-import { resolveShareLink } from "@/modules/company-files/data/files";
+import { readData } from "@/lib/data-api/read";
 import { SharedFileView } from "@/modules/company-files/components/shared-file-view";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function SharedFilePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const link = await resolveShareLink(token);
+  const { link } = await readData("pub.share", { token });
   if (!link) notFound();
 
   const session = await getSession();

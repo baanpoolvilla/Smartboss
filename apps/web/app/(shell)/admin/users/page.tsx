@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Building2, ChevronRight, Plus, ShieldCheck, UserPlus, UserX } from "lucide-react";
@@ -7,8 +8,6 @@ import { Avatar } from "@smartboss/ui/components/avatar";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold, Fab } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { listOrgUsers, listUsersAcrossOrgs } from "@/modules/admin/data/users";
-import { listAllOrganizations } from "@/modules/admin/data/orgs";
 import { EmptyState, Pill, selectClass } from "@/modules/admin/components/ui";
 
 export default async function AdminUsersPage({
@@ -17,27 +16,16 @@ export default async function AdminUsersPage({
   searchParams: Promise<{ orgId?: string }>;
 }) {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.userView)) redirect("/admin");
+
+  const { orgId: filterOrgId } = await searchParams;
+
+  const now = new Date();  const _data = await readData("admin.users", { filterOrgId });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { organizations, activeFilter, users } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const canManage = hasPermission(session, ADMIN_PERMS.userManage);
 
   const superAdmin = isSuperAdmin(session);
-  const { orgId: filterOrgId } = await searchParams;
-
-  /*
-   * SUPER_ADMIN เห็นผู้ใช้ทุกบริษัท (กรองเฉพาะบริษัทเดียวได้)
-   * แอดมินบริษัทเห็นเฉพาะคนในบริษัทตัวเองเท่านั้น — คนละ query กันชัดเจน
-   */
-  const organizations = superAdmin ? await listAllOrganizations() : [];
-  const activeFilter =
-    superAdmin && filterOrgId && organizations.some((o) => o.id === filterOrgId)
-      ? filterOrgId
-      : undefined;
-
-  const users = superAdmin
-    ? await listUsersAcrossOrgs(activeFilter)
-    : (await listOrgUsers(session.orgId)).map((u) => ({ ...u, orgName: null }));
-
-  const now = new Date();
 
   return (
     <AppScaffold

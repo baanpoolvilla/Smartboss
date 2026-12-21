@@ -47,6 +47,12 @@ export async function getIssueConsoleAccess(session: { userId: string; orgId: st
   return role && session.orgId ? { kind: "home", orgId: session.orgId, role } : null;
 }
 
+/** ตรวจสิทธิ์โดยไม่เด้งหน้า — ให้ loader ของ API กลางใช้ */
+export async function issueConsoleGate(session: { userId: string; orgId: string | null; roles: string[] }): Promise<{ redirect: string } | { access: IssueConsoleAccess }> {
+  const access = await getIssueConsoleAccess(session);
+  return access ? { access } : { redirect: "/" };
+}
+
 /** ใช้ในหน้า Server Component — ไม่มีสิทธิ์เด้งกลับหน้าแรก */
 export async function requireIssueConsoleAccess() {
   const session = await requireOrg();

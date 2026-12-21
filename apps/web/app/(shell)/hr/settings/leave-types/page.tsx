@@ -1,6 +1,6 @@
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { requireOrg } from "@smartboss/auth";
-import { workerEmploymentIds } from "@/modules/daily_worker/lib/data";
+import { callData } from "@/lib/data-api/call";
 import { SettingsSubnav } from "@/modules/hr/components/design-kit";
 import { HR_PERMS } from "@/modules/hr/permissions";
 import {
@@ -80,7 +80,7 @@ export default async function LeaveTypesSettingsPage({
         const accruing = (leaveTypes?.items ?? []).filter((t) => t.accrues_from_holidays);
         // ยอดคงเหลือรายคนของประเภทที่สะสม — ชื่อพนักงานจับคู่จากทะเบียน (API คืนแค่ employment_id)
         const session = await requireOrg();
-        const workerIds = await workerEmploymentIds(session.orgId);
+        const workerIds = await callData("workerEmploymentIds");
         const [balances, employments] = accruing[0]
           ? await Promise.all([
               wfTry<{ items: HolidayBalanceRow[] }>(`/leave-types/${accruing[0].id}/holiday-balances?month=${balanceMonth}`),

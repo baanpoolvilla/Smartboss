@@ -1,8 +1,10 @@
 import { readData } from "@/lib/data-api/read";
 import { redirect, notFound } from "next/navigation";
 import { Package, AlertTriangle, User, CheckCircle2 } from "lucide-react";
+import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { RETURN_PROBLEM } from "@/modules/maintenance/data/equipment-returns";
+import { MAINT_PERMS } from "@/modules/maintenance/permissions";
+import { returnStatusMeta, RETURN_PROBLEM } from "@/modules/maintenance/data/equipment-returns";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { SectionCard } from "@/modules/maintenance/components/ui";
 import { PhotoStrip } from "@/modules/maintenance/components/photos";
@@ -44,11 +46,18 @@ export default async function ReturnDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const session = await requireOrg();
   const _data = await readData("maintenance.returnDetail", { id });
   if ("redirect" in _data) redirect(_data.redirect as string);
   if ("notFound" in _data) notFound();
-  const { r, names, meta, isManagerUp, canManage } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { r, names } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
+  const orgId = session.orgId;
+  const meta = returnStatusMeta(r.status);
+
+  // ผู้จัดการขึ้นไป หรือผู้แจ้งเอง จัดการได้ (เหมือน canManage เดิม)
+  const isManagerUp = hasPermission(session, MAINT_PERMS.contractorManage);
+  const canManage = isManagerUp || r.createdBy === session.userId;
 
   return (
     <AppScaffold

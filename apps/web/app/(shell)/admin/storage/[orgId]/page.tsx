@@ -1,12 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
-import { requireOrg, isSuperAdmin } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { EmptyState } from "@/modules/admin/components/ui";
-import { getStorageBreakdown } from "@/modules/admin/data/storage-breakdown";
 
 /**
  * พื้นที่ไฟล์ของบริษัทเดียว แยกตามระบบ + ไฟล์ใหญ่สุดของแต่ละหมวด พร้อมลิงก์ไปที่ต้นทาง
@@ -37,15 +35,15 @@ function fmtDate(d: Date | null): string {
 }
 
 export default async function OrgStoragePage({ params }: { params: Promise<{ orgId: string }> }) {
-  const session = await requireOrg();
-  if (!isSuperAdmin(session)) redirect("/admin");
-  const { orgId } = await params;
-  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { id: true, name: true, code: true } });
-  if (!org) notFound();
 
-  const { totalBytes, totalCount, categories } = await getStorageBreakdown(org.id);
+  const { orgId } = await params;
 
   // รวมต่อระบบ (แถบสีด้านบน)
+  const _data = await readData("admin.storageOrgId", { orgId });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { org, totalBytes, totalCount, categories } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const bySystem = new Map<string, number>();
   for (const c of categories) bySystem.set(c.system, (bySystem.get(c.system) ?? 0) + c.bytes);
   const systems = [...bySystem.entries()].sort((a, b) => b[1] - a[1]);

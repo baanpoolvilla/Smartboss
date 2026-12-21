@@ -1,9 +1,9 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { bangkokToday, loadMonth, readOt } from "@/modules/daily_worker/lib/data";
+import { bangkokToday } from "@/modules/daily_worker/lib/data";
 import { PaySettings } from "@/modules/daily_worker/components/pay-settings";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
 import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
@@ -13,15 +13,11 @@ export const dynamic = "force-dynamic";
 /** ตั้งค่าแรงคนงาน — แยกจากหน้าตารางคนงาน (ผู้ใช้ 19/10/2569) · เฉพาะคนที่มีสิทธิ์ตั้งค่าแรง (HR/CEO) */
 export default async function PaySettingsPage() {
   const session = await requireOrg();
-  if (!hasPermission(session, DW_PERMS.pay)) redirect("/daily-workers/pay");
-  const today = bangkokToday();
-  const data = await loadMonth(session.orgId, today.slice(0, 7)).catch((error: unknown) => {
-    console.error("[daily-workers/pay/settings] load failed", error);
-    return null;
-  });
 
-  // OT ที่ลง/อนุมัติแล้ว ยอดยังไม่ล็อก — เตือนก่อนตั้งค่าแรง/ชั่วโมงย้อนหลัง (จะคิดใหม่)
-  const ot = (await readOt(session.orgId).catch(() => ({ list: [] }))).list.filter((o) => o.amount === undefined).map((o) => ({ employmentId: o.employmentId, date: o.date }));
+  const today = bangkokToday();  const _data = await readData("dw.paySettings", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { data, ot } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   return (
     <AppScaffold title="จ่ายเงินคนงาน" width="max-w-none">

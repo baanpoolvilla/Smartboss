@@ -3,15 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wallet, Download, ReceiptText, History } from "lucide-react";
 import { AppBarMonthNav } from "@/modules/maintenance/components/app-bar-month-nav";
+import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
-import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
-import { listProperties } from "@/modules/maintenance/data/properties";
-import { listWorkOrders } from "@/modules/maintenance/data/work-orders";
-import { listActivePmSchedules } from "@/modules/maintenance/data/pm";
-import { listPurchaseOrders } from "@/modules/maintenance/data/purchase-orders";
-import { listCategories } from "@/modules/maintenance/data/categories";
-import { userNameMap } from "@/modules/maintenance/data/users";
+import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import {
   formatBaht,
   paidByLabel,
@@ -32,25 +27,25 @@ export default async function ExpensesReportPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string; cat?: string }>;
 }) {
+  const session = await requireOrg();
 
 
-  const sp = await searchParams;  const _data = await readData("maintenance.expensesList", {  });
-  if ("redirect" in _data) redirect(_data.redirect as string);
-  let { orgId, canManage, canDelete, now, grandTotal } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
-
+  const sp = await searchParams;
+  const now = new Date();
   const year = Number(sp.year) || now.getFullYear();
   const month = Number(sp.month) || now.getMonth() + 1;
   const cat = sp.cat || null;
+  let grandTotal = 0;
 
-  const [expenses, properties, workOrders, pms, purchaseOrders, categories] =
-    await Promise.all([
-      listExpensesForMonth(orgId, year, month),
-      listProperties(orgId),
-      listWorkOrders(orgId),
-      listActivePmSchedules(orgId),
-      listPurchaseOrders(orgId),
-      listCategories(orgId),
-    ]);
+  const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
+  const next = month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 };
+  const catQ = cat ? `&cat=${encodeURIComponent(cat)}` : "";  const _data = await readData("maintenance.expensesList", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { expenses, properties, workOrders, pms, purchaseOrders, categories, creatorNames } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const orgId = session.orgId;
+  const canManage = hasPermission(session, MAINT_PERMS.expenseManage);
+  const canDelete = isSuperAdmin(session);
 
   const propNames: Record<string, string> = Object.fromEntries(
     properties.map((p) => [p.id, p.name])
@@ -63,10 +58,6 @@ export default async function ExpensesReportPage({
   );
   const poTitles: Record<string, string> = Object.fromEntries(
     purchaseOrders.map((p) => [p.id, p.title])
-  );
-  const creatorNames = await userNameMap(
-    orgId,
-    expenses.map((e) => e.createdBy)
   );
 
   /*
@@ -91,10 +82,6 @@ export default async function ExpensesReportPage({
     grandTotal += amt(e.amount);
   }
   const totalCount = filtered.length;
-
-  const prev = month === 1 ? { y: year - 1, m: 12 } : { y: year, m: month - 1 };
-  const next = month === 12 ? { y: year + 1, m: 1 } : { y: year, m: month + 1 };
-  const catQ = cat ? `&cat=${encodeURIComponent(cat)}` : "";
 
   /** ชื่ออ้างอิง (ใบงาน → คำสั่งซื้อ → PM) — ตรงกับ _getExpenseReferenceTitle เดิม */
   const referenceTitle = (e: (typeof filtered)[number]): string | null => {

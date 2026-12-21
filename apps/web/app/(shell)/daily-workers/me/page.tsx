@@ -1,13 +1,12 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { requireOrg } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { bangkokToday, loadMyMonth } from "@/modules/daily_worker/lib/data";
+import { bangkokToday } from "@/modules/daily_worker/lib/data";
 import { monthCounts, type DayCell } from "@/modules/daily_worker/lib/types";
 import { MONTHS_SHORT, WEEKDAYS_MON, displayYear, tr, type WorkerLang, type WorkerTextKey } from "@/modules/daily_worker/i18n";
-import { workerLangFor } from "@/modules/daily_worker/lang-server";
 
 export const dynamic = "force-dynamic";
 
@@ -40,9 +39,7 @@ const label = (lang: WorkerLang, date: string) => `${Number(date.slice(8))} ${MO
  * เห็นเฉพาะของตัวเอง · เหตุผลที่ผู้ดูแลแก้ ขาด → มา ไม่แสดง (เห็นแค่ "มา (แก้แล้ว)")
  */
 export default async function MyWeekPage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
-  const session = await requireOrg();
-  const lang = await workerLangFor(session.roles);
-  const t = (key: WorkerTextKey) => tr(lang, key);
+
   const { week: raw } = await searchParams;
   const today = bangkokToday();
   const thisWeek = mondayOf(today);
@@ -52,8 +49,12 @@ export default async function MyWeekPage({ searchParams }: { searchParams: Promi
 
   // สัปดาห์คร่อมสองเดือนได้ — โหลดทุกเดือนที่เกี่ยว
   const months = [...new Set(dates.map((d) => d.slice(0, 7)))];
-  const loaded = await Promise.all(months.map((m) => loadMyMonth(session.orgId, session.userId, m).catch(() => null)));
-  if (loaded.every((x) => x === null)) redirect("/"); // ไม่ใช่คนงาน
+  // ทั้งเดือนของวันสุดท้ายที่ผ่านมาแล้วในสัปดาห์นี้ (สัปดาห์คร่อมเดือน = เดือนหลัง)
+  const lastShown = dates[6]! > today ? today : dates[6]!;  const _data = await readData("dw.me", { raw });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { lang, loaded } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const t = (key: WorkerTextKey) => tr(lang, key); // ไม่ใช่คนงาน
   const cellOf = (date: string): DayCell | undefined => {
     const mine = loaded[months.indexOf(date.slice(0, 7))];
     return mine?.worker.cells[Number(date.slice(8, 10))];
@@ -63,8 +64,6 @@ export default async function MyWeekPage({ searchParams }: { searchParams: Promi
   const shown = dates.filter((d) => d <= today).map((d) => ({ date: d, c: cellOf(d) }));
   const count = (s: string) => shown.filter((x) => x.c?.s === s).length;
   const otMinutes = shown.reduce((sum, x) => sum + (x.c?.ot?.minutes ?? 0), 0);
-  // ทั้งเดือนของวันสุดท้ายที่ผ่านมาแล้วในสัปดาห์นี้ (สัปดาห์คร่อมเดือน = เดือนหลัง)
-  const lastShown = dates[6]! > today ? today : dates[6]!;
   const monthMine = loaded[months.indexOf(lastShown.slice(0, 7))];
   const mc = monthMine ? monthCounts(monthMine.worker.cells) : null;
 

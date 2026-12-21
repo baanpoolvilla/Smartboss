@@ -22,7 +22,7 @@ import {
 } from "@/modules/hr/components/ui";
 import { createShiftAction, createWorkPolicyAction } from "../actions";
 import { requireOrg } from "@smartboss/auth";
-import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
+import { callData } from "@/lib/data-api/call";
 
 interface Shift {
   id: string;
@@ -133,14 +133,7 @@ export default async function HrSettingsPage() {
           wfTry<Paged<Shift>>(`/shifts?company_id=${companyId}`),
           wfTry<Paged<WorkPolicy>>("/work-policies"),
           // คนที่อยู่แต่ละกะใน 30 วันที่ผ่านมา (จากผลลงเวลา) — ให้เห็นว่ากะไหนใช้จริง · null = ไม่ได้ผูกกะ
-          withWorkforceTenant(session.orgId, (tx) =>
-            tx.$queryRaw<{ shift_id: string | null; people: number }[]>`
-              SELECT shift_id::text AS shift_id, count(DISTINCT employment_id)::int AS people
-              FROM workforce.attendance_results
-              WHERE is_current AND work_date >= current_date - 30
-              GROUP BY shift_id
-            `
-          ).catch(() => [] as { shift_id: string | null; people: number }[]),
+          callData("shiftUsage"),
         ]);
         const peopleByShift = new Map(usage.map((u) => [u.shift_id, u.people] as const));
         const noShiftPeople = peopleByShift.get(null) ?? 0;

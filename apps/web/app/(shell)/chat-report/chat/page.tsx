@@ -1,22 +1,17 @@
+import { readData } from "@/lib/data-api/read";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 
-import { CHAT_PERMS } from "@/modules/chat/permissions";
 import { ChatApp } from "@/modules/chat/components/chat-app";
 
 export const dynamic = "force-dynamic";
 
 /** แชทองค์กรแบบ LINE — อยู่ในโมดูล "Chat & Report" (ตัวโค้ด/API เป็นของ modules/chat) */
 export default async function ChatPage() {
-  const session = await requireOrg();
-  if (!hasPermission(session, CHAT_PERMS.access)) redirect("/");
+  const _data = await readData("account.chat", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { me } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const me = await prisma.user.findUniqueOrThrow({
-    where: { id: session.userId },
-    select: { id: true, name: true, avatarUrl: true },
-  });
 
   return (
     // เต็มความสูงที่ AppScaffold (fill) จองไว้ — รายการห้อง/ข้อความเลื่อนในกรอบของตัวเอง

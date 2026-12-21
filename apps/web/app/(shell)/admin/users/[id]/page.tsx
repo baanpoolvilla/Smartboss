@@ -1,4 +1,5 @@
-import { canAssignAnyRole, manageBlockReason } from "@/modules/admin/data/role-authority";
+import { readData } from "@/lib/data-api/read";
+import { canAssignAnyRole } from "@/modules/admin/data/role-authority";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { Building2, ShieldCheck } from "lucide-react";
@@ -6,11 +7,6 @@ import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { getOrgUser, getUserAnyOrg } from "@/modules/admin/data/users";
-import { listAllOrganizations } from "@/modules/admin/data/orgs";
-import { listRoles } from "@/modules/admin/data/roles";
-import { countDepartmentsHeadedBy, listDepartments } from "@/modules/admin/data/departments";
-import { loadSecuritySettings } from "@/lib/security-settings";
 import {
   Field,
   Pill,
@@ -50,42 +46,18 @@ export default async function AdminUserDetailPage({
   const { id } = await params;
   const { moveTo } = await searchParams;
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.userView)) redirect("/admin");
-  // หัวหน้า (ไม่มีสิทธิ์จัดการบทบาท) เปิดบัญชีระดับสูงกว่าได้แต่แก้ไม่ได้ · เปลี่ยนบทบาทตัวเองไม่ได้ (role-authority.ts)
-  const blockReason = hasPermission(session, ADMIN_PERMS.userManage) ? await manageBlockReason(session, id) : null;
+  const _data = await readData("admin.usersId", { id, moveTo });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { blockReason, user, passwordMinLength, organizations, allRoles, departments, headOfCount, moveTarget, moveTargetRoles } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const canManage = hasPermission(session, ADMIN_PERMS.userManage) && !blockReason;
 
   const superAdmin = isSuperAdmin(session);
-
-  // SUPER_ADMIN เปิดดูผู้ใช้ของบริษัทไหนก็ได้ คนอื่นเห็นเฉพาะบริษัทตัวเอง —
-  // ตัวที่ไม่ต้องรอ user (ความยาวรหัสผ่านขั้นต่ำ, รายชื่อบริษัท) ยิงคู่ขนานไปเลย
-  const [user, { passwordMinLength }, organizations] = await Promise.all([
-    superAdmin ? getUserAnyOrg(id) : getOrgUser(session.orgId, id),
-    loadSecuritySettings(session.orgId),
-    superAdmin ? listAllOrganizations() : Promise.resolve([]),
-  ]);
-  if (!user) notFound();
-
-  // บทบาท/แผนกต้องมาจากบริษัท "ที่ผู้ใช้คนนี้สังกัด" ไม่ใช่บริษัทของคนที่กำลังดู
-  // ทั้งสามตัวนี้ขึ้นกับ user แล้ว แต่ไม่ได้ขึ้นกับกันเอง ยิงคู่ขนานได้
-  const [allRoles, departments, headOfCount] = await Promise.all([
-    user.orgId ? listRoles(user.orgId) : Promise.resolve([]),
-    user.orgId ? listDepartments(user.orgId) : Promise.resolve([]),
-    countDepartmentsHeadedBy(user.id),
-  ]);
   const orgRoles = allRoles.filter((r) => !r.isSystem);
 
   const currentOrgName =
     organizations.find((o) => o.id === user.orgId)?.name ?? null;
-
-  // บริษัทปลายทางที่กำลังจะย้ายไป — ต้องโหลดบทบาทของบริษัทนั้นมาให้เลือกด้วย
-  const moveTarget =
-    superAdmin && moveTo && moveTo !== user.orgId
-      ? (organizations.find((o) => o.id === moveTo) ?? null)
-      : null;
-  const moveTargetRoles = moveTarget
-    ? (await listRoles(moveTarget.id)).filter((r) => !r.isSystem)
-    : [];
   const heldRoleIds = new Set(user.roles.map((r) => r.roleId));
   const systemRoles = user.roles.filter((r) => r.role.isSystem);
   const isSelf = user.id === session.userId;

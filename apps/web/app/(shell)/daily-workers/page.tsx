@@ -1,13 +1,13 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { bangkokToday, loadMonth, summarize } from "@/modules/daily_worker/lib/data";
+import { bangkokToday, summarize } from "@/modules/daily_worker/lib/data";
 import { hoursLabel, shiftLabel } from "@/modules/daily_worker/lib/types";
 import { WorkerRoster } from "@/modules/daily_worker/components/worker-roster";
-import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -17,26 +17,17 @@ export const dynamic = "force-dynamic";
  */
 export default async function DailyWorkersPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const session = await requireOrg();
+
+
+  const { month: raw } = await searchParams;
+  const month = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : bangkokToday().slice(0, 7);  const _data = await readData("dw.home", { raw });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  let { data } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const canView = hasPermission(session, DW_PERMS.view);
   const canManage = hasPermission(session, DW_PERMS.manage);
   const canOverride = hasPermission(session, DW_PERMS.override);
   const canPay = hasPermission(session, DW_PERMS.pay);
-  if (!canView && !canManage && !canOverride && !canPay) redirect("/");
-
-  const { month: raw } = await searchParams;
-  const month = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : bangkokToday().slice(0, 7);
-  const load = () =>
-    loadMonth(session.orgId, month).catch((error: unknown) => {
-      console.error("[daily-workers] load failed", error);
-      return null;
-    });
-  let data = await load();
-  // คนงานที่บัญชียังไม่ผูกกับทะเบียน (อีเมลต่างกันแค่ตัวพิมพ์) — ผูกให้เลยครั้งเดียว ไม่ต้องให้แอดมินไปกดบันทึกผู้ใช้
-  // คนเหล่านี้ลงเวลาในมือถือได้ทันทีหลังผูก · คนที่ผูกแล้วไม่ถูกแตะ
-  if (data && data.unlinkedUserIds.length > 0) {
-    for (const userId of data.unlinkedUserIds) await syncUserToWorkforce(userId, session.orgId, session.userId);
-    data = await load();
-  }
 
   return (
     <AppScaffold title="คนงานรายวัน" width="max-w-none">

@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { requireOrg } from "@smartboss/auth";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { SettingsSubnav } from "@/modules/hr/components/design-kit";
 import { HR_PERMS } from "@/modules/hr/permissions";
 import { DataTable, EmptyState, SectionCard, StatCard, Td } from "@/modules/hr/components/ui";
-import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
+import { callData } from "@/lib/data-api/call";
 import { bangkokDay } from "@/lib/offboarding";
 
 /**
@@ -43,32 +42,9 @@ export default async function HrRetentionPage() {
       backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
-        const { orgId } = await requireOrg();
         const today = bangkokDay();
-        const twoYearsAgo = addYears(today, -2);
 
-        const data = await withWorkforceTenant(orgId, async (tx) => {
-          const leavers = await tx.$queryRawUnsafe<LeaverRow[]>(
-            `SELECT e.id::text AS id, e.employee_code AS code, e.terminated_on::text AS terminated_on,
-                    trim(coalesce(nullif(p.preferred_name, ''), p.first_name || ' ' || coalesce(p.last_name, ''))) AS name,
-                    (SELECT count(*)::int FROM workforce.biometric_enrollments b
-                      WHERE b.employment_id = e.id AND b.status IN ('PENDING', 'ACTIVE') AND b.deleted_at IS NULL) AS fingers
-               FROM workforce.employments e JOIN workforce.people p ON p.id = e.person_id
-              WHERE e.terminated_on IS NOT NULL
-              ORDER BY e.terminated_on`,
-          );
-          const [att] = await tx.$queryRawUnsafe<{ oldest: string | null; due: number }[]>(
-            `SELECT min(work_date)::text AS oldest, count(*) FILTER (WHERE work_date < $1::date)::int AS due
-               FROM workforce.attendance_results`,
-            twoYearsAgo,
-          );
-          const [leave] = await tx.$queryRawUnsafe<{ oldest: string | null; due: number }[]>(
-            `SELECT min(ends_on)::text AS oldest, count(*) FILTER (WHERE ends_on < $1::date)::int AS due
-               FROM workforce.leave_requests`,
-            twoYearsAgo,
-          );
-          return { leavers, att: att!, leave: leave! };
-        });
+        const data = await callData("retentionData");
 
         const leftFingers = data.leavers.filter((l) => l.fingers > 0 && l.terminated_on < today);
         const fileDue = data.leavers.filter((l) => addYears(l.terminated_on, 10) <= today);

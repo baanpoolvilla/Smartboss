@@ -1,9 +1,8 @@
+import { readData } from "@/lib/data-api/read";
 import { notFound, redirect } from "next/navigation";
-import { hasPermission, requireOrg } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
-import { REQ_PERMS } from "@/modules/requests/permissions";
-import { loadRequests, readSettings, withRequestsTenant } from "@/modules/requests/lib/db";
 import { baht, thaiDate } from "@/modules/requests/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +30,13 @@ const INCOME_BY_RATE: Record<string, string> = {
  */
 export default async function WhtCertPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireOrg();
-  if (!hasPermission(session, REQ_PERMS.pay) && !hasPermission(session, REQ_PERMS.viewAll)) redirect("/requests");
-  const { id } = await params;
+
+  const { id } = await params;  const _data = await readData("requests.whtCert", { id });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { r, settings, vendor } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const orgId = session.orgId;
-  const [[r], settings] = await withRequestsTenant(orgId, (tx) => Promise.all([loadRequests(tx, orgId, { id }, 1), readSettings(tx, orgId)]));
-  if (!r || r.kind !== "contractor" || r.whtAmount <= 0) notFound();
-  const vendor = r.vendorId ? await withRequestsTenant(orgId, (tx) => tx.moneyVendor.findFirst({ where: { orgId, id: r.vendorId! } })) : null;
   const pays = r.payments.filter((p) => !p.voided);
   const paidOn = pays.length ? pays[pays.length - 1]!.paidOn : null;
   const form = vendor?.kind === "company" ? "ภ.ง.ด.53" : "ภ.ง.ด.3";

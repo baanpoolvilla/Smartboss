@@ -1,16 +1,16 @@
+import { callData } from "@/lib/data-api/call";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Fab } from "@/components/module/app-scaffold";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
-import { salaryAccess } from "@/modules/salary/lib/access";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { renderRegistryTab } from "./registry-tab";
 import { renderScoreTab } from "./score-tab";
 import { renderCommissionTab } from "./commission-tab";
 import { resolveScorePeriodParam } from "@/lib/score-period";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 
 const TAB_TITLE = { registry: "พนักงาน", score: "คะแนน & เกรด", commission: "ค่าคอม" } as const;
 type TabId = keyof typeof TAB_TITLE;
@@ -40,21 +40,20 @@ export default async function EmployeesPage({
   }>;
 }) {
   const session = await requireOrg();
-  const canManage = hasPermission(session, HR_PERMS.employeeManage);
-  const canSeeScore = hasPermission(session, ADMIN_PERMS.performanceView);
-  // ค่าคอมรายคนเป็นตัวเงินรายคน — CEO + คนที่ CEO เลือก (เงินเดือน › ตั้งค่า) เท่านั้น
-  const canManageCommission = (await salaryAccess(session)).canEdit;
-  const canSeeCommission = canManageCommission;
+
 
   const sp = await searchParams;
-  // ค่าคอมย้ายไปที่เดียว: ระบบบุคคล › การเงิน › ค่าคอม (/salary/commission) — ลิงก์/บุ๊กมาร์กเดิมพาไปที่ใหม่ (ผู้ใช้ 30/10/2569)
-  if (sp.tab === "commission" && canSeeCommission) redirect(`/salary/commission${sp.month ? `?month=${encodeURIComponent(sp.month)}` : ""}`);
+  const requested: TabId = sp.tab === "score" || sp.tab === "commission" ? sp.tab : "registry";  const _data = await readData("hr.employees", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { canManageCommission } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const canManage = hasPermission(session, HR_PERMS.employeeManage);
+  const canSeeScore = hasPermission(session, ADMIN_PERMS.performanceView);
   const allowed: Record<TabId, boolean> = {
     registry: true,
     score: canSeeScore,
     commission: false,
   };
-  const requested: TabId = sp.tab === "score" || sp.tab === "commission" ? sp.tab : "registry";
   const tab: TabId = allowed[requested] ? requested : "registry";
   const visibleTabs = (Object.keys(TAB_TITLE) as TabId[]).filter((t) => allowed[t]);
 
@@ -99,7 +98,7 @@ export default async function EmployeesPage({
           tab === "score"
             ? await renderScoreTab(session, sp.range, { view: sp.view, year: sp.year, months: Array.from({ length: 12 }, (_, i) => i + 1).filter((n) => sp[`m${n}`]).map(String) })
             : tab === "commission"
-              ? await renderCommissionTab(session, resolveScorePeriodParam(await loadScorePeriodConfig(session.orgId), sp.month), canManageCommission)
+              ? await renderCommissionTab(session, resolveScorePeriodParam(await callData("scorePeriodConfig"), sp.month), canManageCommission)
               : await renderRegistryTab(session, canManage, sp.status, sp.imported);
 
         return (

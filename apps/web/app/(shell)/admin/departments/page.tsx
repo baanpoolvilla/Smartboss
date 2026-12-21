@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Users } from "lucide-react";
@@ -5,15 +6,15 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold, Fab } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { listDepartments } from "@/modules/admin/data/departments";
 import { Pill } from "@/modules/admin/components/ui";
 
 export default async function AdminDepartmentsPage() {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.departmentView)) redirect("/admin");
-  const canManage = hasPermission(session, ADMIN_PERMS.departmentManage);
+  const _data = await readData("admin.departments", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { departments } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const departments = await listDepartments(session.orgId);
+  const canManage = hasPermission(session, ADMIN_PERMS.departmentManage);
 
   return (
     <AppScaffold

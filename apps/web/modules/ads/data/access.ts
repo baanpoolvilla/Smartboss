@@ -17,6 +17,12 @@ async function moduleEnabled(orgId: string): Promise<boolean> {
   return !!row;
 }
 
+/** ตรวจสิทธิ์โดยไม่เด้งหน้า — ให้ loader ของ API กลางใช้ */
+export async function adsGate(session: OrgSession, permission: string): Promise<{ redirect: string } | { ok: true }> {
+  if (!hasPermission(session, permission) || !(await moduleEnabled(session.orgId))) return { redirect: "/" };
+  return { ok: true };
+}
+
 /** ใช้ใน Server Component — ไม่ผ่านเด้งกลับหน้าแรก */
 export async function requireAdsPage(permission: string): Promise<OrgSession> {
   const session = await requireOrg();

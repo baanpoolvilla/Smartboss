@@ -1,9 +1,8 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission, AUDIT_ACTION_LABELS } from "@smartboss/auth";
+import { AUDIT_ACTION_LABELS } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { listAuditLogs } from "@/modules/admin/data/org";
 import { EmptyState, Pill } from "@/modules/admin/components/ui";
 
 /** สีตามความสำคัญของเหตุการณ์ — เรื่องความปลอดภัยให้เด่นกว่าเรื่องทั่วไป */
@@ -17,10 +16,10 @@ function actionColor(action: string): string {
 }
 
 export default async function AdminAuditPage() {
-  const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.auditView)) redirect("/admin");
+  const _data = await readData("admin.audit", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { logs } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const logs = await listAuditLogs(session.orgId, 200);
 
   return (
     <AppScaffold title="ประวัติการใช้งาน" width="max-w-none">

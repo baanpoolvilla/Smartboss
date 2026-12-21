@@ -1,10 +1,7 @@
 import { Home as HomeIcon, Camera, CheckCircle2, LinkIcon } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
-import {
-  getUploadContext,
-  listExternalPhotos,
-} from "@/modules/maintenance/data/external-upload";
+import { readData } from "@/lib/data-api/read";
 import { ExternalUploadForm } from "@/modules/maintenance/components/external-upload-form";
 import { uploadExternalAction } from "./actions";
 
@@ -18,7 +15,7 @@ export default async function ExternalUploadPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const ctx = await getUploadContext(token);
+  const { ctx, rows } = await readData("pub.upload", { token });
 
   if (!ctx) {
     return (
@@ -36,7 +33,6 @@ export default async function ExternalUploadPage({
     );
   }
 
-  const rows = await listExternalPhotos(ctx.orgId, ctx.workOrderId);
   // แถวที่ storagePath ว่างคือข้อความเปล่า ๆ ไม่นับเป็นรูป ไม่งั้นโควตาจะหมดเพราะการพิมพ์
   const photos = rows.filter((r) => r.storagePath !== "");
   const notes = rows.filter((r) => r.note);

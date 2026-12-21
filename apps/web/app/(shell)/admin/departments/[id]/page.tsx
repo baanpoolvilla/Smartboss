@@ -1,10 +1,9 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect, notFound } from "next/navigation";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { getDepartment, getReportTaskDepartmentHeadId } from "@/modules/admin/data/departments";
-import { listOrgUsers } from "@/modules/admin/data/users";
 import { Field, SectionCard, inputClass, selectClass, Pill } from "@/modules/admin/components/ui";
 import { ConfirmSubmit } from "@/modules/admin/components/confirm-submit";
 import {
@@ -21,16 +20,11 @@ export default async function DepartmentDetailPage({
 }) {
   const { id } = await params;
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.departmentView)) redirect("/admin");
+  const _data = await readData("admin.departmentsId", { id });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { department, users, reportTaskHeadId } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  // listOrgUsers/getReportTaskDepartmentHeadId ไม่ขึ้นกับ department เลย ยิง
-  // คู่ขนานไปพร้อมกันได้
-  const [department, users, reportTaskHeadId] = await Promise.all([
-    getDepartment(session.orgId, id),
-    listOrgUsers(session.orgId),
-    getReportTaskDepartmentHeadId(session.orgId, id),
-  ]);
-  if (!department) notFound();
 
   const canEdit = hasPermission(session, ADMIN_PERMS.departmentManage);
   const headUserIds = new Set(department.heads.map((h) => h.userId));

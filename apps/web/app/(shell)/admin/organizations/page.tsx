@@ -1,13 +1,12 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Building2, Plus } from "lucide-react";
-import { requireOrg, isSuperAdmin } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { EmptyState, Pill } from "@/modules/admin/components/ui";
-import { listAllOrganizations } from "@/modules/admin/data/orgs";
-import { listWorkforceTenantIds } from "@/modules/admin/data/workforce-tenants";
 import { repairWorkforceTenantAction } from "../actions";
 
 /**
@@ -24,15 +23,11 @@ export default async function OrganizationsPage({
   searchParams: Promise<{ created?: string; warn?: string }>;
 }) {
   const session = await requireOrg();
-  if (!isSuperAdmin(session)) redirect("/admin");
+  const { created, warn } = await searchParams;
+  const _data = await readData("admin.organizations", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { orgs, workforceTenants } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const [orgs, { created, warn }] = await Promise.all([
-    listAllOrganizations(),
-    searchParams,
-  ]);
-  // ต้องรู้รายชื่อบริษัทก่อน เพราะการอ่านตาราง workforce ต้องตั้ง tenant context
-  // ทีละบริษัท (FORCE RLS — ดูคอมเมนต์ใน workforce-tenants.ts)
-  const workforceTenants = await listWorkforceTenantIds(orgs.map((o) => o.id));
 
   return (
     <AppScaffold

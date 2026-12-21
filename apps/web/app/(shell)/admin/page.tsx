@@ -1,28 +1,21 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { adminManifest } from "@/modules/admin/manifest";
-import { countOrgUsers } from "@/modules/admin/data/users";
-import { listRoles } from "@/modules/admin/data/roles";
-import { getOrganization, listOrgModules } from "@/modules/admin/data/org";
 import { StatCard } from "@/modules/admin/components/ui";
 import { iconByName } from "@/lib/icons";
 import { moduleRegistry } from "@/module-registry";
 
 export default async function AdminHomePage() {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.access)) redirect("/");
+  const _data = await readData("admin.home", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { users, roles, modules, org } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const [users, roles, modules, org] = await Promise.all([
-    countOrgUsers(session.orgId),
-    listRoles(session.orgId),
-    listOrgModules(session.orgId),
-    getOrganization(session.orgId),
-  ]);
 
   const enabledModules = modules.filter((m) => m.enabled);
 

@@ -1,8 +1,5 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
-import { requireAdsPage } from "@/modules/ads/data/access";
-import { lastSyncedAt, listAccounts } from "@/modules/ads/data/accounts";
-import { loadAnalysisSettings, loadBenchmarks } from "@/modules/ads/data/settings";
-import { ADS_PERMS } from "@/modules/ads/permissions";
 import { AdsPage } from "@/modules/ads/components/page-shell";
 import { Section } from "@/modules/ads/components/ui";
 import { AnalysisSettingsForm, BenchmarksForm } from "@/modules/ads/components/settings-forms";
@@ -18,17 +15,8 @@ export default async function AdsBenchmarksPage({
 }: {
   searchParams: Promise<{ customer_id?: string }>;
 }) {
-  const session = await requireAdsPage(ADS_PERMS.settingManage);
-  const { customer_id } = await searchParams;
-  const accounts = await listAccounts(session.orgId);
-  const account = accounts.find((a) => a.customerId === customer_id) ?? null;
-  const customerId = account?.customerId ?? null;
 
-  const [bm, settings, lastSync] = await Promise.all([
-    loadBenchmarks(session.orgId, customerId),
-    customerId ? loadAnalysisSettings(session.orgId, customerId) : Promise.resolve(null),
-    lastSyncedAt(session.orgId, customerId),
-  ]);
+  const { customer_id } = await searchParams;
 
   const tab = (href: string, label: string, active: boolean) => (
     <Link
@@ -38,7 +26,11 @@ export default async function AdsBenchmarksPage({
     >
       {label}
     </Link>
-  );
+  );  const _data = await readData("ads.benchmarks", {  });
+  const { accounts, bm, settings, lastSync } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const account = accounts.find((a) => a.customerId === customer_id) ?? null;
+  const customerId = account?.customerId ?? null;
 
   return (
     <AdsPage title="เกณฑ์ KPI และกฎการวิเคราะห์" lastSynced={lastSync}>

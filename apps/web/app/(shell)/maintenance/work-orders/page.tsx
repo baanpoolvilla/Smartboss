@@ -1,21 +1,8 @@
 import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
-import { expenseDueAt, isExpenseBacklog } from "@/modules/maintenance/lib/expense-deadline";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
-import {
-  listWorkOrders,
-  listWorkOrderStubs,
-  workOrderIdsWithExpenses,
-} from "@/modules/maintenance/data/work-orders";
-import {
-  listProperties,
-  propertyCategoryMap,
-} from "@/modules/maintenance/data/properties";
-import { userNameMap } from "@/modules/maintenance/data/users";
-import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
 import { loadDoneWorkOrderCardsAction } from "./actions";
 import { WoCreateDialog } from "@/modules/maintenance/components/wo-create-dialog";
 import { WorkOrderCreateForm } from "@/modules/maintenance/components/wo-create-form";
@@ -27,6 +14,7 @@ import {
 } from "@/modules/maintenance/components/work-order-board";
 import { ClearFilterLink } from "@/modules/maintenance/components/work-order-detail-actions";
 import { WoStickerProvider } from "@/modules/maintenance/components/wo-sticker-context";
+import { defaultStickers } from "@/modules/report_task/data/stickers";
 
 /** โหมดกรองจากแดชบอร์ด: today | urgent | no-expense */
 function titleFor(
@@ -53,71 +41,29 @@ export default async function WorkOrdersPage({
 }) {
   const session = await requireOrg();
 
-  const { propertyId, filter, show } = await searchParams;  const _data = await readData("maintenance.woList", {  });
-  if ("redirect" in _data) redirect(_data.redirect as string);
-  const { orgId, showHowto, canCreate, stickerConfig, access, tracking, formUsers } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
-
+  const { propertyId, filter, show } = await searchParams;
   const isFilterMode = filter === "today" || filter === "urgent" || filter === "no-expense";
-
-  const [stubs, properties, expenseSet, propCats] = await Promise.all([
-    isFilterMode ? Promise.resolve([]) : listWorkOrderStubs(orgId, { propertyId, access }),
-    listProperties(orgId),
-    workOrderIdsWithExpenses(orgId),
-    propertyCategoryMap(orgId),
-  ]);
-  // บอร์ด: คอลัมน์เสร็จแล้วมีได้เป็นพันใบ ส่งแค่แถวเบาไว้นับ/กรอง การ์ดโหลดตอนกดแสดงเพิ่มเติม (ผู้ใช้ 4/11/2569 "โหลดข้อมูลนานเกิน")
-  const isDone = (o: { id: string; status: string; requiresExpense: boolean; reviewState: string }) =>
-    o.status === "cancelled" || (o.status === "completed" && o.reviewState !== "pending" && (expenseSet.has(o.id) || !o.requiresExpense));
-  const doneStubRows = stubs.filter(isDone);
-  const doneFirstIds = new Set(doneStubRows.slice(0, DONE_PRELOAD).map((o) => o.id));
-  const allOrders = await listWorkOrders(
-    orgId,
-    isFilterMode
-      ? {
-          propertyId,
-          priority: filter === "urgent" ? "urgent" : undefined,
-          statuses: filter === "urgent" ? ["open", "in_progress"] : undefined,
-          createdToday: filter === "today" ? true : undefined,
-          access,
-        }
-      : { propertyId, access, ids: stubs.filter((o) => !isDone(o) || doneFirstIds.has(o.id)).map((o) => o.id) },
-  );
 
   // ผู้บันทึกเห็นเฉพาะใบที่ต้องทำก่อน (ผู้ใช้ 3/11/2569 "เอาที่เราจำเป็นต้องเห็น") — ใบเสี่ยงโดนหักขึ้นก่อน
   // ใบค้างเก่าที่ไม่โดนหักไปท้าย · ที่เหลือบอกจำนวนแล้วกดดูต่อ · คนอื่นเห็นเหมือนเดิม
-  const recorderLimit = filter === "no-expense" ? Math.max(Number(show) || 0, RECORDER_LIST_STEP) : RECORDER_BOARD_LIMIT;
-  const recorderPending = access.expensePendingIds && (!filter || filter === "no-expense") ? await pendingExpenseWorkOrders(orgId) : [];
-  const visibleIds = new Set(allOrders.map((o) => o.id));
-  const hiddenPending = new Set(
-    recorderPending
-      .filter((o) => visibleIds.has(o.id))
-      .map((o) => ({ id: o.id, old: isExpenseBacklog(o, tracking), due: expenseDueAt(o, tracking).getTime() }))
-      .sort((a, b) => Number(a.old) - Number(b.old) || a.due - b.due)
-      .slice(recorderLimit)
-      .map((o) => o.id),
-  );
-  const orders = allOrders.filter((o) => !hiddenPending.has(o.id));
+  const recorderLimit = filter === "no-expense" ? Math.max(Number(show) || 0, RECORDER_LIST_STEP) : RECORDER_BOARD_LIMIT;  const _data = await readData("maintenance.woList", { propertyId, filter, show });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { showHowto, directory, customStickers, access, formUsers, properties, expenseSet, propCats, doneStubRows, doneFirstIds, hiddenPending, creatorNames, builtRows } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const orgId = session.orgId;
+
+  const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);
+  const stickerConfig = {
+    canSticker: directory.some((u) => u.id === session.userId && u.isOwner),
+    stickers: customStickers.data ?? defaultStickers,
+    viewerId: session.userId,
+  };
+  // บอร์ด: คอลัมน์เสร็จแล้วมีได้เป็นพันใบ ส่งแค่แถวเบาไว้นับ/กรอง การ์ดโหลดตอนกดแสดงเพิ่มเติม (ผู้ใช้ 4/11/2569 "โหลดข้อมูลนานเกิน")
+  const isDone = (o: { id: string; status: string; requiresExpense: boolean; reviewState: string }) =>
+    o.status === "cancelled" || (o.status === "completed" && o.reviewState !== "pending" && (expenseSet.has(o.id) || !o.requiresExpense));
 
   const propNames: Record<string, string> = Object.fromEntries(
     properties.map((p) => [p.id, p.name])
-  );
-  const creatorNames = await userNameMap(
-    orgId,
-    [...orders, ...doneStubRows].flatMap((o) => [o.createdBy, o.assignedTo, ...o.groupMemberIds])
-  );
-
-  const builtRows = await buildBoardRows(
-    orgId,
-    orders.filter(
-      (o) =>
-        filter !== "no-expense" ||
-        // ใบที่ตั้งไว้ว่าไม่ต้องกรอกค่าใช้จ่ายไม่ใช่งานค้าง — ไม่ควรโผล่ในลิสต์
-        // ทวงค่าใช้จ่ายจากแดชบอร์ด (กติกาเดียวกับตัวเตือน LINE ใน data/cron.ts)
-        (o.status === "completed" && o.reviewState !== "pending" && o.requiresExpense && !expenseSet.has(o.id))
-    ),
-    expenseSet,
-    tracking,
-    session.userId,
   );
 
   const rows = builtRows.filter((o) => !doneFirstIds.has(o.id));

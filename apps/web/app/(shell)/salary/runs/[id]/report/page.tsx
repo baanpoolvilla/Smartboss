@@ -1,3 +1,5 @@
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
@@ -6,11 +8,8 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { Notice } from "@/modules/requests/components/ui";
 import { PrintButton } from "@/modules/salary/components/print-button";
 import { STATUS_LABEL, card, hint, outline } from "@/modules/salary/components/ui";
-import { readSettings, withSalaryTenant } from "@/modules/salary/lib/db";
-import { salaryPage } from "@/modules/salary/lib/page";
 import { exactText, reportRow } from "@/modules/salary/lib/report";
 import { fmtBaht, periodLabel, thaiDate } from "@/modules/salary/lib/types";
-import { loadRun } from "@/modules/salary/lib/views";
 import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 
@@ -22,12 +21,19 @@ export const dynamic = "force-dynamic";
  */
 export default async function SalaryReportPage({ params }: { params: Promise<{ id: string }> }) {
   const ceo = await ceoTitle();
-  const { session } = await salaryPage({ edit: true });
+  const session = await requireOrg();
+
   const { id } = await params;
+  const th = "px-1.5 py-2 font-semibold";
+  const td = "px-1.5 py-2 align-top";
+  const listCell = `${td} min-w-[8rem] max-w-[11rem]`;
+  // เงินสุทธิ + ช่องตรวจ ติดขวาเสมอ — จอเล็กเลื่อนตารางแล้วยังเห็นยอดที่ต้องโอน
+  const stickyNet = "sticky right-0 bg-(--bg) shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)] print:static print:shadow-none";
+  const num = `${td} text-right tabular-nums`;  const _data = await readData("salary.runReport", { id });
+  if ("notFound" in _data) notFound();
+  const { run, settings } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const orgId = session.orgId;
-  const run = await loadRun(orgId, id);
-  if (!run) notFound();
-  const settings = await withSalaryTenant(orgId, (tx) => readSettings(tx, orgId));
   const rows = run.lines.map((l) => reportRow(l));
   const blocks = [...new Set(run.lines.flatMap((l) => l.info?.blocks ?? []))];
   const anyGradeTier = rows.some((r) => r.commGradeExact !== null);
@@ -36,12 +42,6 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
     Math.round(rows.reduce((n, r) => n + Math.round(r[k] * 100), 0)) / 100;
   const sumExact = (k: "commGradeExact" | "commTierExact") => rows.reduce((n, r) => n + (r[k] ?? 0), 0);
   const st = { ...STATUS_LABEL[run.status]!, label: ceoText(STATUS_LABEL[run.status]!.label, ceo) };
-  const th = "px-1.5 py-2 font-semibold";
-  const td = "px-1.5 py-2 align-top";
-  const listCell = `${td} min-w-[8rem] max-w-[11rem]`;
-  // เงินสุทธิ + ช่องตรวจ ติดขวาเสมอ — จอเล็กเลื่อนตารางแล้วยังเห็นยอดที่ต้องโอน
-  const stickyNet = "sticky right-0 bg-(--bg) shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)] print:static print:shadow-none";
-  const num = `${td} text-right tabular-nums`;
 
   return (
     <AppScaffold title={`รายงานเงินเดือน ${periodLabel(run.period)}`} backHref={`/salary/runs/${run.id}`} width="max-w-none">

@@ -1,8 +1,8 @@
-import { describeDevice, isMobileDevice, requireAuth } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
+import { requireAuth } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { SectionCard } from "@/modules/admin/components/ui";
-import { loadSecuritySettings, twoFactorRequiredFor } from "@/lib/security-settings";
+import { twoFactorRequiredFor } from "@/lib/security-settings";
 import { AccountTabs } from "../account-tabs";
 import { DeviceList, type DeviceRow } from "./device-list";
 import { TwoFactorPanel } from "./two-factor-panel";
@@ -24,26 +24,14 @@ export default async function AccountSecurityPage({
   const session = await requireAuth();
   const { setup, recovery } = await searchParams;
 
-  const [user, tokens, settings] = await Promise.all([
-    prisma.user.findUniqueOrThrow({
-      where: { id: session.userId },
-      select: { totpEnabledAt: true, totpRecoveryHashes: true, lineUserId: true },
-    }),
-    prisma.refreshToken.findMany({
-      where: { userId: session.userId, revokedAt: null, expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: "desc" },
-      take: 30,
-      select: { id: true, deviceInfo: true, ip: true, createdAt: true },
-    }),
-    loadSecuritySettings(session.orgId ?? null),
-  ]);
+  const { user, devices: deviceData, settings } = await readData("account.security");
 
   const enabled = !!user.totpEnabledAt;
   const required = twoFactorRequiredFor(settings, session.roles);
-  const devices: DeviceRow[] = tokens.map((t) => ({
+  const devices: DeviceRow[] = deviceData.map((t) => ({
     id: t.id,
-    label: describeDevice(t.deviceInfo),
-    mobile: isMobileDevice(t.deviceInfo),
+    label: t.label,
+    mobile: t.mobile,
     lastActiveText: fmt(t.createdAt),
     ip: t.ip && t.ip !== "unknown" ? t.ip : null,
   }));

@@ -1,19 +1,11 @@
 import Link from "next/link";
-import { hasPermission } from "@smartboss/auth";
-import { requireAdsPage } from "@/modules/ads/data/access";
-import { listAccounts, resolveAccount } from "@/modules/ads/data/accounts";
-import { latestAiReport } from "@/modules/ads/data/ai";
-import { listAgentTokens } from "@/modules/ads/data/agent-auth";
-import { agentOnline, loadAgentSettings } from "@/modules/ads/data/agent-settings";
-import { proposalViewer } from "@/modules/ads/data/proposal-view";
-import { expireStale, listProposalIds, proposalCounts } from "@/modules/ads/data/proposals";
-import { buildReport } from "@/modules/ads/data/report";
-import { latestSummary } from "@/modules/ads/data/summaries";
-import { ADS_PERMS } from "@/modules/ads/permissions";
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
+import { agentOnline } from "@/modules/ads/data/agent-settings";
 import { parsePeriodQuery, recordParams } from "@/modules/ads/lib/query";
 import { formatPeriod } from "@/modules/ads/lib/periods";
 import { fmtDateTime } from "@/modules/ads/lib/format";
-import type { ProposalView } from "@/modules/ads/lib/proposal-types";
 import { FilterBar } from "@/modules/ads/components/filter-bar";
 import { DailyCharts } from "@/modules/ads/components/daily-chart";
 import { AdsPage, NoAccounts } from "@/modules/ads/components/page-shell";
@@ -32,27 +24,16 @@ export default async function AdsDashboardPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await requireAdsPage(ADS_PERMS.access);
-  const sp = recordParams(await searchParams);
-  await expireStale(session.orgId);
-  const [accounts, account, agent, tokens] = await Promise.all([
-    listAccounts(session.orgId),
-    resolveAccount(session.orgId, sp.get("customer_id")),
-    loadAgentSettings(session.orgId),
-    listAgentTokens(session.orgId),
-  ]);
+  const session = await requireOrg();
+  const spRaw = await searchParams;
+  const sp = recordParams(spRaw);
+  const flat = Object.fromEntries(Object.entries(spRaw).flatMap(([k, v]) => (typeof v === "string" ? [[k, v] as const] : [])));
+  const base = await readData("ads.homeBase", flat);
+  if ("redirect" in base) redirect(base.redirect);
+  const { accounts, account, agent, tokens, counts, summary, openProposals, canConfigure } = base;
+  void accounts;
   const hasAgent = tokens.some((t) => !t.revokedAt);
   const online = agentOnline(agent.lastSeenAt);
-  const canConfigure = hasPermission(session, ADS_PERMS.admin);
-  const customerId = account?.customerId ?? null;
-
-  const [counts, openIds, summary] = await Promise.all([
-    proposalCounts(session.orgId, customerId),
-    listProposalIds(session.orgId, { status: "open", customerId, take: 12 }),
-    latestSummary(session.orgId, customerId),
-  ]);
-  const view = await proposalViewer(session.orgId, openIds);
-  const openProposals = openIds.map((id) => view(id, session.userId)).filter((p): p is ProposalView => !!p);
 
   const statusBar = hasAgent && (
     <AgentStatusBar
@@ -76,10 +57,10 @@ export default async function AdsDashboardPage({
 
   const { period, compare } = parsePeriodQuery(sp);
   const compareParam = sp.get("compare") ?? "previous";
-  const [r, latest] = await Promise.all([
-    buildReport(session.orgId, account.customerId, period, compare),
-    latestAiReport(session.orgId, account.customerId),
-  ]);
+  const rep = await readData("ads.homeReport", flat);
+  if ("redirect" in rep) redirect(rep.redirect);
+  const { r, latest } = rep;
+  if (!r) return null;
   const cur = account.currencyCode;
   const t = r.totals;
   const adGroupName = new Map(r.adGroups.map((a) => [a.id, a.name]));

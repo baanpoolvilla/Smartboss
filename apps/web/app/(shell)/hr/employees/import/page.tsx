@@ -1,11 +1,11 @@
+import { callData } from "@/lib/data-api/call";
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { requireOrg } from "@smartboss/auth";
-import { salaryAccess } from "@/modules/salary/lib/access";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
-import { listOrgUsers } from "@/modules/admin/data/users";
 import {
   wfFetch,
   wfTry,
@@ -43,7 +43,10 @@ export default async function ImportEmployeesPage({
 }) {
   const { ok, fail, msg } = await searchParams;
   const session = await requireOrg();
-  const today = new Date().toISOString().slice(0, 10);
+
+  const today = new Date().toISOString().slice(0, 10);  const _data = await readData("hr.employeesImport", {  });
+  const {  } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   return (
     <HrPage
@@ -53,7 +56,7 @@ export default async function ImportEmployeesPage({
       load={async () => {
         const [companies, users, employments, people] = await Promise.all([
           wfFetch<Paged<Company>>("/companies"),
-          listOrgUsers(session.orgId),
+          callData("orgUsers"),
           wfTry<Paged<Employment>>("/employments"),
           wfTry<Paged<Person>>("/people"),
         ]);
@@ -61,7 +64,7 @@ export default async function ImportEmployeesPage({
         const company = companies.items[0];
         if (company === undefined) return <NotProvisioned what="นำเข้าพนักงาน" />;
         // ฐานค่าจ้าง: ช่องขึ้นเฉพาะ CEO + คนที่ CEO เลือก (เซิร์ฟเวอร์ก็ข้ามช่องนี้ให้คนอื่นอยู่แล้ว)
-        const canSetPay = (await salaryAccess(session)).canEdit;
+        const canSetPay = await callData("salaryCanEdit");
 
         /*
          * "นำเข้าไปแล้ว" = มีทะเบียนจ้างงานอยู่จริง ไม่ใช่แค่มี person

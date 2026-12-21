@@ -1,13 +1,7 @@
 import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg } from "@smartboss/auth";
-import { listProperties, getProperty } from "@/modules/maintenance/data/properties";
-import { listOrgUsers } from "@/modules/maintenance/data/users";
-import { getWorkOrder } from "@/modules/maintenance/data/work-orders";
-import {
-  workOrderAccess,
-  canSeeWorkOrder,
-} from "@/modules/maintenance/data/work-order-access";
+import { requireOrg, hasPermission } from "@smartboss/auth";
+import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import {
   PoForm,
   type LinkedWorkOrder,
@@ -25,32 +19,13 @@ export default async function NewPoPage({
   const ceo = await ceoTitle();
   const session = await requireOrg();
 
-  const { workOrderId, from } = await searchParams;  const _data = await readData("maintenance.poNew", {  });
+  const { workOrderId, from } = await searchParams;
+  const fromTasks = from === "tasks";  const _data = await readData("maintenance.poNew", { workOrderId });
   if ("redirect" in _data) redirect(_data.redirect as string);
-  const { canOpenPo } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { properties, users, linkable, woProperty } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const fromTasks = from === "tasks";
-
-  const [properties, users, wo] = await Promise.all([
-    listProperties(session.orgId),
-    listOrgUsers(session.orgId),
-    // getWorkOrder กรอง orgId ให้แล้ว — id ของบริษัทอื่นจะได้ null ไม่ใช่ข้อมูลรั่ว
-    workOrderId
-      ? getWorkOrder(session.orgId, workOrderId)
-      : Promise.resolve(null),
-  ]);
-
-  /**
-   * ใบงานที่คนคนนี้เข้าถึงได้จริง — เกณฑ์เดียวกับหน้ารายละเอียดใบงาน
-   * (ช่างเห็นเฉพาะงานที่ได้รับมอบหรือสร้างเอง) ถ้าไม่ผ่านก็แค่ไม่ผูก
-   * ไม่ต้องเด้งออก เพราะเปิด PR ลอย ๆ ยังเป็นสิ่งที่เขาทำได้อยู่แล้ว
-   */
-  const linkable =
-    wo && canSeeWorkOrder(await workOrderAccess(session), wo) ? wo : null;
-
-  const woProperty = linkable
-    ? await getProperty(session.orgId, linkable.propertyId)
-    : null;
+  // role สูง (อนุมัติได้) เปิด PO ได้เลยโดยไม่ต้องรออนุมัติ
+  const canOpenPo = hasPermission(session, MAINT_PERMS.poApprove);
   const linked: LinkedWorkOrder | null = linkable
     ? {
         id: linkable.id,

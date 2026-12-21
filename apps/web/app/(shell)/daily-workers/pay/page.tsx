@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
@@ -5,14 +6,14 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { bangkokToday, loadMoney } from "@/modules/daily_worker/lib/data";
+import { bangkokToday } from "@/modules/daily_worker/lib/data";
 import { baht, hoursLabel, monthCounts, owedOn, shiftMonth, type WorkerMonth } from "@/modules/daily_worker/lib/types";
 import { MoneySource } from "@/modules/daily_worker/components/money-source";
 import { METHOD_LABEL } from "@/modules/requests/lib/types";
 import { PayForm, VoidPayment } from "@/modules/daily_worker/components/pay-form";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
 import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
-import { loadUnlinkedWorkers, type UnlinkedWorker } from "@/modules/daily_worker/lib/unlinked-pay";
+import { type UnlinkedWorker } from "@/modules/daily_worker/lib/unlinked-pay";
 
 export const dynamic = "force-dynamic";
 
@@ -34,32 +35,22 @@ const monthTitle = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${Number
  */
 export default async function DailyWorkerPayPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string }> }) {
   const session = await requireOrg();
-  if (![DW_PERMS.view, DW_PERMS.manage, DW_PERMS.override, DW_PERMS.pay].some((p) => hasPermission(session, p))) redirect("/");
-  const canPay = hasPermission(session, DW_PERMS.manage) || hasPermission(session, DW_PERMS.pay);
-  const canAdvance = hasPermission(session, DW_PERMS.pay);
+
 
   const sp = await searchParams;
   const today = bangkokToday();
   const monthView = !!sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month);
   const date = !monthView && sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && sp.date <= today ? sp.date : today;
   const month = monthView ? sp.month! : date.slice(0, 7);
+  const d = new Date(`${date}T12:00:00+07:00`);
+  const dayTitle = `${WD[d.getUTCDay()]} ${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`;  const _data = await readData("dw.pay", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { res, unlinked } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const res = await loadMoney(session.orgId, month).catch((error: unknown) => {
-    console.error("[daily-workers/pay] load failed", error);
-    return null;
-  });
-
-  // คนที่ยังไม่มีในระบบ (พิมพ์ชื่อ) — เฉพาะแท็บทั้งเดือน · โหลดพลาดต้องบอก ไม่ใช่หายเงียบ
-  const unlinked = monthView
-    ? await loadUnlinkedWorkers(session, month).catch((error: unknown) => {
-        console.error("[daily-workers/pay] unlinked load failed", error);
-        return "error" as const;
-      })
-    : null;
+  const canPay = hasPermission(session, DW_PERMS.manage) || hasPermission(session, DW_PERMS.pay);
+  const canAdvance = hasPermission(session, DW_PERMS.pay);
 
   const rows = res ? [...res.money.values()] : [];
-  const d = new Date(`${date}T12:00:00+07:00`);
-  const dayTitle = `${WD[d.getUTCDay()]} ${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`;
   const dayOf = (r: (typeof rows)[number]) => r.days.find((x) => x.date === date);
   const sum = (f: (r: (typeof rows)[number]) => number) => Math.round(rows.reduce((s, r) => s + f(r), 0) * 100) / 100;
 

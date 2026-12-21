@@ -1,6 +1,12 @@
 import "server-only";
 import { hasPermission, type OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { checklistOnCardIds } from "@/modules/report_task/lib/db/wo-checklist-on-card";
+import { isExpenseBacklog } from "@/modules/maintenance/lib/expense-deadline";
+import { listWorkOrderStubs } from "@/modules/maintenance/data/work-orders";
+import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
+import { ENTITY_LABELS, activityActors, listActivity } from "@/modules/maintenance/data/activity";
+import { loadMonthReceipts } from "@/modules/maintenance/data/expense-receipts";
 import { dashboardStats, noExpenseWorkOrderCount, recentWorkOrders } from "@/modules/maintenance/data/dashboard";
 import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
 import { type DonutCategory } from "@/modules/maintenance/components/expense-donut";
@@ -8,7 +14,6 @@ import { maintenanceScoreWatch } from "@/modules/maintenance/data/score-watch";
 import { countPileups } from "@/modules/maintenance/data/pm-rounds";
 import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
 import { readStore } from "@/modules/report_task/lib/db/org-store";
-import { defaultStickers } from "@/modules/report_task/data/stickers";
 import type { Sticker } from "@/modules/report_task/types";
 import { listLineLogs } from "@/modules/maintenance/data/notify";
 import { getEquipmentReturn } from "@/modules/maintenance/data/equipment-returns";
@@ -104,7 +109,19 @@ import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
  * ทุกฟังก์ชันตรวจสิทธิ์เอง และคืน redirect/notFound ให้หน้าเว็บจัดการ
  */
 type Params = Record<string, string | undefined>;
-const RECENT_STEP = 5;
+
+
+/** จำนวนใบรอบันทึกที่ผู้บันทึกเห็นบนบอร์ด / ทีละกี่ใบในรายการ */
+const RECORDER_BOARD_LIMIT = 30;
+const RECORDER_LIST_STEP = 50;
+/** การ์ดเสร็จแล้วที่ส่งมาพร้อมหน้า เท่ากับที่คอลัมน์แสดงก่อนกดเพิ่มเติม */
+const DONE_PRELOAD = 10;
+const parseDay = (v: string | undefined, endOfDay = false) => {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined;
+  const d = new Date(`${v}T00:00:00+07:00`);
+  if (endOfDay) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+};const RECENT_STEP = 5;
 
 const RECENT_MAX = 100;
 
@@ -795,7 +812,9 @@ async function woDetail(session: OrgSession, params: Params) {
   const externalNotes = externalPhotos.filter((p) => p.note);
 
   const scoreQueue = await buildScoreQueue(session, (r) => r.target.kind === "work_order" && r.target.id === wo.id);
-  return { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue };
+  // ติ๊กเช็กลิสต์ขึ้นการ์ดบนบอร์ดงานได้หรือไม่ (คิดจากข้อมูลของบริษัท)
+  const checklistOnCard = isWorkOrderMember(wo, session.userId) || wo.createdBy === session.userId || canEditTeam ? (await checklistOnCardIds(session.orgId)).has(id) : undefined;
+  return { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue, checklistOnCard };
 }
 
 async function assetsList(session: OrgSession, params: Params) {
@@ -881,30 +900,6 @@ async function equipmentOverview(session: OrgSession, params: Params) {
     assets.map((a) => [a.id, a.name])
   );
   return { schedules, propNames, assetNames };
-}
-
-async function expensesList(session: OrgSession, params: Params) {
-  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
-  const orgId = session.orgId;
-  const canManage = hasPermission(session, MAINT_PERMS.expenseManage);
-  const canDelete = isSuperAdmin(session);
-  const now = new Date();
-  let grandTotal = 0;
-  return { orgId, canManage, canDelete, now, grandTotal };
-}
-
-async function expenseReceipts(session: OrgSession, params: Params) {
-  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
-  const now = new Date();
-  return { now };
-}
-
-async function expenseReport(session: OrgSession, params: Params) {
-  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
-  const orgId = session.orgId;
-  const now = new Date();
-  let grand = 0;
-  return { orgId, now, grand };
 }
 
 async function pmNew(session: OrgSession, params: Params) {
@@ -1039,15 +1034,6 @@ async function propertyDetail(session: OrgSession, params: Params) {
   return { property, canManageProp, canManageAsset, canArchiveProp, depCounts, assets, expenseSum, caretakerNames, lastMaint, categoryNames };
 }
 
-async function poNew(session: OrgSession, params: Params) {
-  if (!hasPermission(session, MAINT_PERMS.poCreate)) {
-    return { redirect: "/maintenance/purchase-orders" };
-  }
-  // role สูง (อนุมัติได้) เปิด PO ได้เลยโดยไม่ต้องรออนุมัติ
-  const canOpenPo = hasPermission(session, MAINT_PERMS.poApprove);
-  return { canOpenPo };
-}
-
 async function poList(session: OrgSession, params: Params) {
   const ceo = await ceoTitle(session.orgId);
   if (!hasPermission(session, MAINT_PERMS.poView)) return { redirect: "/" };
@@ -1174,29 +1160,6 @@ async function returnNew(session: OrgSession, params: Params) {
   return { pos };
 }
 
-async function returnDetail(session: OrgSession, params: Params) {
-  const id = params.id ?? "";
-  if (!hasPermission(session, MAINT_PERMS.poView)) return { redirect: "/" };
-  const orgId = session.orgId;
-
-  const r = await getEquipmentReturn(orgId, id);
-  if (!r) return { notFound: true as const };
-
-  const names = await userNameMap(orgId, [r.createdBy, r.resolvedBy]);
-  const meta = returnStatusMeta(r.status);
-
-  // ผู้จัดการขึ้นไป หรือผู้แจ้งเอง จัดการได้ (เหมือน canManage เดิม)
-  const isManagerUp = hasPermission(session, MAINT_PERMS.contractorManage);
-  const canManage = isManagerUp || r.createdBy === session.userId;
-  return { r, names, meta, isManagerUp, canManage };
-}
-
-async function activityLog(session: OrgSession, params: Params) {
-  if (!isSuperAdmin(session) && !session.roles.some((r) => ACTIVITY_LOG_ROLES.includes(r))) return { redirect: "/maintenance" };
-  const field = "rounded-(--radius) border border-(--line) bg-(--bg) px-2.5 py-2 text-sm";
-  return { field };
-}
-
 async function lineLog(session: OrgSession, params: Params) {
   if (!hasPermission(session, MAINT_PERMS.admin)) return { redirect: "/" };
   const logs = await listLineLogs(session.orgId);
@@ -1205,29 +1168,6 @@ async function lineLog(session: OrgSession, params: Params) {
     logs.map((l) => l.userId)
   );
   return { logs, names };
-}
-
-async function woList(session: OrgSession, params: Params) {
-  if (!hasPermission(session, MAINT_PERMS.workorderView)) return { redirect: "/" };
-  const orgId = session.orgId;
-  const showHowto = (hasPermission(session, MAINT_PERMS.workorderComplete) || hasPermission(session, MAINT_PERMS.workorderManage)) && (await loadCloserSettle(orgId));
-
-  const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);
-  // สติกเกอร์บนการ์ด (13/12/2569) — ให้ได้เฉพาะคนที่ติ๊ก "เจ้าของ/หัวหน้า" ในรายชื่อพนักงาน เหมือนบอร์ดงาน (server ตรวจซ้ำ)
-  const [directory, customStickers] = await Promise.all([listDirectory(orgId), readStore<Sticker[]>(orgId, "stickers")]);
-  const stickerConfig = {
-    canSticker: directory.some((u) => u.id === session.userId && u.isOwner),
-    stickers: customStickers.data ?? defaultStickers,
-    viewerId: session.userId,
-  };
-  // ใครเห็นใบไหน — กติกากลางอยู่ที่ data/work-order-access.ts (หน้ารายละเอียด
-  // ใช้ตัวเดียวกัน) ผู้ดูแลบ้านต้องรู้ก่อนว่าดูแลบ้านหลังไหนบ้าง จึงต้อง await
-  // ก่อนจะ query ใบงาน
-  const access = await workOrderAccess(session);
-  const tracking = await loadExpenseTracking(orgId);
-  // ฟอร์มสร้างใบงานในหน้าต่างซ้อน — โหลดรายชื่อมากับบอร์ดเลย กดแล้วเด้งทันที
-  const formUsers = canCreate ? await listOrgUsers(orgId) : [];
-  return { orgId, showHowto, canCreate, stickerConfig, access, tracking, formUsers };
 }
 
 async function dashboard(session: OrgSession, params: Params) {
@@ -1294,24 +1234,212 @@ async function dashboard(session: OrgSession, params: Params) {
   return { stats, noExpense, scoreWatch, pileups, recent, recentHasMore, propNames, categories };
 }
 
+async function expensesList(session: OrgSession, params: Params) {
+  const sp = params;
+  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
+  const orgId = session.orgId;
+  const now = new Date();
+  const year = Number(sp.year) || now.getFullYear();
+  const month = Number(sp.month) || now.getMonth() + 1;
+
+  const [expenses, properties, workOrders, pms, purchaseOrders, categories] =
+    await Promise.all([
+      listExpensesForMonth(orgId, year, month),
+      listProperties(orgId),
+      listWorkOrders(orgId),
+      listActivePmSchedules(orgId),
+      listPurchaseOrders(orgId),
+      listCategories(orgId),
+    ]);
+  const creatorNames = await userNameMap(
+    orgId,
+    expenses.map((e) => e.createdBy)
+  );
+  return { expenses, properties, workOrders, pms, purchaseOrders, categories, creatorNames };
+}
+
+async function expenseReceipts(session: OrgSession, params: Params) {
+  const sp = params;
+  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
+  const now = new Date();
+  const year = Number(sp.year) || now.getFullYear();
+  const month = Number(sp.month) || now.getMonth() + 1;
+  const house = sp.house || null;
+  const data = await loadMonthReceipts(session.orgId, year, month, house);
+  return { data };
+}
+
+async function expenseReport(session: OrgSession, params: Params) {
+  const sp = params;
+  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
+  const orgId = session.orgId;
+  const now = new Date();
+  const year = Number(sp.year) || now.getFullYear();
+  const month = Number(sp.month) || now.getMonth() + 1;
+
+  const [expenses, properties] = await Promise.all([
+    listExpensesForMonth(orgId, year, month),
+    listProperties(orgId),
+  ]);
+  return { expenses, properties };
+}
+
+async function poNew(session: OrgSession, params: Params) {
+  const workOrderId = params.workOrderId;
+  if (!hasPermission(session, MAINT_PERMS.poCreate)) {
+    return { redirect: "/maintenance/purchase-orders" };
+  }
+
+  const [properties, users, wo] = await Promise.all([
+    listProperties(session.orgId),
+    listOrgUsers(session.orgId),
+    // getWorkOrder กรอง orgId ให้แล้ว — id ของบริษัทอื่นจะได้ null ไม่ใช่ข้อมูลรั่ว
+    workOrderId
+      ? getWorkOrder(session.orgId, workOrderId)
+      : Promise.resolve(null),
+  ]);
+
+  /**
+   * ใบงานที่คนคนนี้เข้าถึงได้จริง — เกณฑ์เดียวกับหน้ารายละเอียดใบงาน
+   * (ช่างเห็นเฉพาะงานที่ได้รับมอบหรือสร้างเอง) ถ้าไม่ผ่านก็แค่ไม่ผูก
+   * ไม่ต้องเด้งออก เพราะเปิด PR ลอย ๆ ยังเป็นสิ่งที่เขาทำได้อยู่แล้ว
+   */
+  const linkable =
+    wo && canSeeWorkOrder(await workOrderAccess(session), wo) ? wo : null;
+
+  const woProperty = linkable
+    ? await getProperty(session.orgId, linkable.propertyId)
+    : null;
+  return { properties, users, linkable, woProperty };
+}
+
+async function returnDetail(session: OrgSession, params: Params) {
+  const id = params.id ?? "";
+  if (!hasPermission(session, MAINT_PERMS.poView)) return { redirect: "/" };
+  const orgId = session.orgId;
+
+  const r = await getEquipmentReturn(orgId, id);
+  if (!r) return { notFound: true as const };
+
+  const names = await userNameMap(orgId, [r.createdBy, r.resolvedBy]);
+  return { r, names };
+}
+
+async function activityLog(session: OrgSession, params: Params) {
+  const sp = params;
+  if (!isSuperAdmin(session) && !session.roles.some((r) => ACTIVITY_LOG_ROLES.includes(r))) return { redirect: "/maintenance" };
+  const page = Math.max(1, Number(sp.page) || 1);
+  const entity = sp.entity && sp.entity in ENTITY_LABELS ? sp.entity : undefined;
+
+  const [{ rows, total }, actorIds] = await Promise.all([
+    listActivity(
+      session.orgId,
+      { userId: sp.user || undefined, entity, from: parseDay(sp.from), to: parseDay(sp.to, true), q: sp.q?.trim() || undefined },
+      page
+    ),
+    activityActors(session.orgId),
+  ]);
+  const names = await userNameMap(session.orgId, [...actorIds, ...rows.map((r) => r.userId)]);
+  return { rows, total, actorIds, names };
+}
+
+async function woList(session: OrgSession, params: Params) {
+  const propertyId = params.propertyId;
+  const filter = params.filter;
+  const show = params.show;
+  if (!hasPermission(session, MAINT_PERMS.workorderView)) return { redirect: "/" };
+  const orgId = session.orgId;
+  const showHowto = (hasPermission(session, MAINT_PERMS.workorderComplete) || hasPermission(session, MAINT_PERMS.workorderManage)) && (await loadCloserSettle(orgId));
+  const isFilterMode = filter === "today" || filter === "urgent" || filter === "no-expense";
+
+  const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);
+  // สติกเกอร์บนการ์ด (13/12/2569) — ให้ได้เฉพาะคนที่ติ๊ก "เจ้าของ/หัวหน้า" ในรายชื่อพนักงาน เหมือนบอร์ดงาน (server ตรวจซ้ำ)
+  const [directory, customStickers] = await Promise.all([listDirectory(orgId), readStore<Sticker[]>(orgId, "stickers")]);
+  // ใครเห็นใบไหน — กติกากลางอยู่ที่ data/work-order-access.ts (หน้ารายละเอียด
+  // ใช้ตัวเดียวกัน) ผู้ดูแลบ้านต้องรู้ก่อนว่าดูแลบ้านหลังไหนบ้าง จึงต้อง await
+  // ก่อนจะ query ใบงาน
+  const access = await workOrderAccess(session);
+  const tracking = await loadExpenseTracking(orgId);
+  // ฟอร์มสร้างใบงานในหน้าต่างซ้อน — โหลดรายชื่อมากับบอร์ดเลย กดแล้วเด้งทันที
+  const formUsers = canCreate ? await listOrgUsers(orgId) : [];
+
+  const [stubs, properties, expenseSet, propCats] = await Promise.all([
+    isFilterMode ? Promise.resolve([]) : listWorkOrderStubs(orgId, { propertyId, access }),
+    listProperties(orgId),
+    workOrderIdsWithExpenses(orgId),
+    propertyCategoryMap(orgId),
+  ]);
+  // บอร์ด: คอลัมน์เสร็จแล้วมีได้เป็นพันใบ ส่งแค่แถวเบาไว้นับ/กรอง การ์ดโหลดตอนกดแสดงเพิ่มเติม (ผู้ใช้ 4/11/2569 "โหลดข้อมูลนานเกิน")
+  const isDone = (o: { id: string; status: string; requiresExpense: boolean; reviewState: string }) =>
+    o.status === "cancelled" || (o.status === "completed" && o.reviewState !== "pending" && (expenseSet.has(o.id) || !o.requiresExpense));
+  const doneStubRows = stubs.filter(isDone);
+  const doneFirstIds = new Set(doneStubRows.slice(0, DONE_PRELOAD).map((o) => o.id));
+  const allOrders = await listWorkOrders(
+    orgId,
+    isFilterMode
+      ? {
+          propertyId,
+          priority: filter === "urgent" ? "urgent" : undefined,
+          statuses: filter === "urgent" ? ["open", "in_progress"] : undefined,
+          createdToday: filter === "today" ? true : undefined,
+          access,
+        }
+      : { propertyId, access, ids: stubs.filter((o) => !isDone(o) || doneFirstIds.has(o.id)).map((o) => o.id) },
+  );
+
+  // ผู้บันทึกเห็นเฉพาะใบที่ต้องทำก่อน (ผู้ใช้ 3/11/2569 "เอาที่เราจำเป็นต้องเห็น") — ใบเสี่ยงโดนหักขึ้นก่อน
+  // ใบค้างเก่าที่ไม่โดนหักไปท้าย · ที่เหลือบอกจำนวนแล้วกดดูต่อ · คนอื่นเห็นเหมือนเดิม
+  const recorderLimit = filter === "no-expense" ? Math.max(Number(show) || 0, RECORDER_LIST_STEP) : RECORDER_BOARD_LIMIT;
+  const recorderPending = access.expensePendingIds && (!filter || filter === "no-expense") ? await pendingExpenseWorkOrders(orgId) : [];
+  const visibleIds = new Set(allOrders.map((o) => o.id));
+  const hiddenPending = new Set(
+    recorderPending
+      .filter((o) => visibleIds.has(o.id))
+      .map((o) => ({ id: o.id, old: isExpenseBacklog(o, tracking), due: expenseDueAt(o, tracking).getTime() }))
+      .sort((a, b) => Number(a.old) - Number(b.old) || a.due - b.due)
+      .slice(recorderLimit)
+      .map((o) => o.id),
+  );
+  const orders = allOrders.filter((o) => !hiddenPending.has(o.id));
+  const creatorNames = await userNameMap(
+    orgId,
+    [...orders, ...doneStubRows].flatMap((o) => [o.createdBy, o.assignedTo, ...o.groupMemberIds])
+  );
+
+  const builtRows = await buildBoardRows(
+    orgId,
+    orders.filter(
+      (o) =>
+        filter !== "no-expense" ||
+        // ใบที่ตั้งไว้ว่าไม่ต้องกรอกค่าใช้จ่ายไม่ใช่งานค้าง — ไม่ควรโผล่ในลิสต์
+        // ทวงค่าใช้จ่ายจากแดชบอร์ด (กติกาเดียวกับตัวเตือน LINE ใน data/cron.ts)
+        (o.status === "completed" && o.reviewState !== "pending" && o.requiresExpense && !expenseSet.has(o.id))
+    ),
+    expenseSet,
+    tracking,
+    session.userId,
+  );
+  return { showHowto, directory, customStickers, access, formUsers, properties, expenseSet, propCats, doneStubRows, doneFirstIds, hiddenPending, creatorNames, builtRows };
+}
+
 export const maintenanceLoaders = {
-  "maintenance.dashboard": dashboard,
   "maintenance.woList": woList,
-  "maintenance.lineLog": lineLog,
   "maintenance.activityLog": activityLog,
   "maintenance.returnDetail": returnDetail,
+  "maintenance.poNew": poNew,
+  "maintenance.expenseReport": expenseReport,
+  "maintenance.expenseReceipts": expenseReceipts,
+  "maintenance.expensesList": expensesList,
+  "maintenance.dashboard": dashboard,
+  "maintenance.lineLog": lineLog,
   "maintenance.returnNew": returnNew,
   "maintenance.poList": poList,
-  "maintenance.poNew": poNew,
   "maintenance.propertyDetail": propertyDetail,
   "maintenance.propertyEdit": propertyEdit,
   "maintenance.propertiesList": propertiesList,
   "maintenance.propertyNew": propertyNew,
   "maintenance.pmRounds": pmRounds,
   "maintenance.pmNew": pmNew,
-  "maintenance.expenseReport": expenseReport,
-  "maintenance.expenseReceipts": expenseReceipts,
-  "maintenance.expensesList": expensesList,
   "maintenance.equipmentOverview": equipmentOverview,
   "maintenance.contractorDetail": contractorDetail,
   "maintenance.contractorsList": contractorsList,

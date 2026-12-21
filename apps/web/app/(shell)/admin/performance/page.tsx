@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { AlertTriangle, ClipboardList, Minus, TrendingDown, TrendingUp, Wrench } from "lucide-react";
 import { requireOrg, hasPermission } from "@smartboss/auth";
@@ -7,10 +8,9 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { EmptyState } from "@/modules/admin/components/ui";
 import Link from "next/link";
-import { gradeColor, buildPeriodScorecards } from "@/lib/performance";
+import { gradeColor } from "@/lib/performance";
 import { monthDisplay, shiftMonth } from "@/lib/performance-month";
-import { resolveScorePeriodParam, scorePeriodOf } from "@/lib/score-period";
-import { loadScorePeriodConfig, loadScorePeriodReadyAt } from "@/lib/score-period-config";
+import { resolveScorePeriodParam } from "@/lib/score-period";
 import { ScorePeriodNotice } from "@/components/score-period-notice";
 import { ScorePeriodStatus } from "@/components/score-period-status";
 
@@ -50,27 +50,13 @@ export default async function PerformancePage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.performanceView)) redirect("/admin");
 
-  const { month: monthParam } = await searchParams;
-  // รอบเกรด = ตัดทุกวันที่ 25 (score-period.ts) ไม่ใช่เดือนปฏิทิน
-  const period = await loadScorePeriodConfig(session.orgId);
-  const month = resolveScorePeriodParam(period, monthParam);
+
+  const { month: monthParam } = await searchParams;  const _data = await readData("admin.performance", { monthParam });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { period, month, prevMonthKey, trendMonths, current, previous, trend, readyAtNow, readyAtMonth } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const isCurrentMonth = month === resolveScorePeriodParam(period, undefined);
-  const prevMonthKey = shiftMonth(month, -1);
-
-  // แถบเทรนด์ — เดือนที่เลือกอยู่ขวาสุด ย้อนหลังไป TREND_MONTHS-1 เดือน
-  const trendMonths = Array.from({ length: TREND_MONTHS }, (_, i) =>
-    shiftMonth(month, -(TREND_MONTHS - 1 - i)),
-  );
-
-  const [current, previous, ...trend] = await Promise.all([
-    buildPeriodScorecards(session.orgId, period, month),
-    buildPeriodScorecards(session.orgId, period, prevMonthKey),
-    ...trendMonths.map((m) =>
-      buildPeriodScorecards(session.orgId, period, m),
-    ),
-  ]);
 
   const { settings, cards } = current;
   const prevByUser = new Map(previous.cards.map((c) => [c.userId, c]));
@@ -92,11 +78,11 @@ export default async function PerformancePage({
       <div className="mb-4">
         <ScorePeriodNotice
           period={period}
-          readyAt={await loadScorePeriodReadyAt(session.orgId, period, resolveScorePeriodParam(period, undefined))}
+          readyAt={readyAtNow}
         />
       </div>
       <div className="mb-4">
-        <ScorePeriodStatus period={period} month={month} readyAt={await loadScorePeriodReadyAt(session.orgId, period, month)} />
+        <ScorePeriodStatus period={period} month={month} readyAt={readyAtMonth} />
       </div>
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-center justify-center gap-3">

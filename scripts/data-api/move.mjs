@@ -43,54 +43,140 @@ const isParamStmt = (s) => ts.isVariableStatement(s) && /await\s+(searchParams|p
 const isFn = (s) => ts.isVariableStatement(s) && s.declarationList.declarations.some((d) => d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)));
 
 const paramNames = body.slice(0, end).filter(isParamStmt).flatMap(declOf).filter((n) => /^\w+$/.test(n));
+const objParamNames = body.slice(0, end).filter((s) => isParamStmt(s) && /await\s+searchParams\b/.test(s.getText())).flatMap((s) => s.declarationList.declarations.filter((d) => ts.isIdentifier(d.name)).map((d) => d.name.text));
 const pathParamNames = body.slice(0, end).filter((s) => isParamStmt(s) && /await\s+params\b/.test(s.getText())).flatMap(declOf);
 
 const relNames = new Set(source.statements.filter(ts.isImportDeclaration).filter((i) => /^["']\./.test(i.moduleSpecifier.getText())).flatMap((i) => [i.importClause?.name?.text, ...(i.importClause?.namedBindings && ts.isNamedImports(i.importClause.namedBindings) ? i.importClause.namedBindings.elements.map((e) => e.name.text) : [])]).filter(Boolean));
-const keep = [];
-const moved = [];
-const keptNames = [];
-for (const s of middle) {
-  const own = declOf(s);
-  const stay = isParamStmt(s) || /\bheaders\(\)|await ceoTitle\(|await getTx\(/.test(s.getText()) || hasJsx(s) || isFn(s) || [...relNames].some((n) => new RegExp(`(?<![\\w$])(?<![\\w$)\\]]\\.)${n}\\b`).test(s.getText())) ||
-    keptNames.some((n) => new RegExp(`(?<![\\w$])(?<![\\w$)\\]]\\.)${n}\\b(?!:)`).test(s.getText()));
-  (stay ? keep : moved).push(s);
-  if (stay) keptNames.push(...own.filter((n) => /^\w+$/.test(n)));
+const refsOf = (node) => {
+  const out = new Set();
+  const v = (n) => {
+    if (ts.isIdentifier(n) && !(ts.isPropertyAccessExpression(n.parent) && n.parent.name === n) && !(ts.isJsxAttribute(n.parent) && n.parent.name === n) && !(ts.isPropertyAssignment(n.parent) && n.parent.name === n)) out.add(n.text);
+    ts.forEachChild(n, v);
+  };
+  v(node);
+  return out;
+};
+const hasAwait = (n) => ts.isAwaitExpression(n) || !!ts.forEachChild(n, (c) => (ts.isFunctionLike(c) ? undefined : hasAwait(c) || undefined));
+const info = middle.map((s) => ({ s, own: declOf(s).filter((n) => /^\w+$/.test(n)), refs: refsOf(s), txt: s.getText() }));
+const kind = new Map(); // "page" | "move" | "param" | "pure"
+for (const i of info) {
+  const t = i.txt;
+  const pageOnly = /\bheaders\(\)|await ceoTitle\(|await getTx\(/.test(t) || hasJsx(i.s) || (isFn(i.s) && !hasAwait(i.s) && !/\bawait\b/.test(t)) || [...relNames].some((n) => i.refs.has(n));
+  if (isParamStmt(i.s)) kind.set(i.s, "param");
+  else if (pageOnly) kind.set(i.s, "page");
+  else if (hasAwait(i.s) || /\b(redirect|notFound)\(/.test(t)) kind.set(i.s, "move");
+  else kind.set(i.s, "pure");
 }
-if (process.env.DEBUG) for (const s of middle) console.log(keep.includes(s) ? "KEEP " : "MOVE ", s.getText().split("\n")[0].slice(0, 90));
-const beforeCall = keep.filter(isParamStmt);
-const afterCall = keep.filter((s) => !isParamStmt(s));
+const declaredBy = (k) => new Set(info.filter((i) => kind.get(i.s) === k).flatMap((i) => i.own));
+// pure ที่ถูกใช้โดยคำสั่งที่ย้าย ต้องย้ายตามไป (ถ้าตัวมันพึ่งของที่ย้าย) · pure ที่พึ่งแต่ param = ใช้ซ้ำทั้งสองฝั่ง
+let changed = true;
+while (changed) {
+  changed = false;
+  const movedNames = declaredBy("move");
+  const neededByMoved = new Set(info.filter((i) => kind.get(i.s) === "move").flatMap((i) => [...i.refs]));
+  for (const i of info) {
+    if (kind.get(i.s) !== "pure") continue;
+    const dependsOnMoved = [...i.refs].some((n) => movedNames.has(n));
+    if (dependsOnMoved && i.own.some((n) => neededByMoved.has(n))) { kind.set(i.s, "move"); changed = true; }
+  }
+  for (const i of info) {
+    if (kind.get(i.s) !== "move") continue;
+    for (const n of i.refs) {
+      const decl = info.find((x) => kind.get(x.s) === "page" && x.own.includes(n));
+      if (!decl) continue;
+      const portable = isFn(decl.s) && !hasJsx(decl.s) && ![...relNames].some((r) => decl.refs.has(r)) && !/\bheaders\(\)|getTx|ceoTitle/.test(decl.txt);
+      if (portable) { kind.set(decl.s, "fnshared"); changed = true; }
+      else throw new Error(`คำสั่งที่ต้องย้ายพึ่งของที่ต้องอยู่ในหน้า: ${i.txt.split("\n")[0].slice(0, 80)}`);
+    }
+  }
+}
+const movedNamesFinal = declaredBy("move");
+const moved = [];
+const keep = [];
+const shared = []; // ใช้ซ้ำทั้งสองฝั่ง
+const sharedSet = new Set();
+for (let grew = true; grew; ) {
+  grew = false;
+  const need = new Set(info.filter((i) => kind.get(i.s) === "move" || kind.get(i.s) === "fnshared" || sharedSet.has(i.s)).flatMap((i) => [...i.refs]));
+  for (const i of info) {
+    if (kind.get(i.s) !== "pure" || sharedSet.has(i.s)) continue;
+    if ([...i.refs].some((n) => movedNamesFinal.has(n))) continue;
+    if (i.own.some((n) => need.has(n))) { sharedSet.add(i.s); grew = true; }
+  }
+}
+for (const i of info) {
+  const k = kind.get(i.s);
+  if (k === "move") moved.push(i.s);
+  else if (k === "param") shared.push(i.s);
+  else if (k === "fnshared") { shared.push(i.s); keep.push(i.s); }
+  else if (k === "pure") {
+    if (sharedSet.has(i.s)) shared.push(i.s);
+    keep.push(i.s);
+  } else keep.push(i.s);
+}
+// ลำดับในหน้า: param ก่อน · pure ที่ไม่พึ่งของที่ย้ายก่อนเรียก · ที่เหลือหลังเรียก
+const gateNamesEarly = new Set(((body[start].getText().match(/const \{([^}]*)\} = await/) || [])[1] || "").split(",").map((x) => x.trim()).filter((x) => x && x !== "session"));
+const afterSet = new Set(keep.filter((x) => kind.get(x) !== "param" && [...refsOf(x)].some((n) => movedNamesFinal.has(n) || gateNamesEarly.has(n)) ));
+let grew = true;
+while (grew) {
+  grew = false;
+  const afterNames = new Set(info.filter((i) => afterSet.has(i.s)).flatMap((i) => i.own));
+  for (const x of keep) if (!afterSet.has(x) && kind.get(x) !== "param" && ([...refsOf(x)].some((n) => afterNames.has(n)) || refsOf(x).has("session"))) { afterSet.add(x); grew = true; }
+}
+const beforeAll = info.map((i) => i.s).filter((x) => kind.get(x) === "param" || (keep.includes(x) && !afterSet.has(x)));
+const afterCall = keep.filter((x) => afterSet.has(x));
+const sharedText = shared.concat([]);
 const declared = moved.flatMap(declOf);
 const used = new Set();
-const visit = (n) => {
-  if (ts.isIdentifier(n) && !(ts.isPropertyAccessExpression(n.parent) && n.parent.name === n) && !(ts.isJsxAttribute(n.parent) && n.parent.name === n) && !(ts.isPropertyAssignment(n.parent) && n.parent.name === n)) used.add(n.text);
-  ts.forEachChild(n, visit);
-};
-[...keep, ...body.slice(end), ...body.slice(0, start).filter((s) => !isParamStmt(s))].forEach(visit);
+[...keep, ...body.slice(end), ...body.slice(0, start).filter((s) => !isParamStmt(s))].forEach((n) => refsOf(n).forEach((x) => used.add(x)));
 const returned = declared.filter((n) => used.has(n) && /^\w+$/.test(n));
+// ด่านตรวจสิทธิ์ของโมดูล เช่น const { session, access } = await salaryPage({ edit: true })  →  GATE=salaryPage:salaryGate
+let gateCode = "";
+let gateNames = [];
+if (process.env.GATE) {
+  const [from, to] = process.env.GATE.split(":");
+  const m = body[start].getText().match(new RegExp(`const (?:\\{([^}]*)\\}|session) = await ${from}\\(([^)]*)\\)`));
+  if (!m) throw new Error("คำสั่งเริ่มไม่ตรงรูปแบบ GATE");
+  gateNames = (m[1] || "").split(",").map((x) => x.trim()).filter((x) => x && x !== "session");
+  gateCode = `  const _gate = await ${to}(session${m[2].trim() ? ", " + m[2].trim() : ""});\n  if ("redirect" in _gate) return _gate;\n${gateNames.length ? `  const { ${gateNames.join(", ")} } = _gate;\n` : ""}`;
+}
+const gateUsed = gateNames.filter((n) => [...keep, ...body.slice(end)].some((x) => refsOf(x).has(n)));
 const pageNeedsSession = [...keep, ...body.slice(end)].some((n) => /(?<![\w$])(?<![\w$)\]]\.)session\b/.test(n.getText()));
-const loaderParams = [...new Set(paramNames)].filter((n) => moved.some((s) => new RegExp(`(?<![\\w$])(?<![\\w$)\\]]\\.)${n}\\b`).test(s.getText())));
+const loaderParams = [...new Set(paramNames)].filter((n) => [...moved, ...shared.filter((x) => !isParamStmt(x))].some((s) => refsOf(s).has(n)));
 
 // ----- loader -----
-let block = moved.map(text).join("");
+const preStart = body.slice(0, start).filter((s) => ts.isVariableStatement(s) && !isParamStmt(s) && !/session|await/.test(s.getText()));
+const preNeeded = [];
+for (let grew = true; grew; ) {
+  grew = false;
+  for (const s of preStart) {
+    if (preNeeded.includes(s)) continue;
+    const users = [...moved, ...shared, ...preNeeded];
+    if (declOf(s).some((n) => users.some((m) => refsOf(m).has(n)))) { preNeeded.push(s); grew = true; }
+  }
+}
+const orderIdx = new Map([...body].map((s, i) => [s, i]));
+const loaderStmts = [...preNeeded, ...moved, ...shared.filter((x) => !isParamStmt(x))].sort((a, b) => orderIdx.get(a) - orderIdx.get(b));
+let block = loaderStmts.map(text).join("");
 block = block.replace(/\bredirect\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\);/g, "return { redirect: $1 };").replace(/\bnotFound\(\);/g, "return { notFound: true as const };");
-let preamble = "";
-for (const p of loaderParams) preamble += `  const ${p} = params.${p}${pathParamNames.includes(p) ? ' ?? ""' : ""};\n`;
+let preamble = gateCode;
+for (const p of loaderParams) preamble += objParamNames.includes(p) ? `  const ${p} = params;\n` : `  const ${p} = params.${p}${pathParamNames.includes(p) ? ' ?? ""' : ""};\n`;
 if (/\bceo\b/.test(block) && !/const ceo =/.test(block) && !loaderParams.includes("ceo")) preamble += "  const ceo = await ceoTitle(session.orgId);\n";
-const loader = `async function ${fnName}(session: OrgSession, params: Params) {\n${preamble}${block.replace(/^\n+/, "")}\n  return { ${returned.join(", ")} };\n}\n`;
+const loader = `async function ${fnName}(session: OrgSession, params: Params) {\n${preamble}${block.replace(/^\n+/, "")}\n  return { ${[...gateUsed, ...returned].join(", ")} };\n}\n`;
 
 // ----- หน้าเว็บ -----
 const hasRedirect = /return \{ redirect:/.test(loader);
 const hasNotFound = /notFound: true/.test(loader);
 const usesLet = moved.some((s) => ts.isVariableStatement(s) && (s.declarationList.flags & ts.NodeFlags.Let) && declOf(s).some((n) => returned.includes(n)));
 const call =
-  `  const _data = await readData("${loaderName}", { ${loaderParams.join(", ")} });\n` +
+  `  const _data = await readData("${loaderName}", { ${loaderParams.map((p) => (objParamNames.includes(p) ? `...${p}` : p)).join(", ")} });\n` +
   (hasRedirect ? `  if ("redirect" in _data) redirect(_data.redirect as string);\n` : "") +
   (hasNotFound ? `  if ("notFound" in _data) notFound();\n` : "") +
-  `  ${usesLet ? "let" : "const"} { ${returned.join(", ")} } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;\n`;
+  `  ${usesLet ? "let" : "const"} { ${[...gateUsed, ...returned].join(", ")} } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;\n`;
 let out =
   src.slice(0, body[start].getFullStart()) + "\n" +
   (pageNeedsSession ? "  const session = await requireOrg();\n" : "") +
-  beforeCall.map(text).join("") + call + afterCall.map(text).join("") +
+  beforeAll.map(text).join("") + call + afterCall.map(text).join("") +
   src.slice(body[end].getFullStart());
 const addImports = [];
 if (!/from "@\/lib\/data-api\/read"/.test(out)) addImports.push('import { readData } from "@/lib/data-api/read";');
@@ -127,6 +213,13 @@ for (const imp of source.statements.filter(ts.isImportDeclaration)) {
   const named = clause.namedBindings;
   if (named && ts.isNamedImports(named)) for (const e of named.elements) if (new RegExp(`\\b${e.name.text}\\b`).test(loader) && !already.has(e.name.text)) want.push(e.getText());
   if (want.length) extra.push(`import ${clause.isTypeOnly ? "type " : ""}{ ${want.join(", ")} } from ${spec};`);
+}
+if (process.env.GATE) {
+  const [from, to] = process.env.GATE.split(":");
+  for (const imp of source.statements.filter(ts.isImportDeclaration)) {
+    const nm = imp.importClause?.namedBindings;
+    if (nm && ts.isNamedImports(nm) && nm.elements.some((e) => e.name.text === from) && !already.has(to)) extra.push(`import { ${to} } from ${imp.moduleSpecifier.getText()};`);
+  }
 }
 if (/ceoTitle\(/.test(loader) && !already.has("ceoTitle") && !extra.some((e) => e.includes("ceoTitle"))) extra.push('import { ceoTitle } from "@/lib/ceo-title";');
 const locals = source.statements.filter((s) => (ts.isVariableStatement(s) || ts.isFunctionDeclaration(s) || ts.isTypeAliasDeclaration(s)) && s !== page && !s.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword));

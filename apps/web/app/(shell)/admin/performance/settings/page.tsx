@@ -1,12 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import { salaryAccess } from "@/modules/salary/lib/access";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { PerformanceSettingsForm } from "@/modules/admin/components/performance-settings-form";
 import { ScorePeriodForm } from "@/modules/admin/components/score-period-form";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
-import { loadPerformanceSettings } from "@/lib/performance";
 
 /**
  * ตั้งเกณฑ์คะแนนผลงานของบริษัท (หลังบ้าน)
@@ -18,14 +16,10 @@ export const dynamic = "force-dynamic";
 
 export default async function PerformanceSettingsPage() {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.performanceSettingManage)) {
-    redirect("/admin/performance");
-  }
+  const _data = await readData("admin.performanceSettings", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { settings, period } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const [settings, period] = await Promise.all([
-    loadPerformanceSettings(session.orgId),
-    loadScorePeriodConfig(session.orgId),
-  ]);
 
   return (
     <AppScaffold title="เกณฑ์คะแนนผลงาน" width="max-w-none" backHref="/admin/performance">

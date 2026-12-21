@@ -1,11 +1,9 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { hasPermission, requireOrg } from "@smartboss/auth";
 
-import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { bangkokToday, loadMoney, summarize, type WorkerMoney } from "@/modules/daily_worker/lib/data";
+import { bangkokToday, summarize, type WorkerMoney } from "@/modules/daily_worker/lib/data";
 import { baht, shiftLabel } from "@/modules/daily_worker/lib/types";
-import { loadUnlinkedWorkers } from "@/modules/daily_worker/lib/unlinked-pay";
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
 
 export const dynamic = "force-dynamic";
@@ -24,20 +22,19 @@ const thMonth = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${Number(m.
  * อยู่นอกกลุ่ม (shell) ให้ไม่มีเมนูแอปติดตอนพิมพ์ · ตัวเลขทั้งหมดมาจาก loadMoney ตัวเดียวกับหน้าจ่ายเงิน
  */
 export default async function PayReportPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; employment?: string }> }) {
-  const session = await requireOrg();
-  if (![DW_PERMS.view, DW_PERMS.manage, DW_PERMS.pay].some((p) => hasPermission(session, p))) redirect("/");
+
   const sp = await searchParams;
   const today = bangkokToday();
   const monthMode = !!sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month);
   const date = !monthMode && sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && sp.date <= today ? sp.date : today;
   const month = monthMode ? sp.month! : date.slice(0, 7);
-  const res = await loadMoney(session.orgId, month);
-  // คนที่ยังไม่มีในระบบ — เฉพาะเอกสารทั้งเดือนของทุกคน
-  const unlinked = monthMode && !sp.employment ? ((await loadUnlinkedWorkers(session, month)) ?? []) : [];
+  const generatedAt = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date());
+  const r2 = (n: number) => Math.round(n * 100) / 100;  const _data = await readData("dw.payReport", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { res, unlinked } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   let rows = [...res.money.values()];
   if (sp.employment) rows = rows.filter((r) => r.worker.employmentId === sp.employment);
-  const generatedAt = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date());
-  const r2 = (n: number) => Math.round(n * 100) / 100;
 
   return (
     <div className="min-h-screen bg-(--bg-soft) text-(--ink) print:bg-white">

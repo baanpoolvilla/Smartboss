@@ -1,10 +1,9 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { SalaryTabs } from "@/modules/salary/components/tabs";
 import { card } from "@/modules/salary/components/ui";
-import { salaryPage } from "@/modules/salary/lib/page";
-import { listStaff, loadPayCompanies } from "@/modules/salary/lib/views";
 import { BulkCompanyMove, PayCompanySelect } from "@/modules/salary/components/company-forms";
 import { companyKey, hasMultipleCompanies } from "@/modules/salary/lib/companies";
 import { fmtBaht, thaiDate } from "@/modules/salary/lib/types";
@@ -13,8 +12,9 @@ export const dynamic = "force-dynamic";
 
 /** รายชื่อพนักงานรายเดือน (ตั้งครั้งเดียว) — บอกชัดว่าใครข้อมูลยังไม่ครบ */
 export default async function SalaryEmployeesPage() {
-  const { session } = await salaryPage({ edit: true });
-  const [staff, companies] = await Promise.all([listStaff(session.orgId), loadPayCompanies(session.orgId)]);
+  const _data = await readData("salary.employees", {  });
+  const { staff, companies } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   // มีบริษัทเดียว = หน้าตาเดิม ไม่มีคอลัมน์บริษัท
   const multi = hasMultipleCompanies(companies);
   const incomplete = staff.filter((s) => s.problems.length > 0).length;

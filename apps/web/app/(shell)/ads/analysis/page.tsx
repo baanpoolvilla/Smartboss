@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import { hasPermission } from "@smartboss/auth";
-import { requireAdsPage } from "@/modules/ads/data/access";
-import { listAccounts, resolveAccount } from "@/modules/ads/data/accounts";
-import { getAiReport, latestAiReport, listAiReports } from "@/modules/ads/data/ai";
 import { ADS_PERMS } from "@/modules/ads/permissions";
 import { parsePeriodQuery, recordParams } from "@/modules/ads/lib/query";
 import { formatPeriod } from "@/modules/ads/lib/periods";
@@ -21,10 +21,12 @@ export default async function AdsAnalysisPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await requireAdsPage(ADS_PERMS.access);
-  const sp = recordParams(await searchParams);
-  const accounts = await listAccounts(session.orgId);
-  const account = await resolveAccount(session.orgId, sp.get("customer_id"));
+  const session = await requireOrg();
+  const spRaw = await searchParams;
+  const sp = recordParams(spRaw);
+  const data = await readData("ads.analysisData", Object.fromEntries(Object.entries(spRaw).flatMap(([k, v]) => (typeof v === "string" ? [[k, v] as const] : []))));
+  if ("redirect" in data) redirect(data.redirect);
+  const { accounts, account, report, history } = data;
   if (!account) {
     return (
       <AdsPage title="AI วิเคราะห์ผลโฆษณา" lastSynced={null}>
@@ -35,14 +37,6 @@ export default async function AdsAnalysisPage({
 
   const { period } = parsePeriodQuery(sp);
   const compareParam = sp.get("compare") ?? "previous";
-  const reportId = sp.get("report");
-  const [picked, history] = await Promise.all([
-    reportId ? getAiReport(session.orgId, reportId) : latestAiReport(session.orgId, account.customerId),
-    listAiReports(session.orgId, account.customerId),
-  ]);
-  // รายงานต้องเป็นของบัญชีที่เลือกอยู่ — ลิงก์เก่าที่ชี้ข้ามบัญชีให้ถือว่าไม่พบ
-  const report = picked && picked.customerId === account.customerId ? picked : null;
-
   return (
     <AdsPage
       title="AI วิเคราะห์ผลโฆษณา"

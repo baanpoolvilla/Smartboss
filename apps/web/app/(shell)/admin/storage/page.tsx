@@ -1,15 +1,14 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HardDrive } from "lucide-react";
-import { requireOrg, isSuperAdmin } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { EmptyState, Pill } from "@/modules/admin/components/ui";
-import { listAllOrganizations } from "@/modules/admin/data/orgs";
-import { getOrgStorageUsage, orgQuotaBytes, toGB } from "@/modules/company-files/lib/quota";
+import { orgQuotaBytes, toGB } from "@/modules/company-files/lib/quota";
 import { setOrgStorageQuotaAction } from "./actions";
-import { prisma } from "@smartboss/database";
 
 /**
  * จำนวนรายงานของแต่ละบริษัท (13/11/2569) — รายงานทั้งหมดเก็บเป็นก้อนเดียวต่อบริษัท (stores key "report-feed")
@@ -17,12 +16,6 @@ import { prisma } from "@smartboss/database";
  * นับด้วย jsonb_array_length ในฐานข้อมูล ไม่ดึงก้อน JSON มาที่เว็บ · หน้านี้เห็นเฉพาะผู้ให้บริการ (SUPER_ADMIN)
  */
 const REPORT_WARN = 8000;
-async function reportCounts(): Promise<Map<string, number>> {
-  const rows = await prisma.$queryRaw<{ org_id: string; n: number }[]>`
-    SELECT org_id, COALESCE(jsonb_array_length(data->'posts'), 0)::int AS n
-    FROM report_task.stores WHERE key = 'report-feed' AND jsonb_typeof(data->'posts') = 'array'`;
-  return new Map(rows.map((r) => [r.org_id, Number(r.n)]));
-}
 
 /**
  * พื้นที่จัดเก็บไฟล์ (ทุกบริษัท) — หน้าจอระดับผู้ให้บริการ (SUPER_ADMIN เท่านั้น)
@@ -34,11 +27,11 @@ export const dynamic = "force-dynamic";
 
 export default async function StorageAdminPage() {
   const session = await requireOrg();
-  if (!isSuperAdmin(session)) redirect("/admin");
 
-  const orgs = await listAllOrganizations();
-  const globalLimit = orgQuotaBytes();
-  const [breakdown, reports] = await Promise.all([Promise.all(orgs.map((o) => getOrgStorageUsage(o.id))), reportCounts()]);
+  const globalLimit = orgQuotaBytes();  const _data = await readData("admin.storage", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { orgs, breakdown, reports } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const usages = breakdown.map((b) => b.total);
 
   const rows = orgs

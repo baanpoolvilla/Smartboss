@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 import { ChevronRight } from "lucide-react";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
@@ -6,19 +9,11 @@ import { CreateRun } from "@/modules/salary/components/create-run";
 import { SalaryTabs } from "@/modules/salary/components/tabs";
 import { STATUS_LABEL, card } from "@/modules/salary/components/ui";
 import { MySlipList } from "@/modules/salary/components/my-slips";
-import { readSettings, withSalaryTenant } from "@/modules/salary/lib/db";
-import { ensureDefaultItems } from "@/modules/salary/lib/items";
-import { salaryPage } from "@/modules/salary/lib/page";
-import { listRuns, listStaff } from "@/modules/salary/lib/views";
 import { bangkokToday, fmtBaht, periodDates, periodLabel, shiftPeriod, thaiDate } from "@/modules/salary/lib/types";
-import { loadRequests } from "@/modules/requests/lib/db";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { bangkokDay, scorePeriodRange } from "@/lib/score-period";
 
 import { ceoTitle } from "@/lib/ceo-title";
-import { audit } from "@smartboss/auth";
 import { ceoText } from "@/lib/ceo-title-shared";
-import { internTotalsFor } from "@/modules/requests/lib/intern-pay";
 export const dynamic = "force-dynamic";
 
 /**
@@ -27,11 +22,11 @@ export const dynamic = "force-dynamic";
  */
 export default async function SalaryHome() {
   const ceo = await ceoTitle();
-  const { session, access } = await salaryPage();
+  const session = await requireOrg();
+  const data = await readData("salary.home");
+  if ("redirect" in data) redirect(data.redirect);
+  const { access } = data;
   if (!access.canEdit) {
-    if (access.blocked === "ip") {
-      await audit({ userId: session.userId, action: "SALARY_ACCESS_BLOCKED_IP", targetId: session.orgId });
-    }
     return (
       <AppScaffold title="สลิปเงินเดือน" width="max-w-none">
         {access.blocked && (
@@ -55,14 +50,9 @@ export default async function SalaryHome() {
       </AppScaffold>
     );
   }
-  const orgId = session.orgId;
-  const settings = await withSalaryTenant(orgId, async (tx) => {
-    await ensureDefaultItems(tx, orgId);
-    return readSettings(tx, orgId);
-  });
-  const runs = await listRuns(orgId);
-  // ค่าแรงเด็กฝึกงาน (จ่ายรายสัปดาห์ ไม่อยู่ในรอบเงินเดือน) — โชว์คู่กันให้เห็นยอดจ่ายรวม · บริษัทที่ไม่มี = ตารางเหมือนเดิม
-  const internTotals = await internTotalsFor(orgId, runs);
+  const { settings, runs, internTotals, grade, carried, staff } = data;
+  // internTotals = null เมื่อไม่มีค่าแรงเด็กฝึกงาน (ค่าปกติ)
+  if (!settings || !runs || internTotals === undefined || !grade || !staff) return null;
   const open = runs.find((r) => r.status !== "paid");
   // งวดถัดไป: ต่อจากงวดล่าสุด · ยังไม่มีเลย = งวดที่วันนี้อยู่
   const today = bangkokToday();
@@ -71,25 +61,12 @@ export default async function SalaryHome() {
     return periodDates(p, settings.cutoffDay, settings.payDay).endsOn >= today ? p : shiftPeriod(p, 1);
   })();
   const nextPeriod = runs[0] ? shiftPeriod(runs[0].period, 1) : thisPeriod;
-  const grade = await loadScorePeriodConfig(orgId);
   const d = periodDates(nextPeriod, settings.cutoffDay, settings.payDay);
   // งวดแรก: ไม่เริ่มก่อนรอบเกรด — รอบเกรดแรกเริ่ม 1 ต.ค. (ก.ย. ตัดแบบเดือนเต็มไปแล้ว) ⇒ ไม่นับ 26–30 ก.ย. ซ้ำกับเงินเดือนแบบเดิม
   if (runs.length === 0) {
     const gradeStart = bangkokDay(scorePeriodRange(grade, nextPeriod).from);
     if (gradeStart > d.startsOn && gradeStart <= d.endsOn) d.startsOn = gradeStart;
   }
-  // งวดแรกดึง OT ที่อนุมัติแต่ยังไม่จ่าย/เบิกที่ยังไม่หัก "ทั้งหมด" — โชว์ให้ HR ปิดใบที่จ่ายนอกระบบไปแล้วก่อน
-  const carried =
-    runs.length === 0
-      ? await withSalaryTenant(orgId, async (tx) => {
-          const [ot, adv] = await Promise.all([
-            loadRequests(tx, orgId, { kind: "ot", status: "approved", beneficiaryKind: "staff" }, 2000),
-            loadRequests(tx, orgId, { beneficiaryKind: "staff", deductedAt: null, deductAmount: { gt: 0 } }, 2000),
-          ]);
-          return { otDates: ot.filter((r) => r.netAmount - r.paidTotal > 0).map((r) => r.workDate).filter(Boolean), advances: adv.length };
-        })
-      : null;
-  const staff = runs.length === 0 ? await listStaff(orgId) : [];
   const noSalary = staff.filter((s) => s.salary === null).length;
   const noBank = staff.filter((s) => s.profile.payChannel === "transfer" && !s.profile.bankAccount && s.salary !== null).length;
 

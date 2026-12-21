@@ -1,38 +1,24 @@
-import { prisma } from "@smartboss/database";
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { AccessForm, GeneralSettingsForm, ItemsList, SsoRates, TaxAndItemsSwitch, TaxRates } from "@/modules/salary/components/settings-forms";
 import { SalaryTabs } from "@/modules/salary/components/tabs";
 import { CompaniesSection } from "@/modules/salary/components/company-forms";
 import { companyKey } from "@/modules/salary/lib/companies";
-import { listStaff, loadPayCompanies } from "@/modules/salary/lib/views";
-import { readRates, readSettings, withSalaryTenant } from "@/modules/salary/lib/db";
-import { ensureDefaultItems } from "@/modules/salary/lib/items";
-import { salaryPage } from "@/modules/salary/lib/page";
 import { DEFAULT_SSO, DEFAULT_TAX, bangkokToday, rateOn } from "@/modules/salary/lib/types";
 
 export const dynamic = "force-dynamic";
 
 /** ตั้งค่าเงินเดือน (ต่อบริษัท) — ทุกตัวเลขแก้ได้ที่นี่ ไม่ต้องแก้โปรแกรม · ทุกการแก้บันทึกว่าใครแก้ */
 export default async function SalarySettingsPage() {
-  const { session, access } = await salaryPage({ edit: true });
-  const orgId = session.orgId;
-  const { settings, rates, items } = await withSalaryTenant(orgId, async (tx) => {
-    await ensureDefaultItems(tx, orgId);
-    return {
-      settings: await readSettings(tx, orgId),
-      rates: await readRates(tx, orgId),
-      items: await tx.salaryItem.findMany({ where: { orgId }, orderBy: [{ kind: "asc" }, { sort: "asc" }, { name: "asc" }] }),
-    };
-  });
-  const users = await prisma.user.findMany({
-    where: { orgId, isActive: true, roles: { none: { role: { code: { in: ["WORKER", "CEO"] } } } } },
-    select: { id: true, name: true, roles: { select: { role: { select: { name: true } } } } },
-    orderBy: { name: "asc" },
-  });
+  const session = await requireOrg();
+
   const today = bangkokToday();
-  const [companies, staff] = await Promise.all([loadPayCompanies(orgId), listStaff(orgId)]);
-  const people: Record<string, number> = {};
+  const people: Record<string, number> = {};  const _data = await readData("salary.settings", {  });
+  const { access, settings, rates, items, users, companies, staff } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const orgId = session.orgId;
   // นับทุกคนในรายชื่อเงินเดือน (รวมคนที่เพิ่งออก — งวดสุดท้ายยังออกในนามบริษัทนี้) ให้ตรงกับเงื่อนไข "เลิกใช้ได้เมื่อไม่มีพนักงานผูกอยู่"
   for (const s of staff) people[companyKey(s.profile.payCompanyId)] = (people[companyKey(s.profile.payCompanyId)] ?? 0) + 1;
   return (

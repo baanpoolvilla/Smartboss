@@ -1,3 +1,5 @@
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hasPermission } from "@smartboss/auth";
@@ -6,17 +8,13 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { ceoTitle } from "@/lib/ceo-title";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
-import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
 import { DecidePanel } from "@/modules/requests/components/request-actions";
 import { LinkWorkerPanel } from "@/modules/requests/components/link-worker";
 import { SetOtAmountPanel } from "@/modules/requests/components/set-ot-amount";
 import { WorkerOtAmountPanel } from "@/modules/requests/components/worker-ot-amount";
 import { Notice, StatusChip } from "@/modules/requests/components/ui";
-import { canDecide, canSee, canSetOtAmount, isUnlinkedOt, listPeople, loadSettings, workerCompanyOtPercent, workerRateOn } from "@/modules/requests/lib/data";
-import { loadRequests, withRequestsTenant } from "@/modules/requests/lib/db";
-import { otScanNote } from "@/modules/requests/lib/ot-scan";
-import { requestsPage, statusOf } from "@/modules/requests/lib/page";
-import { canSeePay, payPrivacy } from "@/modules/requests/lib/pay-privacy";
+import { canDecide, canSetOtAmount, isUnlinkedOt } from "@/modules/requests/lib/data";
+import { statusOf } from "@/modules/requests/lib/page";
 import { baht, bangkokToday, hoursText, multText, round2, thaiDate } from "@/modules/requests/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -26,39 +24,29 @@ export const dynamic = "force-dynamic";
  * เป็นใบชุดเดียวกับ OT & เบิกจ่าย ใช้กล่องและกติกาเดียวกันทุกข้อ
  */
 export default async function WorkerOtPage({ searchParams }: { searchParams: Promise<{ id?: string; month?: string; created?: string }> }) {
-  const { session, viewer } = await requestsPage();
-  if (!canSeeWorkerOt(session)) redirect("/daily-workers/pay");
+  const session = await requireOrg();
+
   const ceo = await ceoTitle();
-  const orgId = session.orgId;
   const sp = await searchParams;
   const thisMonth = bangkokToday().slice(0, 7);
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : thisMonth;
-  const privacy = await payPrivacy(session);
-  const seesAll = viewer.canViewAll || viewer.canApprove || viewer.canApproveCeo || viewer.canPay || viewer.isPettyHolder;
   const first = new Date(`${month}-01T00:00:00Z`);
   const next = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1));
   const picked = sp.id && /^[0-9a-f-]{36}$/.test(sp.id) ? [{ id: sp.id }] : [];
-  // ดึงเฉพาะ OT คนงาน: ที่รออนุมัติทั้งหมด + ของเดือนนี้ + ใบที่เปิดอยู่
-  const all = (
-    await withRequestsTenant(orgId, (tx) =>
-      loadRequests(tx, orgId, {
-        kind: "ot",
-        beneficiaryKind: "worker",
-        OR: [{ status: "pending" }, { workDate: { gte: first, lt: next } }, ...picked],
-        ...(seesAll ? {} : { AND: [{ OR: [{ createdBy: viewer.userId }, { beneficiaryUserId: viewer.userId }] }] }),
-      }, 1000),
-    )
-  ).filter((r) => canSee(r, viewer) && canSeePay(privacy, r));
-  const waiting = all.filter((r) => r.status === "pending");
-  const done = all.filter((r) => r.status !== "pending" && r.workDate.startsWith(month));
-  const selected = all.find((r) => r.id === sp.id) ?? waiting[0] ?? null;
-  const settings = await loadSettings(orgId);
   const href = (id: string) => `/daily-workers/pay/ot?month=${month}&id=${id}`;
   const shift = (d: number) => {
     const x = new Date(`${month}-15T00:00:00Z`);
     x.setUTCMonth(x.getUTCMonth() + d);
     return x.toISOString().slice(0, 7);
-  };
+  };  const _data = await readData("dw.payOt", { ...sp });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { viewer, all, settings, detail } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const orgId = session.orgId;
+  const seesAll = viewer.canViewAll || viewer.canApprove || viewer.canApproveCeo || viewer.canPay || viewer.isPettyHolder;
+  const waiting = all.filter((r) => r.status === "pending");
+  const done = all.filter((r) => r.status !== "pending" && r.workDate.startsWith(month));
+  const selected = all.find((r) => r.id === sp.id) ?? waiting[0] ?? null;
 
   const row = (r: (typeof all)[number]) => (
     <li key={r.id}>
@@ -122,14 +110,8 @@ export default async function WorkerOtPage({ searchParams }: { searchParams: Pro
     const canSetWorker =
       r.status === "pending" && !r.firstDecidedAt && !!r.beneficiaryUserId && !!r.employmentId &&
       (viewer.canApprove || viewer.canApproveCeo) && r.createdBy !== session.userId && r.beneficiaryUserId !== session.userId;
-    const rate = canSetWorker ? await workerRateOn(orgId, r.employmentId!, r.workDate) : null;
+    const { rate, workers, note, companyOtPercent } = detail!;
     const canLink = unlinked && (r.createdBy === session.userId || viewer.canApprove || viewer.canApproveCeo);
-    const workers = canLink
-      ? (await listPeople(orgId))
-          .filter((p) => p.isWorker && p.userId !== r.createdBy)
-          .map((p) => ({ id: p.userId, name: p.name, badge: "คนงาน", sub: [p.departmentName, p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
-      : [];
-    const note = await otScanNote(orgId, r);
     const hours = r.otDayHours ?? 8;
     return (
       <div className="flex flex-col gap-3">
@@ -156,7 +138,7 @@ export default async function WorkerOtPage({ searchParams }: { searchParams: Pro
             id={r.id}
             minutes={r.otMinutes ?? 0}
             current={r.netAmount > 0 ? r.netAmount : null}
-            worker={unlinked ? { wage: r.otBaseKind === "daily" ? r.otBase : null, pct: r.otPercent ?? (await workerCompanyOtPercent(orgId)), roundBaht: settings.otRoundBaht, dayHours: hours } : null}
+            worker={unlinked ? { wage: r.otBaseKind === "daily" ? r.otBase : null, pct: r.otPercent ?? companyOtPercent, roundBaht: settings.otRoundBaht, dayHours: hours } : null}
           />
         )}
         {canSetWorker && (

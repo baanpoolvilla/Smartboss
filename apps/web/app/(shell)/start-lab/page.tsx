@@ -1,14 +1,12 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ChevronRight, Circle, Gift, QrCode, Mail, Link2, Users } from "lucide-react";
 import { hasPermission, requireOrg } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { loadOnboarding } from "@/lib/onboarding/progress";
 import { ROLE_FIRST_DAY, guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
 import { roleGuide } from "@/lib/onboarding/roles";
-import { listOpenInvites } from "@/modules/admin/data/invites";
 import { ceoTitle } from "@/lib/ceo-title";
 
 /**
@@ -21,18 +19,15 @@ type Row = { key: string; title: string; why: string; href: string; done: boolea
 
 export default async function StartLab({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const session = await requireOrg();
-  const { role } = await searchParams;
+
+  const { role } = await searchParams;  const _data = await readData("account.startLab", { role });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { org, me, onboarding, invites, byRole } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const mine = guideRoleOf(session.roles);
   const canManage = hasPermission(session, ADMIN_PERMS.orgManage);
   const view: GuideRole = canManage && role && role in ROLE_FIRST_DAY ? (role as GuideRole) : mine;
   const boss = await ceoTitle(session.orgId);
-  const [org, me, onboarding, invites, byRole] = await Promise.all([
-    prisma.organization.findUnique({ where: { id: session.orgId }, select: { name: true } }),
-    prisma.user.findFirst({ where: { orgId: session.orgId, id: session.userId }, select: { name: true } }),
-    loadOnboarding(session.orgId),
-    listOpenInvites(session.orgId),
-    prisma.userRole.findMany({ where: { user: { orgId: session.orgId, isActive: true } }, select: { role: { select: { code: true } } } }),
-  ]);
   const members = byRole.length;
 
   const isCompanyView = view === "boss" || view === "it";
@@ -43,7 +38,6 @@ export default async function StartLab({ searchParams }: { searchParams: Promise
   const pct = Math.round((done / Math.max(1, rows.length)) * 100);
   const next = rows.find((r) => !r.done);
   const LABEL: Record<GuideRole, string> = { boss, it: "IT / ผู้ดูแลระบบ", manager: "หัวหน้า", hr: "ฝ่ายบุคคล", staff: "พนักงาน" };
-  if (!canManage && role) redirect("/start-lab");
 
   return (
     <LauncherPage title="เริ่มต้นใช้งาน" width="max-w-4xl">

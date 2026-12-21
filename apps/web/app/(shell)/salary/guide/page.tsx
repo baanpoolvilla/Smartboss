@@ -1,15 +1,15 @@
+import { readData } from "@/lib/data-api/read";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { SalaryGuide } from "@/modules/salary/components/guide";
 import { SalaryTabs } from "@/modules/salary/components/tabs";
-import { readSettings, withSalaryTenant } from "@/modules/salary/lib/db";
-import { salaryPage } from "@/modules/salary/lib/page";
 
 export const dynamic = "force-dynamic";
 
 /** คู่มือเงินเดือน — สำหรับคนทำเงินเดือน (CEO + คนที่ CEO เลือก) · พนักงานมีคำอธิบายบนสลิปของตัวเองแทน */
 export default async function SalaryGuidePage() {
-  const { session } = await salaryPage({ edit: true });
-  const settings = await withSalaryTenant(session.orgId, (tx) => readSettings(tx, session.orgId));
+  const _data = await readData("salary.guide", {  });
+  const { settings } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   return (
     <AppScaffold title="เงินเดือน" backHref="/salary" width="max-w-none">
       <div className="flex flex-col gap-4">

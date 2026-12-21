@@ -4,7 +4,7 @@ import { createTranslator } from "next-intl";
 import { LanguageSwitch } from "@/components/language-switch";
 import { i18nEnabled, LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i18n";
 import { requireAuth } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
+import { readData } from "@/lib/data-api/read";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Avatar } from "@smartboss/ui/components/avatar";
@@ -14,14 +14,11 @@ import { ThemePicker } from "@/components/shell/theme-picker";
 import { InstallAppRow } from "@/components/shell/app-install";
 import { TourReplayRow } from "@/components/tour/tour-button";
 import { LogoutButton } from "@/components/shell/logout-button";
-import { loadSecuritySettings } from "@/lib/security-settings";
 import { AccountTabs } from "./account-tabs";
 import { changeOwnPasswordAction, removeOwnAvatarAction, updateOwnProfileAction } from "./actions";
 import { AvatarForm } from "./avatar-form";
 import { OwnNameForm } from "./own-name-form";
-import { loadOwnNameParts } from "@/modules/hr/lib/own-name";
 import { PasswordInput } from "@/components/password-input";
-import { loadOwnership } from "@/modules/admin/data/ownership";
 import { IncomingTransferCard, OwnerCard } from "@/modules/admin/components/owner-card";
 
 /**
@@ -39,27 +36,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const t = createTranslator({ locale, messages: messagesFor(locale), namespace: "account" });
   const { pw } = await searchParams;
 
-  const user = await prisma.user.findUniqueOrThrow({
-    where: { id: session.userId },
-    select: {
-      name: true,
-      email: true,
-      avatarUrl: true,
-      createdAt: true,
-      organization: { select: { name: true } },
-      roles: { select: { role: { select: { name: true } } } },
-    },
-  });
+  const { user, nameParts, passwordMinLength, requireCurrentPassword, ownership } = await readData("account.home");
 
   const roleNames = user.roles.map((r) => r.role.name).join(" · ") || "—";
-  // มีทะเบียนพนักงาน = แก้เป็นสามช่อง (ชื่อประกอบตามรูปแบบบริษัท) · ไม่มี (เช่นแอดมินระบบ) = ช่องเดียวแบบเดิม
-  const nameParts = session.orgId ? await loadOwnNameParts(session.orgId, session.userId, user.email) : null;
-
-  // ต้องตรงกับที่ changeOwnPasswordAction ใช้ตรวจจริง (ตั้งได้ที่ /admin/security)
-  const { passwordMinLength, requireCurrentPassword } = await loadSecuritySettings(session.orgId ?? null);
-
-  // เจ้าของบริษัท (13/12/2569): คำขอโอนที่ส่งมาหาเรา · บริษัทที่ยังไม่มีเจ้าของ = CEO กดรับได้ที่นี่ (CEO ไม่มีหน้าข้อมูลบริษัท)
-  const ownership = session.orgId ? await loadOwnership(session.orgId) : null;
   const incoming = ownership?.pending && ownership.pending.toUserId === session.userId ? ownership.pending : null;
   const canClaim = !!ownership && !ownership.owner && session.roles.includes("CEO");
 

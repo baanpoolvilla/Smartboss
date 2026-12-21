@@ -1,5 +1,5 @@
 import { hasPermission, requireOrg } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
+import { callData } from "@/lib/data-api/call";
 
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { ReportTaskScaffold } from "@/modules/report_task/components/shared/report-task-scaffold";
@@ -33,15 +33,7 @@ export default async function ReportTaskLayout({
 }) {
   const session = await requireOrg();
 
-  const me = await prisma.user.findUniqueOrThrow({
-    where: { id: session.userId },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      roles: { select: { role: { select: { code: true, name: true } } } },
-    },
-  });
+  const me = await callData("reportTaskMe");
 
   // ผู้ดูแลระบบสูงสุด (SUPER_ADMIN ระดับแพลตฟอร์ม) เห็นทุกอย่างเสมอ — อาจไม่อยู่ในรายชื่อพนักงานของบริษัทที่เปิดดูอยู่
   // หรืออยู่แต่ช่อง "เจ้าของบริษัท" ถูกปิด ดู setSessionOwner ใน directory.ts
@@ -63,9 +55,7 @@ export default async function ReportTaskLayout({
   // เมนู "เปิดใบแจ้งซ่อม" ในรีพอต — ต้องมีสิทธิ์สร้างใบงาน และบริษัทเปิดโมดูลแจ้งซ่อม
   const canOpenWorkOrder =
     hasPermission(session, MAINT_PERMS.workorderManage) &&
-    (await prisma.orgModule.count({
-      where: { orgId: session.orgId, isEnabled: true, module: { code: "maintenance" } },
-    })) > 0;
+    (await callData("moduleEnabled", "maintenance"));
 
   return (
     <ReportTaskScaffold currentUser={currentUser} canOpenWorkOrder={canOpenWorkOrder} draftScope={`${session.orgId}:${session.userId}`}>

@@ -3,16 +3,12 @@ import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { fileUrlWithName } from "@/lib/doc-thumb";
 import { DocThumbMini } from "@/modules/report_task/components/report-feed/doc-attachment-card";
 import { redirect } from "next/navigation";
-import { prisma } from "@smartboss/database";
+import { callData } from "@/lib/data-api/call";
 import { hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { InfoTip } from "@/modules/salary/components/help";
 import { REQ_PERMS } from "@/modules/requests/permissions";
-import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
-import { loadRequests, pettyBalances, readSettings, toPetty, toPettyTopup, withRequestsTenant } from "@/modules/requests/lib/db";
-import { usersWithPermission } from "@/modules/maintenance/data/notify";
-import { listPettyHolders } from "@/modules/requests/lib/holders";
 import { pettyMonth } from "@/modules/requests/lib/petty-report";
 import { payableByHolder, pettyAccess, requestsPage } from "@/modules/requests/lib/page";
 import { maskRequest, payPrivacy } from "@/modules/requests/lib/pay-privacy";
@@ -57,14 +53,8 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
   if (!viewer.isPettyHolder && !petty.view && !petty.topUp && !petty.adjust) redirect("/requests");
   const orgId = session.orgId;
   const sp = await searchParams;
-  const holderUsers = await listPettyHolders(orgId);
-  const { balances, pending, toReview, reqSettings } = await withRequestsTenant(orgId, async (tx) => ({
-    reqSettings: await readSettings(tx, orgId),
-    balances: await pettyBalances(tx, orgId),
-    pending: (await tx.moneyPettyTopup.findMany({ where: { orgId, status: "pending" }, orderBy: { createdAt: "asc" } })).map(toPettyTopup),
-    // "ซื้อของเอง" ที่จ่ายไปก่อน: รอตรวจ + ไม่ผ่านที่ยังไม่ได้เงินคืน (ทุกเดือน ไม่ใช่แค่เดือนที่เลือก)
-    toReview: (await tx.moneyPettyCashEntry.findMany({ where: { orgId, voidedAt: null, reviewStatus: { in: ["pending", "rejected"] } }, orderBy: { createdAt: "asc" } })).map(toPetty),
-  }));
+  const holderUsers = await callData("pettyHolders");
+  const { balances, pending, toReview, reqSettings } = await callData("pettyCashOverview");
   const seesAll = petty.view || petty.topUp || petty.adjust;
   const holders = holderUsers.map((u) => ({ userId: u.id, name: u.name, balance: balances.get(u.id) ?? 0 }));
   // สรุปรายเดือน + ประวัติของเดือนที่เลือก — คนถือเงินเห็นแค่ของตัวเอง (ผู้ใช้ 31/10/2569)
@@ -72,7 +62,7 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month ?? "") ? sp.month! : thisMonth;
   const holder = seesAll ? sp.holder : session.userId;
   const monthHolders = (seesAll ? holders : holders.filter((h) => h.userId === session.userId)).map((h) => ({ userId: h.userId, name: h.name }));
-  const summary = await pettyMonth(orgId, month, monthHolders, holder);
+  const summary = await callData("pettyMonth", month, monthHolders, holder);
   const sumRows = holder ? summary.rows.filter((r) => r.userId === holder) : summary.rows;
   const totalOf = (k: "opening" | "topUp" | "paidRequests" | "selfSpend" | "other" | "closing") => sumRows.reduce((t, r) => t + r[k], 0);
   const catMax = Math.max(1, ...summary.byCategory.map((c) => c.amount));
@@ -86,16 +76,12 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
   // ตั้งคนถือเงิน: HR/CEO — รายชื่อให้ติ๊ก = ทุกคนที่ยังใช้งานอยู่ ยกเว้นคนงานรายวัน
   const canSetHolders = canTopUp || hasPermission(session, REQ_PERMS.settings);
   const people = canSetHolders
-    ? await prisma.user.findMany({
-        where: { orgId, isActive: true, roles: { none: { role: { code: WORKER_ROLE_CODE } } } },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      })
+    ? await callData("holderCandidates")
     : [];
   // ใบเบิกที่อนุมัติแล้วรอจ่าย — ให้คนถือเงินกดจ่ายตามใบได้จากปุ่ม "จ่ายเงิน" › ให้คนที่ขอมา (ยอดหักจากเงินในมือเอง)
-  const privacy = viewer.isPettyHolder ? await payPrivacy(session) : null;
+  const privacy = viewer.isPettyHolder ? await callData("payPrivacy") : null;
   const payable = privacy
-    ? (await withRequestsTenant(orgId, (tx) => loadRequests(tx, orgId, { status: "approved" }, 200)))
+    ? (await callData("approvedRequests"))
         .map((r) => maskRequest(privacy, r))
         .filter((r) => payableByHolder(r, session.userId))
         // หัก ณ ที่จ่าย + บริษัทบังคับโอนจากบัญชีบริษัท — จ่ายจากเงินสดย่อยไม่ได้ ไม่ขึ้นในรายการของคนถือเงิน
@@ -103,7 +89,7 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
         .map((r) => ({ id: r.id, code: r.code, title: r.title, beneficiaryName: r.beneficiaryName, outstanding: r.netAmount - r.paidTotal }))
     : [];
   // ตรวจ "ซื้อของเอง": HR/CEO ที่อนุมัติได้ · ไม่ตรวจของตัวเอง · ผู้ถือเป็น HR ⇒ CEO
-  const [hrIds, ceoIds] = await Promise.all([usersWithPermission(orgId, REQ_PERMS.approve), usersWithPermission(orgId, REQ_PERMS.approveCeo)]);
+  const [hrIds, ceoIds] = await Promise.all([callData("usersWithPermission", REQ_PERMS.approve), callData("usersWithPermission", REQ_PERMS.approveCeo)]);
   const holderNeedsCeo = (id: string) => hrIds.includes(id) && !ceoIds.includes(id);
   const reviewers = viewer.canApprove || viewer.canApproveCeo;
   const canReview = (e: (typeof toReview)[number]) =>

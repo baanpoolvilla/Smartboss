@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
-import { hasPermission, requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { getStorageBreakdown } from "@/modules/admin/data/storage-breakdown";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { StorageBar, sizeText } from "@/modules/company-files/components/storage-bar";
-import { COMPANY_FILES_PERMS } from "@/modules/company-files/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +16,9 @@ const COUNTED = new Set(["company-files", "chat"]);
  */
 export default async function CompanyStoragePage() {
   const session = await requireOrg();
-  if (!hasPermission(session, COMPANY_FILES_PERMS.manage) && !hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/company-files");
-  const data = await getStorageBreakdown(session.orgId);
+  const _data = await readData("cf.storage");
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { data } = _data as Exclude<typeof _data, { redirect: unknown }>;
 
   return (
     <AppScaffold title="พื้นที่จัดเก็บ" backHref="/company-files" width="max-w-3xl">

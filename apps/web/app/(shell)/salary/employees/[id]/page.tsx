@@ -1,17 +1,13 @@
+import { readData } from "@/lib/data-api/read";
+import { requireOrg } from "@smartboss/auth";
 import { notFound } from "next/navigation";
-import { audit } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { ProfileSection, RecurringSection, SalarySection } from "@/modules/salary/components/employee-forms";
-import { readSettings, withSalaryTenant } from "@/modules/salary/lib/db";
 import { ownSalaryLocked } from "@/modules/salary/lib/access";
-import { salaryPage } from "@/modules/salary/lib/page";
-import { lastPaidDiligence, listStaff, loadPayCompanies } from "@/modules/salary/lib/views";
 import { PayCompanySelect } from "@/modules/salary/components/company-forms";
 import { card } from "@/modules/salary/components/ui";
 import { companyKey, hasMultipleCompanies } from "@/modules/salary/lib/companies";
-import { savingsForEmployee } from "@/modules/salary/lib/savings";
-import { rateLog } from "@/modules/salary/lib/rate-save";
 import { SavingsSection } from "@/modules/salary/components/savings-section";
 import { bangkokToday, periodDates, shiftPeriod, thaiDate } from "@/modules/salary/lib/types";
 
@@ -21,22 +17,15 @@ export const dynamic = "force-dynamic";
 /** ข้อมูลเงินเดือนรายคน — 5 หมวด (เงินเดือน · การรับเงิน · ประกันสังคม · ภาษี · รายการประจำ) */
 export default async function SalaryEmployeePage({ params }: { params: Promise<{ id: string }> }) {
   const ceo = await ceoTitle();
-  const { session, access } = await salaryPage({ edit: true });
+  const session = await requireOrg();
+
   const { id } = await params;
-  const orgId = session.orgId;
-  const [row] = await listStaff(orgId, id);
-  if (!row) notFound();
-  await audit({ userId: session.userId, action: "SALARY_PROFILE_VIEWED", targetId: row.userId ?? null, detail: { employmentId: row.employmentId, name: row.name } });
-  const { items, settings } = await withSalaryTenant(orgId, async (tx) => ({
-    items: await tx.salaryItem.findMany({ where: { orgId, active: true }, orderBy: [{ kind: "asc" }, { sort: "asc" }, { name: "asc" }] }),
-    settings: await readSettings(tx, orgId),
-  }));
   const today = bangkokToday();
-  const p = today.slice(0, 7);
-  const lastDiligence = settings.diligenceEnabled ? await lastPaidDiligence(orgId, row.employmentId) : null;
-  const savings = await savingsForEmployee(orgId, row.employmentId);
-  const salaryLog = await rateLog(orgId, row.employmentId);
-  const companies = await loadPayCompanies(orgId);
+  const p = today.slice(0, 7);  const _data = await readData("salary.employeeDetail", { id });
+  if ("notFound" in _data) notFound();
+  const { access, row, items, settings, lastDiligence, savings, salaryLog, companies } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const orgId = session.orgId;
   // คนทำเงินเดือน (ไม่ใช่ CEO) ดูของตัวเองได้แต่แก้ไม่ได้ — server ก็กันซ้ำใน actions
   const ownLocked = ownSalaryLocked(access, row.userId === session.userId);
   const thisPeriod = periodDates(p, settings.cutoffDay, settings.payDay).endsOn >= today ? p : shiftPeriod(p, 1);

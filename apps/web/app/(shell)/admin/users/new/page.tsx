@@ -1,14 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
+import { requireOrg, isSuperAdmin } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { listRoles } from "@/modules/admin/data/roles";
-import { listDepartments } from "@/modules/admin/data/departments";
-import { listAllOrganizations } from "@/modules/admin/data/orgs";
 import { Field, inputClass, selectClass } from "@/modules/admin/components/ui";
-import { loadSecuritySettings } from "@/lib/security-settings";
 import { createUserAction } from "../../actions";
 import { PasswordInput } from "@/components/password-input";
 
@@ -19,28 +15,15 @@ export default async function NewUserPage({
   searchParams: Promise<{ orgId?: string; name?: string; role?: string }>;
 }) {
   const session = await requireOrg();
-  if (!hasPermission(session, ADMIN_PERMS.userManage)) redirect("/admin/users");
+
+  const { orgId: requestedOrgId, name: preName, role: preRole } = await searchParams;  const _data = await readData("admin.usersNew", { requestedOrgId });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { organizations, targetOrgId, roles, departments, passwordMinLength } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   const superAdmin = isSuperAdmin(session);
-  const { orgId: requestedOrgId, name: preName, role: preRole } = await searchParams;
-
-  // เฉพาะ SUPER_ADMIN ที่เลือกบริษัทอื่นได้ คนอื่นล็อกที่บริษัทตัวเอง
-  const organizations = superAdmin ? await listAllOrganizations() : [];
-  const targetOrgId =
-    superAdmin && requestedOrgId && organizations.some((o) => o.id === requestedOrgId)
-      ? requestedOrgId
-      : session.orgId;
-
-  // role ระบบกำหนดให้ผู้ใช้จากหน้านี้ไม่ได้ — ต้องตั้งจากระดับแพลตฟอร์ม
-  const roles = (await listRoles(targetOrgId)).filter((r) => !r.isSystem);
   const preRoleId = preRole ? (roles.find((r) => r.code === preRole)?.id ?? "") : "";
-  const departments = await listDepartments(targetOrgId);
   const targetOrgName = organizations.find((o) => o.id === targetOrgId)?.name ?? null;
-
-  // ความยาวรหัสผ่านขั้นต่ำตั้งได้รายบริษัท (/admin/security) — ต้องตรงกับที่
-  // createUserAction ใช้ตรวจจริง ไม่งั้นฟอร์มยอมให้กรอกสั้นกว่าที่ผ่านจริง
-  // แล้วพังตอนกด submit
-  const { passwordMinLength } = await loadSecuritySettings(targetOrgId);
 
   return (
     <AppScaffold title="เพิ่มผู้ใช้งาน" width="max-w-none" backHref="/admin/users">
