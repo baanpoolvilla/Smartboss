@@ -1,9 +1,8 @@
+import { ceoTitle, loadSecurityGuards } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { loadShellNav } from "@/lib/nav";
 import { Shell } from "@/components/shell/shell";
-import { ceoTitle } from "@/lib/ceo-title";
 import { CeoTitleProvider } from "@/lib/ceo-title-client";
-import { loadSecurityGuards } from "@/lib/security-guards";
 import { SecurityGuards } from "@/components/shell/security-guards";
 import { GuidedTour } from "@/components/tour/guided-tour";
 import { TourWelcome } from "@/components/tour/tour-welcome";

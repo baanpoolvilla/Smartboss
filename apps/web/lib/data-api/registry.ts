@@ -2,6 +2,7 @@ import type { OrgSession } from "@smartboss/auth";
 
 import { decode } from "./codec";
 import { calls, type Calls } from "./calls";
+import { authCalls } from "./more-calls";
 
 import { maintenanceLoaders } from "@/modules/maintenance/data/page-loaders";
 import { requestsLoaders } from "@/modules/requests/data/page-loaders";
@@ -22,7 +23,11 @@ const callLoaders = Object.fromEntries(
   Object.entries(calls).map(([name, fn]) => [`call.${name}`, (session: OrgSession, params: Params) => (fn as (s: OrgSession, ...a: unknown[]) => Promise<unknown>)(session, ...decode<unknown[]>(params.args ?? "[]"))]),
 ) as { [K in keyof Calls as `call.${K & string}`]: (session: OrgSession, params: Params) => ReturnType<Calls[K]> };
 
+const authLoaders = Object.fromEntries(
+  Object.entries(authCalls).map(([name, fn]) => [`account.call.${name}`, (session: OrgSession) => (fn as (s: OrgSession) => Promise<unknown>)(session)]),
+) as unknown as { [K in keyof typeof authCalls as `account.call.${K & string}`]: (session: OrgSession, params: Params) => ReturnType<(typeof authCalls)[K]> };
+
 /** ทะเบียนข้อมูลของหน้าเว็บ — ทุกตัวตรวจสิทธิ์ในตัวเอง (TOR แถว 8, 63, 69) */
-export const loaders = { ...maintenanceLoaders, ...requestsLoaders, ...salaryLoaders, ...dailyWorkerLoaders, ...adminLoaders, ...hrLoaders, ...publicLoaders, ...adsLoaders, ...accountLoaders, ...companyFilesLoaders, ...welcomeLoaders, ...callLoaders } satisfies Record<string, (session: OrgSession, params: Record<string, string | undefined>) => Promise<unknown>>;
+export const loaders = { ...maintenanceLoaders, ...requestsLoaders, ...salaryLoaders, ...dailyWorkerLoaders, ...adminLoaders, ...hrLoaders, ...publicLoaders, ...adsLoaders, ...accountLoaders, ...companyFilesLoaders, ...welcomeLoaders, ...callLoaders, ...authLoaders } satisfies Record<string, (session: OrgSession, params: Record<string, string | undefined>) => Promise<unknown>>;
 
 export type Loaders = typeof loaders;

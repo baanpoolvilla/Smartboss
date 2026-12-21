@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { PoRemovablePhotos } from "@/modules/maintenance/components/po-removable-photos";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -78,7 +79,6 @@ import { canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/
 import { canDeleteWorkOrderWithPerm } from "@/modules/maintenance/lib/work-order-delete";
 import { COMPLETION_RULE_LABEL, earliestPendingDue, isWorkOrderMember, memberDueAt, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
 
-import { ceoTitle } from "@/lib/ceo-title";
 const STATUS_COLOR: Record<string, string> = {
   open: "#2563EB",
   in_progress: "#EA580C",

@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 import { readData } from "@/lib/data-api/read";
@@ -8,7 +9,6 @@ import { typedNames } from "@/modules/requests/lib/people-summary";
 import { RequestForm, type EditInitial } from "@/modules/requests/components/request-form";
 import { KINDS, bangkokToday, type RequestKind } from "@/modules/requests/lib/types";
 import { thaiDate } from "@/modules/salary/lib/types";
-import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { getTx } from "@/lib/i18n-server";
 

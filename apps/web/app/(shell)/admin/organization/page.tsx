@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
@@ -11,7 +12,6 @@ import {
   inputClass,
 } from "@/modules/admin/components/ui";
 import { updateCeoTitleAction, updateOrganizationAction } from "../actions";
-import { ceoTitle } from "@/lib/ceo-title";
 import { OwnerCard } from "@/modules/admin/components/owner-card";
 
 export default async function AdminOrganizationPage() {

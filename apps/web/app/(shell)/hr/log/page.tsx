@@ -1,8 +1,9 @@
+import { loadChangeLog } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { filterChangeLog, loadChangeLog, type ChangeEntry } from "@/modules/hr/lib/change-log";
+import { filterChangeLog, type ChangeEntry } from "@/modules/hr/lib/change-log";
 import { CHANGE_CATEGORIES, type ChangeCategory } from "@/modules/hr/lib/change-log-text";
 import { canSeeHrLog, hrLogHref, parseHrLogParams } from "@/modules/hr/lib/change-log-params";
 

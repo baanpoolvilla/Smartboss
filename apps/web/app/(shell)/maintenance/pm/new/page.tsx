@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import {
@@ -8,7 +9,6 @@ import { ROLE_LABEL_TH } from "@/modules/maintenance/lib/roles";
 import { PmForm } from "@/modules/maintenance/components/pm-form";
 import { createPmAction } from "../actions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
-import { ceoTitle } from "@/lib/ceo-title";
 
 export default async function NewPmPage({
   searchParams,

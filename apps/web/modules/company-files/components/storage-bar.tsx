@@ -1,7 +1,8 @@
+import { getOrgQuotaBytes, getOrgStorageUsage } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { HardDrive } from "lucide-react";
 
-import { getOrgQuotaBytes, getOrgStorageUsage, toGB } from "../lib/quota";
+import { toGB } from "../lib/quota";
 
 /** ขนาดแบบอ่านง่าย — ต่ำกว่า 1 GB บอกเป็น MB */
 export function sizeText(bytes: number): string {

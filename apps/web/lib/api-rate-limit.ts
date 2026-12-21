@@ -39,7 +39,7 @@ export function apiRateDecision(
   return enforce ? "block" : "log";
 }
 
-export const countsForRateLimit = (pathname: string) => pathname.startsWith("/api/") && !pathname.startsWith("/api/files/");
+export const countsForRateLimit = (pathname: string) => pathname.startsWith("/api/") && !pathname.startsWith("/api/files/") && !pathname.startsWith("/api/data/"); // /api/data = เซิร์ฟเวอร์เว็บเรียกตัวเอง ตรวจรหัสภายในอยู่แล้ว
 
 /** Caddy เขียนทับ X-Forwarded-For จากภายนอก ตัวแรกจึงเป็น IP จริงของผู้เรียก */
 export function clientIp(headers: { get(name: string): string | null }): string | null {

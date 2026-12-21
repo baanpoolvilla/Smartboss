@@ -1,3 +1,4 @@
+import { ceoTitle, listOutings, outingTableReady } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { hasPermission, requireOrg } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
@@ -7,13 +8,7 @@ import { DataTable, EmptyState, Pill, SectionCard, Td } from "@/modules/hr/compo
 import { HR_PERMS } from "@/modules/hr/permissions";
 import { formatDate } from "@/modules/hr/lib/labels";
 import { todayIso } from "@/modules/hr/lib/date";
-import { ceoTitle } from "@/lib/ceo-title";
-import {
-  OUTING_AUDIENCE_LABEL,
-  canManageOutings,
-  listOutings,
-  outingTableReady,
-} from "@/modules/hr/lib/outing-days";
+import { OUTING_AUDIENCE_LABEL, canManageOutings } from "@/modules/hr/lib/outing-days";
 import { deleteOutingAction } from "./actions";
 import { OutingForm } from "./outing-form";
 

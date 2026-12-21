@@ -1,6 +1,6 @@
+import { salaryAccess } from "@/lib/data-api/remote";
 import { callData } from "@/lib/data-api/call";
 import { readData } from "@/lib/data-api/read";
-import { salaryAccess } from "@/modules/salary/lib/access";
 import { requireOrg } from "@smartboss/auth";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { SettingsSubnav } from "@/modules/hr/components/design-kit";

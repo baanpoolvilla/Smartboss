@@ -1,0 +1,171 @@
+import "server-only";
+import { maybeNotifyPendingOvertime } from "@/modules/hr/lib/hr-notify";
+import { sweepDueAccountDisables } from "@/lib/offboarding";
+import { cookies } from "next/headers";
+import { cached } from "@/lib/cache";
+import { LOCALE_COOKIE, resolveLocale, translateModules } from "@/lib/i18n";
+import { getSession, loadAuthUser } from "@smartboss/auth";
+import { prisma } from "@smartboss/database";
+import { getVisibleModules, type ModuleManifest } from "@/module-registry";
+import { roleLabel } from "@/lib/roles";
+import { unreadCount } from "@/modules/maintenance/data/notify";
+import { getIssueConsoleAccess } from "@/modules/admin/data/issue-console-access";
+import { ADMIN_ISSUE_REPORT_CODE } from "@/modules/admin/issue-report-manifest";
+import { DAILY_WORKER_CODE } from "@/modules/daily_worker/manifest";
+import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
+import { WORKER_MENU_KEYS, WORKER_MODULE_KEYS, tr, type WorkerLang } from "@/modules/daily_worker/i18n";
+import { workerLangFor } from "@/modules/daily_worker/lang-server";
+import { salaryAccess } from "@/modules/salary/lib/access";
+import { SALARY_EDIT_MENU } from "@/modules/salary/permissions";
+import { REQ_PERMS } from "@/modules/requests/permissions";
+import { isPettyHolder } from "@/modules/requests/lib/holders";
+import { hasInternPay } from "@/lib/day-off-quota";
+import { guideRoleOf, packsFor, type GuideRole } from "@/lib/onboarding/guides";
+
+export interface ShellNavUser {
+  /** ใช้ฝั่งเบราว์เซอร์แยกของที่จำในเครื่องรายคน (เช่น อีโมจิที่ใช้ล่าสุด) — ไม่ใช่เส้นแบ่งสิทธิ์ */
+  id: string;
+  /** ภาษาหน้าจอของคนงาน — null = ผู้ใช้ทั่วไป */
+  workerLang: WorkerLang | null;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  roleLabel: string;
+}
+
+export interface ShellNav {
+  user: ShellNavUser;
+  /** โมดูลที่ผู้ใช้เห็นได้จริง (บริษัทเปิดใช้ + มีสิทธิ์) */
+  modules: ModuleManifest[];
+  unread: number;
+  /** ทัวร์สอนใช้งานบนหน้าจริง: บทบาทของคู่มือ (null = ไม่มีทัวร์ เช่น คนงาน) + จัดการบริษัทได้ไหม (เห็นทัวร์ตั้งค่า) */
+  tour: {
+    role: GuideRole | null;
+    canManage: boolean;
+    /** คนใหม่ที่ยังไม่เคยถูกทักทาย = พาเรียนพื้นฐานตอนเข้าหน้าแรก */
+    force: boolean;
+    welcomed: boolean;
+    /** บัญชีสร้างตั้งแต่วันเปิดใช้บทเรียน — ปุ่มสอนบนแถบบนขึ้นเฉพาะกลุ่มนี้ */
+    isNew: boolean;
+    done: string[];
+    menus: string[];
+    packs: { id: string; name: string; desc: string }[];
+    department: string | null;
+  };
+}
+
+/**
+ * ข้อมูลที่ทั้ง shell layout และหน้า launcher ต้องใช้ร่วมกัน
+ * ห่อด้วย cache() → เรียกกี่ที่ใน request เดียวก็ query ครั้งเดียว
+ */
+export const loadShellNavData = async (): Promise<ShellNav | null> => {
+  const session = await getSession();
+  if (!session) return null;
+
+  const user = await loadAuthUser(session.userId);
+  if (!user) return null;
+  // แจ้ง "มี OT รออนุมัติ" — prod ไม่มี cron จึงพ่วงกับการเปิดแอป (ไม่รอผล · บริษัทละไม่เกิน 1 ครั้ง/30 นาที)
+  if (user.orgId) maybeNotifyPendingOvertime(user.orgId);
+  // ปิดบัญชีพนักงานที่พ้นวันสุดท้ายแล้ว (ตั้งไว้ตอนแจ้งพ้นสภาพ) — ไม่รอผล · บริษัทละไม่เกิน 1 ครั้ง/10 นาที
+  if (user.orgId) sweepDueAccountDisables(user.orgId);
+
+  // โมดูลที่บริษัทของผู้ใช้เปิดใช้งาน (subscription) — platform user (ไม่มี org) = ว่าง
+  // TOR แถว 150: อ่านทุกหน้า แคชได้ (ปิดเป็นค่าเริ่มต้น ดู lib/cache.ts) — เปิด/ปิดโมดูลแล้วเห็นผลภายในอายุแคช
+  const orgId = user.orgId;
+  const enabledCodes = orgId
+    ? await cached(`modules:${orgId}`, async () =>
+        (await prisma.orgModule.findMany({ where: { orgId, isEnabled: true }, include: { module: true } })).map((om) => om.module.code),
+      )
+    : [];
+
+  // แผนก IT (คนแก้) และ CEO/ADMIN (แค่รู้) ของ "บริษัทของเรา" เห็นเมนูคอนโซลแจ้งบัคด้วย —
+  // query เฉพาะเมื่อตั้ง ISSUE_SUPPORT_ORG แล้ว (ดู getSupportRole)
+  // ไม่มีสิทธิ์เข้าคอนโซล (เช่น Super Admin ของบริษัทอื่น) → ซ่อนโมดูลนี้ทั้งอัน ไม่ให้โผล่แล้วกดเข้าไม่ได้
+  const selfSignup = user.orgId
+    ? (await prisma.organization.findUnique({ where: { id: user.orgId }, select: { signupSource: true } }))?.signupSource === "self"
+    : false;
+  const consoleAccess = await getIssueConsoleAccess({ userId: user.id, orgId: user.orgId, roles: user.roles });
+  const supportStaff = consoleAccess?.kind === "home";
+
+  // คนงาน (WORKER): ชื่อโมดูล/เมนูตามภาษาที่เลือก (เริ่มต้นพม่า) · ผู้ใช้อื่นเหมือนเดิมทุกอย่าง
+  const workerLang = user.roles.includes(WORKER_ROLE_CODE) ? await workerLangFor(user.roles) : null;
+  // เมนูของคนทำเงินเดือน (การเงินพนักงาน) ตัดสินจากรายชื่อที่ CEO เลือก ไม่ใช่บทบาท — SUPER_ADMIN ผ่านทุกสิทธิ์
+  // ตาม resolvePermission จึงต้องตัดออกเองตรงนี้ถ้าไม่ได้รับเลือก
+  const salaryEditor = user.orgId ? (await salaryAccess({ userId: user.id, roles: user.roles, orgId: user.orgId })).canEdit : false;
+  // คนถือเงินสดย่อยมาจากรายชื่อที่ติ๊กหน้าเงินสดย่อย ไม่ใช่บทบาท — ติ๊กที่บทบาทเดิมไม่มีผลกับเมนูแล้ว
+  const pettyHolder = user.orgId ? await isPettyHolder(user.orgId, user.id) : false;
+  // เมนูค่าแรงเด็กฝึกงาน เฉพาะบริษัทที่มีเด็กฝึกงาน (หรือเคยจ่าย) — บริษัทอื่นไม่เห็นอะไรเพิ่ม
+  const internPay = user.orgId && (user.permissions.includes(REQ_PERMS.pay) || user.roles.includes("SUPER_ADMIN")) ? await hasInternPay(user.orgId) : false;
+  const permissions = [
+    ...user.permissions.filter((p) => p !== REQ_PERMS.pettyCash),
+    ...(salaryEditor ? [SALARY_EDIT_MENU] : []),
+    ...(pettyHolder ? [REQ_PERMS.pettyCash] : []),
+  ];
+  const visible = getVisibleModules({
+    permissions,
+    roles: user.roles,
+    enabledCodes,
+    isSupportStaff: supportStaff,
+  })
+    .map((m) => (salaryEditor ? m : { ...m, menus: m.menus.filter((menu) => menu.permission !== SALARY_EDIT_MENU) }))
+    .map((m) => (internPay ? m : { ...m, menus: m.menus.filter((menu) => menu.path !== "/requests/interns") }))
+    .filter((m) => m.menus.length > 0)
+    .filter((m) => m.id !== ADMIN_ISSUE_REPORT_CODE || consoleAccess !== null)
+    // คนงานรายวัน: บริษัทที่สมัครเองยังไม่เห็น (ผู้ใช้ 13/12/2569 "ซ่อนไว้ก่อน เดี๋ยวจะเอาไปรวมใน HR") — บริษัทเดิมเห็นเหมือนเดิม
+    .filter((m) => m.id !== DAILY_WORKER_CODE || !selfSignup);
+  const modules =
+    workerLang === null
+      ? visible
+      : visible.map((m) => ({
+          ...m,
+          name: WORKER_MODULE_KEYS[m.id] ? tr(workerLang, WORKER_MODULE_KEYS[m.id]!) : m.name,
+          menus: m.menus.map((menu) => {
+            const key = WORKER_MENU_KEYS[menu.path] ?? (menu.path.endsWith("/chat") ? "menuChat" : menu.path.endsWith("/report-feed") ? "menuReport" : undefined);
+            return key ? { ...menu, label: tr(workerLang, key), shortLabel: undefined } : menu; // แปลแล้วใช้ชื่อแปล ไม่ใช่ชื่อสั้นภาษาไทย
+          }),
+        }));
+
+  return {
+    user: {
+      workerLang,
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      avatarUrl: user.avatarUrl,
+      roleLabel: roleLabel(user.roles),
+    },
+    // คนงานมีภาษาของตัวเองอยู่แล้ว (daily_worker/i18n) — ไม่ทับ
+    modules: workerLang === null ? translateModules(resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value), modules) : modules,
+    unread: await unreadCount(user.id),
+    tour: {
+      role: user.roles.includes(WORKER_ROLE_CODE) ? null : guideRoleOf(user.roles),
+      canManage: user.permissions.includes("core.org.manage"),
+      ...(await tourState(user, modules)),
+    },
+  };
+};
+
+/** คนที่สร้างบัญชีตั้งแต่วันนี้ = คนใหม่ (ผู้ใช้ 14/12/2569) — บัญชีเดิมไม่ถูกบังคับเรียน */
+const TOUR_NEW_FROM = new Date("2026-12-14T00:00:00+07:00");
+
+async function tourState(user: { id: string; orgId: string | null; roles: string[] }, modules: ModuleManifest[]) {
+  // คนงาน (หน้าจอภาษาพม่า) กับผู้ดูแลระบบของผู้ให้บริการ ไม่มีบทเรียน
+  if (!user.orgId || user.roles.includes(WORKER_ROLE_CODE) || user.roles.includes("SUPER_ADMIN")) {
+    return { force: false, welcomed: true, isNew: false, done: [], menus: [], packs: [], department: null };
+  }
+  const [row, me] = await Promise.all([
+    prisma.userTourProgress.findUnique({ where: { userId: user.id }, select: { done: true } }),
+    prisma.user.findFirst({ where: { orgId: user.orgId, id: user.id }, select: { createdAt: true, department: { select: { name: true } } } }),
+  ]);
+  const menus = modules.flatMap((m) => m.menus.map((x) => x.path.split("?")[0]!));
+  const department = me?.department?.name ?? null;
+  return {
+    force: !row && !!me && me.createdAt >= TOUR_NEW_FROM,
+    isNew: !!me && me.createdAt >= TOUR_NEW_FROM,
+    welcomed: !!row,
+    done: Array.isArray(row?.done) ? (row.done as string[]) : [],
+    menus,
+    packs: packsFor(menus, department, guideRoleOf(user.roles)).map((p) => ({ id: p.id, name: p.name, desc: p.desc })),
+    department,
+  };
+}

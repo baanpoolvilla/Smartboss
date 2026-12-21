@@ -1,3 +1,4 @@
+import { loadOnboarding } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -5,7 +6,6 @@ import { hasPermission, requireOrg } from "@smartboss/auth";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { MODULE_GUIDES } from "@/lib/onboarding/guides";
-import { loadOnboarding } from "@/lib/onboarding/progress";
 import { ModuleDoneButton } from "./module-done-button";
 import { TeachButton } from "@/components/tour/teach-button";
 

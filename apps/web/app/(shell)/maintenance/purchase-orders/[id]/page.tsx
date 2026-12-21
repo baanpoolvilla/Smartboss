@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { PoRemovablePhotos } from "@/modules/maintenance/components/po-removable-photos";
 import { PoCommentItem } from "@/modules/maintenance/components/po-comment-item";
@@ -59,7 +60,6 @@ import {
   addPoImagesAction,
 } from "../actions";
 import { PoItemsEditButton } from "@/modules/maintenance/components/po-items-editor";
-import { ceoTitle } from "@/lib/ceo-title";
 import { PoDuePanel, PoInspectPanel } from "@/modules/maintenance/components/po-stage-panel";
 import { bangkokDayOf, poDueAt, poDueRequestOf, poResponsibleId } from "@/modules/report_task/lib/po-board";
 

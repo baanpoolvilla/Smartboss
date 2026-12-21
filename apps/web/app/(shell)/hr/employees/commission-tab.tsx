@@ -1,3 +1,5 @@
+import { loadCommissionMonth } from "@/lib/data-api/remote";
+import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import type { OrgSession } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
@@ -15,11 +17,9 @@ import { gradeColor } from "@/lib/performance";
 import { HalfStepWeightsButton } from "@/modules/hr/components/half-step-weights-button";
 import { monthDisplay, shiftMonth } from "@/lib/performance-month";
 import { scorePeriodOf } from "@/lib/score-period";
-import { loadScorePeriodConfig, loadScorePeriodReadyAt } from "@/lib/score-period-config";
 import { ScorePeriodStatus } from "@/components/score-period-status";
-import { prisma } from "@smartboss/database";
 import { COMMISSION_METHODS, TIER_INPUT_PATTERN, formatExact, formatSatang } from "@/modules/hr/lib/commission";
-import { commissionForUser, loadCommissionMonth } from "@/modules/hr/lib/commission-data";
+import { commissionForUser } from "@/modules/hr/lib/commission-data";
 import {
   saveCommissionEligibilityAction,
   saveCommissionGradeShareAction,
@@ -70,10 +70,10 @@ export async function renderCommissionTab(
   const { split, gradeOrder, weights, pool, method, values, members, departments, eligibility, newHireUserIds } = data;
 
   // รอบเกรด (ตัดวันที่ 25 — score-period.ts) ไม่ใช่เดือนปฏิทิน
-  const period = await loadScorePeriodConfig(session.orgId);
+  const period = await callData("scorePeriodConfig");
   const thisMonth = scorePeriodOf(period, new Date());
   const isCurrent = month === thisMonth;
-  const readyAt = await loadScorePeriodReadyAt(session.orgId, period, month);
+  const readyAt = await callData("scorePeriodReadyAt", period, month);
   const rankOrder = gradeOrder.filter((g) => g !== "F");
   const label = monthDisplay(month);
 
@@ -104,7 +104,7 @@ export async function renderCommissionTab(
   const gt = data.gradeTier;
   const prevTiers =
     method === "grade_tier"
-      ? (((await prisma.commissionPool.findUnique({ where: { orgId_month: { orgId: session.orgId, month: shiftMonth(month, -1) } }, select: { tierScores: true } }))?.tierScores ?? {}) as Record<string, unknown>)
+      ? (((await callData("commissionTierScores", shiftMonth(month, -1))) ?? {}) as Record<string, unknown>)
       : {};
   const gtReady = pool !== null && gt.problems.length === 0;
   const methodInfo = COMMISSION_METHODS.find((x) => x.id === method)!;

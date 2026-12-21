@@ -1,3 +1,4 @@
+import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import type { OrgSession } from "@smartboss/auth";
 import { hasPermission } from "@smartboss/auth";
@@ -12,11 +13,9 @@ import {
   StatCard,
   Td,
 } from "@/modules/hr/components/ui";
-import { buildPeriodScorecards } from "@/lib/performance";
 import { monthDisplay, shiftMonth } from "@/lib/performance-month";
 import { CategoryChipsRow } from "./category-chips-row";
 import { resolveScorePeriodParam, scorePeriodOf, scorePeriodRange, scorePeriodLabel } from "@/lib/score-period";
-import { loadScorePeriodConfig, loadScorePeriodReadyAt } from "@/lib/score-period-config";
 import { ScorePeriodNotice } from "@/components/score-period-notice";
 import { ScorePeriodStatus } from "@/components/score-period-status";
 import { renderScoreSummary } from "./score-summary";
@@ -53,7 +52,7 @@ export async function renderScoreTab(
     return <NoPermission what="คะแนน & เกรด" />;
   }
 
-  const period = await loadScorePeriodConfig(session.orgId);
+  const period = await callData("scorePeriodConfig");
   const isSummary = summary?.view === "sum";
   const viewTabs = (
     <div className="flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
@@ -87,7 +86,7 @@ export async function renderScoreTab(
   const month = resolveScorePeriodParam(period, rangeParam);
   const thisMonth = scorePeriodOf(period, new Date());
 
-  const { settings, cards } = await buildPeriodScorecards(session.orgId, period, month);
+  const { settings, cards } = await callData("periodScorecards", period, month);
   const gradeOrder = settings.gradeThresholds.map(([g]) => g);
   const rankOf = (grade: string) => {
     const i = gradeOrder.indexOf(grade);
@@ -107,9 +106,9 @@ export async function renderScoreTab(
   return (
     <div className="flex flex-col gap-4">
       {viewTabs}
-      <ScorePeriodNotice period={period} readyAt={await loadScorePeriodReadyAt(session.orgId, period, thisMonth)} />
+      <ScorePeriodNotice period={period} readyAt={await callData("scorePeriodReadyAt", period, thisMonth)} />
       {/* เดือนที่เลือกดู พร้อมเอาไปคิดเงินเดือนหรือยัง */}
-      <ScorePeriodStatus period={period} month={month} readyAt={await loadScorePeriodReadyAt(session.orgId, period, month)} />
+      <ScorePeriodStatus period={period} month={month} readyAt={await callData("scorePeriodReadyAt", period, month)} />
       {criteriaLooksStrict && (
         <div className="flex flex-wrap items-start gap-3 rounded-(--radius-lg) border border-(--tone-warn)/35 bg-(--tone-warn)/10 p-4">
           <div className="min-w-0 flex-1">

@@ -1,8 +1,10 @@
+import { callData } from "@/lib/data-api/call";
+import { loadDayOffOverrides, loadWeeklyDayOff, loadOtMarks, outingsInRange, loadLeaveHistory, loadLeaveUsage } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { HR_PERMS } from "@/modules/hr/permissions";
-import { loadDayOffOverrides, loadWeeklyDayOff, overrideDaysFor } from "@/lib/day-off-quota";
+import { overrideDaysFor } from "@/lib/day-off-quota";
 import { Button } from "@smartboss/ui/components/button";
 import { currentMonth, todayIso } from "@/modules/hr/lib/date";
 import { formatBuddhistYear } from "@/modules/hr/lib/labels";
@@ -32,12 +34,9 @@ import { RestoreDayOffButton } from "./restore-day-off-button";
 import { RejectLeaveButton } from "./reject-leave-button";
 import { canSeeYearlyEntitlements } from "@/modules/hr/lib/yearly-entitlement-access";
 import { fmtDays, yearlyText } from "@/modules/hr/lib/leave-type-choice";
-import { loadOtMarks } from "./calendar-ot";
-import { outingsInRange } from "@/modules/hr/lib/outing-days";
-import { loadLeaveHistory, loadLeaveUsage, type LeaveHistoryRow, type LeaveUsage } from "@/modules/hr/lib/leave-history";
+import { type LeaveHistoryRow, type LeaveUsage } from "@/modules/hr/lib/leave-history";
 import { ScrollToElement } from "./scroll-to-element";
 import { LeaveHistoryTable } from "./leave-history-table";
-import { prisma } from "@smartboss/database";
 import { TeamMeetingsProvider } from "./leave/team-meetings";
 import {
   LeaveCalendar,
@@ -284,25 +283,15 @@ export async function renderCalendarTab(
     }),
   );
   // ประวัติ: ใบนี้เป็นวันที่เท่าไหร่ของสิทธิ์ ("ลาพักร้อน · วันที่ 2/3") — อ่านไม่ได้ = ไม่โชว์เลข ไม่ทำให้หน้าพัง
-  const overridesCache = new Map<string, ReturnType<typeof loadDayOffOverrides>>();
   const usage: Map<string, LeaveUsage> = history?.length
-    ? await loadLeaveUsage(session.orgId, history, {
-        showYearly: canSeeYearlyEntitlements(session),
-        monthlyQuotaFor: async (employmentId, leaveTypeId, mo, typeDefault, isDayOff) => {
-          if (!isDayOff) return typeDefault;
-          if ((await loadWeeklyDayOff(session.orgId, employmentId)) !== null) return 0;
-          const key = `${employmentId}|${mo}`;
-          if (!overridesCache.has(key)) overridesCache.set(key, loadDayOffOverrides(session.orgId, employmentId, mo));
-          return overrideDaysFor(await overridesCache.get(key)!, leaveTypeId) ?? typeDefault;
-        },
-      }).catch((error: unknown) => {
+    ? await loadLeaveUsage(history).catch((error: unknown) => {
         console.error("[hr] leave usage failed", error);
         return new Map<string, LeaveUsage>();
       })
     : new Map();
   const [y, m] = month.split("-").map(Number);
   // ประชุมในปฏิทินทีม — เฉพาะบริษัทที่เปิดโมดูลงาน · อ่านไม่ได้ = ปฏิทินแบบเดิม
-  const meetingUser = await loadMeetingUser(session.orgId, session.userId).catch(() => null);
+  const meetingUser = await loadMeetingUser().catch(() => null);
   const withMeetings = (node: React.ReactNode) =>
     meetingUser ? <TeamMeetingsProvider currentUser={meetingUser}>{node}</TeamMeetingsProvider> : node;
 
@@ -677,12 +666,9 @@ function historyNote(h: LeaveHistoryRow, en = false): string {
 }
 
 /** คนที่ล็อกอิน ในรูปแบบที่ store ของโมดูลงานใช้ — null = บริษัทไม่ได้เปิดโมดูลงาน */
-async function loadMeetingUser(orgId: string, userId: string) {
+async function loadMeetingUser() {
   const tx = await getTx("hr");
-  const [enabled, me] = await Promise.all([
-    prisma.orgModule.count({ where: { orgId, isEnabled: true, module: { code: "report_task" } } }),
-    prisma.user.findFirst({ where: { orgId, id: userId }, select: { id: true, name: true, email: true, roles: { select: { role: { select: { code: true, name: true } } } } } }),
-  ]);
+  const { enabled, user: me } = await callData("meetingUser");
   if (!enabled || !me) return null;
   const parts = me.name.trim().split(/\s+/).filter(Boolean);
   return {

@@ -1,10 +1,10 @@
+import { applyPlatformSettings } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { isSuperAdmin, requireAuth } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { SectionCard, inputClass } from "@/modules/admin/components/ui";
-import { applyPlatformSettings } from "@/lib/platform-settings";
 import { SETTING_DEFS } from "@/lib/platform-settings-keys";
 import { savePlatformSettingsAction } from "./actions";
 

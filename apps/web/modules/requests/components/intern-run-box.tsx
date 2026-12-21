@@ -1,6 +1,6 @@
+import { loadInternPeriod, loadInterns } from "@/lib/data-api/remote";
 import Link from "next/link";
 
-import { loadInternPeriod, loadInterns } from "../lib/intern-pay";
 import { fmtBaht } from "@/modules/salary/lib/types";
 import { bangkokToday, thaiDate } from "../lib/types";
 import { InternPayForm } from "./intern-pay";

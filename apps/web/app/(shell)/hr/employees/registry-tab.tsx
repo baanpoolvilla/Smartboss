@@ -1,12 +1,12 @@
+import { unlinkedPeople } from "@/lib/data-api/remote";
+import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { hasPermission, type OrgSession } from "@smartboss/auth";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { unlinkedPeople } from "@/modules/requests/lib/people-summary";
 import { UnlinkedPeopleSection } from "@/modules/requests/components/unlinked-people-section";
 import { wfFetch, wfTry, type Employment, type Paged, type Person } from "@/modules/hr/lib/api";
-import { listOrgUsers } from "@/modules/admin/data/users";
 import {
   ApiProblem,
   DataTable,
@@ -16,9 +16,7 @@ import {
   Td,
 } from "@/modules/hr/components/ui";
 import { employmentTypeLabel, formatDate } from "@/modules/hr/lib/labels";
-import { buildPeriodScorecards } from "@/lib/performance";
 import { scorePeriodOf } from "@/lib/score-period";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 
 /** แท็บ "ทะเบียน" ของหน้าพนักงาน — เดิมคือทั้งหน้า /hr/employees ก่อนมี tab คะแนน */
 export async function renderRegistryTab(
@@ -30,7 +28,7 @@ export async function renderRegistryTab(
   const [data, people, users] = await Promise.all([
     wfFetch<Paged<Employment>>("/employments"),
     wfTry<Paged<Person>>("/people"),
-    canManage ? listOrgUsers(session.orgId) : Promise.resolve([]),
+    canManage ? callData("orgUsers") : Promise.resolve([]),
   ]);
   // คนที่ยังไม่มีในระบบ (พิมพ์ชื่อในใบ OT/เบิก) — โชว์ไว้ก่อน (ผู้ใช้ 2/12/2569) · เห็นเฉพาะคนที่ดูใบเบิกทั้งหมดได้ (มียอดเงิน)
   const canSeeTyped = hasPermission(session, REQ_PERMS.viewAll);
@@ -70,9 +68,9 @@ export async function renderRegistryTab(
    */
   const now = new Date();
   // รอบเกรดปัจจุบัน (ตัดวันที่ 25 — score-period.ts)
-  const period = await loadScorePeriodConfig(session.orgId).catch(() => null);
+  const period = await callData("scorePeriodConfig").catch(() => null);
   const cards = period
-    ? await buildPeriodScorecards(session.orgId, period, scorePeriodOf(period, now)).catch(() => null)
+    ? await callData("periodScorecards", period, scorePeriodOf(period, now)).catch(() => null)
     : null;
 
   const emailOfPerson = new Map(

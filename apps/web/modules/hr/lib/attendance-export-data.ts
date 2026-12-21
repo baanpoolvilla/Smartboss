@@ -109,6 +109,11 @@ export async function loadAttendanceReport(
   from: string,
   to: string,
 ): Promise<AttendanceReportData | null> {
+  return toAttendanceReport(await loadAttendanceReportRaw(orgId, from, to));
+}
+
+/** ข้อมูลล้วน (ไม่มีฟังก์ชัน) — ส่งผ่าน API กลางได้ แล้วประกอบตัวช่วยค้นด้วย toAttendanceReport */
+export async function loadAttendanceReportRaw(orgId: string, from: string, to: string) {
   const [companies, employments, results, leaves, leaveTypes, overtime, settings, outings] = await Promise.all([
     wfTry<Paged<Company>>("/companies"),
     wfTry<Paged<Employment>>("/employments"),
@@ -155,14 +160,28 @@ export async function loadAttendanceReport(
   return {
     companyName: companies?.items[0]?.display_name ?? null,
     results: results.items,
+    rules: {
+      absenceThresholdMinutes: ABSENCE_THRESHOLD_MINUTES,
+      missingPunchCountsAsAbsent: settings.missingPunchCountsAsAbsent,
+    },
+    people,
+    leaveByDay,
+    decisionByDay: overtime === null ? null : decisionByDay,
+    outings,
+  };
+}
+
+export function toAttendanceReport(raw: Awaited<ReturnType<typeof loadAttendanceReportRaw>>): AttendanceReportData | null {
+  if (raw === null) return null;
+  const { people, leaveByDay, decisionByDay, outings } = raw;
+  return {
+    companyName: raw.companyName,
+    results: raw.results,
     ctx: {
-      rules: {
-        absenceThresholdMinutes: ABSENCE_THRESHOLD_MINUTES,
-        missingPunchCountsAsAbsent: settings.missingPunchCountsAsAbsent,
-      },
+      rules: raw.rules,
       personOf: (id) => people.get(id) ?? { code: "", name: "ไม่ทราบชื่อ", timeZone: "Asia/Bangkok" },
       leaveOf: (key) => leaveByDay.get(key),
-      overtimeOf: overtime === null ? null : (key) => decisionByDay.get(key),
+      overtimeOf: decisionByDay === null ? null : (key) => decisionByDay.get(key),
       outingOf: (key) => {
         const [employmentId, date] = key.split("|");
         return employmentId && date ? outingNameOn(outings, employmentId, date) : undefined;

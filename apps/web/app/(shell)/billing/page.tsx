@@ -1,3 +1,4 @@
+import { billingStatus } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { hasPermission, requireOrg } from "@smartboss/auth";
@@ -6,7 +7,6 @@ import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { SectionCard } from "@/modules/admin/components/ui";
-import { billingStatus } from "@/lib/billing/data";
 import { billingConfig, isBillableOrg, MONTH_CHOICES } from "@/lib/billing/rules";
 import { promptPayPayload } from "@/lib/billing/promptpay";
 import { submitSlipAction } from "./actions";

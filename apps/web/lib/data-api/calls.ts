@@ -1,4 +1,5 @@
 import "server-only";
+import { moreCalls } from "./more-calls";
 import type { OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 
@@ -35,6 +36,7 @@ const moduleEnabled = async (orgId: string, code: string) =>
   (await prisma.orgModule.count({ where: { orgId, isEnabled: true, module: { code } } })) > 0;
 
 export const calls = {
+  ...moreCalls,
   /** ใบเบิก 1 ใบ + ประวัติ + ตั้งค่า + ยอดเงินสดย่อย + ไฟล์ซ้ำกับใบอื่น */
   requestDetail: (s: OrgSession, id: string) =>
     withRequestsTenant(s.orgId, async (tx) => {

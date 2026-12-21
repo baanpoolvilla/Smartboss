@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { requireOrg } from "@smartboss/auth";
 import Link from "next/link";
@@ -22,7 +23,6 @@ import { InternRunBox } from "@/modules/requests/components/intern-run-box";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { hasPermission } from "@smartboss/auth";
 
-import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 export const dynamic = "force-dynamic";
 

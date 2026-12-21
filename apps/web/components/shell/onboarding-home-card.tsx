@@ -1,9 +1,9 @@
+import { callData } from "@/lib/data-api/call";
+import { loadOnboarding } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { Gift, Rocket } from "lucide-react";
 import { hasPermission, type OrgSession } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { loadOnboarding } from "@/lib/onboarding/progress";
 import { setOnboardingDismissedAction } from "@/app/(shell)/start/actions";
 
 async function hideOnboarding() {
@@ -45,8 +45,8 @@ export async function OnboardingHomeCard({ session }: { session: OrgSession }) {
       </div>
     );
   }
-  const me = await prisma.user.findFirst({ where: { orgId: session.orgId, id: session.userId }, select: { createdAt: true } });
-  if (!me || Date.now() - me.createdAt.getTime() > 7 * 86_400_000) return null;
+  const createdAt = await callData("myCreatedAt");
+  if (!createdAt || Date.now() - createdAt.getTime() > 7 * 86_400_000) return null;
   return (
     <Link href="/welcome" data-testid="home-welcome" className="mx-auto -mt-4 mb-6 flex min-h-9 w-fit max-w-full items-center gap-2 rounded-full border border-(--line) bg-(--bg) px-4 py-1.5 text-sm text-(--ink) hover:bg-(--bg-soft)">
       <Rocket className="h-4 w-4 text-(--brand-navy)" />

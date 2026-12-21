@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { Undo2 } from "lucide-react";
@@ -8,7 +9,6 @@ import {
   AppBarLink,
   Fab,
 } from "@/modules/maintenance/components/app-scaffold";
-import { ceoTitle } from "@/lib/ceo-title";
 
 export default async function PurchaseOrdersPage({
   searchParams,

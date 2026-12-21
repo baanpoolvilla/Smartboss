@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { requireOrg } from "@smartboss/auth";
 import Link from "next/link";
@@ -10,7 +11,6 @@ import { PrintButton } from "@/modules/salary/components/print-button";
 import { STATUS_LABEL, card, hint, outline } from "@/modules/salary/components/ui";
 import { exactText, reportRow } from "@/modules/salary/lib/report";
 import { fmtBaht, periodLabel, thaiDate } from "@/modules/salary/lib/types";
-import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 
 export const dynamic = "force-dynamic";

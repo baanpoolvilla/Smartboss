@@ -1,8 +1,7 @@
+import { mySlips, mySavings } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
-import { mySlips } from "../lib/views";
-import { mySavings } from "../lib/savings";
 import { fmtBaht, periodLabel, thaiDate } from "../lib/types";
 import { card } from "./ui";
 

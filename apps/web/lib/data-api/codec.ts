@@ -7,6 +7,9 @@ export function encode(value: unknown): string {
 
 function wrap(v: unknown): unknown {
   if (v === undefined) return { $t: "u" };
+  // ฟังก์ชันและชิ้นส่วนหน้าจอส่งผ่าน API ไม่ได้ — แจ้งทันที ดีกว่าหายเงียบแล้วไปพังที่หน้าจอ
+  if (typeof v === "function") throw new Error("data-api: ส่งฟังก์ชันไม่ได้");
+  if (v !== null && typeof v === "object" && "$$typeof" in v) throw new Error("data-api: ส่งชิ้นส่วนหน้าจอ (React element) ไม่ได้");
   if (typeof v === "bigint") return { $t: "n", v: v.toString() };
   if (v === null || typeof v !== "object") return v;
   if (v instanceof Date) return { $t: "d", v: v.getTime() };

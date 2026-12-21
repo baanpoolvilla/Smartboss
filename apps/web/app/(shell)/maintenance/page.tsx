@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -16,7 +17,6 @@ import { ExpenseDonut } from "@/modules/maintenance/components/expense-donut";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { ScoreWatchSection } from "@/modules/maintenance/components/score-watch-section";
 
-import { ceoTitle } from "@/lib/ceo-title";
 const STATUS_META: Record<
   string,
   { color: string; Icon: typeof FileText }

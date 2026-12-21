@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { hasPermission, requireOrg } from "@smartboss/auth";
@@ -5,7 +6,6 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { STAFF_LEVEL_ROLES } from "@/modules/admin/data/invites";
 import { MAIN_ROLE_CODES, roleGuide } from "@/lib/onboarding/roles";
-import { ceoTitle } from "@/lib/ceo-title";
 import { InviteForms } from "./invite-forms";
 
 /**

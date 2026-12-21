@@ -1,3 +1,4 @@
+import { buildMyEventDetails, buildRowActions } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireOrg } from "@smartboss/auth";
@@ -7,10 +8,8 @@ import { EmptyState } from "@/modules/hr/components/ui";
 import { callData } from "@/lib/data-api/call";
 import { gradeColor, withoutSupersededLateReports } from "@/lib/performance";
 import { hasBreakdown, ScoreBreakdown } from "@/components/performance/score-breakdown";
-import { buildMyEventDetails } from "@/lib/performance-details";
 import { monthDisplay, shiftMonth } from "@/lib/performance-month";
 import { ScoreRowAction } from "./score-row-action";
-import { buildRowActions } from "./row-actions";
 import { hasPassed, resolveScorePeriodParam, scorePeriodLabel, scorePeriodOf } from "@/lib/score-period";
 import { ScorePeriodNotice, thaiDateTime } from "@/components/score-period-notice";
 

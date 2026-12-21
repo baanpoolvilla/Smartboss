@@ -1,10 +1,10 @@
+import { loadOnboarding } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckCircle2, ChevronRight, Circle, Gift } from "lucide-react";
 import { hasPermission, requireOrg } from "@smartboss/auth";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { loadOnboarding } from "@/lib/onboarding/progress";
 import { DismissToggle } from "./dismiss-toggle";
 import { TeachButton } from "@/components/tour/teach-button";
 import { tourForChecklist } from "@/lib/onboarding/guides";

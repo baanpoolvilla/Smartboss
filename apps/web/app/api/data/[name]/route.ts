@@ -7,14 +7,14 @@ import { loaders } from "@/lib/data-api/registry";
 export const dynamic = "force-dynamic";
 
 /** GET /api/data/{name} — API กลางที่หน้าเว็บใช้อ่านข้อมูล (เรียกจากเซิร์ฟเวอร์ของเว็บเท่านั้น) */
-export async function GET(request: Request, { params }: { params: Promise<{ name: string }> }) {
+async function handle(request: Request, { params }: { params: Promise<{ name: string }> }) {
   if (request.headers.get(INTERNAL_HEADER) !== internalKey()) return Response.json({ error: "ไม่ได้รับอนุญาต" }, { status: 403 });
   const { name } = await params;
   if (!Object.hasOwn(loaders, name)) return Response.json({ error: "ไม่พบข้อมูลชุดนี้" }, { status: 404 });
   // account.* = หน้าบัญชีของฉัน ใช้ได้แม้ยังไม่มีบริษัท · ที่เหลือต้องมีบริษัทเสมอ
   const session = name.startsWith("pub.") ? (null as unknown as OrgSession) : name.startsWith("account.") ? ((await requireAuth()) as OrgSession) : await requireOrg();
   try {
-    const data = await loaders[name as keyof typeof loaders](session, Object.fromEntries(new URL(request.url).searchParams));
+    const data = await loaders[name as keyof typeof loaders](session, Object.fromEntries(request.method === "POST" ? new URLSearchParams(await request.text()) : new URL(request.url).searchParams));
     return new Response(encode(data), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   } catch (error) {
     // ให้ข้อความจริงขึ้น log และกลับไปถึงหน้าเว็บ ไม่ใช่แค่ "500" (redirect/notFound ของ Next ปล่อยผ่านตามเดิม)
@@ -23,3 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
     return Response.json({ error: error instanceof Error ? error.message : "ผิดพลาด" }, { status: 500 });
   }
 }
+
+export const GET = handle;
+/** อาร์กิวเมนต์ยาวเกิน URL ส่งในตัวคำขอ — อ่านข้อมูลอย่างเดียวเหมือน GET */
+export const POST = handle;

@@ -1,3 +1,4 @@
+import { loadAttendanceReport, loadPayCutoffDay } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hasPermission, requireOrg } from "@smartboss/auth";
@@ -15,14 +16,7 @@ import {
   type StatusTag,
   type TagTone,
 } from "@/modules/hr/lib/attendance-export";
-import {
-  currentPayPeriod,
-  currentThaiMonth,
-  loadAttendanceReport,
-  loadPayCutoffDay,
-  payPeriodRange,
-  resolveAttendanceRange,
-} from "@/modules/hr/lib/attendance-export-data";
+import { currentPayPeriod, currentThaiMonth, payPeriodRange, resolveAttendanceRange } from "@/modules/hr/lib/attendance-export-data";
 import { PrintButton } from "./print-button";
 import { DetailsBehaviour } from "./details-behaviour";
 import { LeavePill } from "./leave-pill";

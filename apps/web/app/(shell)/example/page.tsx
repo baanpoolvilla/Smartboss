@@ -1,10 +1,10 @@
+import { listExampleItems } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
 import { EXAMPLE_PERMISSIONS } from "@/modules/example/manifest";
-import { listExampleItems } from "@/modules/example/data";
 import { createItemAction, deleteItemAction, toggleItemAction } from "./actions";
 
 export default async function ExamplePage() {

@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { readData } from "@/lib/data-api/read";
 import { requireOrg, hasPermission } from "@smartboss/auth";
@@ -6,7 +7,6 @@ import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { ExpenseForm } from "@/modules/maintenance/components/expense-form";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { createExpenseAction, createNoExpenseAction } from "../actions";
-import { ceoTitle } from "@/lib/ceo-title";
 export default async function NewExpensePage({
   searchParams,
 }: {

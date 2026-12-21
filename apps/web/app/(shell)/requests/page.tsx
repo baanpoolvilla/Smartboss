@@ -1,15 +1,15 @@
+import { requestsPage, ceoTitle } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { readData } from "@/lib/data-api/read";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { canDecide } from "@/modules/requests/lib/data";
 import { PayQueue, type QueueItem } from "@/modules/requests/components/pay-queue";
-import { beneficiaryLabel, isOpen, payableByHolder, requestsPage, statusOf } from "@/modules/requests/lib/page";
+import { beneficiaryLabel, isOpen, payableByHolder, statusOf } from "@/modules/requests/lib/page";
 import { RequestsHome, type ListRow } from "@/modules/requests/components/request-list";
 import { maskRequest } from "@/modules/requests/lib/pay-privacy";
 import { Notice } from "@/modules/requests/components/ui";
 import { baht, costOf, hoursText, monthTitle, round2, type RequestKind } from "@/modules/requests/lib/types";
-import { ceoTitle } from "@/lib/ceo-title";
 import { defaultTab, filterRows, fromQuery, summarize, tabCounts, toQuery } from "@/modules/requests/lib/list-page";
 import { getTx } from "@/lib/i18n-server";
 

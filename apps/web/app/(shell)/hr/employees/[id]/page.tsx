@@ -1,3 +1,4 @@
+import { loadCommissionMonth, loadDayOffOverrides, loadWeeklyDayOff, accountOfEmployment } from "@/lib/data-api/remote";
 import { callData } from "@/lib/data-api/call";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
@@ -52,11 +53,10 @@ import { DayOffQuotaForm, InternWeeklyForm, LegacyStandingNotice } from "./day-o
 import { eventDay, PERFORMANCE_CATEGORIES, withoutSupersededLateReports } from "@/lib/performance";
 import { monthDisplay } from "@/lib/performance-month";
 import { formatSatang } from "@/modules/hr/lib/commission";
-import { loadCommissionMonth } from "@/modules/hr/lib/commission-data";
-import { INTERN_DAYS_PER_WEEK, loadDayOffOverrides, loadWeeklyDayOff, resolveDayOffDays } from "@/lib/day-off-quota";
+import { INTERN_DAYS_PER_WEEK, resolveDayOffDays } from "@/lib/day-off-quota";
 import { ScoreBreakdown } from "@/components/performance/score-breakdown";
 import { resolveScorePeriodParam, scorePeriodOf } from "@/lib/score-period";
-import { accountOfEmployment, bangkokDay } from "@/lib/offboarding";
+import { bangkokDay } from "@/lib/offboarding";
 
 interface CompensationRate {
   id: string;

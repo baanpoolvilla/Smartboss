@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -7,7 +8,6 @@ import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { ROLE_FIRST_DAY, guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
 import { roleGuide } from "@/lib/onboarding/roles";
-import { ceoTitle } from "@/lib/ceo-title";
 
 /**
  * ต้นแบบหน้า "เริ่มต้นใช้งาน" แบบใหม่ (15/12/2569) — ใช้ข้อมูลและส่วนประกอบจริงของระบบ

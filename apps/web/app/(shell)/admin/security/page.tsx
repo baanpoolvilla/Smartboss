@@ -1,7 +1,7 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { ceoTitle } from "@/lib/ceo-title";
 import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";

@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 import { readData } from "@/lib/data-api/read";
@@ -8,7 +9,6 @@ import { statusOf } from "@/modules/requests/lib/page";
 import { VendorEditToggle, VendorForm } from "@/modules/requests/components/vendor-form";
 import { StatusChip } from "@/modules/requests/components/ui";
 import { bangkokToday, baht, round2, thaiDate } from "@/modules/requests/lib/types";
-import { ceoTitle } from "@/lib/ceo-title";
 import { getTx } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";

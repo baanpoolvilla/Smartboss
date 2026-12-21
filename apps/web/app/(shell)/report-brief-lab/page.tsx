@@ -1,7 +1,7 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { notFound } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ceoTitle } from "@/lib/ceo-title";
 import { BriefLab } from "./brief-lab";
 
 /**

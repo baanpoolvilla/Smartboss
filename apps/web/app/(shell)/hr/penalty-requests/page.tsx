@@ -1,11 +1,10 @@
+import { buildScoreQueue, ceoTitle } from "@/lib/data-api/remote";
 import { requireOrg, hasRole, isSuperAdmin } from "@smartboss/auth";
 import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
 import { PenaltyRequestsQueue } from "./penalty-requests-queue";
 import { ScoreRequestsQueue } from "./score-requests-queue";
-import { buildScoreQueue } from "@/lib/score-request-views";
 
-import { ceoTitle } from "@/lib/ceo-title";
 /**
  * คิวคำร้องขอแก้ไข/ขอส่งย้อนหลังของคะแนนรายงาน — ย้ายมาอยู่ในระบบบุคคล
  * (เดิมอยู่ที่ /report-task/penalty-requests เพราะสร้างพร้อมฟีเจอร์หักคะแนน

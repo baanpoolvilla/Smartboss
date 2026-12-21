@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { requireOrg } from "@smartboss/auth";
 import { notFound } from "next/navigation";
@@ -11,7 +12,6 @@ import { companyKey, hasMultipleCompanies } from "@/modules/salary/lib/companies
 import { SavingsSection } from "@/modules/salary/components/savings-section";
 import { bangkokToday, periodDates, shiftPeriod, thaiDate } from "@/modules/salary/lib/types";
 
-import { ceoTitle } from "@/lib/ceo-title";
 export const dynamic = "force-dynamic";
 
 /** ข้อมูลเงินเดือนรายคน — 5 หมวด (เงินเดือน · การรับเงิน · ประกันสังคม · ภาษี · รายการประจำ) */

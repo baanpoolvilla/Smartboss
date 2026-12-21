@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
@@ -12,7 +13,6 @@ import { MySlipList } from "@/modules/salary/components/my-slips";
 import { bangkokToday, fmtBaht, periodDates, periodLabel, shiftPeriod, thaiDate } from "@/modules/salary/lib/types";
 import { bangkokDay, scorePeriodRange } from "@/lib/score-period";
 
-import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 export const dynamic = "force-dynamic";
 

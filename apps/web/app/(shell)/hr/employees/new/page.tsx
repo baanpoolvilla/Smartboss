@@ -1,3 +1,4 @@
+import { salaryAccess } from "@/lib/data-api/remote";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { HrPage } from "@/modules/hr/components/hr-page";
@@ -7,7 +8,6 @@ import { employeeCodeAllocator } from "@/modules/hr/lib/employee-code";
 import { Field, NotProvisioned, inputClass, selectClass } from "@/modules/hr/components/ui";
 import { createEmployeeAction } from "../../actions";
 import { requireOrg } from "@smartboss/auth";
-import { salaryAccess } from "@/modules/salary/lib/access";
 
 export default async function NewEmployeePage() {
   return (

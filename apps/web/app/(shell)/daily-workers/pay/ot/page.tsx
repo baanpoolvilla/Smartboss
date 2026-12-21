@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { requireOrg } from "@smartboss/auth";
 import Link from "next/link";
@@ -5,7 +6,6 @@ import { redirect } from "next/navigation";
 import { hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { ceoTitle } from "@/lib/ceo-title";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
 import { DecidePanel } from "@/modules/requests/components/request-actions";

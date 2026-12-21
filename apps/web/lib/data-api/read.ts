@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { requireAuth, requireOrg, type OrgSession } from "@smartboss/auth";
 
@@ -21,8 +21,14 @@ export async function readData<K extends keyof Loaders>(name: K, params: Record<
 
   const query = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => e[1] !== undefined));
   const base = process.env.DATA_API_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
-  const res = await fetch(`${base}/api/data/${name}?${query}`, {
-    headers: { cookie: isPublic ? "" : (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
+  // ส่ง IP และอุปกรณ์ของผู้ใช้ต่อไปด้วย — ตัวตรวจสิทธิ์บางตัวดูจากค่านี้ (เช่น จำกัด IP หน้าเงินเดือน)
+  const incoming = await headers();
+  const forwarded = Object.fromEntries(["x-forwarded-for", "x-real-ip", "user-agent"].flatMap((h) => (incoming.get(h) ? [[h, incoming.get(h)!]] : [])));
+  const long = query.toString().length > 2000; // ข้อมูลชุดใหญ่ใส่ใน URL ไม่พอ
+  const res = await fetch(`${base}/api/data/${name}${long ? "" : `?${query}`}`, {
+    method: long ? "POST" : "GET",
+    body: long ? query : undefined,
+    headers: { ...forwarded, cookie: isPublic ? "" : (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
     cache: "no-store",
     // ห้ามตามการเปลี่ยนเส้นทาง (เช่น บัตรหมดอายุกลางคำขอ → หน้าต่ออายุ) ไม่งั้นได้ HTML แทน JSON
     redirect: "manual",

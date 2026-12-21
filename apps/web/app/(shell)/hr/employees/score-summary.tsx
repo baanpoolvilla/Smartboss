@@ -1,9 +1,9 @@
+import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import type { OrgSession } from "@smartboss/auth";
-import { prisma } from "@smartboss/database";
 import { Button } from "@smartboss/ui/components/button";
 import { EmptyState, Pill, SectionCard } from "@/modules/hr/components/ui";
-import { buildPeriodScorecards, gradeOf, loadPerformanceSettings } from "@/lib/performance";
+import { gradeOf } from "@/lib/performance";
 import { monthDisplay } from "@/lib/performance-month";
 import { scorePeriodOf, type ScorePeriodConfig } from "@/lib/score-period";
 import { summarizableMonths, summarizeScores } from "@/lib/grade-summary";
@@ -26,11 +26,11 @@ export async function renderScoreSummary(
   const current = scorePeriodOf(period, new Date());
   const thisYear = Number(current.slice(0, 4));
   const [settings, firstEvent] = await Promise.all([
-    loadPerformanceSettings(session.orgId),
-    prisma.performanceEvent.aggregate({ where: { orgId: session.orgId }, _min: { occurredAt: true } }),
+    callData("performanceSettings"),
+    callData("firstScoreEvent"),
   ]);
   // เดือนก่อนที่เริ่มใช้ระบบคะแนนไม่มีอะไรให้หัก ทุกคนจะได้ 100 ฟรีแล้วดันค่าเฉลี่ยสูงเกินจริง — เริ่มจากวันเริ่มนับ หรือรายการแรกที่มี
-  const first = firstEvent._min.occurredAt;
+  const first = firstEvent;
   const since = first && settings.scoringStartDate ? (first > settings.scoringStartDate ? first : settings.scoringStartDate) : (first ?? new Date());
   const years = [thisYear, thisYear - 1, thisYear - 2].filter((y) => y === thisYear || summarizableMonths(period, y, current, since).length > 0);
   const year = years.includes(Number(yearParam)) ? Number(yearParam) : thisYear;
@@ -39,8 +39,8 @@ export async function renderScoreSummary(
   const selected = asked.size > 0 ? available.filter((m) => asked.has(m)) : available;
 
   const [perMonth, users] = await Promise.all([
-    Promise.all(selected.map(async (month) => ({ month, cards: (await buildPeriodScorecards(session.orgId, period, month)).cards }))),
-    prisma.user.findMany({ where: { orgId: session.orgId }, select: { id: true, createdAt: true } }),
+    Promise.all(selected.map(async (month) => ({ month, cards: (await callData("periodScorecards", period, month)).cards }))),
+    callData("userCreatedDates"),
   ]);
   const rows = summarizeScores(period, perMonth, new Map(users.map((u) => [u.id, u.createdAt])));
   const order = settings.gradeThresholds.map(([g]) => g);

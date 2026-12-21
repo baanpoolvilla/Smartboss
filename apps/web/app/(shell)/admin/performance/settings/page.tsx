@@ -1,5 +1,5 @@
+import { salaryAccess } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
-import { salaryAccess } from "@/modules/salary/lib/access";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 import { AppScaffold } from "@/components/module/app-scaffold";

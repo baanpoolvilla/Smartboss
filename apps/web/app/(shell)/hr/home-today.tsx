@@ -1,3 +1,5 @@
+import { outingsInRange } from "@/lib/data-api/remote";
+import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import { Button } from "@smartboss/ui/components/button";
 import {
@@ -23,8 +25,7 @@ import { autoRecalculateAttendance } from "@/modules/hr/lib/auto-recalculate";
 import { getTimeEventOriginAction } from "./actions";
 import { formatDate } from "@/modules/hr/lib/labels";
 import { requireOrg } from "@smartboss/auth";
-import { workerEmploymentIds } from "@/modules/daily_worker/lib/data";
-import { outingNameOn, outingsInRange } from "@/modules/hr/lib/outing-days";
+import { outingNameOn } from "@/modules/hr/lib/outing-days";
 import { getTx } from "@/lib/i18n-server";
 
 /** ช่วงที่สั่งคำนวณย้อนหลัง — คงที่ทุกครั้ง ไม่ผูกกับวันที่กำลังดูอยู่ */
@@ -118,7 +119,7 @@ export async function renderTodayTab(
   // คนงานรายวัน (บทบาท WORKER) ไม่แสดงที่นี่ — ดูที่โมดูล "คนงานรายวัน" ซึ่งใช้กติกาของคนงาน
   // (ไม่งั้นคนเดียวกันขึ้นสถานะไม่ตรงกันสองหน้า) · พนักงานประจำแสดงเหมือนเดิมทุกอย่าง
   const session = await requireOrg();
-  const workerIds = await workerEmploymentIds(session.orgId);
+  const workerIds = await callData("workerEmploymentIds");
   // วันหยุดพิเศษบริษัท (/hr/settings/outings) — คนที่ได้หยุดไม่ใช่คนขาดงาน (ไม่มี = ทุกอย่างเหมือนเดิม)
   const outings = await outingsInRange(session.orgId, viewDate, viewDate).catch(() => []);
   if (workerIds.size > 0) {

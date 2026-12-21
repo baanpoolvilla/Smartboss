@@ -1,3 +1,5 @@
+import { loadGradeCommissionColumn } from "@/lib/data-api/remote";
+import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
@@ -11,9 +13,7 @@ import {
 import { savePerformanceSettingsAction } from "@/app/(shell)/admin/actions";
 import { GradeThresholdsEditor } from "@/modules/admin/components/grade-thresholds-editor";
 import { scorePeriodOf } from "@/lib/score-period";
-import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { monthDisplay, shiftMonth } from "@/lib/performance-month";
-import { loadGradeCommissionColumn } from "@/modules/hr/lib/commission-data";
 
 /**
  * ฟอร์มตั้งเกณฑ์คะแนนผลงานของบริษัท — ใช้ร่วมกันสองที่:
@@ -73,7 +73,7 @@ export async function PerformanceSettingsForm({
   /** แก้เงินเดือน/ค่าคอมได้ — ได้คอลัมน์ค่าคอมต่อเกรดในตารางเกรด */
   canEditCommission: boolean;
 }) {
-  const currentRound = scorePeriodOf(await loadScorePeriodConfig(orgId), new Date());
+  const currentRound = scorePeriodOf(await callData("scorePeriodConfig"), new Date());
   const lastOld = s.gradeHistory[s.gradeHistory.length - 1];
   const gradeNames = s.gradeThresholds.map(([g]) => g);
   const column = canEditCommission ? await loadGradeCommissionColumn(orgId, gradeNames) : null;

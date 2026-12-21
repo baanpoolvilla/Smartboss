@@ -1,8 +1,8 @@
+import { buildMyWorkOverview } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { requireOrg } from "@smartboss/auth";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { SectionCard } from "@/modules/admin/components/ui";
-import { buildMyWorkOverview } from "@/modules/report_task/lib/server/my-work-overview";
 import { AccountTabs } from "../account-tabs";
 import { ClipboardList, Users } from "lucide-react";
 

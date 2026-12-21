@@ -1,10 +1,10 @@
+import { listForReview } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { isSuperAdmin, requireAuth } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { SectionCard, inputClass } from "@/modules/admin/components/ui";
-import { listForReview } from "@/lib/billing/data";
 import { reviewPaymentAction } from "../actions";
 
 export const dynamic = "force-dynamic";

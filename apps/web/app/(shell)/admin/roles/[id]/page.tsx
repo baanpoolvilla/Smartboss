@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
@@ -31,7 +32,6 @@ import {
   setRolePermissionsAction,
   updateRoleAction,
 } from "../../actions";
-import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 
 /** รวมป้ายไทยของสิทธิ์จากทุกโมดูล */

@@ -1,3 +1,4 @@
+import { ceoTitle } from "@/lib/data-api/remote";
 import { notFound, redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 import { readData } from "@/lib/data-api/read";
@@ -6,7 +7,6 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { canManageVendors } from "@/modules/requests/lib/page";
 import { RequestForm, type EditInitial } from "@/modules/requests/components/request-form";
 import { activeOtRates, bangkokToday, round2 } from "@/modules/requests/lib/types";
-import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { getTx } from "@/lib/i18n-server";
 

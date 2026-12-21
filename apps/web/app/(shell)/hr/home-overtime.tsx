@@ -1,9 +1,7 @@
+import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import { hasPermission, requireOrg } from "@smartboss/auth";
 import { REQ_PERMS } from "@/modules/requests/permissions";
-import { prisma } from "@smartboss/database";
-import { usersWithPermission } from "@/modules/maintenance/data/notify";
-import { withRequestsTenant } from "@/modules/requests/lib/db";
 import {
   wfTry,
   type Employment,
@@ -106,31 +104,24 @@ export async function renderOvertimeTab(): Promise<React.ReactNode> {
   // ใบ OT ในเบิกจ่าย & OT ที่สร้างให้เองตอนอนุมัติ — โชว์เลขใบให้กดไปดูยอดเงิน/สถานะ
   const approvedIds = decided.filter((r) => r.status === "FINAL_APPROVED").map((r) => r.id);
   const session = await requireOrg();
-  const { orgId } = session;
   // อนุมัติ OT จากเวลาสแกนได้เฉพาะคนที่อนุมัติ OT ในเบิกจ่าย & OT ได้ (พี่เซี้ย + CEO) — ผู้ใช้ 8/11/2569
   // คนอื่นที่มีสิทธิ์จัดการพนักงานยังเปิดดูได้ แต่ไม่มีปุ่ม
   const canDecide = hasPermission(session, REQ_PERMS.approve) || hasPermission(session, REQ_PERMS.approveCeo);
   // คนที่ไม่มีปุ่ม เห็นว่าใครอนุมัติได้ (แต่ละบริษัทตั้งเองที่ บทบาทและสิทธิ์ › เบิกจ่าย & OT: อนุมัติ)
   const approverNames = canDecide
     ? ""
-    : await Promise.all([usersWithPermission(orgId, REQ_PERMS.approve), usersWithPermission(orgId, REQ_PERMS.approveCeo)])
+    : await Promise.all([callData("usersWithPermission", REQ_PERMS.approve), callData("usersWithPermission", REQ_PERMS.approveCeo)])
         .then(async ([a, b]) => {
           const ids = [...new Set([...a, ...b])];
           if (ids.length === 0) return "ยังไม่มีใครมีสิทธิ์ — ตั้งที่ บทบาทและสิทธิ์ › “เบิกจ่าย & OT: อนุมัติ”";
-          const users = await prisma.user.findMany({ where: { orgId, id: { in: ids }, isActive: true }, select: { name: true }, orderBy: { name: "asc" } });
+          const users = await callData("userNamesByIds", ids);
           return users.map((u) => u.name).join(", ");
         })
         .catch(() => "");
   const linked =
     approvedIds.length === 0
       ? []
-      : await withRequestsTenant(orgId, (tx) =>
-          tx.moneyRequest.findMany({
-            where: { orgId, hrOvertimeRequestId: { in: approvedIds } },
-            select: { id: true, code: true, hrOvertimeRequestId: true },
-            orderBy: { code: "asc" },
-          }),
-        ).catch(() => []);
+      : await callData("otRequestLinks", approvedIds).catch(() => []);
   const linkedByOt = new Map<string, { id: string; code: string }[]>();
   for (const l of linked) {
     if (l.hrOvertimeRequestId) linkedByOt.set(l.hrOvertimeRequestId, [...(linkedByOt.get(l.hrOvertimeRequestId) ?? []), l]);
