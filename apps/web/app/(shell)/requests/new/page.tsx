@@ -1,16 +1,13 @@
-import { prisma } from "@smartboss/database";
+import { redirect } from "next/navigation";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
-import { listLinkableWorkOrders, listPeople, listProperties, loadSettings, workerCompanyOtPercent } from "@/modules/requests/lib/data";
-import { canManageVendors, requestsPage } from "@/modules/requests/lib/page";
-import { loadRequests, withRequestsTenant, toVendor } from "@/modules/requests/lib/db";
+import { canManageVendors } from "@/modules/requests/lib/page";
 import { typedNames } from "@/modules/requests/lib/people-summary";
 import { RequestForm, type EditInitial } from "@/modules/requests/components/request-form";
-import { usesSalaryModule } from "@/modules/requests/lib/pay-privacy";
 import { KINDS, bangkokToday, type RequestKind } from "@/modules/requests/lib/types";
-import { readSettings as readSalarySettings, withSalaryTenant } from "@/modules/salary/lib/db";
-import { periodDates, periodLabel, periodOfDate, thaiDate } from "@/modules/salary/lib/types";
+import { thaiDate } from "@/modules/salary/lib/types";
 import { ceoTitle } from "@/lib/ceo-title";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { getTx } from "@/lib/i18n-server";
@@ -33,12 +30,11 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
   const tx = await getTx("req");
   const en = tx.raw("lang") === "en";
   const ceo = await ceoTitle();
-  const { session, viewer } = await requestsPage();
+  const session = await requireOrg();
   const sp = await searchParams;
-  // เบิกซ้ำรายการเดิม (ผู้ใช้ 22/11/2569 — ของประจำ น้ำแข็ง แก๊ส) — เอาข้อความ/ยอด/บ้าน/หมวดจากใบเดิมของตัวเองมาเติม ไม่เอาไฟล์/วันที่
-  const [source] = sp.from && /^[0-9a-f-]{36}$/.test(sp.from)
-    ? await withRequestsTenant(session.orgId, (tx) => loadRequests(tx, session.orgId, { id: sp.from, kind: { in: ["expense", "cash_advance"] }, OR: [{ createdBy: session.userId }, { beneficiaryUserId: session.userId }] }, 1))
-    : [];
+  const data = await readData("requests.new", { from: sp.from, who: sp.who });
+  if ("redirect" in data) redirect(data.redirect);
+  const { viewer, source, kinds, people, properties, workOrders, vendors, settings, me, advance, workerOnly, today } = data;
   const repeat: EditInitial | undefined = source
     ? {
         beneficiaryUserId: source.beneficiaryUserId ?? "",
@@ -62,30 +58,9 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         noReceipt: null,
       }
     : undefined;
-  const kinds = KINDS.filter((k) => (k === "expense" || k === "cash_advance" ? true : viewer.canFileOthers));
-  const [people, properties, workOrders, vendors, settings, me] = await Promise.all([
-    viewer.canFileOthers ? listPeople(session.orgId) : Promise.resolve([]),
-    listProperties(session.orgId, { activeOnly: true }),
-    listLinkableWorkOrders(session.orgId),
-    viewer.canFileOthers
-      ? withRequestsTenant(session.orgId, (tx) => tx.moneyVendor.findMany({ where: { orgId: session.orgId, active: true }, orderBy: { name: "asc" } })).then((v) => v.map(toVendor))
-      : Promise.resolve([]),
-    loadSettings(session.orgId),
-    prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
-  ]);
-  // เบิกล่วงหน้าหักตามรอบของวันที่เบิก — บอกตั้งแต่ตอนยื่นว่าจะหักรอบไหน
-  const today = bangkokToday();
-  const advanceRound =
-    kinds.includes("advance") && (await usesSalaryModule(session.orgId))
-      ? await withSalaryTenant(session.orgId, async (db) => {
-          const { cutoffDay, payDay } = await readSalarySettings(db, session.orgId);
-          const p = periodOfDate(today, cutoffDay);
-          const d = periodDates(p, cutoffDay, payDay);
-          return tx("k704", { p0: String(periodLabel(p)), p1: String(thaiDate(d.startsOn, en)), p2: String(thaiDate(d.endsOn, en)), p3: String(thaiDate(d.payDate, en)) });
-        })
-      : null;
-  // เปิดจากคนงานรายวัน › จ่ายเงิน › OT คนงาน
-  const workerOnly = sp.who === "worker" && viewer.canFileOthers && canSeeWorkerOt(session) && !source;
+  const advanceRound = advance
+    ? tx("k704", { p0: advance.label, p1: String(thaiDate(advance.startsOn, en)), p2: String(thaiDate(advance.endsOn, en)), p3: String(thaiDate(advance.payDate, en)) })
+    : null;
   const initialKind = workerOnly ? "ot" : source ? source.kind : KINDS.includes(sp.kind as RequestKind) ? (sp.kind as RequestKind) : null;
 
   return (
@@ -98,7 +73,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         me={{ userId: session.userId, name: me?.name ?? "" }}
         canFileOthers={viewer.canFileOthers}
         canSetWorkerRate={viewer.canApprove || viewer.canApproveCeo}
-        canManageVendors={await canManageVendors(session)}
+        canManageVendors={data.canManageVendors}
         people={people.filter((p) => !workerOnly || p.isWorker).map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles, en) ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
         properties={properties}
         workOrders={workOrders}
@@ -106,8 +81,8 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
         settings={settings}
         today={today}
         advanceRound={advanceRound}
-        workerOtPercent={viewer.canFileOthers ? await workerCompanyOtPercent(session.orgId) : undefined}
-        typedNames={viewer.canFileOthers ? (await typedNames(session.orgId)).filter((t) => !workerOnly || t.kind === "worker") : []}
+        workerOtPercent={data.workerOtPercent}
+        typedNames={data.typedNames.filter((t) => !workerOnly || t.kind === "worker")}
       />
     </AppScaffold>
   );

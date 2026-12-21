@@ -1,7 +1,6 @@
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { REQ_PERMS } from "@/modules/requests/permissions";
-import { listPeople, loadSettings } from "@/modules/requests/lib/data";
-import { requestsPage } from "@/modules/requests/lib/page";
+import { readData } from "@/lib/data-api/read";
+import { redirect } from "next/navigation";
 import { SettingsForm } from "@/modules/requests/components/settings-form";
 import { getTx } from "@/lib/i18n-server";
 
@@ -21,8 +20,9 @@ const LATER = [
 
 export default async function RequestSettingsPage() {
   const tx = await getTx("req");
-  const { session } = await requestsPage(REQ_PERMS.settings);
-  const [settings, people] = await Promise.all([loadSettings(session.orgId), listPeople(session.orgId)]);
+  const data = await readData("requests.settings");
+  if ("redirect" in data) redirect(data.redirect);
+  const { settings, people } = data;
   return (
     <AppScaffold title={tx.raw("k1144")} backHref="/requests" width="max-w-none">
       <div className="flex flex-col gap-4">

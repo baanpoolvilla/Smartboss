@@ -12,7 +12,7 @@ const ts = createRequire(path.join(web, "package.json"))("typescript");
 const [file, loaderName, fnName, paramList = ""] = process.argv.slice(2);
 const params = paramList.split(",").filter(Boolean);
 const pagePath = path.join(web, file);
-const loaderPath = path.join(web, "modules/maintenance/data/page-loaders.ts");
+const loaderPath = path.join(web, process.env.LOADER || "modules/maintenance/data/page-loaders.ts");
 const raw = readFileSync(pagePath, "utf8");
 const crlf = raw.includes("\r\n");
 const src = raw.replace(/\r\n/g, "\n");
@@ -96,7 +96,7 @@ const helpers = locals.filter((s) => {
 const marker = "type Params = Record<string, string | undefined>;\n";
 loaderFile = loaderFile.replace(marker, marker + helpers.map(text).join(""));
 if (extra.length) loaderFile = loaderFile.replace('import { prisma } from "@smartboss/database";\n', 'import { prisma } from "@smartboss/database";\n' + extra.join("\n") + "\n");
-loaderFile = loaderFile.replace("export const maintenanceLoaders = {\n", `${loader}\nexport const maintenanceLoaders = {\n  "${loaderName}": ${fnName},\n`).replace(/(\n)(export const maintenanceLoaders)/, "$1$2");
+loaderFile = loaderFile.replace(/export const (\w+Loaders) = \{\n/, (_, n) => `${loader}\nexport const ${n} = {\n  "${loaderName}": ${fnName},\n`);
 // ตัด import ที่หน้าเว็บไม่ใช้แล้ว
 const after = ts.createSourceFile(pagePath, out, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const rest = after.statements.filter((s) => !ts.isImportDeclaration(s)).map((s) => s.getText()).join("\n");

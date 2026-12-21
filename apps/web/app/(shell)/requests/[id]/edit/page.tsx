@@ -1,10 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { prisma } from "@smartboss/database";
+import { requireOrg } from "@smartboss/auth";
+import { readData } from "@/lib/data-api/read";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { listLinkableWorkOrders, listPeople, listProperties, loadSettings } from "@/modules/requests/lib/data";
-import { canManageVendors, requestsPage } from "@/modules/requests/lib/page";
-import { loadRequests, toVendor, withRequestsTenant } from "@/modules/requests/lib/db";
+import { canManageVendors } from "@/modules/requests/lib/page";
 import { RequestForm, type EditInitial } from "@/modules/requests/components/request-form";
 import { activeOtRates, bangkokToday, round2 } from "@/modules/requests/lib/types";
 import { ceoTitle } from "@/lib/ceo-title";
@@ -27,27 +26,12 @@ const roleLabel = (roles: string[], en = false) => roles.map((r) => (en ? ROLE_E
 export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const tx = await getTx("req");
   const ceo = await ceoTitle();
-  const { session, viewer } = await requestsPage();
+  const session = await requireOrg();
   const { id } = await params;
-  const orgId = session.orgId;
-  const [r] = await withRequestsTenant(orgId, (tx) => loadRequests(tx, orgId, { id }, 1));
-  if (!r) notFound();
-  if (r.createdBy !== session.userId || r.status !== "pending" || r.firstDecidedAt) redirect(`/requests/${id}`);
-
-  const [people, properties, workOrders, vendors, settings, me] = await Promise.all([
-    viewer.canFileOthers ? listPeople(orgId) : Promise.resolve([]),
-    listProperties(orgId),
-    listLinkableWorkOrders(orgId),
-    viewer.canFileOthers
-      ? withRequestsTenant(orgId, (tx) => tx.moneyVendor.findMany({ where: { orgId, active: true }, orderBy: { name: "asc" } })).then((v) => v.map(toVendor))
-      : Promise.resolve([]),
-    loadSettings(orgId),
-    prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
-  ]);
-  // ใบงานที่ผูกไว้อาจปิดเกิน 30 วันแล้ว — ใส่กลับให้เลือกค้างไว้ได้
-  if (r.workOrderId && !workOrders.some((w) => w.id === r.workOrderId)) {
-    workOrders.unshift({ id: r.workOrderId, code: r.workOrderCode ?? "", title: "", propertyId: r.propertyId ?? "" });
-  }
+  const data = await readData("requests.edit", { id });
+  if ("redirect" in data) redirect(data.redirect);
+  if ("notFound" in data) notFound();
+  const { viewer, r, people, properties, workOrders, vendors, settings, me } = data;
 
   const selfKind = r.kind === "expense" || r.kind === "cash_advance";
   const initial: EditInitial = {
@@ -87,7 +71,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
         me={{ userId: session.userId, name: me?.name ?? "" }}
         canFileOthers={viewer.canFileOthers}
         canSetWorkerRate={viewer.canApprove || viewer.canApproveCeo}
-        canManageVendors={await canManageVendors(session)}
+        canManageVendors={data.canManageVendors}
         people={people.map((p) => ({ userId: p.userId, name: p.name, email: p.email, roleLabel: ceoText(roleLabel(p.roles, tx.raw("lang") === "en") ?? "", ceo) || null, isWorker: p.isWorker, departmentName: p.departmentName }))}
         properties={properties}
         workOrders={workOrders}

@@ -1,0 +1,144 @@
+import "server-only";
+import { type OrgSession } from "@smartboss/auth";
+import { prisma } from "@smartboss/database";
+import { listLinkableWorkOrders, listPeople, listProperties, loadSettings, workerCompanyOtPercent } from "@/modules/requests/lib/data";
+import { canManageVendors, requestsGate } from "@/modules/requests/lib/page";
+import { loadRequests, toVendor, withRequestsTenant } from "@/modules/requests/lib/db";
+import { REQ_PERMS } from "@/modules/requests/permissions";
+import { usersWithPermission } from "@/modules/maintenance/data/notify";
+import { pettyBalances } from "@/modules/requests/lib/db";
+import { listPettyHolders } from "@/modules/requests/lib/holders";
+import { canSetOtAmount, listVisibleRequests, needsOtAmount } from "@/modules/requests/lib/data";
+import { pettyAccess } from "@/modules/requests/lib/page";
+import { canSeePay, maskRequest, payPrivacy } from "@/modules/requests/lib/pay-privacy";
+import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
+import { typedNames } from "@/modules/requests/lib/people-summary";
+import { usesSalaryModule } from "@/modules/requests/lib/pay-privacy";
+import { KINDS, bangkokToday } from "@/modules/requests/lib/types";
+import { readSettings as readSalarySettings, withSalaryTenant } from "@/modules/salary/lib/db";
+import { periodDates, periodLabel, periodOfDate } from "@/modules/salary/lib/types";
+
+/**
+ * ข้อมูลของหน้าโมดูลเบิกจ่าย — หน้าเว็บเรียกผ่าน lib/data-api (TOR แถว 8, 63, 69)
+ * ทุกฟังก์ชันตรวจสิทธิ์เอง และคืน redirect/notFound ให้หน้าเว็บจัดการ
+ */
+type Params = Record<string, string | undefined>;
+
+async function settingsPage(session: OrgSession) {
+  const gate = await requestsGate(session, REQ_PERMS.settings);
+  if ("redirect" in gate) return gate;
+  const [settings, people] = await Promise.all([loadSettings(session.orgId), listPeople(session.orgId)]);
+  return { settings, people };
+}
+
+async function requestEdit(session: OrgSession, params: Params) {
+  const gate = await requestsGate(session);
+  if ("redirect" in gate) return gate;
+  const { viewer } = gate;
+  const id = params.id ?? "";
+  const orgId = session.orgId;
+  const [r] = await withRequestsTenant(orgId, (tx) => loadRequests(tx, orgId, { id }, 1));
+  if (!r) return { notFound: true as const };
+  if (r.createdBy !== session.userId || r.status !== "pending" || r.firstDecidedAt) return { redirect: `/requests/${id}` };
+
+  const [people, properties, workOrders, vendors, settings, me] = await Promise.all([
+    viewer.canFileOthers ? listPeople(orgId) : Promise.resolve([]),
+    listProperties(orgId),
+    listLinkableWorkOrders(orgId),
+    viewer.canFileOthers
+      ? withRequestsTenant(orgId, (tx) => tx.moneyVendor.findMany({ where: { orgId, active: true }, orderBy: { name: "asc" } })).then((v) => v.map(toVendor))
+      : Promise.resolve([]),
+    loadSettings(orgId),
+    prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
+  ]);
+  // ใบงานที่ผูกไว้อาจปิดเกิน 30 วันแล้ว — ใส่กลับให้เลือกค้างไว้ได้
+  if (r.workOrderId && !workOrders.some((w) => w.id === r.workOrderId)) {
+    workOrders.unshift({ id: r.workOrderId, code: r.workOrderCode ?? "", title: "", propertyId: r.propertyId ?? "" });
+  }
+  return { viewer, r, people, properties, workOrders, vendors, settings, me, canManageVendors: await canManageVendors(session) };
+}
+
+async function requestNew(session: OrgSession, params: Params) {
+  const gate = await requestsGate(session);
+  if ("redirect" in gate) return gate;
+  const { viewer } = gate;
+  // เบิกซ้ำรายการเดิม (ผู้ใช้ 22/11/2569 — ของประจำ น้ำแข็ง แก๊ส) — เอาข้อความ/ยอด/บ้าน/หมวดจากใบเดิมของตัวเองมาเติม ไม่เอาไฟล์/วันที่
+  const from = params.from;
+  const [source] = from && /^[0-9a-f-]{36}$/.test(from)
+    ? await withRequestsTenant(session.orgId, (tx) => loadRequests(tx, session.orgId, { id: from, kind: { in: ["expense", "cash_advance"] }, OR: [{ createdBy: session.userId }, { beneficiaryUserId: session.userId }] }, 1))
+    : [];
+  const kinds = KINDS.filter((k) => (k === "expense" || k === "cash_advance" ? true : viewer.canFileOthers));
+  const [people, properties, workOrders, vendors, settings, me] = await Promise.all([
+    viewer.canFileOthers ? listPeople(session.orgId) : Promise.resolve([]),
+    listProperties(session.orgId, { activeOnly: true }),
+    listLinkableWorkOrders(session.orgId),
+    viewer.canFileOthers
+      ? withRequestsTenant(session.orgId, (tx) => tx.moneyVendor.findMany({ where: { orgId: session.orgId, active: true }, orderBy: { name: "asc" } })).then((v) => v.map(toVendor))
+      : Promise.resolve([]),
+    loadSettings(session.orgId),
+    prisma.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
+  ]);
+  // เบิกล่วงหน้าหักตามรอบของวันที่เบิก — บอกตั้งแต่ตอนยื่นว่าจะหักรอบไหน (หน้าเว็บเอาไปเรียบเรียงเป็นข้อความ)
+  const today = bangkokToday();
+  const advance =
+    kinds.includes("advance") && (await usesSalaryModule(session.orgId))
+      ? await withSalaryTenant(session.orgId, async (db) => {
+          const { cutoffDay, payDay } = await readSalarySettings(db, session.orgId);
+          const p = periodOfDate(today, cutoffDay);
+          const d = periodDates(p, cutoffDay, payDay);
+          return { label: String(periodLabel(p)), startsOn: d.startsOn, endsOn: d.endsOn, payDate: d.payDate };
+        })
+      : null;
+  // เปิดจากคนงานรายวัน › จ่ายเงิน › OT คนงาน
+  const workerOnly = params.who === "worker" && viewer.canFileOthers && canSeeWorkerOt(session) && !source;
+  return {
+    viewer, source: source ?? null, kinds, people, properties, workOrders, vendors, settings, me, advance, workerOnly, today,
+    canManageVendors: await canManageVendors(session),
+    workerOtPercent: viewer.canFileOthers ? await workerCompanyOtPercent(session.orgId) : undefined,
+    typedNames: viewer.canFileOthers ? await typedNames(session.orgId) : [],
+  };
+}
+
+async function requestsHome(session: OrgSession) {
+  const gate = await requestsGate(session);
+  if ("redirect" in gate) return gate;
+  const { viewer } = gate;
+  const today = bangkokToday();
+  const month = today.slice(0, 7);
+  // ยอด OT พนักงานประจำตัดทิ้งก่อนส่งหน้าเว็บ สำหรับคนที่ไม่ใช่เจ้าตัว/CEO/ผู้ดูแลเงินเดือน (lib/pay-privacy.ts)
+  const privacy = await payPrivacy(session);
+  // OT ที่ยื่นแบบไม่มียอด — ดูจากข้อมูลจริงก่อนตัดยอด: null = ไม่ได้รอยอด · true = ฉันใส่ยอดได้ (ขึ้น "รอฉัน")
+  const awaitingAmount = new Map<string, boolean>();
+  const all = await listVisibleRequests(session.orgId, viewer)
+    .then((list) => {
+      for (const r of list) if (needsOtAmount(r)) awaitingAmount.set(r.id, canSetOtAmount(r, viewer) && (!r.beneficiaryUserId || canSeePay(privacy, r)));
+      return list.map((r) => maskRequest(privacy, r));
+    })
+    .catch((error: unknown) => {
+      console.error("[requests] list failed", error);
+      return null;
+    });
+  // เงินสดย่อยคงเหลือของคนถือเงินแต่ละคน — เห็นเฉพาะคนถือเงิน/HR/ผู้ดูทั้งหมด (คนถือเห็นแค่ของตัวเอง)
+  const pettyAll = pettyAccess(session).view;
+  const seesPetty = pettyAll || viewer.isPettyHolder;
+  const petty = seesPetty
+    ? await (async () => {
+        const holders = await listPettyHolders(session.orgId);
+        const bal = await withRequestsTenant(session.orgId, (tx) => pettyBalances(tx, session.orgId)).catch(() => new Map<string, number>());
+        return holders
+          .filter((h) => pettyAll || h.id === viewer.userId)
+          .map((h) => ({ id: h.id, name: h.name, balance: bal.get(h.id) ?? 0 }));
+      })()
+    : [];
+  const ceoIds = new Set(await usersWithPermission(session.orgId, REQ_PERMS.approveCeo));
+  const pureHr = (await usersWithPermission(session.orgId, REQ_PERMS.approve)).filter((id) => !ceoIds.has(id));
+  const cashConfirm = (await loadSettings(session.orgId)).cashConfirmMode;
+  return { viewer, today, month, all, awaitingAmount, petty, pureHr, cashConfirm };
+}
+
+export const requestsLoaders = {
+  "requests.home": requestsHome,
+  "requests.new": requestNew,
+  "requests.settings": settingsPage,
+  "requests.edit": requestEdit,
+};

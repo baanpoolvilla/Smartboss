@@ -1,17 +1,14 @@
-import { prisma } from "@smartboss/database";
+import { redirect } from "next/navigation";
+import { readData } from "@/lib/data-api/read";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { REQ_PERMS } from "@/modules/requests/permissions";
-import { usersWithPermission } from "@/modules/maintenance/data/notify";
-import { pettyBalances, withRequestsTenant } from "@/modules/requests/lib/db";
-import { listPettyHolders } from "@/modules/requests/lib/holders";
-import { canDecide, canSetOtAmount, listVisibleRequests, loadSettings, needsOtAmount } from "@/modules/requests/lib/data";
+import { canDecide } from "@/modules/requests/lib/data";
 import { PayQueue, type QueueItem } from "@/modules/requests/components/pay-queue";
-import { beneficiaryLabel, isOpen, payableByHolder, pettyAccess, requestsPage, statusOf } from "@/modules/requests/lib/page";
+import { beneficiaryLabel, isOpen, payableByHolder, requestsPage, statusOf } from "@/modules/requests/lib/page";
 import { RequestsHome, type ListRow } from "@/modules/requests/components/request-list";
-import { canSeePay, maskRequest, payPrivacy } from "@/modules/requests/lib/pay-privacy";
+import { maskRequest } from "@/modules/requests/lib/pay-privacy";
 import { Notice } from "@/modules/requests/components/ui";
-import { bangkokToday, baht, costOf, hoursText, monthTitle, round2, type RequestKind } from "@/modules/requests/lib/types";
+import { baht, costOf, hoursText, monthTitle, round2, type RequestKind } from "@/modules/requests/lib/types";
 import { ceoTitle } from "@/lib/ceo-title";
 import { defaultTab, filterRows, fromQuery, summarize, tabCounts, toQuery } from "@/modules/requests/lib/list-page";
 import { getTx } from "@/lib/i18n-server";
@@ -25,37 +22,9 @@ export const dynamic = "force-dynamic";
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const createdCount = Math.floor(Number(sp.created));
-  const { session, viewer } = await requestsPage();
-  const today = bangkokToday();
-  const month = today.slice(0, 7);
-  // ยอด OT พนักงานประจำตัดทิ้งก่อนส่งหน้าเว็บ สำหรับคนที่ไม่ใช่เจ้าตัว/CEO/ผู้ดูแลเงินเดือน (lib/pay-privacy.ts)
-  const privacy = await payPrivacy(session);
-  // OT ที่ยื่นแบบไม่มียอด — ดูจากข้อมูลจริงก่อนตัดยอด: null = ไม่ได้รอยอด · true = ฉันใส่ยอดได้ (ขึ้น "รอฉัน")
-  const awaitingAmount = new Map<string, boolean>();
-  const all = await listVisibleRequests(session.orgId, viewer)
-    .then((list) => {
-      for (const r of list) if (needsOtAmount(r)) awaitingAmount.set(r.id, canSetOtAmount(r, viewer) && (!r.beneficiaryUserId || canSeePay(privacy, r)));
-      return list.map((r) => maskRequest(privacy, r));
-    })
-    .catch((error: unknown) => {
-      console.error("[requests] list failed", error);
-      return null;
-    });
-  // เงินสดย่อยคงเหลือของคนถือเงินแต่ละคน — เห็นเฉพาะคนถือเงิน/HR/ผู้ดูทั้งหมด (คนถือเห็นแค่ของตัวเอง)
-  const pettyAll = pettyAccess(session).view;
-  const seesPetty = pettyAll || viewer.isPettyHolder;
-  const petty = seesPetty
-    ? await (async () => {
-        const holders = await listPettyHolders(session.orgId);
-        const bal = await withRequestsTenant(session.orgId, (tx) => pettyBalances(tx, session.orgId)).catch(() => new Map<string, number>());
-        return holders
-          .filter((h) => pettyAll || h.id === viewer.userId)
-          .map((h) => ({ id: h.id, name: h.name, balance: bal.get(h.id) ?? 0 }));
-      })()
-    : [];
-  const ceoIds = new Set(await usersWithPermission(session.orgId, REQ_PERMS.approveCeo));
-  const pureHr = (await usersWithPermission(session.orgId, REQ_PERMS.approve)).filter((id) => !ceoIds.has(id));
-  const cashConfirm = (await loadSettings(session.orgId)).cashConfirmMode;
+  const data = await readData("requests.home");
+  if ("redirect" in data) redirect(data.redirect);
+  const { viewer, today, month, all, awaitingAmount, petty, pureHr, cashConfirm } = data;
   return <Body all={all} viewer={viewer} today={today} month={month} petty={petty} pureHr={pureHr} createdCount={createdCount} awaitingAmount={awaitingAmount} cashConfirm={cashConfirm} sp={sp} />;
 }
 

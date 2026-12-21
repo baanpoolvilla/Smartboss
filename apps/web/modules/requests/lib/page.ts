@@ -10,10 +10,9 @@ import { statusText, statusInfo } from "./types";
 import { ceoText, DEFAULT_CEO_TITLE } from "@/lib/ceo-title-shared";
 
 /** เปิดหน้าของโมดูล — ไม่มีสิทธิ์ (หรือเป็นคนงาน) กลับหน้าแรก */
-export async function requestsPage(extra?: string) {
-  const session = await requireOrg();
-  if (!hasPermission(session, REQ_PERMS.access)) redirect("/");
-  if (extra && !hasPermission(session, extra)) redirect("/requests");
+export async function requestsGate(session: Awaited<ReturnType<typeof requireOrg>>, extra?: string): Promise<{ redirect: string } | { viewer: Viewer }> {
+  if (!hasPermission(session, REQ_PERMS.access)) return { redirect: "/" };
+  if (extra && !hasPermission(session, extra)) return { redirect: "/requests" };
   const viewer: Viewer = {
     userId: session.userId,
     canApprove: hasPermission(session, REQ_PERMS.approve),
@@ -23,7 +22,14 @@ export async function requestsPage(extra?: string) {
     canViewAll: hasPermission(session, REQ_PERMS.viewAll),
     canFileOthers: hasPermission(session, REQ_PERMS.fileOthers),
   };
-  return { session, viewer };
+  return { viewer };
+}
+
+export async function requestsPage(extra?: string) {
+  const session = await requireOrg();
+  const gate = await requestsGate(session, extra);
+  if ("redirect" in gate) redirect(gate.redirect);
+  return { session, viewer: gate.viewer };
 }
 
 export async function canManageVendors(session: { orgId: string; userId: string } & Parameters<typeof hasPermission>[0]) {
