@@ -1,8 +1,9 @@
+import { readData } from "@/lib/data-api/read";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { History, ChevronLeft, ChevronRight } from "lucide-react";
-import { requireOrg, isSuperAdmin } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import {
   ACTION_LABELS,
@@ -93,8 +94,11 @@ export default async function ActivityLogPage({
   searchParams: Promise<{ user?: string; entity?: string; from?: string; to?: string; q?: string; page?: string }>;
 }) {
   const session = await requireOrg();
-  if (!isSuperAdmin(session) && !session.roles.some((r) => ACTIVITY_LOG_ROLES.includes(r))) redirect("/maintenance");
-  const sp = await searchParams;
+
+  const sp = await searchParams;  const _data = await readData("maintenance.activityLog", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { field } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const page = Math.max(1, Number(sp.page) || 1);
   const entity = sp.entity && sp.entity in ENTITY_LABELS ? sp.entity : undefined;
 
@@ -126,7 +130,6 @@ export default async function ActivityLogPage({
     return s ? `?${s}` : "?";
   };
   const filtered = !!(sp.user || entity || sp.from || sp.to || sp.q);
-  const field = "rounded-(--radius) border border-(--line) bg-(--bg) px-2.5 py-2 text-sm";
 
   return (
     <AppScaffold title="Log การใช้งาน" width="max-w-none" backHref="/maintenance/settings">

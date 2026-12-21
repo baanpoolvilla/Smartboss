@@ -1,10 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
 import { AppBarBack, AppBarMonthNav } from "@/modules/maintenance/components/app-bar-month-nav";
-import { requireOrg, hasPermission } from "@smartboss/auth";
+import { requireOrg } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { loadMonthReceipts } from "@/modules/maintenance/data/expense-receipts";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
@@ -16,9 +16,11 @@ const baht = (n: number) => `฿${n.toLocaleString(undefined, { maximumFractionD
 /** ใบเสร็จของแจ้งซ่อม รายเดือน แยกตามบ้าน (ผู้ใช้ 3/11/2569 "โมดูลใครโมดูลมัน เอามาสรุปยอดได้") */
 export default async function ReceiptsPage({ searchParams }: { searchParams: Promise<{ year?: string; month?: string; house?: string }> }) {
   const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.expenseView)) redirect("/");
-  const sp = await searchParams;
-  const now = new Date();
+
+  const sp = await searchParams;  const _data = await readData("maintenance.expenseReceipts", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { now } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const year = Number(sp.year) || now.getFullYear();
   const month = Number(sp.month) || now.getMonth() + 1;
   const house = sp.house || null;

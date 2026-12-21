@@ -1,6 +1,32 @@
 import "server-only";
 import { hasPermission, type OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { dashboardStats, noExpenseWorkOrderCount, recentWorkOrders } from "@/modules/maintenance/data/dashboard";
+import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
+import { type DonutCategory } from "@/modules/maintenance/components/expense-donut";
+import { maintenanceScoreWatch } from "@/modules/maintenance/data/score-watch";
+import { countPileups } from "@/modules/maintenance/data/pm-rounds";
+import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
+import { readStore } from "@/modules/report_task/lib/db/org-store";
+import { defaultStickers } from "@/modules/report_task/data/stickers";
+import type { Sticker } from "@/modules/report_task/types";
+import { listLineLogs } from "@/modules/maintenance/data/notify";
+import { getEquipmentReturn } from "@/modules/maintenance/data/equipment-returns";
+import { listPurchaseOrders } from "@/modules/maintenance/data/purchase-orders";
+import { listEquipmentReturns, returnStatusMeta, RETURN_PROBLEM } from "@/modules/maintenance/data/equipment-returns";
+import { workOrderCodeMap } from "@/modules/maintenance/data/work-orders";
+import { type BoardPo, type BoardReturn } from "@/modules/maintenance/components/po-board";
+import { propertyDependentCounts } from "@/modules/maintenance/data/properties";
+import { propertyExpenseSummary } from "@/modules/maintenance/data/expenses";
+import { categoryNameById } from "@/modules/maintenance/data/categories";
+import { workOrderStatusCounts } from "@/modules/maintenance/data/properties";
+import { listCategoriesWithCount } from "@/modules/maintenance/data/categories";
+import { listCategories } from "@/modules/maintenance/data/categories";
+import { listPileups } from "@/modules/maintenance/data/pm-rounds";
+import { getContractor, listContractorHistory, contractorOptions } from "@/modules/maintenance/data/contractors";
+import { listContractors } from "@/modules/maintenance/data/contractors";
+import { facetsOf, UNSET } from "@/modules/maintenance/lib/contacts";
+import { type ContactRow } from "@/modules/maintenance/components/contact-list";
 import { workOrderScoreChips } from "@/modules/maintenance/data/work-order-score-chips";
 import { listWorkOrderComments, workOrderOwnerId } from "@/modules/maintenance/data/work-orders";
 import { workOrderAccess, canSeeWorkOrder } from "@/modules/maintenance/data/work-order-access";
@@ -78,7 +104,12 @@ import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
  * ทุกฟังก์ชันตรวจสิทธิ์เอง และคืน redirect/notFound ให้หน้าเว็บจัดการ
  */
 type Params = Record<string, string | undefined>;
+const RECENT_STEP = 5;
 
+const RECENT_MAX = 100;
+
+/** ใครเปิดหน้านี้ได้ — Super admin กับ CEO (ตรงกับ onlyForRoles ของเมนูใน manifest.ts) */
+const ACTIVITY_LOG_ROLES = ["SUPER_ADMIN", "CEO"];
 /** สีของแต่ละความเร่งด่วนบนหน้านี้ — label มาจาก lib/priority.ts ให้ตรงกับบอร์ด */
 const PRIORITY_COLOR: Record<string, string> = {
   urgent: "#DC2626",
@@ -767,7 +798,524 @@ async function woDetail(session: OrgSession, params: Params) {
   return { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue };
 }
 
+async function assetsList(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.assetView)) return { redirect: "/" };
+  const orgId = session.orgId;
+
+  const [assets, properties] = await Promise.all([
+    listAssets(orgId),
+    listProperties(orgId),
+  ]);
+  const propNames = Object.fromEntries(properties.map((p) => [p.id, p.name]));
+  const lastMaint = await lastMaintenanceDates(
+    orgId,
+    assets.map((a) => a.id)
+  );
+  return { assets, propNames, lastMaint };
+}
+
+async function contractorsList(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.contractorView)) return { redirect: "/" };
+  const canManage = hasPermission(session, MAINT_PERMS.contractorManage);
+  // เพิ่ม Contact ได้ แม้แก้/ลบไม่ได้ (สิทธิ์ contractor.create — ผู้ดูแลบ้าน)
+  const canAdd = canManage || hasPermission(session, MAINT_PERMS.contractorCreate);
+
+  const all = await listContractors(session.orgId);
+
+  // Decimal ของ Prisma ส่งข้าม server→client ไม่ได้ ต้องแปลงเป็น number ที่นี่
+  const rows: ContactRow[] = all.map((c) => ({
+    id: c.id,
+    name: c.name,
+    phone: c.phone,
+    email: c.email,
+    specialty: c.specialty,
+    companyName: c.companyName,
+    zone: c.zone,
+    category: c.category,
+    rating: c.rating,
+    price: c.price != null ? Number(c.price) : null,
+    isActive: c.isActive,
+  }));
+
+  // ตัวเลือกในฟอร์ม = ค่าที่บริษัทนี้ใช้อยู่จริง ไม่ใช่รายการตายตัวในโค้ด
+  const catOptions = facetsOf(rows, (c) => c.category)
+    .filter((f) => f.value !== UNSET)
+    .map((f) => f.value);
+  const zoneOptions = facetsOf(rows, (c) => c.zone)
+    .filter((f) => f.value !== UNSET)
+    .map((f) => f.value);
+  return { canAdd, rows, catOptions, zoneOptions };
+}
+
+async function contractorDetail(session: OrgSession, params: Params) {
+  const id = params.id ?? "";
+  if (!hasPermission(session, MAINT_PERMS.contractorView)) return { redirect: "/" };
+  const orgId = session.orgId;
+
+  const contractor = await getContractor(orgId, id);
+  if (!contractor) return { notFound: true as const };
+  const canManage = hasPermission(session, MAINT_PERMS.contractorManage);
+  const [history, options] = await Promise.all([
+    listContractorHistory(orgId, id),
+    // ตัวเลือกหมวด/โซนของบริษัทนี้ ดึงเฉพาะตอนที่แก้ไขได้จริง
+    canManage
+      ? contractorOptions(orgId)
+      : Promise.resolve({ categories: [], zones: [] }),
+  ]);
+  return { contractor, canManage, history, options };
+}
+
+async function equipmentOverview(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.pmView)) return { redirect: "/" };
+  const orgId = session.orgId;
+
+  const [schedules, properties, assets] = await Promise.all([
+    listPmSchedules(orgId),
+    listProperties(orgId),
+    listAssets(orgId),
+  ]);
+  const propNames: Record<string, string> = Object.fromEntries(
+    properties.map((p) => [p.id, p.name])
+  );
+  const assetNames: Record<string, string> = Object.fromEntries(
+    assets.map((a) => [a.id, a.name])
+  );
+  return { schedules, propNames, assetNames };
+}
+
+async function expensesList(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
+  const orgId = session.orgId;
+  const canManage = hasPermission(session, MAINT_PERMS.expenseManage);
+  const canDelete = isSuperAdmin(session);
+  const now = new Date();
+  let grandTotal = 0;
+  return { orgId, canManage, canDelete, now, grandTotal };
+}
+
+async function expenseReceipts(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
+  const now = new Date();
+  return { now };
+}
+
+async function expenseReport(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.expenseView)) return { redirect: "/" };
+  const orgId = session.orgId;
+  const now = new Date();
+  let grand = 0;
+  return { orgId, now, grand };
+}
+
+async function pmNew(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.pmManage)) return { redirect: "/maintenance/pm" };
+
+  const [properties, assets, users, perf] = await Promise.all([
+    listProperties(session.orgId),
+    listAssets(session.orgId),
+    listOrgUsers(session.orgId),
+    loadPerformanceSettings(session.orgId),
+  ]);
+  const propNames: Record<string, string> = Object.fromEntries(
+    properties.map((p) => [p.id, p.name])
+  );
+  return { properties, assets, users, perf, propNames };
+}
+
+async function pmRounds(session: OrgSession, params: Params) {
+  if (!canViewAll(session)) return { redirect: "/maintenance" };
+  const pileups = await listPileups(session.orgId);
+  const names = await userNameMap(session.orgId, pileups.flatMap((p) => p.rounds.map((r) => r.assignedTo)));
+  const now = Date.now();
+  return { pileups, names, now };
+}
+
+async function propertyNew(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.propertyManage)) {
+    return { redirect: "/maintenance/properties" };
+  }
+  const [caretakers, categories] = await Promise.all([
+    listOrgUsers(session.orgId),
+    listCategories(session.orgId),
+  ]);
+  return { caretakers, categories };
+}
+
+async function propertiesList(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.propertyView)) return { redirect: "/" };
+  const canManage = hasPermission(session, MAINT_PERMS.propertyManage);
+  const orgId = session.orgId;
+
+  const [allProperties, categories] = await Promise.all([
+    listProperties(orgId),
+    listCategoriesWithCount(orgId),
+  ]);
+  // บ้านที่เลิกใช้ไม่ปนในรายชื่อ — อยู่ในกล่องพับท้ายหน้า เปิดเข้าไปกด "ใช้บ้านนี้ต่อ" ได้
+  const properties = allProperties.filter((p) => !p.archivedAt);
+  const archivedProperties = allProperties.filter((p) => p.archivedAt);
+  const counts = await workOrderStatusCounts(
+    orgId,
+    properties.map((p) => p.id)
+  );
+  const caretakerNames = await userNameMap(
+    orgId,
+    properties.map((p) => p.caretakerId)
+  );
+
+  /*
+   * จัดกลุ่มตามหมวดที่ "ถูกเลือกไว้" ไม่ใช่เดาจากชื่อบ้านเหมือนเดิม
+   *
+   * ไล่จาก categories ก่อนเสมอ ⇒ หมวดที่ยังไม่มีบ้านก็ยังโผล่บนหน้าจอ
+   * (ของเดิมสร้างกลุ่มจากบ้านที่มีอยู่ ⇒ หมวดเปล่าไม่มีทางแสดง)
+   * และลำดับหมวดตรงกับที่ตั้งไว้ในกล่องจัดการหมวด ไม่ใช่เรียงตามตัวอักษร
+   */
+  const byCategory = new Map<string, typeof properties>(
+    categories.map((c) => [c.id, [] as typeof properties])
+  );
+  const uncategorised: typeof properties = [];
+  for (const p of properties) {
+    const list = p.categoryId ? byCategory.get(p.categoryId) : undefined;
+    if (list) list.push(p);
+    else uncategorised.push(p);
+  }
+
+  const pickerOptions = categories.map((c) => ({
+    id: c.id,
+    displayName: c.displayName,
+  }));
+
+  const sections: { key: string; title: string; rows: typeof properties }[] = [
+    ...categories.map((c) => ({
+      key: c.id,
+      title: c.displayName,
+      rows: byCategory.get(c.id)!,
+    })),
+    // กองท้ายสุดเสมอ และแสดงก็ต่อเมื่อมีบ้านตกค้างจริง
+    ...(uncategorised.length > 0
+      ? [{ key: "__none__", title: "ยังไม่จัดหมวด", rows: uncategorised }]
+      : []),
+  ];
+  return { canManage, categories, properties, archivedProperties, counts, caretakerNames, pickerOptions, sections };
+}
+
+async function propertyEdit(session: OrgSession, params: Params) {
+  const id = params.id ?? "";
+  if (!hasPermission(session, MAINT_PERMS.propertyManage)) {
+    return { redirect: "/maintenance/properties" };
+  }
+  const [property, caretakers, categories] = await Promise.all([
+    getProperty(session.orgId, id),
+    listOrgUsers(session.orgId),
+    listCategories(session.orgId),
+  ]);
+  if (!property) return { notFound: true as const };
+  return { property, caretakers, categories };
+}
+
+async function propertyDetail(session: OrgSession, params: Params) {
+  const id = params.id ?? "";
+  if (!hasPermission(session, MAINT_PERMS.propertyView)) return { redirect: "/" };
+  const orgId = session.orgId;
+
+  const property = await getProperty(orgId, id);
+  if (!property) return { notFound: true as const };
+
+  const canManageProp = hasPermission(session, MAINT_PERMS.propertyManage);
+  const canManageAsset = hasPermission(session, MAINT_PERMS.assetManage);
+  const canArchiveProp = canManageProp || hasPermission(session, MAINT_PERMS.propertyArchive);
+  const depCounts = canManageProp ? await propertyDependentCounts(orgId, id) : { workOrders: 0, pm: 0, assets: 0 };
+
+  const assets = await listAssets(orgId, id);
+  // ค่าใช้จ่ายของบ้านนี้ — เห็นเฉพาะคนที่ดูค่าใช้จ่ายได้ (สิทธิ์เดียวกับเมนูค่าใช้จ่าย)
+  const canSeeExpense = hasPermission(session, MAINT_PERMS.expenseView);
+  const expenseSum = canSeeExpense ? await propertyExpenseSummary(orgId, id) : null;
+  const [caretakerNames, lastMaint, categoryNames] = await Promise.all([
+    userNameMap(orgId, [property.caretakerId]),
+    lastMaintenanceDates(orgId, assets.map((a) => a.id)),
+    property.categoryId
+      ? categoryNameById(orgId)
+      : Promise.resolve({} as Record<string, string>),
+  ]);
+  return { property, canManageProp, canManageAsset, canArchiveProp, depCounts, assets, expenseSum, caretakerNames, lastMaint, categoryNames };
+}
+
+async function poNew(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.poCreate)) {
+    return { redirect: "/maintenance/purchase-orders" };
+  }
+  // role สูง (อนุมัติได้) เปิด PO ได้เลยโดยไม่ต้องรออนุมัติ
+  const canOpenPo = hasPermission(session, MAINT_PERMS.poApprove);
+  return { canOpenPo };
+}
+
+async function poList(session: OrgSession, params: Params) {
+  const ceo = await ceoTitle(session.orgId);
+  if (!hasPermission(session, MAINT_PERMS.poView)) return { redirect: "/" };
+  const orgId = session.orgId;
+  const canCreate = hasPermission(session, MAINT_PERMS.poCreate);
+
+  const [orders, returns, properties] = await Promise.all([
+    listPurchaseOrders(orgId),
+    listEquipmentReturns(orgId),
+    listProperties(orgId),
+  ]);
+
+  const propNames: Record<string, string> = Object.fromEntries(
+    properties.map((p) => [p.id, p.name])
+  );
+  const [names, woCodes] = await Promise.all([
+    userNameMap(orgId, [
+      ...orders.flatMap((o) => [
+        o.createdBy,
+        o.poAssignedTo,
+        o.receiverAssignedTo,
+        o.poCreatedBy,
+        o.orderedBy,
+        o.receivedBy,
+      ]),
+      ...returns.map((r) => r.createdBy),
+    ]),
+    workOrderCodeMap(
+      orgId,
+      orders.map((o) => o.workOrderId)
+    ),
+  ]);
+
+  /** เฟสล่าสุดที่ผ่านมาแล้ว (ตรงกับ _CurrentPhase เดิม) */
+  function phaseOf(o: (typeof orders)[number]) {
+    if (o.receivedAt)
+      return {
+        label: "รับของ",
+        who: (o.receivedBy && names[o.receivedBy]) || "ไม่ทราบ",
+        when: fmtThaiDate(o.receivedAt),
+        color: "#15803D",
+      };
+    if (o.orderedAt)
+      return {
+        label: "ดำเนินการซื้อ",
+        who: (o.orderedBy && names[o.orderedBy]) || "ไม่ทราบ",
+        when: fmtThaiDate(o.orderedAt),
+        color: "#4338CA",
+      };
+    if (o.poCreatedAt)
+      return {
+        label: "สร้าง PO",
+        who: (o.poCreatedBy && names[o.poCreatedBy]) || "ไม่ทราบ",
+        when: fmtThaiDate(o.poCreatedAt),
+        color: "#1D4ED8",
+      };
+    return {
+      label: "เปิด PR",
+      who: (o.createdBy && names[o.createdBy]) || "ไม่ทราบ",
+      when: fmtThaiDate(o.createdAt),
+      color: "#C2410C",
+    };
+  }
+
+  const boardOrders: BoardPo[] = orders.map((o) => {
+    const meta = poStatusMeta(o.status, ceo);
+    return {
+      id: o.id,
+      code: o.code,
+      title: o.title,
+      status: o.status,
+      statusLabel: meta.label,
+      statusColor: meta.color,
+      propertyName: o.propertyId ? (propNames[o.propertyId] ?? "") : "",
+      itemCount: poItemsFromJson(o.items).length,
+      totalPrice: Number(o.totalPrice),
+      assigneeName: o.poAssignedTo ? (names[o.poAssignedTo] ?? null) : null,
+      receiverName: o.receiverAssignedTo
+        ? (names[o.receiverAssignedTo] ?? null)
+        : null,
+      assignerIds: [o.poAssignedTo ? o.poCreatedBy : null, o.receiverAssignedTo ? o.orderedBy : null].filter(
+        (id): id is string => !!id
+      ),
+      assigneeIds: [...new Set([o.poAssignedTo, o.receiverAssignedTo].filter((id): id is string => !!id))].map(
+        (id) => ({ id, name: names[id] ?? "ไม่ทราบชื่อ" })
+      ),
+      isEmergency: o.isEmergencyPurchase,
+      workOrderCode: o.workOrderId ? (woCodes[o.workOrderId]?.code ?? null) : null,
+      phase: phaseOf(o),
+    };
+  });
+
+  const boardReturns: BoardReturn[] = returns.map((r) => {
+    const meta = returnStatusMeta(r.status);
+    return {
+      id: r.id,
+      poTitle: r.purchaseOrder?.title ?? "PO",
+      status: r.status,
+      statusLabel: meta.label,
+      statusColor: meta.color,
+      itemLabel: r.itemName || "ทั้งรายการ",
+      qty: r.qty,
+      problemLabel: RETURN_PROBLEM[r.problemType] ?? r.problemType,
+      propertyName: r.propertyId ? (propNames[r.propertyId] ?? "") : "",
+      createdByName: (r.createdBy && names[r.createdBy]) || "ไม่ทราบ",
+      createdAtLabel: fmtThaiDate(r.createdAt),
+    };
+  });
+  return { canCreate, boardOrders, boardReturns };
+}
+
+async function returnNew(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.poView)) return { redirect: "/" };
+
+  // เลือกได้เฉพาะรายการที่ผ่านการอนุมัติ/ซื้อ/รับของแล้ว (เหมือนของเดิม)
+  const all = await listPurchaseOrders(session.orgId);
+  const pos = all
+    .filter((o) => ["approved", "ordered", "received"].includes(o.status))
+    .map((o) => ({
+      id: o.id,
+      title: o.title,
+      items: poItemsFromJson(o.items).map((i) => i.name),
+    }));
+  return { pos };
+}
+
+async function returnDetail(session: OrgSession, params: Params) {
+  const id = params.id ?? "";
+  if (!hasPermission(session, MAINT_PERMS.poView)) return { redirect: "/" };
+  const orgId = session.orgId;
+
+  const r = await getEquipmentReturn(orgId, id);
+  if (!r) return { notFound: true as const };
+
+  const names = await userNameMap(orgId, [r.createdBy, r.resolvedBy]);
+  const meta = returnStatusMeta(r.status);
+
+  // ผู้จัดการขึ้นไป หรือผู้แจ้งเอง จัดการได้ (เหมือน canManage เดิม)
+  const isManagerUp = hasPermission(session, MAINT_PERMS.contractorManage);
+  const canManage = isManagerUp || r.createdBy === session.userId;
+  return { r, names, meta, isManagerUp, canManage };
+}
+
+async function activityLog(session: OrgSession, params: Params) {
+  if (!isSuperAdmin(session) && !session.roles.some((r) => ACTIVITY_LOG_ROLES.includes(r))) return { redirect: "/maintenance" };
+  const field = "rounded-(--radius) border border-(--line) bg-(--bg) px-2.5 py-2 text-sm";
+  return { field };
+}
+
+async function lineLog(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.admin)) return { redirect: "/" };
+  const logs = await listLineLogs(session.orgId);
+  const names = await userNameMap(
+    session.orgId,
+    logs.map((l) => l.userId)
+  );
+  return { logs, names };
+}
+
+async function woList(session: OrgSession, params: Params) {
+  if (!hasPermission(session, MAINT_PERMS.workorderView)) return { redirect: "/" };
+  const orgId = session.orgId;
+  const showHowto = (hasPermission(session, MAINT_PERMS.workorderComplete) || hasPermission(session, MAINT_PERMS.workorderManage)) && (await loadCloserSettle(orgId));
+
+  const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);
+  // สติกเกอร์บนการ์ด (13/12/2569) — ให้ได้เฉพาะคนที่ติ๊ก "เจ้าของ/หัวหน้า" ในรายชื่อพนักงาน เหมือนบอร์ดงาน (server ตรวจซ้ำ)
+  const [directory, customStickers] = await Promise.all([listDirectory(orgId), readStore<Sticker[]>(orgId, "stickers")]);
+  const stickerConfig = {
+    canSticker: directory.some((u) => u.id === session.userId && u.isOwner),
+    stickers: customStickers.data ?? defaultStickers,
+    viewerId: session.userId,
+  };
+  // ใครเห็นใบไหน — กติกากลางอยู่ที่ data/work-order-access.ts (หน้ารายละเอียด
+  // ใช้ตัวเดียวกัน) ผู้ดูแลบ้านต้องรู้ก่อนว่าดูแลบ้านหลังไหนบ้าง จึงต้อง await
+  // ก่อนจะ query ใบงาน
+  const access = await workOrderAccess(session);
+  const tracking = await loadExpenseTracking(orgId);
+  // ฟอร์มสร้างใบงานในหน้าต่างซ้อน — โหลดรายชื่อมากับบอร์ดเลย กดแล้วเด้งทันที
+  const formUsers = canCreate ? await listOrgUsers(orgId) : [];
+  return { orgId, showHowto, canCreate, stickerConfig, access, tracking, formUsers };
+}
+
+async function dashboard(session: OrgSession, params: Params) {
+  const recentLimit = Math.min(RECENT_MAX, Math.max(RECENT_STEP, Number.parseInt(params.recent ?? "", 10) || RECENT_STEP));
+  if (!hasPermission(session, MAINT_PERMS.access)) return { redirect: "/" };
+  const orgId = session.orgId;
+
+  const now = new Date();
+  // ใบงานบนแดชบอร์ดกรองด้วยกติกาเดียวกับหน้ารายการ (data/work-order-access.ts)
+  const access = await workOrderAccess(session);
+  const [stats, noExpense, recentPlusOne, properties, propCats, monthExpenses, scoreWatch, pileups] =
+    await Promise.all([
+      dashboardStats(orgId, access),
+      noExpenseWorkOrderCount(orgId, access),
+      // ขอเกินมา 1 ใบ ไว้รู้ว่ายังมีให้ดูเพิ่มไหม
+      recentWorkOrders(orgId, access, recentLimit + 1),
+      listProperties(orgId),
+      propertyCategoryMap(orgId),
+      listExpensesForMonth(orgId, now.getFullYear(), now.getMonth() + 1),
+      // คะแนนรวมทั้งบริษัทเฉพาะคนที่ดูผลงานรายคนได้ — คนอื่นเห็นของตัวเอง
+      maintenanceScoreWatch(orgId, access, hasPermission(session, ADMIN_PERMS.performanceView)),
+      // PM ค้างหลายรอบ (แบบนับรอบ) — CEO เป็นคนตัดสิน คนอื่นไม่ต้องเห็นกล่องนี้
+      canViewAll(session) ? countPileups(orgId) : Promise.resolve(0),
+    ]);
+
+  const recent = recentPlusOne.slice(0, recentLimit);
+  const recentHasMore = recentPlusOne.length > recentLimit && recentLimit < RECENT_MAX;
+
+  const propNames: Record<string, string> = Object.fromEntries(
+    properties.map((p) => [p.id, p.name])
+  );
+
+  // ยอดต่อบ้านของเดือนนี้ (ข้ามรายการ "ไม่มีค่าใช้จ่าย")
+  const byProperty = new Map<string, number>();
+  for (const e of monthExpenses) {
+    if (e.isNoExpense) continue;
+    const pid = e.propertyId ?? "unknown";
+    byProperty.set(pid, (byProperty.get(pid) ?? 0) + Number(e.amount));
+  }
+
+  // จัดกลุ่มตามหมวดที่ถูกจัดไว้ที่หน้า "บ้าน" — ไม่เดาจากชื่อบ้านอีกต่อไป
+  const catMap = new Map<string, DonutCategory>();
+  for (const [pid, value] of byProperty) {
+    const name = propNames[pid] ?? pid;
+    const label =
+      pid === "unknown" ? "ไม่ระบุบ้าน" : (propCats[pid] ?? "ยังไม่จัดหมวด");
+    const c = catMap.get(label) ?? {
+      key: label,
+      label,
+      items: [],
+    };
+    c.items.push({
+      key: pid,
+      label: pid === "unknown" ? "ไม่ระบุบ้าน" : name,
+      value,
+    });
+    catMap.set(label, c);
+  }
+  const categories = Array.from(catMap.values()).sort(
+    (a, b) =>
+      b.items.reduce((s, i) => s + i.value, 0) -
+      a.items.reduce((s, i) => s + i.value, 0)
+  );
+  return { stats, noExpense, scoreWatch, pileups, recent, recentHasMore, propNames, categories };
+}
+
 export const maintenanceLoaders = {
+  "maintenance.dashboard": dashboard,
+  "maintenance.woList": woList,
+  "maintenance.lineLog": lineLog,
+  "maintenance.activityLog": activityLog,
+  "maintenance.returnDetail": returnDetail,
+  "maintenance.returnNew": returnNew,
+  "maintenance.poList": poList,
+  "maintenance.poNew": poNew,
+  "maintenance.propertyDetail": propertyDetail,
+  "maintenance.propertyEdit": propertyEdit,
+  "maintenance.propertiesList": propertiesList,
+  "maintenance.propertyNew": propertyNew,
+  "maintenance.pmRounds": pmRounds,
+  "maintenance.pmNew": pmNew,
+  "maintenance.expenseReport": expenseReport,
+  "maintenance.expenseReceipts": expenseReceipts,
+  "maintenance.expensesList": expensesList,
+  "maintenance.equipmentOverview": equipmentOverview,
+  "maintenance.contractorDetail": contractorDetail,
+  "maintenance.contractorsList": contractorsList,
+  "maintenance.assetsList": assetsList,
   "maintenance.workOrder": woDetail,
   "maintenance.purchaseOrder": poDetail,
   "maintenance.asset": assetDetail,

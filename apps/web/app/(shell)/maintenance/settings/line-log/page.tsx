@@ -1,22 +1,16 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { Info, MessageSquare, Check, X } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { listLineLogs } from "@/modules/maintenance/data/notify";
-import { userNameMap } from "@/modules/maintenance/data/users";
 import { fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 
 /** Log LINE — port จาก line_log_screen.dart */
 export default async function LineLogPage() {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.admin)) redirect("/");
-  const logs = await listLineLogs(session.orgId);
-  const names = await userNameMap(
-    session.orgId,
-    logs.map((l) => l.userId)
-  );
+  const _data = await readData("maintenance.lineLog", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { logs, names } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   return (
     <AppScaffold

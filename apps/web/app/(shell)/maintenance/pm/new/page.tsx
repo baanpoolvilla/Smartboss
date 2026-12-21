@@ -1,10 +1,5 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
-import { loadPerformanceSettings } from "@/lib/performance";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { listProperties } from "@/modules/maintenance/data/properties";
-import { listAssets } from "@/modules/maintenance/data/assets";
-import { listOrgUsers } from "@/modules/maintenance/data/users";
 import {
   PM_FREQUENCIES,
   roundsPerYearOptions,
@@ -21,19 +16,11 @@ export default async function NewPmPage({
   searchParams: Promise<{ propertyId?: string; assetId?: string }>;
 }) {
   const ceo = await ceoTitle();
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.pmManage)) redirect("/maintenance/pm");
-  const sp = await searchParams;
 
-  const [properties, assets, users, perf] = await Promise.all([
-    listProperties(session.orgId),
-    listAssets(session.orgId),
-    listOrgUsers(session.orgId),
-    loadPerformanceSettings(session.orgId),
-  ]);
-  const propNames: Record<string, string> = Object.fromEntries(
-    properties.map((p) => [p.id, p.name])
-  );
+  const sp = await searchParams;  const _data = await readData("maintenance.pmNew", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { properties, assets, users, perf, propNames } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   return (
     <AppScaffold title="เพิ่มแผน PM" width="max-w-none" backHref="/maintenance/pm">

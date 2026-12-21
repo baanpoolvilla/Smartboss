@@ -1,10 +1,6 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect, notFound } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { PropertyForm } from "@/modules/maintenance/components/property-form";
-import { listOrgUsers } from "@/modules/maintenance/data/users";
-import { getProperty } from "@/modules/maintenance/data/properties";
-import { listCategories } from "@/modules/maintenance/data/categories";
 import { updatePropertyAction } from "../../actions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 
@@ -14,16 +10,11 @@ export default async function EditPropertyPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.propertyManage)) {
-    redirect("/maintenance/properties");
-  }
-  const [property, caretakers, categories] = await Promise.all([
-    getProperty(session.orgId, id),
-    listOrgUsers(session.orgId),
-    listCategories(session.orgId),
-  ]);
-  if (!property) notFound();
+  const _data = await readData("maintenance.propertyEdit", { id });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { property, caretakers, categories } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   const action = updatePropertyAction.bind(null, id);
 

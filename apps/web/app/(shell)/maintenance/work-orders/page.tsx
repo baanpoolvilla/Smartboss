@@ -1,5 +1,6 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { loadCloserSettle, loadExpenseTracking, pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
+import { pendingExpenseWorkOrders } from "@/modules/maintenance/data/expense-tracking";
 import { expenseDueAt, isExpenseBacklog } from "@/modules/maintenance/lib/expense-deadline";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
@@ -9,12 +10,11 @@ import {
   listWorkOrderStubs,
   workOrderIdsWithExpenses,
 } from "@/modules/maintenance/data/work-orders";
-import { workOrderAccess } from "@/modules/maintenance/data/work-order-access";
 import {
   listProperties,
   propertyCategoryMap,
 } from "@/modules/maintenance/data/properties";
-import { listOrgUsers, userNameMap } from "@/modules/maintenance/data/users";
+import { userNameMap } from "@/modules/maintenance/data/users";
 import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
 import { loadDoneWorkOrderCardsAction } from "./actions";
 import { WoCreateDialog } from "@/modules/maintenance/components/wo-create-dialog";
@@ -27,10 +27,6 @@ import {
 } from "@/modules/maintenance/components/work-order-board";
 import { ClearFilterLink } from "@/modules/maintenance/components/work-order-detail-actions";
 import { WoStickerProvider } from "@/modules/maintenance/components/wo-sticker-context";
-import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
-import { readStore } from "@/modules/report_task/lib/db/org-store";
-import { defaultStickers } from "@/modules/report_task/data/stickers";
-import type { Sticker } from "@/modules/report_task/types";
 
 /** โหมดกรองจากแดชบอร์ด: today | urgent | no-expense */
 function titleFor(
@@ -56,27 +52,12 @@ export default async function WorkOrdersPage({
   searchParams: Promise<{ propertyId?: string; filter?: string; show?: string }>;
 }) {
   const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.workorderView)) redirect("/");
-  const orgId = session.orgId;
-  const { propertyId, filter, show } = await searchParams;
-  const showHowto = (hasPermission(session, MAINT_PERMS.workorderComplete) || hasPermission(session, MAINT_PERMS.workorderManage)) && (await loadCloserSettle(orgId));
-  const isFilterMode = filter === "today" || filter === "urgent" || filter === "no-expense";
 
-  const canCreate = hasPermission(session, MAINT_PERMS.workorderManage);
-  // สติกเกอร์บนการ์ด (13/12/2569) — ให้ได้เฉพาะคนที่ติ๊ก "เจ้าของ/หัวหน้า" ในรายชื่อพนักงาน เหมือนบอร์ดงาน (server ตรวจซ้ำ)
-  const [directory, customStickers] = await Promise.all([listDirectory(orgId), readStore<Sticker[]>(orgId, "stickers")]);
-  const stickerConfig = {
-    canSticker: directory.some((u) => u.id === session.userId && u.isOwner),
-    stickers: customStickers.data ?? defaultStickers,
-    viewerId: session.userId,
-  };
-  // ใครเห็นใบไหน — กติกากลางอยู่ที่ data/work-order-access.ts (หน้ารายละเอียด
-  // ใช้ตัวเดียวกัน) ผู้ดูแลบ้านต้องรู้ก่อนว่าดูแลบ้านหลังไหนบ้าง จึงต้อง await
-  // ก่อนจะ query ใบงาน
-  const access = await workOrderAccess(session);
-  const tracking = await loadExpenseTracking(orgId);
-  // ฟอร์มสร้างใบงานในหน้าต่างซ้อน — โหลดรายชื่อมากับบอร์ดเลย กดแล้วเด้งทันที
-  const formUsers = canCreate ? await listOrgUsers(orgId) : [];
+  const { propertyId, filter, show } = await searchParams;  const _data = await readData("maintenance.woList", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { orgId, showHowto, canCreate, stickerConfig, access, tracking, formUsers } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const isFilterMode = filter === "today" || filter === "urgent" || filter === "no-expense";
 
   const [stubs, properties, expenseSet, propCats] = await Promise.all([
     isFilterMode ? Promise.resolve([]) : listWorkOrderStubs(orgId, { propertyId, access }),

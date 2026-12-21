@@ -1,16 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { redirect, notFound } from "next/navigation";
 import { Pencil, Star } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import {
-  getContractor,
-  listContractorHistory,
-  contractorOptions,
-} from "@/modules/maintenance/data/contractors";
 import {
   selectClass,
   Field,
@@ -36,20 +30,11 @@ export default async function ContractorDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.contractorView)) redirect("/");
-  const orgId = session.orgId;
+  const _data = await readData("maintenance.contractorDetail", { id });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { contractor, canManage, history, options } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const contractor = await getContractor(orgId, id);
-  if (!contractor) notFound();
-  const canManage = hasPermission(session, MAINT_PERMS.contractorManage);
-  const [history, options] = await Promise.all([
-    listContractorHistory(orgId, id),
-    // ตัวเลือกหมวด/โซนของบริษัทนี้ ดึงเฉพาะตอนที่แก้ไขได้จริง
-    canManage
-      ? contractorOptions(orgId)
-      : Promise.resolve({ categories: [], zones: [] }),
-  ]);
 
   return (
     <AppScaffold

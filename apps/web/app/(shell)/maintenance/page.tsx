@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -10,29 +11,10 @@ import {
   CheckCircle2,
   XCircle,
 } from "lucide-react";
-import { requireOrg, hasPermission, canViewAll } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import {
-  dashboardStats,
-  noExpenseWorkOrderCount,
-  recentWorkOrders,
-} from "@/modules/maintenance/data/dashboard";
-import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
-import { workOrderAccess } from "@/modules/maintenance/data/work-order-access";
-import {
-  listProperties,
-  propertyCategoryMap,
-} from "@/modules/maintenance/data/properties";
-import {
-  ExpenseDonut,
-  type DonutCategory,
-} from "@/modules/maintenance/components/expense-donut";
+import { ExpenseDonut } from "@/modules/maintenance/components/expense-donut";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
-import { maintenanceScoreWatch } from "@/modules/maintenance/data/score-watch";
 import { ScoreWatchSection } from "@/modules/maintenance/components/score-watch-section";
-import { countPileups } from "@/modules/maintenance/data/pm-rounds";
 
 import { ceoTitle } from "@/lib/ceo-title";
 const STATUS_META: Record<
@@ -107,66 +89,10 @@ export default async function MaintenanceDashboardPage({
   const sp = (await searchParams) ?? {};
   const recentLimit = Math.min(RECENT_MAX, Math.max(RECENT_STEP, Number.parseInt(sp.recent ?? "", 10) || RECENT_STEP));
   const ceo = await ceoTitle();
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.access)) redirect("/");
-  const orgId = session.orgId;
+  const _data = await readData("maintenance.dashboard", { recent: sp.recent });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { stats, noExpense, scoreWatch, pileups, recent, recentHasMore, propNames, categories } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const now = new Date();
-  // ใบงานบนแดชบอร์ดกรองด้วยกติกาเดียวกับหน้ารายการ (data/work-order-access.ts)
-  const access = await workOrderAccess(session);
-  const [stats, noExpense, recentPlusOne, properties, propCats, monthExpenses, scoreWatch, pileups] =
-    await Promise.all([
-      dashboardStats(orgId, access),
-      noExpenseWorkOrderCount(orgId, access),
-      // ขอเกินมา 1 ใบ ไว้รู้ว่ายังมีให้ดูเพิ่มไหม
-      recentWorkOrders(orgId, access, recentLimit + 1),
-      listProperties(orgId),
-      propertyCategoryMap(orgId),
-      listExpensesForMonth(orgId, now.getFullYear(), now.getMonth() + 1),
-      // คะแนนรวมทั้งบริษัทเฉพาะคนที่ดูผลงานรายคนได้ — คนอื่นเห็นของตัวเอง
-      maintenanceScoreWatch(orgId, access, hasPermission(session, ADMIN_PERMS.performanceView)),
-      // PM ค้างหลายรอบ (แบบนับรอบ) — CEO เป็นคนตัดสิน คนอื่นไม่ต้องเห็นกล่องนี้
-      canViewAll(session) ? countPileups(orgId) : Promise.resolve(0),
-    ]);
-
-  const recent = recentPlusOne.slice(0, recentLimit);
-  const recentHasMore = recentPlusOne.length > recentLimit && recentLimit < RECENT_MAX;
-
-  const propNames: Record<string, string> = Object.fromEntries(
-    properties.map((p) => [p.id, p.name])
-  );
-
-  // ยอดต่อบ้านของเดือนนี้ (ข้ามรายการ "ไม่มีค่าใช้จ่าย")
-  const byProperty = new Map<string, number>();
-  for (const e of monthExpenses) {
-    if (e.isNoExpense) continue;
-    const pid = e.propertyId ?? "unknown";
-    byProperty.set(pid, (byProperty.get(pid) ?? 0) + Number(e.amount));
-  }
-
-  // จัดกลุ่มตามหมวดที่ถูกจัดไว้ที่หน้า "บ้าน" — ไม่เดาจากชื่อบ้านอีกต่อไป
-  const catMap = new Map<string, DonutCategory>();
-  for (const [pid, value] of byProperty) {
-    const name = propNames[pid] ?? pid;
-    const label =
-      pid === "unknown" ? "ไม่ระบุบ้าน" : (propCats[pid] ?? "ยังไม่จัดหมวด");
-    const c = catMap.get(label) ?? {
-      key: label,
-      label,
-      items: [],
-    };
-    c.items.push({
-      key: pid,
-      label: pid === "unknown" ? "ไม่ระบุบ้าน" : name,
-      value,
-    });
-    catMap.set(label, c);
-  }
-  const categories = Array.from(catMap.values()).sort(
-    (a, b) =>
-      b.items.reduce((s, i) => s + i.value, 0) -
-      a.items.reduce((s, i) => s + i.value, 0)
-  );
 
   return (
     <AppScaffold title="แดชบอร์ด">

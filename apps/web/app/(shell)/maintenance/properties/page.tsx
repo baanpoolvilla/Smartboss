@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -7,9 +8,7 @@ import {
   CalendarClock,
   ChevronRight,
 } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import {
   createCategoryAction,
   renameCategoryAction,
@@ -17,14 +16,8 @@ import {
   moveCategoryAction,
   setPropertyCategoryAction,
 } from "./actions";
-import {
-  listProperties,
-  workOrderStatusCounts,
-} from "@/modules/maintenance/data/properties";
-import { listCategoriesWithCount } from "@/modules/maintenance/data/categories";
 import { CategoryManager } from "@/modules/maintenance/components/category-manager";
 import { PropertyCategoryPicker } from "@/modules/maintenance/components/property-category-picker";
-import { userNameMap } from "@/modules/maintenance/data/users";
 import {
   AppScaffold,
   AppBarLink,
@@ -71,60 +64,10 @@ function StatusDot({
 }
 
 export default async function PropertiesListPage() {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.propertyView)) redirect("/");
-  const canManage = hasPermission(session, MAINT_PERMS.propertyManage);
-  const orgId = session.orgId;
+  const _data = await readData("maintenance.propertiesList", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { canManage, categories, properties, archivedProperties, counts, caretakerNames, pickerOptions, sections } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const [allProperties, categories] = await Promise.all([
-    listProperties(orgId),
-    listCategoriesWithCount(orgId),
-  ]);
-  // บ้านที่เลิกใช้ไม่ปนในรายชื่อ — อยู่ในกล่องพับท้ายหน้า เปิดเข้าไปกด "ใช้บ้านนี้ต่อ" ได้
-  const properties = allProperties.filter((p) => !p.archivedAt);
-  const archivedProperties = allProperties.filter((p) => p.archivedAt);
-  const counts = await workOrderStatusCounts(
-    orgId,
-    properties.map((p) => p.id)
-  );
-  const caretakerNames = await userNameMap(
-    orgId,
-    properties.map((p) => p.caretakerId)
-  );
-
-  /*
-   * จัดกลุ่มตามหมวดที่ "ถูกเลือกไว้" ไม่ใช่เดาจากชื่อบ้านเหมือนเดิม
-   *
-   * ไล่จาก categories ก่อนเสมอ ⇒ หมวดที่ยังไม่มีบ้านก็ยังโผล่บนหน้าจอ
-   * (ของเดิมสร้างกลุ่มจากบ้านที่มีอยู่ ⇒ หมวดเปล่าไม่มีทางแสดง)
-   * และลำดับหมวดตรงกับที่ตั้งไว้ในกล่องจัดการหมวด ไม่ใช่เรียงตามตัวอักษร
-   */
-  const byCategory = new Map<string, typeof properties>(
-    categories.map((c) => [c.id, [] as typeof properties])
-  );
-  const uncategorised: typeof properties = [];
-  for (const p of properties) {
-    const list = p.categoryId ? byCategory.get(p.categoryId) : undefined;
-    if (list) list.push(p);
-    else uncategorised.push(p);
-  }
-
-  const pickerOptions = categories.map((c) => ({
-    id: c.id,
-    displayName: c.displayName,
-  }));
-
-  const sections: { key: string; title: string; rows: typeof properties }[] = [
-    ...categories.map((c) => ({
-      key: c.id,
-      title: c.displayName,
-      rows: byCategory.get(c.id)!,
-    })),
-    // กองท้ายสุดเสมอ และแสดงก็ต่อเมื่อมีบ้านตกค้างจริง
-    ...(uncategorised.length > 0
-      ? [{ key: "__none__", title: "ยังไม่จัดหมวด", rows: uncategorised }]
-      : []),
-  ];
 
   return (
     <AppScaffold

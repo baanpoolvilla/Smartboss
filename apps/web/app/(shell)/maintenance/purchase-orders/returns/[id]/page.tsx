@@ -1,14 +1,8 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect, notFound } from "next/navigation";
 import { Package, AlertTriangle, User, CheckCircle2 } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import {
-  getEquipmentReturn,
-  returnStatusMeta,
-  RETURN_PROBLEM,
-} from "@/modules/maintenance/data/equipment-returns";
-import { userNameMap } from "@/modules/maintenance/data/users";
+import { RETURN_PROBLEM } from "@/modules/maintenance/data/equipment-returns";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { SectionCard } from "@/modules/maintenance/components/ui";
 import { PhotoStrip } from "@/modules/maintenance/components/photos";
@@ -50,19 +44,11 @@ export default async function ReturnDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.poView)) redirect("/");
-  const orgId = session.orgId;
+  const _data = await readData("maintenance.returnDetail", { id });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { r, names, meta, isManagerUp, canManage } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const r = await getEquipmentReturn(orgId, id);
-  if (!r) notFound();
-
-  const names = await userNameMap(orgId, [r.createdBy, r.resolvedBy]);
-  const meta = returnStatusMeta(r.status);
-
-  // ผู้จัดการขึ้นไป หรือผู้แจ้งเอง จัดการได้ (เหมือน canManage เดิม)
-  const isManagerUp = hasPermission(session, MAINT_PERMS.contractorManage);
-  const canManage = isManagerUp || r.createdBy === session.userId;
 
   return (
     <AppScaffold

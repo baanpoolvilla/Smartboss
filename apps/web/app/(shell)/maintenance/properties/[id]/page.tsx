@@ -1,3 +1,4 @@
+import { readData } from "@/lib/data-api/read";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
@@ -10,17 +11,10 @@ import {
   ChevronRight,
   Wallet,
 } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { getProperty, propertyDependentCounts } from "@/modules/maintenance/data/properties";
-import { propertyExpenseSummary } from "@/modules/maintenance/data/expenses";
 import { formatBaht, categoryLabel } from "@/modules/maintenance/lib/expense";
-import { categoryNameById } from "@/modules/maintenance/data/categories";
-import { listAssets, lastMaintenanceDates } from "@/modules/maintenance/data/assets";
-import { userNameMap } from "@/modules/maintenance/data/users";
 import { createAssetAction } from "../../assets/actions";
 import { PropertyArchiveButtons } from "./property-archive-buttons";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
@@ -46,29 +40,11 @@ export default async function PropertyDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.propertyView)) redirect("/");
-  const orgId = session.orgId;
+  const _data = await readData("maintenance.propertyDetail", { id });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  if ("notFound" in _data) notFound();
+  const { property, canManageProp, canManageAsset, canArchiveProp, depCounts, assets, expenseSum, caretakerNames, lastMaint, categoryNames } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const property = await getProperty(orgId, id);
-  if (!property) notFound();
-
-  const canManageProp = hasPermission(session, MAINT_PERMS.propertyManage);
-  const canManageAsset = hasPermission(session, MAINT_PERMS.assetManage);
-  const canArchiveProp = canManageProp || hasPermission(session, MAINT_PERMS.propertyArchive);
-  const depCounts = canManageProp ? await propertyDependentCounts(orgId, id) : { workOrders: 0, pm: 0, assets: 0 };
-
-  const assets = await listAssets(orgId, id);
-  // ค่าใช้จ่ายของบ้านนี้ — เห็นเฉพาะคนที่ดูค่าใช้จ่ายได้ (สิทธิ์เดียวกับเมนูค่าใช้จ่าย)
-  const canSeeExpense = hasPermission(session, MAINT_PERMS.expenseView);
-  const expenseSum = canSeeExpense ? await propertyExpenseSummary(orgId, id) : null;
-  const [caretakerNames, lastMaint, categoryNames] = await Promise.all([
-    userNameMap(orgId, [property.caretakerId]),
-    lastMaintenanceDates(orgId, assets.map((a) => a.id)),
-    property.categoryId
-      ? categoryNameById(orgId)
-      : Promise.resolve({} as Record<string, string>),
-  ]);
 
   return (
     <AppScaffold

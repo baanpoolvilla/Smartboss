@@ -1,21 +1,15 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { listContractors } from "@/modules/maintenance/data/contractors";
 import {
   selectClass,
   Field,
   ComboInput,
 } from "@/modules/maintenance/components/ui";
-import { facetsOf, UNSET } from "@/modules/maintenance/lib/contacts";
-import {
-  ContactList,
-  type ContactRow,
-} from "@/modules/maintenance/components/contact-list";
+import { ContactList } from "@/modules/maintenance/components/contact-list";
 import { createContractorAction } from "./actions";
 import { AppScaffold, Fab } from "@/modules/maintenance/components/app-scaffold";
 
@@ -24,37 +18,11 @@ export default async function ContractorsPage({
 }: {
   searchParams: Promise<{ add?: string }>;
 }) {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.contractorView)) redirect("/");
-  const canManage = hasPermission(session, MAINT_PERMS.contractorManage);
-  // เพิ่ม Contact ได้ แม้แก้/ลบไม่ได้ (สิทธิ์ contractor.create — ผู้ดูแลบ้าน)
-  const canAdd = canManage || hasPermission(session, MAINT_PERMS.contractorCreate);
-  const { add } = await searchParams;
 
-  const all = await listContractors(session.orgId);
+  const { add } = await searchParams;  const _data = await readData("maintenance.contractorsList", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { canAdd, rows, catOptions, zoneOptions } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  // Decimal ของ Prisma ส่งข้าม server→client ไม่ได้ ต้องแปลงเป็น number ที่นี่
-  const rows: ContactRow[] = all.map((c) => ({
-    id: c.id,
-    name: c.name,
-    phone: c.phone,
-    email: c.email,
-    specialty: c.specialty,
-    companyName: c.companyName,
-    zone: c.zone,
-    category: c.category,
-    rating: c.rating,
-    price: c.price != null ? Number(c.price) : null,
-    isActive: c.isActive,
-  }));
-
-  // ตัวเลือกในฟอร์ม = ค่าที่บริษัทนี้ใช้อยู่จริง ไม่ใช่รายการตายตัวในโค้ด
-  const catOptions = facetsOf(rows, (c) => c.category)
-    .filter((f) => f.value !== UNSET)
-    .map((f) => f.value);
-  const zoneOptions = facetsOf(rows, (c) => c.zone)
-    .filter((f) => f.value !== UNSET)
-    .map((f) => f.value);
 
   return (
     <AppScaffold

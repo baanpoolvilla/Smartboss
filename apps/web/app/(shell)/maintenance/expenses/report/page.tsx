@@ -1,11 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { AppBarBack, AppBarMonthNav } from "@/modules/maintenance/components/app-bar-month-nav";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
 import { listProperties } from "@/modules/maintenance/data/properties";
 import {
@@ -22,12 +21,12 @@ export default async function ExpenseReportPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string }>;
 }) {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.expenseView)) redirect("/");
-  const orgId = session.orgId;
 
-  const sp = await searchParams;
-  const now = new Date();
+
+  const sp = await searchParams;  const _data = await readData("maintenance.expenseReport", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  let { orgId, now, grand } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const year = Number(sp.year) || now.getFullYear();
   const month = Number(sp.month) || now.getMonth() + 1;
 
@@ -40,7 +39,6 @@ export default async function ExpenseReportPage({
   );
 
   const byProp = new Map<string, typeof expenses>();
-  let grand = 0;
   for (const e of expenses) {
     const pid = e.propertyId ?? "unknown";
     if (!byProp.has(pid)) byProp.set(pid, []);

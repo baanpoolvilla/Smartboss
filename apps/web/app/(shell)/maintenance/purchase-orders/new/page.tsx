@@ -1,6 +1,6 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
+import { requireOrg } from "@smartboss/auth";
 import { listProperties, getProperty } from "@/modules/maintenance/data/properties";
 import { listOrgUsers } from "@/modules/maintenance/data/users";
 import { getWorkOrder } from "@/modules/maintenance/data/work-orders";
@@ -24,12 +24,11 @@ export default async function NewPoPage({
 }) {
   const ceo = await ceoTitle();
   const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.poCreate)) {
-    redirect("/maintenance/purchase-orders");
-  }
-  // role สูง (อนุมัติได้) เปิด PO ได้เลยโดยไม่ต้องรออนุมัติ
-  const canOpenPo = hasPermission(session, MAINT_PERMS.poApprove);
-  const { workOrderId, from } = await searchParams;
+
+  const { workOrderId, from } = await searchParams;  const _data = await readData("maintenance.poNew", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { canOpenPo } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const fromTasks = from === "tasks";
 
   const [properties, users, wo] = await Promise.all([

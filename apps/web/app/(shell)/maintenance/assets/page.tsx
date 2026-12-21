@@ -1,11 +1,8 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Package } from "lucide-react";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { listAssets, lastMaintenanceDates } from "@/modules/maintenance/data/assets";
-import { listProperties } from "@/modules/maintenance/data/properties";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 
 function fmtDate(d: Date | null | undefined): string {
@@ -14,19 +11,10 @@ function fmtDate(d: Date | null | undefined): string {
 }
 
 export default async function AssetsListPage() {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.assetView)) redirect("/");
-  const orgId = session.orgId;
+  const _data = await readData("maintenance.assetsList", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { assets, propNames, lastMaint } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const [assets, properties] = await Promise.all([
-    listAssets(orgId),
-    listProperties(orgId),
-  ]);
-  const propNames = Object.fromEntries(properties.map((p) => [p.id, p.name]));
-  const lastMaint = await lastMaintenanceDates(
-    orgId,
-    assets.map((a) => a.id)
-  );
 
   return (
     <AppScaffold title="อุปกรณ์ทั้งหมด" backHref="/maintenance/properties">

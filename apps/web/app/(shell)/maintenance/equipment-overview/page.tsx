@@ -1,10 +1,6 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
-import { listPmSchedules } from "@/modules/maintenance/data/pm";
-import { listProperties } from "@/modules/maintenance/data/properties";
-import { listAssets } from "@/modules/maintenance/data/assets";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { freqLabel } from "@/modules/maintenance/lib/pm-schedule";
 import { ChipLink } from "@/modules/maintenance/components/ui";
@@ -32,23 +28,12 @@ export default async function EquipmentOverviewPage({
 }: {
   searchParams: Promise<{ type?: string }>;
 }) {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.pmView)) redirect("/");
-  const orgId = session.orgId;
-  const { type } = await searchParams;
-  const selected = TYPES.find((t) => t.key === type) ?? TYPES[0];
 
-  const [schedules, properties, assets] = await Promise.all([
-    listPmSchedules(orgId),
-    listProperties(orgId),
-    listAssets(orgId),
-  ]);
-  const propNames: Record<string, string> = Object.fromEntries(
-    properties.map((p) => [p.id, p.name])
-  );
-  const assetNames: Record<string, string> = Object.fromEntries(
-    assets.map((a) => [a.id, a.name])
-  );
+  const { type } = await searchParams;  const _data = await readData("maintenance.equipmentOverview", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { schedules, propNames, assetNames } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
+  const selected = TYPES.find((t) => t.key === type) ?? TYPES[0];
 
   const filtered = schedules
     .filter((s) => {

@@ -21,8 +21,13 @@ export async function readData<K extends keyof Loaders>(name: K, params: Record<
   const res = await fetch(`${base}/api/data/${name}?${query}`, {
     headers: { cookie: (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
     cache: "no-store",
+    // ห้ามตามการเปลี่ยนเส้นทาง (เช่น บัตรหมดอายุกลางคำขอ → หน้าต่ออายุ) ไม่งั้นได้ HTML แทน JSON
+    redirect: "manual",
     signal: AbortSignal.timeout(30_000),
   });
-  if (!res.ok) throw new Error(`data-api ${name}: ${res.status}`);
+  if (!res.ok) {
+    const detail = await res.text().then((t) => t.slice(0, 300)).catch(() => "");
+    throw new Error(`data-api ${name}: ${res.status} ${detail}`.trim());
+  }
   return decode<Awaited<ReturnType<Loaders[K]>>>(await res.text());
 }

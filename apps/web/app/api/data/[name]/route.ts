@@ -12,6 +12,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ name
   const { name } = await params;
   if (!Object.hasOwn(loaders, name)) return Response.json({ error: "ไม่พบข้อมูลชุดนี้" }, { status: 404 });
   const session = await requireOrg();
-  const data = await loaders[name as keyof typeof loaders](session, Object.fromEntries(new URL(request.url).searchParams));
-  return new Response(encode(data), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  try {
+    const data = await loaders[name as keyof typeof loaders](session, Object.fromEntries(new URL(request.url).searchParams));
+    return new Response(encode(data), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  } catch (error) {
+    // ให้ข้อความจริงขึ้น log และกลับไปถึงหน้าเว็บ ไม่ใช่แค่ "500" (redirect/notFound ของ Next ปล่อยผ่านตามเดิม)
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    console.error(`[data-api] ${name} ล้มเหลว`, error);
+    return Response.json({ error: error instanceof Error ? error.message : "ผิดพลาด" }, { status: 500 });
+  }
 }

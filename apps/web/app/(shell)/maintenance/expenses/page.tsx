@@ -1,11 +1,10 @@
+import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Wallet, Download, ReceiptText, History } from "lucide-react";
 import { AppBarMonthNav } from "@/modules/maintenance/components/app-bar-month-nav";
-import { requireOrg, hasPermission, isSuperAdmin } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
-import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { listExpensesForMonth } from "@/modules/maintenance/data/expenses";
 import { listProperties } from "@/modules/maintenance/data/properties";
 import { listWorkOrders } from "@/modules/maintenance/data/work-orders";
@@ -33,14 +32,12 @@ export default async function ExpensesReportPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string; cat?: string }>;
 }) {
-  const session = await requireOrg();
-  if (!hasPermission(session, MAINT_PERMS.expenseView)) redirect("/");
-  const orgId = session.orgId;
-  const canManage = hasPermission(session, MAINT_PERMS.expenseManage);
-  const canDelete = isSuperAdmin(session);
 
-  const sp = await searchParams;
-  const now = new Date();
+
+  const sp = await searchParams;  const _data = await readData("maintenance.expensesList", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  let { orgId, canManage, canDelete, now, grandTotal } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
   const year = Number(sp.year) || now.getFullYear();
   const month = Number(sp.month) || now.getMonth() + 1;
   const cat = sp.cat || null;
@@ -87,7 +84,6 @@ export default async function ExpensesReportPage({
 
   // group by property
   const byProp = new Map<string, typeof filtered>();
-  let grandTotal = 0;
   for (const e of filtered) {
     const pid = e.propertyId ?? "unknown";
     if (!byProp.has(pid)) byProp.set(pid, []);

@@ -1,21 +1,18 @@
+import { readData } from "@/lib/data-api/read";
 import { redirect } from "next/navigation";
-import { canViewAll, requireOrg } from "@smartboss/auth";
 
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { PmPileupCard } from "@/modules/maintenance/components/pm-pileup-card";
-import { listPileups } from "@/modules/maintenance/data/pm-rounds";
-import { userNameMap } from "@/modules/maintenance/data/users";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { freqLabel } from "@/modules/maintenance/lib/pm-schedule";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 
 /** PM ค้างหลายรอบ — CEO ตัดสิน (ผู้ใช้ 2/11/2569) */
 export default async function PmPileupsPage() {
-  const session = await requireOrg();
-  if (!canViewAll(session)) redirect("/maintenance");
-  const pileups = await listPileups(session.orgId);
-  const names = await userNameMap(session.orgId, pileups.flatMap((p) => p.rounds.map((r) => r.assignedTo)));
-  const now = Date.now();
+  const _data = await readData("maintenance.pmRounds", {  });
+  if ("redirect" in _data) redirect(_data.redirect as string);
+  const { pileups, names, now } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+
 
   return (
     <AppScaffold title="PM ค้างหลายรอบ" backHref="/maintenance">
