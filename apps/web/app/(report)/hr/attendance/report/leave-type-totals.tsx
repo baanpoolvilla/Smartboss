@@ -13,11 +13,19 @@ export interface LeaveTypeGroup {
  * ป้ายวันลาแยกประเภท — กดแล้วเห็นว่าใครลา วันไหน (ผู้ใช้ 10/11/2569 "ให้ HR CEO เข้ามาดูง่าย")
  * ตอนพิมพ์: ซ่อนกล่องรายชื่อ ให้เอกสารเหมือนเดิม
  */
-export function LeaveTypeTotals({ groups }: { groups: LeaveTypeGroup[] }) {
+export function LeaveTypeTotals({
+  groups,
+  dateLabel = "วันที่ลา",
+  emptyText = "ไม่มีวันลาในเดือนนี้",
+}: {
+  groups: LeaveTypeGroup[];
+  dateLabel?: string;
+  emptyText?: string;
+}) {
   const [picked, setPicked] = useState<string | null>(null);
   const open = groups.find((g) => g.name === picked) ?? null;
 
-  if (groups.length === 0) return <p className="text-xs text-(--ink-soft)">ไม่มีวันลาในเดือนนี้</p>;
+  if (groups.length === 0) return <p className="text-xs text-(--ink-soft)">{emptyText}</p>;
 
   return (
     <>
@@ -67,7 +75,7 @@ export function LeaveTypeTotals({ groups }: { groups: LeaveTypeGroup[] }) {
             <thead>
               <tr className="text-left text-[11px] text-(--ink-soft)">
                 <th className="border-b border-(--line) px-3 py-1.5 font-semibold">พนักงาน</th>
-                <th className="border-b border-(--line) px-3 py-1.5 font-semibold">วันที่ลา</th>
+                <th className="border-b border-(--line) px-3 py-1.5 font-semibold">{dateLabel}</th>
                 <th className="border-b border-(--line) px-3 py-1.5 text-right font-semibold">จำนวน</th>
               </tr>
             </thead>

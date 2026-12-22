@@ -1,4 +1,5 @@
 import { billingStatus } from "@/lib/data-api/remote";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
@@ -10,6 +11,9 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { payableTotal, sellerInfo, splitVat, vatSettings, type BuyerProfile } from "@/lib/billing/receipt";
 import { billingAmount, billingConfig, billingPrice, cardEnabled, coveragePeriods, isBillableOrg, isValidMonths, nextPaidUntil, yearlyDiscountPercent } from "@/lib/billing/rules";
+import { LanguageSwitch } from "@/components/language-switch";
+import { LOCALE_COOKIE } from "@/lib/i18n";
+import { COPY, localize, type Lang } from "./copy";
 import { Countdown } from "./countdown";
 import { promptPayPayload } from "@/lib/billing/promptpay";
 import { payByCardAction, saveBillingProfileAction, submitSlipAction } from "./actions";
@@ -17,23 +21,34 @@ import { payByCardAction, saveBillingProfileAction, submitSlipAction } from "./a
 export const dynamic = "force-dynamic";
 
 const fieldClass = "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--brand-navy) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-navy)/20";
-const day = (d: Date | null) => (d ? d.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "long", year: "numeric" }) : "—");
-const dt = (d: Date) => `${d.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} น.`;
-const shortDay = (d: Date) => d.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" });
-const baht = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** จำนวนเต็มไม่มีทศนิยม · มีเศษสตางค์แสดงสองตำแหน่ง (ต้องตรงกับยอดรวมที่จ่ายจริง) */
-const bahtShort = (n: number) => (Number.isInteger(n) ? n.toLocaleString("th-TH") : n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+/** ตัวจัดรูปแบบวันที่/เงินตามภาษา (ไทย = พ.ศ. · อังกฤษ = ค.ศ. เวลาไทย) */
+function formatters(lang: Lang) {
+  const loc = COPY[lang].locale;
+  const zone = { timeZone: "Asia/Bangkok" } as const;
+  return {
+    day: (d: Date | null) => (d ? d.toLocaleDateString(loc, { ...zone, day: "numeric", month: "long", year: "numeric" }) : "—"),
+    dt: (d: Date) => `${d.toLocaleString(loc, { ...zone, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}${lang === "th" ? " น." : ""}`,
+    shortDay: (d: Date) => d.toLocaleDateString(loc, { ...zone, day: "numeric", month: "short", year: "numeric" }),
+    time: (d: Date) => d.toLocaleTimeString(loc, { ...zone, hour: "2-digit", minute: "2-digit" }),
+    baht: (n: number) => n.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    /** จำนวนเต็มไม่มีทศนิยม · มีเศษสตางค์แสดงสองตำแหน่ง (ต้องตรงกับยอดรวมที่จ่ายจริง) */
+    bahtShort: (n: number) => (Number.isInteger(n) ? n.toLocaleString(loc) : n.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+  };
+}
 
-const STATUS: Record<string, { label: string; cls: string; Icon: typeof Clock }> = {
-  pending: { label: "รอตรวจ", cls: "bg-amber-50 text-(--tone-warn)", Icon: Clock },
-  approved: { label: "ชำระแล้ว", cls: "bg-green-50 text-(--tone-ok)", Icon: CheckCircle2 },
-  rejected: { label: "ไม่ผ่าน", cls: "bg-(--danger-bg) text-(--danger)", Icon: XCircle },
+const STATUS: Record<string, { cls: string; Icon: typeof Clock }> = {
+  pending: { cls: "bg-amber-50 text-(--tone-warn)", Icon: Clock },
+  approved: { cls: "bg-green-50 text-(--tone-ok)", Icon: CheckCircle2 },
+  rejected: { cls: "bg-(--danger-bg) text-(--danger)", Icon: XCircle },
 };
 
 type Method = "card" | "qr";
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ months?: string; plan?: string; method?: string; msg?: string }> }) {
   const session = await requireOrg();
+  const lang: Lang = (await cookies()).get(LOCALE_COOKIE)?.value === "en" ? "en" : "th";
+  const L = COPY[lang];
+  const { day, dt, shortDay, time, baht, bahtShort } = formatters(lang);
   if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/");
   const config = billingConfig();
   const price = billingPrice();
@@ -68,23 +83,23 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const until = active ? paidUntil : trial ? org.trialEndsAt : (paidUntil ?? org.trialEndsAt);
   const daysLeft = until && (active || trial) ? Math.max(0, Math.ceil((until.getTime() - now.getTime()) / 86_400_000)) : null;
   const badge = active
-    ? { text: "ใช้งานอยู่", cls: "bg-white/15 text-white" }
+    ? { text: L.status.active, cls: "bg-white/15 text-white" }
     : trial
-      ? { text: "ทดลองใช้ฟรี", cls: "bg-white/15 text-white" }
+      ? { text: L.status.trial, cls: "bg-white/15 text-white" }
       : expired
-        ? { text: "หมดอายุแล้ว", cls: "bg-red-500/90 text-white" }
-        : { text: "ยังไม่ได้ชำระ", cls: "bg-white/15 text-white" };
+        ? { text: L.status.expired, cls: "bg-red-500/90 text-white" }
+        : { text: L.status.none, cls: "bg-white/15 text-white" };
 
   // ไทม์ไลน์: สมัคร → ทดลองใช้ → แต่ละครั้งที่ชำระ → หมดอายุ
   const periods = coveragePeriods(payments.filter((p) => p.status === "approved"), org.trialEndsAt);
   const timeline: { key: string; title: string; detail: string; Icon: typeof Flag; tone: string }[] = [
-    { key: "signup", title: "สมัครใช้งาน", detail: dt(org.createdAt), Icon: CalendarPlus, tone: "bg-(--brand-navy) text-white" },
+    { key: "signup", title: L.tSignup, detail: dt(org.createdAt), Icon: CalendarPlus, tone: "bg-(--brand-navy) text-white" },
   ];
   if (org.trialEndsAt) {
     timeline.push({
       key: "trial",
-      title: `ทดลองใช้ฟรี ${Math.max(1, Math.round((org.trialEndsAt.getTime() - org.createdAt.getTime()) / 86_400_000))} วัน`,
-      detail: `${dt(org.createdAt)} ถึง ${dt(org.trialEndsAt)}`,
+      title: L.tTrial(Math.max(1, Math.round((org.trialEndsAt.getTime() - org.createdAt.getTime()) / 86_400_000))),
+      detail: L.tRange(dt(org.createdAt), dt(org.trialEndsAt)),
       Icon: Gift,
       tone: "bg-(--bg-soft) text-(--ink)",
     });
@@ -92,8 +107,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   for (const [i, r] of periods.entries()) {
     timeline.push({
       key: r.id,
-      title: `${i === 0 ? "ชำระครั้งแรก" : "ต่ออายุ"} ${r.months} เดือน · ${dt(r.paidAt)}`,
-      detail: `ครอบคลุม ${dt(r.from)} ถึง ${dt(r.to)}`,
+      title: L.tPaid(i === 0 ? L.tFirst : L.tRenew, r.months, dt(r.paidAt)),
+      detail: L.tCovers(dt(r.from), dt(r.to)),
       Icon: CheckCircle2,
       tone: "bg-green-50 text-(--tone-ok)",
     });
@@ -101,8 +116,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (until) {
     timeline.push({
       key: "end",
-      title: active || trial ? "จะหมดอายุ" : "หมดอายุเมื่อ",
-      detail: `${dt(until)}${daysLeft !== null ? ` · อีก ${daysLeft.toLocaleString("th-TH")} วัน` : ""}`,
+      title: active || trial ? L.tWillExpire : L.tExpiredAt,
+      detail: `${dt(until)}${daysLeft !== null ? L.tDaysLeft(daysLeft) : ""}`,
       Icon: Flag,
       tone: active || trial ? "bg-amber-50 text-(--tone-warn)" : "bg-(--danger-bg) text-(--danger)",
     });
@@ -112,12 +127,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const untilFor = (m: number) => nextPaidUntil(now, m, paidUntil, org.trialEndsAt);
 
   return (
-    <AppScaffold title="ค่าบริการ" hideDefaultActions width="max-w-5xl">
+    <AppScaffold title={L.title} hideDefaultActions width="max-w-5xl">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+        <div className="flex justify-end"><LanguageSwitch locale={lang} /></div>
         {sp.msg && (
           <p role="status" className="flex items-start gap-2.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3.5 text-sm text-(--ink)">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />
-            <span>{sp.msg.slice(0, 200)}</span>
+            <span>{localize(sp.msg.slice(0, 200), lang)}</span>
           </p>
         )}
 
@@ -129,27 +145,27 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
                 {badge.text}
               </span>
-              <p className="mt-4 text-sm text-white/70">{active || trial ? "ใช้งานได้ถึง" : "วันที่หมดอายุ"}</p>
-              <p className="mt-0.5 text-3xl font-bold tracking-tight sm:text-4xl">{until ? day(until) : "ยังไม่มีการชำระ"}</p>
-              {until && <p className="mt-1 text-sm text-white/70">เวลา {until.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" })} น.</p>}
+              <p className="mt-4 text-sm text-white/70">{active || trial ? L.usableUntil : L.expiryDate}</p>
+              <p className="mt-0.5 text-3xl font-bold tracking-tight sm:text-4xl">{until ? day(until) : L.notPaidYet}</p>
+              {until && <p className="mt-1 text-sm text-white/70">{L.time(time(until))}</p>}
               {(active || trial) && until && (
                 <div className="mt-4">
-                  <p className="mb-2 text-xs text-white/70">เหลือเวลาใช้งาน</p>
-                  <Countdown until={until.getTime()} serverNow={now.getTime()} />
+                  <p className="mb-2 text-xs text-white/70">{L.timeLeft}</p>
+                  <Countdown until={until.getTime()} serverNow={now.getTime()} lang={lang} />
                 </div>
               )}
             </div>
             <div className="rounded-(--radius) bg-white/10 px-4 py-3 text-right">
-              <p className="text-xs text-white/70">ค่าบริการ</p>
+              <p className="text-xs text-white/70">{L.fee}</p>
               <p className="text-2xl font-bold">฿{bahtShort(price)}</p>
-              <p className="text-xs text-white/70">ต่อเดือน{vat.percent > 0 ? (vat.includesVat ? " (รวม VAT)" : " (ยังไม่รวม VAT)") : ""}</p>
+              <p className="text-xs text-white/70">{L.perMonth}{vat.percent > 0 ? (vat.includesVat ? L.inclVat : L.exclVat) : ""}</p>
             </div>
           </div>
         </section>
 
         {/* ช่วงเวลาการใช้งาน */}
         <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card) sm:p-6">
-          <h2 className="text-base font-bold text-(--ink)">ช่วงเวลาการใช้งานของคุณ</h2>
+          <h2 className="text-base font-bold text-(--ink)">{L.timelineTitle}</h2>
           <ol className="mt-4 flex flex-col">
             {timeline.map((t, i) => (
               <li key={t.key} className="relative flex gap-4 pb-5 last:pb-0">
@@ -172,14 +188,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card) sm:p-6">
               <h2 className="flex items-center gap-2.5 text-base font-bold text-(--ink)">
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-(--brand-navy) text-xs font-bold text-white">1</span>
-                เลือกระยะเวลา
+                {L.step1}
               </h2>
 
-              <div role="tablist" aria-label="รายเดือนหรือรายปี" className="mt-4 grid grid-cols-2 gap-1.5 rounded-full bg-(--bg-soft) p-1.5">
+              <div role="tablist" aria-label={L.tabsLabel} className="mt-4 grid grid-cols-2 gap-1.5 rounded-full bg-(--bg-soft) p-1.5">
                 {(
                   [
-                    ["month", "รายเดือน", 1],
-                    ["year", "รายปี", 12],
+                    ["month", L.monthly, 1],
+                    ["year", L.yearly, 12],
                   ] as const
                 ).map(([key, label, start]) => (
                   <Link
@@ -210,7 +226,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                       }`}
                     >
                       <span className="text-lg font-bold leading-none">{m}</span>
-                      <span className={`mt-1 text-[11px] leading-none ${m === months ? "text-white/80" : "text-(--ink-soft)"}`}>{m === 12 ? "เดือน (1 ปี)" : "เดือน"}</span>
+                      <span className={`mt-1 text-[11px] leading-none ${m === months ? "text-white/80" : "text-(--ink-soft)"}`}>{m === 12 ? L.month1yr : L.monthUnit}</span>
                     </Link>
                   ))}
                 </div>
@@ -231,15 +247,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                             <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
                           </span>
                         )}
-                        <span className="text-sm font-semibold text-(--ink)">{m / 12} ปี</span>
+                        <span className="text-sm font-semibold text-(--ink)">{L.years(m / 12)}</span>
                         {discount > 0 && (
-                          <span className="absolute left-3 top-0 -translate-y-1/2 rounded-full bg-(--tone-ok) px-2.5 py-0.5 text-[11px] font-bold text-white">ประหยัด {discount}%</span>
+                          <span className="absolute left-3 top-0 -translate-y-1/2 rounded-full bg-(--tone-ok) px-2.5 py-0.5 text-[11px] font-bold text-white">{L.save(discount)}</span>
                         )}
                         <span className="mt-1 flex items-baseline gap-2">
                           <span className="text-xl font-bold text-(--ink)">฿{bahtShort(payableTotal(price, m, discount, vat))}</span>
                           {discount > 0 && <span className="text-sm text-(--ink-soft) line-through">฿{bahtShort(payableTotal(price, m, 0, vat))}</span>}
                         </span>
-                        <span className="mt-0.5 text-xs text-(--ink-soft)">เฉลี่ย ฿{bahtShort(Math.round((payableTotal(price, m, discount, vat) / m) * 100) / 100)}/เดือน · ใช้ได้ถึง {shortDay(untilFor(m))}</span>
+                        <span className="mt-0.5 text-xs text-(--ink-soft)">{L.avg(bahtShort(Math.round((payableTotal(price, m, discount, vat) / m) * 100) / 100))} · {L.usableTo(shortDay(untilFor(m)))}</span>
                       </Link>
                     );
                   })}
@@ -247,7 +263,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               )}
 
               <p className="mt-4 rounded-(--radius) bg-(--bg-soft) px-3.5 py-2.5 text-sm text-(--ink)">
-                {plan === "year" ? `${months / 12} ปี` : `${months} เดือน`} · รวม <strong>฿{baht(amount)}</strong> · ใช้งานได้ถึง <strong>{day(afterPay)}</strong>
+                {L.pickSummary(plan === "year" ? L.years(months / 12) : L.unitMonths(months), "", "").a}<strong>฿{baht(amount)}</strong>{L.pickSummary("", "", "").c}<strong>{day(afterPay)}</strong>
               </p>
             </section>
 
@@ -258,30 +274,31 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   <div className="flex items-center justify-between gap-3">
                     <h2 className="flex items-center gap-2.5 text-base font-bold text-(--ink)">
                       <span className="grid h-6 w-6 place-items-center rounded-full bg-(--brand-navy) text-xs font-bold text-white">2</span>
-                      ข้อมูลสำหรับออกใบเสร็จ{vat.percent > 0 ? "/ใบกำกับภาษี" : ""}
+                      {L.step2(vat.percent > 0)}
                     </h2>
-                    <span className="text-xs font-semibold text-(--app-strong) group-open:hidden">{profile ? "แก้ไข" : "กรอก"}</span>
+                    <span className="text-xs font-semibold text-(--app-strong) group-open:hidden">{profile ? L.edit : L.fill}</span>
                   </div>
                   {profile && (
                     <div className="mt-3 flex items-start gap-2.5 rounded-(--radius) bg-(--bg-soft) p-3 text-sm text-(--ink) group-open:hidden">
                       <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-(--ink-soft)" aria-hidden />
                       <div>
                         <strong>{profile.name}</strong>
-                        {profile.taxId ? ` · เลขผู้เสียภาษี ${profile.taxId}` : ""} · {profile.branch}
+                        {profile.taxId ? ` · ${L.taxIdLabel} ${profile.taxId}` : ""}{profile.country ? ` · ${profile.country}` : ""}{profile.branch ? ` · ${profile.branch}` : ""}
                         <div className="text-xs text-(--ink-soft)">{profile.address}</div>
                       </div>
                     </div>
                   )}
                 </summary>
-                <form action={saveBillingProfileAction} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <form action={saveBillingProfileAction} data-save-toast={lang === "en" ? "Saved" : "บันทึกแล้ว"} className="mt-4 grid gap-3 sm:grid-cols-2">
                   {!profile && (
-                    <p className="rounded-(--radius) bg-amber-50 p-3 text-sm text-(--tone-warn) sm:col-span-2">กรอกก่อนชำระ เพื่อให้ใบเสร็จมีชื่อและเลขผู้เสียภาษีของบริษัทคุณ (ใบที่ออกแล้วแก้ไม่ได้)</p>
+                    <p className="rounded-(--radius) bg-amber-50 p-3 text-sm text-(--tone-warn) sm:col-span-2">{L.fillFirst}</p>
                   )}
-                  <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">ชื่อบริษัท / ผู้ซื้อ</span><input name="name" required maxLength={200} defaultValue={profile?.name ?? org.name ?? ""} className={fieldClass} /></label>
-                  <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">เลขประจำตัวผู้เสียภาษี (13 หลัก)</span><input name="taxId" inputMode="numeric" maxLength={17} defaultValue={profile?.taxId ?? ""} className={fieldClass} /></label>
-                  <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">สำนักงานใหญ่ / สาขา</span><input name="branch" maxLength={60} defaultValue={profile?.branch ?? "สำนักงานใหญ่"} className={fieldClass} /></label>
-                  <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">ที่อยู่ตามหนังสือรับรอง</span><textarea name="address" required rows={2} maxLength={400} defaultValue={profile?.address ?? ""} className={`${fieldClass} h-auto py-2`} /></label>
-                  <div className="sm:col-span-2"><Button type="submit" variant="outline">บันทึกข้อมูล</Button></div>
+                  <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fName}</span><input name="name" required maxLength={200} defaultValue={profile?.name ?? org.name ?? ""} className={fieldClass} /></label>
+                  <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">{L.fCountry}</span><input name="country" maxLength={60} placeholder="ไทย / Thailand" defaultValue={profile?.country ?? ""} className={fieldClass} /></label>
+                  <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">{L.fTaxId}</span><input name="taxId" maxLength={40} defaultValue={profile?.taxId ?? ""} className={fieldClass} /></label>
+                  <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fBranch}</span><input name="branch" maxLength={60} defaultValue={profile?.branch ?? (lang === "en" ? "" : "สำนักงานใหญ่")} className={fieldClass} /></label>
+                  <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fAddress}</span><textarea name="address" required rows={2} maxLength={400} defaultValue={profile?.address ?? ""} className={`${fieldClass} h-auto py-2`} /></label>
+                  <div className="sm:col-span-2"><Button type="submit" variant="outline">{L.save1}</Button></div>
                 </form>
               </details>
             </section>
@@ -290,15 +307,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card) sm:p-6">
               <h2 className="flex items-center gap-2.5 text-base font-bold text-(--ink)">
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-(--brand-navy) text-xs font-bold text-white">3</span>
-                ชำระเงิน
+                {L.step3}
               </h2>
 
               {card && config && (
-                <div role="tablist" aria-label="วิธีชำระเงิน" className="mt-4 grid grid-cols-2 gap-1.5 rounded-full bg-(--bg-soft) p-1.5">
+                <div role="tablist" aria-label={L.payTabs} className="mt-4 grid grid-cols-2 gap-1.5 rounded-full bg-(--bg-soft) p-1.5">
                   {(
                     [
-                      ["card", "บัตร / พร้อมเพย์ออนไลน์", CreditCard],
-                      ["qr", "สแกน QR โอนเงิน", QrCode],
+                      ["card", L.payCard, CreditCard],
+                      ["qr", L.payQr, QrCode],
                     ] as const
                   ).map(([key, label, Icon]) => (
                     <Link
@@ -319,17 +336,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               )}
 
               {method === "card" && card && (
-                <form action={payByCardAction} className="mt-5 flex flex-col gap-4">
+                <form action={payByCardAction} data-save-toast="off" className="mt-5 flex flex-col gap-4">
                   <input type="hidden" name="months" value={months} />
                   <ul className="grid gap-3 text-sm text-(--ink) sm:grid-cols-2">
-                    <li className="flex items-start gap-2.5"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />ต่ออายุให้ทันทีที่ชำระ ไม่ต้องแนบสลิป</li>
-                    <li className="flex items-start gap-2.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />ชำระผ่านหน้าที่ปลอดภัยของ Stripe เราไม่เก็บข้อมูลบัตร</li>
-                    <li className="flex items-start gap-2.5"><CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />รับบัตรเครดิต/เดบิต Visa, Mastercard, JCB</li>
-                    <li className="flex items-start gap-2.5"><QrCode className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />หรือเลือกจ่ายด้วย PromptPay ในหน้าชำระเงิน</li>
+                    <li className="flex items-start gap-2.5"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />{L.c1}</li>
+                    <li className="flex items-start gap-2.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />{L.c2}</li>
+                    <li className="flex items-start gap-2.5"><CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />{L.c3}</li>
+                    <li className="flex items-start gap-2.5"><QrCode className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-info)" aria-hidden />{L.c4}</li>
                   </ul>
                   <Button type="submit" className="h-12 w-full gap-2 text-base">
                     <Lock className="h-4 w-4" aria-hidden />
-                    ชำระ ฿{baht(amount)}
+                    {L.pay(baht(amount))}
                   </Button>
                 </form>
               )}
@@ -340,31 +357,31 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <div className="bg-[#1b4f8a] px-4 py-2.5 text-center text-sm font-bold tracking-wide text-white">PromptPay · พร้อมเพย์</div>
                     {qr ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={qr} alt={`QR พร้อมเพย์ ${baht(amount)} บาท`} width={260} height={260} className="mx-auto mt-4 aspect-square w-[260px] max-w-[86%]" />
+                      <img src={qr} alt={L.qrAlt(baht(amount))} width={260} height={260} className="mx-auto mt-4 aspect-square w-[260px] max-w-[86%]" />
                     ) : (
-                      <p className="p-6 text-sm text-red-600">ตั้งเลขพร้อมเพย์ของระบบไม่ถูกต้อง แจ้งทีมงาน</p>
+                      <p className="p-6 text-sm text-red-600">{L.qrBad}</p>
                     )}
                     <div className="px-4 pb-4 pt-2 text-center">
-                      <p className="text-xs text-(--ink-soft)">ยอดที่ต้องโอน</p>
+                      <p className="text-xs text-(--ink-soft)">{L.transferAmount}</p>
                       <p className="text-2xl font-bold text-(--ink)">฿{baht(amount)}</p>
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-4">
                     <ol className="flex flex-col gap-3 text-sm text-(--ink)">
-                      {["เปิดแอปธนาคาร แล้วสแกน QR นี้ ยอดเงินใส่ให้แล้ว", "โอนเสร็จ บันทึกสลิปเก็บไว้", "แนบสลิปด้านล่าง ระบบตรวจและต่ออายุให้"].map((t, i) => (
+                      {[L.q1, L.q2, L.q3].map((t, i) => (
                         <li key={t} className="flex items-start gap-3">
                           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-(--bg-soft) text-xs font-bold text-(--ink)">{i + 1}</span>
                           <span className="pt-0.5">{t}</span>
                         </li>
                       ))}
                     </ol>
-                    <form action={submitSlipAction} className="flex flex-col gap-3">
+                    <form action={submitSlipAction} data-save-toast="off" className="flex flex-col gap-3">
                       <input type="hidden" name="months" value={months} />
                       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-(--radius) border-2 border-dashed border-(--line) bg-(--bg-soft) p-4 text-center transition-colors hover:border-(--brand-navy)">
                         <Upload className="h-5 w-5 text-(--ink-soft)" aria-hidden />
-                        <span className="text-sm font-semibold text-(--ink)">แนบสลิปการโอน</span>
-                        <span className="text-xs text-(--ink-soft)">รูป JPG, PNG หรือ WebP ไม่เกิน 8 MB</span>
+                        <span className="text-sm font-semibold text-(--ink)">{L.attach}</span>
+                        <span className="text-xs text-(--ink-soft)">{L.attachHint}</span>
                         <input
                           type="file"
                           name="slip"
@@ -375,7 +392,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                       </label>
                       <Button type="submit" className="h-12 w-full gap-2 text-base">
                         <Receipt className="h-4 w-4" aria-hidden />
-                        ส่งสลิป
+                        {L.sendSlip}
                       </Button>
                     </form>
                   </div>
@@ -387,26 +404,26 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           {/* สรุปรายการ */}
           <aside className="lg:sticky lg:top-4">
             <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card) sm:p-6">
-              <h2 className="text-base font-bold text-(--ink)">สรุปรายการ</h2>
+              <h2 className="text-base font-bold text-(--ink)">{L.summary}</h2>
               <dl className="mt-4 flex flex-col gap-3 text-sm">
-                <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">แพ็กเกจ</dt><dd className="font-medium text-(--ink)">{product} · {months} เดือน</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">ราคา</dt><dd className="font-medium text-(--ink)">฿{bahtShort(price)} × {months}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">{L.pkg}</dt><dd className="font-medium text-(--ink)">{product} · {L.unitMonths(months)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">{L.price}</dt><dd className="font-medium text-(--ink)">฿{bahtShort(price)} × {months}</dd></div>
                 {fullPrice > net && (
-                  <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">ส่วนลดรายปี {discount}%</dt><dd className="font-medium text-(--tone-ok)">−฿{baht(fullPrice - net)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">{L.discountLine(discount)}</dt><dd className="font-medium text-(--tone-ok)">−฿{baht(fullPrice - net)}</dd></div>
                 )}
                 {vat.percent > 0 && (
                   <div className="flex justify-between gap-3">
-                    <dt className="text-(--ink-soft)">{vat.includesVat ? `รวมภาษีมูลค่าเพิ่ม ${vat.percent}%` : `ภาษีมูลค่าเพิ่ม ${vat.percent}%`}</dt>
+                    <dt className="text-(--ink-soft)">{vat.includesVat ? L.vatIncl(vat.percent) : L.vatExcl(vat.percent)}</dt>
                     <dd className="font-medium text-(--ink)">{vat.includesVat ? "" : "+"}฿{baht(vatParts.vat)}</dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-3 border-t border-(--line) pt-3 text-base"><dt className="font-bold text-(--ink)">ยอดรวม</dt><dd className="font-bold text-(--ink)">฿{baht(amount)}</dd></div>
+                <div className="flex justify-between gap-3 border-t border-(--line) pt-3 text-base"><dt className="font-bold text-(--ink)">{L.total}</dt><dd className="font-bold text-(--ink)">฿{baht(amount)}</dd></div>
               </dl>
               <div className="mt-4 flex items-start gap-2.5 rounded-(--radius) bg-(--bg-soft) p-3.5 text-sm">
                 <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-ok)" aria-hidden />
                 <p className="text-(--ink)">
-                  หลังชำระ ใช้งานได้ถึง <strong>{day(afterPay)}</strong>
-                  <span className="mt-0.5 block text-xs text-(--ink-soft)">ชำระก่อนหมดอายุไม่เสียวันที่เหลือ</span>
+                  {L.afterPay} <strong>{day(afterPay)}</strong>
+                  <span className="mt-0.5 block text-xs text-(--ink-soft)">{L.noLoss}</span>
                 </p>
               </div>
             </section>
@@ -416,7 +433,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         {/* ประวัติ */}
         {payments.length > 0 && (
           <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card) sm:p-6">
-            <h2 className="text-base font-bold text-(--ink)">ประวัติการชำระ</h2>
+            <h2 className="text-base font-bold text-(--ink)">{L.history}</h2>
             <ul className="mt-3 divide-y divide-(--line)">
               {payments.map((p) => {
                 const s = STATUS[p.status] ?? STATUS.pending!;
@@ -428,22 +445,22 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-(--ink)">
-                        {p.months} เดือน · ฿{baht(Number(p.amount))}
+                        {L.unitMonths(p.months)} · ฿{baht(Number(p.amount))}
                       </p>
                       <p className="text-xs text-(--ink-soft)">
-                        {shortDay(p.createdAt)} · {online ? "บัตร/พร้อมเพย์ออนไลน์" : "โอนพร้อมเพย์"}
-                        {p.note && p.status !== "approved" ? ` · ${p.note}` : ""}
+                        {shortDay(p.createdAt)} · {online ? L.viaOnline : L.viaTransfer}
+                        {p.note && p.status !== "approved" ? ` · ${localize(p.note, lang)}` : ""}
                       </p>
                       {p.status === "approved" && (
                         <a href={`/billing/receipt/${p.id}`} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-(--app-strong) hover:underline">
                           <FileText className="h-3.5 w-3.5" aria-hidden />
-                          ใบเสร็จ{vat.percent > 0 ? "/ใบกำกับภาษี" : ""}{p.receiptNo ? ` ${p.receiptNo}` : ""}
+                          {L.receipt(vat.percent > 0)}{p.receiptNo ? ` ${p.receiptNo}` : ""}
                         </a>
                       )}
                     </div>
                     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${s.cls}`}>
                       <s.Icon className="h-3.5 w-3.5" aria-hidden />
-                      {s.label}
+                      {L.pStatus[p.status] ?? p.status}
                     </span>
                   </li>
                 );

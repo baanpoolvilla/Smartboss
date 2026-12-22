@@ -52,7 +52,10 @@ export default async function BillingReviewPage() {
         </div>
 
         <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card) sm:p-6">
-          <h2 className="text-base font-bold text-(--ink)">รายการชำระของลูกค้า</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-bold text-(--ink)">รายการชำระของลูกค้า</h2>
+            <a href="/billing/customers" className="text-sm font-semibold text-(--app-strong) hover:underline">ดูแยกรายบริษัท ›</a>
+          </div>
           {rows.length === 0 && <p className="mt-3 text-sm text-(--ink-soft)">ยังไม่มีรายการ</p>}
           <ul className="mt-3 divide-y divide-(--line)">
             {rows.map((p) => {
@@ -65,7 +68,7 @@ export default async function BillingReviewPage() {
                       {online ? <CreditCard className="h-4 w-4" aria-hidden /> : <Receipt className="h-4 w-4" aria-hidden />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-(--ink)">{p.orgName}</p>
+                      <p className="text-sm font-bold text-(--ink)"><a href={`/billing/customers/${p.orgId}`} className="hover:underline">{p.orgName}</a></p>
                       <p className="text-sm text-(--ink)">
                         {p.months} เดือน · ฿{baht(Number(p.amount))}
                       </p>

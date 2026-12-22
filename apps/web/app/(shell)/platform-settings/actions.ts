@@ -16,7 +16,9 @@ export async function savePlatformSettingsAction(form: FormData): Promise<void> 
   const invalid: string[] = [];
 
   for (const def of SETTING_DEFS) {
-    const next = normalizeSetting(def, String(form.get(def.key) ?? ""));
+    // ติ๊กหลายช่อง: ส่งมาเป็นหลายค่า + ตัวบอกว่าฟอร์มนี้มีช่องนี้ (ไม่ติ๊กเลย = "-" ไม่เปิดโมดูลใดเลย)
+    const raw = def.type === "modules" ? (form.get(`${def.key}__present`) ? (form.getAll(def.key).map(String).join(",") || "-") : "") : String(form.get(def.key) ?? "");
+    const next = normalizeSetting(def, raw);
     if (next === undefined) {
       invalid.push(def.label);
       continue;

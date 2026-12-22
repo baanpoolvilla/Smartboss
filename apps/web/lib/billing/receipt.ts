@@ -67,20 +67,28 @@ export function splitVat(total: number, percent: number): { subtotal: number; va
 
 export interface BuyerProfile {
   name: string;
+  /** บริษัทไทย = 13 หลัก · ต่างประเทศ = Tax ID / VAT ID ของประเทศนั้น (อิสระ) */
   taxId: string;
   branch: string;
   address: string;
+  /** ระบุเฉพาะผู้ซื้อต่างประเทศ (เว้น = ไทย) */
+  country?: string;
 }
+
+const THAI_COUNTRY = /^(ไทย|ประเทศไทย|thailand|th)?$/i;
 
 export function normalizeBuyerProfile(raw: Record<string, unknown>): { ok: true; value: BuyerProfile } | { ok: false; error: string } {
   const t = (k: string, max: number) => String(raw[k] ?? "").replace(/\s+/g, " ").trim().slice(0, max);
   const name = t("name", 200);
-  const taxId = String(raw.taxId ?? "").replace(/\D/g, "");
+  const country = t("country", 60);
+  const foreign = !THAI_COUNTRY.test(country);
+  // ไทย: ตัวเลข 13 หลัก · ต่างประเทศ: รับตัวอักษร/ตัวเลข/ขีด/จุด/เว้นวรรค (เช่น GB123456789, 12-3456789)
+  const taxId = foreign ? String(raw.taxId ?? "").replace(/[^A-Za-z0-9 .\-/]/g, "").trim().slice(0, 40) : String(raw.taxId ?? "").replace(/\D/g, "");
   const address = t("address", 400);
   if (!name) return { ok: false, error: "กรอกชื่อบริษัท/ชื่อผู้ซื้อ" };
-  if (taxId && taxId.length !== 13) return { ok: false, error: "เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก" };
+  if (!foreign && taxId && taxId.length !== 13) return { ok: false, error: "เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก" };
   if (!address) return { ok: false, error: "กรอกที่อยู่" };
-  return { ok: true, value: { name, taxId, branch: t("branch", 60) || "สำนักงานใหญ่", address } };
+  return { ok: true, value: { name, taxId, branch: foreign ? t("branch", 60) : t("branch", 60) || "สำนักงานใหญ่", address, ...(foreign ? { country } : {}) } };
 }
 
 /** เลขที่ใบ: <prefix><ปี ค.ศ.>-<ลำดับ 6 หลัก> ต่อจากเลขล่าสุดของปีนั้น · ขึ้นปีใหม่เริ่ม 000001 */

@@ -5,21 +5,21 @@
     "version": "1.0.0"
   },
   "x-coverage": {
-    "operations": 201,
+    "operations": 210,
     "response": {
-      "typed": 188,
+      "typed": 195,
       "manual": 4,
       "binary": 8,
       "redirect": 1,
-      "pending": 0
+      "pending": 2
     },
     "request": {
-      "typed": 27,
+      "typed": 28,
       "manual": 4,
-      "fields": 41,
+      "fields": 42,
       "free": 17,
-      "pending": 0,
-      "none": 112
+      "pending": 1,
+      "none": 118
     }
   },
   "components": {
@@ -10784,6 +10784,514 @@
         }
       }
     },
+    "/api/billing/payments": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "ประวัติการชำระค่าบริการของบริษัท (ใหม่สุดก่อน · สูงสุด 36 รายการ) พร้อมเลขที่และลิงก์ใบเสร็จของรายการที่ชำระแล้ว",
+        "description": "ประวัติการชำระค่าบริการของบริษัท (ใหม่สุดก่อน · สูงสุด 36 รายการ) พร้อมเลขที่และลิงก์ใบเสร็จของรายการที่ชำระแล้ว",
+        "x-source": "apps/web/app/api/billing/payments/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "months": {
+                            "type": "number"
+                          },
+                          "amount": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "paidUntil": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            ]
+                          },
+                          "receiptNo": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "receiptUrl": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "months",
+                          "amount",
+                          "status",
+                          "channel",
+                          "note",
+                          "createdAt",
+                          "paidUntil",
+                          "receiptNo",
+                          "receiptUrl"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      },
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "ประวัติการชำระค่าบริการของบริษัท (ใหม่สุดก่อน · สูงสุด 36 รายการ) พร้อมเลขที่และลิงก์ใบเสร็จของรายการที่ชำระแล้ว",
+        "description": "ประวัติการชำระค่าบริการของบริษัท (ใหม่สุดก่อน · สูงสุด 36 รายการ) พร้อมเลขที่และลิงก์ใบเสร็จของรายการที่ชำระแล้ว",
+        "x-source": "apps/web/app/api/billing/payments/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "promptpay"
+                      ]
+                    },
+                    "months": {
+                      "type": "number"
+                    },
+                    "amount": {
+                      "type": "number"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "promptPayPayload": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "next": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "months",
+                    "amount",
+                    "currency",
+                    "promptPayPayload",
+                    "next"
+                  ]
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "card"
+                      ]
+                    },
+                    "months": {
+                      "type": "number"
+                    },
+                    "paymentId": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "number"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "checkoutUrl": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "method",
+                    "months",
+                    "paymentId",
+                    "amount",
+                    "currency",
+                    "checkoutUrl"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "message"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "issues"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "404": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "months": {
+                    "type": "number"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "card",
+                      "promptpay"
+                    ]
+                  }
+                },
+                "required": [
+                  "months",
+                  "method"
+                ]
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "typed",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/billing/receipts/{id}": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "ข้อมูลใบเสร็จ/ใบกำกับภาษีเป็น JSON (ผู้ขาย ผู้ซื้อ ยอดก่อน VAT VAT ยอดรวม) ไว้ให้ระบบบัญชีดึงไปใช้ · เฉพาะรายการที่ชำระแล้วของบริษัทตัวเอง",
+        "description": "ข้อมูลใบเสร็จ/ใบกำกับภาษีเป็น JSON (ผู้ขาย ผู้ซื้อ ยอดก่อน VAT VAT ยอดรวม) ไว้ให้ระบบบัญชีดึงไปใช้ · เฉพาะรายการที่ชำระแล้วของบริษัทตัวเอง",
+        "x-source": "apps/web/app/api/billing/receipts/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "no": {
+                      "type": "string"
+                    },
+                    "issuedAt": {
+                      "type": "string"
+                    },
+                    "seller": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "string"
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "productName": {
+                          "type": "string"
+                        },
+                        "prefix": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "address",
+                        "taxId",
+                        "branch",
+                        "phone",
+                        "productName",
+                        "prefix"
+                      ]
+                    },
+                    "buyer": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "taxId": {
+                              "type": "string"
+                            },
+                            "branch": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "country": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "taxId",
+                            "branch",
+                            "address"
+                          ]
+                        }
+                      ]
+                    },
+                    "buyerOrgName": {
+                      "type": "string"
+                    },
+                    "itemName": {
+                      "type": "string"
+                    },
+                    "months": {
+                      "type": "number"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "discountPercent": {
+                      "type": "number"
+                    },
+                    "vatPercent": {
+                      "type": "number"
+                    },
+                    "subtotal": {
+                      "type": "number"
+                    },
+                    "vat": {
+                      "type": "number"
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "via": {
+                      "type": "string",
+                      "enum": [
+                        "gateway",
+                        "transfer"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "no",
+                    "issuedAt",
+                    "seller",
+                    "buyer",
+                    "buyerOrgName",
+                    "itemName",
+                    "months",
+                    "from",
+                    "to",
+                    "discountPercent",
+                    "vatPercent",
+                    "subtotal",
+                    "vat",
+                    "total",
+                    "via"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "404": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      }
+    },
     "/api/billing/slip/{id}": {
       "get": {
         "tags": [
@@ -10821,6 +11329,242 @@
         "x-schema": {
           "request": "none",
           "response": "binary"
+        }
+      }
+    },
+    "/api/billing/slip": {
+      "post": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "ส่งสลิปโอนพร้อมเพย์ (multipart/form-data: months = จำนวนเดือน 1–36, slip = รูป JPG/PNG/WebP ไม่เกิน 8 MB)",
+        "description": "ส่งสลิปโอนพร้อมเพย์ (multipart/form-data: months = จำนวนเดือน 1–36, slip = รูป JPG/PNG/WebP ไม่เกิน 8 MB)\nตรวจผ่านแล้วต่ออายุให้ทันที · ตรวจเองไม่ได้ = รอทีมแพลตฟอร์มตรวจ (status \"pending\")",
+        "x-source": "apps/web/app/api/billing/slip/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "201": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "paymentId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "approved",
+                        "pending",
+                        "rejected"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "paymentId",
+                    "status",
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "months": {},
+                  "slip": {}
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "fields",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/billing/status": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "สถานะค่าบริการของบริษัท: ใช้งานได้ถึงเมื่อไหร่ เหลือกี่วัน ราคา ส่วนลด VAT และช่องทางที่รับชำระ",
+        "description": "สถานะค่าบริการของบริษัท: ใช้งานได้ถึงเมื่อไหร่ เหลือกี่วัน ราคา ส่วนลด VAT และช่องทางที่รับชำระ\n(TOR แถว 21 · เฉพาะผู้ดูแลบริษัทที่สมัครใช้งานเอง)",
+        "x-source": "apps/web/app/api/billing/status/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "paidUntil": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
+                    },
+                    "trialEndsAt": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
+                    },
+                    "secondsLeft": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "pricePerMonth": {
+                      "type": "number"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "maxMonths": {
+                      "type": "number"
+                    },
+                    "yearlyDiscountPercent": {
+                      "type": "number"
+                    },
+                    "vat": {
+                      "type": "object",
+                      "properties": {
+                        "percent": {
+                          "type": "number"
+                        },
+                        "priceIncludesVat": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "percent",
+                        "priceIncludesVat"
+                      ]
+                    },
+                    "productName": {
+                      "type": "string"
+                    },
+                    "methods": {
+                      "type": "object",
+                      "properties": {
+                        "card": {
+                          "type": "boolean"
+                        },
+                        "promptpay": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "card",
+                        "promptpay"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "paidUntil",
+                    "trialEndsAt",
+                    "expiresAt",
+                    "secondsLeft",
+                    "pricePerMonth",
+                    "currency",
+                    "maxMonths",
+                    "yearlyDiscountPercent",
+                    "vat",
+                    "productName",
+                    "methods"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
         }
       }
     },
@@ -20317,6 +21061,84 @@
         }
       }
     },
+    "/api/data/{name}": {
+      "get": {
+        "tags": [
+          "data"
+        ],
+        "summary": "GET /api/data/{name} — API กลางที่หน้าเว็บใช้อ่านข้อมูล (เรียกจากเซิร์ฟเวอร์ของเว็บเท่านั้น)",
+        "description": "GET /api/data/{name} — API กลางที่หน้าเว็บใช้อ่านข้อมูล (เรียกจากเซิร์ฟเวอร์ของเว็บเท่านั้น)",
+        "x-source": "apps/web/app/api/data/[name]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "pending"
+        }
+      },
+      "post": {
+        "tags": [
+          "data"
+        ],
+        "summary": "GET /api/data/{name} — API กลางที่หน้าเว็บใช้อ่านข้อมูล (เรียกจากเซิร์ฟเวอร์ของเว็บเท่านั้น)",
+        "description": "GET /api/data/{name} — API กลางที่หน้าเว็บใช้อ่านข้อมูล (เรียกจากเซิร์ฟเวอร์ของเว็บเท่านั้น)",
+        "x-source": "apps/web/app/api/data/[name]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ"
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "pending"
+        }
+      }
+    },
     "/api/file-preview": {
       "get": {
         "tags": [
@@ -21813,6 +22635,108 @@
         },
         "x-schema": {
           "request": "fields",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/maintenance/work-orders/by-source": {
+      "get": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "มีใบแจ้งซ่อมที่เปิดจากข้อความรีพอต/แชทนี้แล้วหรือยัง (ผู้ใช้ 21/12/2569 — พี่เปิดใบจากรีพอตแล้วอีกคนเปิดซ้ำ ได้ 2 ใบ)",
+        "description": "มีใบแจ้งซ่อมที่เปิดจากข้อความรีพอต/แชทนี้แล้วหรือยัง (ผู้ใช้ 21/12/2569 — พี่เปิดใบจากรีพอตแล้วอีกคนเปิดซ้ำ ได้ 2 ใบ)\nเช็กจากลิงก์ต้นทางที่ใบเก็บไว้ (source_link) ไม่ต้องเพิ่มคอลัมน์ · ใบที่ยกเลิกแล้วไม่นับ · ใบส่วนตัวของคนอื่นไม่เห็น\nเรียกก่อนกด \"เปิดใบแจ้งซ่อม\" — คนที่เปิดใบได้เท่านั้น",
+        "x-source": "apps/web/app/api/maintenance/work-orders/by-source/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "status",
+                              "title",
+                              "code"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "403": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
           "response": "typed"
         }
       }
@@ -29627,6 +30551,17 @@
                       "id": {
                         "type": "string"
                       },
+                      "delegation": {
+                        "type": "object",
+                        "properties": {
+                          "fromUserId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fromUserId"
+                        ]
+                      },
                       "code": {
                         "type": "string"
                       },
@@ -30097,6 +31032,12 @@
                             },
                             "shared": {
                               "type": "boolean"
+                            },
+                            "sourceItemId": {
+                              "type": "string"
+                            },
+                            "doneBy": {
+                              "type": "string"
                             }
                           },
                           "required": [
@@ -31401,6 +32342,17 @@
                         "parentId": {
                           "type": "string"
                         },
+                        "delegation": {
+                          "type": "object",
+                          "properties": {
+                            "fromUserId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "fromUserId"
+                          ]
+                        },
                         "emojiReactions": {
                           "type": "object",
                           "additionalProperties": {}
@@ -32559,6 +33511,17 @@
                         "parentId": {
                           "type": "string"
                         },
+                        "delegation": {
+                          "type": "object",
+                          "properties": {
+                            "fromUserId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "fromUserId"
+                          ]
+                        },
                         "emojiReactions": {
                           "type": "object",
                           "additionalProperties": {}
@@ -33219,6 +34182,98 @@
         },
         "x-schema": {
           "request": "none",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/webhooks/stripe": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Stripe → SmartBoss: ผลชำระค่าบริการ (TOR แถว 21, 105 \"รับผลชำระเงิน\")",
+        "description": "Stripe → SmartBoss: ผลชำระค่าบริการ (TOR แถว 21, 105 \"รับผลชำระเงิน\")\nยืนยันด้วยลายเซ็นของ Stripe (STRIPE_WEBHOOK_SECRET) · อยู่ใต้ /api/webhooks/ ที่ proxy.ts ปล่อยผ่านโดยไม่ต้องมี session\nตอบ 200 = รับทราบแล้ว (รวมเหตุการณ์ที่ไม่เกี่ยวหรือส่งซ้ำ) · ตอบ 500 = ให้ Stripe ส่งมาใหม่",
+        "x-source": "apps/web/app/api/webhooks/stripe/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          },
+          "500": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "pending",
           "response": "typed"
         }
       }

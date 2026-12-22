@@ -1,5 +1,8 @@
 import { ceoTitle, loadSecurityGuards } from "@/lib/data-api/remote";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { EntitlementGate } from "@/components/shell/entitlement-gate";
+import { lockFor } from "@/lib/billing/entitlement";
 import { loadShellNav } from "@/lib/nav";
 import { Shell } from "@/components/shell/shell";
 import { CeoTitleProvider } from "@/lib/ceo-title-client";
@@ -15,6 +18,11 @@ export default async function ShellLayout({
 }) {
   const nav = await loadShellNav();
   if (!nav) redirect("/login");
+  // หมดช่วงทดลองแล้วไม่จ่าย: โหลดหน้าไหนก็พาไปหน้าจ่ายเงิน (ตอนกดเมนูข้ามหน้า EntitlementGate ฝั่งหน้าเว็บจัดการ)
+  if (nav.entitlement?.phase === "expired") {
+    const path = (await headers()).get("x-sb-path") ?? "/";
+    if (lockFor(nav.entitlement, path)?.kind === "expired") redirect(nav.entitlement.canPay ? "/billing" : "/billing/expired");
+  }
   // ชื่อเรียกตำแหน่งสูงสุดของบริษัท (CEO/Boss) ให้ทุกหน้าจอฝั่งเบราว์เซอร์ใช้ผ่าน useCeoTitle()
   const title = await ceoTitle();
   // ออกจากระบบเมื่อไม่ใช้งาน / บังคับยืนยันตัวตน 2 ชั้น — เฉพาะบริษัทที่เปิดไว้ (หลังบ้าน › ความปลอดภัย)
@@ -24,7 +32,7 @@ export default async function ShellLayout({
     <CeoTitleProvider title={title}>
       <TourAvailableProvider value={{ available: nav.tour.menus.length > 0, icon: nav.tour.menus.length > 0 && nav.tour.isNew && nav.tour.done.length === 0 }}>
         <Shell user={nav.user} modules={nav.modules} unread={nav.unread}>
-          {children}
+          <EntitlementGate entitlement={nav.entitlement}>{children}</EntitlementGate>
         </Shell>
       </TourAvailableProvider>
       {/* ทัวร์สอนใช้งานบนหน้าจริง + ปุ่ม "สอนการใช้หน้านี้" (หน้าที่มีคู่มือ) */}

@@ -18,6 +18,8 @@ export const loadSecurityGuards = () => callAccount("securityGuards");
 export const applyPlatformSettings = () => callAccount("platformSettings");
 export const salaryAccess = (_session: unknown) => callAccount("salaryAccess");
 export const listForReview = () => callAccount("billingReview");
+export const listCustomers = () => callAccount("billingCustomers");
+export const loadCustomer = (orgId: string) => callAccount("billingCustomer", orgId);
 export const loadReceipt = (id: string) => callAccount("billingReceipt", id);
 
 export const billingStatus = (_orgId: string): R<"billingStatus"> => callData("billingStatus");

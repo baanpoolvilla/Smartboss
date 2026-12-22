@@ -20,6 +20,8 @@ import { SALARY_EDIT_MENU } from "@/modules/salary/permissions";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { isPettyHolder } from "@/modules/requests/lib/holders";
 import { hasInternPay } from "@/lib/day-off-quota";
+import { enforceEnabled, entitlementOf, trialModules } from "@/lib/billing/entitlement";
+import type { ShellEntitlement } from "@/components/shell/entitlement-gate";
 import { guideRoleOf, packsFor, type GuideRole } from "@/lib/onboarding/guides";
 
 export interface ShellNavUser {
@@ -38,6 +40,8 @@ export interface ShellNav {
   /** โมดูลที่ผู้ใช้เห็นได้จริง (บริษัทเปิดใช้ + มีสิทธิ์) */
   modules: ModuleManifest[];
   unread: number;
+  /** สถานะสิทธิ์ตามค่าบริการ — null = ไม่บังคับ (บริษัทที่ทีมเราเปิดให้ / ยังไม่เปิดสวิตช์) */
+  entitlement: ShellEntitlement | null;
   /** ทัวร์สอนใช้งานบนหน้าจริง: บทบาทของคู่มือ (null = ไม่มีทัวร์ เช่น คนงาน) + จัดการบริษัทได้ไหม (เห็นทัวร์ตั้งค่า) */
   tour: {
     role: GuideRole | null;
@@ -137,6 +141,7 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
     // คนงานมีภาษาของตัวเองอยู่แล้ว (daily_worker/i18n) — ไม่ทับ
     modules: workerLang === null ? translateModules(resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value), modules) : modules,
     unread: await unreadCount(user.id),
+    entitlement: await entitlementFor(user.orgId, user.permissions.includes("core.org.manage")),
     tour: {
       role: user.roles.includes(WORKER_ROLE_CODE) ? null : guideRoleOf(user.roles),
       canManage: user.permissions.includes("core.org.manage"),
@@ -168,4 +173,16 @@ async function tourState(user: { id: string; orgId: string | null; roles: string
     packs: packsFor(menus, department, guideRoleOf(user.roles)).map((p) => ({ id: p.id, name: p.name, desc: p.desc })),
     department,
   };
+}
+
+/** ไม่เปิดบังคับ = ไม่แตะฐานข้อมูลเลย (ไม่มีต้นทุน/ไม่เปลี่ยนพฤติกรรม) */
+async function entitlementFor(orgId: string | null, canPay: boolean): Promise<ShellEntitlement | null> {
+  if (!orgId || !enforceEnabled()) return null;
+  const [org, paid] = await Promise.all([
+    prisma.organization.findUnique({ where: { id: orgId }, select: { signupSource: true, trialEndsAt: true } }),
+    prisma.billingPayment.aggregate({ where: { orgId, status: "approved" }, _max: { paidUntil: true } }),
+  ]);
+  if (!org) return null;
+  const e = entitlementOf({ signupSource: org.signupSource, trialEndsAt: org.trialEndsAt, paidUntil: paid._max.paidUntil, enforce: true, trial: trialModules() });
+  return e && { ...e, canPay };
 }

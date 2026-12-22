@@ -125,7 +125,10 @@ export async function proxy(req: NextRequest) {
     );
   }
 
-  return withFrameProtection(NextResponse.next(), pathname);
+  // ส่งเส้นทางต่อให้ layout (server component ไม่รู้เส้นทางเอง) — ใช้ตรวจสิทธิ์ตามค่าบริการตอนโหลดหน้า (lib/billing/entitlement.ts)
+  const forward = new Headers(req.headers);
+  forward.set("x-sb-path", pathname);
+  return withFrameProtection(NextResponse.next({ request: { headers: forward } }), pathname);
 }
 
 export const config = {

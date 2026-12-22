@@ -5,7 +5,7 @@ import { crossOrg } from "@smartboss/database/cross-org";
 import type { Prisma } from "@prisma/client";
 
 import { buildReceipt, nextReceiptNo, sellerInfo, vatSettings, type BuyerProfile, type ReceiptData } from "./receipt";
-import { coveragePeriods, nextPaidUntil, yearlyDiscountPercent } from "./rules";
+import { coveragePeriods, nextPaidUntil, subscriptionState, yearlyDiscountPercent } from "./rules";
 
 const REASON = "billing:platform-review-cross-company" as const;
 
@@ -106,6 +106,14 @@ export async function rejectPayment(orgId: string, id: string, note: string, use
   });
 }
 
+/** ทีมแพลตฟอร์ม (SUPER_ADMIN ที่สังกัดบริษัท) — ผู้รับแจ้งเตือนสลิปที่ต้องตรวจเอง */
+export async function platformReviewers(): Promise<{ id: string; orgId: string }[]> {
+  const users = await crossOrg(REASON, () =>
+    prisma.user.findMany({ where: { isActive: true, orgId: { not: null }, roles: { some: { role: { code: "SUPER_ADMIN" } } } }, select: { id: true, orgId: true } }),
+  );
+  return users.flatMap((u) => (u.orgId ? [{ id: u.id, orgId: u.orgId }] : []));
+}
+
 /** ⚠ ผู้เรียกต้องเช็ค SUPER_ADMIN ก่อนเสมอ */
 export async function listForReview() {
   const found = await crossOrg(REASON, () => prisma.billingPayment.findMany({ orderBy: { createdAt: "desc" }, take: 100 }));
@@ -120,4 +128,86 @@ export async function listForReview() {
 /** ⚠ ผู้เรียกต้องเช็ค SUPER_ADMIN ก่อนเสมอ */
 export async function findForReview(id: string) {
   return crossOrg(REASON, () => prisma.billingPayment.findFirst({ where: { id } }));
+}
+
+/** ชื่อผู้ใช้ตามรหัส (ข้ามบริษัทได้ — ทีมแพลตฟอร์มดูว่าใครส่งสลิป/ใครอนุมัติ) · ⚠ ผู้เรียกต้องเช็ค SUPER_ADMIN ก่อนเสมอ */
+async function userLabels(ids: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter((x) => x && x !== "t"))];
+  if (unique.length === 0) return new Map();
+  const users = await crossOrg(REASON, () => prisma.user.findMany({ where: { id: { in: unique } }, select: { id: true, name: true, email: true } }));
+  return new Map(users.map((u) => [u.id, `${u.name} (${u.email})`]));
+}
+
+/** บริษัทลูกค้าที่สมัครเองทั้งหมด พร้อมสถานะ วันเหลือ ยอดที่จ่ายรวม · ⚠ ผู้เรียกต้องเช็ค SUPER_ADMIN ก่อนเสมอ */
+export async function listCustomers() {
+  const orgs = await prisma.organization.findMany({
+    where: { signupSource: "self" },
+    select: { id: true, name: true, code: true, createdAt: true, trialEndsAt: true, isActive: true, ownerUserId: true },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+  });
+  const payments = await crossOrg(REASON, () =>
+    prisma.billingPayment.findMany({
+      where: { orgId: { in: orgs.map((o) => o.id) } },
+      select: { orgId: true, status: true, amount: true, months: true, paidUntil: true, createdAt: true },
+    }),
+  );
+  const owners = await userLabels(orgs.flatMap((o) => (o.ownerUserId ? [o.ownerUserId] : [])));
+  const now = new Date();
+  return orgs.map((o) => {
+    const mine = payments.filter((p) => p.orgId === o.id);
+    const approved = mine.filter((p) => p.status === "approved");
+    const paidUntil = approved.reduce<Date | null>((a, p) => (p.paidUntil && (!a || p.paidUntil > a) ? p.paidUntil : a), null);
+    const sub = subscriptionState(paidUntil, o.trialEndsAt, now);
+    return {
+      id: o.id,
+      name: o.name,
+      code: o.code,
+      isActive: o.isActive,
+      signedUpAt: o.createdAt,
+      owner: o.ownerUserId ? (owners.get(o.ownerUserId) ?? "") : "",
+      state: sub.state,
+      expiresAt: sub.until,
+      msLeft: sub.msLeft,
+      totalPaid: approved.reduce((a, p) => a + Number(p.amount), 0),
+      paymentCount: approved.length,
+      pending: mine.filter((p) => p.status === "pending").length,
+      lastPaidAt: approved.reduce<Date | null>((a, p) => (!a || p.createdAt > a ? p.createdAt : a), null),
+    };
+  });
+}
+
+/** รายละเอียดบริษัทลูกค้าหนึ่งราย: ไทม์ไลน์ รายการชำระทั้งหมด ใครส่ง/ใครอนุมัติ สลิป ใบเสร็จ · ⚠ ผู้เรียกต้องเช็ค SUPER_ADMIN ก่อนเสมอ */
+export async function loadCustomer(orgId: string) {
+  const org = await prisma.organization.findUnique({
+    where: { id: orgId },
+    select: { id: true, name: true, code: true, createdAt: true, trialEndsAt: true, isActive: true, signupSource: true, ownerUserId: true, billingProfile: true },
+  });
+  if (!org) return null;
+  const payments = await crossOrg(REASON, () => prisma.billingPayment.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 200 }));
+  const names = await userLabels([...payments.flatMap((p) => [p.createdById, p.decidedById ?? ""]), org.ownerUserId ?? ""]);
+  const approved = payments.filter((p) => p.status === "approved");
+  const paidUntil = approved.reduce<Date | null>((a, p) => (p.paidUntil && (!a || p.paidUntil > a) ? p.paidUntil : a), null);
+  return {
+    org: { ...org, billingProfile: org.billingProfile as BuyerProfile | null },
+    owner: org.ownerUserId ? (names.get(org.ownerUserId) ?? "") : "",
+    sub: subscriptionState(paidUntil, org.trialEndsAt),
+    periods: coveragePeriods(approved, org.trialEndsAt),
+    payments: payments.map((p) => ({
+      id: p.id,
+      months: p.months,
+      amount: Number(p.amount),
+      status: p.status,
+      channel: p.slipUrl ? ("slip" as const) : ("card" as const),
+      hasSlip: !!p.slipUrl,
+      decidedVia: p.decidedVia,
+      note: p.note,
+      createdAt: p.createdAt,
+      decidedAt: p.decidedAt,
+      paidUntil: p.paidUntil,
+      receiptNo: p.receiptNo,
+      submittedBy: names.get(p.createdById) ?? "",
+      decidedBy: p.decidedById ? (names.get(p.decidedById) ?? "") : "",
+    })),
+  };
 }
