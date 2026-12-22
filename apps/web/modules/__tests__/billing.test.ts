@@ -111,3 +111,20 @@ test("Stripe: ปิดเมื่อไม่ตั้งกุญแจคร
   const bad = (async () => new Response(JSON.stringify({ error: { message: "bad key" } }), { status: 401 })) as unknown as typeof fetch;
   await assert.rejects(() => createCheckout({ secretKey: "x", webhookSecret: "y" }, { paymentId: "p", orgId: "o", months: 1, amountBaht: 1, successUrl: "a", cancelUrl: "b" }, bad), /stripe: 401 bad key/);
 });
+
+import { coveragePeriods } from "../../lib/billing/rules";
+
+test("ช่วงที่ครอบคลุม: ต่อจากวันหมดทดลองและวันหมดอายุเดิม ตรงกับกติกาต่ออายุ", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00Z`);
+  const trialEnds = d("2027-01-20");
+  const first = { id: "a", months: 1, decidedAt: d("2027-01-10"), paidUntil: nextPaidUntil(d("2027-01-10"), 1, null, trialEnds) }; // เริ่มจากหมดทดลอง 20 ม.ค.
+  const second = { id: "b", months: 3, decidedAt: d("2027-02-01"), paidUntil: nextPaidUntil(d("2027-02-01"), 3, first.paidUntil, trialEnds) }; // ต่อจาก 20 ก.พ.
+  const late = { id: "c", months: 1, decidedAt: d("2027-08-01"), paidUntil: nextPaidUntil(d("2027-08-01"), 1, second.paidUntil, trialEnds) }; // ขาดช่วง เริ่มวันที่จ่าย
+  const out = coveragePeriods([late, { ...first }, second, { id: "x", months: 1, decidedAt: null, paidUntil: null }], trialEnds);
+  assert.deepEqual(out.map((o) => [o.id, o.from.toISOString().slice(0, 10), o.to.toISOString().slice(0, 10)]), [
+    ["a", "2027-01-20", "2027-02-20"],
+    ["b", "2027-02-20", "2027-05-20"],
+    ["c", "2027-08-01", "2027-09-01"],
+  ]);
+  assert.deepEqual(coveragePeriods([], null), []);
+});

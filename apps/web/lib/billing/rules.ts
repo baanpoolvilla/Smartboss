@@ -42,3 +42,22 @@ export function nextPaidUntil(now: Date, months: number, paidUntil: Date | null,
   const start = [now, paidUntil, trialEndsAt].reduce<Date>((a, b) => (b && b > a ? b : a), now);
   return addMonths(start, months);
 }
+
+/**
+ * ช่วงเวลาที่แต่ละการชำระครอบคลุม — คำนวณซ้ำด้วยกติกาเดียวกับ nextPaidUntil
+ * (เริ่มจากวันที่ไกลสุดของ: วันที่อนุมัติ / วันหมดอายุเดิม / วันหมดทดลองใช้) เรียงจากเก่าไปใหม่
+ */
+export function coveragePeriods(
+  payments: { id: string; months: number; decidedAt: Date | null; paidUntil: Date | null }[],
+  trialEndsAt: Date | null,
+): { id: string; months: number; paidAt: Date; from: Date; to: Date }[] {
+  const done = payments
+    .filter((p): p is typeof p & { decidedAt: Date; paidUntil: Date } => p.decidedAt !== null && p.paidUntil !== null)
+    .sort((a, b) => a.decidedAt.getTime() - b.decidedAt.getTime());
+  let prev: Date | null = null;
+  return done.map((p) => {
+    const from = [p.decidedAt, prev, trialEndsAt].reduce<Date>((a, b) => (b && b > a ? b : a), p.decidedAt);
+    if (!prev || p.paidUntil > prev) prev = p.paidUntil;
+    return { id: p.id, months: p.months, paidAt: p.decidedAt, from, to: p.paidUntil };
+  });
+}

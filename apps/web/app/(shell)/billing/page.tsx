@@ -2,19 +2,21 @@ import { billingStatus } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
-import { CalendarCheck, Check, CheckCircle2, Clock, CreditCard, Lock, QrCode, Receipt, ShieldCheck, Upload, XCircle, Zap } from "lucide-react";
+import { CalendarCheck, CalendarPlus, Flag, Gift, Check, CheckCircle2, Clock, CreditCard, Lock, QrCode, Receipt, ShieldCheck, Upload, XCircle, Zap } from "lucide-react";
 import { hasPermission, requireOrg } from "@smartboss/auth";
 import { Button } from "@smartboss/ui/components/button";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { billingConfig, billingPrice, cardEnabled, isBillableOrg, MONTH_CHOICES, nextPaidUntil } from "@/lib/billing/rules";
+import { billingConfig, billingPrice, cardEnabled, coveragePeriods, isBillableOrg, MONTH_CHOICES, nextPaidUntil } from "@/lib/billing/rules";
+import { Countdown } from "./countdown";
 import { promptPayPayload } from "@/lib/billing/promptpay";
 import { payByCardAction, submitSlipAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const day = (d: Date | null) => (d ? d.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "long", year: "numeric" }) : "—");
+const dt = (d: Date) => `${d.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} น.`;
 const shortDay = (d: Date) => d.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" });
 const baht = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const bahtShort = (n: number) => n.toLocaleString("th-TH", { maximumFractionDigits: 0 });
@@ -60,6 +62,39 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         ? { text: "หมดอายุแล้ว", cls: "bg-red-500/90 text-white" }
         : { text: "ยังไม่ได้ชำระ", cls: "bg-white/15 text-white" };
 
+  // ไทม์ไลน์: สมัคร → ทดลองใช้ → แต่ละครั้งที่ชำระ → หมดอายุ
+  const periods = coveragePeriods(payments.filter((p) => p.status === "approved"), org.trialEndsAt);
+  const timeline: { key: string; title: string; detail: string; Icon: typeof Flag; tone: string }[] = [
+    { key: "signup", title: "สมัครใช้งาน", detail: dt(org.createdAt), Icon: CalendarPlus, tone: "bg-(--brand-navy) text-white" },
+  ];
+  if (org.trialEndsAt) {
+    timeline.push({
+      key: "trial",
+      title: `ทดลองใช้ฟรี ${Math.max(1, Math.round((org.trialEndsAt.getTime() - org.createdAt.getTime()) / 86_400_000))} วัน`,
+      detail: `${dt(org.createdAt)} ถึง ${dt(org.trialEndsAt)}`,
+      Icon: Gift,
+      tone: "bg-(--bg-soft) text-(--ink)",
+    });
+  }
+  for (const [i, r] of periods.entries()) {
+    timeline.push({
+      key: r.id,
+      title: `${i === 0 ? "ชำระครั้งแรก" : "ต่ออายุ"} ${r.months} เดือน · ${dt(r.paidAt)}`,
+      detail: `ครอบคลุม ${dt(r.from)} ถึง ${dt(r.to)}`,
+      Icon: CheckCircle2,
+      tone: "bg-green-50 text-(--tone-ok)",
+    });
+  }
+  if (until) {
+    timeline.push({
+      key: "end",
+      title: active || trial ? "จะหมดอายุ" : "หมดอายุเมื่อ",
+      detail: `${dt(until)}${daysLeft !== null ? ` · อีก ${daysLeft.toLocaleString("th-TH")} วัน` : ""}`,
+      Icon: Flag,
+      tone: active || trial ? "bg-amber-50 text-(--tone-warn)" : "bg-(--danger-bg) text-(--danger)",
+    });
+  }
+
   const href = (m: number, meth: Method) => `/billing?months=${m}&method=${meth}`;
 
   return (
@@ -82,7 +117,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               </span>
               <p className="mt-4 text-sm text-white/70">{active || trial ? "ใช้งานได้ถึง" : "วันที่หมดอายุ"}</p>
               <p className="mt-0.5 text-3xl font-bold tracking-tight sm:text-4xl">{until ? day(until) : "ยังไม่มีการชำระ"}</p>
-              {daysLeft !== null && <p className="mt-2 text-sm text-white/80">เหลืออีก {daysLeft.toLocaleString("th-TH")} วัน</p>}
+              {until && <p className="mt-1 text-sm text-white/70">เวลา {until.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" })} น.</p>}
+              {(active || trial) && until && (
+                <div className="mt-4">
+                  <p className="mb-2 text-xs text-white/70">เหลือเวลาใช้งาน</p>
+                  <Countdown until={until.getTime()} serverNow={now.getTime()} />
+                </div>
+              )}
             </div>
             <div className="rounded-(--radius) bg-white/10 px-4 py-3 text-right">
               <p className="text-xs text-white/70">ค่าบริการ</p>
@@ -90,6 +131,25 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <p className="text-xs text-white/70">ต่อเดือน</p>
             </div>
           </div>
+        </section>
+
+        {/* ช่วงเวลาการใช้งาน */}
+        <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card) sm:p-6">
+          <h2 className="text-base font-bold text-(--ink)">ช่วงเวลาการใช้งานของคุณ</h2>
+          <ol className="mt-4 flex flex-col">
+            {timeline.map((t, i) => (
+              <li key={t.key} className="relative flex gap-4 pb-5 last:pb-0">
+                {i < timeline.length - 1 && <span className="absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px bg-(--line)" aria-hidden />}
+                <span className={`z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full ${t.tone}`}>
+                  <t.Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <p className="text-sm font-semibold text-(--ink)">{t.title}</p>
+                  <p className="text-sm text-(--ink-soft)">{t.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

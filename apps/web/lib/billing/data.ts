@@ -8,7 +8,7 @@ const REASON = "billing:platform-review-cross-company" as const;
 
 export async function billingStatus(orgId: string) {
   const [org, payments] = await Promise.all([
-    prisma.organization.findUnique({ where: { id: orgId }, select: { signupSource: true, trialEndsAt: true } }),
+    prisma.organization.findUnique({ where: { id: orgId }, select: { signupSource: true, trialEndsAt: true, createdAt: true } }),
     prisma.billingPayment.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 36 }),
   ]);
   const paid = await prisma.billingPayment.aggregate({ where: { orgId, status: "approved" }, _max: { paidUntil: true } });

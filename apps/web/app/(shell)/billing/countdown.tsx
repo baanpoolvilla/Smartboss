@@ -1,0 +1,34 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+/** นับถอยหลังถึงวันหมดอายุ เป็น วัน ชั่วโมง นาที วินาที — เดินทุกวินาทีบนเครื่องผู้ใช้ */
+export function Countdown({ until, serverNow }: { until: number; serverNow: number }) {
+  // ตอนเรนเดอร์ครั้งแรกใช้เวลาของเซิร์ฟเวอร์ (ตรงกับ HTML ที่ส่งมา) แล้วค่อยเดินตามนาฬิกาเครื่อง
+  const [left, setLeft] = useState(until - serverNow);
+  useEffect(() => {
+    const tick = () => setLeft(until - Date.now());
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [until]);
+
+  if (left <= 0) return <p className="text-lg font-bold">หมดอายุแล้ว</p>;
+  const s = Math.floor(left / 1000);
+  const parts: [number, string][] = [
+    [Math.floor(s / 86400), "วัน"],
+    [Math.floor((s % 86400) / 3600), "ชั่วโมง"],
+    [Math.floor((s % 3600) / 60), "นาที"],
+    [s % 60, "วินาที"],
+  ];
+  return (
+    <div className="flex gap-2" role="timer" aria-label="เวลาที่เหลือก่อนหมดอายุ">
+      {parts.map(([n, label]) => (
+        <div key={label} className="min-w-[64px] rounded-(--radius) bg-white/10 px-3 py-2 text-center">
+          <p className="text-2xl font-bold tabular-nums leading-none">{String(n).padStart(2, "0")}</p>
+          <p className="mt-1 text-[11px] text-white/70">{label}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
