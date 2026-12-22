@@ -16,6 +16,6 @@ export function callData<K extends keyof Calls>(name: K, ...args: Tail<Parameter
 }
 
 /** ตัวที่ใช้ได้แม้ยังไม่มีบริษัท (more-calls.ts › authCalls) */
-export function callAccount<K extends keyof typeof authCalls>(name: K): Promise<Awaited<ReturnType<(typeof authCalls)[K]>>> {
-  return readData(`account.call.${name}` as never, { args: encode([]) }) as Promise<Awaited<ReturnType<(typeof authCalls)[K]>>>;
+export function callAccount<K extends keyof typeof authCalls>(name: K, ...args: Tail<Parameters<(typeof authCalls)[K]>>): Promise<Awaited<ReturnType<(typeof authCalls)[K]>>> {
+  return readData(`account.call.${name}` as never, { args: encode(args) }) as Promise<Awaited<ReturnType<(typeof authCalls)[K]>>>;
 }

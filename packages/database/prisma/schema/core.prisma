@@ -68,6 +68,8 @@ model Organization {
   trialEndsAt    DateTime? @map("trial_ends_at")
   /// "self" = สมัครเองจากหน้าเว็บ · "admin" / null = ทีมเราเปิดให้
   signupSource   String?  @map("signup_source")
+  /// ข้อมูลผู้ซื้อสำหรับใบเสร็จ/ใบกำกับภาษีค่าบริการ { name, taxId, branch, address }
+  billingProfile Json?    @map("billing_profile")
   /// ประเภทธุรกิจที่เลือกตอนสมัคร (ใช้เลือกชุดแผนกตั้งต้น)
   businessType   String?  @map("business_type")
   /// สถานะหน้าเริ่มต้นใช้งาน เช่น { dismissed: true, practiced: true }
@@ -894,6 +896,10 @@ model BillingPayment {
   decidedAt   DateTime? @map("decided_at")
   paidUntil   DateTime? @map("paid_until")
   createdAt   DateTime  @default(now()) @map("created_at")
+  /// เลขที่ใบเสร็จ/ใบกำกับภาษี — ออกตอนอนุมัติ เรียงเลขต่อเนื่อง ซ้ำไม่ได้
+  receiptNo   String?   @unique @map("receipt_no")
+  /// ข้อมูลในใบ ณ วันที่ออก (ผู้ขาย ผู้ซื้อ ยอด VAT) — เปลี่ยนตั้งค่าทีหลังไม่กระทบใบที่ออกไปแล้ว
+  receiptData Json?     @map("receipt_data")
 
   @@index([orgId, createdAt])
   @@index([status])

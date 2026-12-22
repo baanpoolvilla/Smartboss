@@ -150,3 +150,42 @@ test("ส่วนลดรายปี: ลดเฉพาะ 12 เดือ�
   assert.equal(yearlyDiscountPercent({ BILLING_YEARLY_DISCOUNT_PERCENT: "90" }), 0);
   assert.equal(yearlyDiscountPercent({ BILLING_YEARLY_DISCOUNT_PERCENT: "abc" }), 0);
 });
+
+import { buildReceipt, nextReceiptNo, normalizeBuyerProfile, payableTotal, sellerInfo, sellerMissing, splitVat, vatSettings } from "../../lib/billing/receipt";
+
+test("VAT: รวมแล้ว = จ่ายเท่าราคา แยก VAT ในใบ · ยังไม่รวม = บวกเพิ่ม · ไม่จด = ไม่มีบรรทัด VAT", () => {
+  assert.deepEqual(vatSettings({}), { percent: 0, includesVat: true });
+  assert.deepEqual(vatSettings({ BILLING_VAT_PERCENT: "7" }), { percent: 7, includesVat: true });
+  assert.deepEqual(vatSettings({ BILLING_VAT_PERCENT: "7", BILLING_PRICE_INCLUDES_VAT: "0" }), { percent: 7, includesVat: false });
+  assert.equal(vatSettings({ BILLING_VAT_PERCENT: "99" }).percent, 0);
+  const inc = { percent: 7, includesVat: true };
+  const exc = { percent: 7, includesVat: false };
+  assert.equal(payableTotal(990, 1, 0, inc), 990);
+  assert.equal(payableTotal(990, 1, 0, exc), 1059.3);
+  assert.equal(payableTotal(990, 12, 20, exc), 10169.28);
+  assert.equal(payableTotal(990, 1, 0, { percent: 0, includesVat: false }), 990);
+  assert.deepEqual(splitVat(990, 7), { subtotal: 925.23, vat: 64.77, total: 990 });
+  assert.deepEqual(splitVat(1059.3, 7), { subtotal: 990, vat: 69.3, total: 1059.3 });
+  assert.deepEqual(splitVat(990, 0), { subtotal: 990, vat: 0, total: 990 });
+});
+
+test("ใบเสร็จ: เลขที่ต่อเนื่อง · ขึ้นปีใหม่เริ่มใหม่ · ผู้ซื้อ/ผู้ขายตรวจข้อมูล", () => {
+  assert.equal(nextReceiptNo("RC", 2026, null), "RC2026-000001");
+  assert.equal(nextReceiptNo("RC", 2026, "RC2026-000041"), "RC2026-000042");
+  assert.equal(nextReceiptNo("RC", 2027, null), "RC2027-000001");
+  const s = sellerInfo({ BILLING_SELLER_NAME: " บริษัท ตัวอย่าง จำกัด ", BILLING_SELLER_TAX_ID: "0-1055-12345-67-8", BILLING_PRODUCT_NAME: "" });
+  assert.equal(s.name, "บริษัท ตัวอย่าง จำกัด");
+  assert.equal(s.taxId, "0105512345678");
+  assert.equal(s.productName, "SmartBoss");
+  assert.equal(s.branch, "สำนักงานใหญ่");
+  assert.deepEqual(sellerMissing(s), ["ที่อยู่"]);
+  assert.deepEqual(sellerMissing(sellerInfo({})), ["ชื่อนิติบุคคลผู้ขาย", "ที่อยู่", "เลขประจำตัวผู้เสียภาษี 13 หลัก"]);
+  assert.equal(normalizeBuyerProfile({ name: "", address: "x" }).ok, false);
+  assert.equal(normalizeBuyerProfile({ name: "ก", taxId: "123", address: "x" }).ok, false);
+  assert.equal(normalizeBuyerProfile({ name: "ก", taxId: "", address: "" }).ok, false);
+  const ok = normalizeBuyerProfile({ name: " บริษัท  ก ", taxId: "0-1055-12345-67-8", address: "1 ถนน", branch: "" });
+  assert.deepEqual(ok.ok && ok.value, { name: "บริษัท ก", taxId: "0105512345678", branch: "สำนักงานใหญ่", address: "1 ถนน" });
+  const r = buildReceipt({ no: "RC2026-000001", issuedAt: new Date("2026-12-22T02:00:00Z"), seller: s, buyer: null, buyerOrgName: "บริษัทลูกค้า", months: 12, from: new Date("2026-12-22T02:00:00Z"), to: new Date("2027-12-22T02:00:00Z"), total: 9504, discountPercent: 20, vatPercent: 7, via: "gateway" });
+  assert.deepEqual([r.subtotal, r.vat, r.total, r.discountPercent, r.via, r.itemName], [8882.24, 621.76, 9504, 20, "gateway", "ค่าบริการระบบ SmartBoss"]);
+  assert.equal(buildReceipt({ no: "x", issuedAt: new Date(), seller: s, buyer: null, buyerOrgName: "", months: 3, from: new Date(), to: new Date(), total: 2970, discountPercent: 20, vatPercent: 0, via: null }).discountPercent, 0);
+});

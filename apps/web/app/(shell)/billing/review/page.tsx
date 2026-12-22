@@ -6,6 +6,7 @@ import { Button } from "@smartboss/ui/components/button";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { inputClass } from "@/modules/admin/components/ui";
+import { sellerInfo, sellerMissing } from "@/lib/billing/receipt";
 import { reviewPaymentAction } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +25,17 @@ export default async function BillingReviewPage() {
   if (!isSuperAdmin(session)) redirect("/");
   const rows = await listForReview();
   const count = (s: string) => rows.filter((r) => r.status === s).length;
+  const missing = sellerMissing(sellerInfo());
 
   return (
     <AppScaffold title="ตรวจค่าบริการ" hideDefaultActions width="max-w-4xl">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+        {missing.length > 0 && (
+          <p role="alert" className="rounded-(--radius) border border-amber-300 bg-amber-50 p-3.5 text-sm text-(--tone-warn)">
+            ข้อมูลผู้ออกใบเสร็จยังไม่ครบ ({missing.join(", ")}) — ใบเสร็จที่ออกตอนนี้จะไม่สมบูรณ์ ตั้งที่หน้า{" "}
+            <a href="/platform-settings" className="font-semibold underline">ตั้งค่าแพลตฟอร์ม</a>
+          </p>
+        )}
         <div className="grid grid-cols-3 gap-3">
           {(["pending", "approved", "rejected"] as const).map((s) => {
             const st = STATUS[s]!;
@@ -64,6 +72,7 @@ export default async function BillingReviewPage() {
                       <p className="mt-0.5 text-xs text-(--ink-soft)">
                         {when(p.createdAt)} · {online ? "บัตร/พร้อมเพย์ออนไลน์ (Stripe)" : "โอนพร้อมเพย์"}
                         {online && p.decidedVia === "gateway" ? " · ระบบรับผลชำระแล้ว" : ""}
+                        {p.receiptNo ? ` · ใบเสร็จ ${p.receiptNo}` : ""}
                       </p>
                       {p.note && <p className="mt-1 text-xs text-(--ink-soft)">{p.note}</p>}
                     </div>

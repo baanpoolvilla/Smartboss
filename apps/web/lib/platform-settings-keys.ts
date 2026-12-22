@@ -2,11 +2,11 @@
 export interface SettingDef {
   key: string;
   label: string;
-  type: "bool" | "number" | "text";
+  type: "bool" | "number" | "text" | "string" | "taxid";
   tor: string;
   advice: string;
   min?: number;
-  max?: number;
+  max?: number; // number = ช่วงค่า · string = ความยาวสูงสุด
 }
 
 export const SETTING_DEFS: readonly SettingDef[] = [
@@ -24,6 +24,15 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { key: "SEMANTIC_SEARCH", label: "ผู้ช่วย AI ค้นรายงานตามความหมาย", type: "bool", tor: "50, 51", advice: "มีค่า AI · เมื่อข้อมูลหลายหมื่นรายการควรย้ายไป pgvector" },
   { key: "BILLING_PRICE_PER_MONTH", label: "ค่าบริการต่อเดือน (บาท)", type: "number", tor: "21", advice: "ว่าง = ปิดหน้าค่าบริการ", min: 0, max: 1000000 },
   { key: "BILLING_YEARLY_DISCOUNT_PERCENT", label: "ส่วนลดเมื่อจ่ายรายปี (%)", type: "number", tor: "21", advice: "0 = ไม่มีส่วนลด · ใช้กับ 12 เดือนขึ้นไป · เว็บสากลนิยมให้ 15–20%", min: 0, max: 50 },
+  { key: "BILLING_SELLER_NAME", label: "ชื่อนิติบุคคลผู้ออกใบเสร็จ", type: "string", tor: "21", advice: "ชื่อบริษัทที่เก็บเงินจริงตามหนังสือรับรอง (ไม่ใช่ชื่อผลิตภัณฑ์ SmartBoss) · ขึ้นในใบเสร็จ/ใบกำกับภาษี", max: 200 },
+  { key: "BILLING_SELLER_ADDRESS", label: "ที่อยู่ผู้ออกใบเสร็จ", type: "string", tor: "21", advice: "ตามที่จดทะเบียน", max: 400 },
+  { key: "BILLING_SELLER_TAX_ID", label: "เลขประจำตัวผู้เสียภาษี (13 หลัก)", type: "taxid", tor: "21", advice: "ของนิติบุคคลที่เก็บเงิน" },
+  { key: "BILLING_SELLER_BRANCH", label: "สถานประกอบการ", type: "string", tor: "21", advice: "เว้นว่าง = สำนักงานใหญ่ · สาขาใส่เช่น สาขาที่ 00001", max: 60 },
+  { key: "BILLING_SELLER_PHONE", label: "เบอร์โทรผู้ออกใบเสร็จ", type: "string", tor: "21", advice: "ไม่บังคับ", max: 40 },
+  { key: "BILLING_PRODUCT_NAME", label: "ชื่อผลิตภัณฑ์ในใบเสร็จ", type: "string", tor: "21", advice: "เว้นว่าง = SmartBoss · ขึ้นเป็น \"ค่าบริการระบบ …\" และในหน้าชำระเงิน", max: 60 },
+  { key: "BILLING_RECEIPT_PREFIX", label: "ตัวอักษรนำหน้าเลขที่ใบเสร็จ", type: "string", tor: "21", advice: "เว้นว่าง = RC (ผลเป็น RC2026-000001) · เปลี่ยนกลางปีเลขจะเริ่ม 000001 ของตัวอักษรชุดใหม่", max: 10 },
+  { key: "BILLING_VAT_PERCENT", label: "อัตราภาษีมูลค่าเพิ่ม (%)", type: "number", tor: "21", advice: "0 = ยังไม่จด VAT (ออกใบเสร็จรับเงินธรรมดา) · จดแล้วใส่ 7 ตามอัตราที่กรมสรรพากรประกาศ — ตรวจอัตราปัจจุบันกับฝ่ายบัญชี", min: 0, max: 15 },
+  { key: "BILLING_PRICE_INCLUDES_VAT", label: "ราคาที่ตั้งไว้รวม VAT แล้ว", type: "bool", tor: "21", advice: "ไม่ตั้ง/เปิด = ลูกค้าจ่ายเท่าราคาที่เห็น (แยก VAT ในใบ) · ปิด = บวก VAT เพิ่มตอนชำระ" },
   { key: "BILLING_PROMPTPAY_ID", label: "พร้อมเพย์รับเงิน (เบอร์/เลขผู้เสียภาษี)", type: "text", tor: "21", advice: "ควรใช้บัญชีบริษัท ไม่ใช่บัญชีส่วนตัว" },
 ];
 
@@ -36,6 +45,8 @@ export function normalizeSetting(def: SettingDef, raw: string): string | null | 
     const n = Number(v);
     return Number.isFinite(n) && n >= (def.min ?? 0) && n <= (def.max ?? Number.MAX_SAFE_INTEGER) ? String(n) : undefined;
   }
+  if (def.type === "string") return v.slice(0, def.max ?? 300);
   const t = v.replace(/[\s-]/g, "");
+  if (def.type === "taxid") return /^\d{13}$/.test(t) ? t : undefined;
   return /^(0\d{9}|\d{13}|\d{15})$/.test(t) ? t : undefined;
 }

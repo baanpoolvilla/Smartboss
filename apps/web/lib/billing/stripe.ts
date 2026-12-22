@@ -58,7 +58,7 @@ export function stripeOutcome(event: unknown): StripeOutcome {
 /** สร้างหน้าชำระเงินของ Stripe · คืนลิงก์ให้พาลูกค้าไป */
 export async function createCheckout(
   config: StripeConfig,
-  input: { paymentId: string; orgId: string; months: number; amountBaht: number; successUrl: string; cancelUrl: string; expiresInSec?: number },
+  input: { paymentId: string; orgId: string; months: number; amountBaht: number; successUrl: string; cancelUrl: string; productName?: string; expiresInSec?: number },
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ id: string; url: string }> {
   const body = new URLSearchParams({
@@ -71,7 +71,7 @@ export async function createCheckout(
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "thb",
     "line_items[0][price_data][unit_amount]": String(Math.round(input.amountBaht * 100)),
-    "line_items[0][price_data][product_data][name]": `ค่าบริการ SmartBoss ${input.months} เดือน`,
+    "line_items[0][price_data][product_data][name]": `ค่าบริการ ${input.productName || "SmartBoss"} ${input.months} เดือน`,
     "metadata[payment_id]": input.paymentId,
     "metadata[org_id]": input.orgId,
     expires_at: String(Math.floor(Date.now() / 1000) + (input.expiresInSec ?? 3600)),

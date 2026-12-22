@@ -2,13 +2,16 @@ import "server-only";
 import { prisma } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 
-import { nextPaidUntil } from "./rules";
+import type { Prisma } from "@prisma/client";
+
+import { buildReceipt, nextReceiptNo, sellerInfo, vatSettings, type BuyerProfile, type ReceiptData } from "./receipt";
+import { coveragePeriods, nextPaidUntil, yearlyDiscountPercent } from "./rules";
 
 const REASON = "billing:platform-review-cross-company" as const;
 
 export async function billingStatus(orgId: string) {
   const [org, payments] = await Promise.all([
-    prisma.organization.findUnique({ where: { id: orgId }, select: { signupSource: true, trialEndsAt: true, createdAt: true } }),
+    prisma.organization.findUnique({ where: { id: orgId }, select: { name: true, signupSource: true, trialEndsAt: true, createdAt: true, billingProfile: true } }),
     prisma.billingPayment.findMany({ where: { orgId }, orderBy: { createdAt: "desc" }, take: 36 }),
   ]);
   const paid = await prisma.billingPayment.aggregate({ where: { orgId, status: "approved" }, _max: { paidUntil: true } });
@@ -40,8 +43,60 @@ export async function approvePayment(
         paidUntil: nextPaidUntil(now, row.months, paid._max.paidUntil, org?.trialEndsAt ?? null),
       },
     });
+    await issueReceipt(tx, orgId, id);
     return true;
   });
+}
+
+const bangkokYear = (d: Date) => Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric" }).format(d));
+
+/**
+ * ออกเลขที่และเก็บข้อมูลใบเสร็จของรายการที่อนุมัติแล้ว (ไม่ทำซ้ำถ้ามีแล้ว) — ต้องเรียกใน transaction
+ * เลขต่อเนื่องทั้งระบบ (ล็อกทั้งระบบตอนออกเลข) · ข้อมูลในใบเก็บตาม ณ วันที่ออก
+ */
+type Tx = Pick<typeof prisma, "billingPayment" | "organization" | "$queryRaw" | "$executeRaw">;
+export async function issueReceipt(tx: Tx, orgId: string, id: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('billing:receipt-seq'))`;
+  const row = await tx.billingPayment.findFirst({ where: { id, orgId, status: "approved" } });
+  if (!row || row.receiptNo) return;
+  const [org, approved] = await Promise.all([
+    tx.organization.findUnique({ where: { id: orgId }, select: { name: true, trialEndsAt: true, billingProfile: true } }),
+    tx.billingPayment.findMany({ where: { orgId, status: "approved" }, select: { id: true, months: true, decidedAt: true, paidUntil: true } }),
+  ]);
+  const period = coveragePeriods(approved, org?.trialEndsAt ?? null).find((p) => p.id === id);
+  const issuedAt = row.decidedAt ?? new Date();
+  const seller = sellerInfo();
+  const year = bangkokYear(issuedAt);
+  const last = await tx.$queryRaw<{ receipt_no: string }[]>`
+    SELECT receipt_no FROM core.billing_payments WHERE receipt_no LIKE ${`${seller.prefix}${year}-%`} ORDER BY receipt_no DESC LIMIT 1`;
+  const data = buildReceipt({
+    no: nextReceiptNo(seller.prefix, year, last[0]?.receipt_no ?? null),
+    issuedAt,
+    seller,
+    buyer: (org?.billingProfile as BuyerProfile | null) ?? null,
+    buyerOrgName: org?.name ?? "",
+    months: row.months,
+    from: period?.from ?? issuedAt,
+    to: period?.to ?? row.paidUntil ?? issuedAt,
+    total: Number(row.amount),
+    discountPercent: yearlyDiscountPercent(),
+    vatPercent: vatSettings().percent,
+    via: row.decidedVia,
+  });
+  await tx.billingPayment.updateMany({ where: { id, orgId }, data: { receiptNo: data.no, receiptData: data as unknown as Prisma.InputJsonValue } });
+}
+
+/** ใบเสร็จของรายการหนึ่ง — รายการที่อนุมัติไว้ก่อนมีระบบใบเสร็จจะออกเลขให้ตอนเปิดดูครั้งแรก · scope "any" = ทีมแพลตฟอร์ม (ผู้เรียกต้องเช็ค SUPER_ADMIN) */
+export async function loadReceipt(id: string, scope: { orgId: string } | "any"): Promise<{ orgId: string; data: ReceiptData } | null> {
+  const find = () => (scope === "any" ? findForReview(id) : prisma.billingPayment.findFirst({ where: { id, orgId: scope.orgId } }));
+  let row = await find();
+  if (!row || row.status !== "approved") return null;
+  if (!row.receiptNo) {
+    const orgId = row.orgId;
+    await prisma.$transaction((tx) => issueReceipt(tx, orgId, id));
+    row = await find();
+  }
+  return row?.receiptData ? { orgId: row.orgId, data: row.receiptData as unknown as ReceiptData } : null;
 }
 
 export async function rejectPayment(orgId: string, id: string, note: string, userId?: string): Promise<void> {

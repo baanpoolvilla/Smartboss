@@ -9,7 +9,8 @@ import { prisma } from "@smartboss/database";
 
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { approvePayment, findForReview, rejectPayment } from "@/lib/billing/data";
-import { billingAmount, billingConfig, billingPrice, cardEnabled, isBillableOrg, isValidMonths, yearlyDiscountPercent } from "@/lib/billing/rules";
+import { billingConfig, billingPrice, cardEnabled, isBillableOrg, isValidMonths, yearlyDiscountPercent } from "@/lib/billing/rules";
+import { normalizeBuyerProfile, payableTotal, sellerInfo, vatSettings } from "@/lib/billing/receipt";
 import { createCheckout, stripeConfig } from "@/lib/billing/stripe";
 import { publicOrigin } from "@/lib/google-oauth";
 import { checkSlip } from "@/lib/billing/slip-check";
@@ -39,7 +40,7 @@ export async function submitSlipAction(form: FormData): Promise<void> {
   // กันส่งรัว: มีรายการรอตรวจค้างได้ไม่เกิน 3
   if ((await prisma.billingPayment.count({ where: { orgId: session.orgId, status: "pending" } })) >= 3) back("มีสลิปรอตรวจอยู่ 3 รายการแล้ว รอผลก่อน");
 
-  const amount = billingAmount(config.pricePerMonth, months, yearlyDiscountPercent());
+  const amount = payableTotal(config.pricePerMonth, months, yearlyDiscountPercent(), vatSettings());
   const slipUrl = await putFile(`${session.orgId}/billing`, slip, { ext: ext! });
   const row = await prisma.billingPayment.create({
     data: { orgId: session.orgId, months, amount, slipUrl, slipHash, createdById: session.userId },
@@ -68,6 +69,20 @@ export async function submitSlipAction(form: FormData): Promise<void> {
   back(message);
 }
 
+/** บันทึกข้อมูลผู้ซื้อสำหรับใบเสร็จ/ใบกำกับภาษี — ใบที่ออกไปแล้วไม่เปลี่ยน (เก็บข้อมูล ณ วันที่ออก) */
+export async function saveBillingProfileAction(form: FormData): Promise<void> {
+  const session = await requireOrg();
+  if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/");
+  const parsed = normalizeBuyerProfile(Object.fromEntries(form));
+  if (!parsed.ok) back(parsed.error);
+  else {
+    await prisma.organization.update({ where: { id: session.orgId }, data: { billingProfile: parsed.value } });
+    await audit({ userId: session.userId, action: "BILLING_PROFILE_SAVED", targetId: session.orgId, detail: { orgId: session.orgId } });
+    revalidatePath("/billing");
+    back("บันทึกข้อมูลสำหรับใบเสร็จแล้ว");
+  }
+}
+
 /** จ่ายด้วยบัตร/พร้อมเพย์ผ่านหน้าชำระเงินของ Stripe — ผลชำระกลับมาทาง /api/webhooks/stripe แล้วต่ออายุให้เอง */
 export async function payByCardAction(form: FormData): Promise<void> {
   const session = await requireOrg();
@@ -86,7 +101,7 @@ export async function payByCardAction(form: FormData): Promise<void> {
   });
   if ((await prisma.billingPayment.count({ where: { orgId: session.orgId, status: "pending" } })) >= 3) back("มีรายการรอตรวจอยู่ 3 รายการแล้ว รอผลก่อน");
 
-  const amount = billingAmount(price, months, yearlyDiscountPercent());
+  const amount = payableTotal(price, months, yearlyDiscountPercent(), vatSettings());
   const id = randomUUID();
   await prisma.billingPayment.create({
     data: { id, orgId: session.orgId, months, amount, slipUrl: "", slipHash: `stripe:${id}`, note: "รอชำระผ่านหน้าชำระเงิน", createdById: session.userId },
@@ -99,6 +114,7 @@ export async function payByCardAction(form: FormData): Promise<void> {
       orgId: session.orgId,
       months,
       amountBaht: amount,
+      productName: sellerInfo().productName,
       successUrl: `${origin}/billing?msg=${encodeURIComponent("รับการชำระแล้ว ระบบกำลังต่ออายุให้ รอสักครู่แล้วรีเฟรชหน้านี้")}`,
       cancelUrl: `${origin}/billing`,
     }));

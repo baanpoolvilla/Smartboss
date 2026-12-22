@@ -24,7 +24,7 @@ const callLoaders = Object.fromEntries(
 ) as { [K in keyof Calls as `call.${K & string}`]: (session: OrgSession, params: Params) => ReturnType<Calls[K]> };
 
 const authLoaders = Object.fromEntries(
-  Object.entries(authCalls).map(([name, fn]) => [`account.call.${name}`, (session: OrgSession) => (fn as (s: OrgSession) => Promise<unknown>)(session)]),
+  Object.entries(authCalls).map(([name, fn]) => [`account.call.${name}`, (session: OrgSession, params: Params) => (fn as (s: OrgSession, ...a: unknown[]) => Promise<unknown>)(session, ...decode<unknown[]>(params.args ?? "[]"))]),
 ) as unknown as { [K in keyof typeof authCalls as `account.call.${K & string}`]: (session: OrgSession, params: Params) => ReturnType<(typeof authCalls)[K]> };
 
 /** ทะเบียนข้อมูลของหน้าเว็บ — ทุกตัวตรวจสิทธิ์ในตัวเอง (TOR แถว 8, 63, 69) */

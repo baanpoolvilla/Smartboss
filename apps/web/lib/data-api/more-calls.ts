@@ -5,7 +5,9 @@ import { prisma } from "@smartboss/database";
 import { ceoTitle } from "@/lib/ceo-title";
 import { loadSecurityGuards } from "@/lib/security-guards";
 import { applyPlatformSettings } from "@/lib/platform-settings";
-import { billingStatus, listForReview } from "@/lib/billing/data";
+import { billingStatus, listForReview, loadReceipt } from "@/lib/billing/data";
+import { hasPermission } from "@smartboss/auth";
+import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { loadShellNavData } from "@/lib/nav-data";
 import { salaryAccess } from "@/modules/salary/lib/access";
 import { mySlips } from "@/modules/salary/lib/views";
@@ -42,6 +44,12 @@ export const authCalls = {
   securityGuards: (_s: OrgSession) => loadSecurityGuards(),
   platformSettings: (s: OrgSession) => (s.roles.includes("SUPER_ADMIN") ? applyPlatformSettings() : Promise.resolve(new Map<string, string>())),
   salaryAccess: (s: OrgSession) => salaryAccess(s),
+  /** ใบเสร็จ: ทีมแพลตฟอร์มดูได้ทุกบริษัท · ผู้ดูแลบริษัทดูได้เฉพาะของบริษัทตัวเอง */
+  billingReceipt: async (s: OrgSession, id: string) => {
+    if (s.roles.includes("SUPER_ADMIN")) return loadReceipt(id, "any");
+    if (!s.orgId || !hasPermission(s, ADMIN_PERMS.orgManage)) return null;
+    return loadReceipt(id, { orgId: s.orgId });
+  },
   billingReview: (s: OrgSession) => (s.roles.includes("SUPER_ADMIN") ? listForReview() : Promise.resolve([] as Awaited<ReturnType<typeof listForReview>>)),
 };
 
