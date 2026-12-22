@@ -8,7 +8,8 @@ import { audit, hasPermission, isSuperAdmin, requireAuth, requireOrg } from "@sm
 import { prisma } from "@smartboss/database";
 
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { approvePayment, findForReview, rejectPayment } from "@/lib/billing/data";
+import { approvePayment, findForReview, platformReviewers, rejectPayment } from "@/lib/billing/data";
+import { notifyUser } from "@/modules/maintenance/data/notify";
 import { billingConfig, billingPrice, cardEnabled, isBillableOrg, isValidMonths, yearlyDiscountPercent } from "@/lib/billing/rules";
 import { normalizeBuyerProfile, payableTotal, sellerInfo, vatSettings } from "@/lib/billing/receipt";
 import { createCheckout, stripeConfig } from "@/lib/billing/stripe";
@@ -64,6 +65,15 @@ export async function submitSlipAction(form: FormData): Promise<void> {
     message = verdict.reason;
   } else {
     await prisma.billingPayment.updateMany({ where: { id: row.id, orgId: session.orgId }, data: { note: verdict.reason } });
+    // ระบบตรวจเองไม่ได้ → แจ้งทีมแพลตฟอร์มให้มาตรวจ (แจ้งไม่ได้ต้องไม่ทำให้การส่งสลิปพลาด)
+    try {
+      const org = await prisma.organization.findUnique({ where: { id: session.orgId }, select: { name: true } });
+      for (const r of await platformReviewers()) {
+        await notifyUser(r.orgId, r.id, { type: "billing_slip", referenceId: row.id, title: `สลิปค่าบริการรอตรวจ · ${org?.name ?? ""}`, body: `${months} เดือน ฿${amount.toLocaleString("th-TH", { minimumFractionDigits: 2 })} — ${verdict.reason}` });
+      }
+    } catch (error) {
+      console.error("[billing] notify reviewers failed", error);
+    }
   }
   revalidatePath("/billing");
   back(message);

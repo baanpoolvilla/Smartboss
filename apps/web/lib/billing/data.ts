@@ -106,6 +106,14 @@ export async function rejectPayment(orgId: string, id: string, note: string, use
   });
 }
 
+/** ทีมแพลตฟอร์ม (SUPER_ADMIN ที่สังกัดบริษัท) — ผู้รับแจ้งเตือนสลิปที่ต้องตรวจเอง */
+export async function platformReviewers(): Promise<{ id: string; orgId: string }[]> {
+  const users = await crossOrg(REASON, () =>
+    prisma.user.findMany({ where: { isActive: true, orgId: { not: null }, roles: { some: { role: { code: "SUPER_ADMIN" } } } }, select: { id: true, orgId: true } }),
+  );
+  return users.flatMap((u) => (u.orgId ? [{ id: u.id, orgId: u.orgId }] : []));
+}
+
 /** ⚠ ผู้เรียกต้องเช็ค SUPER_ADMIN ก่อนเสมอ */
 export async function listForReview() {
   const found = await crossOrg(REASON, () => prisma.billingPayment.findMany({ orderBy: { createdAt: "desc" }, take: 100 }));
