@@ -49,7 +49,10 @@ EOF
 fi
 
 step "build"
-pnpm turbo run build
+# ขั้นตรวจชนิดข้อมูลของ next build กินหน่วยความจำเกินค่าเริ่มต้นของ Node (~2 GB) แล้วตายกลางทาง
+# ทิ้ง .next ครึ่ง ๆ ให้เว็บที่รันอยู่ (CSS ขึ้น 500 · เจอจริง 22/12/2569) — ขยายเพดานเป็น 3 GB (เครื่องแรม 4 GB ควรมี swap)
+# turbo ส่งตัวแปรนี้ต่อให้ task เพราะอยู่ใน globalPassThroughEnv ของ turbo.json
+NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}" pnpm turbo run build
 
 # ตรวจ migration ของ workforce **หลัง build** เพราะ wf:migrate เป็น TypeScript ที่
 # import @workforce/config ซึ่งชี้ main ไปที่ dist/ (ดู bootstrap-db.sh) — ตรวจก่อน
