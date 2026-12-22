@@ -53,9 +53,10 @@ export async function rejectPayment(orgId: string, id: string, note: string, use
 
 /** ⚠ ผู้เรียกต้องเช็ค SUPER_ADMIN ก่อนเสมอ */
 export async function listForReview() {
-  const rows = await crossOrg(REASON, () =>
-    prisma.billingPayment.findMany({ orderBy: [{ status: "desc" }, { createdAt: "desc" }], take: 100 }),
-  );
+  const found = await crossOrg(REASON, () => prisma.billingPayment.findMany({ orderBy: { createdAt: "desc" }, take: 100 }));
+  // รอตรวจขึ้นบนสุด (เป็นของที่ต้องลงมือทำ) แล้วค่อยไม่ผ่าน/ชำระแล้ว · ในกลุ่มเดียวกันใหม่สุดก่อน
+  const rank: Record<string, number> = { pending: 0, rejected: 1, approved: 2 };
+  const rows = [...found].sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3));
   const orgs = await prisma.organization.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.orgId))] } }, select: { id: true, name: true, code: true } });
   const names = new Map(orgs.map((o) => [o.id, `${o.name} (${o.code})`]));
   return rows.map((r) => ({ ...r, orgName: names.get(r.orgId) ?? r.orgId }));
