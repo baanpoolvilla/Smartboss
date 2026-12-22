@@ -189,3 +189,12 @@ test("ใบเสร็จ: เลขที่ต่อเนื่อง · �
   assert.deepEqual([r.subtotal, r.vat, r.total, r.discountPercent, r.via, r.itemName], [8882.24, 621.76, 9504, 20, "gateway", "ค่าบริการระบบ SmartBoss"]);
   assert.equal(buildReceipt({ no: "x", issuedAt: new Date(), seller: s, buyer: null, buyerOrgName: "", months: 3, from: new Date(), to: new Date(), total: 2970, discountPercent: 20, vatPercent: 0, via: null }).discountPercent, 0);
 });
+
+test("ผู้ซื้อต่างประเทศ: ไม่บังคับ 13 หลัก · Tax ID อิสระ · เก็บประเทศ", () => {
+  const f = normalizeBuyerProfile({ name: "Acme Ltd", country: "United Kingdom", taxId: "GB 123-456.789 #!", address: "1 High St, London" });
+  assert.deepEqual(f.ok && f.value, { name: "Acme Ltd", taxId: "GB 123-456.789", branch: "", address: "1 High St, London", country: "United Kingdom" });
+  assert.equal(normalizeBuyerProfile({ name: "Acme", country: "Japan", taxId: "", address: "Tokyo" }).ok, true);
+  assert.equal(normalizeBuyerProfile({ name: "ก", country: "ประเทศไทย", taxId: "GB123", address: "x" }).ok, false); // ไทยยังบังคับ 13 หลัก
+  const th = normalizeBuyerProfile({ name: "ก", country: "Thailand", taxId: "0-1055-99999-11-1", address: "x" });
+  assert.deepEqual(th.ok && th.value, { name: "ก", taxId: "0105599999111", branch: "สำนักงานใหญ่", address: "x" });
+});

@@ -11188,6 +11188,9 @@
                             },
                             "address": {
                               "type": "string"
+                            },
+                            "country": {
+                              "type": "string"
                             }
                           },
                           "required": [

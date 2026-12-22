@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 /** นับถอยหลังถึงวันหมดอายุ เป็น วัน ชั่วโมง นาที วินาที — เดินทุกวินาทีบนเครื่องผู้ใช้ */
-export function Countdown({ until, serverNow }: { until: number; serverNow: number }) {
+export function Countdown({ until, serverNow, lang = "th" }: { until: number; serverNow: number; lang?: "th" | "en" }) {
+  const label = lang === "en" ? ["days", "hours", "min", "sec"] : ["วัน", "ชั่วโมง", "นาที", "วินาที"];
   // ตอนเรนเดอร์ครั้งแรกใช้เวลาของเซิร์ฟเวอร์ (ตรงกับ HTML ที่ส่งมา) แล้วค่อยเดินตามนาฬิกาเครื่อง
   const [left, setLeft] = useState(until - serverNow);
   useEffect(() => {
@@ -13,16 +14,16 @@ export function Countdown({ until, serverNow }: { until: number; serverNow: numb
     return () => clearInterval(t);
   }, [until]);
 
-  if (left <= 0) return <p className="text-lg font-bold">หมดอายุแล้ว</p>;
+  if (left <= 0) return <p className="text-lg font-bold">{lang === "en" ? "Expired" : "หมดอายุแล้ว"}</p>;
   const s = Math.floor(left / 1000);
   const parts: [number, string][] = [
-    [Math.floor(s / 86400), "วัน"],
-    [Math.floor((s % 86400) / 3600), "ชั่วโมง"],
-    [Math.floor((s % 3600) / 60), "นาที"],
-    [s % 60, "วินาที"],
+    [Math.floor(s / 86400), label[0]!],
+    [Math.floor((s % 86400) / 3600), label[1]!],
+    [Math.floor((s % 3600) / 60), label[2]!],
+    [s % 60, label[3]!],
   ];
   return (
-    <div className="flex gap-2" role="timer" aria-label="เวลาที่เหลือก่อนหมดอายุ">
+    <div className="flex gap-2" role="timer" aria-label={lang === "en" ? "Time left before expiry" : "เวลาที่เหลือก่อนหมดอายุ"}>
       {parts.map(([n, label]) => (
         <div key={label} className="min-w-[64px] rounded-(--radius) bg-white/10 px-3 py-2 text-center">
           <p className="text-2xl font-bold tabular-nums leading-none">{String(n).padStart(2, "0")}</p>

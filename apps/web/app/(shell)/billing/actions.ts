@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, hasPermission, isSuperAdmin, requireAuth, requireOrg } from "@smartboss/auth";
@@ -9,17 +9,23 @@ import { prisma } from "@smartboss/database";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { approvePayment, findForReview, rejectPayment } from "@/lib/billing/data";
 import { startCardPayment, submitSlip } from "@/lib/billing/service";
+import { LOCALE_COOKIE } from "@/lib/i18n";
 import { normalizeBuyerProfile } from "@/lib/billing/receipt";
+import { localize } from "./copy";
 import { publicOrigin } from "@/lib/google-oauth";
 
-const back = (msg: string): never => redirect(`/billing?msg=${encodeURIComponent(msg)}`);
+/** กลับหน้าค่าบริการพร้อมข้อความ — แปลเป็นอังกฤษถ้าผู้ใช้เลือกภาษาอังกฤษไว้ */
+const back = async (msg: string): Promise<never> => {
+  const lang = (await cookies()).get(LOCALE_COOKIE)?.value === "en" ? "en" : "th";
+  return redirect(`/billing?msg=${encodeURIComponent(localize(msg, lang))}`);
+};
 
 export async function submitSlipAction(form: FormData): Promise<void> {
   const session = await requireOrg();
   const done = await submitSlip(session, { months: Number(form.get("months")), slip: form.get("slip") });
   if (!done.ok && (done.code === "forbidden" || done.code === "closed")) redirect("/");
   revalidatePath("/billing");
-  back(done.ok ? done.message : done.error);
+  await back(done.ok ? done.message : done.error);
 }
 
 /** บันทึกข้อมูลผู้ซื้อสำหรับใบเสร็จ/ใบกำกับภาษี — ใบที่ออกไปแล้วไม่เปลี่ยน (เก็บข้อมูล ณ วันที่ออก) */
@@ -27,12 +33,12 @@ export async function saveBillingProfileAction(form: FormData): Promise<void> {
   const session = await requireOrg();
   if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/");
   const parsed = normalizeBuyerProfile(Object.fromEntries(form));
-  if (!parsed.ok) back(parsed.error);
+  if (!parsed.ok) await back(parsed.error);
   else {
     await prisma.organization.update({ where: { id: session.orgId }, data: { billingProfile: parsed.value } });
     await audit({ userId: session.userId, action: "BILLING_PROFILE_SAVED", targetId: session.orgId, detail: { orgId: session.orgId } });
     revalidatePath("/billing");
-    back("บันทึกข้อมูลสำหรับใบเสร็จแล้ว");
+    await back("บันทึกข้อมูลสำหรับใบเสร็จแล้ว");
   }
 }
 
@@ -42,7 +48,7 @@ export async function payByCardAction(form: FormData): Promise<void> {
   const origin = publicOrigin(await headers(), process.env.NEXT_PUBLIC_APP_ORIGIN ?? "http://localhost:3000");
   const started = await startCardPayment(session, { months: Number(form.get("months")), origin });
   if (!started.ok && (started.code === "forbidden" || started.code === "closed")) redirect("/");
-  if (!started.ok) back(started.error);
+  if (!started.ok) await back(started.error);
   else redirect(started.checkoutUrl);
 }
 

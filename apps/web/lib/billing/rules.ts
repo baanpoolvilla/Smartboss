@@ -76,3 +76,13 @@ export function coveragePeriods(
     return { id: p.id, months: p.months, paidAt: p.decidedAt, from, to: p.paidUntil };
   });
 }
+
+/** สถานะการใช้งานของบริษัท ณ เวลา now — ใช้กับหน้าที่ทีมแพลตฟอร์มดูลูกค้า */
+export function subscriptionState(paidUntil: Date | null, trialEndsAt: Date | null, now = new Date()) {
+  const active = !!paidUntil && paidUntil > now;
+  const trial = !active && !!trialEndsAt && trialEndsAt > now;
+  const until = active ? paidUntil : trial ? trialEndsAt : (paidUntil ?? trialEndsAt);
+  const state: "active" | "trial" | "expired" | "none" = active ? "active" : trial ? "trial" : until ? "expired" : "none";
+  const msLeft = until && (active || trial) ? Math.max(0, until.getTime() - now.getTime()) : null;
+  return { state, until, msLeft };
+}

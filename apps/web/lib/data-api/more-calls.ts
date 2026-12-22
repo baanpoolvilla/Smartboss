@@ -5,7 +5,7 @@ import { prisma } from "@smartboss/database";
 import { ceoTitle } from "@/lib/ceo-title";
 import { loadSecurityGuards } from "@/lib/security-guards";
 import { applyPlatformSettings } from "@/lib/platform-settings";
-import { billingStatus, listForReview, loadReceipt } from "@/lib/billing/data";
+import { billingStatus, listCustomers, listForReview, loadCustomer, loadReceipt } from "@/lib/billing/data";
 import { hasPermission } from "@smartboss/auth";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { loadShellNavData } from "@/lib/nav-data";
@@ -50,6 +50,8 @@ export const authCalls = {
     if (!s.orgId || !hasPermission(s, ADMIN_PERMS.orgManage)) return null;
     return loadReceipt(id, { orgId: s.orgId });
   },
+  billingCustomers: (s: OrgSession) => (s.roles.includes("SUPER_ADMIN") ? listCustomers() : Promise.resolve([] as Awaited<ReturnType<typeof listCustomers>>)),
+  billingCustomer: (s: OrgSession, orgId: string) => (s.roles.includes("SUPER_ADMIN") ? loadCustomer(orgId) : Promise.resolve(null)),
   billingReview: (s: OrgSession) => (s.roles.includes("SUPER_ADMIN") ? listForReview() : Promise.resolve([] as Awaited<ReturnType<typeof listForReview>>)),
 };
 
