@@ -15,6 +15,7 @@ import {
   type TimeEventEnvelope,
 } from '@workforce/domain';
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { BiometricSyncService } from '../biometric/biometric-sync.service';
 import { DeviceRepository } from '../devices/device.repository';
 import { UnitOfWork } from '../infrastructure/unit-of-work';
 import { APP_CONFIG, CLOCK, DATABASE_HANDLE } from '../shared/tokens';
@@ -33,6 +34,7 @@ export class IngestionService {
   constructor(
     private readonly uow: UnitOfWork,
     private readonly devices: DeviceRepository,
+    private readonly biometric: BiometricSyncService,
     @Inject(DATABASE_HANDLE) private readonly database: DatabaseHandle,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
@@ -318,6 +320,8 @@ export class IngestionService {
       device_time: string;
       queue_depth: number;
       template_count: number;
+      sensor_capacity?: number;
+      sensor_slots?: string;
       firmware_version?: string;
       config_version?: number;
       metrics: Record<string, unknown>;
@@ -352,8 +356,24 @@ export class IngestionService {
           : { firmwareVersion: input.firmware_version }),
       });
 
+      // ความจุ + bitmap slot ที่เครื่องรายงาน (ไม่ใช่ template) ใช้จัด slot และ reconcile
+      await this.biometric.recordSensorReport(uow, device, {
+        capacity: input.sensor_capacity,
+        slots: input.sensor_slots,
+        templateCount: input.template_count,
+      });
+
       return { server_time: receivedAt.toISOString(), clock_drift_ms: drift.driftMs };
     });
+  }
+
+  async getTemplateEnvelope(
+    device: DeviceIdentity,
+    jobId: string,
+  ): Promise<Record<string, unknown>> {
+    return this.uow.runAs({ type: 'DEVICE', device }, device.tenantId, (uow) =>
+      this.biometric.releaseEnvelope(uow, device, jobId),
+    );
   }
 
   async getSyncState(device: DeviceIdentity): Promise<{
@@ -400,6 +420,8 @@ export class IngestionService {
   > {
     return this.uow.runAs({ type: 'DEVICE', device }, device.tenantId, async (uow) => {
       const now = this.clock.now();
+      // ออกคำสั่ง sync ที่ถึงเวลา + เคลียร์คำสั่งหมดอายุ ก่อนอ่านรายการ (เครื่องออนไลน์อยู่แน่ ๆ ตอนนี้)
+      await this.biometric.dispatchForDevice(uow, device);
       const commands = await this.devices.listPendingCommands(uow.tx, device.deviceId, now);
       await this.devices.markCommandsDelivered(
         uow.tx,
@@ -432,6 +454,8 @@ export class IngestionService {
       result: Record<string, unknown>;
       template_hash?: string;
       quality?: number;
+      template_envelope?: import('@workforce/contracts').TransportEnvelope;
+      error_code?: string;
     },
   ): Promise<{ status: string }> {
     return this.uow.runAs({ type: 'DEVICE', device }, device.tenantId, async (uow) => {
@@ -479,6 +503,8 @@ export class IngestionService {
           ackedAt: input.outcome === 'SUCCESS' ? now : null,
         });
       }
+
+      await this.biometric.onCommandAck(uow, device, command, input);
 
       await uow.audit({
         action: `device.command.${input.outcome === 'SUCCESS' ? 'ack' : 'fail'}`,

@@ -56,6 +56,27 @@ export const configSchema = z
       })
       .optional(),
 
+    // ---- Centralized biometric vault (migration 0027) ----
+    // ปิดเป็นค่าเริ่มต้น: ต้องเปิดทั้งตัวนี้และ biometric_settings.central_storage_enabled ของบริษัท
+    // (ซึ่งต้องมีบันทึกการอนุมัติ PDPA) ระบบจึงจะเก็บ/แจก template
+    BIOMETRIC_SYNC_ENABLED: booleanish.default(false),
+    // KEK 32 ไบต์ (base64) ต้องแยกจาก FIELD_ENCRYPTION_KEY และมาจาก secrets manager
+    BIOMETRIC_VAULT_KEY: z
+      .string()
+      .refine((value) => Buffer.from(value, 'base64').length === 32, {
+        message: 'BIOMETRIC_VAULT_KEY must be 32 bytes encoded as base64',
+      })
+      .optional(),
+    BIOMETRIC_VAULT_KEY_ID: z.string().min(1).max(40).default('v1'),
+    // กุญแจรุ่นก่อนหน้า ใช้ถอดรหัส record เก่าระหว่างหมุนกุญแจ
+    BIOMETRIC_VAULT_KEY_PREVIOUS: z
+      .string()
+      .refine((value) => Buffer.from(value, 'base64').length === 32, {
+        message: 'BIOMETRIC_VAULT_KEY_PREVIOUS must be 32 bytes encoded as base64',
+      })
+      .optional(),
+    BIOMETRIC_VAULT_KEY_PREVIOUS_ID: z.string().min(1).max(40).optional(),
+
     // ---- Object storage (ADR-0010) ----
     STORAGE_DRIVER: z.enum(['s3', 'filesystem']).default('filesystem'),
     STORAGE_BUCKET: z.string().optional(),
@@ -177,6 +198,25 @@ export const configSchema = z
           message: 'STORAGE_FILESYSTEM_ROOT is required when STORAGE_DRIVER=filesystem',
         });
       }
+    }
+
+    if (config.BIOMETRIC_SYNC_ENABLED && !config.BIOMETRIC_VAULT_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['BIOMETRIC_VAULT_KEY'],
+        message: 'BIOMETRIC_VAULT_KEY is required when BIOMETRIC_SYNC_ENABLED=true',
+      });
+    }
+
+    if (
+      config.BIOMETRIC_VAULT_KEY !== undefined &&
+      config.BIOMETRIC_VAULT_KEY === config.FIELD_ENCRYPTION_KEY
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['BIOMETRIC_VAULT_KEY'],
+        message: 'BIOMETRIC_VAULT_KEY must not reuse FIELD_ENCRYPTION_KEY',
+      });
     }
 
     if (isProduction && !config.FIELD_ENCRYPTION_KEY) {

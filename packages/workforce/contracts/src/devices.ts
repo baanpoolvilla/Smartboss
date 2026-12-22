@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { transportEnvelopeSchema } from './biometric';
 import {
   auditFieldsSchema,
   cursorPaginationSchema,
@@ -79,7 +80,8 @@ export const deviceActivationResponseSchema = z.object({
 export const requestEnrollmentSchema = z.object({
   employment_id: uuidSchema,
   device_id: uuidSchema,
-  template_slot: z.number().int().min(0).max(65_535),
+  /** ไม่ส่ง = server จัด slot ว่างให้ตามความจุจริงของเซ็นเซอร์ */
+  template_slot: z.number().int().min(0).max(65_535).optional(),
   finger_position: z.string().max(30).nullable().default(null),
   ttl_seconds: z.number().int().min(60).max(3600).default(600),
 });
@@ -92,7 +94,7 @@ export const biometricEnrollmentSchema = z.object({
   template_version: z.number().int(),
   quality: z.number().int().nullable(),
   finger_position: z.string().nullable(),
-  status: z.enum(['PENDING', 'ACTIVE', 'DELETED']),
+  status: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED', 'DELETE_PENDING', 'DELETED']),
   enrolled_at: isoDateTimeSchema.nullable(),
   deleted_at: isoDateTimeSchema.nullable(),
   created_at: isoDateTimeSchema,
@@ -110,6 +112,8 @@ export const deviceCommandSchema = z.object({
     'CLEAR_SENSOR',
     'UPDATE_CONFIG',
     'REBOOT',
+    'SYNC_TEMPLATE',
+    'UPLOAD_TEMPLATE',
   ]),
   payload: z.record(z.string(), z.unknown()),
   nonce: z.string(),
@@ -127,6 +131,13 @@ export const ackCommandSchema = z.object({
    */
   template_hash: z.string().max(128).optional(),
   quality: z.number().int().min(0).max(100).optional(),
+  /**
+   * template ที่เข้ารหัสด้วย public key ของ server (ENROLL/UPLOAD_TEMPLATE) — ไม่ใช่ plaintext
+   * ต้องไม่ถูกเขียนลง log ที่ใดก็ตาม
+   */
+  template_envelope: transportEnvelopeSchema.optional(),
+  /** รหัสสาเหตุที่ล้มเหลวแบบ machine-readable เช่น SLOT_OCCUPIED, HASH_MISMATCH */
+  error_code: z.string().max(60).optional(),
 });
 
 export type CreateDeviceInput = z.infer<typeof createDeviceSchema>;

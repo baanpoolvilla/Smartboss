@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Req } from '@nestjs/common';
 import {
   ackCommandSchema,
   deviceActivationRequestSchema,
@@ -61,6 +61,20 @@ export class DeviceIngestionController {
   @Public()
   async commands(@Req() request: DeviceRequest): Promise<{ items: unknown[] }> {
     return { items: await this.ingestion.fetchCommands(requireDevice(request)) };
+  }
+
+  /**
+   * เครื่องขอซอง template ของ job ที่กำลัง sync — เข้ารหัสด้วย public key ของเครื่องนี้เท่านั้น
+   * ไม่มี endpoint ฝั่งผู้ใช้ที่อ่าน template ได้
+   */
+  @Get('template-envelopes/:jobId')
+  @DeviceAuthenticated()
+  @Public()
+  async templateEnvelope(
+    @Req() request: DeviceRequest,
+    @Param('jobId') jobId: string,
+  ): Promise<Record<string, unknown>> {
+    return this.ingestion.getTemplateEnvelope(requireDevice(request), jobId);
   }
 
   @Post('commands:ack')

@@ -4,6 +4,7 @@ export * from './organization';
 export * from './people';
 export * from './audit';
 export * from './devices';
+export * from './biometric';
 export * from './ingestion';
 export * from './checkin';
 export * from './scheduling';

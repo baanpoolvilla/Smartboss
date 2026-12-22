@@ -1,5 +1,13 @@
 import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 import { buildSigningPayload } from '@workforce/domain';
+import {
+  ed25519PublicToX25519,
+  ed25519SeedToX25519Private,
+  openTransport,
+  sealTransport,
+  x25519PrivateKeyObject,
+} from '../biometric/envelope-crypto';
+import type { TransportEnvelope } from '@workforce/contracts';
 import { BASE, call, type TestHarness } from './test-app';
 
 /**
@@ -89,5 +97,19 @@ export class FakeDevice {
       headers: this.signHeaders('GET', path, ''),
     });
     return { status: response.status, body: response.body };
+  }
+
+  /** ถอดซองที่ server ส่งมาด้วยกุญแจ X25519 ที่ derive จากกุญแจเซ็นของเครื่อง (เหมือนเฟิร์มแวร์) */
+  openEnvelope(envelope: TransportEnvelope, aad: string): Buffer {
+    const pkcs8 = this.privateKey.export({ format: 'der', type: 'pkcs8' });
+    const seed = pkcs8.subarray(pkcs8.length - 32);
+    const x25519Private = ed25519SeedToX25519Private(seed);
+    const x25519Public = ed25519PublicToX25519(Buffer.from(this.publicKeyBase64, 'base64'));
+    return openTransport(envelope, x25519PrivateKeyObject(x25519Private), x25519Public, aad);
+  }
+
+  /** เข้ารหัส template จำลองให้ server (ฝั่งอัปโหลดตอน enroll) */
+  sealForServer(template: Uint8Array, serverPublicKeyBase64: string, aad: string): TransportEnvelope {
+    return sealTransport(template, Buffer.from(serverPublicKeyBase64, 'base64'), aad);
   }
 }

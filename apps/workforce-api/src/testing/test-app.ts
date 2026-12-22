@@ -59,7 +59,9 @@ export interface TestHarness {
  * เจตนาให้ integration test เดินผ่าน guard, interceptor, RLS, trigger และ constraint
  * ตัวจริงทั้งหมด เพราะ invariant ที่สำคัญที่สุดของระบบนี้อยู่ในชั้นเหล่านั้น (ADR-0011)
  */
-export async function createTestHarness(): Promise<TestHarness> {
+export async function createTestHarness(
+  extraEnv: Record<string, string> = {},
+): Promise<TestHarness> {
   const database = await createTestDatabase();
   const clock = new FixedClock('2026-08-01T02:00:00.000Z');
 
@@ -72,6 +74,7 @@ export async function createTestHarness(): Promise<TestHarness> {
     STORAGE_FILESYSTEM_ROOT: mkdtempSync(join(tmpdir(), 'workforce-storage-')),
     FIELD_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     CORS_ALLOWED_ORIGINS: 'http://localhost:3000',
+    ...extraEnv,
   });
 
   const handle: DatabaseHandle = {

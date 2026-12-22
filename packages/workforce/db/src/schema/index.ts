@@ -22,12 +22,14 @@ import { auditColumns, bytea, inet, workforce } from './base';
  */
 export { auditColumns, bytea, inet, workforce } from './base';
 export * from './devices';
+export * from './biometric';
 export * from './photo';
 export * from './attendance';
 export * from './workflow';
 export * from './payroll';
 export * from './documents';
 import { deviceTables } from './devices';
+import { biometricTables } from './biometric';
 import { photoTables } from './photo';
 import { attendanceTables } from './attendance';
 import { workflowTables } from './workflow';
@@ -398,6 +400,7 @@ export const storageObjects = workforce.table(
 
 export const schemaTables = {
   ...deviceTables,
+  ...biometricTables,
   ...photoTables,
   ...attendanceTables,
   ...workflowTables,

@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { BiometricEnrollment, CreateDeviceInput, Device } from '@workforce/contracts';
 import type { schema } from '@workforce/db';
 import { AppError, hashActivationToken, uuidv7, type Clock } from '@workforce/domain';
+import { BiometricSyncService } from '../biometric/biometric-sync.service';
 import { UnitOfWork } from '../infrastructure/unit-of-work';
 import { buildPage, fetchLimit, type PageResult } from '../shared/pagination';
 import { CLOCK } from '../shared/tokens';
@@ -16,6 +17,7 @@ export class DeviceService {
   constructor(
     private readonly uow: UnitOfWork,
     private readonly repository: DeviceRepository,
+    private readonly biometric: BiometricSyncService,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -175,6 +177,9 @@ export class DeviceService {
         after: { status: updated.status, credentials_revoked: revokedCount },
       });
 
+      // ยกเลิกคำสั่งค้าง + ถอนงาน sync ของเครื่องนี้
+      await this.biometric.onDeviceRevoked(uow, deviceId, reason);
+
       await uow.publish({
         aggregateType: 'device',
         aggregateId: deviceId,
@@ -197,10 +202,15 @@ export class DeviceService {
   async requestEnrollment(input: {
     employment_id: string;
     device_id: string;
-    template_slot: number;
+    template_slot?: number | undefined;
     finger_position: string | null;
     ttl_seconds: number;
-  }): Promise<{ command_id: string; enrollment_id: string; expires_at: string }> {
+  }): Promise<{
+    command_id: string;
+    enrollment_id: string;
+    expires_at: string;
+    template_slot: number;
+  }> {
     return this.uow.run(async (uow) => {
       const device = await this.repository.findDeviceById(uow.tx, input.device_id);
       if (device === undefined) throw AppError.notFound('device');
@@ -208,22 +218,29 @@ export class DeviceService {
         throw AppError.conflict('device must be activated before enrolling biometrics');
       }
 
-      const occupied = await this.repository.findEnrollmentBySlot(
-        uow.tx,
-        input.device_id,
-        input.template_slot,
-      );
-      if (occupied !== undefined) {
-        // slot ค้างของคนเก่าคือสาเหตุที่ทำให้เครื่อง match ผิดคน
-        throw AppError.conflict('template slot is already assigned on this device');
+      // server จัด slot ให้เองตามความจุจริงของเซ็นเซอร์ (R5) — ผู้ใช้ไม่ต้องเดาเลขว่าง
+      let slot = input.template_slot;
+      if (slot === undefined) {
+        const allocated = await this.biometric.allocateSlot(uow.tx, input.device_id);
+        if (allocated === null) {
+          throw AppError.conflict('sensor is full; delete fingerprints of former employees first');
+        }
+        slot = allocated;
+      } else {
+        const occupied = await this.repository.findEnrollmentBySlot(uow.tx, input.device_id, slot);
+        if (occupied !== undefined) {
+          // slot ค้างของคนเก่าคือสาเหตุที่ทำให้เครื่อง match ผิดคน
+          throw AppError.conflict('template slot is already assigned on this device');
+        }
       }
+      const uploadHint = await this.biometric.enrollmentUploadHint(uow.tx, uow.tenantId, device.companyId);
 
       const enrollment = await this.repository.insertEnrollment(uow.tx, {
         id: uuidv7(),
         tenantId: uow.tenantId,
         employmentId: input.employment_id,
         deviceId: input.device_id,
-        templateSlot: input.template_slot,
+        templateSlot: slot,
         fingerPosition: input.finger_position,
         status: 'PENDING',
       });
@@ -236,7 +253,12 @@ export class DeviceService {
         tenantId: uow.tenantId,
         deviceId: input.device_id,
         commandType: 'ENROLL_BIOMETRIC',
-        payload: { enrollment_id: enrollment.id, template_slot: input.template_slot },
+        payload: {
+          enrollment_id: enrollment.id,
+          template_slot: slot,
+          finger_position: input.finger_position,
+          ...uploadHint,
+        },
         nonce,
         expiresAt,
         reason: 'biometric enrolment requested',
@@ -250,7 +272,7 @@ export class DeviceService {
         companyId: device.companyId,
         metadata: {
           device_id: input.device_id,
-          template_slot: input.template_slot,
+          template_slot: slot,
           expires_at: expiresAt.toISOString(),
         },
       });
@@ -259,6 +281,7 @@ export class DeviceService {
         command_id: command.id,
         enrollment_id: enrollment.id,
         expires_at: expiresAt.toISOString(),
+        template_slot: slot,
       };
     });
   }
@@ -284,49 +307,9 @@ export class DeviceService {
     reason: string,
   ): Promise<{ jobs: number }> {
     return this.uow.run(async (uow) => {
-      const enrollments = await this.repository.listEnrollments(uow.tx, { employmentId });
-      const active = enrollments.filter((row) => row.status !== 'DELETED');
-
-      let jobs = 0;
-      for (const enrollment of active) {
-        const nonce = randomBytes(16);
-        const expiresAt = new Date(this.clock.now().getTime() + 7 * 86_400_000);
-
-        const command = await this.repository.insertCommand(uow.tx, {
-          id: uuidv7(),
-          tenantId: uow.tenantId,
-          deviceId: enrollment.deviceId,
-          commandType: 'DELETE_BIOMETRIC',
-          payload: { enrollment_id: enrollment.id, template_slot: enrollment.templateSlot },
-          nonce,
-          expiresAt,
-          reason,
-        });
-
-        await this.repository.insertDeletionJob(uow.tx, {
-          id: uuidv7(),
-          tenantId: uow.tenantId,
-          employmentId,
-          deviceId: enrollment.deviceId,
-          enrollmentId: enrollment.id,
-          commandId: command.id,
-          reason,
-          status: 'PENDING',
-        });
-
-        jobs += 1;
-      }
-
-      await uow.audit({
-        action: 'biometric.enrollment.delete',
-        resourceType: 'employment',
-        resourceId: employmentId,
-        outcome: 'SUCCESS',
-        reason,
-        metadata: { deletion_jobs: jobs },
-      });
-
-      return { jobs };
+      // งานจริงอยู่ที่ BiometricSyncService: ระงับสแกนทันที + สั่งลบทุกเครื่อง + ทำลายต้นฉบับในตู้นิรภัย
+      const { deletionCommands } = await this.biometric.removeEmployment(uow, employmentId, reason);
+      return { jobs: deletionCommands };
     });
   }
 }

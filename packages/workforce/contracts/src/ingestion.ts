@@ -77,6 +77,10 @@ export const heartbeatSchema = z.object({
   device_time: isoDateTimeSchema,
   queue_depth: z.number().int().nonnegative().default(0),
   template_count: z.number().int().nonnegative().default(0),
+  /** ความจุจริงของเซ็นเซอร์ (Adafruit getParameters().capacity) */
+  sensor_capacity: z.number().int().positive().max(65_535).optional(),
+  /** bitmap base64: bit i ของ byte (i>>3) = slot i มี template (ไม่ใช่ตัว template) */
+  sensor_slots: z.string().max(10_000).optional(),
   firmware_version: z.string().max(50).optional(),
   config_version: z.number().int().optional(),
   metrics: z.record(z.string(), z.unknown()).default({}),

@@ -1,3 +1,4 @@
+import { BiometricSyncService } from '../biometric/biometric-sync.service';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   Assignment,
@@ -38,6 +39,7 @@ export class PeopleService {
     private readonly uow: UnitOfWork,
     private readonly repository: PeopleRepository,
     private readonly encryption: FieldEncryptionService,
+    private readonly biometric: BiometricSyncService,
     private readonly requestContext: RequestContextService,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
@@ -330,7 +332,9 @@ export class PeopleService {
         after: toEmploymentAudit(after),
       });
 
-      // Phase 2 ผูก consumer ที่สร้าง biometric deletion job ทุกเครื่อง (spec §6.2)
+      // R1: ระงับสแกนทันที + สั่งลบลายนิ้วมือทุกเครื่อง (ถ้าบริษัทตั้ง auto_delete_on_termination)
+      await this.biometric.onEmploymentTerminated(uow, id, input.reason);
+
       await uow.publish({
         aggregateType: 'employment',
         aggregateId: id,

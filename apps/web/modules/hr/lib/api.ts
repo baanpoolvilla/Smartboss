@@ -494,6 +494,97 @@ export interface AttendanceException {
 }
 
 /** ลายนิ้วมือหนึ่งนิ้วที่ผูก slot บนเครื่องหนึ่งเครื่องเข้ากับสัญญาจ้างหนึ่งใบ */
+/* ────────── Centralized fingerprint sync (migration 0027) ────────── */
+
+export type SyncJobStatus =
+  | "PENDING" | "SYNCING" | "SYNCED" | "FAILED" | "OFFLINE" | "RETRYING"
+  | "REVOKED" | "DELETE_PENDING" | "DELETED";
+
+export interface BiometricSettings {
+  company_id: string;
+  /** env BIOMETRIC_SYNC_ENABLED ของ server — ปิดอยู่ = ฟีเจอร์ไม่ทำงานแม้บริษัทเปิด */
+  server_feature_enabled: boolean;
+  central_storage_enabled: boolean;
+  pdpa_approved_at: string | null;
+  pdpa_approval_note: string;
+  default_access_mode: "ALL_DEVICES" | "SELECTED";
+  retention_days_after_termination: number;
+  auto_delete_on_termination: boolean;
+  retry_max_attempts: number;
+  retry_backoff_seconds: number;
+  offline_after_seconds: number;
+  sync_command_ttl_seconds: number;
+  deletion_command_ttl_hours: number;
+  enroll_command_ttl_seconds: number;
+  reconcile_interval_seconds: number;
+}
+
+export interface BiometricDeviceOverview {
+  device_id: string;
+  device_code: string;
+  name: string;
+  status: string;
+  online: boolean;
+  last_seen_at: string | null;
+  sensor_capacity: number | null;
+  sensor_template_count: number | null;
+  free_slots: number | null;
+  server_template_count: number;
+  jobs: Record<string, number>;
+  last_synced_at: string | null;
+  progress_percent: number;
+  mismatch_count: number;
+}
+
+export interface BiometricOverview {
+  enabled: boolean;
+  devices: BiometricDeviceOverview[];
+  totals: Record<string, number>;
+}
+
+export interface SyncJob {
+  id: string;
+  template_id: string;
+  employment_id: string;
+  device_id: string;
+  template_slot: number | null;
+  status: SyncJobStatus;
+  stored_status: string;
+  is_source: boolean;
+  attempts: number;
+  max_attempts: number;
+  next_attempt_at: string;
+  last_error: string | null;
+  last_attempt_at: string | null;
+  synced_at: string | null;
+  updated_at: string;
+}
+
+export interface SyncEvent {
+  id: string;
+  job_id: string | null;
+  employment_id: string | null;
+  device_id: string | null;
+  event_type: string;
+  detail: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface BiometricMismatch {
+  device_id: string;
+  kind: "MISSING_ON_SENSOR" | "ORPHAN_ON_SENSOR" | "COUNT_DIFFERS";
+  template_slot: number | null;
+  employment_id: string | null;
+  detail: string;
+}
+
+export interface BiometricAccess {
+  employment_id: string;
+  mode: "ALL_DEVICES" | "SELECTED";
+  device_ids: string[];
+  effective_device_ids: string[];
+}
+
 export interface BiometricEnrollment {
   id: string;
   employment_id: string;
@@ -503,7 +594,7 @@ export interface BiometricEnrollment {
   quality: number | null;
   finger_position: string | null;
   /** PENDING = สั่งไปแล้วแต่เครื่องยังไม่ ack — ยังผูกการสแกนกับใครไม่ได้ */
-  status: "PENDING" | "ACTIVE" | "DELETED";
+  status: "PENDING" | "ACTIVE" | "SUSPENDED" | "DELETE_PENDING" | "DELETED";
   enrolled_at: string | null;
   deleted_at: string | null;
   created_at: string;

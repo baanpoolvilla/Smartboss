@@ -8,10 +8,15 @@ import {
   wfFetch,
   wfTry,
   type BiometricEnrollment,
+  type BiometricMismatch,
+  type BiometricOverview,
+  type BiometricSettings,
   type Company,
   type Device,
   type Employment,
   type Paged,
+  type SyncEvent,
+  type SyncJob,
 } from "@/modules/hr/lib/api";
 import {
   DataTable,
@@ -29,6 +34,7 @@ import { createDeviceAction } from "../../actions";
 import { IssueTokenButton } from "./issue-token-button";
 import { RevokeDeviceButton } from "./revoke-device-button";
 import { DeleteEnrollmentsButton } from "./delete-enrollments-button";
+import { BiometricSyncPanel } from "./biometric-sync-panel";
 
 const FINGER_LABEL: Record<string, string> = {
   RIGHT_THUMB: "นิ้วโป้งขวา",
@@ -42,6 +48,8 @@ const FINGER_LABEL: Record<string, string> = {
 const ENROLL_STATUS: Record<string, { label: string; tone: string }> = {
   PENDING: { label: "รอวางนิ้วที่เครื่อง", tone: "var(--tone-warn)" },
   ACTIVE: { label: "ใช้งานได้", tone: "var(--tone-ok)" },
+  SUSPENDED: { label: "ระงับชั่วคราว", tone: "var(--tone-warn)" },
+  DELETE_PENDING: { label: "รอลบจากเครื่อง (สแกนไม่ได้แล้ว)", tone: "var(--tone-warn)" },
   DELETED: { label: "ลบแล้ว", tone: "var(--tone-muted)" },
 };
 
@@ -64,6 +72,17 @@ export default async function DevicesPage() {
           wfTry<Paged<BiometricEnrollment>>("/biometric-enrollments"),
         ]);
         const companyId = companies?.items[0]?.id;
+
+        // ฟีเจอร์ลายนิ้วมือกลาง — wfTry ทั้งหมด: ไม่มีสิทธิ์/ฟีเจอร์ยังไม่ถูกตั้งต้นต้องไม่ทำให้หน้าเครื่องสแกนพัง
+        const [bioSettings, bioOverview, bioJobs, bioEvents, bioMismatches] = companyId
+          ? await Promise.all([
+              wfTry<BiometricSettings>(`/biometric-sync/settings?company_id=${companyId}`),
+              wfTry<BiometricOverview>(`/biometric-sync/overview?company_id=${companyId}`),
+              wfTry<{ items: SyncJob[] }>("/biometric-sync/jobs?limit=200"),
+              wfTry<{ items: SyncEvent[] }>("/biometric-sync/events?limit=100"),
+              wfTry<{ items: BiometricMismatch[] }>("/biometric-sync/mismatches"),
+            ])
+          : [null, null, null, null, null];
 
         // companies = null คือไม่มีสิทธิ์อ่าน ไม่ใช่ยังไม่ถูกตั้งต้น — คนละเรื่องกัน
         if (companies !== null && companyId === undefined) {
@@ -241,6 +260,20 @@ export default async function DevicesPage() {
                   </div>
                 )}
               </SectionCard>
+            )}
+
+            {companyId && (
+              <BiometricSyncPanel
+                settings={bioSettings}
+                overview={bioOverview}
+                jobs={bioJobs?.items ?? []}
+                events={bioEvents?.items ?? []}
+                mismatches={bioMismatches?.items ?? []}
+                companyId={companyId}
+                deviceCode={deviceCode}
+                employmentName={employmentName}
+                canManage={canManage}
+              />
             )}
           </div>
           </div>

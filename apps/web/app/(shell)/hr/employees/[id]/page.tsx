@@ -11,6 +11,7 @@ import {
   wfFetch,
   wfTry,
   WorkforceError,
+  type BiometricAccess,
   type BiometricEnrollment,
   type Company,
   type Device,
@@ -20,6 +21,7 @@ import {
   type LeaveType,
   type Person,
   type RecurringPattern,
+  type SyncJob,
 } from "@/modules/hr/lib/api";
 import {
   DataTable,
@@ -42,6 +44,8 @@ import {
   addCompensationRateAction,
   closeTerminatedAccountAction,
   deleteEnrollmentsAction,
+  resyncBiometricAction,
+  saveBiometricAccessAction,
   terminateEmploymentAction,
   updateEmploymentTypeAction,
   updateEmployeeNameAction,
@@ -49,6 +53,7 @@ import {
 import { AssignShiftForm, type CurrentPattern } from "../../settings/assign-shift-form";
 import { EmployeeDayOffCalendar } from "./employee-day-off-calendar";
 import { EnrollFingerprintForm } from "../../settings/devices/enroll-fingerprint-form";
+import { SYNC_STATUS } from "../../settings/devices/biometric-sync-panel";
 import { DayOffQuotaForm, InternWeeklyForm, LegacyStandingNotice } from "./day-off-quota-form";
 import { eventDay, PERFORMANCE_CATEGORIES, withoutSupersededLateReports } from "@/lib/performance";
 import { monthDisplay } from "@/lib/performance-month";
@@ -325,6 +330,12 @@ export default async function EmployeeDetailPage({
           (en) => en.status !== "DELETED",
         );
         const activeDevices = (devices?.items ?? []).filter((d) => d.status === "ACTIVE");
+
+        // ลายนิ้วมือกลาง: สิทธิ์ใช้เครื่อง + สถานะ sync รายเครื่องของคนนี้ (wfTry — ฟีเจอร์ปิด/ไม่มีสิทธิ์ต้องไม่ทำให้หน้าพัง)
+        const [bioAccess, bioJobs] = await Promise.all([
+          wfTry<BiometricAccess>(`/employments/${id}/biometric-access`),
+          wfTry<{ items: SyncJob[] }>(`/biometric-sync/jobs?employment_id=${id}`),
+        ]);
 
         // พ้นสภาพแล้ว: บัญชีเข้าสู่ระบบ/ลายนิ้วมือยังค้างอยู่ไหม — แสดงให้คนจัดการพนักงานเห็นและปิดได้จากหน้านี้
         const offboard = canManage && employment.terminated_on ? await accountOfEmployment(session.orgId, id).catch(() => null) : null;
@@ -878,7 +889,13 @@ export default async function EmployeeDetailPage({
                       tone={en.status === "ACTIVE" ? "var(--tone-ok)" : "var(--tone-warn)"}
                     >
                       {deviceCodeOf(devices?.items ?? [], en.device_id)} · slot {en.template_slot} ·{" "}
-                      {en.status === "ACTIVE" ? "ใช้งานได้" : "รอวางนิ้วที่เครื่อง"}
+                      {en.status === "ACTIVE"
+                        ? "ใช้งานได้"
+                        : en.status === "DELETE_PENDING"
+                          ? "รอลบจากเครื่อง (สแกนไม่ได้แล้ว)"
+                          : en.status === "SUSPENDED"
+                            ? "ระงับชั่วคราว"
+                            : "รอวางนิ้วที่เครื่อง"}
                     </Pill>
                   ))}
                   {canManage && (
@@ -890,6 +907,58 @@ export default async function EmployeeDetailPage({
                     </form>
                   )}
                 </div>
+              )}
+
+              {(bioJobs?.items.length ?? 0) > 0 && (
+                <div className="mb-3">
+                  <p className="mb-1.5 text-xs font-medium text-(--ink-soft)">สถานะ sync ไปแต่ละเครื่อง</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {bioJobs?.items.map((j) => {
+                      const meta = SYNC_STATUS[j.status];
+                      return (
+                        <Pill key={j.id} tone={meta.tone}>
+                          {deviceCodeOf(devices?.items ?? [], j.device_id)}
+                          {j.is_source ? " (ต้นทาง)" : ""} · {meta.label}
+                        </Pill>
+                      );
+                    })}
+                    {canManage && (
+                      <form action={resyncBiometricAction}>
+                        <input type="hidden" name="employmentId" value={id} />
+                        <Button type="submit" size="sm" variant="outline">Sync คนนี้ใหม่</Button>
+                      </form>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {bioAccess && canManage && (
+                <form action={saveBiometricAccessAction} className="mb-4 rounded-(--radius) border border-(--line) p-3">
+                  <input type="hidden" name="employmentId" value={id} />
+                  <p className="text-sm font-medium">เครื่องที่พนักงานคนนี้สแกนได้</p>
+                  <p className="mb-2 text-xs text-(--ink-soft)">
+                    “ทุกเครื่อง” รวมเครื่องที่เพิ่มภายหลัง · เลือกเฉพาะบางเครื่อง = ส่งลายนิ้วไปเฉพาะเครื่องเหล่านั้น
+                    และลบออกจากเครื่องที่ไม่ได้เลือก
+                  </p>
+                  <select name="mode" defaultValue={bioAccess.mode} className="mb-2 h-10 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm">
+                    <option value="ALL_DEVICES">ทุกเครื่อง</option>
+                    <option value="SELECTED">เฉพาะเครื่องที่เลือก</option>
+                  </select>
+                  <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1.5">
+                    {activeDevices.map((d) => (
+                      <label key={d.id} className="flex items-center gap-1.5 text-sm">
+                        <input
+                          type="checkbox"
+                          name="device_ids"
+                          value={d.id}
+                          defaultChecked={bioAccess.device_ids.includes(d.id)}
+                        />
+                        <span className="font-mono text-xs">{d.device_code}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <Button type="submit" size="sm">บันทึกสิทธิ์เครื่อง</Button>
+                </form>
               )}
 
               {canManage ? (

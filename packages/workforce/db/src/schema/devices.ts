@@ -16,6 +16,11 @@ export const devices = workforce.table(
     firmwareVersion: text('firmware_version'),
     configVersion: integer('config_version').notNull().default(0),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    // เซ็นเซอร์รายงานผ่าน heartbeat (migration 0027) — เลข/bitmap ไม่ใช่ template
+    sensorCapacity: integer('sensor_capacity'),
+    sensorSlots: bytea('sensor_slots'),
+    sensorReportedAt: timestamp('sensor_reported_at', { withTimezone: true }),
+    lastReconciledAt: timestamp('last_reconciled_at', { withTimezone: true }),
     ...auditColumns,
   },
   (table) => [index('devices_status_idx').on(table.tenantId, table.status)],
@@ -120,6 +125,9 @@ export const biometricEnrollments = workforce.table(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     createdBy: uuid('created_by'),
+    /** template ใน vault ที่แถวนี้เป็นสำเนาบนเครื่อง (migration 0027) */
+    templateId: uuid('template_id'),
+    source: text('source').notNull().default('LOCAL'),
   },
   (table) => [
     index('biometric_enrollments_employment_idx').on(

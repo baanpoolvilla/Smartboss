@@ -2743,45 +2743,21 @@ export async function requestEnrollmentAction(
   if (!deviceId) return { error: "กรุณาเลือกเครื่องสแกน" };
 
   /*
-   * หา slot ว่างเอง ไม่ให้ผู้ใช้กรอก
-   *
-   * slot เป็นช่องเก็บ template ใน **ตัวเครื่อง** ไม่ใช่ของคน คนกรอกจึงไม่มีทาง
-   * รู้ว่าเลขไหนว่างบนเครื่องนั้น เดาแล้วชนก็ได้แค่ 409 กลับมาแบบไม่มีคำใบ้
-   *
-   * ต้องนับจากทุกคนบนเครื่องนั้น ไม่ใช่จากนิ้วของคนที่กำลังตั้งค่า —
-   * ถ้านับจากคนเดียว พนักงานใหม่ทุกคนจะได้ slot 1 แล้วชนกันหมด
+   * slot ถูกจัดโดย server (ตามความจุจริงที่เซนเซอร์รายงาน + slot ที่ถูกจองทุกสถานะ)
+   * เดิมหน้าเว็บนับเองและตัดที่ 1000 ซึ่งผิดกับเซนเซอร์ AS608 ที่จุแค่ ~162 และชนกันได้เมื่อสั่งพร้อมกัน
    */
   let slot: number;
   try {
-    const onDevice = await wfFetch<Paged<{ template_slot: number; status: string }>>(
-      `/biometric-enrollments?device_id=${deviceId}`,
-    );
-    const used = new Set(
-      onDevice.items
-        .filter((en) => en.status !== "DELETED")
-        .map((en) => en.template_slot),
-    );
-    let candidate = 1;
-    while (used.has(candidate) && candidate < 1000) candidate += 1;
-    if (candidate >= 1000) {
-      return { error: "เครื่องนี้เก็บลายนิ้วมือเต็มแล้ว — ลบของคนที่ลาออกออกก่อน" };
-    }
-    slot = candidate;
-  } catch (error) {
-    return { error: toMessage(error) };
-  }
-
-  try {
-    await wfFetch("/biometric-enrollments", {
+    const created = await wfFetch<{ template_slot: number }>("/biometric-enrollments", {
       method: "POST",
       body: {
         employment_id: employmentId,
         device_id: deviceId,
-        template_slot: slot,
         finger_position: orNull(formData.get("finger_position")),
         ttl_seconds: 600,
       },
     });
+    slot = created.template_slot;
   } catch (error) {
     return { error: toMessage(error) };
   }
@@ -2825,6 +2801,159 @@ export async function revokeDeviceAction(formData: FormData) {
     await wfFetch(`/devices/${deviceId}/revoke`, {
       method: "POST",
       body: { reason },
+    });
+  } catch (error) {
+    throw new Error(toMessage(error));
+  }
+  revalidatePath("/hr/settings/devices");
+}
+
+
+/* ═══════════════════ Fingerprint central sync (migration 0027) ═══════════════════ */
+
+function formInt(formData: FormData, key: string): number | undefined {
+  const raw = String(formData.get(key) ?? "").trim();
+  if (raw === "") return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) ? Math.trunc(value) : undefined;
+}
+
+/**
+ * ตั้งค่าการเก็บ template กลาง — เปิดใช้ต้องติ๊กยืนยัน PDPA ทุกครั้ง (server บังคับซ้ำที่ DB CHECK)
+ * ค่ากฎธุรกิจทั้งหมด (retention, retry, offline) เป็น setting รายบริษัท ไม่ใช่ค่าตายตัวในโค้ด
+ */
+export async function updateBiometricSettingsAction(formData: FormData) {
+  await guard(HR_PERMS.settingManage);
+  const companyId = String(formData.get("company_id") ?? "");
+  if (!companyId) throw new Error("ไม่พบบริษัท");
+
+  const enable = formData.get("central_storage_enabled") === "on";
+  const body: Record<string, unknown> = {
+    company_id: companyId,
+    central_storage_enabled: enable,
+    auto_delete_on_termination: formData.get("auto_delete_on_termination") === "on",
+    default_access_mode: String(formData.get("default_access_mode") ?? "ALL_DEVICES"),
+  };
+  if (enable) {
+    body.pdpa_approved = formData.get("pdpa_approved") === "on";
+    body.pdpa_approval_note = String(formData.get("pdpa_approval_note") ?? "").trim();
+  }
+  for (const key of [
+    "retention_days_after_termination",
+    "retry_max_attempts",
+    "retry_backoff_seconds",
+    "offline_after_seconds",
+    "sync_command_ttl_seconds",
+    "deletion_command_ttl_hours",
+  ]) {
+    const value = formInt(formData, key);
+    if (value !== undefined) body[key] = value;
+  }
+
+  try {
+    await wfFetch("/biometric-sync/settings", { method: "PATCH", body });
+  } catch (error) {
+    throw new Error(toMessage(error));
+  }
+  revalidatePath("/hr/settings/devices");
+}
+
+/** Sync All / Sync เครื่องเดียว / Retry Failed — ไม่ส่ง device_id = ทุกเครื่องของบริษัท */
+export async function resyncBiometricAction(formData: FormData) {
+  await guard(HR_PERMS.settingManage);
+  const deviceId = String(formData.get("deviceId") ?? "");
+  const employmentId = String(formData.get("employmentId") ?? "");
+  try {
+    await wfFetch("/biometric-sync/resync", {
+      method: "POST",
+      body: {
+        ...(deviceId ? { device_id: deviceId } : {}),
+        ...(employmentId ? { employment_id: employmentId } : {}),
+      },
+    });
+  } catch (error) {
+    throw new Error(toMessage(error));
+  }
+  revalidatePath("/hr/settings/devices");
+  if (employmentId) revalidatePath(`/hr/employees/${employmentId}`);
+}
+
+export async function retryBiometricJobAction(formData: FormData) {
+  await guard(HR_PERMS.settingManage);
+  const jobId = String(formData.get("jobId") ?? "");
+  if (!jobId) throw new Error("ไม่พบงาน sync");
+  try {
+    await wfFetch(`/biometric-sync/jobs/${jobId}:retry`, { method: "POST" });
+  } catch (error) {
+    throw new Error(toMessage(error));
+  }
+  revalidatePath("/hr/settings/devices");
+}
+
+/** สิทธิ์ใช้เครื่องรายพนักงาน: ทุกเครื่อง หรือเลือกเฉพาะบางเครื่อง/สาขา */
+export async function saveBiometricAccessAction(formData: FormData) {
+  await guard(HR_PERMS.settingManage);
+  const employmentId = String(formData.get("employmentId") ?? "");
+  if (!employmentId) throw new Error("ไม่พบพนักงาน");
+  const mode = String(formData.get("mode") ?? "ALL_DEVICES");
+  const deviceIds = formData.getAll("device_ids").map(String).filter(Boolean);
+  if (mode === "SELECTED" && deviceIds.length === 0) {
+    throw new Error("เลือกอย่างน้อย 1 เครื่อง หรือเปลี่ยนเป็น “ทุกเครื่อง”");
+  }
+  try {
+    await wfFetch(`/employments/${employmentId}/biometric-access`, {
+      method: "PATCH",
+      body: { mode, device_ids: mode === "SELECTED" ? deviceIds : [] },
+    });
+  } catch (error) {
+    throw new Error(toMessage(error));
+  }
+  revalidatePath(`/hr/employees/${employmentId}`);
+  revalidatePath("/hr/settings/devices");
+}
+
+/** นำเข้าลายนิ้วที่ลงทะเบียนไว้เดิมเข้าตู้กลาง (ไม่ต้องสแกนใหม่) — confirm=false คือแค่นับ (dry run) */
+export interface ImportState {
+  candidates?: number;
+  commands?: number;
+  dryRun?: boolean;
+  error?: string;
+}
+
+export async function importExistingBiometricAction(
+  _prev: ImportState,
+  formData: FormData,
+): Promise<ImportState> {
+  try {
+    await guard(HR_PERMS.settingManage);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "ไม่มีสิทธิ์ดำเนินการนี้" };
+  }
+  const deviceId = String(formData.get("deviceId") ?? "");
+  const confirm = formData.get("confirm") === "yes";
+  if (!deviceId) return { error: "ไม่พบเครื่อง" };
+  try {
+    const result = await wfFetch<{ candidates: number; commands_created: number; dry_run: boolean }>(
+      `/devices/${deviceId}/biometric-import`,
+      { method: "POST", body: { confirm } },
+    );
+    if (!result.dry_run) revalidatePath("/hr/settings/devices");
+    return { candidates: result.candidates, commands: result.commands_created, dryRun: result.dry_run };
+  } catch (error) {
+    return { error: toMessage(error) };
+  }
+}
+
+/** ล้าง slot กำพร้า (มีบนเซนเซอร์แต่ server ไม่รู้จัก) — ลบจริงบนเครื่อง ต้องมีเหตุผล */
+export async function clearOrphanSlotAction(formData: FormData) {
+  await guard(HR_PERMS.settingManage);
+  const deviceId = String(formData.get("deviceId") ?? "");
+  const slot = formInt(formData, "slot");
+  if (!deviceId || slot === undefined) throw new Error("ข้อมูลไม่ครบ");
+  try {
+    await wfFetch(`/devices/${deviceId}/biometric-orphans:clear`, {
+      method: "POST",
+      body: { template_slot: slot, reason: "ล้าง slot กำพร้าจากหน้าเครื่องสแกนของ Smartboss" },
     });
   } catch (error) {
     throw new Error(toMessage(error));

@@ -9,6 +9,8 @@ import { defineConfig } from "vitest/config";
  * load any of them.
  */
 export default defineConfig({
+  // component tests render .tsx ด้วย JSX runtime อัตโนมัติ (ไม่ต้อง import React)
+  esbuild: { jsx: "automatic" },
   resolve: {
     alias: {
       "@": resolve(__dirname, "."),
