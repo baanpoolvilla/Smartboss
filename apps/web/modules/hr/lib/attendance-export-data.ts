@@ -16,6 +16,7 @@ import {
 } from "./attendance-export";
 
 import { outingNameOn, outingsInRange } from "@/modules/hr/lib/outing-days";
+import { workerEmploymentIds } from "@/modules/daily_worker/lib/data";
 import { withSalaryTenant } from "@/modules/salary/lib/db";
 import { DEFAULT_SETTINGS, periodDates, periodOfDate } from "@/modules/salary/lib/types";
 
@@ -114,7 +115,7 @@ export async function loadAttendanceReport(
 
 /** ข้อมูลล้วน (ไม่มีฟังก์ชัน) — ส่งผ่าน API กลางได้ แล้วประกอบตัวช่วยค้นด้วย toAttendanceReport */
 export async function loadAttendanceReportRaw(orgId: string, from: string, to: string) {
-  const [companies, employments, results, leaves, leaveTypes, overtime, settings, outings] = await Promise.all([
+  const [companies, employments, results, leaves, leaveTypes, overtime, settings, outings, workerIds] = await Promise.all([
     wfTry<Paged<Company>>("/companies"),
     wfTry<Paged<Employment>>("/employments"),
     wfTry<{ items: ExportAttendanceResult[] }>(`/attendance-results?from=${from}&to=${to}`),
@@ -126,6 +127,8 @@ export async function loadAttendanceReportRaw(orgId: string, from: string, to: s
     loadPerformanceSettings(orgId),
     // วันหยุดพิเศษบริษัท — ผลลงเวลาเป็น is_holiday เหมือนวันหยุดนักขัตฤกษ์ ต้องรู้ชื่อถึงติดป้ายถูก
     outingsInRange(orgId, from, to).catch(() => []),
+    // คนงานรายวันไม่อยู่ในรายงานนี้ (ดูที่โมดูลคนงานรายวัน) — กรองแบบเดียวกับ HR → ภาพรวม
+    workerEmploymentIds(orgId),
   ]);
   if (results === null) return null;
 
@@ -159,7 +162,7 @@ export async function loadAttendanceReportRaw(orgId: string, from: string, to: s
 
   return {
     companyName: companies?.items[0]?.display_name ?? null,
-    results: results.items,
+    results: results.items.filter((r) => !workerIds.has(r.employment_id)),
     rules: {
       absenceThresholdMinutes: ABSENCE_THRESHOLD_MINUTES,
       missingPunchCountsAsAbsent: settings.missingPunchCountsAsAbsent,

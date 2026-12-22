@@ -85,12 +85,12 @@ function count(n: number): string {
 function sumSummaries(reports: readonly PersonReport[]): PersonSummary {
   const total: PersonSummary = {
     workedDays: 0, lateCount: 0, lateMinutes: 0, earlyOutCount: 0, absentDays: 0,
-    missingPunchCount: 0, leaveDays: 0, leaveByType: {}, dayOffDays: 0, offDays: 0, workedMinutes: 0,
+    missingPunchCount: 0, leaveDays: 0, leaveByType: {}, dayOffDays: 0, dayOffByType: {}, offDays: 0, workedMinutes: 0,
     otPendingMinutes: 0, otApprovedMinutes: 0,
   };
   for (const { summary } of reports) {
     for (const key of Object.keys(total) as (keyof PersonSummary)[]) {
-      if (key === "leaveByType") continue;
+      if (key === "leaveByType" || key === "dayOffByType") continue;
       total[key] += summary[key];
     }
     for (const [name, d] of Object.entries(summary.leaveByType)) total.leaveByType[name] = (total.leaveByType[name] ?? 0) + d;
@@ -98,13 +98,13 @@ function sumSummaries(reports: readonly PersonReport[]): PersonSummary {
   return total;
 }
 
-/** ประเภทลา → ใครลา วันไหน (ป้ายด้านบนกดดูได้) · เรียงตามจำนวนวันมากไปน้อย */
-function leaveGroups(reports: readonly PersonReport[]): LeaveTypeGroup[] {
+/** ประเภทลา / วันหยุดตามสิทธิ์ → ใครใช้ วันไหน (ป้ายด้านบนกดดูได้) · เรียงตามจำนวนวันมากไปน้อย */
+function leaveGroups(reports: readonly PersonReport[], kind: "leave" | "dayoff" = "leave"): LeaveTypeGroup[] {
   const map = new Map<string, LeaveTypeGroup>();
   for (const r of reports) {
     for (const d of r.days) {
-      if (d.kind !== "leave") continue;
-      const name = d.leaveName ?? "ลา (ไม่ระบุประเภท)";
+      if (d.kind !== kind) continue;
+      const name = (kind === "leave" ? d.leaveName : d.dayOffName) ?? "ลา (ไม่ระบุประเภท)";
       let g = map.get(name);
       if (!g) map.set(name, (g = { name, days: 0, people: [] }));
       g.days += 1;
@@ -116,8 +116,8 @@ function leaveGroups(reports: readonly PersonReport[]): LeaveTypeGroup[] {
   return [...map.values()].sort((a, b) => b.days - a.days || a.name.localeCompare(b.name, "th"));
 }
 
-function sortedLeave(s: PersonSummary): [string, number][] {
-  return Object.entries(s.leaveByType).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th"));
+function sortedLeave(byType: Record<string, number>): [string, number][] {
+  return Object.entries(byType).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th"));
 }
 
 const th = "border-b border-(--ink) px-2 py-1.5 text-left text-[11px] font-semibold text-(--ink-soft)";
@@ -265,6 +265,13 @@ export default async function AttendanceReportPage({
               <LeaveTypeTotals groups={leaveGroups(reports)} />
             </section>
 
+            {/* Day-Off / Holiday ใครใช้วันไหน (ผู้ใช้ 22/12/2569) */}
+            <section className="mt-4" data-testid="dayoff-type-totals">
+              <h2 className="mb-2 text-sm font-semibold">วันหยุดตามสิทธิ์ที่ใช้ ({usePay ? "ทั้งรอบ" : "ทั้งเดือน"})</h2>
+              <p className="-mt-1 mb-2 text-[11px] text-(--ink-soft) print:hidden">กดที่ประเภทเพื่อดูว่าใครใช้ วันไหน</p>
+              <LeaveTypeTotals groups={leaveGroups(reports, "dayoff")} dateLabel="วันที่ใช้" emptyText="ไม่มีการใช้วันหยุดตามสิทธิ์" />
+            </section>
+
             <section className="mt-8">
               <h2 className="mb-2 text-sm font-semibold">สรุปรายคน</h2>
               <div className="overflow-x-auto">
@@ -285,7 +292,7 @@ export default async function AttendanceReportPage({
                   <tbody>
                     {reports.map(({ employmentId, person, summary: s }) => (
                       <tr key={employmentId}>
-                        <td className={`${td} whitespace-nowrap`}>
+                        <td className={td}>
                           <a href={`#emp-${employmentId}`} className="font-medium hover:underline print:no-underline">
                             {person.name}
                           </a>
@@ -304,7 +311,7 @@ export default async function AttendanceReportPage({
                         <td className={td} data-testid="leave-by-type">
                           {s.leaveDays ? (
                             <span className="flex flex-wrap gap-1">
-                              {sortedLeave(s).map(([name, d]) => (
+                              {sortedLeave(s.leaveByType).map(([name, d]) => (
                                 <LeavePill key={name} name={name} n={d} />
                               ))}
                             </span>
@@ -312,7 +319,17 @@ export default async function AttendanceReportPage({
                             "—"
                           )}
                         </td>
-                        <td className={`${td} text-right`}>{count(s.dayOffDays)}</td>
+                        <td className={td} data-testid="dayoff-by-type">
+                          {s.dayOffDays ? (
+                            <span className="flex flex-wrap justify-end gap-1">
+                              {sortedLeave(s.dayOffByType).map(([name, d]) => (
+                                <LeavePill key={name} name={name} n={d} />
+                              ))}
+                            </span>
+                          ) : (
+                            <span className="block text-right">—</span>
+                          )}
+                        </td>
                         <td className={`${td} text-right`}>{hhmm(s.workedMinutes) || "—"}</td>
                         <td className={`${td} text-right`}>{hhmm(s.otApprovedMinutes) || "—"}</td>
                       </tr>
@@ -353,7 +370,7 @@ export default async function AttendanceReportPage({
                       มาทำงาน {s.workedDays} วัน · สาย {s.lateCount} ครั้ง · ขาดงาน {s.absentDays} วัน ·
                       ลืมสแกน {s.missingPunchCount} ครั้ง · ชม.ทำงาน {hhmm(s.workedMinutes) || "0:00"}
                     </span>
-                    {sortedLeave(s).map(([name, d]) => (
+                    {[...sortedLeave(s.leaveByType), ...sortedLeave(s.dayOffByType)].map(([name, d]) => (
                       <LeavePill key={name} name={name} n={d} />
                     ))}
                     <span className="ml-2 font-medium text-(--brand-navy,#1b2537) print:hidden">

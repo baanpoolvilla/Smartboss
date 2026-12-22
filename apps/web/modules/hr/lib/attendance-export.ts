@@ -61,6 +61,8 @@ export interface ClassifiedDay {
   kind: DayKind;
   /** วันลา: ชื่อประเภท (ลาป่วย / ลาพักร้อน / ลากิจ …) — ใช้สรุปแยกประเภท */
   leaveName?: string;
+  /** วันหยุดตามสิทธิ์: ชื่อประเภท (Day-Off / Holiday …) */
+  dayOffName?: string;
   tags: StatusTag[];
   /** tags ต่อกันเป็นข้อความเดียว เช่น "ลืมสแกนออก · มาสาย" */
   status: string;
@@ -85,6 +87,8 @@ export interface PersonSummary {
   /** วันลาแยกตามประเภท (ชื่อประเภท → วัน) — ผู้ใช้ 10/11/2569 "ลาให้แสดงแยกประเภทกันชัดเจน" · ไม่รวม Day-Off */
   leaveByType: Record<string, number>;
   dayOffDays: number;
+  /** วันหยุดตามสิทธิ์แยกตามประเภท (ชื่อประเภท → วัน) */
+  dayOffByType: Record<string, number>;
   offDays: number;
   workedMinutes: number;
   otPendingMinutes: number;
@@ -234,6 +238,7 @@ export function classifyDay(r: ExportAttendanceResult, ctx: ExportContext): Clas
     result: r,
     kind,
     ...(kind === "leave" ? { leaveName: leave?.name ?? "ลา (ไม่ระบุประเภท)" } : {}),
+    ...(kind === "dayoff" ? { dayOffName: leave?.name ?? "วันหยุดตามสิทธิ์" } : {}),
     tags,
     status: tags.map((t) => t.label).join(" · "),
     scanned,
@@ -258,6 +263,7 @@ export function summarizeDays(days: readonly ClassifiedDay[]): PersonSummary {
     leaveDays: 0,
     leaveByType: {},
     dayOffDays: 0,
+    dayOffByType: {},
     offDays: 0,
     workedMinutes: 0,
     otPendingMinutes: 0,
@@ -277,7 +283,11 @@ export function summarizeDays(days: readonly ClassifiedDay[]): PersonSummary {
       const name = d.leaveName ?? "ลา (ไม่ระบุประเภท)";
       s.leaveByType[name] = (s.leaveByType[name] ?? 0) + 1;
     }
-    if (d.kind === "dayoff") s.dayOffDays += 1;
+    if (d.kind === "dayoff") {
+      s.dayOffDays += 1;
+      const name = d.dayOffName ?? "วันหยุดตามสิทธิ์";
+      s.dayOffByType[name] = (s.dayOffByType[name] ?? 0) + 1;
+    }
     if (d.kind === "rest" || d.kind === "holiday") s.offDays += 1;
     s.workedMinutes += d.result.worked_minutes;
     if (d.otPending) s.otPendingMinutes += d.otMinutes;
