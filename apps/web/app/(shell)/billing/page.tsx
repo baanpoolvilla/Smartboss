@@ -8,7 +8,7 @@ import { Button } from "@smartboss/ui/components/button";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { billingConfig, billingPrice, cardEnabled, coveragePeriods, isBillableOrg, MONTH_CHOICES, nextPaidUntil } from "@/lib/billing/rules";
+import { billingAmount, billingConfig, billingPrice, cardEnabled, coveragePeriods, isBillableOrg, isValidMonths, nextPaidUntil, yearlyDiscountPercent } from "@/lib/billing/rules";
 import { Countdown } from "./countdown";
 import { promptPayPayload } from "@/lib/billing/promptpay";
 import { payByCardAction, submitSlipAction } from "./actions";
@@ -19,7 +19,8 @@ const day = (d: Date | null) => (d ? d.toLocaleDateString("th-TH", { timeZone: "
 const dt = (d: Date) => `${d.toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} น.`;
 const shortDay = (d: Date) => d.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" });
 const baht = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const bahtShort = (n: number) => n.toLocaleString("th-TH", { maximumFractionDigits: 0 });
+/** จำนวนเต็มไม่มีทศนิยม · มีเศษสตางค์แสดงสองตำแหน่ง (ต้องตรงกับยอดรวมที่จ่ายจริง) */
+const bahtShort = (n: number) => (Number.isInteger(n) ? n.toLocaleString("th-TH") : n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
 const STATUS: Record<string, { label: string; cls: string; Icon: typeof Clock }> = {
   pending: { label: "รอตรวจ", cls: "bg-amber-50 text-(--tone-warn)", Icon: Clock },
@@ -29,7 +30,7 @@ const STATUS: Record<string, { label: string; cls: string; Icon: typeof Clock }>
 
 type Method = "card" | "qr";
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ months?: string; method?: string; msg?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ months?: string; plan?: string; method?: string; msg?: string }> }) {
   const session = await requireOrg();
   if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/");
   const config = billingConfig();
@@ -40,9 +41,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (!price || (!config && !card) || !org || !isBillableOrg(org)) redirect("/");
 
   const sp = await searchParams;
-  const months = (MONTH_CHOICES as readonly number[]).includes(Number(sp.months)) ? Number(sp.months) : 1;
+  // รายเดือน = 1–12 เดือน · รายปี = 1/2/3 ปี (12/24/36 เดือน)
+  const asked = isValidMonths(Number(sp.months)) ? Number(sp.months) : 1;
+  const plan: "month" | "year" = asked > 12 || sp.plan === "year" ? "year" : "month";
+  const months = plan === "year" ? Math.min(36, Math.max(12, Math.ceil(asked / 12) * 12)) : asked;
   const method: Method = sp.method === "qr" && config ? "qr" : sp.method === "card" && card ? "card" : card ? "card" : "qr";
-  const amount = Math.round(price * months * 100) / 100;
+  const discount = yearlyDiscountPercent();
+  const amount = billingAmount(price, months, discount);
+  const fullPrice = price * months;
   const now = new Date();
   const afterPay = nextPaidUntil(now, months, paidUntil, org.trialEndsAt);
   const payload = config ? promptPayPayload(config.promptPayId, amount) : null;
@@ -95,7 +101,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     });
   }
 
-  const href = (m: number, meth: Method) => `/billing?months=${m}&method=${meth}`;
+  const href = (m: number, meth: Method, pl: "month" | "year" = plan) => `/billing?months=${m}&plan=${pl}&method=${meth}`;
+  const untilFor = (m: number) => nextPaidUntil(now, m, paidUntil, org.trialEndsAt);
 
   return (
     <AppScaffold title="ค่าบริการ" hideDefaultActions width="max-w-5xl">
@@ -160,30 +167,81 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-(--brand-navy) text-xs font-bold text-white">1</span>
                 เลือกระยะเวลา
               </h2>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {MONTH_CHOICES.map((m) => {
-                  const on = m === months;
-                  return (
+
+              <div role="tablist" aria-label="รายเดือนหรือรายปี" className="mt-4 grid grid-cols-2 gap-1.5 rounded-full bg-(--bg-soft) p-1.5">
+                {(
+                  [
+                    ["month", "รายเดือน", 1],
+                    ["year", "รายปี", 12],
+                  ] as const
+                ).map(([key, label, start]) => (
+                  <Link
+                    key={key}
+                    role="tab"
+                    aria-selected={plan === key}
+                    href={href(plan === key ? months : start, method, key)}
+                    scroll={false}
+                    className={`rounded-full px-3 py-2.5 text-center text-sm font-semibold transition-colors ${
+                      plan === key ? "bg-(--brand-navy) text-white shadow-sm" : "text-(--ink-soft) hover:text-(--ink)"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </div>
+
+              {plan === "month" ? (
+                <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6">
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                     <Link
                       key={m}
-                      href={href(m, method)}
+                      href={href(m, method, "month")}
                       scroll={false}
-                      aria-current={on ? "true" : undefined}
-                      className={`relative flex min-h-[80px] flex-col justify-center rounded-(--radius) border-2 px-4 py-3 transition-colors ${
-                        on ? "border-(--brand-navy) bg-(--bg-soft)" : "border-(--line) hover:border-(--ink-soft)"
+                      aria-current={m === months ? "true" : undefined}
+                      className={`flex h-14 flex-col items-center justify-center rounded-(--radius) border-2 text-center transition-colors ${
+                        m === months ? "border-(--brand-navy) bg-(--brand-navy) text-white" : "border-(--line) text-(--ink) hover:border-(--ink-soft)"
                       }`}
                     >
-                      {on && (
-                        <span className="absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full bg-(--brand-navy) text-white">
-                          <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
-                        </span>
-                      )}
-                      <span className="text-sm font-semibold text-(--ink)">{m} เดือน</span>
-                      <span className="mt-1 text-lg font-bold text-(--ink)">฿{bahtShort(price * m)}</span>
+                      <span className="text-lg font-bold leading-none">{m}</span>
+                      <span className={`mt-1 text-[11px] leading-none ${m === months ? "text-white/80" : "text-(--ink-soft)"}`}>{m === 12 ? "เดือน (1 ปี)" : "เดือน"}</span>
                     </Link>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {[12, 24, 36].map((m) => {
+                    const on = m === months;
+                    return (
+                      <Link
+                        key={m}
+                        href={href(m, method, "year")}
+                        scroll={false}
+                        aria-current={on ? "true" : undefined}
+                        className={`relative flex flex-col rounded-(--radius) border-2 px-4 py-3.5 transition-colors ${on ? "border-(--brand-navy) bg-(--bg-soft)" : "border-(--line) hover:border-(--ink-soft)"}`}
+                      >
+                        {on && (
+                          <span className="absolute right-2.5 top-2.5 grid h-5 w-5 place-items-center rounded-full bg-(--brand-navy) text-white">
+                            <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
+                          </span>
+                        )}
+                        <span className="text-sm font-semibold text-(--ink)">{m / 12} ปี</span>
+                        {discount > 0 && (
+                          <span className="absolute left-3 top-0 -translate-y-1/2 rounded-full bg-(--tone-ok) px-2.5 py-0.5 text-[11px] font-bold text-white">ประหยัด {discount}%</span>
+                        )}
+                        <span className="mt-1 flex items-baseline gap-2">
+                          <span className="text-xl font-bold text-(--ink)">฿{bahtShort(billingAmount(price, m, discount))}</span>
+                          {discount > 0 && <span className="text-sm text-(--ink-soft) line-through">฿{bahtShort(price * m)}</span>}
+                        </span>
+                        <span className="mt-0.5 text-xs text-(--ink-soft)">เฉลี่ย ฿{bahtShort(billingAmount(price, m, discount) / m)}/เดือน · ใช้ได้ถึง {shortDay(untilFor(m))}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+
+              <p className="mt-4 rounded-(--radius) bg-(--bg-soft) px-3.5 py-2.5 text-sm text-(--ink)">
+                {plan === "year" ? `${months / 12} ปี` : `${months} เดือน`} · รวม <strong>฿{baht(amount)}</strong> · ใช้งานได้ถึง <strong>{day(afterPay)}</strong>
+              </p>
             </section>
 
             {/* 2. วิธีชำระ */}
@@ -291,6 +349,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <dl className="mt-4 flex flex-col gap-3 text-sm">
                 <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">แพ็กเกจ</dt><dd className="font-medium text-(--ink)">SmartBoss · {months} เดือน</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">ราคา</dt><dd className="font-medium text-(--ink)">฿{bahtShort(price)} × {months}</dd></div>
+                {fullPrice > amount && (
+                  <div className="flex justify-between gap-3"><dt className="text-(--ink-soft)">ส่วนลดรายปี {discount}%</dt><dd className="font-medium text-(--tone-ok)">−฿{baht(fullPrice - amount)}</dd></div>
+                )}
                 <div className="flex justify-between gap-3 border-t border-(--line) pt-3 text-base"><dt className="font-bold text-(--ink)">ยอดรวม</dt><dd className="font-bold text-(--ink)">฿{baht(amount)}</dd></div>
               </dl>
               <div className="mt-4 flex items-start gap-2.5 rounded-(--radius) bg-(--bg-soft) p-3.5 text-sm">

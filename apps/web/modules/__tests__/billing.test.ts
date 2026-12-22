@@ -128,3 +128,25 @@ test("ช่วงที่ครอบคลุม: ต่อจากวัน
   ]);
   assert.deepEqual(coveragePeriods([], null), []);
 });
+
+import { isValidMonths } from "../../lib/billing/rules";
+
+test("จำนวนเดือน: ใช้ได้เฉพาะจำนวนเต็ม 1–36", () => {
+  for (const ok of [1, 5, 12, 24, 36]) assert.equal(isValidMonths(ok), true);
+  for (const bad of [0, -1, 37, 1.5, NaN, Infinity]) assert.equal(isValidMonths(bad), false);
+});
+
+import { billingAmount, yearlyDiscountPercent } from "../../lib/billing/rules";
+
+test("ส่วนลดรายปี: ลดเฉพาะ 12 เดือนขึ้นไป · ไม่ตั้ง = ราคาเดิมทุกกรณี · ปัดเป็นสตางค์", () => {
+  assert.equal(billingAmount(990, 3, 20), 2970);
+  assert.equal(billingAmount(990, 11, 20), 10890);
+  assert.equal(billingAmount(990, 12, 0), 11880);
+  assert.equal(billingAmount(990, 12, 20), 9504);
+  assert.equal(billingAmount(990, 36, 20), 28512);
+  assert.equal(billingAmount(999, 12, 17), 9950.04);
+  assert.equal(yearlyDiscountPercent({}), 0);
+  assert.equal(yearlyDiscountPercent({ BILLING_YEARLY_DISCOUNT_PERCENT: "20" }), 20);
+  assert.equal(yearlyDiscountPercent({ BILLING_YEARLY_DISCOUNT_PERCENT: "90" }), 0);
+  assert.equal(yearlyDiscountPercent({ BILLING_YEARLY_DISCOUNT_PERCENT: "abc" }), 0);
+});

@@ -9,7 +9,7 @@ import { prisma } from "@smartboss/database";
 
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { approvePayment, findForReview, rejectPayment } from "@/lib/billing/data";
-import { billingConfig, billingPrice, cardEnabled, isBillableOrg, MONTH_CHOICES } from "@/lib/billing/rules";
+import { billingAmount, billingConfig, billingPrice, cardEnabled, isBillableOrg, isValidMonths, yearlyDiscountPercent } from "@/lib/billing/rules";
 import { createCheckout, stripeConfig } from "@/lib/billing/stripe";
 import { publicOrigin } from "@/lib/google-oauth";
 import { checkSlip } from "@/lib/billing/slip-check";
@@ -26,7 +26,7 @@ export async function submitSlipAction(form: FormData): Promise<void> {
   if (!config || !org || !isBillableOrg(org)) redirect("/");
 
   const months = Number(form.get("months"));
-  if (!(MONTH_CHOICES as readonly number[]).includes(months)) back("เลือกจำนวนเดือนไม่ถูกต้อง");
+  if (!isValidMonths(months)) back("เลือกจำนวนเดือนไม่ถูกต้อง");
   const file = form.get("slip");
   if (!(file instanceof File) || file.size === 0) back("ยังไม่ได้แนบสลิป");
   const slip = file as File;
@@ -39,7 +39,7 @@ export async function submitSlipAction(form: FormData): Promise<void> {
   // กันส่งรัว: มีรายการรอตรวจค้างได้ไม่เกิน 3
   if ((await prisma.billingPayment.count({ where: { orgId: session.orgId, status: "pending" } })) >= 3) back("มีสลิปรอตรวจอยู่ 3 รายการแล้ว รอผลก่อน");
 
-  const amount = Math.round(config.pricePerMonth * months * 100) / 100;
+  const amount = billingAmount(config.pricePerMonth, months, yearlyDiscountPercent());
   const slipUrl = await putFile(`${session.orgId}/billing`, slip, { ext: ext! });
   const row = await prisma.billingPayment.create({
     data: { orgId: session.orgId, months, amount, slipUrl, slipHash, createdById: session.userId },
@@ -78,7 +78,7 @@ export async function payByCardAction(form: FormData): Promise<void> {
   if (!stripe || !price || !cardEnabled() || !org || !isBillableOrg(org)) redirect("/");
 
   const months = Number(form.get("months"));
-  if (!(MONTH_CHOICES as readonly number[]).includes(months)) back("เลือกจำนวนเดือนไม่ถูกต้อง");
+  if (!isValidMonths(months)) back("เลือกจำนวนเดือนไม่ถูกต้อง");
   // รายการบัตรที่ค้างเกิน 2 ชั่วโมง (ลูกค้าปิดหน้าชำระไปเฉย ๆ) ถือว่าหมดอายุ ไม่นับรวมกับโควตารอตรวจ
   await prisma.billingPayment.updateMany({
     where: { orgId: session.orgId, status: "pending", slipUrl: "", createdAt: { lt: new Date(Date.now() - 2 * 3_600_000) } },
@@ -86,7 +86,7 @@ export async function payByCardAction(form: FormData): Promise<void> {
   });
   if ((await prisma.billingPayment.count({ where: { orgId: session.orgId, status: "pending" } })) >= 3) back("มีรายการรอตรวจอยู่ 3 รายการแล้ว รอผลก่อน");
 
-  const amount = Math.round(price * months * 100) / 100;
+  const amount = billingAmount(price, months, yearlyDiscountPercent());
   const id = randomUUID();
   await prisma.billingPayment.create({
     data: { id, orgId: session.orgId, months, amount, slipUrl: "", slipHash: `stripe:${id}`, note: "รอชำระผ่านหน้าชำระเงิน", createdById: session.userId },

@@ -23,6 +23,7 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { key: "WEB_READS_VIA_API", label: "หน้าเว็บอ่านข้อมูลผ่าน API กลาง (ทยอยทำทีละโมดูล)", type: "bool", tor: "8, 63, 69", advice: "เปิดตอนตรวจรับ · ปิดไว้เร็วกว่าเมื่อทุกอย่างอยู่เครื่องเดียว · ตอนนี้ครอบบางหน้าของแจ้งซ่อม" },
   { key: "SEMANTIC_SEARCH", label: "ผู้ช่วย AI ค้นรายงานตามความหมาย", type: "bool", tor: "50, 51", advice: "มีค่า AI · เมื่อข้อมูลหลายหมื่นรายการควรย้ายไป pgvector" },
   { key: "BILLING_PRICE_PER_MONTH", label: "ค่าบริการต่อเดือน (บาท)", type: "number", tor: "21", advice: "ว่าง = ปิดหน้าค่าบริการ", min: 0, max: 1000000 },
+  { key: "BILLING_YEARLY_DISCOUNT_PERCENT", label: "ส่วนลดเมื่อจ่ายรายปี (%)", type: "number", tor: "21", advice: "0 = ไม่มีส่วนลด · ใช้กับ 12 เดือนขึ้นไป · เว็บสากลนิยมให้ 15–20%", min: 0, max: 50 },
   { key: "BILLING_PROMPTPAY_ID", label: "พร้อมเพย์รับเงิน (เบอร์/เลขผู้เสียภาษี)", type: "text", tor: "21", advice: "ควรใช้บัญชีบริษัท ไม่ใช่บัญชีส่วนตัว" },
 ];
 

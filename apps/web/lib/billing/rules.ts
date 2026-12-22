@@ -5,6 +5,21 @@ export interface BillingConfig {
 }
 
 export const MONTH_CHOICES = [1, 3, 6, 12] as const;
+/** ส่วนลดเมื่อจ่ายครบปีขึ้นไป (%) — ตั้งที่หน้าตั้งค่าแพลตฟอร์ม · 0 = ไม่มีส่วนลด */
+export function yearlyDiscountPercent(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.BILLING_YEARLY_DISCOUNT_PERCENT);
+  return Number.isFinite(n) && n > 0 && n <= 50 ? n : 0;
+}
+
+/** ยอดที่ต้องชำระ (บาท ปัดเป็นสตางค์) — ส่วนลดใช้กับ 12 เดือนขึ้นไป · ทุกที่ (หน้าจอ สลิป บัตร) ต้องเรียกตัวนี้ตัวเดียว */
+export function billingAmount(pricePerMonth: number, months: number, discountPercent = 0): number {
+  const off = months >= 12 ? discountPercent : 0;
+  return Math.round(pricePerMonth * months * (100 - off)) / 100;
+}
+
+/** จำนวนเดือนที่เลือกเองได้ — ตัวเลือกสำเร็จรูปข้างบนเป็นแค่ทางลัด */
+export const MAX_MONTHS = 36;
+export const isValidMonths = (n: number) => Number.isInteger(n) && n >= 1 && n <= MAX_MONTHS;
 
 /** ไม่ตั้งทั้งสองค่า = ระบบค่าบริการปิด ลูกค้าไม่เห็นอะไรเลย */
 export function billingConfig(env: Record<string, string | undefined> = process.env): BillingConfig | null {
