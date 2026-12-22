@@ -24,6 +24,7 @@ import { remindProjectStatusUpdates } from "@/modules/report_task/lib/server/pro
 import { remindRequests } from "@/modules/requests/lib/cron";
 import { runCutoffReminders } from "@/lib/score-requests";
 import { runBossBriefAllOrgs } from "@/modules/report_task/lib/boss-brief/server";
+import { forEachOrg } from "@/lib/cron-orgs";
 
 export const runtime = "nodejs";
 
@@ -58,11 +59,12 @@ export const runtime = "nodejs";
 /** รอบเตือนใกล้ถึงกำหนดของทุกบริษัท — ข้ามบริษัทที่แท็บเพิ่งรันไป (คีย์ throttle เดียวกัน) */
 async function runRemindersAllOrgs() {
   const orgs = await prisma.organization.findMany({ where: { isActive: true }, select: { id: true } });
-  const out = { orgs: orgs.length, ran: 0, sent: 0, skipped: 0, errors: [] as string[] };
-  for (const { id } of orgs) {
+  const out = { orgs: orgs.length, ran: 0, sent: 0, skipped: 0, deferred: 0, errors: [] as string[] };
+  // รอบทุกนาที: หมดเวลาแล้วรอบหน้าทำต่อ (การเตือนงานมีเวลาเผื่อ มาช้าไม่กี่นาทียังส่ง) — lib/cron-orgs.ts
+  const run = await forEachOrg("reminders", orgs.map((o) => o.id), async (id) => {
     if (!claimSweep("reminders", id)) {
       out.skipped++;
-      continue;
+      return;
     }
     try {
       const r = await runReminderSweep(id, null);
@@ -74,7 +76,8 @@ async function runRemindersAllOrgs() {
     } finally {
       releaseSweep("reminders", id);
     }
-  }
+  }, { budgetMs: 25_000 });
+  out.deferred = run.deferred;
   return out;
 }
 

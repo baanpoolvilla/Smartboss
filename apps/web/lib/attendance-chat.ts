@@ -10,6 +10,7 @@ import { hydrateMessages } from "@/modules/chat/data/serialize";
 import { CLOCK_CHANNEL_PREFIX } from "@/modules/chat/types";
 import { CARRY_OVER_HOURS } from "@/modules/hr/lib/clock-state";
 import { eventSourceLabel } from "@/modules/hr/lib/labels";
+import { forEachOrg } from "@/lib/cron-orgs";
 import { WORKFORCE_API_BASE } from "@/modules/hr/lib/api";
 import { bangkokDay, workforceReadToken } from "@/lib/attendance-recalc";
 
@@ -254,15 +255,16 @@ export async function postAttendanceToChat(): Promise<{ orgs: number; posted: nu
   );
   let posted = 0;
   let failed = 0;
-  for (const org of orgs) {
+  // รอบทุกนาที: บริษัทเยอะจนไม่ทันก็ยกไปรอบหน้า (ดูย้อน RECENT_HOURS ชม. ข้อความไม่หาย) — lib/cron-orgs.ts
+  await forEachOrg("attendance-chat", orgs.map((o) => o.id), async (id) => {
     try {
-      posted += await postForOrg(org.id);
+      posted += await postForOrg(id);
     } catch (error) {
       // บริษัทที่ยังไม่เปิดระบบบุคคล / ข้อมูลพังรายเดียว ต้องไม่ทำให้บริษัทอื่นไม่ได้ข้อความ
       failed++;
-      console.error("[attendance-chat] org failed", org.id, error);
+      console.error("[attendance-chat] org failed", id, error);
     }
-  }
+  }, { budgetMs: 20_000 });
   return { orgs: orgs.length, posted, failed };
 }
 
