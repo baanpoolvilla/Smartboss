@@ -4,7 +4,6 @@ import { prisma, type Prisma } from "@smartboss/database";
 import { createStoreIfAbsent, readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
 import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
 import { writeOwnNotificationsForUsers } from "@/modules/report_task/lib/server/retro-notify";
-import { forEachOrg } from "@/lib/cron-orgs";
 import { claimSweep, releaseSweep } from "@/modules/report_task/lib/server/sweep-throttle";
 import { getOrgPlan, planAtLeast, type PlanCode } from "@/modules/report_task/lib/plan";
 import { askCompany } from "./company-ai";
@@ -716,8 +715,8 @@ export async function runBossBriefSweep(orgId: string, now = new Date()): Promis
 export async function runBossBriefAllOrgs(now = new Date()) {
   const orgs = await prisma.organization.findMany({ where: { isActive: true }, select: { id: true } });
   const out = { orgs: orgs.length, made: 0, updated: 0, errors: [] as string[] };
-  await forEachOrg("boss-brief", orgs.map((o) => o.id), async (id) => {
-    if (!claimSweep("boss-brief", id, 50_000)) return;
+  for (const { id } of orgs) {
+    if (!claimSweep("boss-brief", id, 50_000)) continue;
     try {
       // ย่อสรุปเก่ากว่า 12 เดือน — วันละครั้งต่อบริษัท (ไม่เรียก AI)
       if (claimSweep("boss-brief-compact", id, 12 * 3_600_000)) await compactOldBriefs(id).catch((e) => console.error("[cron] boss-brief compact", id, e));
@@ -732,7 +731,7 @@ export async function runBossBriefAllOrgs(now = new Date()) {
     } finally {
       releaseSweep("boss-brief", id);
     }
-  }, { budgetMs: 10_000 });
+  }
   return out;
 }
 

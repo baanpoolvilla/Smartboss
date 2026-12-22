@@ -13,7 +13,7 @@ import type { moreCalls } from "./more-calls";
 type M = typeof moreCalls;
 type R<K extends keyof M> = Promise<Awaited<ReturnType<M[K]>>>;
 
-export const ceoTitle = async (_orgId?: string | null) => (await shellBoot()).title;
+export const ceoTitle = (_orgId?: string | null) => callAccount("ceoTitle");
 export const loadSecurityGuards = async () => (await shellBoot()).guards;
 export const applyPlatformSettings = () => callAccount("platformSettings");
 export const salaryAccess = (_session: unknown) => callAccount("salaryAccess");

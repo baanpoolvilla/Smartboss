@@ -1,4 +1,4 @@
-import { ceoTitle, loadSecurityGuards } from "@/lib/data-api/remote";
+import { shellBoot } from "@/lib/data-api/call";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { EntitlementGate } from "@/components/shell/entitlement-gate";
@@ -16,10 +16,10 @@ export default async function ShellLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // สามชุดนี้ไม่ขึ้นต่อกัน ขอพร้อมกัน — ตอนอ่านผ่าน API กลาง ต่อคิวกันจะเสียเวลาสามเท่าทุกหน้า
+  // ทั้งสามอย่างมากับคำขอเดียว (shellBoot) — loadShellNav ใช้ชุดเดียวกันแล้วเติมตัวเลขแจ้งเตือน
   // title = ชื่อเรียกตำแหน่งสูงสุดของบริษัท (CEO/Boss) ส่งให้ฝั่งเบราว์เซอร์ผ่าน useCeoTitle()
   // guards = ออกจากระบบเมื่อไม่ใช้งาน / บังคับยืนยันตัวตน 2 ชั้น เฉพาะบริษัทที่เปิดไว้ (หลังบ้าน › ความปลอดภัย)
-  const [nav, title, guards] = await Promise.all([loadShellNav(), ceoTitle(), loadSecurityGuards()]);
+  const [nav, { title, guards }] = await Promise.all([loadShellNav(), shellBoot()]);
   if (!nav) redirect("/login");
   // หมดช่วงทดลองแล้วไม่จ่าย: โหลดหน้าไหนก็พาไปหน้าจ่ายเงิน (ตอนกดเมนูข้ามหน้า EntitlementGate ฝั่งหน้าเว็บจัดการ)
   if (nav.entitlement?.phase === "expired") {
