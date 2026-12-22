@@ -19,7 +19,7 @@ export async function billingStatus(orgId: string) {
 export async function approvePayment(
   orgId: string,
   id: string,
-  by: { via: "auto" | "admin"; userId?: string; transRef?: string },
+  by: { via: "auto" | "admin" | "gateway"; userId?: string; transRef?: string },
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`billing:${orgId}`}))`;

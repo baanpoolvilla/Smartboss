@@ -53,3 +53,61 @@ test("สลิป: ผ่านเฉพาะยอดตรงและไม
   assert.equal(judgeSlipResponse({ code: 1010, message: "x" }, expected).result, "manual");
   assert.equal(judgeSlipResponse(null, expected).result, "manual");
 });
+
+import { createHmac } from "node:crypto";
+import { createCheckout, stripeConfig, stripeOutcome, verifyStripeSignature } from "../../lib/billing/stripe";
+import { billingPrice, cardEnabled } from "../../lib/billing/rules";
+
+const sign = (body: string, secret: string, t: number) => `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${body}`).digest("hex")}`;
+
+test("Stripe: ตรวจลายเซ็น — ถูกต้องผ่าน · แก้เนื้อหา/ผิดรหัส/เก่าเกินไม่ผ่าน", () => {
+  const body = '{"id":"evt_1"}';
+  const now = 1_800_000_000;
+  assert.equal(verifyStripeSignature(body, sign(body, "whsec_a", now), "whsec_a", now), true);
+  assert.equal(verifyStripeSignature(body + " ", sign(body, "whsec_a", now), "whsec_a", now), false);
+  assert.equal(verifyStripeSignature(body, sign(body, "whsec_b", now), "whsec_a", now), false);
+  assert.equal(verifyStripeSignature(body, sign(body, "whsec_a", now - 301), "whsec_a", now), false);
+  assert.equal(verifyStripeSignature(body, null, "whsec_a", now), false);
+  assert.equal(verifyStripeSignature(body, "t=abc,v1=zz", "whsec_a", now), false);
+  // Stripe ส่งได้หลาย v1 ระหว่างเปลี่ยนรหัส — ตัวใดตัวหนึ่งถูกก็ผ่าน
+  assert.equal(verifyStripeSignature(body, `${sign(body, "whsec_a", now)},v1=00`, "whsec_a", now), true);
+});
+
+test("Stripe: แปลงเหตุการณ์ — จ่ายแล้วต่ออายุ · ยังไม่จ่าย/ไม่ใช่ของเราข้าม · หมดเวลาปฏิเสธ", () => {
+  const ev = (type: string, o: Record<string, unknown>) => ({ type, data: { object: { id: "cs_1", metadata: { payment_id: "p1", org_id: "o1" }, ...o } } });
+  assert.deepEqual(stripeOutcome(ev("checkout.session.completed", { payment_status: "paid", amount_total: 99000, currency: "THB" })), { kind: "paid", paymentId: "p1", orgId: "o1", amountSatang: 99000, currency: "thb", ref: "cs_1" });
+  assert.equal(stripeOutcome(ev("checkout.session.completed", { payment_status: "unpaid" })).kind, "ignore");
+  assert.equal(stripeOutcome(ev("checkout.session.async_payment_succeeded", { payment_status: "paid", amount_total: 1, currency: "thb" })).kind, "paid");
+  assert.equal(stripeOutcome(ev("checkout.session.expired", {})).kind, "failed");
+  assert.equal(stripeOutcome(ev("checkout.session.async_payment_failed", {})).kind, "failed");
+  assert.equal(stripeOutcome(ev("charge.refunded", {})).kind, "ignore");
+  assert.equal(stripeOutcome({ type: "checkout.session.completed", data: { object: { id: "cs_2", payment_status: "paid" } } }).kind, "ignore");
+  assert.equal(stripeOutcome(null).kind, "ignore");
+});
+
+test("Stripe: ปิดเมื่อไม่ตั้งกุญแจครบ · สร้างหน้าชำระเงินส่งยอดเป็นสตางค์และรหัสรายการ", async () => {
+  assert.equal(stripeConfig({}), null);
+  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: "sk" }), null);
+  assert.equal(cardEnabled({ STRIPE_SECRET_KEY: "sk", STRIPE_WEBHOOK_SECRET: "wh" }), true);
+  assert.equal(cardEnabled({ STRIPE_SECRET_KEY: "sk" }), false);
+  assert.equal(billingPrice({}), 0);
+  assert.equal(billingPrice({ BILLING_PRICE_PER_MONTH: "990" }), 990);
+
+  let seen: { url: string; init: RequestInit } | null = null;
+  const fake = (async (url: string, init: RequestInit) => {
+    seen = { url, init };
+    return new Response(JSON.stringify({ id: "cs_9", url: "https://checkout.stripe.com/c/pay/cs_9" }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const out = await createCheckout({ secretKey: "sk_test", webhookSecret: "wh" }, { paymentId: "p1", orgId: "o1", months: 3, amountBaht: 2970, successUrl: "https://x/ok", cancelUrl: "https://x/no" }, fake);
+  assert.deepEqual(out, { id: "cs_9", url: "https://checkout.stripe.com/c/pay/cs_9" });
+  const form = new URLSearchParams(String(seen!.init.body));
+  assert.equal(seen!.url, "https://api.stripe.com/v1/checkout/sessions");
+  assert.equal(form.get("line_items[0][price_data][unit_amount]"), "297000");
+  assert.equal(form.get("line_items[0][price_data][currency]"), "thb");
+  assert.equal(form.get("metadata[payment_id]"), "p1");
+  assert.equal(form.get("metadata[org_id]"), "o1");
+  assert.equal(form.get("payment_method_types[1]"), "promptpay");
+  assert.equal((seen!.init.headers as Record<string, string>).Authorization, "Bearer sk_test");
+  const bad = (async () => new Response(JSON.stringify({ error: { message: "bad key" } }), { status: 401 })) as unknown as typeof fetch;
+  await assert.rejects(() => createCheckout({ secretKey: "x", webhookSecret: "y" }, { paymentId: "p", orgId: "o", months: 1, amountBaht: 1, successUrl: "a", cancelUrl: "b" }, bad), /stripe: 401 bad key/);
+});

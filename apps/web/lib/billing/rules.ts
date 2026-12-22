@@ -13,6 +13,17 @@ export function billingConfig(env: Record<string, string | undefined> = process.
   return promptPayId && pricePerMonth > 0 ? { promptPayId, pricePerMonth } : null;
 }
 
+/** ราคาต่อเดือน — 0 = ปิดระบบค่าบริการ */
+export function billingPrice(env: Record<string, string | undefined> = process.env): number {
+  const n = Number(env.BILLING_PRICE_PER_MONTH);
+  return n > 0 ? n : 0;
+}
+
+/** รับชำระด้วยบัตร/พร้อมเพย์ผ่าน Stripe ได้ไหม (ตั้งกุญแจครบ) — ใช้ร่วมกับสลิปพร้อมเพย์ได้ */
+export function cardEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.STRIPE_SECRET_KEY?.trim() && env.STRIPE_WEBHOOK_SECRET?.trim());
+}
+
 /** เก็บเงินเฉพาะบริษัทที่สมัครเองจากหน้าเว็บ — บริษัทที่ทีมเราเปิดให้ (รวมของเราเอง) ไม่เกี่ยว */
 export const isBillableOrg = (org: { signupSource: string | null }) => org.signupSource === "self";
 

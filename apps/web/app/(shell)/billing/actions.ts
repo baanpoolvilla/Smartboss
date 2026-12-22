@@ -1,6 +1,7 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, hasPermission, isSuperAdmin, requireAuth, requireOrg } from "@smartboss/auth";
@@ -8,7 +9,9 @@ import { prisma } from "@smartboss/database";
 
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { approvePayment, findForReview, rejectPayment } from "@/lib/billing/data";
-import { billingConfig, isBillableOrg, MONTH_CHOICES } from "@/lib/billing/rules";
+import { billingConfig, billingPrice, cardEnabled, isBillableOrg, MONTH_CHOICES } from "@/lib/billing/rules";
+import { createCheckout, stripeConfig } from "@/lib/billing/stripe";
+import { publicOrigin } from "@/lib/google-oauth";
 import { checkSlip } from "@/lib/billing/slip-check";
 import { putFile } from "@/lib/storage";
 
@@ -63,6 +66,49 @@ export async function submitSlipAction(form: FormData): Promise<void> {
   }
   revalidatePath("/billing");
   back(message);
+}
+
+/** จ่ายด้วยบัตร/พร้อมเพย์ผ่านหน้าชำระเงินของ Stripe — ผลชำระกลับมาทาง /api/webhooks/stripe แล้วต่ออายุให้เอง */
+export async function payByCardAction(form: FormData): Promise<void> {
+  const session = await requireOrg();
+  if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/");
+  const stripe = stripeConfig();
+  const price = billingPrice();
+  const org = await prisma.organization.findUnique({ where: { id: session.orgId }, select: { signupSource: true } });
+  if (!stripe || !price || !cardEnabled() || !org || !isBillableOrg(org)) redirect("/");
+
+  const months = Number(form.get("months"));
+  if (!(MONTH_CHOICES as readonly number[]).includes(months)) back("เลือกจำนวนเดือนไม่ถูกต้อง");
+  // รายการบัตรที่ค้างเกิน 2 ชั่วโมง (ลูกค้าปิดหน้าชำระไปเฉย ๆ) ถือว่าหมดอายุ ไม่นับรวมกับโควตารอตรวจ
+  await prisma.billingPayment.updateMany({
+    where: { orgId: session.orgId, status: "pending", slipUrl: "", createdAt: { lt: new Date(Date.now() - 2 * 3_600_000) } },
+    data: { status: "rejected", note: "หมดเวลาชำระ", decidedVia: "auto", decidedAt: new Date() },
+  });
+  if ((await prisma.billingPayment.count({ where: { orgId: session.orgId, status: "pending" } })) >= 3) back("มีรายการรอตรวจอยู่ 3 รายการแล้ว รอผลก่อน");
+
+  const amount = Math.round(price * months * 100) / 100;
+  const id = randomUUID();
+  await prisma.billingPayment.create({
+    data: { id, orgId: session.orgId, months, amount, slipUrl: "", slipHash: `stripe:${id}`, note: "รอชำระผ่านหน้าชำระเงิน", createdById: session.userId },
+  });
+  const origin = publicOrigin(await headers(), process.env.NEXT_PUBLIC_APP_ORIGIN ?? "http://localhost:3000");
+  let url: string;
+  try {
+    ({ url } = await createCheckout(stripe, {
+      paymentId: id,
+      orgId: session.orgId,
+      months,
+      amountBaht: amount,
+      successUrl: `${origin}/billing?msg=${encodeURIComponent("รับการชำระแล้ว ระบบกำลังต่ออายุให้ รอสักครู่แล้วรีเฟรชหน้านี้")}`,
+      cancelUrl: `${origin}/billing`,
+    }));
+  } catch (error) {
+    console.error("[billing] create checkout failed", error);
+    await rejectPayment(session.orgId, id, "เปิดหน้าชำระเงินไม่สำเร็จ");
+    back("เปิดหน้าชำระเงินไม่สำเร็จ ลองใหม่อีกครั้งหรือโอนด้วยพร้อมเพย์");
+  }
+  await audit({ userId: session.userId, action: "BILLING_CHECKOUT_STARTED", targetId: id, detail: { orgId: session.orgId, amount, months } });
+  redirect(url!);
 }
 
 export async function reviewPaymentAction(form: FormData): Promise<void> {

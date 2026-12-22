@@ -7,6 +7,8 @@ export type AuditAction =
   // ── สมัครใช้งานเอง / คำเชิญ / เจ้าของบริษัท (13/12/2569) ──
   | "SIGNUP_COMPLETED"
   | "BILLING_SLIP_SUBMITTED"
+  | "BILLING_CHECKOUT_STARTED"
+  | "BILLING_PAID_STRIPE"
   | "BILLING_APPROVED"
   | "BILLING_REJECTED"
   | "PLATFORM_SETTINGS_UPDATED"
@@ -140,6 +142,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   MODULE_DISABLED: "ปิดใช้โมดูล",
   ORG_UPDATED: "แก้ไขข้อมูลบริษัท",
   BILLING_SLIP_SUBMITTED: "ส่งสลิปค่าบริการ",
+  BILLING_CHECKOUT_STARTED: "เริ่มจ่ายค่าบริการด้วยบัตร/พร้อมเพย์",
+  BILLING_PAID_STRIPE: "รับผลชำระค่าบริการจาก Stripe",
   BILLING_APPROVED: "อนุมัติค่าบริการ",
   BILLING_REJECTED: "ปฏิเสธสลิปค่าบริการ",
   PLATFORM_SETTINGS_UPDATED: "แก้ไขค่าตั้งระบบตาม TOR",

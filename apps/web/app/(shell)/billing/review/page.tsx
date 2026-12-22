@@ -31,9 +31,13 @@ export default async function BillingReviewPage() {
                 </span>
                 <span className="shrink-0 font-semibold">{STATUS[p.status] ?? p.status}</span>
               </div>
-              <a href={`/api/billing/slip/${p.id}`} target="_blank" rel="noreferrer" className="w-fit underline">
-                ดูสลิป
-              </a>
+              {p.slipUrl ? (
+                <a href={`/api/billing/slip/${p.id}`} target="_blank" rel="noreferrer" className="w-fit underline">
+                  ดูสลิป
+                </a>
+              ) : (
+                <span className="text-xs text-(--ink-soft)">ชำระผ่านหน้าชำระเงิน (บัตร/พร้อมเพย์ผ่าน Stripe){p.decidedVia === "gateway" ? " · ระบบรับผลชำระแล้ว" : ""}</span>
+              )}
               {p.status === "pending" && (
                 <form action={reviewPaymentAction} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={p.id} />
