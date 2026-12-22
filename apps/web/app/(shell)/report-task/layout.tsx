@@ -33,7 +33,9 @@ export default async function ReportTaskLayout({
 }) {
   const session = await requireOrg();
 
-  const me = await callData("reportTaskMe");
+  // เมนู "เปิดใบแจ้งซ่อม" ในรีพอต — ต้องมีสิทธิ์สร้างใบงาน และบริษัทเปิดโมดูลแจ้งซ่อม
+  const mayOpenWorkOrder = hasPermission(session, MAINT_PERMS.workorderManage);
+  const [me, maintenanceOn] = await Promise.all([callData("reportTaskMe"), mayOpenWorkOrder ? callData("moduleEnabled", "maintenance") : false]);
 
   // ผู้ดูแลระบบสูงสุด (SUPER_ADMIN ระดับแพลตฟอร์ม) เห็นทุกอย่างเสมอ — อาจไม่อยู่ในรายชื่อพนักงานของบริษัทที่เปิดดูอยู่
   // หรืออยู่แต่ช่อง "เจ้าของบริษัท" ถูกปิด ดู setSessionOwner ใน directory.ts
@@ -52,10 +54,7 @@ export default async function ReportTaskLayout({
     departmentId: "",
   };
 
-  // เมนู "เปิดใบแจ้งซ่อม" ในรีพอต — ต้องมีสิทธิ์สร้างใบงาน และบริษัทเปิดโมดูลแจ้งซ่อม
-  const canOpenWorkOrder =
-    hasPermission(session, MAINT_PERMS.workorderManage) &&
-    (await callData("moduleEnabled", "maintenance"));
+  const canOpenWorkOrder = mayOpenWorkOrder && maintenanceOn;
 
   return (
     <ReportTaskScaffold currentUser={currentUser} canOpenWorkOrder={canOpenWorkOrder} draftScope={`${session.orgId}:${session.userId}`}>

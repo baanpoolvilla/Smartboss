@@ -13,6 +13,7 @@ export const adminManifest: ModuleManifest = {
   color: "#1B2537",
   colorBg: "#EEF1F6",
   basePath: "/admin",
+  extraPaths: ["/billing/customers", "/billing/review", "/platform-settings"],
   icon: "ShieldCheck",
   alwaysOn: true,
   menus: [
@@ -28,6 +29,9 @@ export const adminManifest: ModuleManifest = {
     // issue-report-manifest.ts ("อยากให้ไปอยู่ในเมนูแยกเลยอะ") ไม่ซ้อนอยู่ใต้
     // "หลังบ้าน" ที่นี่อีก
     // เมนูนี้โผล่เฉพาะ SUPER_ADMIN — คุมเพดานพื้นที่ไฟล์รายบริษัท (แพ็กเกจเสริม)
+    // สองเมนูนี้ของผู้ให้บริการระบบ (เรา) เท่านั้น — บริษัทลูกค้าไม่เห็น และตัวหน้าเช็ก SUPER_ADMIN ซ้ำอีกชั้น
+    { label: "ค่าบริการลูกค้า", shortLabel: "ค่าบริการ", path: "/billing/customers", permission: ADMIN_PERMS.orgCreate, icon: "ReceiptText" },
+    { label: "ตั้งค่าแพลตฟอร์ม", shortLabel: "แพลตฟอร์ม", path: "/platform-settings", permission: ADMIN_PERMS.orgCreate, icon: "Settings" },
     { label: "พื้นที่จัดเก็บไฟล์ (ทุกบริษัท)", shortLabel: "พื้นที่ไฟล์", path: "/admin/storage", permission: ADMIN_PERMS.orgCreate, icon: "HardDrive" },
     { label: "ผลงานรายคน", shortLabel: "ผลงาน", path: "/admin/performance", permission: ADMIN_PERMS.performanceView, icon: "ChartColumn" },
     { label: "ความปลอดภัย", shortLabel: "ปลอดภัย", path: "/admin/security", permission: ADMIN_PERMS.securitySettingManage, icon: "ShieldCheck" },

@@ -70,7 +70,9 @@ function landingPath(m: { id: string; basePath: string; menus: { path: string }[
 }
 
 export default async function HomePage() {
-  const nav = await loadShellNav();
+  // สองชุดนี้ไม่ขึ้นต่อกัน ขอพร้อมกัน — ตอนอ่านผ่าน API กลาง ต่อคิวกันจะช้า
+  const homeSession = await getSession();
+  const [nav, homeOrg] = await Promise.all([loadShellNav(), homeSession?.orgId ? callData("homeOrg") : null]);
   if (!nav) redirect("/login");
 
   const firstName = nav.user.name.split(/\s+/)[0] ?? "ผู้ใช้งาน";
@@ -78,8 +80,6 @@ export default async function HomePage() {
 
   // การ์ด "เร็ว ๆ นี้" และเว็บใช้ภายในของทีมเรา (งานขาย/การตลาด/ใช้รถบริษัท) เป็นของบริษัทเราเท่านั้น (ผู้ใช้ 13/12/2569
   // "คนอื่นบริษัทอื่นจะเห็นแค่นี้") — บริษัทเรา = ISSUE_SUPPORT_ORG · ยังไม่ตั้ง env = ซ่อนเฉพาะบริษัทที่สมัครเอง (ของเดิมเห็นเหมือนเดิม)
-  const homeSession = await getSession();
-  const homeOrg = homeSession?.orgId ? await callData("homeOrg") : null;
   const ourCompanyExtras = configuredSupportOrg() ? isSupportOrg(homeOrg) : homeOrg?.signupSource !== "self";
 
   // 6 โมดูลที่วางแผนไว้ (เปิดแล้ว = กดได้ / ยังไม่เปิด = "เร็ว ๆ นี้")

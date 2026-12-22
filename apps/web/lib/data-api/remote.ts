@@ -7,14 +7,14 @@ import { redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 
 import { toAttendanceReport } from "@/modules/hr/lib/attendance-export-data";
-import { callAccount, callData } from "./call";
+import { callAccount, callData, shellBoot } from "./call";
 import type { moreCalls } from "./more-calls";
 
 type M = typeof moreCalls;
 type R<K extends keyof M> = Promise<Awaited<ReturnType<M[K]>>>;
 
-export const ceoTitle = (_orgId?: string | null) => callAccount("ceoTitle");
-export const loadSecurityGuards = () => callAccount("securityGuards");
+export const ceoTitle = async (_orgId?: string | null) => (await shellBoot()).title;
+export const loadSecurityGuards = async () => (await shellBoot()).guards;
 export const applyPlatformSettings = () => callAccount("platformSettings");
 export const salaryAccess = (_session: unknown) => callAccount("salaryAccess");
 export const listForReview = () => callAccount("billingReview");

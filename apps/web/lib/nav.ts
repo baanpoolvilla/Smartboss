@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { getSession } from "@smartboss/auth";
 
-import { callAccount } from "@/lib/data-api/call";
+import { shellBoot } from "@/lib/data-api/call";
 import { moduleRegistry, type ModuleMenuItem } from "@/module-registry";
 import type { ShellNav } from "@/lib/nav-data";
 
@@ -13,7 +13,7 @@ export type { ShellNav, ShellNavUser } from "@/lib/nav-data";
  */
 export const loadShellNav = cache(async (): Promise<ShellNav | null> => {
   if (!(await getSession())) return null;
-  const nav = await callAccount("shellNav");
+  const { nav } = await shellBoot();
   if (!nav) return null;
   // badge เป็นชิ้นส่วนหน้าจอ (ส่งผ่าน API ไม่ได้) — ใส่กลับจากทะเบียนเมนู
   const badges = new Map(moduleRegistry.flatMap((m) => m.menus.map((menu) => [`${m.id} ${menu.path}`, menu.badge] as const)));

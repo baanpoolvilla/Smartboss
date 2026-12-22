@@ -1,6 +1,7 @@
 import { buildMyWorkOverview } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { requireOrg } from "@smartboss/auth";
+import { formatThaiDate } from "@/modules/report_task/lib/task-recurrence";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { SectionCard } from "@/modules/admin/components/ui";
 import { AccountTabs } from "../account-tabs";
@@ -80,7 +81,7 @@ export default async function MyWorkPage() {
                   className="flex items-center justify-between gap-3 rounded-(--radius) border border-(--line) px-3 py-2 text-sm transition-colors hover:bg-(--bg-soft)"
                 >
                   <span className="min-w-0 flex-1 truncate text-(--ink)">{t.title}</span>
-                  <span className="shrink-0 text-xs text-(--ink-soft)">{t.dueDate}</span>
+                  <span className="shrink-0 text-xs text-(--ink-soft)">{t.dueDate ? formatThaiDate(t.dueDate) : "ไม่กำหนดส่ง"}</span>
                 </Link>
               ))}
             </div>

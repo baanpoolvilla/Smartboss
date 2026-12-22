@@ -160,11 +160,11 @@ export async function buildMyWorkOverview(orgId: string, userId: string): Promis
       rounds: mine.map((r) => ({ label: r.label, when: whenLabel(r) })),
     });
   }
-  reportRooms.sort((a, b) => a.topicName.localeCompare(b.topicName, "th"));
+  reportRooms.sort((a, b) => (a.topicName ?? "").localeCompare(b.topicName ?? "", "th"));
 
   const assignedToMe = tasks
     .filter((t: Task) => t.status !== "done" && t.assigneeIds.includes(userId))
-    .sort((a: Task, b: Task) => a.dueDate.localeCompare(b.dueDate));
+    .sort((a: Task, b: Task) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));
   const assignedByMe = tasks.filter((t: Task) => t.status !== "done" && t.assignedById === userId);
 
   return {

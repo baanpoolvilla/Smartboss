@@ -35,13 +35,18 @@ import { withRequestsTenant } from "@/modules/requests/lib/db";
 
 /** ใช้ได้แม้ผู้ใช้ยังไม่มีบริษัท (ตรวจแค่ว่าล็อกอินแล้ว) — เรียกเป็น account.call.<ชื่อ> */
 export const authCalls = {
-  ceoTitle: (s: OrgSession) => ceoTitle(s.orgId),
-  /** ตัวเลขแจ้งเตือนข้างเมนู (badge) เป็นชิ้นส่วนหน้าจอ ส่งผ่าน API ไม่ได้ — หน้าเว็บใส่กลับเอง (lib/nav.ts) */
-  shellNav: async (_s: OrgSession) => {
-    const nav = await loadShellNavData();
-    return nav && { ...nav, modules: nav.modules.map((m) => ({ ...m, menus: m.menus.map(({ badge: _badge, ...menu }) => menu) })) };
+  /**
+   * ของที่โครงหน้าต้องใช้ทุกหน้า รวมเป็นคำขอเดียว (เดิมแยก 3 คำขอ — ตอนเปิดสวิตช์ API ทุกหน้าช้าลง)
+   * ตัวเลขแจ้งเตือนข้างเมนู (badge) เป็นชิ้นส่วนหน้าจอ ส่งผ่าน API ไม่ได้ — หน้าเว็บใส่กลับเอง (lib/nav.ts)
+   */
+  shellBoot: async (s: OrgSession) => {
+    const [title, guards, nav] = await Promise.all([ceoTitle(s.orgId), loadSecurityGuards(), loadShellNavData()]);
+    return {
+      title,
+      guards,
+      nav: nav && { ...nav, modules: nav.modules.map((m) => ({ ...m, menus: m.menus.map(({ badge: _badge, ...menu }) => menu) })) },
+    };
   },
-  securityGuards: (_s: OrgSession) => loadSecurityGuards(),
   platformSettings: (s: OrgSession) => (s.roles.includes("SUPER_ADMIN") ? applyPlatformSettings() : Promise.resolve(new Map<string, string>())),
   salaryAccess: (s: OrgSession) => salaryAccess(s),
   /** ใบเสร็จ: ทีมแพลตฟอร์มดูได้ทุกบริษัท · ผู้ดูแลบริษัทดูได้เฉพาะของบริษัทตัวเอง */
