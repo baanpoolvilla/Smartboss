@@ -7,7 +7,7 @@ import { WORKER_MODULE_KEYS, tr } from "@/modules/daily_worker/i18n";
 
 /** หน้าแรกของคนงาน — ลงเวลา (คนงานรายวัน) + แชท & รีพอต เท่านั้น */
 const WORKER_TILE_CODES = ["daily_worker", "chat_report"];
-import type { LucideIcon } from "lucide-react";
+import { Lock, type LucideIcon } from "lucide-react";
 import { MODULE_CARDS, PRIMARY_MODULE_CODES, SECONDARY_FIRST_CODES } from "@/lib/modules";
 import { EXTERNAL_APP_GROUPS, appKey, appsInGroup, type ExternalAppGroup } from "@/lib/external-apps";
 import { iconByName } from "@/lib/icons";
@@ -30,6 +30,8 @@ interface AppTile {
   colorBg: string;
   /** มีค่า = กดเข้าได้ (บริษัทเปิดใช้ + ผู้ใช้มีสิทธิ์) */
   href?: string;
+  /** ล็อกตามค่าบริการ (ช่วงทดลอง/หมดอายุ) — กดแล้วไปหน้าค่าบริการ */
+  locked?: boolean;
 }
 
 function thaiToday(): string {
@@ -92,6 +94,14 @@ export default async function HomePage() {
     // — lib/external-apps.ts) แทนการ์ด "เร็ว ๆ นี้" · บริษัทที่เปิดโมดูลจริงแล้ว การ์ดพาไปโมดูลตามเดิม
     href: landingPath(visible.get(mod.code)) ?? (ourCompanyExtras ? externalAppsHref(mod.code) : undefined),
   }));
+
+  // โมดูลที่ถูกล็อกตามค่าบริการ — เห็นไอคอนพร้อมกุญแจ กดแล้วไปหน้าค่าบริการ (ไม่ใช่ผู้ดูแล = ไม่มีลิงก์)
+  const lockedTiles = new Set(nav.entitlement?.locked.flatMap((g) => g.tiles) ?? []);
+  for (const t of tiles) {
+    if (!lockedTiles.has(t.code)) continue;
+    t.locked = true;
+    t.href = nav.entitlement?.canPay ? "/billing" : undefined;
+  }
 
   // โมดูลที่ติดตั้งเพิ่มภายหลัง (ไม่อยู่ใน 6 การ์ด) — ดึงหน้าตาจาก manifest
   for (const m of nav.modules) {
@@ -234,6 +244,8 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 /** ไอคอนแอปหนึ่งช่อง — กดได้เมื่อบริษัทเปิดใช้และผู้ใช้มีสิทธิ์ */
 function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; size?: "md" | "lg"; hasProjects?: boolean }) {
   const { href, icon: Icon } = tile;
+  /** ใช้งานได้จริง (ไม่ถูกล็อกตามค่าบริการ) — ตัวเลขแจ้งเตือนขึ้นเฉพาะกรณีนี้ */
+  const live = !!href && !tile.locked;
 
   // โมดูลหลักไอคอนใหญ่กว่า เพื่อให้แยกออกจากฝั่งขวาแม้อยู่จอเดียวกัน
   const box =
@@ -260,17 +272,22 @@ function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; si
           }}
         />
         {/* มีไอคอนโปรเจกต์แยก = งานในโปรเจกต์นับที่ไอคอนนั้น ไม่นับซ้ำสองไอคอน */}
-        {href && tile.code === "report_task" && <AppTileReviewBadge part={hasProjects ? "board" : "tasks"} />}
-        {href && tile.code === PROJECTS_CODE && <AppTileReviewBadge part="projects" />}
-        {href && tile.code === "chat_report" && <ChatReportTileBadge />}
+        {live && tile.code === "report_task" && <AppTileReviewBadge part={hasProjects ? "board" : "tasks"} />}
+        {live && tile.code === PROJECTS_CODE && <AppTileReviewBadge part="projects" />}
+        {live && tile.code === "chat_report" && <ChatReportTileBadge />}
         {/* "อยากให้เห็นว่าตรงไหนมีแจ้งเตือนอะไรบ้าง...ทำให้หมดกับทุก module"
             — report_task's own badge above มีตรรกะพิเศษของตัวเอง (สแกน
             tasks/posts ตรงๆ ไม่ใช่แค่นับแจ้งเตือน) สองอันนี้ใช้ตัวนับแจ้งเตือน
             ทั่วไปแทน เพราะแจ้งซ่อมบำรุง/HR ไม่มี array งานให้สแกนแบบนั้น */}
-        {href && tile.code === "maintenance" && <NotifCountBadge categories={["work_order", "pm", "expense", "purchase_order"]} />}
-        {href && tile.code === "hr" && <NotifCountBadge categories={["hr_leave", "hr_attendance"]} />}
-        {href && (tile.code === "admin_issue_report" || tile.code === "issue_report_self") && <NotifCountBadge categories={["ticket"]} />}
-      </span>
+        {live && tile.code === "maintenance" && <NotifCountBadge categories={["work_order", "pm", "expense", "purchase_order"]} />}
+        {live && tile.code === "hr" && <NotifCountBadge categories={["hr_leave", "hr_attendance"]} />}
+        {live && (tile.code === "admin_issue_report" || tile.code === "issue_report_self") && <NotifCountBadge categories={["ticket"]} />}
+      {tile.locked && (
+          <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-(--brand-navy) text-white ring-2 ring-(--bg)" aria-label="ล็อก — ปลดล็อกเมื่อชำระค่าบริการ">
+            <Lock className="h-3 w-3" aria-hidden />
+          </span>
+        )}
+        </span>
 
       <span
         className={
@@ -282,10 +299,14 @@ function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; si
         {tile.name}
       </span>
 
-      {!href && (
-        <span className="mt-0.5 text-[11px] text-(--ink-soft)">
-          เร็ว ๆ นี้
-        </span>
+      {tile.locked ? (
+        <span className="mt-0.5 text-[11px] text-(--ink-soft)">ปลดล็อกเมื่อชำระค่าบริการ</span>
+      ) : (
+        !href && (
+          <span className="mt-0.5 text-[11px] text-(--ink-soft)">
+            เร็ว ๆ นี้
+          </span>
+        )
       )}
     </>
   );

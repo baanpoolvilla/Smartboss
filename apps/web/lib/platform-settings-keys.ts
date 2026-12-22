@@ -1,8 +1,18 @@
+/** โมดูลที่เลือกเปิดให้ทดลองได้ (ตรงกับ lib/billing/entitlement.ts TRIAL_GROUPS) */
+export const MODULE_OPTIONS = [
+  { code: "report_task", label: "งาน / Task และรายงาน" },
+  { code: "hr", label: "ระบบบุคคล (รวมเงินเดือน เบิกจ่าย คนงานรายวัน)" },
+  { code: "maintenance", label: "แจ้งซ่อมบำรุง" },
+  { code: "chat", label: "แชทองค์กร" },
+  { code: "company_files", label: "ไฟล์บริษัท" },
+] as const;
+const MODULE_CODES: string[] = MODULE_OPTIONS.map((m) => m.code);
+
 /** ค่าที่ปรับจากหน้า /platform-settings ได้ · ไม่มีรหัสลับ (key/secret ยังอยู่ในไฟล์ env เท่านั้น) */
 export interface SettingDef {
   key: string;
   label: string;
-  type: "bool" | "number" | "text" | "string" | "taxid";
+  type: "bool" | "number" | "text" | "string" | "taxid" | "modules";
   tor: string;
   advice: string;
   min?: number;
@@ -33,6 +43,8 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { key: "BILLING_RECEIPT_PREFIX", label: "ตัวอักษรนำหน้าเลขที่ใบเสร็จ", type: "string", tor: "21", advice: "เว้นว่าง = RC (ผลเป็น RC2026-000001) · เปลี่ยนกลางปีเลขจะเริ่ม 000001 ของตัวอักษรชุดใหม่", max: 10 },
   { key: "BILLING_VAT_PERCENT", label: "อัตราภาษีมูลค่าเพิ่ม (%)", type: "number", tor: "21", advice: "0 = ยังไม่จด VAT (ออกใบเสร็จรับเงินธรรมดา) · จดแล้วใส่ 7 ตามอัตราที่กรมสรรพากรประกาศ — ตรวจอัตราปัจจุบันกับฝ่ายบัญชี", min: 0, max: 15 },
   { key: "BILLING_PRICE_INCLUDES_VAT", label: "ราคาที่ตั้งไว้รวม VAT แล้ว", type: "bool", tor: "21", advice: "ไม่ตั้ง/เปิด = ลูกค้าจ่ายเท่าราคาที่เห็น (แยก VAT ในใบ) · ปิด = บวก VAT เพิ่มตอนชำระ" },
+  { key: "TRIAL_MODULES", label: "โมดูลที่ใช้ได้ช่วงทดลองฟรี 30 วัน", type: "modules", tor: "21", advice: "ติ๊กโมดูลที่เปิดให้ทดลอง ที่เหลือลูกค้าเห็นแต่ล็อกไว้ ปลดล็อกเมื่อจ่ายค่าบริการ · ติ๊กครบทุกข้อ = ทดลองได้ทุกโมดูล (เหมือนเดิม) · มีผลเมื่อเปิด \"บังคับค่าบริการ\" ด้านล่าง" },
+  { key: "BILLING_ENFORCE", label: "บังคับค่าบริการ (ล็อกเมื่อหมดทดลอง)", type: "bool", tor: "21", advice: "เปิด = บริษัทที่สมัครเองหมดทดลองแล้วไม่จ่ายจะเข้าได้แค่หน้าค่าบริการ และช่วงทดลองใช้ได้เฉพาะโมดูลที่ติ๊กไว้ · ต้องตั้งราคาและช่องทางรับเงินก่อน ไม่งั้นไม่ทำงาน · บริษัทที่ทีมเราเปิดให้ไม่ถูกล็อก" },
   { key: "BILLING_PROMPTPAY_ID", label: "พร้อมเพย์รับเงิน (เบอร์/เลขผู้เสียภาษี)", type: "text", tor: "21", advice: "ควรใช้บัญชีบริษัท ไม่ใช่บัญชีส่วนตัว" },
 ];
 
@@ -44,6 +56,13 @@ export function normalizeSetting(def: SettingDef, raw: string): string | null | 
   if (def.type === "number") {
     const n = Number(v);
     return Number.isFinite(n) && n >= (def.min ?? 0) && n <= (def.max ?? Number.MAX_SAFE_INTEGER) ? String(n) : undefined;
+  }
+  if (def.type === "modules") {
+    // "-" = ไม่เปิดเลย · ติ๊กครบทุกข้อ/ไม่ได้ตั้ง = ทุกโมดูล (null)
+    if (v === "-") return "-";
+    const valid = new Set(MODULE_CODES);
+    const picked = [...new Set(v.split(",").map((x) => x.trim()).filter((x) => valid.has(x)))];
+    return picked.length === 0 ? undefined : picked.length === MODULE_CODES.length ? null : picked.join(",");
   }
   if (def.type === "string") return v.slice(0, def.max ?? 300);
   const t = v.replace(/[\s-]/g, "");

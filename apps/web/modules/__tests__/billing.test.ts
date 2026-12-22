@@ -198,3 +198,51 @@ test("ผู้ซื้อต่างประเทศ: ไม่บังค
   const th = normalizeBuyerProfile({ name: "ก", country: "Thailand", taxId: "0-1055-99999-11-1", address: "x" });
   assert.deepEqual(th.ok && th.value, { name: "ก", taxId: "0105599999111", branch: "สำนักงานใหญ่", address: "x" });
 });
+
+import { enforceEnabled, entitlementOf, groupOfPath, lockFor, trialModules } from "../../lib/billing/entitlement";
+
+test("สิทธิ์ตามสถานะ: ปิดเป็นค่าเริ่มต้น · ล็อกเฉพาะบริษัทสมัครเอง · ทดลองล็อกบางโมดูล · หมดอายุล็อกหมด", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00Z`);
+  const now = d("2027-01-15");
+  const base = { signupSource: "self" as string | null, trialEndsAt: d("2027-01-20"), paidUntil: null as Date | null, now, enforce: true, trial: new Set(["report_task", "chat"]) as Set<string> | null };
+  // เงื่อนไขเปิดบังคับ: สวิตช์ + ราคา + ช่องทางจ่าย ครบทั้งสาม
+  assert.equal(enforceEnabled({}), false);
+  assert.equal(enforceEnabled({ BILLING_ENFORCE: "1" }), false);
+  assert.equal(enforceEnabled({ BILLING_ENFORCE: "1", BILLING_PRICE_PER_MONTH: "990" }), false); // ยังไม่มีช่องทางจ่าย
+  assert.equal(enforceEnabled({ BILLING_ENFORCE: "1", BILLING_PRICE_PER_MONTH: "990", BILLING_PROMPTPAY_ID: "0801234567" }), true);
+  assert.equal(enforceEnabled({ BILLING_ENFORCE: "1", BILLING_PRICE_PER_MONTH: "990", STRIPE_SECRET_KEY: "a", STRIPE_WEBHOOK_SECRET: "b" }), true);
+  assert.equal(enforceEnabled({ BILLING_PRICE_PER_MONTH: "990", BILLING_PROMPTPAY_ID: "0801234567" }), false);
+  // ไม่ใช่บริษัทสมัครเอง / ปิดบังคับ = ไม่แตะ
+  assert.equal(entitlementOf({ ...base, signupSource: null }), null);
+  assert.equal(entitlementOf({ ...base, signupSource: "admin" }), null);
+  assert.equal(entitlementOf({ ...base, enforce: false }), null);
+  // ทดลอง: ล็อกโมดูลที่ไม่ได้เลือก
+  const t = entitlementOf(base)!;
+  assert.deepEqual([t.phase, t.daysLeft, t.locked.map((g) => g.code)], ["trial", 5, ["hr", "maintenance", "company_files"]]);
+  assert.equal(entitlementOf({ ...base, trial: null })!.locked.length, 0); // ไม่ได้ตั้ง = เปิดทุกโมดูล
+  assert.equal(entitlementOf({ ...base, trial: new Set() })!.locked.length, 5); // "-" = ไม่เปิดเลย
+  // จ่ายแล้ว = ปลดทั้งหมด แม้ยังอยู่ในช่วงทดลอง
+  assert.deepEqual([entitlementOf({ ...base, paidUntil: d("2027-03-01") })!.phase, entitlementOf({ ...base, paidUntil: d("2027-03-01") })!.locked.length], ["paid", 0]);
+  // หมดทดลองไม่จ่าย / จ่ายแล้วแต่หมดอายุ = ล็อกทั้งหมด
+  assert.equal(entitlementOf({ ...base, trialEndsAt: d("2027-01-10") })!.phase, "expired");
+  assert.equal(entitlementOf({ ...base, trialEndsAt: d("2027-01-10"), paidUntil: d("2027-01-12") })!.phase, "expired");
+  assert.equal(entitlementOf({ ...base, trialEndsAt: null })!.phase, "expired");
+  // หน้าไหนล็อก
+  assert.equal(groupOfPath("/hr")?.code, "hr");
+  assert.equal(groupOfPath("/hr/employees/1")?.code, "hr");
+  assert.equal(groupOfPath("/hrx"), null);
+  assert.equal(groupOfPath("/chat")?.code, "chat");
+  assert.equal(groupOfPath("/chat-report/chat")?.code, "report_task"); // ไม่ปนกับ /chat
+  assert.equal(groupOfPath("/salary/runs/1")?.code, "hr");
+  assert.deepEqual(lockFor(t, "/hr/employees"), { kind: "module", name: "ระบบบุคคล (รวมเงินเดือน เบิกจ่าย คนงานรายวัน)" });
+  assert.equal(lockFor(t, "/report-task"), null);
+  assert.equal(lockFor(t, "/billing"), null);
+  assert.equal(lockFor(t, "/"), null);
+  const x = entitlementOf({ ...base, trialEndsAt: d("2027-01-10") });
+  assert.deepEqual([lockFor(x, "/")?.kind, lockFor(x, "/hr")?.kind, lockFor(x, "/admin/users")?.kind, lockFor(x, "/billing"), lockFor(x, "/billing/expired"), lockFor(x, "/account/security")], ["expired", "expired", "expired", null, null, null]);
+  assert.equal(lockFor(null, "/hr"), null);
+  // รายการโมดูลที่ตั้งไว้
+  assert.equal(trialModules({}), null);
+  assert.deepEqual([...trialModules({ TRIAL_MODULES: "hr, chat ,xx" })!], ["hr", "chat"]);
+  assert.equal(trialModules({ TRIAL_MODULES: "-" })!.size, 0);
+});
