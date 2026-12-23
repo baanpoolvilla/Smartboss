@@ -960,16 +960,24 @@ function fmtPoints(n: number): string {
 /** เหตุการณ์ที่ยังไม่เคยบันทึก (คีย์เดียวกับ performance_event_dedupe) */
 async function newMaintenanceDocks(events: PerformanceEventInput[]): Promise<PerformanceEventInput[]> {
   if (events.length === 0) return [];
-  const existing = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
-    prisma.performanceEvent.findMany({
-      where: {
-        source: "maintenance",
-        category: { in: ["workorder_overdue", "pm_missed", "expense_overdue", "po_overdue"] },
-        refId: { in: events.map((e) => e.refId!).filter(Boolean) },
-      },
-      select: { orgId: true, category: true, refType: true, refId: true },
-    })
-  );
+  // ถามทีละชุด — refId ของทั้งระบบในคำสั่งเดียวเกินเพดานตัวแปรของฐานข้อมูลเมื่อมีใบค้างหลายหมื่นใบ
+  const refIds = [...new Set(events.map((e) => e.refId!).filter(Boolean))];
+  const existing = await crossOrg("cron:platform-job-resolves-org-per-row", async () => {
+    const rows = [];
+    for (let i = 0; i < refIds.length; i += 5000) {
+      rows.push(
+        ...(await prisma.performanceEvent.findMany({
+          where: {
+            source: "maintenance",
+            category: { in: ["workorder_overdue", "pm_missed", "expense_overdue", "po_overdue"] },
+            refId: { in: refIds.slice(i, i + 5000) },
+          },
+          select: { orgId: true, category: true, refType: true, refId: true },
+        })),
+      );
+    }
+    return rows;
+  });
   const key = (e: { orgId: string; category: string; refType?: string | null; refId?: string | null }) =>
     `${e.orgId}|${e.category}|${e.refType ?? ""}|${e.refId ?? ""}`;
   const seen = new Set(existing.map(key));
@@ -1050,17 +1058,29 @@ async function cancelTwinWorkOrders(): Promise<void> {
     })
   );
   if (open.length === 0) return;
-  const siblings = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
-    prisma.workOrder.findMany({
-      where: {
-        status: { in: ["open", "in_progress", "completed"] },
-        autoCreated: false,
-        propertyId: { in: [...new Set(open.map((w) => w.propertyId))] },
-        createdBy: { in: [...new Set(open.map((w) => w.createdBy!))] },
-      },
-      select: { id: true, orgId: true, propertyId: true, title: true, createdBy: true, createdAt: true, status: true },
+  // ถามทีละชุดของบ้าน — รวมทั้งระบบในคำสั่งเดียวเกินเพดานตัวแปรของฐานข้อมูล (32,767) เมื่อมีหลายพันบริษัท
+  // บ้านหนึ่งอยู่ในชุดเดียว แถวจึงไม่ซ้ำข้ามชุด
+  const propertyIds = [...new Set(open.map((w) => w.propertyId))];
+  const chunks = Array.from({ length: Math.ceil(propertyIds.length / 1000) }, (_, i) => new Set(propertyIds.slice(i * 1000, (i + 1) * 1000)));
+  const siblings = (
+    await crossOrg("cron:platform-job-resolves-org-per-row", async () => {
+      const pages = [];
+      for (const chunk of chunks) {
+        pages.push(
+          await prisma.workOrder.findMany({
+            where: {
+              status: { in: ["open", "in_progress", "completed"] },
+              autoCreated: false,
+              propertyId: { in: [...chunk] },
+              createdBy: { in: [...new Set(open.filter((w) => chunk.has(w.propertyId)).map((w) => w.createdBy!))] },
+            },
+            select: { id: true, orgId: true, propertyId: true, title: true, createdBy: true, createdAt: true, status: true },
+          }),
+        );
+      }
+      return pages;
     })
-  );
+  ).flat();
 
   const key = (w: { orgId: string; propertyId: string; title: string; createdBy: string | null }) =>
     `${w.orgId}|${w.propertyId}|${w.createdBy}|${w.title.trim().toLowerCase()}`;
@@ -1209,26 +1229,37 @@ async function revokeInvalidMaintenanceDocks(
   }
 
   if (toRevoke.length === 0) return 0;
-  const result = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
-    prisma.performanceEvent.deleteMany({ where: { id: { in: toRevoke }, createdBy: null } }),
-  );
+  // ลบและค้นทีละชุด — คืนคะแนนหลายหมื่นแถวในคำสั่งเดียวเกินเพดานตัวแปรของฐานข้อมูล
+  let removed = 0;
+  for (let i = 0; i < toRevoke.length; i += 5000) {
+    const batch = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
+      prisma.performanceEvent.deleteMany({ where: { id: { in: toRevoke.slice(i, i + 5000) }, createdBy: null } }),
+    );
+    removed += batch.count;
+  }
 
   // การหักที่เคยคืนไปแล้วด้วยคำขอแก้คะแนน (<refType>_undo) — ของเดิมหายแล้ว การคืนต้องหายตาม
   // ไม่งั้นได้ +คะแนนเกิน (คืนสองรอบ) · คนนั้นได้คะแนนคืนไปแล้วตั้งแต่ตอนอนุมัติ จึงไม่ต้องแจ้ง "คืนคะแนน" ซ้ำ
   const undoRefType = (category: string) => (category === "workorder_overdue" ? "work_order_undo" : "pm_schedule_undo");
-  const undone = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
-    prisma.performanceEvent.findMany({
-      where: {
-        OR: revokedDocks.map(({ dock: d }) => ({
-          orgId: d.orgId, source: "maintenance", category: d.category, refType: undoRefType(d.category), refId: d.refId,
+  const undone = await crossOrg("cron:platform-job-resolves-org-per-row", async () => {
+    const rows = [];
+    for (let i = 0; i < revokedDocks.length; i += 1000) {
+      rows.push(
+        ...(await prisma.performanceEvent.findMany({
+          where: {
+            OR: revokedDocks.slice(i, i + 1000).map(({ dock: d }) => ({
+              orgId: d.orgId, source: "maintenance", category: d.category, refType: undoRefType(d.category), refId: d.refId,
+            })),
+          },
+          select: { id: true, orgId: true, category: true, refId: true },
         })),
-      },
-      select: { id: true, orgId: true, category: true, refId: true },
-    }),
-  );
-  if (undone.length > 0) {
+      );
+    }
+    return rows;
+  });
+  for (let i = 0; i < undone.length; i += 5000) {
     await crossOrg("cron:platform-job-resolves-org-per-row", () =>
-      prisma.performanceEvent.deleteMany({ where: { id: { in: undone.map((u) => u.id) } } }),
+      prisma.performanceEvent.deleteMany({ where: { id: { in: undone.slice(i, i + 5000).map((u) => u.id) } } }),
     );
   }
   const undoneKey = new Set(undone.map((u) => `${u.orgId}|${u.category}|${u.refId}`));
@@ -1258,7 +1289,7 @@ async function revokeInvalidMaintenanceDocks(
       referenceId: gone ? null : isWo ? (d.refId ? workOrderIdOfDockRef(d.refId) : null) : (d.refId?.split(":")[0] ?? null),
     });
   }
-  return result.count;
+  return removed;
 }
 
 /**

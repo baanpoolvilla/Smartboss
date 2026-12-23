@@ -13,12 +13,19 @@ export async function workerUserIds(userIds: readonly string[]): Promise<Set<str
   const ids = [...new Set(userIds)];
   if (ids.length === 0) return new Set();
   // งานข้ามบริษัท (cron) ส่งผู้ใช้หลายบริษัทมารวมกัน — กรองด้วย userId ที่ได้มาเท่านั้น
-  const rows = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
-    prisma.userRole.findMany({
-      where: { userId: { in: ids }, role: { code: WORKER_ROLE_CODE } },
-      select: { userId: true },
-    })
-  );
+  const rows = await crossOrg("cron:platform-job-resolves-org-per-row", async () => {
+    const found: { userId: string }[] = [];
+    // ทีละชุด — ผู้ใช้หลายหมื่นคนในคำสั่งเดียวเกินเพดานตัวแปรของฐานข้อมูล
+    for (let i = 0; i < ids.length; i += 5000) {
+      found.push(
+        ...(await prisma.userRole.findMany({
+          where: { userId: { in: ids.slice(i, i + 5000) }, role: { code: WORKER_ROLE_CODE } },
+          select: { userId: true },
+        })),
+      );
+    }
+    return found;
+  });
   return new Set(rows.map((r) => r.userId));
 }
 
