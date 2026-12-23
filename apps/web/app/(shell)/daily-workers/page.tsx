@@ -8,6 +8,9 @@ import { DW_PERMS } from "@/modules/daily_worker/permissions";
 import { bangkokToday, summarize } from "@/modules/daily_worker/lib/data";
 import { hoursLabel, shiftLabel } from "@/modules/daily_worker/lib/types";
 import { WorkerRoster } from "@/modules/daily_worker/components/worker-roster";
+import { OtList } from "@/modules/daily_worker/components/ot-list";
+import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
+import { REQ_PERMS } from "@/modules/requests/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +25,7 @@ export default async function DailyWorkersPage({ searchParams }: { searchParams:
   const { month: raw } = await searchParams;
   const month = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : bangkokToday().slice(0, 7);  const _data = await readData("dw.home", { raw });
   if ("redirect" in _data) redirect(_data.redirect as string);
-  let { data } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { data, otList } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   const canView = hasPermission(session, DW_PERMS.view);
   const canManage = hasPermission(session, DW_PERMS.manage);
@@ -95,6 +98,8 @@ export default async function DailyWorkersPage({ searchParams }: { searchParams:
               </Link>
             </p>
           </section>
+
+          <OtList rows={otList} month={month} canOpen={canSeeWorkerOt(session) && [REQ_PERMS.approve, REQ_PERMS.approveCeo, REQ_PERMS.viewAll].some((p) => hasPermission(session, p))} />
         </div>
       )}
     </AppScaffold>

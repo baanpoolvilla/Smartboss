@@ -4,6 +4,7 @@ import { isUnlinkedOt, listPeople, workerCompanyOtPercent, workerRateOn } from "
 import { otScanNote } from "@/modules/requests/lib/ot-scan";
 import { hasPermission, type OrgSession } from "@smartboss/auth";
 import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
+import { loadOtList } from "@/modules/daily_worker/lib/ot-list";
 import { canSee, loadSettings } from "@/modules/requests/lib/data";
 import { loadRequests, withRequestsTenant } from "@/modules/requests/lib/db";
 import { canSeePay, payPrivacy } from "@/modules/requests/lib/pay-privacy";
@@ -78,7 +79,14 @@ async function home(session: OrgSession, params: Params) {
     for (const userId of data.unlinkedUserIds) await syncUserToWorkforce(userId, session.orgId, session.userId);
     data = await load();
   }
-  return { data };
+  // โหลดพลาด = null ให้หน้าเว็บบอก ตารางยังใช้ได้ตามปกติ
+  const otList = data
+    ? await loadOtList(session.orgId, data).catch((error: unknown) => {
+        console.error("[daily-workers] ot list failed", error);
+        return null;
+      })
+    : null;
+  return { data, otList };
 }
 
 async function payLog(session: OrgSession, params: Params) {

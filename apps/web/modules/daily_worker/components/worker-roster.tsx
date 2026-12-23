@@ -49,7 +49,7 @@ function describe(c: DayCell | undefined): string {
   if (c.pay) parts.push(`ค่าแรง ${baht(c.pay.total)} บาท${c.pay.deduct ? ` (หัก ${baht(c.pay.deduct)})` : ""}${c.pay.ot ? ` (OT +${baht(c.pay.ot)})` : ""}`);
   if (c.leave && c.s !== "l") parts.push(`${c.leave.name}`);
   if (c.leave?.byName) parts.push(`ลงโดย ${c.leave.byName}`);
-  if (c.ot) parts.push(`OT ${c.ot.start}–${c.ot.end} (${hoursLabel(c.ot.minutes)}) โดย ${c.ot.byName}`);
+  if (c.ot) parts.push(`OT ${c.ot.start}–${c.ot.end} (${hoursLabel(c.ot.minutes)})${c.ot.note ? ` ${c.ot.note}` : ""} โดย ${c.ot.byName}`);
   return parts.join(" · ") || "ยังไม่มีข้อมูล";
 }
 
