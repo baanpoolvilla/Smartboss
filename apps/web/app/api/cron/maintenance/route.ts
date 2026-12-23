@@ -11,6 +11,7 @@ import { dockAttendance, dockFinishedShifts, refundAttendanceDocks } from "@/lib
 import { purgeExpiredChatMedia } from "@/modules/chat/data/media-retention";
 import { runNotesMaintenance } from "@/modules/report_task/lib/notes/server";
 import { runReminderSweep } from "@/modules/report_task/lib/server/reminder-sweep-run";
+import { planReminderRound } from "@/modules/report_task/lib/server/reminder-schedule";
 import { notifyLateArrivals } from "@/lib/attendance-late-alerts";
 import { postAttendanceToChat } from "@/lib/attendance-chat";
 import { notifyPendingOvertime } from "@/modules/hr/lib/hr-notify";
@@ -59,9 +60,11 @@ export const runtime = "nodejs";
 /** รอบเตือนใกล้ถึงกำหนดของทุกบริษัท — ข้ามบริษัทที่แท็บเพิ่งรันไป (คีย์ throttle เดียวกัน) */
 async function runRemindersAllOrgs() {
   const orgs = await prisma.organization.findMany({ where: { isActive: true }, select: { id: true } });
-  const out = { orgs: orgs.length, ran: 0, sent: 0, skipped: 0, deferred: 0, errors: [] as string[] };
+  // ทำเฉพาะบริษัทที่ถึงเวลาเตือนถัดไปแล้ว หรือข้อมูลเปลี่ยน — ที่เหลือไม่มีอะไรให้ส่ง (idle)
+  const plan = await planReminderRound(orgs.map((o) => o.id));
+  const out = { orgs: orgs.length, idle: orgs.length - plan.due.length, ran: 0, sent: 0, skipped: 0, deferred: 0, errors: [] as string[] };
   // รอบทุกนาที: หมดเวลาแล้วรอบหน้าทำต่อ (การเตือนงานมีเวลาเผื่อ มาช้าไม่กี่นาทียังส่ง) — lib/cron-orgs.ts
-  const run = await forEachOrg("reminders", orgs.map((o) => o.id), async (id) => {
+  const run = await forEachOrg("reminders", plan.due, async (id) => {
     if (!claimSweep("reminders", id)) {
       out.skipped++;
       return;
@@ -70,6 +73,7 @@ async function runRemindersAllOrgs() {
       const r = await runReminderSweep(id, null);
       out.ran++;
       out.sent += r.sent;
+      plan.record(id, r.nextAt);
     } catch (error) {
       console.error("[cron] reminders", id, error);
       out.errors.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);

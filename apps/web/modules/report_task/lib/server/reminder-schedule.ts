@@ -1,0 +1,47 @@
+import "server-only";
+
+import { prisma } from "@smartboss/database";
+
+/**
+ * บริษัทไหนต้องตรวจเตือนรอบนี้ (ใช้เฉพาะ cron ทุกนาที) — ถึงเวลาเตือนถัดไปแล้ว หรือข้อมูลที่ใช้คิดเตือนเปลี่ยน
+ * ถามเลขรุ่นของทุกบริษัทเป็นชุดเดียว ถูกกว่าอ่านงาน/ฟีดของทุกบริษัทมาคิดใหม่ทุกนาที
+ * จำในหน่วยความจำของโปรเซสเว็บ (รันตัวเดียว) — รีสตาร์ทแล้วตรวจครบทุกบริษัทหนึ่งรอบก่อน
+ */
+const STORE_KEYS = ["reminder-settings", "meetings", "todos", "report-feed", "report-early-submit-days"];
+const CHUNK = 5000;
+const state = new Map<string, { stamp: string; nextAt: number }>();
+
+async function stampsOf(orgIds: string[]): Promise<Map<string, string>> {
+  const parts = new Map<string, string[]>(orgIds.map((id) => [id, []]));
+  for (let i = 0; i < orgIds.length; i += CHUNK) {
+    const ids = orgIds.slice(i, i + CHUNK);
+    const [tasks, stores] = await Promise.all([
+      prisma.reportTaskCollection.findMany({ where: { orgId: { in: ids } }, select: { orgId: true, version: true, updatedAt: true } }),
+      prisma.reportTaskStore.findMany({
+        where: { orgId: { in: ids }, key: { in: STORE_KEYS } },
+        select: { orgId: true, key: true, version: true, updatedAt: true },
+      }),
+    ]);
+    for (const t of tasks) parts.get(t.orgId)?.push(`tasks:${t.version}:${t.updatedAt.getTime()}`);
+    for (const s of stores) parts.get(s.orgId)?.push(`${s.key}:${s.version}:${s.updatedAt.getTime()}`);
+  }
+  return new Map([...parts].map(([id, p]) => [id, p.sort().join("|")]));
+}
+
+/**
+ * `record` เรียกหลังตรวจบริษัทนั้นสำเร็จเท่านั้น — บริษัทที่ error/หมดเวลา/ชนกัน จะยังถือว่าถึงคิวในรอบหน้า
+ * อ่านเลขรุ่น "ก่อน" ตรวจ: มีคนแก้ระหว่างตรวจ เลขจะไม่ตรง แล้วถูกตรวจซ้ำ
+ */
+export async function planReminderRound(orgIds: string[], nowMs = Date.now()) {
+  const stamps = await stampsOf(orgIds);
+  const due = orgIds.filter((id) => {
+    const known = state.get(id);
+    return !known || known.stamp !== stamps.get(id) || nowMs >= known.nextAt;
+  });
+  return {
+    due,
+    record(orgId: string, nextAt: number | undefined) {
+      if (nextAt !== undefined) state.set(orgId, { stamp: stamps.get(orgId)!, nextAt });
+    },
+  };
+}

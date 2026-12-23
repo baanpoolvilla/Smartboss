@@ -6,6 +6,7 @@ import { createStoreIfAbsent, readStore, writeStore } from "@/modules/report_tas
 import { readTasksCached } from "@/modules/report_task/lib/db/task-cache";
 import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
 import { computeReminders } from "@/modules/report_task/lib/reminder-sweep";
+import { nextReminderAt } from "@/modules/report_task/lib/reminder-next";
 import { listOutingEvents } from "@/modules/report_task/lib/db/workforce-calendar";
 import { buildDateExemptions } from "@/modules/report_task/lib/report-feed-exemptions";
 import { todayIso } from "@/modules/report_task/lib/now";
@@ -34,6 +35,7 @@ const MAX_SENT_KEYS = 20_000;
  * ผู้เรียกต้อง claimSweep("reminders", orgId) ก่อน — สองทางนี้ใช้คีย์เดียวกัน ไม่ทำซ้อนกัน
  */
 export async function runReminderSweep(orgId: string, actorId: string | null) {
+  const startedAt = Date.now();
   const [{ data: settingsRaw }, { tasks }, { data: meetings }, { data: todos }, { data: reportFeed }, { data: earlyRaw }] = await Promise.all([
     readStore<ReminderSettings>(orgId, SETTINGS_KEY),
     // งานทั้งบริษัท + ฟีดรายงาน: ใช้ชุดที่จำไว้ถ้าไม่มีใครแก้ (task-cache.ts / store-cached-read.ts · 10/11/2569)
@@ -84,8 +86,18 @@ export async function runReminderSweep(orgId: string, actorId: string | null) {
     exemptions,
   });
 
+  // จุดเวลาถัดไปของบริษัทนี้ — cron ใช้ข้ามรอบที่ยังไม่มีอะไรให้เตือน (server/reminder-schedule.ts)
+  const nextAt = nextReminderAt({
+    nowMs: startedAt,
+    tasks,
+    meetings: meetings ?? [],
+    todos: todos ?? [],
+    topics: reportFeed?.topics ?? [],
+    settings,
+  });
+
   if (result.newSentKeys.length === 0) {
-    return { ok: true, sent: 0 };
+    return { ok: true, sent: 0, nextAt };
   }
 
   const nextSentLog = [...result.newSentKeys, ...(sentLog ?? [])].slice(0, MAX_SENT_KEYS);
@@ -119,5 +131,5 @@ export async function runReminderSweep(orgId: string, actorId: string | null) {
     }
   }
 
-  return { ok: true, sent: result.notifications.length };
+  return { ok: true, sent: result.notifications.length, nextAt };
 }
