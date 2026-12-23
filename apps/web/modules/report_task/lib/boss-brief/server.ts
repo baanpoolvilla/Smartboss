@@ -8,6 +8,7 @@ import { claimSweep, releaseSweep } from "@/modules/report_task/lib/server/sweep
 import { getOrgPlan, planAtLeast, type PlanCode } from "@/modules/report_task/lib/plan";
 import { askCompany } from "./company-ai";
 import { withAiLock, worstCaseThb } from "./ai-budget";
+import { forEachOrg } from "@/lib/cron-orgs";
 import { aiClientFor, readActualCost, syncActualCost } from "./ai-billing";
 import { readStoredBytes } from "@/lib/storage";
 import { splitReportTopics } from "@/modules/report_task/lib/report-format";
@@ -715,8 +716,15 @@ export async function runBossBriefSweep(orgId: string, now = new Date()): Promis
 export async function runBossBriefAllOrgs(now = new Date()) {
   const orgs = await prisma.organization.findMany({ where: { isActive: true }, select: { id: true } });
   const out = { orgs: orgs.length, made: 0, updated: 0, errors: [] as string[] };
-  for (const { id } of orgs) {
-    if (!claimSweep("boss-brief", id, 50_000)) continue;
+  // ทำเฉพาะบริษัทที่มีอะไรเกี่ยวกับ AI (ตั้งค่า/เคยใช้/ตั้งบิล/มีสรุปเก่า) — บริษัทอื่นไม่มีงานให้ทำ
+  // ไล่ครบทุกบริษัททุกนาทีใช้เกิน 2 นาทีตอนเครื่องยุ่งที่ 10,000 บริษัท
+  const used = await prisma.$queryRaw<{ org_id: string }[]>`
+    SELECT org_id FROM report_task.stores WHERE key IN ('boss-brief-settings', 'boss-brief-usage', 'ai-billing')
+    UNION SELECT org_id FROM report_task.boss_briefs`;
+  const usedIds = new Set(used.map((r) => r.org_id));
+  // บริษัทที่เปิดใช้มีมากจนไม่ทันรอบ → รอบหน้าทำต่อ (สรุปทำตามรอบที่ถึงเวลาแล้ว ไม่หาย) — lib/cron-orgs.ts
+  await forEachOrg("boss-brief", orgs.map((o) => o.id).filter((id) => usedIds.has(id)), async (id) => {
+    if (!claimSweep("boss-brief", id, 50_000)) return;
     try {
       // ย่อสรุปเก่ากว่า 12 เดือน — วันละครั้งต่อบริษัท (ไม่เรียก AI)
       if (claimSweep("boss-brief-compact", id, 12 * 3_600_000)) await compactOldBriefs(id).catch((e) => console.error("[cron] boss-brief compact", id, e));
@@ -731,7 +739,7 @@ export async function runBossBriefAllOrgs(now = new Date()) {
     } finally {
       releaseSweep("boss-brief", id);
     }
-  }
+  }, { budgetMs: 10_000 });
   return out;
 }
 
