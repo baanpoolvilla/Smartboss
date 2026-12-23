@@ -1,3 +1,4 @@
+import { forEachOrg } from "@/lib/cron-orgs";
 import { memberDueAt, pendingMemberIds, workOrderDockRefId, workOrderIdOfDockRef } from "@/modules/maintenance/lib/work-order-members";
 import { roundOrderTeam } from "@/modules/maintenance/lib/pm-team";
 import "server-only";
@@ -65,8 +66,10 @@ export async function generateWorkOrdersForDuePms(): Promise<{
   // PM แบบนับรอบ (บริษัทที่เปิดใช้) เปิดใบเองที่ data/pm-rounds.ts — ข้างล่างนี้คือแบบเดิมล้วน
   const roundOrgs = await loadRoundOrgs();
   let created = (await generateRoundWorkOrders(roundOrgs)).created;
-  for (const pm of duePms) {
-    if (pmUsesRounds(roundOrgs.get(pm.orgId), pm)) continue;
+  const byOrg = new Map<string, typeof duePms>();
+  for (const pm of duePms) byOrg.set(pm.orgId, [...(byOrg.get(pm.orgId) ?? []), pm]);
+  const openFor = async (pm: (typeof duePms)[number]) => {
+    if (pmUsesRounds(roundOrgs.get(pm.orgId), pm)) return;
     /**
      * ข้ามถ้ามีใบงานที่ยังไม่ปิดผูก PM นี้อยู่แล้ว (กันสร้างซ้ำ)
      *
@@ -86,7 +89,7 @@ export async function generateWorkOrdersForDuePms(): Promise<{
         OR: [{ pmScheduleId: pm.id }, { pmScheduleIds: { has: pm.id } }],
       },
     });
-    if (existing) continue;
+    if (existing) return;
 
     // ใบงานที่ระบบสร้างเองก็ต้องมีเลขที่เหมือนใบที่คนสร้าง ไม่งั้นช่างอ้างถึงไม่ได้
     const made = await prisma.$transaction(async (tx) => {
@@ -141,7 +144,11 @@ export async function generateWorkOrdersForDuePms(): Promise<{
         detail: { pmScheduleId: pm.id },
       });
     }
-  }
+  };
+  // หลายบริษัทพร้อมกันได้ (เวลาส่วนใหญ่รอฐานข้อมูล) · บริษัทเดียวกันทำทีละแผน เลขใบงานจะได้ไม่ชนกัน
+  await forEachOrg("pm-work-orders", [...byOrg.keys()], async (orgId) => {
+    for (const pm of byOrg.get(orgId)!) await openFor(pm);
+  }, { concurrency: 4 });
 
   return { due: duePms.length, created };
 }

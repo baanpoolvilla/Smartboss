@@ -83,8 +83,11 @@ async function runRemindersAllOrgs() {
   };
   // สองคิว: บริษัทที่มีประชุม/นัดใกล้ถึงก่อน แล้วที่เหลือใช้เวลาที่เหลือของรอบ (อย่างน้อย 5 วิ กันคิวปกติอดตาย)
   const startedAt = Date.now();
-  const first = await forEachOrg("reminders-urgent", plan.urgent, sweep, { budgetMs: 25_000 });
-  const run = await forEachOrg("reminders", plan.due, sweep, { budgetMs: Math.max(5_000, 25_000 - (Date.now() - startedAt)) });
+  const first = await forEachOrg("reminders-urgent", plan.urgent, sweep, { budgetMs: 25_000, concurrency: 4 });
+  const run = await forEachOrg("reminders", plan.due, sweep, {
+    budgetMs: Math.max(5_000, 25_000 - (Date.now() - startedAt)),
+    concurrency: 4,
+  });
   out.deferred = first.deferred + run.deferred;
   return out;
 }
