@@ -5,8 +5,8 @@
  * (reminder-next.test.ts เทียบกับการตรวจทุกนาที)
  */
 import { dueSlicesOf, taskDueRounds } from "@/modules/report_task/lib/reminder-sweep";
-import { effectiveRoundsOf } from "@/modules/report_task/lib/submission-rounds";
-import type { ReminderSettings } from "@/modules/report_task/store/reminder-settings-store";
+import { effectiveRoundsOf, roundFrequencyOf } from "@/modules/report_task/lib/submission-rounds";
+import { DEFAULT_TASK_MORNING_TIME, type ReminderSettings } from "@/modules/report_task/store/reminder-settings-store";
 import type { ReportTopic } from "@/modules/report_task/store/report-feed-store";
 import type { CalendarEvent, Task, TodoItem } from "@/modules/report_task/types";
 
@@ -51,6 +51,12 @@ export function nextReminderAt(input: {
       ...(r.monthlyLeadMinutes ?? []),
       ...(topic.remindBeforeCutoffMinutes != null ? [topic.remindBeforeCutoffMinutes] : []),
     ];
+    // รีพอตรายสัปดาห์/รายเดือนที่ส่งล่วงหน้าได้ เตือนตอนเช้าเวลาเดียวกับงาน
+    if (r.notifyPending && effectiveRoundsOf(topic).some((round) => roundFrequencyOf(round) !== "daily")) {
+      const morning = /^\d{2}:\d{2}$/.test(settings.task.morningTime ?? "") ? settings.task.morningTime! : DEFAULT_TASK_MORNING_TIME;
+      const [mh, mm] = morning.split(":").map(Number) as [number, number];
+      at(new Date(nowMs).setHours(mh, mm, 0, 0));
+    }
     for (const round of effectiveRoundsOf(topic)) {
       const [h, m] = round.time.split(":").map(Number) as [number, number];
       const cutoff = new Date(nowMs);

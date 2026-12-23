@@ -35,9 +35,9 @@ const directory = {
   departments: [],
   sessionOwnerId: null,
 };
-const simulate = (onlyWhenDue: boolean) => withDirectory(directory, () => walk(onlyWhenDue));
+const simulate = (onlyWhenDue: boolean, data = input) => withDirectory(directory, () => walk(onlyWhenDue, data));
 
-function walk(onlyWhenDue: boolean) {
+function walk(onlyWhenDue: boolean, data: typeof input) {
   const sent = new Set<string>();
   const log: string[] = [];
   let nextAt = 0;
@@ -46,10 +46,10 @@ function walk(onlyWhenDue: boolean) {
     if (onlyWhenDue && ms < nextAt) continue;
     vi.setSystemTime(ms);
     runs++;
-    const result = computeReminders({ ...input, posts: [], alreadySent: sent });
+    const result = computeReminders({ ...data, posts: [], alreadySent: sent });
     for (const key of result.newSentKeys) sent.add(key);
     for (const n of result.notifications) log.push(`${new Date(ms).toISOString()} ${n.recipients.join(",")} ${n.message}`);
-    nextAt = nextReminderAt({ ...input, nowMs: ms });
+    nextAt = nextReminderAt({ ...data, nowMs: ms });
   }
   return { log, runs };
 }
@@ -65,5 +65,24 @@ describe("nextReminderAt", () => {
     expect(every.log.some((line) => line.includes("รีพอต"))).toBe(true);
     expect(planned.log).toEqual(every.log);
     expect(planned.runs).toBeLessThan(every.runs / 20);
+  });
+
+  it("รีพอตรายสัปดาห์ที่ส่งล่วงหน้าได้ เตือนตรงเวลาเช้าที่ตั้งไว้", () => {
+    vi.useFakeTimers();
+    const weekly = {
+      ...input,
+      tasks: [],
+      meetings: [] as never[],
+      todos: [] as never[],
+      topics: [
+        { id: "w", name: "w", createdAt: "2026-11-01T00:00:00", visibility: { departmentIds: [] }, submissionRounds: [
+          { id: "wk", label: "wk", time: "17:00", weekdays: [new Date(`${day(4)}T00:00:00`).getDay()], submitters: { mode: "everyone", removeUserIds: [] } },
+        ] },
+      ] as never[],
+      settings: { ...input.settings, task: { ...input.settings.task, morningTime: "08:37" } },
+    };
+    const every = simulate(false, weekly);
+    expect(every.log.some((line) => line.includes("รีพอต"))).toBe(true);
+    expect(simulate(true, weekly).log).toEqual(every.log);
   });
 });
