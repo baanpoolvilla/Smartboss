@@ -28,14 +28,26 @@ const BODY_LIMIT = 1_048_576;
  * เฉพาะ path ที่เครื่องสแกนต้องใช้จริง
  * ทุกอย่างนอกรายการนี้ตอบ 404 — เครื่องที่ถูกยึดจึงเข้าถึง endpoint ของ HR ไม่ได้
  */
-const ALLOWED: { method: string; path: string }[] = [
+const ALLOWED: { method: string; path: string | RegExp }[] = [
   { method: 'POST', path: `${PREFIX}/device-activation` },
   { method: 'POST', path: `${PREFIX}/device-ingestion/time-events:batch` },
   { method: 'POST', path: `${PREFIX}/device-ingestion/heartbeats` },
   { method: 'GET', path: `${PREFIX}/device-ingestion/sync-state` },
   { method: 'GET', path: `${PREFIX}/device-ingestion/commands` },
   { method: 'POST', path: `${PREFIX}/device-ingestion/commands:ack` },
+  // ซอง template สำหรับ sync ลงเครื่อง (ลายนิ้วมือกลาง) — รับเฉพาะ job id รูปแบบ UUID
+  {
+    method: 'GET',
+    path: /^\/api\/workforce\/v1\/device-ingestion\/template-envelopes\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  },
 ];
+
+export function isAllowed(method: string, path: string): boolean {
+  return ALLOWED.some(
+    (entry) =>
+      entry.method === method && (typeof entry.path === 'string' ? entry.path === path : entry.path.test(path)),
+  );
+}
 
 /** โควตาต่อเครื่องต่อนาที — เครื่องปกติส่งไม่เกินไม่กี่ครั้งต่อนาที */
 const RATE_LIMIT_PER_MINUTE = Number(process.env['GATEWAY_RATE_LIMIT'] ?? 120);
@@ -86,7 +98,7 @@ app.get('/healthz', async () => ({ status: 'ok', upstream: UPSTREAM }));
 
 async function forward(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const path = request.url.split('?')[0] ?? request.url;
-  const allowed = ALLOWED.some((entry) => entry.method === request.method && entry.path === path);
+  const allowed = isAllowed(request.method, path);
 
   if (!allowed) {
     await reply.status(404).send({
