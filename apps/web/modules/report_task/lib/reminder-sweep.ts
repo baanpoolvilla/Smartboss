@@ -425,7 +425,7 @@ export function computeReminders(input: {
     const today = todayIso();
     const nowMinutes = now().getHours() * 60 + now().getMinutes();
     const topicById = new Map(topics.map((t) => [t.id, t]));
-    const pending = pendingToday(topics, posts, exemptions, earlySubmitDays);
+    const pending = pendingToday(topics, posts, exemptions, earlySubmitDays, input.groups);
     // Group by (room, round) so a manager summary counts each round once,
     // and the per-person countdown below uses that round's own cutoff time.
     const pendingByTopicRound = new Map<string, typeof pending>();

@@ -5,7 +5,9 @@ import { randomUUID } from "node:crypto";
 import { createStoreIfAbsent, readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
 import { readTasksCached } from "@/modules/report_task/lib/db/task-cache";
 import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
-import { computeReminders } from "@/modules/report_task/lib/reminder-sweep";
+import { computeServerReminders } from "@/modules/report_task/lib/reminder-server";
+import { loadReminderDirectory } from "@/modules/report_task/lib/server/reminder-directory";
+import { effectiveRoundsOf } from "@/modules/report_task/lib/submission-rounds";
 import { nextReminderAt } from "@/modules/report_task/lib/reminder-next";
 import { listOutingEvents } from "@/modules/report_task/lib/db/workforce-calendar";
 import { buildDateExemptions } from "@/modules/report_task/lib/report-feed-exemptions";
@@ -62,18 +64,22 @@ export async function runReminderSweep(orgId: string, actorId: string | null) {
     submissionLock: { ...defaultReminderSettings.submissionLock, ...settingsRaw?.submissionLock },
   };
 
-  // วันหยุดพิเศษบริษัทของวันนี้ — คนที่ได้หยุดไม่ถูกเตือนส่งรีพอต (ไม่มี = เหมือนเดิม)
   const today = todayIso();
-  const outings = await listOutingEvents(orgId, today, today).catch(() => []);
+  // มีห้องที่มีรอบส่งและเปิดเตือน = โหลดรายชื่อจริง + คนที่ได้หยุดวันนี้ (lib/reminder-server.ts)
+  const reportRooms = settings.report.enabled && (reportFeed?.topics ?? []).some((t) => effectiveRoundsOf(t).length > 0);
+  const people = reportRooms ? await loadReminderDirectory(orgId, today) : null;
+  // ไม่มีห้อง: ประชุมฯลฯ คิดเหมือนเดิม — วันหยุดพิเศษบริษัทของวันนี้ยังอ่านแบบเดิม
+  const outings = people ? [] : await listOutingEvents(orgId, today, today).catch(() => []);
   const exemptions =
-    outings.length > 0
+    people?.exemptions ??
+    (outings.length > 0
       ? buildDateExemptions([], [], { pickedDates: {}, rules: [], ruleExceptions: {} }, 0, false, [], outings)
-      : undefined;
+      : undefined);
 
   const { data: sentLog, version: sentVersion } = await readStore<string[]>(orgId, SENT_LOG_KEY);
   const alreadySent = new Set(sentLog ?? []);
 
-  const result = computeReminders({
+  const result = computeServerReminders({
     tasks,
     meetings: meetings ?? [],
     todos: todos ?? [],
@@ -84,7 +90,7 @@ export async function runReminderSweep(orgId: string, actorId: string | null) {
     groups: reportFeed?.submitterGroups ?? [],
     earlySubmitDays: normalizeEarlySubmitDays(earlyRaw),
     exemptions,
-  });
+  }, people?.directory ?? null);
 
   // จุดเวลาถัดไปของบริษัทนี้ — cron ใช้ข้ามรอบที่ยังไม่มีอะไรให้เตือน (server/reminder-schedule.ts)
   const nextAt = nextReminderAt({

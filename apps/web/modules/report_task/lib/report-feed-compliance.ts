@@ -21,7 +21,7 @@ import { lateCutoffFor } from "@/modules/report_task/lib/report-cutoff";
 import { localDateStr, now, todayIso } from "@/modules/report_task/lib/now";
 import { isExemptDate, isLegacyHolidayOnly, type DateExemptions } from "@/modules/report_task/lib/report-feed-exemptions";
 import { roundInOutage } from "@/modules/report_task/lib/report-outage";
-import type { ReportPost, ReportTopic, SubmissionRound } from "@/modules/report_task/store/report-feed-store";
+import type { ReportPost, ReportTopic, SubmissionRound, SubmitterGroup } from "@/modules/report_task/store/report-feed-store";
 
 /**
  * A room only counts toward compliance if it actually has a cutoff — that's
@@ -923,11 +923,12 @@ export function pendingToday(
   posts: ReportPost[],
   exemptions?: DateExemptions,
   /** ฝั่งเซิร์ฟเวอร์ (reminder-sweep) ส่งค่าของบริษัทมาเอง — ฝั่ง client อ่านจาก store */
-  earlySubmitDays?: EarlySubmitDays
+  earlySubmitDays?: EarlySubmitDays,
+  /** ฝั่งเซิร์ฟเวอร์ส่งกลุ่มผู้ส่งมาเอง (store ฝั่งจอว่าง) — ไม่ส่ง = อ่านจาก store */
+  groups: SubmitterGroup[] = groupsNow()
 ): PendingTodayEntry[] {
   const tracked = trackedTopicsOf(topics);
   const today = todayIso();
-  const groups = groupsNow();
   const entries: PendingTodayEntry[] = [];
   for (const topic of tracked) {
     if (today < localDateStr(new Date(topic.createdAt))) continue;
