@@ -792,16 +792,24 @@ export async function dockOverdueMaintenance(): Promise<{
   const pmIdsWithDatedWo = new Set<string>();
   if (latePms.length > 0) {
     const ids = latePms.map((p) => p.id);
-    const dated = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
-      prisma.workOrder.findMany({
-        where: {
-          status: { in: ["open", "in_progress"] },
-          dueDate: { not: null },
-          OR: [{ pmScheduleId: { in: ids } }, { pmScheduleIds: { hasSome: ids } }],
-        },
-        select: { pmScheduleId: true, pmScheduleIds: true },
-      })
-    );
+    // ทีละชุด — แผน PM ของทั้งระบบในคำสั่งเดียวเกินเพดานตัวแปรของฐานข้อมูล
+    const dated = await crossOrg("cron:platform-job-resolves-org-per-row", async () => {
+      const rows = [];
+      for (let i = 0; i < ids.length; i += 5000) {
+        const chunk = ids.slice(i, i + 5000);
+        rows.push(
+          ...(await prisma.workOrder.findMany({
+            where: {
+              status: { in: ["open", "in_progress"] },
+              dueDate: { not: null },
+              OR: [{ pmScheduleId: { in: chunk } }, { pmScheduleIds: { hasSome: chunk } }],
+            },
+            select: { pmScheduleId: true, pmScheduleIds: true },
+          })),
+        );
+      }
+      return rows;
+    });
     for (const w of dated) {
       if (w.pmScheduleId) pmIdsWithDatedWo.add(w.pmScheduleId);
       for (const id of w.pmScheduleIds) pmIdsWithDatedWo.add(id);
@@ -1166,10 +1174,19 @@ async function revokeInvalidMaintenanceDocks(
           property: { select: { caretakerId: true } },
         },
       }),
-      prisma.workOrder.findMany({
-        where: { OR: [{ pmScheduleId: { in: pmIds } }, { pmScheduleIds: { hasSome: pmIds } }] },
-        select: { id: true, createdAt: true, completedAt: true, pmScheduleId: true, pmScheduleIds: true },
-      }),
+      // ทีละชุดเช่นกัน — ใบเดียวอาจผูกหลายแผนที่อยู่คนละชุด จึงตัดซ้ำด้วย id
+      (async () => {
+        const byId = new Map<string, { id: string; createdAt: Date; completedAt: Date | null; pmScheduleId: string | null; pmScheduleIds: string[] }>();
+        for (let i = 0; i < pmIds.length; i += 5000) {
+          const chunk = pmIds.slice(i, i + 5000);
+          const rows = await prisma.workOrder.findMany({
+            where: { OR: [{ pmScheduleId: { in: chunk } }, { pmScheduleIds: { hasSome: chunk } }] },
+            select: { id: true, createdAt: true, completedAt: true, pmScheduleId: true, pmScheduleIds: true },
+          });
+          for (const row of rows) byId.set(row.id, row);
+        }
+        return [...byId.values()];
+      })(),
     ]),
   );
   const woById = new Map(wos.map((w) => [w.id, w]));
