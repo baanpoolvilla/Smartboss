@@ -76,6 +76,28 @@ export async function logActivity(orgId: string, input: ActivityInput): Promise<
   }
 }
 
+/** เขียนประวัติของบริษัทเดียวหลายรายการในคำสั่งเดียว (งานตั้งเวลาที่สร้างเอกสารทีละมาก ๆ) */
+export async function logActivities(orgId: string, inputs: ActivityInput[]): Promise<void> {
+  if (inputs.length === 0) return;
+  try {
+    await prisma.maintenanceActivity.createMany({
+      data: inputs.map((input) => ({
+        orgId,
+        userId: input.userId,
+        actorLabel: input.actorLabel ?? null,
+        entity: input.entity,
+        entityId: input.entityId ?? null,
+        entityCode: input.entityCode ?? null,
+        action: input.action,
+        summary: input.summary.slice(0, 500),
+        detail: (input.detail ?? undefined) as never,
+      })),
+    });
+  } catch (err) {
+    console.error("[maintenance-activity] failed to write log:", err);
+  }
+}
+
 export interface ActivityFilter {
   userId?: string;
   entity?: string;

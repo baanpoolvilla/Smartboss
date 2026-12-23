@@ -9,7 +9,7 @@ import { nextWorkOrderCode } from "@/lib/document-code";
 import { closePendingScoreRequests } from "@/lib/score-request-store";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { notifyUser, notifyUsers, propertyCaretaker } from "@/modules/maintenance/data/notify";
-import { logActivity } from "@/modules/maintenance/data/activity";
+import { logActivities, logActivity } from "@/modules/maintenance/data/activity";
 import { generateRoundWorkOrders, loadRoundOrgs } from "@/modules/maintenance/data/pm-rounds";
 import { ROUND_REMIND_DAYS, shouldRemindRound,
   overdueGraceDays,
@@ -68,7 +68,9 @@ export async function generateWorkOrdersForDuePms(): Promise<{
   let created = (await generateRoundWorkOrders(roundOrgs)).created;
   const byOrg = new Map<string, typeof duePms>();
   for (const pm of duePms) byOrg.set(pm.orgId, [...(byOrg.get(pm.orgId) ?? []), pm]);
-  const openFor = async (pm: (typeof duePms)[number]) => {
+  // แผนที่มีใบค้างอยู่แล้ว ถามทีเดียวทั้งชุด (ในทรานแซกชันข้างล่างยังตรวจซ้ำรายแผนอีกชั้น)
+  const hasOpen = await pmIdsWithOpenOrders(duePms);
+  const openFor = async (pm: (typeof duePms)[number], logs: Parameters<typeof logActivities>[1]) => {
     if (pmUsesRounds(roundOrgs.get(pm.orgId), pm)) return;
     /**
      * ข้ามถ้ามีใบงานที่ยังไม่ปิดผูก PM นี้อยู่แล้ว (กันสร้างซ้ำ)
@@ -82,14 +84,7 @@ export async function generateWorkOrdersForDuePms(): Promise<{
      * (อาการ "PM ไม่นับรอบต่อไป") — หน้า /maintenance/pm เช็คทั้งสองช่องอยู่
      * แล้ว (ตัวแปร `pending`) ตรงนี้คือที่เดียวที่ยังเช็คไม่ครบ
      */
-    const existing = await prisma.workOrder.findFirst({
-      where: {
-        orgId: pm.orgId,
-        status: { in: ["open", "in_progress"] },
-        OR: [{ pmScheduleId: pm.id }, { pmScheduleIds: { has: pm.id } }],
-      },
-    });
-    if (existing) return;
+    if (hasOpen.has(pm.id)) return;
 
     // ใบงานที่ระบบสร้างเองก็ต้องมีเลขที่เหมือนใบที่คนสร้าง ไม่งั้นช่างอ้างถึงไม่ได้
     const made = await prisma.$transaction(async (tx) => {
@@ -133,7 +128,7 @@ export async function generateWorkOrdersForDuePms(): Promise<{
     });
     if (made) {
       created++;
-      await logActivity(pm.orgId, {
+      logs.push({
         userId: null,
         actorLabel: "ระบบ (PM ครบกำหนด)",
         entity: "work_order",
@@ -147,10 +142,36 @@ export async function generateWorkOrdersForDuePms(): Promise<{
   };
   // หลายบริษัทพร้อมกันได้ (เวลาส่วนใหญ่รอฐานข้อมูล) · บริษัทเดียวกันทำทีละแผน เลขใบงานจะได้ไม่ชนกัน
   await forEachOrg("pm-work-orders", [...byOrg.keys()], async (orgId) => {
-    for (const pm of byOrg.get(orgId)!) await openFor(pm);
+    const logs: Parameters<typeof logActivities>[1] = [];
+    try {
+      for (const pm of byOrg.get(orgId)!) await openFor(pm, logs);
+    } finally {
+      await logActivities(orgId, logs); // พังกลางทาง ใบที่สร้างไปแล้วยังมีประวัติ
+    }
   }, { concurrency: 4 });
 
   return { due: duePms.length, created };
+}
+
+/** id ของแผน PM (ในชุดที่ส่งมา) ที่มีใบงานยังไม่ปิดผูกอยู่ — ดูทั้ง pmScheduleId และ pmScheduleIds */
+async function pmIdsWithOpenOrders(pms: { id: string; orgId: string }[]): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (let i = 0; i < pms.length; i += 5000) {
+    const chunk = pms.slice(i, i + 5000);
+    const ids = chunk.map((p) => p.id);
+    const orders = await crossOrg("cron:platform-job-resolves-org-per-row", () =>
+      prisma.workOrder.findMany({
+        where: {
+          orgId: { in: [...new Set(chunk.map((p) => p.orgId))] },
+          status: { in: ["open", "in_progress"] },
+          OR: [{ pmScheduleId: { in: ids } }, { pmScheduleIds: { hasSome: ids } }],
+        },
+        select: { pmScheduleId: true, pmScheduleIds: true },
+      })
+    );
+    for (const w of orders) for (const id of [w.pmScheduleId, ...w.pmScheduleIds]) if (id) found.add(id);
+  }
+  return found;
 }
 
 /**
