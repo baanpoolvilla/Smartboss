@@ -303,6 +303,7 @@ model Notification {
   createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([userId, createdAt])
+  @@index([orgId, type])
   @@map("notifications")
   @@schema("core")
 }

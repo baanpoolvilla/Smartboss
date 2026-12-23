@@ -28,6 +28,16 @@ async function stampsOf(orgIds: string[]): Promise<Map<string, string>> {
   return new Map([...parts].map(([id, p]) => [id, p.sort().join("|")]));
 }
 
+/** บริษัทที่มีประชุม/สิ่งที่ต้องทำช่วงเมื่อวาน–พรุ่งนี้ (เผื่อเวลาแบบ UTC ที่วันที่เหลื่อม) */
+async function orgsWithEventsSoon(nowMs: number): Promise<Set<string>> {
+  const day = (offset: number) => new Date(nowMs + offset * 86_400_000).toISOString().slice(0, 10);
+  const rows = await prisma.$queryRaw<{ org_id: string }[]>`
+    SELECT DISTINCT s.org_id FROM report_task.stores s,
+      jsonb_array_elements(CASE WHEN jsonb_typeof(s.data) = 'array' THEN s.data ELSE '[]'::jsonb END) e
+    WHERE s.key IN ('meetings', 'todos') AND left(coalesce(e->>'start', e->>'date'), 10) BETWEEN ${day(-1)} AND ${day(1)}`;
+  return new Set(rows.map((r) => r.org_id));
+}
+
 /**
  * `record` เรียกหลังตรวจบริษัทนั้นสำเร็จเท่านั้น — บริษัทที่ error/หมดเวลา/ชนกัน จะยังถือว่าถึงคิวในรอบหน้า
  * อ่านเลขรุ่น "ก่อน" ตรวจ: มีคนแก้ระหว่างตรวจ เลขจะไม่ตรง แล้วถูกตรวจซ้ำ
@@ -38,8 +48,11 @@ export async function planReminderRound(orgIds: string[], nowMs = Date.now()) {
     const known = state.get(id);
     return !known || known.stamp !== stamps.get(id) || nowMs >= known.nextAt;
   });
+  // ประชุม/สิ่งที่ต้องทำเตือนล่วงหน้าเป็นนาที มาช้าไม่ได้ — บริษัทที่มีของช่วงนี้ได้คิวก่อน (งาน/รีพอตมีเวลาเผื่อ)
+  const soon = due.length > 0 ? await orgsWithEventsSoon(nowMs) : new Set<string>();
   return {
-    due,
+    urgent: due.filter((id) => soon.has(id)),
+    due: due.filter((id) => !soon.has(id)),
     record(orgId: string, nextAt: number | undefined) {
       if (nextAt !== undefined) state.set(orgId, { stamp: stamps.get(orgId)!, nextAt });
     },

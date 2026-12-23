@@ -62,9 +62,9 @@ async function runRemindersAllOrgs() {
   const orgs = await prisma.organization.findMany({ where: { isActive: true }, select: { id: true } });
   // ทำเฉพาะบริษัทที่ถึงเวลาเตือนถัดไปแล้ว หรือข้อมูลเปลี่ยน — ที่เหลือไม่มีอะไรให้ส่ง (idle)
   const plan = await planReminderRound(orgs.map((o) => o.id));
-  const out = { orgs: orgs.length, idle: orgs.length - plan.due.length, ran: 0, sent: 0, skipped: 0, deferred: 0, errors: [] as string[] };
+  const out = { orgs: orgs.length, idle: orgs.length - plan.urgent.length - plan.due.length, ran: 0, sent: 0, skipped: 0, deferred: 0, errors: [] as string[] };
   // รอบทุกนาที: หมดเวลาแล้วรอบหน้าทำต่อ (การเตือนงานมีเวลาเผื่อ มาช้าไม่กี่นาทียังส่ง) — lib/cron-orgs.ts
-  const run = await forEachOrg("reminders", plan.due, async (id) => {
+  const sweep = async (id: string) => {
     if (!claimSweep("reminders", id)) {
       out.skipped++;
       return;
@@ -80,8 +80,12 @@ async function runRemindersAllOrgs() {
     } finally {
       releaseSweep("reminders", id);
     }
-  }, { budgetMs: 25_000 });
-  out.deferred = run.deferred;
+  };
+  // สองคิว: บริษัทที่มีประชุม/นัดใกล้ถึงก่อน แล้วที่เหลือใช้เวลาที่เหลือของรอบ (อย่างน้อย 5 วิ กันคิวปกติอดตาย)
+  const startedAt = Date.now();
+  const first = await forEachOrg("reminders-urgent", plan.urgent, sweep, { budgetMs: 25_000 });
+  const run = await forEachOrg("reminders", plan.due, sweep, { budgetMs: Math.max(5_000, 25_000 - (Date.now() - startedAt)) });
+  out.deferred = first.deferred + run.deferred;
   return out;
 }
 
