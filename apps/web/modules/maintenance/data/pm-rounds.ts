@@ -97,7 +97,8 @@ export async function generateRoundWorkOrders(orgs: Map<string, RoundOrg>, pmIds
       const st = orgs.get(orgId)!;
       try {
         for (let i = 0; i < due.length; i += ROUND_CHUNK) {
-          created += await openRoundsChunk(orgId, st, due.slice(i, i + ROUND_CHUNK));
+          const n = await openRoundsChunk(orgId, st, due.slice(i, i + ROUND_CHUNK));
+          created += n; // บวกหลัง await ไม่งั้นบริษัทที่ทำพร้อมกันทับยอดกัน
         }
       } catch (error) {
         failed.push(error); // บริษัทอื่นต้องได้ใบตามปกติ แล้วค่อยแจ้งว่ารอบนี้มีที่พัง
