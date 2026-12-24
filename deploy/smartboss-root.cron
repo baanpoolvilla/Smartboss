@@ -10,6 +10,8 @@ SHELL=/bin/bash
 # สำรองฐานข้อมูลทุกคืน 02:30 — เก็บ 14 วันใน /var/backups/smartboss (ตั้ง BACKUP_BUCKET เพื่อส่งออกนอกเครื่องด้วย)
 30 2 * * * root bash /opt/smartboss/deploy/backup.sh >> /var/log/smartboss-backup.log 2>&1
 
-# ── ตาม TOR: เปิดหลังตั้ง BACKUP_BUCKET / ALERT_WEBHOOK_URL แล้ว (ลบ # หน้าบรรทัด แล้วติดตั้งไฟล์นี้ใหม่) ──
+# แจ้งเมื่อเว็บมีปัญหา (TOR แถว 145) — ส่งต่อเมื่อตั้ง ALERT_EMAIL_TO แล้วเท่านั้น
+* * * * * root bash /opt/smartboss/deploy/alert-5xx.sh 2>&1 | systemd-cat -t smartboss-alert
+
+# ── ตาม TOR: เปิดหลังตั้ง BACKUP_BUCKET แล้ว (ลบ # หน้าบรรทัด แล้วติดตั้งไฟล์นี้ใหม่) ──
 # 5 * * * * root bash /opt/smartboss/deploy/backup-offsite.sh >> /var/log/smartboss-backup.log 2>&1
-# * * * * * root bash /opt/smartboss/deploy/alert-5xx.sh 2>&1 | systemd-cat -t smartboss-alert

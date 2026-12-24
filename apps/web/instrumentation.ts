@@ -15,9 +15,10 @@ export async function register() {
   }
 }
 
-/** error ของคำขอฝั่งเซิร์ฟเวอร์ → Sentry (TOR แถว 145) · ไม่ตั้ง SENTRY_DSN = ไม่ทำอะไร */
-export async function onRequestError(error: unknown, request: { path: string }) {
-  if (process.env.NEXT_RUNTIME !== "nodejs" || !process.env.SENTRY_DSN) return;
-  const { reportError } = await import("./lib/sentry-lite");
-  await reportError(error, request.path);
+/** error ของคำขอฝั่งเซิร์ฟเวอร์ → Sentry (SENTRY_DSN) และอีเมลเมื่อบริษัทหนึ่งใช้ไม่ได้ (ALERT_EMAIL_TO) — TOR แถว 145 · ไม่ตั้ง = ไม่ทำอะไร */
+export async function onRequestError(error: unknown, request: { path: string; headers: Record<string, string | string[] | undefined> }) {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (process.env.ALERT_EMAIL_TO) await (await import("./lib/company-alert")).alertCompanyError(request);
+    if (process.env.SENTRY_DSN) await (await import("./lib/sentry-lite")).reportError(error, request.path);
+  }
 }
