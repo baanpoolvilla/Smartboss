@@ -20,7 +20,7 @@ export interface SettingDef {
 }
 
 export const SETTING_DEFS: readonly SettingDef[] = [
-  { key: "TOR_STRICT", label: "เปิดค่าตาม TOR ทั้งชุด", type: "bool", tor: "134–136", advice: "เปิดตอนตรวจรับ แล้วค่อยปรับรายข้อด้านล่างตามการใช้งานจริง" },
+  { key: "TOR_STRICT", label: "เปิดค่าตาม TOR ทั้งชุด", type: "bool", tor: "134, 136", advice: "เปิดตอนตรวจรับ แล้วค่อยปรับรายข้อด้านล่างตามการใช้งานจริง" },
   { key: "API_RATE_LIMIT_ENFORCE", label: "บล็อกเมื่อเกินจำนวนคำขอ", type: "bool", tor: "134", advice: "ดู log [rate-limit] ก่อนเปิด ทั้งออฟฟิศใช้ IP เดียวกันได้" },
   { key: "API_RATE_LIMIT_PER_SEC", label: "คำขอต่อวินาทีต่อ IP (0 = ปิด)", type: "number", tor: "134", advice: "TOR กำหนด 100 · ออฟฟิศใหญ่อาจต้อง 200–300", min: 0, max: 10000 },
   { key: "PLATFORM_SUPERADMIN_2FA", label: "บังคับยืนยันตัวตน 2 ชั้น (ผู้ดูแลสูงสุด)", type: "bool", tor: "136", advice: "ผูกแอป Authenticator และเก็บรหัสสำรองก่อนเปิด" },

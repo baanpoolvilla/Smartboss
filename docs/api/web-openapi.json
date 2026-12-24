@@ -6,22 +6,22 @@
     "description": "API ของเว็บ SmartBoss · API ระบบบุคคลอยู่ใน workforce-openapi.json\n\n**ผู้ใช้เว็บ** เข้าสู่ระบบที่ `POST /api/auth/login` ได้ cookie `sb_access` (ต่ออายุที่ `POST /api/auth/refresh`)\n**ระบบโฆษณา (n8n)** `/api/agent/*` ใช้ `Authorization: Bearer sbads_…` — ออกที่หน้า Google Ads › การเชื่อมต่อ n8n · ตัวอย่างการใช้ใน docs/ads-n8n-api.md\n**งานตั้งเวลา** `/api/cron/*` ใช้ `Authorization: Bearer <CRON_SECRET>`\n**เพดาน** 100 คำขอ/วินาที/IP — เกินได้ 429 พร้อม `Retry-After`\n**ข้อผิดพลาด** ตอบเป็น JSON มีข้อความใน `error`\n**ที่มาของ schema** ดู `x-schema`: typed = ชนิดในโค้ด, inferred = จากวิธีที่โค้ดใช้ค่า, manual = เขียนมือ"
   },
   "x-coverage": {
-    "operations": 222,
+    "operations": 227,
     "response": {
-      "typed": 196,
+      "typed": 201,
       "manual": 8,
       "binary": 15,
       "redirect": 3,
       "pending": 0
     },
     "request": {
-      "typed": 27,
+      "typed": 29,
       "inferred": 51,
       "manual": 16,
       "fields": 0,
       "free": 0,
       "pending": 0,
-      "none": 128
+      "none": 131
     }
   },
   "components": {
@@ -11560,6 +11560,15 @@
                     "type": "object",
                     "properties": {
                       "token": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "password": {
                         "type": "string"
                       }
                     }
@@ -24496,7 +24505,7 @@
             "name": "task",
             "in": "query",
             "required": false,
-            "description": "ค่าที่โค้ดตรวจ: all | attendance-chat | attendance-shift-end | boss-brief | chat-media | expense-reminder | holidays | late-alerts | maintenance-score | notes | ot-pending | performance | pm-notify | project-reminders | reminders | requests | score-final | score-hourly | swap-forfeit | trial-remind | work-orders",
+            "description": "ค่าที่โค้ดตรวจ: all | attendance-chat | attendance-shift-end | boss-brief | chat-media | expense-reminder | holidays | late-alerts | maintenance-score | notes | ot-pending | performance | pm-notify | project-reminders | reminders | requests | score-final | score-hourly | swap-forfeit | work-orders",
             "schema": {
               "type": "string"
             }
@@ -24578,7 +24587,6 @@
                 "call.attendanceReport",
                 "call.billingStatus",
                 "call.changeLog",
-                "call.clockFree",
                 "call.commissionMonth",
                 "call.commissionTierScores",
                 "call.dayOffOverrides",
@@ -24588,11 +24596,9 @@
                 "call.gradeCommissionColumn",
                 "call.holderCandidates",
                 "call.homeOrg",
-                "call.homeStep",
                 "call.internPeriod",
                 "call.interns",
                 "call.leaveHistory",
-                "call.leaveScope",
                 "call.leaveUsage",
                 "call.meetingUser",
                 "call.moduleEnabled",
@@ -24636,8 +24642,6 @@
                 "call.scoreQueue",
                 "call.shiftUsage",
                 "call.staffOtEditState",
-                "call.startingLater",
-                "call.stepAfter",
                 "call.unlinkedPeople",
                 "call.userCreatedDates",
                 "call.userEvents",
@@ -24723,10 +24727,7 @@
                 "salary.runDetail",
                 "salary.runReport",
                 "salary.settings",
-                "salary.slip",
-                "start.invite",
-                "start.team",
-                "start.workplace"
+                "salary.slip"
               ]
             },
             "description": "ชื่อชุดข้อมูล · call.* และ account.call.* ส่งอาร์กิวเมนต์เรียงลำดับเป็น JSON array ใน args"
@@ -25870,9 +25871,6 @@
                             }
                           ]
                         },
-                        "self": {
-                          "type": "boolean"
-                        },
                         "state": {}
                       },
                       "required": [
@@ -25881,7 +25879,6 @@
                         "total",
                         "dismissed",
                         "trialDaysLeft",
-                        "self",
                         "state"
                       ]
                     },
@@ -25950,50 +25947,12 @@
                 },
                 "boss": {
                   "type": "string"
-                },
-                "clock": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string",
-                      "enum": [
-                        "ready",
-                        "waiting"
-                      ]
-                    }
-                  ]
-                },
-                "self": {
-                  "type": "boolean"
-                },
-                "rights": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "mine": {},
-                        "byRole": {}
-                      },
-                      "required": [
-                        "mine",
-                        "byRole"
-                      ]
-                    }
-                  ]
                 }
               },
               "required": [
                 "org",
                 "me",
-                "boss",
-                "clock",
-                "self",
-                "rights"
+                "boss"
               ]
             }
           },
@@ -30401,14 +30360,6 @@
               ]
             }
           },
-          "call.clockFree": {
-            "response": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
           "call.commissionMonth": {
             "args": [
               {
@@ -30960,94 +30911,6 @@
               ]
             }
           },
-          "call.homeStep": {
-            "response": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "step": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "key": {
-                              "type": "string"
-                            },
-                            "label": {
-                              "type": "string"
-                            },
-                            "icon": {
-                              "type": "string",
-                              "enum": [
-                                "check",
-                                "clock",
-                                "gift",
-                                "leave",
-                                "owner",
-                                "pin",
-                                "task",
-                                "team"
-                              ]
-                            },
-                            "title": {
-                              "type": "string"
-                            },
-                            "why": {
-                              "type": "string"
-                            },
-                            "action": {},
-                            "left": {
-                              "type": "string"
-                            },
-                            "more": {},
-                            "dismiss": {
-                              "type": "string",
-                              "enum": [
-                                "hide",
-                                "later"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "key",
-                            "label",
-                            "icon",
-                            "title",
-                            "why"
-                          ]
-                        }
-                      ]
-                    },
-                    "trialDaysLeft": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "number"
-                        }
-                      ]
-                    },
-                    "firstWeek": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "step",
-                    "trialDaysLeft",
-                    "firstWeek"
-                  ]
-                }
-              ]
-            }
-          },
           "call.internPeriod": {
             "args": [
               {
@@ -31245,26 +31108,6 @@
                   "after"
                 ]
               }
-            }
-          },
-          "call.leaveScope": {
-            "response": {
-              "type": "object",
-              "properties": {
-                "all": {
-                  "type": "boolean"
-                },
-                "employmentIds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": [
-                "all",
-                "employmentIds"
-              ]
             }
           },
           "call.leaveUsage": {
@@ -31895,17 +31738,14 @@
                     }
                   ]
                 },
-                "self": {
-                  "type": "boolean"
-                },
                 "state": {
                   "type": "object",
                   "properties": {
+                    "dismissed": {
+                      "type": "boolean"
+                    },
                     "modules": {}
-                  },
-                  "required": [
-                    "modules"
-                  ]
+                  }
                 }
               },
               "required": [
@@ -31914,7 +31754,6 @@
                 "total",
                 "dismissed",
                 "trialDaysLeft",
-                "self",
                 "state"
               ]
             }
@@ -35360,94 +35199,6 @@
               ]
             }
           },
-          "call.startingLater": {
-            "args": [
-              {
-                "name": "day",
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              }
-            ],
-            "response": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "employmentId": {
-                    "type": "string"
-                  },
-                  "from": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "employmentId",
-                  "from"
-                ]
-              }
-            }
-          },
-          "call.stepAfter": {
-            "args": [
-              {
-                "name": "from",
-                "required": true,
-                "schema": {
-                  "type": "string"
-                }
-              }
-            ],
-            "response": {
-              "type": "object",
-              "properties": {
-                "done": {
-                  "type": "boolean"
-                },
-                "message": {
-                  "type": "string"
-                },
-                "next": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        },
-                        "label": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "href": {
-                          "type": "string"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "label",
-                        "title",
-                        "href",
-                        "text"
-                      ]
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "done"
-              ]
-            }
-          },
           "call.unlinkedPeople": {
             "response": {
               "type": "array",
@@ -36241,9 +35992,6 @@
                     "data": {
                       "type": "object"
                     },
-                    "departments": {
-                      "type": "object"
-                    },
                     "otList": {
                       "type": "object"
                     }
@@ -36306,10 +36054,6 @@
                         }
                       ]
                     },
-                    "departments": {
-                      "type": "array",
-                      "items": {}
-                    },
                     "otList": {
                       "anyOf": [
                         {
@@ -36327,7 +36071,6 @@
                   },
                   "required": [
                     "data",
-                    "departments",
                     "otList"
                   ]
                 }
@@ -36934,9 +36677,6 @@
                     },
                     "data": {
                       "type": "object"
-                    },
-                    "noScanner": {
-                      "type": "object"
                     }
                   },
                   "required": [
@@ -36972,16 +36712,12 @@
                         }
                       ]
                     },
-                    "noScanner": {
-                      "type": "boolean"
-                    },
                     "redirect": {
                       "type": "object"
                     }
                   },
                   "required": [
-                    "data",
-                    "noScanner"
+                    "data"
                   ]
                 }
               ]
@@ -37011,9 +36747,6 @@
                     },
                     "audit": {
                       "type": "object"
-                    },
-                    "panel": {
-                      "type": "object"
                     }
                   },
                   "required": [
@@ -37036,9 +36769,6 @@
                       "type": "object"
                     },
                     "audit": {
-                      "type": "object"
-                    },
-                    "panel": {
                       "type": "object"
                     }
                   },
@@ -37093,67 +36823,6 @@
                       "type": "array",
                       "items": {}
                     },
-                    "panel": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "userId": {
-                              "type": "string"
-                            },
-                            "active": {
-                              "type": "boolean"
-                            },
-                            "managed": {
-                              "type": "boolean"
-                            },
-                            "chat": {
-                              "type": "boolean"
-                            },
-                            "signedIn": {
-                              "type": "boolean"
-                            },
-                            "consented": {
-                              "type": "boolean"
-                            },
-                            "leftOn": {
-                              "anyOf": [
-                                {
-                                  "type": "null"
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "closesLater": {
-                              "type": "boolean"
-                            },
-                            "employed": {
-                              "type": "boolean"
-                            },
-                            "devices": {},
-                            "prints": {}
-                          },
-                          "required": [
-                            "userId",
-                            "active",
-                            "managed",
-                            "chat",
-                            "signedIn",
-                            "consented",
-                            "leftOn",
-                            "closesLater",
-                            "employed",
-                            "devices",
-                            "prints"
-                          ]
-                        }
-                      ]
-                    },
                     "redirect": {
                       "type": "object"
                     },
@@ -37164,8 +36833,7 @@
                   "required": [
                     "res",
                     "m",
-                    "audit",
-                    "panel"
+                    "audit"
                   ]
                 }
               ]
@@ -38903,6 +38571,7 @@
                                 {}
                               ]
                             },
+                            "tags": {},
                             "additionalPropertyIds": {},
                             "sourceLink": {
                               "anyOf": [
@@ -39082,6 +38751,7 @@
                             "memberDueDates",
                             "removedMemberIds",
                             "checklist",
+                            "tags",
                             "additionalPropertyIds",
                             "sourceLink",
                             "pmScheduleId",
@@ -40322,6 +39992,7 @@
                                 {}
                               ]
                             },
+                            "tags": {},
                             "additionalPropertyIds": {},
                             "sourceLink": {
                               "anyOf": [
@@ -40501,6 +40172,7 @@
                             "memberDueDates",
                             "removedMemberIds",
                             "checklist",
+                            "tags",
                             "additionalPropertyIds",
                             "sourceLink",
                             "pmScheduleId",
@@ -42084,6 +41756,7 @@
                                 {}
                               ]
                             },
+                            "tags": {},
                             "additionalPropertyIds": {},
                             "sourceLink": {
                               "anyOf": [
@@ -42263,6 +41936,7 @@
                             "memberDueDates",
                             "removedMemberIds",
                             "checklist",
+                            "tags",
                             "additionalPropertyIds",
                             "sourceLink",
                             "pmScheduleId",
@@ -42929,6 +42603,9 @@
                     },
                     "builtRows": {
                       "type": "object"
+                    },
+                    "tagSuggestions": {
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -43046,6 +42723,12 @@
                       "type": "array",
                       "items": {}
                     },
+                    "tagSuggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
                     "redirect": {
                       "type": "object"
                     }
@@ -43063,7 +42746,8 @@
                     "doneFirstIds",
                     "hiddenPending",
                     "creatorNames",
-                    "builtRows"
+                    "builtRows",
+                    "tagSuggestions"
                   ]
                 }
               ]
@@ -43617,6 +43301,7 @@
                             {}
                           ]
                         },
+                        "tags": {},
                         "additionalPropertyIds": {},
                         "sourceLink": {
                           "anyOf": [
@@ -43796,6 +43481,7 @@
                         "memberDueDates",
                         "removedMemberIds",
                         "checklist",
+                        "tags",
                         "additionalPropertyIds",
                         "sourceLink",
                         "pmScheduleId",
@@ -44532,6 +44218,9 @@
                     },
                     "currentUserId": {
                       "type": "object"
+                    },
+                    "tagSuggestions": {
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -44616,6 +44305,12 @@
                     },
                     "currentUserId": {
                       "type": "string"
+                    },
+                    "tagSuggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -44625,7 +44320,8 @@
                     "defaultNoExpense",
                     "plan",
                     "canOpenPr",
-                    "currentUserId"
+                    "currentUserId",
+                    "tagSuggestions"
                   ]
                 }
               ]
@@ -44684,14 +44380,6 @@
                               "type": "string"
                             }
                           ]
-                        },
-                        "team": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {}
-                          ]
                         }
                       },
                       "required": [
@@ -44701,8 +44389,7 @@
                         "roleName",
                         "departmentName",
                         "email",
-                        "inviterName",
-                        "team"
+                        "inviterName"
                       ]
                     },
                     {
@@ -44748,6 +44435,16 @@
                       "type": "object",
                       "properties": {
                         "file": {},
+                        "orgId": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
                         "role": {
                           "type": "string"
                         },
@@ -44797,6 +44494,7 @@
                       },
                       "required": [
                         "file",
+                        "orgId",
                         "role",
                         "id",
                         "createdBy",
@@ -51246,303 +50944,6 @@
                 }
               ]
             }
-          },
-          "start.invite": {
-            "response": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "redirect": {
-                      "type": "string"
-                    },
-                    "orgName": {
-                      "type": "object"
-                    },
-                    "joined": {
-                      "type": "object"
-                    },
-                    "openTeamLinks": {
-                      "type": "object"
-                    },
-                    "lastExpires": {
-                      "type": "object"
-                    },
-                    "workplaceDone": {
-                      "type": "object"
-                    },
-                    "leads": {
-                      "type": "object"
-                    },
-                    "staffRights": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "redirect"
-                  ]
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "orgName": {
-                      "type": "string"
-                    },
-                    "joined": {
-                      "type": "number"
-                    },
-                    "openTeamLinks": {
-                      "type": "number"
-                    },
-                    "lastExpires": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "workplaceDone": {
-                      "type": "boolean"
-                    },
-                    "leads": {
-                      "type": "array",
-                      "items": {}
-                    },
-                    "staffRights": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "can": {},
-                            "cannot": {}
-                          },
-                          "required": [
-                            "can",
-                            "cannot"
-                          ]
-                        }
-                      ]
-                    },
-                    "redirect": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "orgName",
-                    "joined",
-                    "openTeamLinks",
-                    "lastExpires",
-                    "workplaceDone",
-                    "leads",
-                    "staffRights"
-                  ]
-                }
-              ]
-            }
-          },
-          "start.team": {
-            "response": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "redirect": {
-                      "type": "string"
-                    },
-                    "ready": {
-                      "type": "object"
-                    },
-                    "workplaceDone": {
-                      "type": "object"
-                    },
-                    "departments": {
-                      "type": "object"
-                    },
-                    "people": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "redirect"
-                  ]
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "ready": {
-                      "type": "boolean"
-                    },
-                    "workplaceDone": {
-                      "type": "boolean"
-                    },
-                    "departments": {
-                      "type": "array",
-                      "items": {}
-                    },
-                    "people": {
-                      "type": "array",
-                      "items": {}
-                    },
-                    "redirect": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "ready",
-                    "workplaceDone",
-                    "departments",
-                    "people"
-                  ]
-                }
-              ]
-            }
-          },
-          "start.workplace": {
-            "response": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "redirect": {
-                      "type": "string"
-                    },
-                    "orgName": {
-                      "type": "object"
-                    },
-                    "done": {
-                      "type": "object"
-                    },
-                    "site": {
-                      "type": "object"
-                    },
-                    "start": {
-                      "type": "object"
-                    },
-                    "end": {
-                      "type": "object"
-                    },
-                    "daysOff": {
-                      "type": "object"
-                    },
-                    "needLastName": {
-                      "type": "object"
-                    },
-                    "meClock": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "redirect"
-                  ]
-                },
-                {
-                  "type": "object",
-                  "properties": {
-                    "orgName": {
-                      "type": "string"
-                    },
-                    "done": {
-                      "type": "boolean"
-                    },
-                    "site": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "latitude": {
-                              "anyOf": [
-                                {
-                                  "type": "null"
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "longitude": {
-                              "anyOf": [
-                                {
-                                  "type": "null"
-                                },
-                                {
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "radius": {
-                              "type": "number"
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "latitude",
-                            "longitude",
-                            "radius"
-                          ]
-                        }
-                      ]
-                    },
-                    "start": {
-                      "type": "string"
-                    },
-                    "end": {
-                      "type": "string"
-                    },
-                    "daysOff": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "array",
-                          "items": {
-                            "type": "number"
-                          }
-                        }
-                      ]
-                    },
-                    "needLastName": {
-                      "type": "boolean"
-                    },
-                    "meClock": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "boolean"
-                        }
-                      ]
-                    },
-                    "redirect": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "orgName",
-                    "done",
-                    "site",
-                    "start",
-                    "end",
-                    "daysOff",
-                    "needLastName",
-                    "meClock"
-                  ]
-                }
-              ]
-            }
           }
         }
       },
@@ -51615,7 +51016,6 @@
                 "call.attendanceReport",
                 "call.billingStatus",
                 "call.changeLog",
-                "call.clockFree",
                 "call.commissionMonth",
                 "call.commissionTierScores",
                 "call.dayOffOverrides",
@@ -51625,11 +51025,9 @@
                 "call.gradeCommissionColumn",
                 "call.holderCandidates",
                 "call.homeOrg",
-                "call.homeStep",
                 "call.internPeriod",
                 "call.interns",
                 "call.leaveHistory",
-                "call.leaveScope",
                 "call.leaveUsage",
                 "call.meetingUser",
                 "call.moduleEnabled",
@@ -51673,8 +51071,6 @@
                 "call.scoreQueue",
                 "call.shiftUsage",
                 "call.staffOtEditState",
-                "call.startingLater",
-                "call.stepAfter",
                 "call.unlinkedPeople",
                 "call.userCreatedDates",
                 "call.userEvents",
@@ -51760,10 +51156,7 @@
                 "salary.runDetail",
                 "salary.runReport",
                 "salary.settings",
-                "salary.slip",
-                "start.invite",
-                "start.team",
-                "start.workplace"
+                "salary.slip"
               ]
             },
             "description": "ชื่อชุดข้อมูล · call.* และ account.call.* ส่งอาร์กิวเมนต์เรียงลำดับเป็น JSON array ใน args"
@@ -52807,6 +52200,232 @@
         }
       }
     },
+    "/api/m/leave": {
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "ยื่นวันหยุด/วันลาของตัวเองจาก Mini App — กติกาทั้งหมดอยู่ที่ submitLeaveAction ตัวเดียวกับเว็บ",
+        "description": "ยื่นวันหยุด/วันลาของตัวเองจาก Mini App — กติกาทั้งหมดอยู่ที่ submitLeaveAction ตัวเดียวกับเว็บ\n⚠ employment_id มาจาก `/me` เท่านั้น ห้ามรับจาก body ไม่งั้นลงวันหยุดแทนคนอื่นได้",
+        "x-source": "apps/web/app/api/m/leave/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "requested": {
+                          "type": "number"
+                        },
+                        "submitted": {
+                          "type": "number"
+                        },
+                        "lateNoticeDates": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "requested",
+                        "submitted",
+                        "lateNoticeDates"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          },
+          "500": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "leaveTypeId": {
+                    "type": "string"
+                  },
+                  "days": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "leaveTypeId",
+                  "days",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "typed",
+          "response": "typed"
+        }
+      }
+    },
     "/api/m/my-month": {
       "get": {
         "tags": [
@@ -52972,6 +52591,623 @@
           },
           "429": {
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/m/notifications": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "แจ้งเตือนของฉันจากสองที่เก็บ รวมเป็นรายการเดียว — ตัวกรองชุดเดียวกับกระดิ่งบนเว็บ (use-unified-notifications.ts)",
+        "description": "แจ้งเตือนของฉันจากสองที่เก็บ รวมเป็นรายการเดียว — ตัวกรองชุดเดียวกับกระดิ่งบนเว็บ (use-unified-notifications.ts)",
+        "x-source": "apps/web/app/api/m/notifications/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "link": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "body",
+                          "createdAt",
+                          "read",
+                          "link"
+                        ]
+                      }
+                    },
+                    "unread": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "unread"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          },
+          "500": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      },
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "ทำเครื่องหมายว่าอ่านแล้ว — `{ id }` ทีละเรื่อง หรือ `{ all: true }` · เขียนจากแถวที่เซิร์ฟเวอร์เก็บอยู่ ไม่รับเนื้อหาจากเครื่อง",
+        "description": "ทำเครื่องหมายว่าอ่านแล้ว — `{ id }` ทีละเรื่อง หรือ `{ all: true }` · เขียนจากแถวที่เซิร์ฟเวอร์เก็บอยู่ ไม่รับเนื้อหาจากเครื่อง",
+        "x-source": "apps/web/app/api/m/notifications/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          },
+          "500": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "all": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "all"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "typed",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/m/requests": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "คำขอเบิกจ่าย/OT ของฉันพร้อมสถานะ — เฉพาะใบที่ฉันยื่นหรือเป็นของฉัน แม้คนดูจะเป็นผู้อนุมัติ",
+        "description": "คำขอเบิกจ่าย/OT ของฉันพร้อมสถานะ — เฉพาะใบที่ฉันยื่นหรือเป็นของฉัน แม้คนดูจะเป็นผู้อนุมัติ",
+        "x-source": "apps/web/app/api/m/requests/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "canLeave": {
+                          "type": "boolean"
+                        },
+                        "canMoney": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      },
+                      "required": [
+                        "canLeave",
+                        "canMoney",
+                        "items"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "canLeave": {
+                          "type": "boolean"
+                        },
+                        "canMoney": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string"
+                              },
+                              "amount": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "tone": {
+                                "type": "string",
+                                "enum": [
+                                  "danger",
+                                  "info",
+                                  "muted",
+                                  "ok",
+                                  "warn"
+                                ]
+                              },
+                              "link": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "kind",
+                              "title",
+                              "date",
+                              "amount",
+                              "status",
+                              "tone",
+                              "link"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "canLeave",
+                        "canMoney",
+                        "items"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          },
+          "500": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/m/tasks": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App — ดูอย่างเดียว",
+        "description": "งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App — ดูอย่างเดียว\nปิดงานไม่ได้จากที่นี่: กติกาปิดงาน (รอตรวจ เช็คลิสต์ งานกลุ่ม มอบต่อ) อยู่ที่หน้างานบนเว็บ ไม่ทำซ้ำอีกชุด",
+        "x-source": "apps/web/app/api/m/tasks/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "canView": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      },
+                      "required": [
+                        "canView",
+                        "items"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "canView": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "detail": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "due": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "dueTime": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "overdue": {
+                                "type": "boolean"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "myPartDone": {
+                                "type": "boolean"
+                              },
+                              "checklist": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "done": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "text",
+                                    "done"
+                                  ]
+                                }
+                              },
+                              "link": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "title",
+                              "detail",
+                              "status",
+                              "due",
+                              "dueTime",
+                              "overdue",
+                              "from",
+                              "myPartDone",
+                              "checklist",
+                              "link"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "canView",
+                        "items"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          },
+          "500": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
           }
         },
         "x-schema": {
@@ -64161,17 +64397,6 @@
                       "parentId": {
                         "type": "string"
                       },
-                      "delegation": {
-                        "type": "object",
-                        "properties": {
-                          "fromUserId": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "fromUserId"
-                        ]
-                      },
                       "emojiReactions": {
                         "type": "object",
                         "additionalProperties": {}
@@ -65942,17 +66167,6 @@
                         },
                         "parentId": {
                           "type": "string"
-                        },
-                        "delegation": {
-                          "type": "object",
-                          "properties": {
-                            "fromUserId": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "fromUserId"
-                          ]
                         },
                         "emojiReactions": {
                           "type": "object",
@@ -67733,17 +67947,6 @@
                         },
                         "parentId": {
                           "type": "string"
-                        },
-                        "delegation": {
-                          "type": "object",
-                          "properties": {
-                            "fromUserId": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "fromUserId"
-                          ]
                         },
                         "emojiReactions": {
                           "type": "object",
