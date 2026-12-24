@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { cn } from "@smartboss/ui/cn";
 
 /**
  * ลิงก์ที่โหลดหน้าปลายทางรอไว้ "ตอนผู้ใช้ส่อว่าจะกด" — เมาส์ชี้ค้าง ~80ms / เริ่มแตะ (มือถือ) / โฟกัสด้วยคีย์บอร์ด
@@ -35,7 +36,7 @@ function pathOf(href: string): string {
 
 type Props = Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string };
 
-export function IntentLink({ href, onMouseEnter, onMouseLeave, onTouchStart, onFocus, ...rest }: Props) {
+export function IntentLink({ href, onMouseEnter, onMouseLeave, onTouchStart, onFocus, className, ...rest }: Props) {
   const [armed, setArmed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -61,6 +62,8 @@ export function IntentLink({ href, onMouseEnter, onMouseLeave, onTouchStart, onF
       href={href}
       // false จนกว่าจะส่อว่าจะกด แล้วค่อยเปิด (true = โหลดทั้งหน้ารวมข้อมูล) — Next เริ่มโหลดทันทีที่เปลี่ยนค่า
       prefetch={armed}
+      // จางลงทันทีที่นิ้วแตะ (CSS ล้วน ไม่รอสคริปต์) — รู้ว่ากดติดแล้ว
+      className={cn(className, "active:opacity-60")}
       onMouseEnter={(e) => {
         onMouseEnter?.(e);
         if (armed || timer.current) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { meetingLink } from "@/modules/report_task/lib/meeting-link";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -52,6 +52,7 @@ import { now } from "@/modules/report_task/lib/now";
 import type { CalendarEvent, CalendarEventType, TodoItem } from "@/modules/report_task/types";
 import { TeamLeaveRoster } from "./team-leave-roster";
 import { CalendarHolidaysCard } from "./calendar-holidays-card";
+import { monthGridRange, sameRange } from "./day-index";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 /** วันหยุดพิเศษบริษัท — ม่วง ไม่ชนเขียว (Day-Off/Holiday) ฟ้า (OT) */
@@ -200,6 +201,15 @@ function ScheduleToggle({
       )}
     </span>
   );
+}
+
+/**
+ * ส่วนที่ยังไม่ต้องเห็นตอนเปิดหน้า (การ์ดใต้ปฏิทิน หน้าต่างที่ปิดอยู่) — วาดเป็นรอบถัดไปหลังตารางขึ้น
+ * แยกเป็นคอมโพเนนต์ของตัวเอง ตอนโผล่ตามมาจะได้ไม่วาดปฏิทินซ้ำทั้งหน้า (TOR แถว 157)
+ */
+function AfterFirstPaint({ children }: { children: ReactNode }) {
+  const ready = useDeferredValue(true, false);
+  return ready ? children : null;
 }
 
 export function CalendarView() {
@@ -382,7 +392,14 @@ export function CalendarView() {
   // calculation needs to match what's literally drawn on screen; `viewRange`
   // above (exact month) stays the source of truth for "this month" sidebar
   // labels/filtering.
-  const [activeRange, setActiveRange] = useState<{ start: Date; end: Date }>(viewRange);
+  const [activeRange, setActiveRange] = useState<{ start: Date; end: Date }>(() => monthGridRange(viewRange.start));
+  // ช่วงเดิม = ใช้ตัวเดิม (ไม่วาดซ้ำ ไม่ดึง Google ซ้ำตอนเปิดหน้า) · ช่วงใหม่ = ตารางเลื่อนก่อน การ์ดข้างล่างตามมา
+  const handleRangeChange = useCallback((r: { start: Date; end: Date; viewType: ViewKey }) => {
+    startTransition(() => setViewRange((prev) => (prev.viewType === r.viewType && sameRange(prev, r) ? prev : r)));
+  }, []);
+  const handleActiveRangeChange = useCallback((r: { start: Date; end: Date }) => {
+    startTransition(() => setActiveRange((prev) => (sameRange(prev, r) ? prev : r)));
+  }, []);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [previewEvent, setPreviewEvent] = useState<{ event: CalendarEvent; rect: DOMRect } | null>(null);
   // ลิงก์จากแจ้งเตือน (?meeting=<id>, lib/meeting-link.ts) — ไปวันประชุมนั้นแล้วเปิดรายละเอียด
@@ -995,6 +1012,71 @@ export function CalendarView() {
     return true;
   }
 
+  // จำปุ่มบนแถบหัวไว้ — ปุ่มชุดใหม่ทุกครั้งที่วาด = แถบหัวทั้งแถบวาดใหม่ตามทุกครั้ง
+  const appBarNode = useMemo(
+    () => (
+      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="calendar-app-bar">
+        <button
+          type="button"
+          onClick={() => setAddCalendarOpen(true)}
+          className={cn(filterFieldTriggerClass(hiddenUserIds.length > 0), "!h-9 !w-9 !px-0 justify-center shrink-0")}
+          aria-label="คนในองค์กร"
+          title="คนในองค์กร"
+        >
+          <Users className="h-4 w-4 shrink-0" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMobileSheetOpen(true)}
+          className={cn(filterFieldTriggerClass(mobileActiveFilterCount > 0), "!h-9 !w-auto shrink-0")}
+        >
+          <SlidersHorizontal className="h-4 w-4 shrink-0" />
+          กรอง
+          {mobileActiveFilterCount > 0 && <span className="tabular-nums">({mobileActiveFilterCount})</span>}
+        </button>
+
+        {/* ติ๊กวันหยุดอยู่นอกแผงตัวกรอง — ใช้บ่อยสุด กดทีเดียวจบ ส่วนเลือกทีละประเภทอยู่ในแผง */}
+        <label
+          className={cn(
+            filterFieldTriggerClass(showSchedule),
+            "!h-9 !w-auto shrink-0 cursor-pointer gap-1.5"
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={showSchedule}
+            onChange={(e) => setShowSchedule(e.target.checked)}
+            className="h-4 w-4 accent-[var(--brand-green-dark)]"
+          />
+          วันหยุด
+        </label>
+
+        {/* min-w-0 + truncate: the row above already has a fixed-width
+            icon button and a "กรอง (N)" pill ahead of this one — Button's
+            own `whitespace-nowrap` means its label can't wrap, so on the
+            narrowest phones (~360-400px) the full "เพิ่มสิ่งที่ต้องทำ" text
+            forced this row past the viewport width, which then dragged the
+            whole header (and the calendar grid sizing off of it) into a
+            horizontal scroll instead of actually shrinking. Truncating
+            with an ellipsis here keeps the row — and everything measured
+            against it — inside the real viewport at any width.
+            "เพิ่มวันลา" removed here too, same reason as the desktop button
+            above — ลา/Day-Off entry moved to /hr. */}
+        <Button
+          className="!h-9 !w-9 shrink-0 !px-0 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
+          onClick={() => openTodoDialog({})}
+          aria-label="เพิ่มสิ่งที่ต้องทำ"
+        >
+          <Plus className="h-4 w-4 shrink-0" />
+          <span className="sr-only">เพิ่ม</span>
+        </Button>
+      </div>
+    ),
+    // ฟังก์ชันที่เรียกข้างในใช้แค่ setState ซึ่งไม่เปลี่ยนตัว
+    [hiddenUserIds.length, mobileActiveFilterCount, showSchedule]
+  );
+
   return (
     // ระยะห่างระหว่างแถบกรอง / แถบรายชื่อ / ปฏิทิน แคบลง (เดิม 16–24px) — ให้ปฏิทินกินพื้นที่จอมากที่สุด
     // ("แสดงให้เต็ม...จะได้มองวันหยุดง่าย ๆ")
@@ -1045,65 +1127,7 @@ export function CalendarView() {
             to edge with the create button clipped on real phone widths.
             Still 2 rows like the original, just without the "เพิ่มปฏิทิน"
             globe button (desktop-only now) so there's room to breathe. */}
-        {isMobile && <AppBarLeadingNode node={(
-        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="calendar-app-bar">
-          <button
-            type="button"
-            onClick={() => setAddCalendarOpen(true)}
-            className={cn(filterFieldTriggerClass(hiddenUserIds.length > 0), "!h-9 !w-9 !px-0 justify-center shrink-0")}
-            aria-label="คนในองค์กร"
-            title="คนในองค์กร"
-          >
-            <Users className="h-4 w-4 shrink-0" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileSheetOpen(true)}
-            className={cn(filterFieldTriggerClass(mobileActiveFilterCount > 0), "!h-9 !w-auto shrink-0")}
-          >
-            <SlidersHorizontal className="h-4 w-4 shrink-0" />
-            กรอง
-            {mobileActiveFilterCount > 0 && <span className="tabular-nums">({mobileActiveFilterCount})</span>}
-          </button>
-
-          {/* ติ๊กวันหยุดอยู่นอกแผงตัวกรอง — ใช้บ่อยสุด กดทีเดียวจบ ส่วนเลือกทีละประเภทอยู่ในแผง */}
-          <label
-            className={cn(
-              filterFieldTriggerClass(showSchedule),
-              "!h-9 !w-auto shrink-0 cursor-pointer gap-1.5"
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={showSchedule}
-              onChange={(e) => setShowSchedule(e.target.checked)}
-              className="h-4 w-4 accent-[var(--brand-green-dark)]"
-            />
-            วันหยุด
-          </label>
-
-          {/* min-w-0 + truncate: the row above already has a fixed-width
-              icon button and a "กรอง (N)" pill ahead of this one — Button's
-              own `whitespace-nowrap` means its label can't wrap, so on the
-              narrowest phones (~360-400px) the full "เพิ่มสิ่งที่ต้องทำ" text
-              forced this row past the viewport width, which then dragged the
-              whole header (and the calendar grid sizing off of it) into a
-              horizontal scroll instead of actually shrinking. Truncating
-              with an ellipsis here keeps the row — and everything measured
-              against it — inside the real viewport at any width.
-              "เพิ่มวันลา" removed here too, same reason as the desktop button
-              above — ลา/Day-Off entry moved to /hr. */}
-          <Button
-            className="!h-9 !w-9 shrink-0 !px-0 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
-            onClick={() => openTodoDialog({})}
-            aria-label="เพิ่มสิ่งที่ต้องทำ"
-          >
-            <Plus className="h-4 w-4 shrink-0" />
-            <span className="sr-only">เพิ่ม</span>
-          </Button>
-        </div>
-        )} />}
+        {isMobile && <AppBarLeadingNode node={appBarNode} />}
 
         {/* ≥640px: unchanged. <640px gets a button + bottom sheet below
             instead — this row's badges (a scope toggle + task/meeting/todo
@@ -1507,8 +1531,8 @@ export function CalendarView() {
             ref={fullCalendarRef}
             events={events}
             onSelectEvent={handleSelect}
-            onRangeChange={setViewRange}
-            onActiveRangeChange={setActiveRange}
+            onRangeChange={handleRangeChange}
+            onActiveRangeChange={handleActiveRangeChange}
             onDateClick={handleDateClick}
             onEventDrop={handleEventDrop}
             onSelectRange={setSummaryRange}
@@ -1522,6 +1546,7 @@ export function CalendarView() {
             addHint="คลิกวันเพื่อดูรายการ · ลากคลุมหลายวันเพื่อดูสรุป"
             rail={railOpen ? <PeopleCalendarList singleColumn alwaysExpanded /> : undefined}
           />
+          <AfterFirstPaint>
           {/* มุมมองทีม + ติ๊ก "วันหยุด · ลา" — ตารางคน × วัน แทนรายการยาวในการ์ดด้านล่าง */}
           {showSchedule && scheduleSeeAll && <TeamLeaveRoster events={visibleScheduleEvents} range={viewRange} />}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
@@ -1548,6 +1573,7 @@ export function CalendarView() {
               </div>
             )}
           </div>
+          </AfterFirstPaint>
         </div>
       </div>
 
@@ -1560,6 +1586,7 @@ export function CalendarView() {
           onOpenFull={() => openFullEvent(previewEvent.event)}
         />
       )}
+      <AfterFirstPaint>
       <EventDetailDialog event={selectedEvent} onOpenChange={(open) => !open && setSelectedEvent(null)} />
       <AddCalendarDialog open={addCalendarOpen} onOpenChange={setAddCalendarOpen} />
       <RangeSummaryDialog
@@ -1588,6 +1615,7 @@ export function CalendarView() {
         onOpenChange={(open) => !open && setSubmitLeaveDate(null)}
         defaultDate={submitLeaveDate ?? undefined}
       />
+      </AfterFirstPaint>
     </div>
   );
 }

@@ -69,19 +69,20 @@ export function NavigationProgress() {
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
       <div
-        className="h-full bg-(--brand-green) shadow-[0_0_6px_var(--brand-green)] motion-reduce:transition-none"
+        className="h-full w-full bg-(--brand-green) shadow-[0_0_6px_var(--brand-green)] motion-reduce:transition-none"
         style={{
-          width: state === "done" ? "100%" : "85%",
+          // เลื่อนด้วย transform ไม่ใช่ width — width ทำให้เบราว์เซอร์จัดหน้าใหม่ทุกเฟรมระหว่างรอหน้าใหม่
+          transform: state === "done" ? "translateX(0)" : "translateX(-15%)",
           opacity: state === "done" ? 0 : 1,
           // เริ่ม: ไหลช้า ๆ ไปถึง 85% (ไม่รู้ว่าจะเสร็จเมื่อไหร่) · จบ: ไปสุดเร็ว ๆ แล้วจาง
           transition:
             state === "done"
-              ? "width 150ms ease-out, opacity 250ms ease 100ms"
-              : "width 8s cubic-bezier(0.1, 0.7, 0.2, 1)",
+              ? "transform 150ms ease-out, opacity 250ms ease 100ms"
+              : "transform 8s cubic-bezier(0.1, 0.7, 0.2, 1)",
           animation: state === "loading" ? "nav-progress-start 8s cubic-bezier(0.1, 0.7, 0.2, 1)" : undefined,
         }}
       />
-      <style>{`@keyframes nav-progress-start { from { width: 0% } to { width: 85% } }`}</style>
+      <style>{`@keyframes nav-progress-start { from { transform: translateX(-100%) } to { transform: translateX(-15%) } }`}</style>
     </div>
   );
 }

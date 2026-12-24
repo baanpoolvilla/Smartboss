@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState, useTransition } from "react";
+import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
 import { Printer, SlidersHorizontal } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "@/components/module/dialog";
@@ -309,6 +310,7 @@ export function LeaveCalendar({
 }) {
   const tx = useTranslations("hr");
   const en = useLocale() === "en";
+  const isMobile = useIsMobile();
   const dow = tx.raw("dow") as unknown as string[];
   const dowFull = tx.raw("dowFull") as unknown as string[];
   const [state, formAction, pending] = useActionState(submitLeaveAction, EMPTY);
@@ -765,7 +767,8 @@ export function LeaveCalendar({
                       </span>
                     )}
 
-                    <span className="hidden sm:contents">
+                    {/* มือถือเห็นแค่จุด — ไม่สร้างแถบชื่อที่ถูกซ่อนไว้ ทั้งตอนเปิดหน้าและทุกครั้งที่แตะวัน */}
+                    {!isMobile && <span className="hidden sm:contents">
                     <MeetingCellChips date={cell.iso} />
                     {specialByDate[cell.iso] && (
                       <span title={specialByDate[cell.iso]} className="truncate rounded-sm px-1.5 text-[10.5px] font-bold leading-[18px]" style={SPECIAL_STYLE}>
@@ -823,7 +826,7 @@ export function LeaveCalendar({
                         +{ots.length - 2} OT
                       </span>
                     )}
-                    </span>
+                    </span>}
                   </span>
                 );
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -20,6 +20,7 @@ import { leaveIconOf, leaveTypePresetFor } from "@/modules/report_task/lib/leave
 import type { CalendarEvent, CalendarEventType } from "@/modules/report_task/types";
 import { useEventColorStore } from "@/modules/report_task/store/event-color-store";
 import { now, todayIso, localDateStr } from "@/modules/report_task/lib/now";
+import { buildDayIndex, monthGridRange } from "./day-index";
 
 export type ViewKey = "dayGridMonth" | "timeGridWeek" | "timeGridDay" | "listMonth";
 
@@ -79,6 +80,18 @@ interface FullCalendarViewProps {
 /** ช่องว่างใต้ปฏิทินถึงขอบล่างของจอ — ใช้ค่าเดียวกับแถบรายชื่อ (calendar-rail.tsx) ให้ขอบล่างเสมอกัน */
 export const BOTTOM_GAP = 8;
 
+// Local (not UTC) — arg.date from FullCalendar's moreLinkClick is midnight
+// in the calendar's own timezone, so reading it back via toISOString()
+// would roll the date a day off for non-zero UTC offsets.
+function localYmd(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/** ความกว้างจอตอน mount — ตารางนี้วาดฝั่งเบราว์เซอร์เท่านั้น (อยู่หลัง TaskDataGate) จึงอ่านได้เลย */
+const viewportWidth = () => (typeof window === "undefined" ? 1920 : window.innerWidth);
+/** จำนวนจุดต่อวันบนมือถือ ตามความกว้างคอลัมน์ (ที่มาของตัวเลขอยู่ใน computeLayout) */
+const dotCapFor = (width: number) => Math.max(3, Math.min(8, Math.floor((width / 7 - 20) / 7)));
+
 export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarViewProps>(function FullCalendarView({
   events,
   onSelectEvent,
@@ -101,14 +114,14 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
   const hintRef = useRef<HTMLParagraphElement | null>(null);
   const [view, setView] = useState<ViewKey>("dayGridMonth");
   const [title, setTitle] = useState(initialTitle);
-  const [currentDate, setCurrentDate] = useState<Date>(INITIAL_DATE);
+  const [currentDate, setCurrentDate] = useState<Date>(() => new Date(INITIAL_DATE.getFullYear(), INITIAL_DATE.getMonth(), 1));
   // How many week-rows the month grid is actually showing right now — 5 or 6
   // depending on the month (fixedWeekCount stays false) — feeds the equal
   // row-height CSS var below: expandRows alone only grows a *short* row to
   // fill leftover space, it doesn't shrink a *busy* row back down to match,
   // so a quiet week rendered visibly shorter than one with events even with
   // expandRows on ("อยากให้มันเท่ากันทุกตารางเลย").
-  const [monthRowCount, setMonthRowCount] = useState(6);
+  const [monthRowCount, setMonthRowCount] = useState(() => monthGridRange(INITIAL_DATE).weeks);
   const [pickerOpen, setPickerOpen] = useState(false);
 
   // Fills whatever room is actually below the calendar's own position instead
@@ -126,7 +139,10 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
   // dots only in the month grid, tap a day to see what's actually on it
   // (already wired up here via onDateClick's day-summary popup). Desktop
   // keeps the full pill unchanged.
-  const [isNarrowViewport, setIsNarrowViewport] = useState(false);
+  //
+  // อ่านขนาดจอตั้งแต่รอบแรก — เดิมเริ่มเป็น false มือถือจึงวาดแถบแบบจอใหญ่ครบทุกรายการก่อน
+  // แล้วทิ้งมาวาดเป็นจุดใหม่ทั้งตาราง ตอนกดเข้าปฏิทิน (TOR แถว 157)
+  const [isNarrowViewport, setIsNarrowViewport] = useState(() => viewportWidth() < 640);
   // ~1024-1536px (a laptop window, not phone-narrow and not a full-width
   // monitor) — the desktop pill layout stayed identical across this whole
   // range even though CalendarRail's fixed 256px sidebar eats a much bigger
@@ -136,20 +152,20 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
   // one at this tier gives each still-shown chip more of the cell's width
   // instead of cramming the same count into less room — the rest already
   // collapse into the existing "+N" link either way.
-  const [isLaptopViewport, setIsLaptopViewport] = useState(false);
+  const [isLaptopViewport, setIsLaptopViewport] = useState(() => viewportWidth() >= 1024 && viewportWidth() < 1536);
   // A day cell is (viewport width) ÷ 7, so its usable width scales with the
   // phone continuously, not in steps — a flat dot cap fit fine on a 440px
   // phone but touched the cell's own edge on a 390px one ("พอเป็น 16 มันได้
   // แต่พอ 12 จุดมันเลย"). Asked to scale with the screen instead of jumping
   // between two fixed numbers ("ใหญ่ก็ได้เพิ่ม น้อยก็ลดลงตามสเกล") — computed
   // from the actual column width below (see setDotCap).
-  const [dotCap, setDotCap] = useState(6);
+  const [dotCap, setDotCap] = useState(() => dotCapFor(viewportWidth()));
   // ≥1024px (lg) only — CalendarRail (the "คนในองค์กร" card) shows up at the
   // exact same breakpoint. This card's *own* outer height gets pinned to
   // match it there (see cardHeight below) so the two cards start and end on
   // the same Y, dashboard-style, instead of the calendar's card shrink-
   // wrapping to its grid and ending well short of the rail's height.
-  const [isDesktop, setIsDesktop] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() => viewportWidth() >= 1024);
   const [cardHeight, setCardHeight] = useState<number>();
   // Passing FullCalendar's height as the string "100%" (to fill the
   // lg:flex-1 wrapper below) turned out to skip its liquid/expandRows row-
@@ -225,8 +241,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
       // does) rather than picked arbitrarily — floor((390/7 - 20) / 7) = 5,
       // floor((440/7 - 20) / 7) = 6. Clamped so it can't collapse to
       // nothing on a tiny screen or run away on a wide one.
-      const columnWidth = window.innerWidth / 7;
-      setDotCap(Math.max(3, Math.min(8, Math.floor((columnWidth - 20) / 7))));
+      setDotCap(dotCapFor(window.innerWidth));
 
       const desktop = window.innerWidth >= 1024;
       setIsDesktop(desktop);
@@ -397,7 +412,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
   // first mount (the ref may not be assigned yet at that point).
   function handleDatesSet(arg: DatesSetArg) {
     setTitle(arg.view.title);
-    setCurrentDate(arg.view.currentStart);
+    setCurrentDate((prev) => (prev.getTime() === arg.view.currentStart.getTime() ? prev : arg.view.currentStart));
     onViewDateChange?.(arg.view.currentStart);
     onRangeChange?.({ start: arg.view.currentStart, end: arg.view.currentEnd, viewType: arg.view.type as ViewKey });
     onActiveRangeChange?.({ start: arg.view.activeStart, end: arg.view.activeEnd });
@@ -460,12 +475,9 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
     onDateClick?.(arg.dateStr.slice(0, 10));
   }
 
-  // Local (not UTC) — arg.date from FullCalendar's moreLinkClick is midnight
-  // in the calendar's own timezone, so reading it back via toISOString()
-  // would roll the date a day off for non-zero UTC offsets.
-  function localYmd(date: Date) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-  }
+  // ดัชนีรายวัน + ฟังก์ชันตัวเดิมเมื่อข้อมูลไม่เปลี่ยน — FullCalendar วาดทุกช่องใหม่เมื่อได้ฟังก์ชันตัวใหม่
+  // ⚠ dayIndex ต้องอยู่ใน deps ของ renderDayCellContent เสมอ ไม่งั้นจุดบนมือถือค้างของเก่า
+  const dayIndex = useMemo(() => buildDayIndex(events), [events]);
 
   /** Month view only — replaces the plain day-number cell with, if a holiday
    *  falls on this date, a marker right BEFORE the number (asked for
@@ -478,11 +490,9 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
    *  with the date number or real events. Keeps the `fc-daygrid-day-number`
    *  class on the number itself so every existing today/weekend/other-month
    *  CSS rule (theme.css) still applies unchanged. */
-  function renderDayCellContent(arg: DayCellContentArg) {
+  const renderDayCellContent = useCallback((arg: DayCellContentArg) => {
     const ymd = localYmd(arg.date);
-    const holiday = events.find(
-      (e) => e.type === "holiday" && ymd >= e.start.slice(0, 10) && ymd < e.end.slice(0, 10)
-    );
+    const holiday = dayIndex.holidayOn(ymd);
     // Several titles carry a parenthetical official long-form after the
     // everyday name (e.g. "วันแม่แห่งชาติ (วันเฉลิมพระชนมพรรษา...)") — that
     // full string never fits legibly next to a date number no matter how far
@@ -552,13 +562,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
       // deployed ("ให้แสดงแค่จุดๆพอ" — just dots is enough). No count
       // threshold anymore, dots for every day that has anything.
       const DOT_CAP = dotCap;
-      const items = events.filter((e) => {
-        if (e.type === "holiday") return false;
-        const start = e.start.slice(0, 10);
-        const endRaw = e.end ? e.end.slice(0, 10) : start;
-        const end = endRaw > start ? endRaw : start;
-        return end === start ? ymd === start : ymd >= start && ymd < end;
-      });
+      const items = dayIndex.itemsOn(ymd);
       // One fewer dot than the cap whenever the "+N" badge has to show —
       // 6 dots plus the badge crammed the row right up against the cell's
       // own border on real phones ("มันล้นอะ"), even with overflow:hidden
@@ -609,7 +613,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
     }
 
     return numberRow;
-  }
+  }, [dayIndex, isNarrowViewport, view, dotCap, colors]);
 
   /** Tags today's cell so the product tour has a stable, always-findable spot to spotlight before demoing a drag-select — everything else about a day cell's identity shifts with the calendar page/view. */
   function handleDayCellDidMount(arg: DayCellMountArg) {
