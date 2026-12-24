@@ -8,19 +8,45 @@ import type { ReportPost, ReportTopic } from "@/modules/report_task/store/report
 import { withAiLock, worstCaseThb } from "./ai-budget";
 import { aiClientFor } from "./ai-billing";
 import { addUsage, costThb, effectiveCap, readBriefSettings, readUsage } from "./server";
-import { newPostsForReview, parseVerdict } from "./instant-rules";
-import { MODEL_PRICES_USD, THB_PER_USD } from "./types";
+import { deleteAiGrades, saveAiGrade } from "./instant-grades";
+import { newPostsForReview, parseVerdict, removedPostIds } from "./instant-rules";
+import { MODEL_PRICES_USD, THB_PER_USD, type BossBriefSettings } from "./types";
 
 const MAX_OUT = 600;
 type Feed = { topics?: ReportTopic[]; posts?: ReportPost[] };
 
+/** ตั้งค่าของบริษัทเมื่อเปิดตรวจรายงานทันที · ปิดอยู่ = null */
+async function instantOn(orgId: string): Promise<BossBriefSettings | null> {
+  const settings = await readBriefSettings(orgId);
+  return settings.instantReview && settings.enabled ? settings : null;
+}
+
+/** ถาม AI หนึ่งครั้งในคิวและเพดานเงินของบริษัท (ใช้ร่วมกันทั้งรายงานและคำขอเงิน/OT) · เงินไม่พอ = null */
+export function askInstant(orgId: string, settings: BossBriefSettings, prompt: string): Promise<string | null> {
+  return withAiLock(orgId, async () => {
+    const month = localDateStr(new Date()).slice(0, 7);
+    const [{ cap }, usage] = await Promise.all([effectiveCap(orgId, settings), readUsage(orgId, month)]);
+    const price = MODEL_PRICES_USD[settings.summaryModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!;
+    if (worstCaseThb(price, prompt.length, MAX_OUT, THB_PER_USD) > cap - usage.thb) return null;
+    const res = await (await aiClientFor(orgId)).chat.completions.create({
+      model: settings.summaryModel,
+      response_format: { type: "json_object" },
+      max_completion_tokens: MAX_OUT,
+      messages: [{ role: "user", content: prompt }],
+    });
+    await addUsage(orgId, month, costThb(settings.summaryModel, res.usage), "instant", settings.summaryModel);
+    return res.choices[0]?.message?.content ?? "";
+  });
+}
+
 /**
  * ส่งรายงานใหม่ให้ AI ตรวจทันที แล้วแจ้ง Boss เฉพาะฉบับที่ต้องดู
- * เกรดเป็นแค่ข้อเสนอในข้อความแจ้ง ไม่แตะคะแนนหรือเงิน · เรียกแบบไม่รอผล (การส่งรายงานต้องไม่ช้าและไม่พังตาม)
+ * เกรดเก็บไว้เป็นข้อเสนอทุกฉบับที่ตรวจ (instant-grades.ts) ไม่แตะคะแนนหรือเงิน · เรียกแบบไม่รอผล (การส่งรายงานต้องไม่ช้าและไม่พังตาม)
  */
 export async function reviewNewReports(orgId: string, before: Feed | null | undefined, after: Feed | null | undefined): Promise<void> {
-  const settings = await readBriefSettings(orgId);
-  if (!settings.instantReview || !settings.enabled) return;
+  await deleteAiGrades(orgId, removedPostIds(before, after));
+  const settings = await instantOn(orgId);
+  if (!settings) return;
   const posts = newPostsForReview(before, after, settings.topicIds);
   if (posts.length === 0) return;
 
@@ -35,21 +61,10 @@ grade = ความครบและชัดของรายงาน
 ${text}
 </report>`;
 
-    const verdict = await withAiLock(orgId, async () => {
-      const month = localDateStr(new Date()).slice(0, 7);
-      const [{ cap }, usage] = await Promise.all([effectiveCap(orgId, settings), readUsage(orgId, month)]);
-      const price = MODEL_PRICES_USD[settings.summaryModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!;
-      if (worstCaseThb(price, prompt.length, MAX_OUT, THB_PER_USD) > cap - usage.thb) return null;
-      const res = await (await aiClientFor(orgId)).chat.completions.create({
-        model: settings.summaryModel,
-        response_format: { type: "json_object" },
-        max_completion_tokens: MAX_OUT,
-        messages: [{ role: "user", content: prompt }],
-      });
-      await addUsage(orgId, month, costThb(settings.summaryModel, res.usage), "instant", settings.summaryModel);
-      return parseVerdict(res.choices[0]?.message?.content ?? "");
-    });
-    if (!verdict?.attention) continue;
+    const verdict = parseVerdict((await askInstant(orgId, settings, prompt)) ?? "");
+    if (!verdict) continue;
+    await saveAiGrade(orgId, post.id, { grade: verdict.grade, reason: verdict.reason, at: new Date().toISOString() });
+    if (!verdict.attention) continue;
 
     const [bosses, author] = await Promise.all([
       prisma.user.findMany({ where: { orgId, isActive: true, roles: { some: { role: { code: "CEO" } } } }, select: { id: true } }),

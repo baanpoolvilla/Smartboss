@@ -9,6 +9,9 @@ import { prisma } from "@smartboss/database";
 import { deleteFile as deleteStoredFile } from "@/lib/storage";
 import { canUserAccessReportTopic, listAccessibleTopicIds } from "@/modules/report_task/lib/room-access-server";
 import { COMPANY_FILES_PERMS } from "../permissions";
+import { forgetPurgedTexts } from "../lib/file-text";
+import { textKindOf } from "../lib/text-rules";
+import { previewPdfKey } from "@/lib/doc-preview";
 import type { ShareLinkRole, ShareLinkScope } from "../types";
 import { hashSharePassword, shareUnlockCookieName, shareUnlockMatches, shareUnlockValue, verifySharePasswordHash } from "../lib/share-password";
 
@@ -246,7 +249,10 @@ async function deleteOwnedStorage(orgId: string, keys: string[]): Promise<void> 
     const stillUsed = await prisma.companyFileVersion.count({ where: { storageKey: key, file: { orgId } } });
     if (stillUsed > 0) continue;
     await deleteStoredFile(key);
+    // PDF ที่แปลงจาก Office มีเนื้อหาเต็มของไฟล์ ต้องหายตามทุกเวอร์ชัน
+    if (textKindOf(key) === "office") await deleteStoredFile(previewPdfKey(key));
   }
+  await forgetPurgedTexts(orgId);
 }
 
 export interface UploadedFileInfo {

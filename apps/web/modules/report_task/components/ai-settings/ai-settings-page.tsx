@@ -286,6 +286,18 @@ export function AiSettingsPage() {
             onChange={(v) => post({ action: "settings", instantReview: v }, v ? "เปิดตรวจรายงานทันทีแล้ว" : "ปิดตรวจรายงานทันทีแล้ว")}
           />
         </div>
+        <div className="mt-4 flex items-center gap-3 border-t border-[var(--line)] pt-4">
+          <span className="min-w-0 flex-1">
+            <h2 className={h2}>ตรวจคำขอเงิน/OT ทันที</h2>
+            <span className={soft}>ส่งข้อความในคำขอเบิกเงินและ OT ใหม่ให้ AI อ่าน แล้วแจ้งคนที่ต้องอนุมัติเฉพาะใบที่ควรดู · ไม่ส่งยอดเงิน OT · ไม่เปลี่ยนสถานะคำขอ · เสียเงินทุกใบ (นับในเพดานเดียวกัน)</span>
+          </span>
+          <Switch
+            label="ตรวจคำขอเงิน/OT ทันที"
+            on={view.settings.instantRequestReview === true}
+            disabled={ro || busy}
+            onChange={(v) => post({ action: "settings", instantRequestReview: v }, v ? "เปิดตรวจคำขอเงิน/OT ทันทีแล้ว" : "ปิดตรวจคำขอเงิน/OT ทันทีแล้ว")}
+          />
+        </div>
       </section>
 
       {/* 6. ประวัติ */}

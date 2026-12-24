@@ -24,6 +24,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/modules/report_task/components/ui/dialog";
+import { AiGradeNote } from "@/modules/report_task/components/report-feed/ai-grade-note";
 import { useReportTaskOpener } from "@/modules/report_task/components/report-feed/use-report-task-opener";
 import { useReportWorkOrderOpener } from "@/modules/report_task/components/report-feed/use-report-work-order-opener";
 import { getUser, users as directoryUsers, departments, isOwner } from "@/modules/report_task/lib/directory";
@@ -1835,6 +1836,9 @@ export function ReportCard({
           })}
         </div>
       )}
+
+      {/* เกรดที่ AI เสนอ — เฉพาะคนที่ให้สติกเกอร์คะแนนได้ (isOwner) */}
+      {isOwner(viewingAsUserId) && <AiGradeNote postId={post.id} createdAt={post.createdAt} editedAt={post.editedAt} />}
 
       {/* Discord-style "who reacted" popup — opened by clicking a reaction
           pill above. A tab per emoji the post actually has (skips straight

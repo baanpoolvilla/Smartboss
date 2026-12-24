@@ -31,6 +31,7 @@ import {
 } from "./lib/data";
 import { dateOnly, insertEvent, loadRequests, pettyBalances, readSettings, withRequestsTenant, withRequestsTenantAfter, ymd, type RequestView, type Tx } from "./lib/db";
 import { clearActionNotifications, notifyApprovers, notifyClear, notifyPayers, notifyPettySpendReviewers, notifyPettyTopupApprovers, notifyPettyTopupResult, notifyResult } from "./lib/notify";
+import { reviewNewRequest } from "./lib/ai-review";
 import { usersWithPermission } from "@/modules/maintenance/data/notify";
 import { readReceipt } from "./lib/receipt-ai";
 import { accountLabel, mustUseCompanyAccount, parseCompanyAccounts, slipFromMatches } from "./lib/company-accounts";
@@ -831,6 +832,8 @@ export async function createRequestAction(input: CreateInput): Promise<Result<{ 
         return { id: row.id, code: row.code };
       },
     );
+    // ไม่รอผล — ปิดสวิตช์ตรวจคำขอทันทีอยู่ = ไม่ทำอะไร
+    void reviewNewRequest(orgId, [created], kind, prep.workDate, f, session.userId);
     const createdBrief = { id: created.id, code: created.code, kind, title: f.title, netAmount: f.netAmount, beneficiaryName: f.beneficiaryName };
     if (autoRule) {
       void notifyPayers(orgId, createdBrief, [f.beneficiaryUserId ?? "", session.userId]);
@@ -937,6 +940,7 @@ export async function createOtGroupAction(
         return out;
       },
     );
+    void reviewNewRequest(orgId, created, "ot", preps[0]!.workDate, preps[0]!.fields, session.userId);
     created.forEach((c, i) => {
       const f = preps[i]!.fields;
       // ไม่มียอด = HR ต้องใส่เงินในใบ → แจ้ง HR ว่า "รอใส่ยอด"

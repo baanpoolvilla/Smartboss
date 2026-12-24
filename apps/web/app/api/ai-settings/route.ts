@@ -39,6 +39,7 @@ export async function POST(req: Request) {
           askModel: typeof body.askModel === "string" ? body.askModel : undefined,
           assistantEnabled: typeof body.assistantEnabled === "boolean" ? body.assistantEnabled : undefined,
           instantReview: typeof body.instantReview === "boolean" ? body.instantReview : undefined,
+          instantRequestReview: typeof body.instantRequestReview === "boolean" ? body.instantRequestReview : undefined,
         });
       }
       return Response.json(await view());

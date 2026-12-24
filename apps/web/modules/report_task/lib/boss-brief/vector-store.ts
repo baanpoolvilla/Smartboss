@@ -24,13 +24,33 @@ export interface VectorBackend {
 }
 export type Sql = (text: string, params: unknown[]) => Promise<unknown>;
 
-export async function searchWith(backend: VectorBackend, orgId: string, items: Item[], vector: number[], top: number): Promise<Hit[]> {
-  if (!items.length) return [];
-  const ids = items.map((i) => i.id);
+/** เวกเตอร์ที่แอปมี: madeFrom = รหัส → hash ของข้อความที่ใช้ทำ · fresh = เพิ่งทำในครั้งนี้ · load = ขอเวกเตอร์ตามรหัส */
+export interface Source {
+  madeFrom: ReadonlyMap<string, string>;
+  fresh: Item[];
+  load(ids: string[]): Promise<Item[]>;
+}
+const PUSH_BATCH = 200;
+
+/** ค้นที่ที่เก็บภายนอก — โหลดเวกเตอร์จากแอปเฉพาะรายการที่ที่นั่นยังไม่มีหรือเก่ากว่า */
+export async function searchStored(backend: VectorBackend, orgId: string, source: Source, vector: number[], top: number): Promise<Hit[]> {
+  const ids = [...source.madeFrom.keys()];
+  if (!ids.length) return [];
   const have = await backend.existing(orgId, ids);
-  const todo = items.filter((i) => have.get(i.id) !== i.hash);
-  if (todo.length) await backend.upsert(orgId, todo);
+  // ของที่เพิ่งทำส่งทับเสมอ แม้ hash ตรง — ซ่อมแถวที่เคยเก็บเวกเตอร์เก่าไว้ใต้ hash ใหม่
+  if (source.fresh.length) await backend.upsert(orgId, source.fresh);
+  const sent = new Set(source.fresh.map((f) => f.id));
+  const missing = ids.filter((id) => !sent.has(id) && have.get(id) !== source.madeFrom.get(id));
+  for (let i = 0; i < missing.length; i += PUSH_BATCH) {
+    const items = await source.load(missing.slice(i, i + PUSH_BATCH));
+    if (items.length) await backend.upsert(orgId, items);
+  }
   return backend.search(orgId, ids, vector, top);
+}
+
+export function searchWith(backend: VectorBackend, orgId: string, items: Item[], vector: number[], top: number): Promise<Hit[]> {
+  const load = async (ids: string[]) => items.filter((i) => ids.includes(i.id));
+  return searchStored(backend, orgId, { madeFrom: new Map(items.map((i) => [i.id, i.hash])), fresh: [], load }, vector, top);
 }
 
 export function pgvectorBackend(sql: Sql): VectorBackend {
@@ -51,8 +71,12 @@ export function pgvectorBackend(sql: Sql): VectorBackend {
     },
     async search(orgId, ids, vector, top) {
       const rows = (await sql(
-        `SELECT source_id, 1 - (embedding <=> $3::vector) AS score FROM core.search_vectors_pg
-         WHERE org_id = $1 AND source_id = ANY($2::text[]) ORDER BY embedding <=> $3::vector LIMIT ${Math.floor(top)}`,
+        // กรองบริษัท+สิทธิ์ให้เสร็จก่อนแล้วค่อยเรียง (MATERIALIZED) — ดัชนี HNSW กรองทีหลัง
+        // เวกเตอร์ของบริษัทอื่นที่ใกล้กว่าจะเบียดจนผลของบริษัทนี้หายเงียบ ๆ
+        `WITH mine AS MATERIALIZED (
+           SELECT source_id, embedding FROM core.search_vectors_pg WHERE org_id = $1 AND source_id = ANY($2::text[])
+         )
+         SELECT source_id, 1 - (embedding <=> $3::vector) AS score FROM mine ORDER BY embedding <=> $3::vector LIMIT ${Math.floor(top)}`,
         [orgId, ids, vec(vector)],
       )) as { source_id: string; score: number }[];
       return rows.map((r) => ({ id: r.source_id, score: Number(r.score) }));

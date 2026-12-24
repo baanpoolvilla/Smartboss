@@ -78,6 +78,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   scores: "คะแนน",
   people: "รายชื่อพนักงาน",
   app_pages: "หน้าในระบบ",
+  search_company_files: "ไฟล์บริษัท",
 };
 
 /**
@@ -148,6 +149,8 @@ export interface BossBriefSettings {
   assistantEnabled?: boolean;
   /** ส่งรายงานใหม่ให้ AI ตรวจทันที (TOR แถว 57, 118) — ไม่มีค่า = ปิด เพราะมีค่า AI ทุกฉบับ */
   instantReview?: boolean;
+  /** ส่งคำขอเงิน/OT ใหม่ให้ AI ตรวจทันที (TOR แถว 57) — ไม่มีค่า = ปิด · แยกจาก instantReview เพราะบริษัทที่เปิดตรวจรายงานไว้ไม่ได้ตกลงส่งเรื่องเงิน */
+  instantRequestReview?: boolean;
 }
 
 export const DEFAULT_BRIEF_SETTINGS: BossBriefSettings = {
@@ -178,7 +181,7 @@ export const THB_PER_USD = 36;
 
 /** ใช้เงินกับอะไร — แยกให้เห็นในหน้าตั้งค่า AI */
 export type AiUsageKind = "summary" | "ask" | "range" | "image" | "instant";
-export const AI_USAGE_LABEL: Record<AiUsageKind, string> = { summary: "สรุปหลังปิดรอบ", ask: "ถาม AI", range: "สรุปรวมหลายวัน", image: "อ่านรูปในรายงาน", instant: "ตรวจรายงานทันที" };
+export const AI_USAGE_LABEL: Record<AiUsageKind, string> = { summary: "สรุปหลังปิดรอบ", ask: "ถาม AI", range: "สรุปรวมหลายวัน", image: "อ่านรูปในรายงาน", instant: "ตรวจรายงาน/คำขอทันที" };
 /** ประวัติการเรียก AI ล่าสุด (เก็บ 200 รายการ) */
 export interface AiUsageLog {
   at: string;
