@@ -14,7 +14,8 @@
     "./audit": "./audit.ts",
     "./cookies": "./cookies.ts",
     "./schema": "./schema.ts",
-    "./permissions": "./permissions.ts"
+    "./permissions": "./permissions.ts",
+    "./cache": "./cache.ts"
   },
   "scripts": {
     "test": "node --test --import tsx ./__tests__/jwt.test.ts ./__tests__/permissions.test.ts ./__tests__/scope.test.ts ./__tests__/totp.test.ts",

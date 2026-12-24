@@ -1,4 +1,5 @@
 import { prisma } from "@smartboss/database";
+import { cached, cacheTtl } from "./cache";
 import { ROLE_GRANTS } from "@smartboss/database/defaults";
 
 export interface AuthUser {
@@ -21,8 +22,15 @@ export interface AuthUser {
   headOfDepartmentIds: string[];
 }
 
+async function rolePermissionCodes(roleId: string): Promise<string[]> {
+  const rows = await prisma.rolePermission.findMany({ where: { roleId }, select: { permission: { select: { code: true } } } });
+  return rows.map((r) => r.permission.code);
+}
+
 /** โหลด roles (code) + permissions (code) ของ user จาก DB */
 export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
+  // TOR แถว 13: เปิดแคชแล้ว "บทบาทนี้มีสิทธิ์อะไร" อ่านจากแคช — ตัวผู้ใช้/บทบาทที่ถือ/การปิดบัญชียังอ่านสดทุกครั้ง
+  const ttl = cacheTtl();
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
@@ -30,7 +38,7 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
         include: {
           role: {
             include: {
-              permissions: { include: { permission: true } },
+              permissions: ttl ? false : { include: { permission: true } },
             },
           },
         },
@@ -51,9 +59,12 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
   // เจ้าของบริษัท (13/12/2569) ได้สิทธิ์ระดับผู้ดูแลระบบ (ชุดของ ADMIN: ผู้ใช้ บทบาท โมดูล ตั้งค่าทุกโมดูล ความปลอดภัย ดูทั้งบริษัท) เพิ่มจากบทบาท
   // — เจ้าของที่เป็น Boss (CEO) ใช้งานคนเดียวได้ตั้งแต่วันแรก · ไม่รวมเงินเดือน (มาจากบทบาทเท่านั้น)
   const isOwner = !!user.orgId && user.organization?.ownerUserId === user.id;
+  const roleCodes = ttl
+    ? (await Promise.all(user.roles.map((ur) => cached(`role-perms:${ur.roleId}`, () => rolePermissionCodes(ur.roleId), ttl)))).flat()
+    : user.roles.flatMap((ur) => (ur.role as unknown as { permissions: { permission: { code: string } }[] }).permissions.map((rp) => rp.permission.code));
   const permissions = Array.from(
     new Set([
-      ...user.roles.flatMap((ur) => ur.role.permissions.map((rp) => rp.permission.code)),
+      ...roleCodes,
       ...(isOwner ? (ROLE_GRANTS.ADMIN ?? []) : []),
     ])
   );

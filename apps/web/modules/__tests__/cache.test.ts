@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cached, cacheTtl } from "../../lib/cache";
+import { cached, cacheTtl, uncache } from "../../lib/cache";
 
 test("แคช: ปิดเป็นค่าเริ่มต้น · เปิดแล้วอ่านครั้งเดียวในอายุแคช (ไม่มี Redis ใช้หน่วยความจำ)", async () => {
   assert.equal(cacheTtl({}), 0);
@@ -15,4 +15,23 @@ test("แคช: ปิดเป็นค่าเริ่มต้น · เ�
   assert.deepEqual(await cached("t:on", load, 60), { n: 3 });
   assert.deepEqual(await cached("t:on", load, 60), { n: 3 });
   assert.equal(loads, 3);
+});
+
+test("แคช: ล้างแล้วอ่านใหม่ · ล้างระหว่างกำลังอ่าน ค่าเก่าไม่ถูกเก็บ", async () => {
+  process.env.CACHE_TTL_SECONDS = "60";
+  let n = 0;
+  const load = async () => ++n;
+  assert.equal(await cached("t:drop", load), 1);
+  assert.equal(await cached("t:drop", load), 1);
+  await uncache("t:drop");
+  assert.equal(await cached("t:drop", load), 2);
+  await uncache("t:drop");
+  let release = () => {};
+  const slow = cached("t:drop", () => new Promise<number>((r) => (release = () => r(99))));
+  await new Promise((r) => setTimeout(r, 5));
+  await uncache("t:drop");
+  release();
+  assert.equal(await slow, 99);
+  assert.equal(await cached("t:drop", load), 3);
+  delete process.env.CACHE_TTL_SECONDS;
 });

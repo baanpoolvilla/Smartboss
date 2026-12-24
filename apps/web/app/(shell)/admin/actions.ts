@@ -13,6 +13,7 @@ import {
   type OrgSession,
 } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { uncache } from "@/lib/cache";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { organizationExists } from "@/modules/admin/data/orgs";
 import { PERFORMANCE_CATEGORIES, loadPerformanceSettings } from "@/lib/performance";
@@ -509,6 +510,7 @@ export async function setRolePermissionsAction(formData: FormData) {
       skipDuplicates: true,
     }),
   ]);
+  await uncache(`role-perms:${roleId}`);
 
   await audit({
     userId: session.userId,
@@ -534,6 +536,7 @@ export async function deleteRoleAction(formData: FormData) {
   }
 
   await prisma.role.delete({ where: { id: roleId } });
+  await uncache(`role-perms:${roleId}`);
   await audit({ userId: session.userId, action: "ROLE_DELETED", targetId: roleId });
   redirect("/admin/roles");
 }
@@ -549,6 +552,7 @@ export async function createDepartmentAction(formData: FormData) {
   const department = await prisma.department.create({
     data: { orgId: session.orgId, name, description: description || null },
   });
+  await uncache(`departments:${session.orgId}`);
   await audit({
     userId: session.userId,
     action: "DEPARTMENT_CREATED",
@@ -571,6 +575,7 @@ export async function updateDepartmentAction(formData: FormData) {
     where: { id: departmentId },
     data: { name, description: description || null },
   });
+  await uncache(`departments:${session.orgId}`);
   await audit({ userId: session.userId, action: "DEPARTMENT_UPDATED", targetId: departmentId });
   revalidatePath(`/admin/departments/${departmentId}`);
   revalidatePath("/admin/departments");
@@ -673,6 +678,7 @@ export async function deleteDepartmentAction(formData: FormData) {
   }
 
   await prisma.department.delete({ where: { id: departmentId } });
+  await uncache(`departments:${session.orgId}`);
   await audit({ userId: session.userId, action: "DEPARTMENT_DELETED", targetId: departmentId });
   redirect("/admin/departments");
 }
@@ -721,6 +727,7 @@ export async function toggleModuleAction(formData: FormData) {
     update: { isEnabled: enable },
     create: { orgId: session.orgId, moduleId, isEnabled: enable },
   });
+  await uncache(`modules:${session.orgId}`);
 
   await audit({
     userId: session.userId,
