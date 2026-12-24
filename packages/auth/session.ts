@@ -101,8 +101,8 @@ async function liveSession(claims: AccessTokenClaims): Promise<(Session & { twoF
     orgId: user.orgId,
     roles: user.roles,
     permissions: user.permissions,
-  };
     twoFactorOn: user.twoFactorOn,
+  };
 }
 
 function toSession(claims: AccessTokenClaims): Session {
