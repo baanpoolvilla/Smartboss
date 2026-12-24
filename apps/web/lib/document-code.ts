@@ -34,19 +34,21 @@ export function currentBuddhistYear(now = new Date()): string {
  * @param tx     prisma client ใน transaction
  * @param orgId  "" สำหรับเลขระดับแพลตฟอร์ม (รหัสบริษัท)
  * @param period "-" เมื่อไม่ต้องแยกตามปี
+ * @param count  จองทีเดียวหลายเลขติดกัน — คืนเลขแรก
  */
 async function reserveNumber(
   tx: PrismaTx,
   orgId: string,
   docType: DocType,
-  period: string
+  period: string,
+  count = 1
 ): Promise<number> {
   const rows = await tx.$queryRaw<{ value: number }[]>`
     INSERT INTO core.document_counters (org_id, doc_type, period, next_value)
-    VALUES (${orgId}, ${docType}, ${period}, 2)
+    VALUES (${orgId}, ${docType}, ${period}, ${count + 1}::int)
     ON CONFLICT (org_id, doc_type, period)
-      DO UPDATE SET next_value = core.document_counters.next_value + 1
-    RETURNING next_value - 1 AS value
+      DO UPDATE SET next_value = core.document_counters.next_value + ${count}::int
+    RETURNING next_value - ${count}::int AS value
   `;
   const value = rows[0]?.value;
   if (value === undefined) throw new Error("จองเลขที่เอกสารไม่สำเร็จ");
@@ -69,6 +71,14 @@ export async function nextWorkOrderCode(tx: PrismaTx, orgId: string): Promise<st
   const year = currentBuddhistYear();
   const n = await reserveNumber(tx, orgId, "WO", year);
   return `WO-${year}-${pad(n, 4)}`;
+}
+
+/** เลขที่ใบงานซ่อมหลายใบติดกัน — ใช้ตอนระบบเปิดใบงาน PM ทีเดียวทั้งบริษัท */
+export async function nextWorkOrderCodes(tx: PrismaTx, orgId: string, count: number): Promise<string[]> {
+  if (count <= 0) return [];
+  const year = currentBuddhistYear();
+  const first = await reserveNumber(tx, orgId, "WO", year, count);
+  return Array.from({ length: count }, (_, i) => `WO-${year}-${pad(first + i, 4)}`);
 }
 
 /** เลขที่งานในบอร์ดถัดไป — T-2569-0001 (แยกตามบริษัทและปี พ.ศ.) */

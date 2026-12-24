@@ -5,7 +5,7 @@ import "server-only";
 import { prisma } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 
-import { nextWorkOrderCode } from "@/lib/document-code";
+import { nextWorkOrderCodes } from "@/lib/document-code";
 import { closePendingScoreRequests } from "@/lib/score-request-store";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { notifyUser, notifyUsers, propertyCaretaker } from "@/modules/maintenance/data/notify";
@@ -70,8 +70,8 @@ export async function generateWorkOrdersForDuePms(): Promise<{
   for (const pm of duePms) byOrg.set(pm.orgId, [...(byOrg.get(pm.orgId) ?? []), pm]);
   // แผนที่มีใบค้างอยู่แล้ว ถามทีเดียวทั้งชุด (ในทรานแซกชันข้างล่างยังตรวจซ้ำรายแผนอีกชั้น)
   const hasOpen = await pmIdsWithOpenOrders(duePms);
-  const openFor = async (pm: (typeof duePms)[number], logs: Parameters<typeof logActivities>[1]) => {
-    if (pmUsesRounds(roundOrgs.get(pm.orgId), pm)) return;
+  const canOpen = (pm: (typeof duePms)[number]) => {
+    if (pmUsesRounds(roundOrgs.get(pm.orgId), pm)) return false;
     /**
      * ข้ามถ้ามีใบงานที่ยังไม่ปิดผูก PM นี้อยู่แล้ว (กันสร้างซ้ำ)
      *
@@ -84,27 +84,34 @@ export async function generateWorkOrdersForDuePms(): Promise<{
      * (อาการ "PM ไม่นับรอบต่อไป") — หน้า /maintenance/pm เช็คทั้งสองช่องอยู่
      * แล้ว (ตัวแปร `pending`) ตรงนี้คือที่เดียวที่ยังเช็คไม่ครบ
      */
-    if (hasOpen.has(pm.id)) return;
+    return !hasOpen.has(pm.id);
+  };
 
+  /** เปิดใบของหลายแผนในบริษัทเดียวกันด้วยทรานแซกชันเดียว (10,000 บริษัท: ทีละแผนเกิน 5 นาที) */
+  const openBatch = async (orgId: string, pms: typeof duePms, logs: Parameters<typeof logActivities>[1]) => {
     // ใบงานที่ระบบสร้างเองก็ต้องมีเลขที่เหมือนใบที่คนสร้าง ไม่งั้นช่างอ้างถึงไม่ได้
     const made = await prisma.$transaction(async (tx) => {
       // กันสองรอบของ cron ที่วิ่งทับกัน (หรือคนเปิดใบเองพร้อมกัน) เห็น "ยังไม่มีใบ" พร้อมกัน
-      // แล้วสร้างซ้อนสองใบ — ล็อกต่อ PM แล้วเช็คซ้ำในทรานแซกชันเดียวกัน
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`pm-auto-wo:${pm.id}`}))`;
-      const again = await tx.workOrder.findFirst({
+      // แล้วสร้างซ้อนสองใบ — ล็อกต่อ PM (เรียงลำดับเดียวกันเสมอ กันล็อกไขว้) แล้วเช็คซ้ำในทรานแซกชันเดียวกัน
+      const ids = pms.map((pm) => pm.id).sort();
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('pm-auto-wo:' || id)) FROM unnest(${ids}::text[]) AS id`;
+      const again = await tx.workOrder.findMany({
         where: {
-          orgId: pm.orgId,
+          orgId,
           status: { in: ["open", "in_progress"] },
-          OR: [{ pmScheduleId: pm.id }, { pmScheduleIds: { has: pm.id } }],
+          OR: [{ pmScheduleId: { in: ids } }, { pmScheduleIds: { hasSome: ids } }],
         },
-        select: { id: true },
+        select: { pmScheduleId: true, pmScheduleIds: true },
       });
-      if (again) return null;
-      const code = await nextWorkOrderCode(tx, pm.orgId);
-      return tx.workOrder.create({
-        data: {
-          orgId: pm.orgId,
-          code,
+      const taken = new Set(again.flatMap((w) => [w.pmScheduleId, ...w.pmScheduleIds]));
+      const todo = pms.filter((pm) => !taken.has(pm.id));
+      if (todo.length === 0) return [];
+      const codes = await nextWorkOrderCodes(tx, orgId, todo.length);
+      return tx.workOrder.createManyAndReturn({
+        select: { id: true, code: true, title: true, pmScheduleId: true },
+        data: todo.map((pm, n) => ({
+          orgId,
+          code: codes[n]!,
           propertyId: pm.propertyId,
           assetId: pm.assetId,
           // ผู้รับผิดชอบ: ตามแผน PM → คนสร้างแผน ("ออโต้มันต้องตามคนสร้างสิ") → ผู้ดูแลบ้านหลังนั้น
@@ -123,20 +130,20 @@ export async function generateWorkOrdersForDuePms(): Promise<{
           // ถ้าไม่สืบทอด ระบบจะทวงให้บันทึกค่าใช้จ่ายทุกใบจนคนกรอก 0 ไปเรื่อย ๆ
           requiresExpense: pm.requiresExpense,
           autoCreated: true,
-        },
+        })),
       });
     });
-    if (made) {
-      created++;
+    created += made.length;
+    for (const wo of made) {
       logs.push({
         userId: null,
         actorLabel: "ระบบ (PM ครบกำหนด)",
         entity: "work_order",
-        entityId: made.id,
-        entityCode: made.code,
+        entityId: wo.id,
+        entityCode: wo.code,
         action: "create",
-        summary: `เปิดใบงานอัตโนมัติจาก PM ${made.code} "${made.title}"`,
-        detail: { pmScheduleId: pm.id },
+        summary: `เปิดใบงานอัตโนมัติจาก PM ${wo.code} "${wo.title}"`,
+        detail: { pmScheduleId: wo.pmScheduleId },
       });
     }
   };
@@ -144,7 +151,17 @@ export async function generateWorkOrdersForDuePms(): Promise<{
   await forEachOrg("pm-work-orders", [...byOrg.keys()], async (orgId) => {
     const logs: Parameters<typeof logActivities>[1] = [];
     try {
-      for (const pm of byOrg.get(orgId)!) await openFor(pm, logs);
+      const pms = byOrg.get(orgId)!.filter(canOpen);
+      for (let i = 0; i < pms.length; i += 50) {
+        const chunk = pms.slice(i, i + 50);
+        try {
+          await openBatch(orgId, chunk, logs);
+        } catch (error) {
+          if (chunk.length === 1) throw error;
+          // มีแผนหนึ่งเปิดไม่ได้ ทั้งชุดถูกยกเลิก — ทำทีละแผน แผนที่ดียังได้ใบเหมือนเดิม
+          for (const pm of chunk) await openBatch(orgId, [pm], logs);
+        }
+      }
     } finally {
       await logActivities(orgId, logs); // พังกลางทาง ใบที่สร้างไปแล้วยังมีประวัติ
     }
