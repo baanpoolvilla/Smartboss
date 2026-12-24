@@ -274,6 +274,15 @@ sudo grep FIELD_ENCRYPTION_KEY /etc/smartboss/smartboss.env
 
 ## 6. เปิดของสำเร็จรูป
 
+> **อิมเมจ MinIO ดึงจาก Docker Hub ไม่ได้แล้ว** (ตรวจ 24/12/2569: `minio/minio` และ `minio/mc` ถูกถอดออก)
+> เครื่องที่มีอิมเมจอยู่แล้วใช้ต่อได้ แต่ **ห้าม `docker image prune -a`** และให้เก็บสำเนาไว้นอกเครื่อง
+>
+> ```bash
+> sudo sh -c 'docker save minio/minio:latest minio/mc:latest | gzip > /opt/smartboss/minio-images.tar.gz'
+> # เครื่องใหม่: คัดลอกไฟล์ไป แล้วรันก่อนคำสั่งด้านล่าง
+> gunzip -c minio-images.tar.gz | sudo docker load
+> ```
+
 ```bash
 cd /opt/smartboss
 sudo -u smartboss docker compose -f deploy/docker-compose.yml up -d postgres redis minio
