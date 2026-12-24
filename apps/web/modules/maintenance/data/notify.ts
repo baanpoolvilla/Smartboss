@@ -3,6 +3,7 @@ import { prisma } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 
 import { announceNotification } from "@/lib/notify-push";
+import { queuedLine } from "@/lib/queue";
 import { maintenanceHrefFor } from "@/modules/notifications/derive";
 import { topicForCoreType } from "@/modules/notifications/prefs";
 import { wantsTopic } from "@/lib/notification-prefs";
@@ -93,7 +94,8 @@ export async function notifyUser(
       tag: input.referenceId ? `n-${type}-${input.referenceId}` : undefined,
     });
   }
-  if (input.line) await sendLine(orgId, userId, input.line);
+  const line = input.line;
+  if (line) await queuedLine({ to: "org", orgId, userId, message: line }, () => sendLine(orgId, userId, line));
 }
 
 /** แจ้งเตือนหลายคนพร้อมกัน (ตัดคนซ้ำออก) */

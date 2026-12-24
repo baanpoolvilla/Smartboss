@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getSession } from "@smartboss/auth";
 import { wfFetch, WorkforceError, WorkforceUnavailableError } from "@/modules/hr/lib/api";
+import { checkinPhotoToWebp } from "@/lib/storage/checkin-photo";
 import { CHECKIN_PHOTO_ENABLED } from "@/modules/hr/lib/app-clock";
 import { signCheckinAttempt } from "@/modules/hr/lib/checkin-attempt-proof";
 import { todayIso } from "@/modules/hr/lib/date";
@@ -298,11 +299,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (input.photoBase64 !== undefined) {
+      const photo = await checkinPhotoToWebp({ base64: input.photoBase64, contentType: input.photoContentType ?? "image/jpeg" });
       await wfFetch(`/time-events/photo-checkin-sessions/${created.id}/evidence`, {
         method: "POST",
         body: {
-          photo_base64: input.photoBase64,
-          content_type: input.photoContentType ?? "image/jpeg",
+          photo_base64: photo.base64,
+          content_type: photo.contentType,
           captured_at_client: capturedAtClient,
           live_capture: true,
         },

@@ -5,7 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { vector } from "@electric-sql/pglite/vector";
 import { readFileSync } from "node:fs";
 
-import { bullEnabled, dispatch, type PushJob } from "../../lib/queue-rules";
+import { bullEnabled, dispatch, isStalePush, type PushJob } from "../../lib/queue-rules";
 import { meiliBackend, pgvectorBackend, searchWith, vectorBackend } from "../report_task/lib/boss-brief/vector-store";
 
 const job: PushJob = { orgId: "o", userIds: ["u"], payload: { title: "t" } };
@@ -22,6 +22,12 @@ test("คิว: เข้าคิวได้ไม่ส่งตรง · �
   assert.equal(await run(false, async () => assert.fail("ไม่ควรเข้าคิว")), 1);
   assert.equal(bullEnabled({ QUEUE_BULL: "1" }), false);
   assert.equal(bullEnabled({ QUEUE_BULL: "1", REDIS_URL: "redis://x" }), true);
+});
+
+test("คิว: แจ้งเตือนที่ค้างนานข้ามไป ของเพิ่งเข้าคิวยังส่ง", () => {
+  const now = Date.now();
+  assert.equal(isStalePush(now - 60_000, now), false);
+  assert.equal(isStalePush(now - 24 * 3600_000, now), true);
 });
 
 test("pgvector: สคริปต์เปิดใช้ + ค้นเรียงถูก เฉพาะรหัสที่ให้และบริษัทตัวเอง", async () => {

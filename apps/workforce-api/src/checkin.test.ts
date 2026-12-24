@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { schema, withTenant } from '@workforce/db';
 import { uuidv4 } from '@workforce/domain';
 import { eq } from 'drizzle-orm';
@@ -21,6 +24,7 @@ interface Employee {
 // 1x1 PNG ที่เล็กที่สุดที่ยัง decode ได้ — เนื้อหาไม่สำคัญ ที่สำคัญคือ checksum
 const TINY_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const TINY_WEBP = 'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
 const OTHER_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -104,6 +108,7 @@ async function enrollDevice(employee: Employee): Promise<string> {
 
 interface CheckinOptions {
   photo?: string | null;
+  contentType?: 'image/png' | 'image/webp';
   liveCapture?: boolean;
   location?: { latitude: number; longitude: number; accuracy_m: number } | null;
   capturedAt?: string;
@@ -139,7 +144,7 @@ async function checkin(
         token: employee.token,
         payload: {
           photo_base64: photo,
-          content_type: 'image/png',
+          content_type: options.contentType ?? 'image/png',
           captured_at_client: capturedAt,
           live_capture: options.liveCapture ?? true,
         },
@@ -624,6 +629,32 @@ describe('evidence storage and access', () => {
     expect(object?.objectKey).toContain('checkin_photo');
     // retention ต้องถูกตั้งเสมอ — ห้ามเก็บรูปตลอดไป (spec §6.3)
     expect(object?.retentionUntil).toBe('2026-10-30');
+  });
+
+  it('เก็บรูป WebP ตามไบต์ที่ได้รับ และค่าแฮชตรงกับไฟล์ที่เก็บจริง', async () => {
+    const employee = await createEmployee('รูป WebP');
+    const fingerprint = `fp-${uuidv4()}`;
+    await call(harness, 'POST', '/mobile-devices/enroll', {
+      token: employee.token,
+      idempotencyKey: uuidv4(),
+      payload: { device_fingerprint: fingerprint, platform: 'android' },
+    });
+    await assignPolicy(await createPolicyGroup(), employee.employmentId);
+    const { sessionId } = await checkin(employee, { fingerprint, photo: TINY_WEBP, contentType: 'image/webp' });
+
+    const [row] = await withTenant(harness.database.db, tenant.tenantId, async (tx) =>
+      tx
+        .select({ evidence: schema.photoEvidenceObjects, object: schema.storageObjects })
+        .from(schema.photoEvidenceObjects)
+        .innerJoin(schema.storageObjects, eq(schema.storageObjects.id, schema.photoEvidenceObjects.storageObjectId))
+        .where(eq(schema.photoEvidenceObjects.sessionId, sessionId)),
+    );
+    expect(row?.object.objectKey).toMatch(/\.webp$/);
+    expect(row?.object.contentType).toBe('image/webp');
+    const stored = readFileSync(join(harness.config.STORAGE_FILESYSTEM_ROOT, row!.object.objectKey));
+    expect(stored.equals(Buffer.from(TINY_WEBP, 'base64'))).toBe(true);
+    const hash = createHash('sha256').update(stored).digest();
+    expect(Buffer.from(row!.evidence.sha256).equals(hash)).toBe(true);
   });
 
   it('hands out a short-lived signed URL and audits every access', async () => {

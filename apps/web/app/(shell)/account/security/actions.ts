@@ -15,6 +15,7 @@ import {
 import { prisma } from "@smartboss/database";
 import { fieldEncryptionConfigured, openField, sealField } from "@smartboss/database/field-crypto";
 import { linePushConfigured, pushLineText } from "@/lib/line";
+import { queuedLine } from "@/lib/queue";
 import { notifyUser } from "@/modules/maintenance/data/notify";
 
 /**
@@ -30,7 +31,11 @@ function nowText(): string {
 /** แจ้งเจ้าของบัญชีทุกครั้งที่การตั้งค่าความปลอดภัยเปลี่ยน — ถ้าไม่ได้ทำเองจะรู้ตัวทันที */
 async function tellOwner(user: { id: string; orgId: string | null; lineUserId: string | null }, title: string, body: string) {
   if (user.orgId) await notifyUser(user.orgId, user.id, { title, body, type: "account_security" }).catch(() => undefined);
-  if (user.lineUserId && linePushConfigured()) await pushLineText(user.lineUserId, `SmartBoss: ${title}\n${body}`).catch(() => false);
+  const { lineUserId } = user;
+  if (lineUserId && linePushConfigured()) {
+    const message = `SmartBoss: ${title}\n${body}`;
+    await queuedLine({ to: "central", lineUserId, message }, async () => void (await pushLineText(lineUserId, message))).catch(() => undefined);
+  }
 }
 
 async function me() {

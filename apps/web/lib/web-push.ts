@@ -3,7 +3,8 @@ import { createECDH, createHmac, createCipheriv, createPrivateKey, randomBytes, 
 import { prisma } from "@smartboss/database";
 
 import { viewingEndpoints } from "@/lib/realtime/server";
-import { isTransientPushStatus, sendWithRetry } from "@/lib/push-retry";
+import { BlockedAddressError, assertPublicHttpsUrl } from "@/modules/report_task/lib/ssrf-guard";
+import { isTransientPushStatus, sendOnce, sendWithRetry } from "@/lib/push-retry";
 
 /**
  * Web Push (แจ้งเตือนเด้งแม้ปิดเว็บ) — เขียนเองด้วย node:crypto ตามมาตรฐาน
@@ -107,16 +108,18 @@ function encrypt(p256dh: string, authSecret: string, payload: Buffer): Buffer {
  * ส่งแจ้งเตือนถึงทุกเครื่องที่ผู้ใช้เหล่านี้สมัครไว้ — ยกเว้นเครื่องที่กำลังดูหน้าจออยู่ (เครื่องนั้น
  * เด้งในแอปเองทางท่อสดแล้ว) ⇒ เปิดดูในมือถืออยู่ คอมยังเด้ง และกลับกัน
  * ไม่ throw; เครื่องที่ถอนสิทธิ์แล้ว (404/410) ลบทิ้งให้เอง
+ * queued = เรียกจากคิว: ส่งเครื่องเดียว ครั้งเดียว และ throw เมื่อล้มชั่วคราวให้คิวลองใหม่ (lib/send-jobs.ts)
  */
-export async function sendWebPush(orgId: string, userIds: string[], payload: WebPushPayload): Promise<void> {
+export async function sendWebPush(orgId: string, userIds: string[], payload: WebPushPayload, queued?: { deviceId: string }): Promise<void> {
   if (!isWebPushConfigured() || userIds.length === 0) return;
   let subs: { id: string; endpoint: string; p256dh: string; auth: string }[];
   try {
     subs = await prisma.webPushSubscription.findMany({
-      where: { orgId, userId: { in: userIds } },
+      where: { orgId, userId: { in: userIds }, ...(queued ? { id: queued.deviceId } : {}) },
       select: { id: true, endpoint: true, p256dh: true, auth: true },
     });
   } catch (err) {
+    if (queued) throw err;
     console.error("[web-push] load subscriptions failed", err);
     return;
   }
@@ -130,10 +133,12 @@ export async function sendWebPush(orgId: string, userIds: string[], payload: Web
     prisma.webPushSubscription.deleteMany({ where: { orgId, id: { in: ids } } }).then(() => {}, () => {});
 
   await Promise.all(
-    subs.map((s) => sendWithRetry(async () => {
+    subs.map((s) => (queued ? sendOnce : sendWithRetry)(async () => {
       try {
+        await assertPublicHttpsUrl(s.endpoint);
         const res = await fetch(s.endpoint, {
           method: "POST",
+          redirect: "manual", // บริการ push จริงไม่ redirect
           headers: {
             Authorization: vapidAuthHeader(s.endpoint),
             "Content-Encoding": "aes128gcm",
@@ -151,9 +156,19 @@ export async function sendWebPush(orgId: string, userIds: string[], payload: Web
         }
         return "done";
       } catch (err) {
+        if (err instanceof BlockedAddressError) {
+          console.warn("[web-push] endpoint blocked");
+          return "done";
+        }
         console.warn("[web-push] push failed", err instanceof Error ? err.message : err);
         return "retry";
       }
     }))
   );
+}
+
+/** เครื่องที่ต้องส่งของคนเหล่านี้ — คิวใช้แตกเป็นงานเครื่องละงาน */
+export async function pushDevices(orgId: string, userIds: string[]): Promise<{ id: string; userId: string }[]> {
+  if (!isWebPushConfigured() || userIds.length === 0) return [];
+  return prisma.webPushSubscription.findMany({ where: { orgId, userId: { in: userIds } }, select: { id: true, userId: true } });
 }

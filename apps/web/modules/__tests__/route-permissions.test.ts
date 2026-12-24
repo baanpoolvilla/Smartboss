@@ -57,6 +57,8 @@ const PUBLIC_OR_SECRET_ROUTES: Record<string, string> = {
     "อ่าน refresh cookie ของเครื่องนี้เอง (cookie ส่งมาเฉพาะ path /api/auth/refresh) คืนแค่ id แถว ไม่มีข้อมูลบริษัท ไม่มี cookie = คืน null",
   "auth/refresh/logout/route.ts":
     "ออกจากระบบ: เพิกถอน refresh token จาก cookie ของผู้เรียกเอง ไม่มี cookie ก็ no-op ปลอดภัย (เหตุผลเดียวกับ auth/logout)",
+  "webhooks/line/route.ts":
+    "LINE เรียกเข้ามา ไม่มี session — ตรวจลายเซ็น HMAC (x-line-signature) กับ LINE_CHANNEL_SECRET ไม่ผ่าน = 401 ไม่ตั้งรหัส = 404 และไม่แตะข้อมูลใด ๆ",
   "webhooks/stripe/route.ts":
     "webhook จาก Stripe: ยืนยันด้วยลายเซ็น HMAC ของ Stripe (STRIPE_WEBHOOK_SECRET, verifyStripeSignature, เวลาห่างเกิน 5 นาทีไม่รับ) ไม่ใช่ session ผู้ใช้ · ปิด (404) จนกว่าจะตั้งกุญแจ",
   "webhooks/multipost/notify/route.ts":

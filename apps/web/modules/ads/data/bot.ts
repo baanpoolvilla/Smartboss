@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma, type Prisma } from "@smartboss/database";
-import { sendWebPush } from "@/lib/web-push";
+import { queuedWebPush } from "@/lib/queue";
 import { usersWithPermission } from "@/modules/maintenance/data/notify";
 import { broadcastToChannel, channelMemberIds } from "@/modules/chat/data/channels";
 import { hydrateMessages, type ChatActor } from "@/modules/chat/data/serialize";
@@ -90,11 +90,15 @@ async function pushToMembers(orgId: string, channelId: string, members: string[]
     );
     const targets = members.filter((id) => !muted.has(id) || mentions.includes(id));
     if (targets.length === 0) return;
-    await sendWebPush(orgId, targets, {
-      title: ADS_BOT_NAME,
-      body: body.slice(0, 140),
-      url: `${CHAT_PAGE_PATH}?c=${encodeURIComponent(channelId)}`,
-      tag: `chat-${channelId}`,
+    await queuedWebPush({
+      orgId,
+      userIds: targets,
+      payload: {
+        title: ADS_BOT_NAME,
+        body: body.slice(0, 140),
+        url: `${CHAT_PAGE_PATH}?c=${encodeURIComponent(channelId)}`,
+        tag: `chat-${channelId}`,
+      },
     });
   } catch (err) {
     console.error("[ads-bot] push ไม่สำเร็จ:", err);

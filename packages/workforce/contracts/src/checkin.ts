@@ -131,11 +131,11 @@ export const sessionSchema = z.object({
 
 export const attachEvidenceSchema = z.object({
   /**
-   * ภาพ JPEG/PNG เข้ารหัส base64 — Phase 3 ใช้ JSON เพื่อให้ retry ง่าย
+   * ภาพ JPEG/PNG/WebP เข้ารหัส base64 — Phase 3 ใช้ JSON เพื่อให้ retry ง่าย
    * ขอบล่างตั้งไว้หลวม ๆ กันสตริงว่าง; ขนาดจริงถูกตรวจจาก byte ที่ decode แล้วในชั้น service
    */
   photo_base64: z.string().min(32).max(12_000_000),
-  content_type: z.enum(['image/jpeg', 'image/png']),
+  content_type: z.enum(['image/jpeg', 'image/png', 'image/webp']),
   captured_at_client: isoDateTimeSchema,
   /** false = เลือกจาก gallery; strict policy จะปฏิเสธ (spec §6.3) */
   live_capture: z.boolean().default(true),

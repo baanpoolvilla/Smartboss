@@ -268,7 +268,7 @@ export class CheckinService {
       const objectKey = buildObjectKey(
         uow.tenantId,
         'CHECKIN_PHOTO',
-        input.content_type === 'image/png' ? 'png' : 'jpg',
+        input.content_type === 'image/png' ? 'png' : input.content_type === 'image/webp' ? 'webp' : 'jpg',
         this.clock.now(),
       );
 

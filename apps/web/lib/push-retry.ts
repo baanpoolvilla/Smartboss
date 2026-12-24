@@ -20,3 +20,11 @@ export async function sendWithRetry(
   const [wait, ...rest] = delays;
   schedule(() => void sendWithRetry(send, rest, schedule), wait!);
 }
+
+/** ล้มชั่วคราว ลองใหม่แล้วอาจผ่าน — งานในคิวโยนตัวนี้ให้คิวตั้งเวลาลองใหม่เอง (ล้มถาวรไม่โยน) */
+export class TransientSendError extends Error {}
+
+/** ส่งครั้งเดียวสำหรับงานในคิว: การลองใหม่เป็นหน้าที่ของคิว ไม่ตั้งเวลาในหน่วยความจำ */
+export async function sendOnce(send: () => Promise<PushOutcome>): Promise<void> {
+  if ((await send()) === "retry") throw new TransientSendError("push: ปลายทางไม่พร้อม");
+}

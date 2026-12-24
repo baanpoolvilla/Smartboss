@@ -8,6 +8,7 @@ import { prisma } from "@smartboss/database";
 import { loadSecuritySettings } from "@/lib/security-settings";
 import { deleteFile, putFile } from "@/lib/storage";
 import { linePushConfigured, pushLineText } from "@/lib/line";
+import { queuedLine } from "@/lib/queue";
 import { notifyUser } from "@/modules/maintenance/data/notify";
 import { sniffMime } from "@/modules/report_task/lib/upload-sniff";
 
@@ -104,10 +105,9 @@ export async function changeOwnPasswordAction(formData: FormData) {
   }
   // 2) LINE: สำรองอีกทาง เผื่อเครื่องไม่ได้เปิดแจ้งเตือนของแอปไว้
   if (user.lineUserId && linePushConfigured()) {
-    await pushLineText(
-      user.lineUserId,
-      `SmartBoss: รหัสผ่านของคุณถูกเปลี่ยนเมื่อ ${when} และออกจากระบบทุกเครื่องแล้ว\nถ้าคุณไม่ได้เปลี่ยนเอง ติดต่อแอดมินทันที`,
-    ).catch(() => false);
+    const { lineUserId } = user;
+    const message = `SmartBoss: รหัสผ่านของคุณถูกเปลี่ยนเมื่อ ${when} และออกจากระบบทุกเครื่องแล้ว\nถ้าคุณไม่ได้เปลี่ยนเอง ติดต่อแอดมินทันที`;
+    await queuedLine({ to: "central", lineUserId, message }, async () => void (await pushLineText(lineUserId, message))).catch(() => undefined);
   }
 
   redirect("/login?changed=1");
