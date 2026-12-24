@@ -4,8 +4,10 @@
  * รายละเอียดดูหัวไฟล์ instrumentation.ts
  */
 import { monitorEventLoopDelay } from "node:perf_hooks";
+import { releaseAbortedRequests } from "./lib/release-aborted-requests";
 
 export function startPerfMonitor() {
+  releaseAbortedRequests();
   // ค่าตั้งจากหน้า /platform-settings ทับ env — โหลดตอนสตาร์ตและทุก 30 วินาที · ยังไม่มีตาราง/ฐานล่ม = ใช้ env ตามเดิม
   const load = () =>
     void import("./lib/platform-settings")

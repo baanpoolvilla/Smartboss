@@ -36,20 +36,31 @@ export async function getSession(): Promise<Session | null> {
  * /api ตามอีกเป็นชุด จะได้ไม่ query ซ้ำทุกครั้ง · ช้าสุด 2 วินาทีหลังแก้สิทธิ์
  */
 const LIVE_TTL_MS = 2000;
-const liveUsers = new Map<string, { at: number; user: Promise<AuthUser | null> }>();
+/** done = ผลที่อ่านเสร็จแล้ว · ไม่เก็บ Promise ต่อ เพราะ Node ผูกข้อมูลทั้งคำขอไว้กับ Promise ที่สร้างในคำขอนั้น */
+type LiveUser = { at: number; user: Promise<AuthUser | null> | null; done?: AuthUser | null };
+const liveUsers = new Map<string, LiveUser>();
 
 function loadLiveUser(userId: string): Promise<AuthUser | null> {
   const now = Date.now();
   const hit = liveUsers.get(userId);
-  if (hit && now - hit.at < LIVE_TTL_MS) return hit.user;
+  if (hit && now - hit.at < LIVE_TTL_MS) return hit.user ?? Promise.resolve(hit.done ?? null);
 
   for (const [id, entry] of liveUsers) {
     if (now - entry.at >= LIVE_TTL_MS) liveUsers.delete(id);
   }
   const user = loadAuthUser(userId);
-  liveUsers.set(userId, { at: now, user });
-  // query ที่พังห้ามค้างอยู่ใน cache — request ถัดไปต้องได้ลองใหม่
-  user.catch(() => liveUsers.delete(userId));
+  const entry: LiveUser = { at: now, user };
+  liveUsers.set(userId, entry);
+  user.then(
+    (done) => {
+      entry.done = done;
+      entry.user = null;
+    },
+    // query ที่พังห้ามค้างอยู่ใน cache — request ถัดไปต้องได้ลองใหม่
+    () => {
+      if (liveUsers.get(userId) === entry) liveUsers.delete(userId);
+    },
+  );
   return user;
 }
 
