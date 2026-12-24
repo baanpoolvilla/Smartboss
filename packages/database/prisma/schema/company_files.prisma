@@ -75,6 +75,8 @@ model CompanyFile {
 model CompanyFileVersion {
   id            String   @id @default(uuid())
   fileId        String   @map("file_id")
+  /// ฐานข้อมูลเติมเองจากตารางแม่ ไม่ต้องส่ง (trigger fill_org_id · TOR แถว 7)
+  orgId         String?  @map("org_id")
   versionNumber Int      @map("version_number")
   storageKey    String   @map("storage_key")
   size          Int
@@ -87,6 +89,7 @@ model CompanyFileVersion {
 
   @@unique([fileId, versionNumber])
   @@index([fileId])
+  @@index([orgId])
   @@map("file_versions")
   @@schema("company_files")
 }
@@ -98,6 +101,8 @@ model CompanyFileVersion {
 model CompanyFileShareLink {
   id        String    @id @default(uuid())
   fileId    String    @map("file_id")
+  /// ฐานข้อมูลเติมเองจากตารางแม่ ไม่ต้องส่ง (trigger fill_org_id · TOR แถว 7)
+  orgId     String?   @map("org_id")
   token     String    @unique
   /// "view" | "edit" — ตรวจในโค้ด ไม่ใช้ enum เพื่อเพิ่มค่าใหม่ทีหลังได้โดยไม่ต้อง migrate
   role      String    @default("view")
@@ -113,6 +118,7 @@ model CompanyFileShareLink {
   file CompanyFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
 
   @@index([fileId])
+  @@index([orgId])
   @@map("file_share_links")
   @@schema("company_files")
 }

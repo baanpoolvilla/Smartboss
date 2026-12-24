@@ -214,6 +214,8 @@ model UserRole {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  /// ฐานข้อมูลเติมเองจากตารางแม่ ไม่ต้องส่ง (trigger fill_org_id · TOR แถว 7)
+  orgId        String?  @map("org_id")
 
   @@id([userId, roleId])
   @@map("user_roles")
@@ -221,6 +223,7 @@ model UserRole {
 }
 
 model RefreshToken {
+  @@index([orgId])
   id         String    @id @default(uuid())
   userId     String    @map("user_id")
   tokenHash  String    @unique @map("token_hash")
@@ -228,11 +231,14 @@ model RefreshToken {
   /// IP ตอนออกใบนี้ — แสดงในหน้า "อุปกรณ์ที่เข้าสู่ระบบอยู่" ให้เจ้าของบัญชีดูเอง
   ip         String?   @map("ip")
   expiresAt  DateTime  @map("expires_at")
+  /// ฐานข้อมูลเติมเองจากตารางแม่ ไม่ต้องส่ง (trigger fill_org_id · TOR แถว 7) · ว่าง = บทบาทกลาง
+  orgId        String? @map("org_id")
   revokedAt  DateTime? @map("revoked_at")
   /// ถูก revoke เพราะหมุนเป็นใบใหม่ (ไม่ใช่ออกจากระบบ/เปลี่ยนรหัส/แอดมินตัด) — ใบนี้เท่านั้นที่กู้คืนได้
   /// ในช่วงสั้น ๆ เมื่อคำตอบของการหมุนไปไม่ถึงเครื่อง (packages/auth/refresh.ts)
   rotatedAt  DateTime? @map("rotated_at")
   createdAt  DateTime  @default(now()) @map("created_at")
+  @@index([orgId])
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -240,11 +246,14 @@ model RefreshToken {
   @@map("refresh_tokens")
   @@schema("core")
 }
+  /// ฐานข้อมูลเติมเองจากตารางแม่ ไม่ต้องส่ง (trigger fill_org_id · TOR แถว 7) · ว่าง = ผู้ดูแลแพลตฟอร์ม
+  orgId  String? @map("org_id")
 
 model Module {
   id        String  @id @default(uuid())
   code      String  @unique
   name      String
+  @@index([orgId])
   color     String
   isEnabled Boolean @default(false) @map("is_enabled") // มีในแคตตาล็อกแพลตฟอร์มไหม
   sortOrder Int     @default(0) @map("sort_order")
@@ -252,6 +261,8 @@ model Module {
   permissions Permission[]
   orgModules  OrgModule[]
 
+  /// ฐานข้อมูลเติมเองจากตารางแม่ ไม่ต้องส่ง (trigger fill_org_id · TOR แถว 7) · ว่าง = ผู้ดูแลแพลตฟอร์ม
+  orgId      String?   @map("org_id")
   @@map("modules")
   @@schema("core")
 }
@@ -266,6 +277,7 @@ model AuditLog {
   userAgent String?  @map("user_agent")
   detail    Json?
   createdAt DateTime @default(now()) @map("created_at")
+  @@index([orgId])
 
   /// ผู้ใช้ที่ถูกลบไปแล้ว — ฐานข้อมูลเติมเองตอนลบ (TOR แถว 144)
   actorId    String? @map("actor_id")
@@ -288,6 +300,8 @@ model ExampleItem {
   note      String?
   status    String   @default("open") // open | done
   createdAt DateTime @default(now()) @map("created_at")
+  /// ฐานข้อมูลเติมเองจากตารางแม่ ไม่ต้องส่ง (trigger fill_org_id · TOR แถว 7) · บริษัทตอนเกิดเหตุ ย้ายบริษัทแล้วไม่เปลี่ยน
+  orgId     String?  @map("org_id")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([orgId])
@@ -304,6 +318,7 @@ model Notification {
   body        String?
   type        String    @default("general")
   referenceId String?   @map("reference_id")
+  @@index([orgId, createdAt])
   readAt      DateTime? @map("read_at")
   createdAt   DateTime  @default(now()) @map("created_at")
 
