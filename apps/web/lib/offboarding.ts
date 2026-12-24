@@ -1,6 +1,7 @@
 import "server-only";
 import { audit } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { releaseLineOnLeave } from "@/lib/line-invite";
 import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
 
@@ -72,6 +73,8 @@ export async function disableAccountNow(orgId: string, userId: string, actorId: 
   if (done.count === 0) return;
   await prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
   await syncUserToWorkforce(userId, orgId, actorId ?? userId);
+  // พ้นสภาพ = ปลดบัญชี LINE ด้วย (TOR แถว 17)
+  await releaseLineOnLeave(orgId, userId, actorId);
   await audit({ userId: actorId, action: "USER_DISABLED", targetId: userId, detail: { reason: "employment_terminated", ...detail } });
 }
 

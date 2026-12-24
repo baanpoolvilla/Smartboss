@@ -58,6 +58,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "ReportNoteSection", "ReportNotePage", "ReportNoteUpdate", "ReportNoteVersion",
   // สมัครใช้งาน/เจ้าของบริษัท (13/12/2569)
   "OrgInvitation", "OwnershipTransfer",
+  // ลิงก์ผูกบัญชี LINE (TOR แถว 17)
+  "LineInvite",
 ]);
 
 /**

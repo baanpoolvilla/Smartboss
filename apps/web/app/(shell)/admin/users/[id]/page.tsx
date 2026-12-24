@@ -28,6 +28,7 @@ import {
   updateUserAction,
 } from "../../actions";
 import { PasswordInput } from "@/components/password-input";
+import { LineLinkCard } from "@/modules/admin/components/line-link-card";
 
 function fmt(d: Date): string {
   return new Intl.DateTimeFormat("th-TH", {
@@ -112,8 +113,10 @@ export default async function AdminUserDetailPage({
                   className={inputClass}
                 />
               </Field>
+              <input type="hidden" name="lineUserIdBefore" value={user.lineUserId ?? ""} />
               <Field label="LINE User ID" hint="สำหรับส่งแจ้งเตือนผ่าน LINE">
                 <input
+                  key={user.lineUserId ?? ""}
                   name="lineUserId"
                   defaultValue={user.lineUserId ?? ""}
                   placeholder="Uxxxxxxxx..."
@@ -298,6 +301,7 @@ export default async function AdminUserDetailPage({
           </SectionCard>
         )}
 
+        {canManage && <LineLinkCard userId={user.id} />}
         {canManage && (
           <>
             {/* ─── รหัสผ่าน ─── */}

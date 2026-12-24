@@ -1,0 +1,20 @@
+/// ลิงก์ครั้งเดียวสำหรับผูกบัญชี LINE (TOR แถว 17) — คนละหนึ่งแถว ออกใหม่ = เขียนทับ
+model LineInvite {
+  userId    String    @id @map("user_id")
+  orgId     String    @map("org_id")
+  /// sha256 ของรหัสในลิงก์ — ตัวรหัสจริงไม่ถูกเก็บ
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  /// จำนวนครั้งที่ลองยืนยันเบอร์โทร
+  attempts  Int       @default(0)
+  usedAt    DateTime? @map("used_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdBy String    @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("line_invites")
+  @@schema("core")
+}

@@ -180,7 +180,8 @@ export async function updateUserAction(formData: FormData) {
 
   await withActor(prisma.user.update({
     where: { id: userId },
-    data: { name, lineUserId: lineUserId || null },
+    // ช่อง LINE ไม่ได้ถูกแก้ = ไม่เขียนทับ — หน้าที่เปิดค้างไว้ต้องไม่ย้อนการผูก/ยกเลิกที่เกิดหลังเปิดหน้า
+    data: { name, ...(formData.get("lineUserIdBefore") === lineUserId ? {} : { lineUserId: lineUserId || null }) },
   }));
 
   await syncUserToWorkforce(userId, target.orgId ?? "", session.userId);

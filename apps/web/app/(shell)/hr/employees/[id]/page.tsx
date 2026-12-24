@@ -62,6 +62,8 @@ import { INTERN_DAYS_PER_WEEK, resolveDayOffDays } from "@/lib/day-off-quota";
 import { ScoreBreakdown } from "@/components/performance/score-breakdown";
 import { resolveScorePeriodParam, scorePeriodOf } from "@/lib/score-period";
 import { bangkokDay } from "@/lib/offboarding";
+import { LineLinkCard } from "@/modules/admin/components/line-link-card";
+import { ADMIN_PERMS } from "@/modules/admin/permissions";
 
 interface CompensationRate {
   id: string;
@@ -435,6 +437,7 @@ export default async function EmployeeDetailPage({
 
             {tab === "info" && (
               <>
+            {hasPermission(session, ADMIN_PERMS.userManage) && employment.status !== "TERMINATED" && <LineLinkCard employmentId={id} />}
             <SectionCard title="ข้อมูลการจ้าง">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm text-(--ink-soft)">

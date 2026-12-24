@@ -33,6 +33,8 @@ export type AuditAction =
   | "LINE_RELINKED"
   | "LINE_LINK_FAILED"
   | "LINE_LINK_CONFLICT"
+  | "LINE_INVITE_CREATED"
+  | "LINE_UNLINKED"
   // ── หลังบ้าน (/admin) ──
   | "USER_CREATED"
   | "USER_UPDATED"
@@ -120,6 +122,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LINE_RELINKED: "เปลี่ยนบัญชี LINE ที่ผูกไว้",
   LINE_LINK_FAILED: "ผูกบัญชี LINE ไม่สำเร็จ",
   LINE_LINK_CONFLICT: "บัญชี LINE ถูกผูกกับคนอื่นแล้ว",
+  LINE_INVITE_CREATED: "สร้างลิงก์ผูกบัญชี LINE",
+  LINE_UNLINKED: "ยกเลิกการผูกบัญชี LINE",
   USER_CREATED: "สร้างผู้ใช้",
   USER_UPDATED: "แก้ไขผู้ใช้",
   USER_DELETED: "ลบผู้ใช้",
