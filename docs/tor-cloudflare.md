@@ -1,6 +1,15 @@
 # เปิดใช้ Cloudflare (TOR แถว 133 WAF/Anti-DDoS, แถว 151 CDN)
 
-ยังไม่ได้เปิดใช้ เอกสารนี้คือขั้นตอนเมื่อพร้อม · ค่า TTL ของ DNS ควรตั้ง 300 ก่อนย้ายหนึ่งวัน
+**สถานะ 24 ธ.ค. 2569:** เพิ่ม `smartboss.in.th` ใน Cloudflare แล้ว (แพ็กเกจฟรี) · DNS ครบ 5 ชื่อ (`@`, `www`, `app`, `files`, `device`) ตรงกับผู้ให้บริการเดิม เมฆเทาทั้งหมด · SSL = Full (strict) · Email Obfuscation และ Rocket Loader ปิด · WAF Managed Ruleset และ DDoS เปิดมาให้
+
+ลำดับที่เหลือ:
+1. เปลี่ยน nameserver ที่ผู้จดโดเมนเป็น `adam.ns.cloudflare.com` และ `rayne.ns.cloudflare.com` (เมฆยังเทา เว็บทำงานเหมือนเดิม)
+2. รอ Cloudflare ขึ้นว่า Active แล้วตรวจเว็บ ไฟล์แนบ และเครื่องสแกน
+3. ที่เครื่อง: `sudo bash deploy/enable-cloudflare.sh --apply`
+4. เปิดเมฆสีส้มที่ `app`, `files`, `www`, `@` · **ห้ามเปิดที่ `device`**
+5. เพิ่ม Rate limiting rule ของ `/api/auth/*`
+
+รายละเอียดเดิมอยู่ข้างล่าง
 
 ## สิ่งที่ต้องมี
 - บัญชี Cloudflare (แพ็กเกจฟรีพอสำหรับเริ่ม)
