@@ -41,9 +41,12 @@ send_email() {
   scheme=smtp; [ "$(get SMTP_SECURE)" != true ] || scheme=smtps
   for addr in ${to//,/ }; do rcpt+=(--mail-rcpt "$addr"); done
   # รหัสผ่านส่งทาง stdin ไม่ให้โผล่ใน ps
+  # เมลเซิร์ฟเวอร์ (Dovecot/Plesk) เสนอ DIGEST-MD5 ก่อน แล้ว curl เลือกเอง = Login denied · ใช้ PLAIN แบบเดียวกับเว็บ และต้องเข้ารหัสก่อนส่งรหัสผ่าน
+  local auth=()
+  [ -z "$user" ] || auth=(--ssl-reqd --login-options AUTH=PLAIN)
   cfg=""
   if [ -n "$user" ]; then cfg="$user:$pass"; cfg=${cfg//\\/\\\\}; cfg="user = \"${cfg//\"/\\\"}\""; fi
-  printf '%s\n' "$cfg" | curl -fsS -m 30 --ssl -K - --url "$scheme://$host:${port:-587}" --mail-from "$from" "${rcpt[@]}" -T <(
+  printf '%s\n' "$cfg" | curl -fsS -m 30 --ssl "${auth[@]}" -K - --url "$scheme://$host:${port:-587}" --mail-from "$from" "${rcpt[@]}" -T <(
     printf 'From: SmartBoss <%s>\r\nTo: %s\r\nSubject: =?UTF-8?B?%s?=\r\nDate: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' \
       "$from" "$to" "$(printf 'SmartBoss: เว็บมีปัญหา' | base64 -w0)" "$(LC_ALL=C date -R)"
     printf '%s\n' "$1" | base64 -w 76
