@@ -15,7 +15,7 @@ export const runtime = "nodejs";
  * ไม่บอกว่าอีเมลมีบัญชีไหม (ตอบเหมือนกันเสมอ) · ตั้งใหม่แล้วออกจากระบบทุกเครื่อง แล้วเข้าระบบให้เครื่องนี้
  */
 const findUser = (email: string) =>
-  crossOrg("auth:lookup-by-globally-unique-external-id", () => prisma.user.findUnique({ where: { email }, select: { id: true, orgId: true, isActive: true, name: true } }));
+  crossOrg("auth:lookup-by-globally-unique-external-id", () => prisma.user.findUnique({ where: { email }, select: { id: true, orgId: true, isActive: true, name: true, totpEnabledAt: true } }));
 
 export async function POST(req: NextRequest) {
   const ip = clientIp(req);
