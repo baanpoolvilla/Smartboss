@@ -80,11 +80,11 @@ export function CheckinIssueReport({ proofs, lastMessage }: { proofs: string[]; 
         type="button"
         disabled={state === "sending"}
         onClick={() => void send()}
-        className="rounded-full border border-(--line) px-4 py-1.5 text-sm text-(--ink-soft) disabled:opacity-60"
+        className="min-h-11 rounded-full border border-(--line) px-4 py-1.5 text-sm text-(--ink-soft) disabled:opacity-60"
       >
         {state === "sending" ? t("issueSending") : t("issueButton")}
       </button>
-      {error && <p className="text-xs text-(--danger)">{error}</p>}
+      {error && <p role="alert" className="text-xs text-(--danger)">{error}</p>}
     </div>
   );
 }

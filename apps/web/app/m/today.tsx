@@ -556,7 +556,7 @@ export function Today({
               setNeedsPhoto(false);
               setMessage(null);
             }}
-            className="text-sm text-(--ink-soft) underline"
+            className="min-h-11 text-sm text-(--ink-soft) underline"
           >
             {t("cancel")}
           </button>
@@ -635,6 +635,7 @@ export function Today({
 
       {message && (
         <p
+          role={message.tone === "bad" ? "alert" : "status"}
           className="rounded-(--radius) p-3 text-sm"
           style={{
             color:

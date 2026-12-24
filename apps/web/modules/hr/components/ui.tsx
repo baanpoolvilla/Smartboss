@@ -4,7 +4,7 @@ import { Card } from "@smartboss/ui/components/card";
 import { statusLabel, statusTone } from "../lib/labels";
 
 export const inputClass =
-  "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/30";
+  "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) pointer-coarse:text-base focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/30";
 
 export const selectClass = inputClass;
 

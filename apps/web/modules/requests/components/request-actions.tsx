@@ -163,7 +163,7 @@ export function PayPanel({
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">{tx.raw("k251")}</legend>
         {allowed.map((m) => (
-          <label key={m} className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-(--radius) border px-3 text-sm ${method === m ? "border-(--brand-navy) bg-slate-100 font-semibold" : "border-(--line)"}`}>
+          <label key={m} className={`inline-flex h-10 pointer-coarse:h-11 cursor-pointer items-center gap-2 rounded-(--radius) border px-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--app)/40 ${method === m ? "border-(--brand-navy) bg-slate-100 font-semibold" : "border-(--line)"}`}>
             <input type="radio" name={`method-${id}`} className="sr-only" checked={method === m} onChange={() => setMethod(m)} />
             {methodLabel(m, en)}
           </label>
@@ -291,7 +291,7 @@ export function VoidPaymentButton({ paymentId }: { paymentId: string }) {
   const [reason, setReason] = useState("");
   if (!open) {
     return (
-      <button type="button" className="text-xs font-medium text-red-700 hover:underline" onClick={() => setOpen(true)}>{tx.raw("k287")}</button>
+      <button type="button" className="pointer-coarse:min-h-11 text-xs font-medium text-red-700 hover:underline" onClick={() => setOpen(true)}>{tx.raw("k287")}</button>
     );
   }
   return (

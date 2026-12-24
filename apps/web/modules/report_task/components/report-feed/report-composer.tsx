@@ -510,7 +510,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
                   aria-pressed={selected}
                   title={late ? `${r.label} เลยเวลาปิดรอบแล้ว (${r.time}) — เลือกได้ แต่จะนับว่าส่งย้อนหลัง = สาย` : undefined}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors",
+                    "inline-flex pointer-coarse:min-h-11 items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors",
                     // เลือกอยู่ = พื้นทึบสีเข้ม + ตัวหนังสือขาว + ติ๊กถูก ต่างจาก
                     // ปุ่มเปล่าๆ ชัดเจนแบบ "กดปุ่มแล้วยุบลง" ไม่ใช่แค่ไล่เฉดสี
                     // อ่อน/เข้มที่คนละยุ่งดูออกยาก (เดิมของสองสถานะต่างกันแค่เฉด
@@ -518,7 +518,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
                     selected
                       ? late
                         ? "border-transparent bg-[var(--chart-red)] text-white shadow-sm"
-                        : "border-transparent bg-[var(--brand-green)] text-white shadow-sm"
+                        : "border-transparent bg-[var(--brand-navy)] text-white shadow-sm"
                       : late
                         ? "border-red-200 bg-red-50/70 text-[var(--chart-red)] hover:bg-red-50"
                         : "border-[var(--line)] bg-white text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
@@ -545,7 +545,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
                 <button
                   type="button"
                   onClick={() => setSelectedRoundId(r.id)}
-                  className="rounded-full border border-amber-400 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100"
+                  className="pointer-coarse:min-h-11 rounded-full border border-amber-400 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100"
                 >
                   เลือก &quot;{r.label}&quot;
                 </button>
@@ -675,12 +675,12 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
                   : formatWhy}
           </p>
         )}
-        <Button data-tour="composer-cancel" variant="ghost" size="lg" onClick={reset} className="text-[var(--ink-soft)]">
+        <Button data-tour="composer-cancel" variant="ghost" size="lg" onClick={reset} className="pointer-coarse:min-h-11 text-[var(--ink-soft)]">
           {wt("cancel")}
         </Button>
         <Button
           size="lg"
-          className="rounded-lg px-5 gap-1.5 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white disabled:opacity-40 transition-transform active:scale-[0.99]"
+          className="pointer-coarse:min-h-11 rounded-lg px-5 gap-1.5 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white disabled:opacity-40 transition-transform active:scale-[0.99]"
           disabled={!title.trim() || missingRequiredImage || busy || submissionLocked || formatBlocked}
           onClick={handleSubmit}
           title={

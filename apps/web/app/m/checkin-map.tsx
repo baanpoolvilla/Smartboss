@@ -262,7 +262,7 @@ export function CheckinMap() {
             setRefreshKey((k) => k + 1);
           }}
           aria-label={t("refreshLocation")}
-          className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-(--bg)/90 text-(--ink) shadow-(--shadow-card) backdrop-blur"
+          className="absolute right-2 top-2 flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-full bg-(--bg)/90 text-(--ink) shadow-(--shadow-card) backdrop-blur"
         >
           <RefreshCw className={`h-4 w-4 ${state.kind === "loading" ? "animate-spin" : ""}`} />
         </button>

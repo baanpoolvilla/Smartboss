@@ -203,6 +203,7 @@ export function EscalationsPanel() {
                 <Button
                   size="sm"
                   variant="outline"
+                  aria-label={`${angrySticker?.label ?? "😡"} ${assignee?.name ?? tx.raw("k86")} · ${t.title}`}
                   className="shrink-0 border-red-200 text-[var(--chart-red)] hover:bg-red-50 h-7 px-2 text-xs"
                   onClick={(e) => {
                     e.stopPropagation();

@@ -161,7 +161,7 @@ export function RequestsHome({
             aria-selected={on}
             onClick={() => setTab(t.id)}
             title={t.label}
-            className={`group flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-[7px] text-[13px] font-semibold transition-all duration-200 active:scale-[0.96] lg:px-4 ${
+            className={`group flex pointer-coarse:min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-[7px] text-[13px] font-semibold transition-all duration-200 active:scale-[0.96] lg:px-4 ${
               on
                 ? "bg-(--brand-navy) text-white shadow-[0_2px_10px_rgba(27,37,55,0.3)]"
                 : "text-slate-600 hover:-translate-y-px hover:bg-white hover:text-(--brand-navy) hover:shadow-[0_2px_8px_rgba(27,37,55,0.12)]"
@@ -188,7 +188,7 @@ export function RequestsHome({
           role="tab"
           aria-selected={on}
           onClick={() => setTab(t.id)}
-          className={`flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] transition-colors ${
+          className={`flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] transition-colors ${
             on ? "border-(--brand-navy) bg-[#dde3ee] font-bold text-(--ink)" : "border-(--line) bg-white font-medium text-(--ink-soft)"
           }`}
         >
@@ -240,7 +240,7 @@ export function RequestsHome({
           <ChevronDown className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
         </button>
         {filterOpen && (
-          <div className="fixed inset-x-3 top-16 z-50 flex flex-col gap-3 rounded-2xl border border-(--line) bg-(--bg) p-4 shadow-(--shadow-pop) sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[380px]">
+          <div className="fixed inset-x-3 top-16 z-50 flex max-h-[calc(100dvh-5rem)] flex-col gap-3 overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-4 shadow-(--shadow-pop) sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[380px]">
             <label className="relative">
               <span className="sr-only">{tx.raw("k18")}</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--ink-soft)" aria-hidden="true" />
@@ -439,11 +439,11 @@ export function RequestsHome({
 
           {monthly && (
             <div className="flex flex-wrap items-center gap-2 rounded-(--radius-lg) border border-(--line) bg-(--bg) px-3 py-2">
-              <button type="button" onClick={() => setViewMonth(shiftMonthOf(viewMonth, -1))} aria-label={tx.raw("k42")} className="rounded-full border border-(--line) p-2 hover:bg-(--bg-soft)">
+              <button type="button" onClick={() => setViewMonth(shiftMonthOf(viewMonth, -1))} aria-label={tx.raw("k42")} className="rounded-full border border-(--line) p-2 pointer-coarse:p-3.5 hover:bg-(--bg-soft)">
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <div className="min-w-28 text-center text-sm font-bold text-(--ink)">{monthTitle(viewMonth, en)}</div>
-              <button type="button" onClick={() => setViewMonth(shiftMonthOf(viewMonth, 1))} aria-label={tx.raw("k43")} className="rounded-full border border-(--line) p-2 hover:bg-(--bg-soft)">
+              <button type="button" onClick={() => setViewMonth(shiftMonthOf(viewMonth, 1))} aria-label={tx.raw("k43")} className="rounded-full border border-(--line) p-2 pointer-coarse:p-3.5 hover:bg-(--bg-soft)">
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
               {viewMonth !== month && (

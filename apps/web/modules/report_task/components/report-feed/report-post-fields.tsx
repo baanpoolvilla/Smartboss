@@ -973,7 +973,7 @@ export function ReportPostFields({
             onFiles={onFilesSelected}
             disabled={busy || images.length >= maxImages}
             label={busy ? wt("attaching") : wt("attachFile")}
-            className="h-8 rounded-md border border-input px-3 gap-1.5 text-sm shadow-xs disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground"
+            className="h-8 pointer-coarse:min-h-11 rounded-md border border-input px-3 gap-1.5 text-sm shadow-xs disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground"
           />
         </span>
         {/* One album choice for every photo in this post at once — not a

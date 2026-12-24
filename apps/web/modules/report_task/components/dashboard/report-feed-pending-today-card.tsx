@@ -336,7 +336,8 @@ function PendingRow({
         <Button
           size="sm"
           variant="outline"
-          className="shrink-0 border-amber-200 text-[var(--chart-amber)] hover:bg-amber-50 h-7 px-2 text-xs"
+          aria-label={`${tx.raw("k103").trim()} ${e.userName}`}
+          className="shrink-0 border-amber-200 text-[var(--chart-amber)] hover:bg-amber-50 h-7 px-2 text-xs pointer-coarse:h-11 pointer-coarse:min-w-11"
           onClick={(ev) => {
             ev.stopPropagation();
             onNudge();

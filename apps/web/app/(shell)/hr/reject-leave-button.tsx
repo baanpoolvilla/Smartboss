@@ -26,7 +26,7 @@ export function RejectLeaveButton({ requestId, name, typeName, dateLabel }: { re
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" size="sm" variant="danger" className="max-sm:h-10 max-sm:w-full" onClick={() => setOpen(true)}>{tx.raw("k312")}</Button>
+      <Button type="button" size="sm" variant="danger" className="max-sm:h-11 pointer-coarse:h-11 max-sm:w-full" onClick={() => setOpen(true)}>{tx.raw("k312")}</Button>
       {open && (
         <Modal
           title={tx.raw("k313")}

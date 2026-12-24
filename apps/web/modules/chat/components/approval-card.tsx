@@ -160,13 +160,13 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
               rows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="resize-none rounded-lg border border-(--line) bg-(--bg) px-2 py-1.5 text-sm text-(--ink)"
+              className="resize-none rounded-lg border border-(--line) bg-(--bg) px-2 py-1.5 text-sm pointer-coarse:text-base text-(--ink)"
             />
             <div className="flex gap-2">
-              <button type="button" onClick={() => setRejecting(false)} disabled={pending} className="h-10 flex-1 rounded-lg border border-(--line) text-sm font-semibold text-(--ink)">
+              <button type="button" onClick={() => setRejecting(false)} disabled={pending} className="h-10 pointer-coarse:h-11 flex-1 rounded-lg border border-(--line) text-sm font-semibold text-(--ink)">
                 กลับ
               </button>
-              <button type="button" onClick={() => decide(false)} disabled={pending} className="h-10 flex-1 rounded-lg bg-[#b42318] text-sm font-semibold text-white disabled:opacity-60">
+              <button type="button" onClick={() => decide(false)} disabled={pending} className="h-10 pointer-coarse:h-11 flex-1 rounded-lg bg-[#b42318] text-sm font-semibold text-white disabled:opacity-60">
                 ยืนยันไม่อนุมัติ
               </button>
             </div>
@@ -179,7 +179,7 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
               type="button"
               onClick={() => decide(true)}
               disabled={pending}
-              className="h-10 flex-1 rounded-lg bg-(--brand-navy,#1e3a6e) text-sm font-semibold text-white disabled:opacity-60"
+              className="h-10 pointer-coarse:h-11 flex-1 rounded-lg bg-(--brand-navy,#1e3a6e) text-sm font-semibold text-white disabled:opacity-60"
             >
               {isGroup ? `อนุมัติ ${a.forNames!.length} คน` : "อนุมัติ"}
             </button>
@@ -187,7 +187,7 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
               type="button"
               onClick={() => setRejecting(true)}
               disabled={pending}
-              className="h-10 flex-1 rounded-lg border border-[#e3a59f] text-sm font-semibold text-[#b42318] disabled:opacity-60"
+              className="h-10 pointer-coarse:h-11 flex-1 rounded-lg border border-[#e3a59f] text-sm font-semibold text-[#b42318] disabled:opacity-60"
             >
               ไม่อนุมัติ
             </button>

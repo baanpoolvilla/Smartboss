@@ -60,12 +60,17 @@ export function PenaltyRequestsQueue() {
   const [items, setItems] = useState<PenaltyRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [decidingId, setDecidingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
     try {
       const res = await fetch("/api/report-task/reports/penalty-requests?all=1", { cache: "no-store" });
       const data = (await res.json()) as { items?: PenaltyRequestItem[] };
+      if (!res.ok) throw new Error();
       setItems(data.items ?? []);
+      setError(null);
+    } catch {
+      setError("โหลดรายการไม่สำเร็จ ลองเปิดหน้านี้ใหม่");
     } finally {
       setLoading(false);
     }
@@ -84,6 +89,9 @@ export function PenaltyRequestsQueue() {
         body: JSON.stringify({ decision }),
       });
       if (res.ok) await load();
+      else setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+    } catch {
+      setError("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
     } finally {
       setDecidingId(null);
     }
@@ -106,6 +114,8 @@ export function PenaltyRequestsQueue() {
           </span>
         )}
       </div>
+
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p>}
 
       {pending.length === 0 ? (
         <div className="rounded-2xl border border-[var(--line)] bg-white p-6 text-sm text-[var(--ink-soft)]">
@@ -152,14 +162,14 @@ export function PenaltyRequestsQueue() {
                 </dl>
               )}
               <div className="rounded-lg bg-[var(--bg-soft)] p-3 text-sm text-[var(--ink)]">{item.reason}</div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-[var(--ink-soft)]">{TYPE_LABEL[item.type]}</span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={decidingId === item.id}
                     onClick={() => decide(item.id, "rejected")}
-                    className="rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] disabled:opacity-50"
+                    className="pointer-coarse:min-h-11 rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] disabled:opacity-50"
                   >
                     ไม่อนุมัติ
                   </button>
@@ -167,7 +177,7 @@ export function PenaltyRequestsQueue() {
                     type="button"
                     disabled={decidingId === item.id}
                     onClick={() => decide(item.id, "approved")}
-                    className="rounded-lg bg-[#16A34A] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#15803D] disabled:opacity-50"
+                    className="pointer-coarse:min-h-11 rounded-lg bg-[#16A34A] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#15803D] disabled:opacity-50"
                   >
                     {item.type === "retroactive" && item.category !== "report_late" ? "อนุมัติ — ให้ส่งย้อนหลัง" : "อนุมัติ — คืนคะแนน"}
                   </button>
