@@ -4,8 +4,7 @@ metadata:
   name: gateway
   namespace: smartboss
 spec:
-  # ⚠ ต้องเป็น 1: log ของฟีดรายงาน ตัวจำกัดคำขอ คิว AI และท่อสด เก็บในหน่วยความจำของโปรเซส
-  # แนะนำ: จะเพิ่มจำนวนต้องย้ายของเหล่านี้ไป Redis ก่อน
+  # ⚠ ต้องเป็น 1: ตัวจำกัดอัตราต่อ IP/ต่อเครื่องสแกนอยู่ในหน่วยความจำ (rate-limit.ts) เพิ่มตัวแล้วเพดานจะคูณตาม
   replicas: 1
   strategy:
     type: RollingUpdate
@@ -30,6 +29,17 @@ spec:
             - { name: GATEWAY_PORT, value: "3200" }
             - { name: GATEWAY_UPSTREAM, value: "http://api:3100" }
           ports: [{ containerPort: 3200 }]
+          # ให้เวลาสตาร์ตสูงสุด 2 นาทีก่อนเริ่มนับ liveness
+          startupProbe:
+            tcpSocket: { port: 3200 }
+            periodSeconds: 3
+            failureThreshold: 40
+          # แค่ดูว่าพอร์ตยังรับ — ไม่ผูกกับฐานข้อมูล ฐานล่มต้องไม่ทำให้ pod วนเปิดใหม่
+          livenessProbe:
+            tcpSocket: { port: 3200 }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
           readinessProbe:
             httpGet: { path: /healthz, port: 3200 }
             initialDelaySeconds: 5

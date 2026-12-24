@@ -4,9 +4,10 @@
 #
 #   sudo bash deploy/k8s/rollout-test.sh                     # build อิมเมจเองแล้วทดสอบ
 #   sudo IMAGE=smartboss:abc bash deploy/k8s/rollout-test.sh # ใช้อิมเมจที่ build ไว้แล้วใน Docker
+#   sudo PREBUILT=/root/sb bash deploy/k8s/rollout-test.sh   # เครื่องแรม 4GB: ห่อโฟลเดอร์ที่ build แล้ว ไม่ build ซ้ำ
 #   sudo KEEP=1 bash deploy/k8s/rollout-test.sh              # ไม่ลบของทดสอบ เอาไว้เปิดดู
 #
-# ต้องมี: docker, k3s, curl, openssl · แรมว่างราว 6 GB (build ใช้มากที่สุด) · เปิดฐานและ redis ชั่วคราวในคลัสเตอร์เอง
+# ต้องมี: docker, k3s, curl, openssl · แรมว่างราว 6 GB ถ้า build ในนี้ · PREBUILT ใช้ราว 3 GB · เปิดฐานและ redis ชั่วคราวในคลัสเตอร์เอง
 # จบด้วยรหัส 0 เมื่อทุกบริการขึ้นครบ และหยุดนานที่สุดไม่เกิน MAX_DOWN วินาที
 set -euo pipefail
 
@@ -42,7 +43,7 @@ cleanup() {
   [ -z "$PROBE_PID" ] || wait "$PROBE_PID" 2>/dev/null || true
   if [ "$rc" != 0 ] && [ "$CREATED" = 1 ]; then
     k get pods -o wide || true
-    for a in web api gateway worker migrate; do echo "── log $a"; k logs -l "app=$a" --tail=30 --all-containers || true; done
+    for a in web api gateway worker migrate cron; do echo "── log $a"; k logs -l "app=$a" --tail=30 --all-containers || true; done
   fi
   if [ "$CREATED" = 1 ] && [ -z "${KEEP:-}" ]; then k3s kubectl delete namespace "$NS" --wait=true --timeout=120s || true; fi
   rm -rf "$TMP"
@@ -50,6 +51,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
+AVAIL_MB=$(awk '/MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
+NEED_MB=2500
+[ -n "${IMAGE:-}${PREBUILT:-}" ] || NEED_MB=5000
+[ "$AVAIL_MB" -ge "$NEED_MB" ] || { echo "แรมว่าง ${AVAIL_MB} MB ไม่พอ (ต้องการ ${NEED_MB}) — ปิดงานอื่นก่อน หรือใช้ PREBUILT=" >&2; exit 1; }
+
+if [ -z "${IMAGE:-}" ] && [ -n "${PREBUILT:-}" ]; then
+  [ -d "$PREBUILT/apps/web/.next" ] && [ -f "$PREBUILT/apps/workforce-api/dist/main.js" ] || { echo "$PREBUILT ยังไม่ได้ build" >&2; exit 1; }
+  IMAGE=smartboss:rollout-test
+  step "ห่ออิมเมจจาก $PREBUILT"
+  DOCKER_BUILDKIT=1 docker build -f "$HERE/Dockerfile.prebuilt" -t "$IMAGE" "$PREBUILT"
+fi
 if [ -z "${IMAGE:-}" ]; then
   IMAGE=smartboss:rollout-test
   step "build อิมเมจ $IMAGE (ครั้งแรกอาจนานหลายสิบนาที)"
@@ -165,12 +177,35 @@ done
 for f in 01-grant-app-role.sql 02-lookup-functions-owner.sql 04-performance-lookup.sql 05-report-working-days.sql; do sql "$f"; done
 
 step "ลงทั้ง 4 บริการ"
-for f in "$HERE"/*.yaml; do manifest "$f" | k3s kubectl apply -f -; done
+# งานตั้งเวลาพักไว้ระหว่างวัดช่วงหยุด แล้วค่อยสั่งรันมือหนึ่งงานด้านล่าง
+for f in "$HERE"/*.yaml; do manifest "$f" | sed 's/^\(\s*\)concurrencyPolicy: Forbid$/&\n\1suspend: true/' | k3s kubectl apply -f -; done
 for d in api gateway web worker; do k rollout status "deploy/$d" --timeout=5m; done
 
 # ฐานข้อมูลและรุ่นของตาราง — ต้องอ่านจาก body เพราะ /health/ready ตอบ 200 เสมอ
 READY=$(curl -s -m 10 "http://$(k get svc api -o jsonpath='{.spec.clusterIP}'):3100/api/workforce/v1/health/ready")
 [[ $READY == '{"status":"ok"'* ]] || { echo "api ยังไม่พร้อม: $READY" >&2; exit 1; }
+
+step "CronJob รันมือ (attendance-chat) — พิสูจน์ว่าเรียก /api/cron ได้"
+k create job cron-check --from=cronjob/attendance-chat
+k wait --for=condition=complete --timeout=5m job/cron-check
+
+if k3s kubectl get crd ingressroutes.traefik.io >/dev/null 2>&1; then
+  step "ทางเข้า HTTPS (Traefik) ด้วยใบรับรองทดสอบ"
+  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=app.test -addext "subjectAltName=DNS:app.test,DNS:device.test" -keyout "$TMP/tls.key" -out "$TMP/tls.crt" 2>/dev/null
+  k create secret tls smartboss-tls --cert="$TMP/tls.crt" --key="$TMP/tls.key"
+  sed -e 's/app\.example\.com/app.test/g' -e 's/device\.example\.com/device.test/g' "$HERE/ingress/traefik.yaml" | k3s kubectl apply -f -
+  NODE_IP=$(k3s kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+  https() { curl -s -k -m 20 --resolve "app.test:443:$NODE_IP" "$@"; }
+  for _ in $(seq 1 30); do [ "$(https -o /dev/null -w '%{http_code}' https://app.test/login || true)" != 200 ] || break; sleep 2; done
+  want() { [ "$2" = "$3" ] && echo "  ผ่าน   $1 ($2)" || { echo "  ไม่ผ่าน $1 ได้ $2 ต้องการ $3" >&2; exit 1; }; }
+  want "HTTPS /login" "$(https -o /dev/null -w '%{http_code}' https://app.test/login)" 200
+  want "HSTS" "$(https -D - -o /dev/null https://app.test/login | grep -ci '^strict-transport-security')" 1
+  want "เขียนข้ามเว็บ" "$(https -o /dev/null -w '%{http_code}' -X POST -H 'Sec-Fetch-Site: cross-site' https://app.test/api/auth/login)" 403
+  head -c 27000000 /dev/zero > "$TMP/big"
+  want "ไฟล์เกิน 25MB" "$(https -o /dev/null -w '%{http_code}' --data-binary "@$TMP/big" https://app.test/api/auth/login || true)" 413
+else
+  echo "ข้ามการทดสอบทางเข้า — คลัสเตอร์ไม่มี Traefik"
+fi
 
 # ยิงที่ ClusterIP ของ Service ตรง ๆ — port-forward ผูกกับ pod เดียว จะหลุดเองทุกครั้งที่สลับ pod
 URL="http://$(k get svc web -o jsonpath='{.spec.clusterIP}'):3000/login"

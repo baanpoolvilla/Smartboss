@@ -4,8 +4,10 @@ metadata:
   name: web
   namespace: smartboss
 spec:
-  # ⚠ ต้องเป็น 1: log ของฟีดรายงาน ตัวจำกัดคำขอ คิว AI และท่อสด เก็บในหน่วยความจำของโปรเซส
-  # แนะนำ: จะเพิ่มจำนวนต้องย้ายของเหล่านี้ไป Redis ก่อน
+  # ⚠ ต้องเป็น 1 — ของเหล่านี้อยู่ในหน่วยความจำของโปรเซสเว็บ:
+  #   log ส่วนต่างของฟีดรายงาน (store-delta-log.ts) · ตำแหน่งค้างของงานตั้งเวลา (cron-orgs.ts) · โน้ตแก้พร้อมกัน (notes/server.ts)
+  #   แคชงาน/store · ตัวจำกัดคำขอ (api-rate-limit.ts) · แชทสดกระจายข้ามโปรเซสได้ผ่าน Redis แต่ถ้า Redis หลุดจะถอยเป็นโปรเซสเดียว
+  # ช่วงอัปเดตรุ่น (maxSurge 1) มีสองตัวซ้อนกันสั้น ๆ: โน้ตที่ยังไม่บันทึกและท่อสดอาจสะดุด ควรปล่อยรุ่นนอกเวลางาน
   replicas: 1
   strategy:
     type: RollingUpdate
@@ -30,6 +32,17 @@ spec:
             - { name: TZ, value: Asia/Bangkok }
             - { name: WORKFORCE_API_BASE, value: "http://api:3100/api/workforce/v1" }
           ports: [{ containerPort: 3000 }]
+          # ให้เวลาสตาร์ตสูงสุด 2 นาทีก่อนเริ่มนับ liveness
+          startupProbe:
+            tcpSocket: { port: 3000 }
+            periodSeconds: 3
+            failureThreshold: 40
+          # แค่ดูว่าพอร์ตยังรับ — ไม่ผูกกับฐานข้อมูล ฐานล่มต้องไม่ทำให้ pod วนเปิดใหม่
+          livenessProbe:
+            tcpSocket: { port: 3000 }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
           readinessProbe:
             httpGet: { path: /login, port: 3000 }
             initialDelaySeconds: 5

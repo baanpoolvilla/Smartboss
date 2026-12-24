@@ -29,6 +29,7 @@ dc() { docker compose -f "$YML" "$@"; }
 cleanup() {
   if [ -n "${KEEP:-}" ]; then echo "เก็บไว้ที่ $WORK · ลบเอง: docker ps -aq --filter name=$P | xargs docker rm -fv; rm -rf $WORK"; return; fi
   docker ps -aq --filter "name=^$P-fresh" | xargs -r docker rm -fv >/dev/null || true
+  [ ! -f "$WORK/new/compose.yml" ] || docker compose -f "$WORK/new/compose.yml" down -v >/dev/null 2>&1 || true
   [ ! -f "$YML" ] || dc down -v >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
@@ -37,6 +38,8 @@ step() { printf '\n── %s\n' "$*"; }
 die() { echo "✗ $*" >&2; exit 1; }
 
 mkdir "$WORK/backups"
+# แทน deploy/.env ของเครื่องต้นทาง (backup-offsite.sh เก็บไปด้วย)
+printf '%s\n' MINIO_ROOT_USER=rehearse MINIO_ROOT_PASSWORD=rehearse-secret > "$WORK/.env"
 openssl rand -hex 32 > "$WORK/backup.pass"
 cat > "$YML" <<YML_END
 name: $P
@@ -167,7 +170,48 @@ T_DUMP=$(( $(date +%s) - T0 ))
 [ "$(off - cat off:offsite/files/smartboss/a/file.txt)" = "ไฟล์แนบทดสอบ" ] || die "ไฟล์แนบบนที่เก็บไม่ตรง"
 echo "✓ ตรงทุกแถว ใช้ $T_DUMP วินาที"
 
+step "6) กู้ลงเครื่องใหม่จากที่เก็บแบบโฟลเดอร์ (restore-new-machine.sh)"
+OFF_DIR=$WORK/offsite-dir
+for f in $(off - lsf -R --files-only off:offsite); do mkdir -p "$OFF_DIR/$(dirname "$f")"; off - cat "off:offsite/$f" > "$OFF_DIR/$f"; done
+mkdir "$WORK/new"
+cat > "$WORK/new/compose.yml" <<YML_END
+name: $P-new
+services:
+  postgres:
+    image: postgres:18
+    environment: { POSTGRES_USER: smartboss, POSTGRES_DB: smartboss, POSTGRES_PASSWORD: rehearse, TZ: Asia/Bangkok }
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "smartboss"], interval: 2s, retries: 60 }
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data"]
+    environment: { MINIO_ROOT_USER: "\${MINIO_ROOT_USER}", MINIO_ROOT_PASSWORD: "\${MINIO_ROOT_PASSWORD}" }
+    volumes: ["miniodata:/data"]
+    healthcheck: { test: ["CMD", "mc", "ready", "local"], interval: 2s, retries: 60 }
+volumes: { pgdata: {}, miniodata: {} }
+YML_END
+restore() {
+  OFFSITE_DIR=$OFF_DIR RESTORE_ENV=/dev/null BACKUP_PASSPHRASE_FILE=$WORK/backup.pass \
+  ENV_DEST=$WORK/new/smartboss.env COMPOSE_ENV_DEST=$WORK/new/.env COMPOSE_FILE_PATH=$WORK/new/compose.yml \
+  SERVICES="postgres minio" TARGET_NETWORK=$P-new_default TARGET_S3_ENDPOINT=http://minio:9000 \
+  REQUIRED_ROLES=workforce_app SKIP_APP_CHECKS=1 bash "$HERE/restore-new-machine.sh" "$@"
+}
+restore
+[ ! -e "$WORK/new/smartboss.env" ] || die "โหมดดูอย่างเดียวต้องไม่เขียนอะไร"
+T0=$(date +%s)
+restore --apply
+T_NEW=$(( $(date +%s) - T0 ))
+NEWPG=$(docker compose -f "$WORK/new/compose.yml" ps -q postgres)
+GOT=$(docker exec "$NEWPG" psql -qtA -v ON_ERROR_STOP=1 -U smartboss -d smartboss -c "$FP")
+[ "$GOT" = "$WANT" ] || die "ข้อมูลบนเครื่องใหม่ไม่ตรง: ต้องได้ $WANT ได้ $GOT"
+if restore --apply >"$WORK/refuse.log" 2>&1; then die "ต้องไม่ยอมกู้ทับฐานที่มีข้อมูล"; fi
+grep -q -- '--replace-existing' "$WORK/refuse.log" || { cat "$WORK/refuse.log"; die "ปฏิเสธด้วยเหตุอื่น"; }
+restore --apply --replace-existing
+[ "$(docker exec "$NEWPG" psql -qtA -U smartboss -d postgres -c "SELECT count(*) FROM pg_database WHERE datname LIKE 'smartboss_old_%'")" = 1 ] || die "ฐานเดิมต้องถูกเปลี่ยนชื่อเก็บไว้"
+echo "✓ เครื่องใหม่ตรงทุกแถว ไม่กู้ทับโดยไม่สั่ง และฐานเดิมยังอยู่"
+
 step "สรุป (audit_logs ตั้งต้น $ROWS แถว)"
+echo "กู้ลงเครื่องใหม่    $T_NEW วินาที"
 echo "กู้จากชุดเพิ่ม     $T_INCR วินาที"
 echo "กู้จาก dump เต็ม   $T_DUMP วินาที"
 echo "✓ ซ้อมผ่านทุกขั้น"

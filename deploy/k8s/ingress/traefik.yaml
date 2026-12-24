@@ -1,0 +1,84 @@
+# ทางเข้า HTTPS สำหรับ k3s (Traefik v3 ที่ติดมาด้วย) — ทำหน้าที่แทน deploy/Caddyfile
+# อยู่โฟลเดอร์ย่อยเพราะใช้ CRD ของ Traefik: kubectl apply -f deploy/k8s/ingress/traefik.yaml
+# แก้ก่อนใช้: app.example.com / device.example.com และสร้างใบรับรอง
+#   kubectl -n smartboss create secret tls smartboss-tls --cert=fullchain.pem --key=privkey.pem
+# (ออก/ต่ออายุอัตโนมัติให้ใช้ cert-manager หรือ certResolver ของ Traefik — ยังไม่ได้ตั้งในชุดนี้)
+# ไฟล์แนบ (MinIO) และหน้าแนะนำระบบอยู่นอกคลัสเตอร์ ไม่รวมในนี้
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: hsts, namespace: smartboss }
+spec:
+  headers: { stsSeconds: 31536000 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: https-redirect, namespace: smartboss }
+spec:
+  redirectScheme: { scheme: https, permanent: true }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: body-25mb, namespace: smartboss }
+spec:
+  buffering: { maxRequestBodyBytes: 26214400 }
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: body-1mb, namespace: smartboss }
+spec:
+  buffering: { maxRequestBodyBytes: 1048576 }
+---
+# ไม่มี IP ไหนตรง = ตอบ 403 เสมอ
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: deny-all, namespace: smartboss }
+spec:
+  ipAllowList: { sourceRange: ["255.255.255.255/32"] }
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: web, namespace: smartboss }
+spec:
+  entryPoints: [websecure]
+  tls: { secretName: smartboss-tls }
+  routes:
+    # กันเว็บอื่นสั่งเขียนแทนผู้ใช้ (CSRF) — กฎเดียวกับ @crossSiteWrite ใน Caddyfile
+    - kind: Rule
+      priority: 300
+      match: Host(`app.example.com`) && PathPrefix(`/api/`) && (Method(`POST`) || Method(`PUT`) || Method(`PATCH`) || Method(`DELETE`)) && (Header(`Sec-Fetch-Site`, `cross-site`) || Header(`Sec-Fetch-Site`, `same-site`))
+      middlewares: [{ name: deny-all }]
+      services: [{ name: web, port: 3000 }]
+    # จำกัดขนาดเฉพาะคำขอที่มีเนื้อหา — ตัวจำกัดพักคำตอบไว้ด้วย ใส่กับ GET จะทำท่อสดค้าง
+    - kind: Rule
+      priority: 200
+      match: Host(`app.example.com`) && (Method(`POST`) || Method(`PUT`) || Method(`PATCH`))
+      middlewares: [{ name: hsts }, { name: body-25mb }]
+      services: [{ name: web, port: 3000 }]
+    - kind: Rule
+      priority: 100
+      match: Host(`app.example.com`)
+      middlewares: [{ name: hsts }]
+      services: [{ name: web, port: 3000 }]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: device, namespace: smartboss }
+spec:
+  entryPoints: [websecure]
+  tls: { secretName: smartboss-tls }
+  routes:
+    - kind: Rule
+      match: Host(`device.example.com`)
+      middlewares: [{ name: body-1mb }]
+      services: [{ name: gateway, port: 3200 }]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: { name: http-redirect, namespace: smartboss }
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`app.example.com`)
+      middlewares: [{ name: https-redirect }]
+      services: [{ name: web, port: 3000 }]

@@ -37,6 +37,9 @@ rc "$TMP/db" copy /src "off:$BACKUP_BUCKET/db"
 
 # 2) ไฟล์ค่าตั้ง (มี FIELD_ENCRYPTION_KEY — หายแล้วเลขบัญชี/รหัส 2 ชั้นอ่านไม่ได้)
 offsite_encrypt "$ENV_FILE" "$TMP/env/env-$(date +%Y%m%d).enc"
+# deploy/.env (รหัส Postgres/MinIO และชื่อโดเมน) — ตั้งเครื่องใหม่ไม่ได้ถ้าไม่มี (restore-new-machine.sh)
+COMPOSE_ENV=${COMPOSE_ENV:-$(dirname "$COMPOSE")/.env}
+if [ -r "$COMPOSE_ENV" ]; then offsite_encrypt "$COMPOSE_ENV" "$TMP/env/compose-env-$(date +%Y%m%d).enc"; else echo "⚠ อ่าน $COMPOSE_ENV ไม่ได้ — ชุดสำรองนี้ไม่มี deploy/.env" >&2; fi
 rc "$TMP/env" copy /src "off:$BACKUP_BUCKET/env"
 
 # 3) ไฟล์แนบ — ดึงผ่าน MinIO ได้เป็นไฟล์จริง · ส่งเฉพาะที่เปลี่ยน ไม่ลบปลายทางตามต้นทาง

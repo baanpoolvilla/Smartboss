@@ -25,6 +25,11 @@
 # ตั้ง WWW_DOMAIN ใน deploy/.env เป็น "smartboss.in.th, www.smartboss.in.th"
 # ถ้าไม่ตั้ง บล็อกนี้จะไม่ทำงาน (Caddy ข้าม site ที่ไม่มีชื่อ)
 {$WWW_DOMAIN} {
+	# TOR แถว 129: ตั้ง WWW_TLS_MIN=tls1.3 ใน deploy/.env เมื่อต้องบังคับ (ไม่ตั้ง = รับ 1.2 ตามเดิม)
+	tls {
+		protocols {$WWW_TLS_MIN:tls1.2}
+	}
+
 	encode zstd gzip
 	root * /opt/smartboss/deploy/www
 	file_server
@@ -94,6 +99,11 @@
 # ESP32 ยิงเข้าตัวนี้เท่านั้น gateway ปล่อยผ่านเฉพาะ 6 path ที่เครื่องต้องใช้
 # ที่เหลือตอบ 404 ⇒ เครื่องที่ถูกยึดไปแกะ ก็เข้าถึง endpoint ของ HR ไม่ได้
 {$DEVICE_DOMAIN} {
+	# TOR แถว 129: เครื่องสแกนอาจต่อได้แค่ TLS 1.2 — ลองกับเครื่องจริงก่อนตั้ง DEVICE_TLS_MIN=tls1.3
+	tls {
+		protocols {$DEVICE_TLS_MIN:tls1.2}
+	}
+
 	reverse_proxy 127.0.0.1:3200
 
 	request_body {

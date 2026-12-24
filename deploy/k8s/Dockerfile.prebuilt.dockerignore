@@ -1,0 +1,16 @@
+# ต่างจาก .dockerignore หลัก: ต้องเอา node_modules, .next, dist ไปด้วย
+.git
+**/.turbo
+**/.next/cache
+**/.env
+**/.env.*
+**/*.env
+**/.device-sim.json
+.claude
+.pnpm-store
+.local-storage
+**/.uploads
+**/.scratch*
+.shots
+.local-pglite
+**/*.dump

@@ -4,8 +4,7 @@ metadata:
   name: api
   namespace: smartboss
 spec:
-  # ⚠ ต้องเป็น 1: log ของฟีดรายงาน ตัวจำกัดคำขอ คิว AI และท่อสด เก็บในหน่วยความจำของโปรเซส
-  # แนะนำ: จะเพิ่มจำนวนต้องย้ายของเหล่านี้ไป Redis ก่อน
+  # ไม่พบสถานะสำคัญในหน่วยความจำของ api แต่ยังไม่เคยทดสอบหลายตัว จึงคงไว้ 1 (แรม 4GB ด้วย)
   replicas: 1
   strategy:
     type: RollingUpdate
@@ -30,6 +29,17 @@ spec:
             - { name: HTTP_HOST, value: "0.0.0.0" }
             - { name: HTTP_PORT, value: "3100" }
           ports: [{ containerPort: 3100 }]
+          # ให้เวลาสตาร์ตสูงสุด 2 นาทีก่อนเริ่มนับ liveness
+          startupProbe:
+            tcpSocket: { port: 3100 }
+            periodSeconds: 3
+            failureThreshold: 40
+          # แค่ดูว่าพอร์ตยังรับ — ไม่ผูกกับฐานข้อมูล ฐานล่มต้องไม่ทำให้ pod วนเปิดใหม่
+          livenessProbe:
+            tcpSocket: { port: 3100 }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
           readinessProbe:
             # บอกแค่ว่าตัวบริการตอบได้ · /health/ready ใช้เป็น probe ไม่ได้ เพราะตอบ 200 เสมอแม้ฐานล่ม (ผลอยู่ใน body)
             httpGet: { path: /api/workforce/v1/health, port: 3100 }

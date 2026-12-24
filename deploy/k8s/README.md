@@ -4,7 +4,7 @@
 
 ## ลองบนเครื่องทดสอบ (k3s ที่ทิ้งได้)
 
-`sudo bash deploy/k8s/rollout-test.sh` — build อิมเมจ เปิดฐานชั่วคราว ลงทุกไฟล์ แล้วยิง /login ทุก 0.5 วินาทีระหว่าง `rollout restart`
+เครื่องแรม 4GB: `sudo PREBUILT=/root/sb bash deploy/k8s/rollout-test.sh` · เครื่องแรมว่าง 6 GB: `sudo bash deploy/k8s/rollout-test.sh` — build อิมเมจ เปิดฐานชั่วคราว ลงทุกไฟล์ แล้วยิง /login ทุก 0.5 วินาทีระหว่าง `rollout restart`
 พิมพ์ช่วงหยุดที่นานที่สุด (เกณฑ์ TOR ไม่เกิน 60 วินาที) เสร็จแล้วลบทิ้งเอง · ไม่ยอมรันบนเครื่องที่มี /etc/smartboss
 
 ## ใช้จริง
@@ -24,9 +24,10 @@
 5. ฐานใหม่เอี่ยมเท่านั้น: รัน `packages/workforce/db/sql/00-create-role.sql` ก่อนข้อ 6 และ `01`, `02`, `04`, `05` หลังข้อ 6 (ลำดับเดียวกับ `deploy/bootstrap-db.sh`)
 6. ปรับโครงสร้างฐานข้อมูลก่อนปล่อยทุกรุ่น: คำสั่งอยู่หัวไฟล์ `jobs/migrate.yaml`
 7. `kubectl apply -f deploy/k8s/`
-8. ทางเข้าจากอินเทอร์เน็ต (Ingress + HTTPS) ยังไม่มีในชุดนี้ ต้องทำตามผู้ให้บริการที่เลือก และต้องส่ง X-Forwarded-Host/Proto มาด้วย
+8. ทางเข้า HTTPS (k3s + Traefik): แก้ชื่อโดเมนและสร้างใบรับรองตามหัวไฟล์ แล้ว `kubectl apply -f deploy/k8s/ingress/traefik.yaml` · คลัสเตอร์แบบอื่นต้องแปลงกฎในไฟล์นี้เอง
 
 ## แนะนำ
 - ตอนนี้เครื่องเดียว 4GB: Kubernetes กินหน่วยความจำเองและไม่ได้เพิ่ม uptime ใช้ `release.sh` ต่อ
-- งานตั้งเวลา (`deploy/smartboss.crontab`) ต้องเปลี่ยนเป็น CronJob เมื่อย้ายจริง
+- งานตั้งเวลาอยู่ใน `cronjobs.yaml` — ข้อ 7 ลงไปด้วยและเริ่มยิงทันที ต้องปิด crontab ของเครื่องเดิมก่อน · แก้ crontab แล้วต้องแก้ไฟล์นี้ (`node scripts/tor/check-k8s.mjs`)
+- เว็บต้องมีตัวเดียว (ดูเหตุผลหัวไฟล์ `web.yaml`)
 - ตอนสลับรุ่นจะมี web สองตัวซ้อนกันชั่วครู่ (เครื่องต้องมีแรมพอ) และท่อสดของคนที่เปิดค้างจะหลุดแล้วต่อใหม่เอง

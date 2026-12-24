@@ -4,8 +4,8 @@ metadata:
   name: worker
   namespace: smartboss
 spec:
-  # ⚠ ต้องเป็น 1: log ของฟีดรายงาน ตัวจำกัดคำขอ คิว AI และท่อสด เก็บในหน่วยความจำของโปรเซส
-  # แนะนำ: จะเพิ่มจำนวนต้องย้ายของเหล่านี้ไป Redis ก่อน
+  # outbox หยิบงานด้วย FOR UPDATE SKIP LOCKED จึงเพิ่มได้ตามโค้ด (ADR-0008) · คงไว้ 1 เพราะแรม และยังไม่เคยทดสอบ
+  # ไม่มี probe: worker ไม่เปิดพอร์ตและไม่มีสัญญาณสุขภาพ โปรเซสตายแล้ว kubelet เปิดใหม่เอง
   replicas: 1
   strategy:
     type: RollingUpdate

@@ -1,0 +1,177 @@
+# งานตั้งเวลาเท่ากับ deploy/smartboss.crontab (เฉพาะบรรทัดที่เปิดอยู่) — ตรวจว่าตรงกัน: node scripts/tor/check-k8s.mjs
+# ⚠ ลงไฟล์นี้แล้วงานเริ่มยิงทันที ต้องปิด crontab บนเครื่องเดิมก่อน ไม่งั้นทำซ้ำสองที่
+# งานสำรองของ root (deploy/smartboss-root.cron) ยังอยู่นอกคลัสเตอร์ เพราะฐานข้อมูลอยู่นอกคลัสเตอร์
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: work-orders, namespace: smartboss }
+spec:
+  schedule: "0 8 * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 320
+      template:
+        metadata: { labels: { app: cron } }
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          containers:
+            - name: cron
+              image: smartboss:VERSION
+              # อิมเมจไม่มี curl และ pod ไม่มี smartboss.env — เรียกด้วย node
+              command: ["node", "-e", "fetch('http://web:3000/api/cron/'+process.argv[1],{headers:{authorization:'Bearer '+process.env.CRON_SECRET},signal:AbortSignal.timeout(300000)}).then(async r=>{console.log(r.status,(await r.text()).slice(0,2000));process.exit(r.ok?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})", "maintenance?task=work-orders"]
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: smartboss-env, key: CRON_SECRET } }
+              resources: { requests: { memory: 64Mi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: pm-notify, namespace: smartboss }
+spec:
+  schedule: "5 8 * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 320
+      template:
+        metadata: { labels: { app: cron } }
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          containers:
+            - name: cron
+              image: smartboss:VERSION
+              # อิมเมจไม่มี curl และ pod ไม่มี smartboss.env — เรียกด้วย node
+              command: ["node", "-e", "fetch('http://web:3000/api/cron/'+process.argv[1],{headers:{authorization:'Bearer '+process.env.CRON_SECRET},signal:AbortSignal.timeout(300000)}).then(async r=>{console.log(r.status,(await r.text()).slice(0,2000));process.exit(r.ok?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})", "maintenance?task=pm-notify"]
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: smartboss-env, key: CRON_SECRET } }
+              resources: { requests: { memory: 64Mi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: maintenance-score, namespace: smartboss }
+spec:
+  schedule: "5 0 * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 320
+      template:
+        metadata: { labels: { app: cron } }
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          containers:
+            - name: cron
+              image: smartboss:VERSION
+              # อิมเมจไม่มี curl และ pod ไม่มี smartboss.env — เรียกด้วย node
+              command: ["node", "-e", "fetch('http://web:3000/api/cron/'+process.argv[1],{headers:{authorization:'Bearer '+process.env.CRON_SECRET},signal:AbortSignal.timeout(300000)}).then(async r=>{console.log(r.status,(await r.text()).slice(0,2000));process.exit(r.ok?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})", "maintenance?task=maintenance-score"]
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: smartboss-env, key: CRON_SECRET } }
+              resources: { requests: { memory: 64Mi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: attendance-chat, namespace: smartboss }
+spec:
+  schedule: "* * * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 320
+      template:
+        metadata: { labels: { app: cron } }
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          containers:
+            - name: cron
+              image: smartboss:VERSION
+              # อิมเมจไม่มี curl และ pod ไม่มี smartboss.env — เรียกด้วย node
+              command: ["node", "-e", "fetch('http://web:3000/api/cron/'+process.argv[1],{headers:{authorization:'Bearer '+process.env.CRON_SECRET},signal:AbortSignal.timeout(300000)}).then(async r=>{console.log(r.status,(await r.text()).slice(0,2000));process.exit(r.ok?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})", "maintenance?task=attendance-chat"]
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: smartboss-env, key: CRON_SECRET } }
+              resources: { requests: { memory: 64Mi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: swap-forfeit, namespace: smartboss }
+spec:
+  schedule: "10 6 * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 320
+      template:
+        metadata: { labels: { app: cron } }
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          containers:
+            - name: cron
+              image: smartboss:VERSION
+              # อิมเมจไม่มี curl และ pod ไม่มี smartboss.env — เรียกด้วย node
+              command: ["node", "-e", "fetch('http://web:3000/api/cron/'+process.argv[1],{headers:{authorization:'Bearer '+process.env.CRON_SECRET},signal:AbortSignal.timeout(300000)}).then(async r=>{console.log(r.status,(await r.text()).slice(0,2000));process.exit(r.ok?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})", "maintenance?task=swap-forfeit"]
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: smartboss-env, key: CRON_SECRET } }
+              resources: { requests: { memory: 64Mi } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: trial-remind, namespace: smartboss }
+spec:
+  schedule: "0 9 * * *"
+  timeZone: Asia/Bangkok
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 320
+      template:
+        metadata: { labels: { app: cron } }
+        spec:
+          enableServiceLinks: false
+          restartPolicy: Never
+          containers:
+            - name: cron
+              image: smartboss:VERSION
+              # อิมเมจไม่มี curl และ pod ไม่มี smartboss.env — เรียกด้วย node
+              command: ["node", "-e", "fetch('http://web:3000/api/cron/'+process.argv[1],{headers:{authorization:'Bearer '+process.env.CRON_SECRET},signal:AbortSignal.timeout(300000)}).then(async r=>{console.log(r.status,(await r.text()).slice(0,2000));process.exit(r.ok?0:1)}).catch(e=>{console.error(e.message);process.exit(1)})", "maintenance?task=trial-remind"]
+              env:
+                - name: CRON_SECRET
+                  valueFrom: { secretKeyRef: { name: smartboss-env, key: CRON_SECRET } }
+              resources: { requests: { memory: 64Mi } }
