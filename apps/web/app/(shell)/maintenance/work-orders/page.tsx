@@ -72,10 +72,10 @@ export default async function WorkOrdersPage({
     id: o.id,
     code: o.code,
     title: o.title,
+    ...(o.tags?.length ? { tags: o.tags } : {}),
     propertyId: o.propertyId,
     additionalPropertyIds: o.additionalPropertyIds,
     assignedTo: o.assignedTo,
-    ...(o.tags?.length ? { tags: o.tags } : {}),
     groupMemberIds: o.groupMemberIds,
     createdBy: o.createdBy,
     createdAtIso: o.createdAt.toISOString(),
@@ -103,10 +103,10 @@ export default async function WorkOrdersPage({
               inDialog
               properties={properties}
               users={formUsers}
+              tagSuggestions={tagSuggestions}
               currentUserId={session.userId}
               canOpenPr={hasPermission(session, MAINT_PERMS.poCreate)}
             />
-              tagSuggestions={tagSuggestions}
           </WoCreateDialog>
         ) : null
       }

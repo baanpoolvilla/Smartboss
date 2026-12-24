@@ -83,8 +83,6 @@ export const DB_RLS_PROTECTED_MODELS = new Set<string>([
   "MoneyRepayment",
 ]);
 
-/** operation ที่ "ต้อง" มี where ผูก orgId (list/bulk) — findUnique/update/delete
- * ที่คีย์ด้วย id เดี่ยวไม่ตรวจ เพราะปกติ lookup ด้วย unique key แล้วเช็ค org ในโค้ด
 /**
  * ตารางลูกที่ฐานข้อมูลเติม orgId ให้เองจากตารางแม่ (trigger core.fill_org_id — migration 20261224120000)
  * **ไม่อยู่ในการ์ด** โดยตั้งใจ: query เดิมกรองผ่านตารางแม่ (userId / roleId / fileId ที่ตรวจบริษัทแล้ว) และ create ไม่ส่ง orgId
@@ -94,6 +92,8 @@ export const DB_FILLED_ORG_MODELS = new Set<string>([
   "CompanyFileVersion", "CompanyFileShareLink", "DepartmentHead", "RolePermission", "UserRole", "RefreshToken", "AuditLog",
 ]);
 
+/** operation ที่ "ต้อง" มี where ผูก orgId (list/bulk) — findUnique/update/delete
+ * ที่คีย์ด้วย id เดี่ยวไม่ตรวจ เพราะปกติ lookup ด้วย unique key แล้วเช็ค org ในโค้ด
  * ต่อ (การตรวจจะ false-positive) แต่ findFirst ตรวจด้วยเพราะเป็นการอ่านแบบมีเงื่อนไข */
 const SCOPED_OPERATIONS = new Set<string>([
   "findMany", "findFirst", "count", "aggregate", "groupBy", "updateMany", "deleteMany",

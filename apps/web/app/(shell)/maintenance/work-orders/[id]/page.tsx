@@ -225,16 +225,16 @@ export default async function WorkOrderDetailPage({
           <div className="min-h-12 whitespace-pre-wrap rounded-(--radius) border border-(--line) px-3 py-2 text-sm text-(--ink)">
             {wo.description ? <LinkedText text={wo.description} /> : <span className="text-(--ink-soft)">ไม่มีรายละเอียด</span>}
           </div>
-          {(canManage || wo.createdBy === session.userId) && wo.status !== "cancelled" && (
           <WoTagChips tags={wo.tags} className="mt-2" />
+          {(canManage || wo.createdBy === session.userId) && wo.status !== "cancelled" && (
             <WoInfoEditor
               title={wo.title}
               description={wo.description ?? null}
               priority={wo.priority}
               priorities={PRIORITY_ORDER.map((v) => ({ value: v, label: priorityLabel(v) }))}
-              action={updateWorkOrderInfoAction.bind(null, wo.id)}
               tags={wo.tags ?? []}
               tagSuggestions={tagSuggestions}
+              action={updateWorkOrderInfoAction.bind(null, wo.id)}
             />
           )}
         </div>
