@@ -11,6 +11,7 @@ import {
   ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { s3ClientConfig, s3TargetFromEnv } from "./s3-compat.mjs";
 
 /**
  * Storage abstraction — เลือก backend จาก env อัตโนมัติ
@@ -25,6 +26,10 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
  * ⚠ อยู่ที่ apps/web/lib/ ไม่ใช่ใต้ modules/<โมดูล>/ โดยตั้งใจ — สามโมดูลใช้ร่วมกัน
  * (maintenance · report_task · chat) ถ้าไปวางใต้โมดูลใดโมดูลหนึ่งจะกลายเป็น
  * โมดูลอ้างของกันเอง ซึ่งผิดสัญญาโมดูลที่วางไว้
+ *
+ * ช่วงย้ายที่เก็บ (docs/storage-cloud-runbook.md): ตั้ง S3_FALLBACK_* (ที่เก็บเก่า) หรือ
+ * S3_FALLBACK_LOCAL=1 (ดิสก์) — ไฟล์ที่ยังไม่มีในที่เก็บหลักจะอ่านจากที่เก่าแทน
+ * ไฟล์ใหม่เขียนลงที่เก็บหลักอย่างเดียว · ลบไฟล์ = ลบทั้งสองที่ · ไม่ตั้ง = ทำงานเหมือนเดิม
  *
  * ⚠ โค้ดฝั่ง local disk อยู่คนละไฟล์และโหลดแบบ dynamic — ดูเหตุผลใน local-disk.ts
  */
@@ -85,20 +90,49 @@ let s3: S3Client | null = null;
 
 function getS3(): S3Client {
   if (s3) return s3;
-  s3 = new S3Client({
-    region: S3_REGION,
-    // AWS S3 แท้ ๆ ไม่ต้องตั้ง endpoint (SDK เดาจาก region เอง)
-    ...(S3_ENDPOINT ? { endpoint: S3_ENDPOINT } : {}),
-    // SDK v3 default = virtual-host style (https://<bucket>.<endpoint>/<key>)
-    // MinIO/R2 ต้องใช้ path-style (https://<endpoint>/<bucket>/<key>) ไม่งั้น
-    // presigned URL จะชี้ไป subdomain ที่ไม่มีอยู่ → DNS ไม่รู้จัก/cert ไม่ตรง
-    ...(S3_ENDPOINT ? { forcePathStyle: true } : {}),
-    credentials: {
+  s3 = new S3Client(
+    s3ClientConfig({
+      region: S3_REGION,
+      endpoint: S3_ENDPOINT,
       accessKeyId: S3_ACCESS_KEY_ID as string,
       secretAccessKey: S3_SECRET_ACCESS_KEY as string,
-    },
-  });
+    })
+  );
   return s3;
+}
+
+type Fallback = { kind: "s3"; client: S3Client; bucket: string } | { kind: "local" };
+
+let fallbackMemo: Fallback | null | undefined;
+
+/** ที่เก็บเก่าที่ยังอ่านได้ระหว่างย้าย — มีเฉพาะเมื่อที่เก็บหลักเป็น object storage */
+function getFallback(): Fallback | null {
+  if (fallbackMemo !== undefined) return fallbackMemo;
+  if (!isRemoteStorage()) return (fallbackMemo = null);
+  const target = s3TargetFromEnv(process.env, "S3_FALLBACK_");
+  if (target) fallbackMemo = { kind: "s3", client: new S3Client(s3ClientConfig(target)), bucket: target.bucket };
+  else fallbackMemo = process.env.S3_FALLBACK_LOCAL === "1" ? { kind: "local" } : null;
+  return fallbackMemo;
+}
+
+/** key ที่ยืนยันแล้วว่าอยู่ในที่เก็บหลัก — ไม่ต้องถามซ้ำทุกครั้งที่เซ็นลิงก์ */
+const inPrimary = new Set<string>();
+
+async function headOk(client: S3Client, bucket: string | undefined, key: string): Promise<boolean> {
+  try {
+    await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function existsInPrimary(key: string): Promise<boolean> {
+  if (inPrimary.has(key)) return true;
+  if (!(await headOk(getS3(), S3_BUCKET, key))) return false;
+  if (inPrimary.size >= 20_000) inPrimary.clear();
+  inPrimary.add(key);
+  return true;
 }
 
 function safeExt(name: string): string {
@@ -253,10 +287,22 @@ export async function getSignedFileUrl(
   opts?: { downloadFileName?: string; inlineFileName?: string }
 ): Promise<string | null> {
   if (!isRemoteStorage()) return null;
+  let client = getS3();
+  let bucket = S3_BUCKET;
+  const fallback = getFallback();
+  if (fallback && !(await existsInPrimary(key))) {
+    if (fallback.kind === "local") {
+      // อยู่บนดิสก์ = คืน null ให้ผู้เรียกอ่านด้วย readStoredFile
+      if ((await readLocalFile(key)) !== null) return null;
+    } else if (await headOk(fallback.client, fallback.bucket, key)) {
+      client = fallback.client;
+      bucket = fallback.bucket;
+    }
+  }
   return getSignedUrl(
-    getS3(),
+    client,
     new GetObjectCommand({
-      Bucket: S3_BUCKET,
+      Bucket: bucket,
       Key: key,
       // ตั้งเฉพาะตอนกด "ดาวน์โหลด" จริง ๆ (ดู /api/files) — ไม่งั้น browser จะ
       // บังคับ save-as ทุกครั้งที่กดดูไฟล์ แม้แต่ PDF ที่โชว์แบบฝังในหน้าได้เลย
@@ -294,10 +340,13 @@ export async function deleteFile(urlOrKey: string): Promise<boolean> {
 
   try {
     if (isRemoteStorage()) {
+      // ลบที่เก่าก่อน — ไม่งั้นไฟล์ที่ลบแล้วกลับมาได้จาก fallback หรือการคัดลอกรอบถัดไป
+      const oldGone = await deleteFromFallback(key);
+      inPrimary.delete(key);
       await getS3().send(
         new DeleteObjectCommand({ Bucket: S3_BUCKET, Key: key })
       );
-      return true;
+      return oldGone;
     }
     return await (await localDisk()).deleteLocal(key);
   } catch {
@@ -312,30 +361,55 @@ export async function deleteFiles(urlsOrKeys: string[]): Promise<number> {
   return n;
 }
 
-/** อ่านไฟล์จาก local disk (โหมด dev เท่านั้น) */
-export async function readStoredFile(
-  key: string
-): Promise<{ data: Buffer; contentType: string } | null> {
+async function deleteFromFallback(key: string): Promise<boolean> {
+  const fallback = getFallback();
+  if (!fallback) return true;
   try {
-    const data = await (await localDisk()).readLocal(key);
-    if (!data) return null;
-    return { data, contentType: contentTypeFor(key) };
+    if (fallback.kind === "local") await (await localDisk()).deleteLocal(key);
+    else await fallback.client.send(new DeleteObjectCommand({ Bucket: fallback.bucket, Key: key }));
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return true;
+    console.error("[storage] ลบจากที่เก็บเก่าไม่สำเร็จ", key, err);
+    return false;
+  }
+}
+
+async function readLocalFile(key: string): Promise<Buffer | null> {
+  try {
+    return await (await localDisk()).readLocal(key);
   } catch {
     return null;
   }
 }
 
+/** อ่านไฟล์จาก local disk (โหมด dev หรือช่วงย้ายที่เก็บด้วย S3_FALLBACK_LOCAL) */
+export async function readStoredFile(
+  key: string
+): Promise<{ data: Buffer; contentType: string } | null> {
+  const data = await readLocalFile(key);
+  return data ? { data, contentType: contentTypeFor(key) } : null;
+}
+
 /** มีไฟล์ key นี้ในที่เก็บไหม (ทั้ง S3 และดิสก์) */
 export async function storedFileExists(key: string): Promise<boolean> {
   if (isRemoteStorage()) {
-    try {
-      await getS3().send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key: key }));
-      return true;
-    } catch {
-      return false;
-    }
+    if (await headOk(getS3(), S3_BUCKET, key)) return true;
+    const fallback = getFallback();
+    if (!fallback) return false;
+    if (fallback.kind === "local") return (await readLocalFile(key)) !== null;
+    return headOk(fallback.client, fallback.bucket, key);
   }
   return (await readStoredFile(key)) !== null;
+}
+
+async function readObject(client: S3Client, bucket: string | undefined, key: string): Promise<Uint8Array | null> {
+  try {
+    const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    return (await res.Body?.transformToByteArray()) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** อ่านเนื้อไฟล์ฝั่งเซิร์ฟเวอร์ (ทั้ง S3 และดิสก์) — ไม่มีไฟล์/อ่านไม่ได้ = null */
@@ -344,12 +418,22 @@ export async function readStoredBytes(key: string): Promise<Uint8Array | null> {
     const local = await readStoredFile(key);
     return local ? new Uint8Array(local.data) : null;
   }
-  try {
-    const res = await getS3().send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: key }));
-    return (await res.Body?.transformToByteArray()) ?? null;
-  } catch {
-    return null;
-  }
+  const bytes = await readObject(getS3(), S3_BUCKET, key);
+  if (bytes) return bytes;
+  const fallback = getFallback();
+  if (!fallback) return null;
+  if (fallback.kind === "s3") return readObject(fallback.client, fallback.bucket, key);
+  const data = await readLocalFile(key);
+  return data ? new Uint8Array(data) : null;
+}
+
+/** เนื้อไฟล์พร้อมชนิด สำหรับ route ที่ส่งไฟล์ผ่านเซิร์ฟเวอร์เอง — ใช้ได้ทุกที่เก็บ */
+export async function readStoredFileAnywhere(
+  key: string
+): Promise<{ data: Uint8Array; contentType: string } | null> {
+  if (!key || key.includes("..")) return null;
+  const data = await readStoredBytes(key);
+  return data ? { data, contentType: contentTypeFor(key) } : null;
 }
 
 /** เขียนไฟล์ลง key ที่ผู้เรียกกำหนดเอง (ต่างจาก putFile ที่สุ่ม key ให้) */
@@ -379,11 +463,24 @@ export async function listStoredFiles(prefix: string): Promise<StoredObject[]> {
   if (!isRemoteStorage()) {
     return (await localDisk()).listLocal(prefix);
   }
+  const primary = await listBucket(getS3(), S3_BUCKET, prefix);
+  const fallback = getFallback();
+  if (!fallback) return primary;
+  const old =
+    fallback.kind === "s3"
+      ? await listBucket(fallback.client, fallback.bucket, prefix)
+      : await (await localDisk()).listLocal(prefix);
+  // ไฟล์ที่มีทั้งสองที่นับครั้งเดียว ใช้ข้อมูลของที่เก็บหลัก
+  const byKey = new Map([...old, ...primary].map((o) => [o.key, o]));
+  return [...byKey.values()];
+}
+
+async function listBucket(client: S3Client, bucket: string | undefined, prefix: string): Promise<StoredObject[]> {
   const out: StoredObject[] = [];
   let token: string | undefined;
   do {
-    const res = await getS3().send(
-      new ListObjectsV2Command({ Bucket: S3_BUCKET, Prefix: prefix, ContinuationToken: token })
+    const res = await client.send(
+      new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token })
     );
     for (const o of res.Contents ?? []) {
       if (o.Key) out.push({ key: o.Key, size: o.Size ?? 0, lastModified: o.LastModified ?? null });

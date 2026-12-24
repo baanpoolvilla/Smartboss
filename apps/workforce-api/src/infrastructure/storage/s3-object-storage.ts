@@ -22,18 +22,34 @@ export interface S3StorageOptions {
 /** อายุสูงสุดของ signed URL — ยาวกว่านี้ทำให้ลิงก์ที่หลุดออกไปยังใช้ได้นานเกินควร */
 const MAX_TTL_SECONDS = 900;
 
+/** DigitalOcean Spaces / Cloudflare R2 — เข้ารหัสที่เก็บเองอยู่แล้ว และรับ header ของ AWS ไม่ครบ
+ * ให้ตรงกับ apps/web/lib/storage/s3-compat.mjs */
+function isCloudObjectHost(endpoint: string | undefined): boolean {
+  if (endpoint === undefined) return false;
+  const host = new URL(endpoint).hostname;
+  return host.endsWith('.r2.cloudflarestorage.com') || host.endsWith('.digitaloceanspaces.com');
+}
+
 export class S3ObjectStorage implements ObjectStorage {
   readonly driver = 's3' as const;
   private readonly client: S3Client;
   private readonly bucket: string;
   private readonly defaultTtlSeconds: number;
+  private readonly cloudHost: boolean;
 
   constructor(options: S3StorageOptions) {
     this.bucket = options.bucket;
+    this.cloudHost = isCloudObjectHost(options.endpoint);
     this.defaultTtlSeconds = Math.min(options.defaultTtlSeconds ?? 300, MAX_TTL_SECONDS);
 
     this.client = new S3Client({
       region: options.region,
+      ...(this.cloudHost
+        ? {
+            requestChecksumCalculation: 'WHEN_REQUIRED' as const,
+            responseChecksumValidation: 'WHEN_REQUIRED' as const,
+          }
+        : {}),
       ...(options.endpoint === undefined ? {} : { endpoint: options.endpoint }),
       ...(options.forcePathStyle === undefined ? {} : { forcePathStyle: options.forcePathStyle }),
       ...(options.accessKeyId !== undefined && options.secretAccessKey !== undefined
@@ -56,7 +72,7 @@ export class S3ObjectStorage implements ObjectStorage {
         ContentType: input.contentType,
         ...(input.metadata === undefined ? {} : { Metadata: input.metadata }),
         // ห้ามมี ACL: 'public-read' ที่ไหนก็ตาม (ADR-0010 ข้อ 1)
-        ServerSideEncryption: 'AES256',
+        ...(this.cloudHost ? {} : { ServerSideEncryption: 'AES256' as const }),
       }),
     );
   }

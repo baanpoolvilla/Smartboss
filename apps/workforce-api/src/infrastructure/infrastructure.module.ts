@@ -5,6 +5,7 @@ import { SystemClock } from '@workforce/domain';
 import { RequestContextService } from '../shared/request-context';
 import { APP_CONFIG, CLOCK, DATABASE_HANDLE, OBJECT_STORAGE } from '../shared/tokens';
 import { FieldEncryptionService } from './crypto/field-encryption';
+import { withFallback } from './storage/fallback-object-storage';
 import { FilesystemObjectStorage } from './storage/filesystem-object-storage';
 import type { ObjectStorage } from './storage/object-storage';
 import { S3ObjectStorage } from './storage/s3-object-storage';
@@ -12,7 +13,7 @@ import { UnitOfWork } from './unit-of-work';
 
 function createObjectStorage(config: AppConfig): ObjectStorage {
   if (config.STORAGE_DRIVER === 's3') {
-    return new S3ObjectStorage({
+    const primary = new S3ObjectStorage({
       bucket: config.STORAGE_BUCKET as string,
       region: config.STORAGE_REGION as string,
       ...(config.STORAGE_ENDPOINT === undefined ? {} : { endpoint: config.STORAGE_ENDPOINT }),
@@ -25,6 +26,7 @@ function createObjectStorage(config: AppConfig): ObjectStorage {
       forcePathStyle: config.STORAGE_FORCE_PATH_STYLE,
       defaultTtlSeconds: config.STORAGE_SIGNED_URL_TTL_SECONDS,
     });
+    return withFallback(primary, process.env, config.STORAGE_SIGNED_URL_TTL_SECONDS);
   }
 
   return new FilesystemObjectStorage({
