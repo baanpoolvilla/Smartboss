@@ -10,6 +10,7 @@
     "./client": "./client.ts",
     "./defaults": "./defaults.ts",
     "./cross-org": "./cross-org.ts",
+    "./change-stamp": "./change-stamp.ts",
     "./field-crypto": "./field-crypto.ts"
   },
   "scripts": {

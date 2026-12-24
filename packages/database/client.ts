@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { tenantGuardExtension } from "./tenant-guard";
 import { fieldCryptoExtension } from "./field-crypto";
+import { noteChange } from "./change-stamp";
 
 /**
  * Prisma client เดี่ยวของทั้งแอป — cache ไว้บน globalThis ตอน dev กัน hot-reload
@@ -71,12 +72,24 @@ const slowQueryLog = {
   },
 } as const;
 
+/** จดเวลาที่ข้อมูลงานซ่อมเปลี่ยน ให้แคชแดชบอร์ดรู้ตัว (change-stamp.ts) — ไม่แตะคำสั่งหรือผลลัพธ์ */
+const changeStamp = {
+  name: "change-stamp",
+  query: {
+    async $allOperations({ model, operation, args, query }: { model?: string; operation: string; args: unknown; query: (a: unknown) => Promise<unknown> }) {
+      const result = await query(args);
+      noteChange(model, operation, args);
+      return result;
+    },
+  },
+} as const;
+
 function makeClient() {
   const url = urlWithPoolLimit();
   return new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
     ...(url ? { datasources: { db: { url } } } : {}),
-  }).$extends(slowQueryLog).$extends(tenantGuardExtension).$extends(fieldCryptoExtension);
+  }).$extends(slowQueryLog).$extends(changeStamp).$extends(tenantGuardExtension).$extends(fieldCryptoExtension);
 }
 
 const globalForPrisma = globalThis as unknown as {

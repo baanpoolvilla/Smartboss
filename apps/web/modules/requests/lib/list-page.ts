@@ -84,29 +84,33 @@ export const defaultTab = (counts: TabCounts, showPayTab: boolean, showAllTab: b
 export const PAGE_SIZE = 40;
 const TABS: ListTab[] = ["me", "pay", "mine", "open", "all"];
 
-/** ตัวกรอง → ?tab=…&m=…&kinds=…&who=…&q=…&n=… */
+const MAX_Q = 100;
+const validDay = (v: string | undefined) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? "") ? v! : undefined);
+
+/** ตัวกรอง → ?tab=…&m=…&kinds=…&who=…&q=…&n=… · ตัดค่าแบบเดียวกับ fromQuery ไม่งั้นสองฝั่งไม่ตรงกัน รายการค้างเป็นสีจาง */
 export function toQuery(f: ListFilter, limit: number): string {
   const p = new URLSearchParams({ tab: f.tab, m: f.viewMonth, n: String(limit) });
   if (f.kinds.length) p.set("kinds", f.kinds.join(","));
   if (f.who) p.set("who", f.who);
-  if (f.q) p.set("q", f.q);
-  if (f.from) p.set("from", f.from);
-  if (f.to) p.set("to", f.to);
+  if (f.q) p.set("q", f.q.slice(0, MAX_Q));
+  const from = validDay(f.from);
+  const to = validDay(f.to);
+  if (from) p.set("from", from);
+  if (to) p.set("to", to);
   return p.toString();
 }
 
 export function fromQuery(sp: Record<string, string | undefined>, fallback: { tab: ListTab; viewMonth: string }): { filter: ListFilter; limit: number } {
   const limit = Math.floor(Number(sp.n));
-  const day = (v: string | undefined) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? "") ? v! : undefined);
-  const from = day(sp.from);
-  const to = day(sp.to);
+  const from = validDay(sp.from);
+  const to = validDay(sp.to);
   return {
     filter: {
       tab: TABS.includes(sp.tab as ListTab) ? (sp.tab as ListTab) : fallback.tab,
       viewMonth: /^\d{4}-\d{2}$/.test(sp.m ?? "") ? sp.m! : fallback.viewMonth,
       kinds: (sp.kinds?.split(",").filter(Boolean) ?? []) as RequestKind[],
       who: (sp.who as BeneficiaryKind) || null,
-      q: (sp.q ?? "").slice(0, 100),
+      q: (sp.q ?? "").slice(0, MAX_Q),
       ...(from ? { from } : {}),
       ...(to ? { to } : {}),
     },

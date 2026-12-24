@@ -127,7 +127,7 @@ export function RequestsHome({
   const shown = useMemo(() => (server ? rows : filterRows(rows, { tab, kinds, who, q, viewMonth, ...(from ? { from } : {}), ...(to ? { to } : {}) })), [server, rows, tab, kinds, who, q, viewMonth, from, to]);
   const summary = server ? server.summary : summarize(shown);
   // ทยอยแสดงทีละชุด (TOR แถว 153) — เปลี่ยนแท็บ/ตัวกรองเริ่มชุดแรกใหม่
-  const paging = useScrollPaging(summary.total, `${tab}|${viewMonth}|${q}|${who ?? ""}|${kinds.join(",")}|${from}|${to}`);
+  const paging = useScrollPaging(summary.total, `${tab}|${viewMonth}|${q}|${who ?? ""}|${kinds.join(",")}|${from}|${to}`, shown.length);
   const router = useRouter();
   const query = server ? toQuery(filter, paging.count) : "";
   const stale = !!server && query !== server.query;

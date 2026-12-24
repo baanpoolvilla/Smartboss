@@ -67,14 +67,17 @@ export async function cached<T>(key: string, load: () => Promise<T>, ttl = cache
 
 /** ข้อมูลเปลี่ยนแล้ว — ล้างแคชทั้งใน Redis และหน่วยความจำ (เรียกหลังบันทึกลงฐานข้อมูลสำเร็จ) */
 export async function uncache(...keys: string[]): Promise<void> {
-  if (!cacheTtl() || keys.length === 0) return;
+  if (keys.length === 0) return;
+  const on = cacheTtl() > 0;
+  // ปิดแคชอยู่แต่เคยเปิดในโปรเซสนี้ — ต้องล้างด้วย ไม่งั้นเปิดกลับภายในอายุแคชจะได้สิทธิ์ชุดเก่า
+  if (!on && !g.__cacheRedis && !g.__cacheMemory?.size) return;
   const dropped = (g.__cacheDropped ??= new Map());
   for (const key of keys) {
     g.__cacheMemory?.delete(key);
     dropped.set(key, (dropped.get(key) ?? 0) + 1);
   }
   try {
-    await redis()?.del(...keys.map((key) => PREFIX + key));
+    await (on ? redis() : g.__cacheRedis)?.del(...keys.map((key) => PREFIX + key));
   } catch {
     // Redis ใช้ไม่ได้ — ค่าเก่าหมดอายุเองภายในอายุแคช
   }

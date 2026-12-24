@@ -17,6 +17,14 @@ export function platformAdminPolicy(env: Record<string, string | undefined> = pr
   };
 }
 
+/**
+ * ค่าที่กำลังจะบันทึกทำให้เริ่มบังคับ 2 ชั้น ทั้งที่คนกดยังไม่ได้ผูกแอป = จะถูกพาไปหน้าตั้งค่าทุกหน้า กลับมาปิดเองไม่ได้
+ * changes: ค่าใหม่ของแต่ละคีย์ (undefined = กลับไปใช้ค่าในไฟล์ env)
+ */
+export function wouldLockOut(linked: boolean, before: Record<string, string | undefined>, changes: Record<string, string | undefined>): boolean {
+  return !linked && !platformAdminPolicy(before).requireTwoFactor && platformAdminPolicy({ ...before, ...changes }).requireTwoFactor;
+}
+
 /** เวลาออกจากระบบที่เข้มกว่า (0 = ไม่ใช้) */
 export function strictestIdle(a: number, b: number): number {
   if (a <= 0) return Math.max(0, b);

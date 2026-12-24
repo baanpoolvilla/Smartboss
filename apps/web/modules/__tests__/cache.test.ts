@@ -17,6 +17,18 @@ test("แคช: ปิดเป็นค่าเริ่มต้น · เ�
   assert.equal(loads, 3);
 });
 
+test("แคช: เปิด → ปิด → แก้สิทธิ์ → เปิดกลับ ต้องไม่ได้ชุดเก่า", async () => {
+  process.env.CACHE_TTL_SECONDS = "60";
+  let n = 0;
+  const load = async () => ++n;
+  assert.equal(await cached("t:toggle", load), 1);
+  process.env.CACHE_TTL_SECONDS = "0";
+  await uncache("t:toggle");
+  process.env.CACHE_TTL_SECONDS = "60";
+  assert.equal(await cached("t:toggle", load), 2);
+  delete process.env.CACHE_TTL_SECONDS;
+});
+
 test("แคช: ล้างแล้วอ่านใหม่ · ล้างระหว่างกำลังอ่าน ค่าเก่าไม่ถูกเก็บ", async () => {
   process.env.CACHE_TTL_SECONDS = "60";
   let n = 0;

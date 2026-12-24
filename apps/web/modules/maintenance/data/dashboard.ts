@@ -1,6 +1,7 @@
 import "server-only";
 import { cached } from "@/lib/cache";
 import { prisma } from "@smartboss/database";
+import { maintChangedAt } from "@smartboss/database/change-stamp";
 import {
   workOrderVisibilityWhere,
   type WorkOrderAccess,
@@ -20,12 +21,20 @@ function visible(access: WorkOrderAccess) {
 /**
  * ตัวเลขบนแดชบอร์ดแคชได้ (TOR แถว 13, 150 · CACHE_TTL_SECONDS ปิดอยู่เป็นค่าเริ่มต้น)
  * คีย์รวมขอบเขตการมองเห็นทั้งก้อน — คนที่เห็นคนละชุดไม่มีทางได้ตัวเลขของกัน · เก็บเฉพาะตัวเลขล้วน
- * แนะนำ: ถ้าต้องการให้ตัวเลขเปลี่ยนทันทีหลังแก้ใบงาน ให้ลบคีย์ตอนบันทึกแทนการรอหมดอายุ
+ * คีย์มีเวลาที่ข้อมูลถูกแก้ล่าสุดด้วย ⇒ แก้ใบงาน/ค่าใช้จ่าย/PR/PM แล้วตัวเลขเปลี่ยนทันที ไม่ต้องรอหมดอายุ
  */
-const cacheKey = (name: string, orgId: string, access: WorkOrderAccess) => `${name}:${orgId}:${JSON.stringify(access)}`;
+const cacheKey = (name: string, orgId: string, access: WorkOrderAccess, changedAt: number) => `${name}:${orgId}:${changedAt}:${JSON.stringify(access)}`;
+
+/** เพิ่งมีคนแก้ — อ่านสดไปก่อน เพราะรายการที่แก้ใน transaction อาจยังไม่ commit ตอนจดเวลา */
+const SETTLE_MS = 10_000;
+
+function fresh<T>(name: string, orgId: string, access: WorkOrderAccess, load: () => Promise<T>): Promise<T> {
+  const changedAt = maintChangedAt(orgId);
+  return Date.now() - changedAt < SETTLE_MS ? load() : cached(cacheKey(name, orgId, access, changedAt), load);
+}
 
 export function dashboardStats(orgId: string, access: WorkOrderAccess) {
-  return cached(cacheKey("maint-stats", orgId, access), () => loadDashboardStats(orgId, access));
+  return fresh("maint-stats", orgId, access, () => loadDashboardStats(orgId, access));
 }
 
 async function loadDashboardStats(orgId: string, access: WorkOrderAccess) {
@@ -64,7 +73,7 @@ async function loadDashboardStats(orgId: string, access: WorkOrderAccess) {
 
 /** ใบงานที่ปิดแล้วแต่ยังไม่ได้บันทึกค่าใช้จ่าย (การ์ดสรุปบนแดชบอร์ด) */
 export function noExpenseWorkOrderCount(orgId: string, access: WorkOrderAccess): Promise<number> {
-  return cached(cacheKey("maint-no-expense", orgId, access), () => loadNoExpenseWorkOrderCount(orgId, access));
+  return fresh("maint-no-expense", orgId, access, () => loadNoExpenseWorkOrderCount(orgId, access));
 }
 
 async function loadNoExpenseWorkOrderCount(

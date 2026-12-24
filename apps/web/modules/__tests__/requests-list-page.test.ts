@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { filterRows, fromQuery, isMonthly, summarize, tabCounts, toQuery, type ListFilter } from "../requests/lib/list-page";
 import type { ListRow } from "../requests/components/request-list";
+import { canLoadMore } from "../requests/components/use-scroll-paging";
 
 let seed = 7;
 const rand = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
@@ -82,6 +83,20 @@ test("ช่วงวันที่สร้าง: ผ่าน query แล�
   const bad = fromQuery({ tab: "all", m: "2026-12", from: "ไม่ใช่วันที่", to: "2026-13" }, { tab: "all", viewMonth: "2000-01" });
   assert.equal("from" in bad.filter, false);
   assert.equal("to" in bad.filter, false);
+});
+
+test("คำค้นยาว/วันที่เพี้ยน: ข้อความคำขอฝั่งหน้าจอกับเซิร์ฟเวอร์ตรงกัน (ไม่ค้างเป็นสีจาง)", () => {
+  const f: ListFilter = { ...base, q: "ก".repeat(150), from: "12026-12-05", to: "2026-12-10" };
+  const query = toQuery(f, 40);
+  const back = fromQuery(Object.fromEntries(new URLSearchParams(query)), { tab: "all", viewMonth: "2000-01" });
+  assert.equal(toQuery(back.filter, back.limit), query);
+});
+
+test("ทยอยโหลด: ของชุดปัจจุบันยังไม่มา ไม่ขอชุดถัดไป", () => {
+  assert.equal(canLoadMore(40, 600, 40), true);
+  assert.equal(canLoadMore(80, 600, 40), false); // เซิร์ฟเวอร์ยังส่งมาแค่ 40
+  assert.equal(canLoadMore(80, 600, 600), true); // แบบเดิม: มีครบในเครื่องแล้ว
+  assert.equal(canLoadMore(600, 600, 600), false);
 });
 
 test("สรุป: นับคนไม่ซ้ำ (ไม่สนตัวพิมพ์/ช่องว่างหัวท้าย) และวันทำงานไม่ซ้ำ", () => {
