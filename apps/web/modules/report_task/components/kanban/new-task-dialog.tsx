@@ -102,6 +102,8 @@ import { filesFromDataTransfer, hasClipboardText } from "@/lib/annotate/annotate
 import { AttachMenu } from "@/modules/report_task/components/shared/attach-menu";
 import { uuid } from "@/modules/report_task/lib/uuid";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { useBoardTx } from "@/lib/area-tx/board";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 type ItemType = "task" | "meeting" | "leave" | "dayoff";
 
@@ -116,7 +118,7 @@ function hhmm(iso: string) {
  * structured data, only as free text in the title, so "touches this date"
  * is the best signal available).
  */
-function attendeeAvailabilityFor(params: {
+function attendeeAvailabilityFor(tx: AreaTx, params: {
   attendeeIds: string[];
   date: string;
   start: string;
@@ -157,13 +159,13 @@ function attendeeAvailabilityFor(params: {
         const mStart = new Date(m.start);
         const mEnd = new Date(m.end ?? m.start);
         if (mStart >= newEnd || mEnd <= newStart) continue;
-        reasons.push(`ประชุม "${m.title}" ${m.allDay ? "ทั้งวัน" : `${hhmm(m.start)}-${hhmm(m.end ?? m.start)}`}`);
+        reasons.push(tx("k69", { p0: String(m.title), p1: String(m.allDay ? tx.raw("k68") : `${hhmm(m.start)}-${hhmm(m.end ?? m.start)}`) }));
       }
     }
     for (const l of existingLeaves) {
       if (l.userId !== uid) continue;
       if (date < l.start.slice(0, 10) || date >= (l.end ?? l.start).slice(0, 10)) continue;
-      reasons.push(leaveTypes.find((t) => t.id === l.leaveType)?.label ?? l.leaveType ?? "ลา");
+      reasons.push(leaveTypes.find((t) => t.id === l.leaveType)?.label ?? l.leaveType ?? tx.raw("k70"));
     }
     const attendeeDeptId = getUser(uid)?.departmentId;
     for (const h of holidays) {
@@ -174,9 +176,9 @@ function attendeeAvailabilityFor(params: {
     const hasRoutineDayOff =
       (routinePickedDates[uid] ?? []).includes(date) ||
       routineRules.some((r) => r.userId === uid && expandRule(r, routineRuleExceptions, date.slice(0, 7)).includes(date));
-    if (hasRoutineDayOff) reasons.push("วันหยุดประจำ");
+    if (hasRoutineDayOff) reasons.push(tx.raw("k71"));
 
-    return { userId: uid, name: getUser(uid)?.name ?? "คนหนึ่ง", busy: reasons.length > 0, reasons };
+    return { userId: uid, name: getUser(uid)?.name ?? tx.raw("k72"), busy: reasons.length > 0, reasons };
   });
 }
 
@@ -188,13 +190,13 @@ function attendeeAvailabilityFor(params: {
  * everything else that did upload, so failures are toasted individually and
  * just dropped from the result instead of rejecting the whole batch.
  */
-async function buildAttachments(files: File[], uploadedBy: string): Promise<Attachment[]> {
+async function buildAttachments(tx: AreaTx, files: File[], uploadedBy: string): Promise<Attachment[]> {
   const results: Attachment[] = [];
   for (const file of files) {
     try {
       results.push(await uploadTaskAttachment(file, uploadedBy));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : `แนบไฟล์ "${file.name}" ไม่สำเร็จ`);
+      toast.error(err instanceof Error ? tx.label(err.message) : tx("k73", { p0: String(file.name) }));
     }
   }
   return results;
@@ -250,6 +252,7 @@ export function NewTaskDialog({
   /** Fires with the new task's id right after a task (not meeting/leave) is created — lets a caller that opened this dialog for a specific purpose (e.g. linking a report post to the task it spawned) follow up without guessing the id. */
   onCreated?: (taskId: string, title?: string) => void;
 }) {
+  const tx = useBoardTx();
   const addTask = useTaskStore((s) => s.addTask);
   const addMeeting = useMeetingStore((s) => s.addMeeting);
   const existingMeetings = useMeetingStore((s) => s.meetings);
@@ -358,7 +361,7 @@ export function NewTaskDialog({
     .map((id) => getDepartment(id)?.name)
     .filter((name): name is string => !!name)
     .join("/");
-  const departmentNamesForTopicHint = "แผนก" + scopeDeptNamesJoined;
+  const departmentNamesForTopicHint = tx.raw("k74") + scopeDeptNamesJoined;
 
   // งานเดี่ยว/งานกลุ่ม — explicit, chosen at creation (not re-derived from
   // assigneeIds.length later). Individual locks the assignee picker to one
@@ -380,7 +383,7 @@ export function NewTaskDialog({
       : taskMode === "individual" || !assigneeIds.includes(ownerId)
         ? (assigneeIds[0] ?? "")
         : ownerId;
-  const ownerLabel = (ownerId: string) => (ownerId === SHARED_CHECKLIST_OWNER ? "ช่วยกันทำ" : getUser(ownerId)?.name);
+  const ownerLabel = (ownerId: string) => (ownerId === SHARED_CHECKLIST_OWNER ? tx.raw("k75") : getUser(ownerId)?.name);
   // ตัวเลือกขั้นสูง (เช็คลิสต์ · เดี่ยว/กลุ่ม · หัวข้อโปรเจค · ไฟล์แนบ) — เริ่มพับไว้ทุกครั้ง ไม่จำโหมดล่าสุด
   const [showAdvanced, setShowAdvanced] = useState(false);
   // ติ๊ก "มีเช็คลิสต์" ถึงจะเห็นช่องเพิ่มรายการ — ไม่ติ๊ก = ไม่มีเช็คลิสต์ ไม่กินที่
@@ -424,7 +427,7 @@ export function NewTaskDialog({
   // (a quick sync during a standing block), so it warns rather than blocks.
   const attendeeAvailability = useMemo(
     () =>
-      attendeeAvailabilityFor({
+      attendeeAvailabilityFor(tx, {
         attendeeIds: meetAttendeeIds,
         date: meetDate,
         start: meetStart,
@@ -622,7 +625,7 @@ export function NewTaskDialog({
 
   async function createTask() {
     // ไฟล์ที่แนบตอนสั่งงานเป็นของผู้สั่งงานเสมอ (แม้สั่งงานให้ตัวเอง) — ไม่ให้ไปนับเป็น "ไฟล์ส่งงาน"
-    const attachments = (await buildAttachments(taskFiles, viewingAsUserId)).map((a) => ({ ...a, role: "brief" as const }));
+    const attachments = (await buildAttachments(tx, taskFiles, viewingAsUserId)).map((a) => ({ ...a, role: "brief" as const }));
     const now = new Date().toISOString();
     const allShared = groupMany && checklistItems.length > 0 && checklistItems.every((c) => ownerOf(c.ownerId) === SHARED_CHECKLIST_OWNER);
     const closeRule = allShared ? "shared" : completionRule;
@@ -690,12 +693,12 @@ export function NewTaskDialog({
       task.recurrence = { seriesId: task.id, occurrence: 1, rule: effectiveRule, template: templateFromTask(task) };
     }
     addTask(task);
-    toast.success(repeatOn ? `สร้างงานทำซ้ำแล้ว · ${describeRule(effectiveRule)}` : "สร้างงานเรียบร้อยแล้ว");
+    toast.success(repeatOn ? tx("k76", { p0: String(describeRule(effectiveRule, tx.en)) }) : tx.raw("k77"));
     onCreated?.(task.id, task.title);
   }
 
   async function createMeeting() {
-    const attachments = await buildAttachments(meetFiles, viewingAsUserId);
+    const attachments = await buildAttachments(tx, meetFiles, viewingAsUserId);
     const meeting: CalendarEvent = {
       id: `meet-${uuid()}`,
       title: title.trim(),
@@ -717,7 +720,7 @@ export function NewTaskDialog({
     if (meetAttendeeIds.length > 0) {
       notifyMany(meetAttendeeIds, viewingAsUserId, `${assignedByUser.name} แท็กคุณในประชุม "${title.trim()}" · ${meetingWhen(meeting.start)}`, meeting.id, meetingLink(meeting.id));
     }
-    toast.success("สร้างประชุมเรียบร้อยแล้ว");
+    toast.success(tx.raw("k78"));
   }
 
   function createLeave() {
@@ -745,7 +748,7 @@ export function NewTaskDialog({
       description: description.trim(),
     };
     addLeave(leave);
-    toast.success("บันทึกวันลาเรียบร้อยแล้ว");
+    toast.success(tx.raw("k79"));
   }
 
   // Same two flows as the calendar sidebar's "วันหยุดประจำของฉัน" card — a
@@ -754,30 +757,30 @@ export function NewTaskDialog({
   // points.
   function createDayoffOnce() {
     if (myRoutineUsedThisMonth >= myRoutineQuota) {
-      toast.error(`ครบโควตา ${myRoutineQuota} วัน/เดือนของเดือนนี้แล้ว`);
+      toast.error(tx("k80", { p0: String(myRoutineQuota) }));
       return;
     }
     if (myRoutinePicked.includes(dayoffDate)) {
-      toast.error("เลือกวันนี้ไว้แล้ว");
+      toast.error(tx.raw("k81"));
       return;
     }
     addRoutinePickedDate(viewingAsUserId, dayoffDate);
-    toast.success("เพิ่มวันหยุดประจำแล้ว");
+    toast.success(tx.raw("k82"));
   }
 
   function createDayoffRecurring() {
     if (dayoffWeekdays.size === 0) {
-      toast.error("เลือกวันในสัปดาห์อย่างน้อย 1 วัน");
+      toast.error(tx.raw("k83"));
       return;
     }
     if (dayoffUntil && dayoffUntil < dayoffDate) {
-      toast.error("วันที่สิ้นสุดต้องอยู่หลังวันเริ่ม");
+      toast.error(tx.raw("k84"));
       return;
     }
     const myExistingRules = routineRules.filter((r) => r.userId === viewingAsUserId);
     const alreadyCovered = Array.from(dayoffWeekdays).filter((weekday) => myExistingRules.some((r) => r.weekday === weekday));
     if (alreadyCovered.length > 0) {
-      toast.error(`มีรูทีนวัน${alreadyCovered.map(weekdayLabelTh).join(", ")}อยู่แล้ว เลือกวันอื่นหรือลบรูทีนเดิมก่อน`);
+      toast.error(tx("k85", { p0: String(alreadyCovered.map((w) => tx.label(weekdayLabelTh(w))).join(", ")) }));
       return;
     }
     const projectedTotal = projectedRoutineQuotaTotal(
@@ -788,11 +791,11 @@ export function NewTaskDialog({
       myEffectiveDatesThisMonth
     );
     if (projectedTotal > myRoutineQuota) {
-      toast.error(`รูทีนนี้จะทำให้เดือนนี้เกินโควตา ${myRoutineQuota} วัน/เดือน (จะมี ${projectedTotal} วัน)`);
+      toast.error(tx("k86", { p0: String(myRoutineQuota), p1: String(projectedTotal) }));
       return;
     }
     dayoffWeekdays.forEach((weekday) => addRoutineRule(viewingAsUserId, weekday, "กำหนดเอง", dayoffDate, undefined, dayoffUntil || undefined));
-    toast.success(`ตั้งวันหยุดประจำทำซ้ำทุก${Array.from(dayoffWeekdays).map(weekdayLabelTh).join(", ")} แล้ว`);
+    toast.success(tx("k87", { p0: String(Array.from(dayoffWeekdays).map((w) => tx.label(weekdayLabelTh(w))).join(", ")) }));
   }
 
   function toggleAssignee(userId: string) {
@@ -876,7 +879,7 @@ export function NewTaskDialog({
     setSelectedTopicId(id);
     setNewTopicName("");
     setCreatingTopic(false);
-    toast.success(`สร้างหมวดงาน "${name}" แล้ว`);
+    toast.success(tx("k88", { p0: String(name) }));
   }
 
   async function handleSubmit() {
@@ -886,34 +889,34 @@ export function NewTaskDialog({
     // render, a ref is visible to the very next synchronous call.
     if (submittingRef.current) return;
     if (itemType !== "leave" && itemType !== "dayoff" && !title.trim()) {
-      toast.error(itemType === "task" ? "กรุณากรอกชื่องาน" : "กรุณากรอกหัวข้อประชุม");
+      toast.error(itemType === "task" ? tx.raw("k89") : tx.raw("k90"));
       return;
     }
     if (itemType === "task" && assigneeIds.length === 0) {
-      toast.error("กรุณาเลือกผู้รับผิดชอบอย่างน้อย 1 คน");
+      toast.error(tx.raw("k91"));
       return;
     }
     if (itemType === "task" && !repeatOn && dueDate < startDate) {
-      toast.error("กำหนดส่งต้องไม่ก่อนวันเริ่มต้น");
+      toast.error(tx.raw("k92"));
       return;
     }
     if (itemType === "task" && repeatOn) {
-      const err = validateRule(effectiveRule);
+      const err = tx.label(validateRule(effectiveRule));
       if (err) {
-        toast.error(`ตั้งค่าทำซ้ำ: ${err}`);
+        toast.error(tx("k93", { p0: String(err) }));
         return;
       }
     }
     if (itemType === "meeting" && !meetAllDay && meetEnd <= meetStart) {
-      toast.error("เวลาสิ้นสุดต้องหลังเวลาเริ่ม");
+      toast.error(tx.raw("k94"));
       return;
     }
     if (itemType === "leave" && leaveEnd < leaveStart) {
-      toast.error("วันสิ้นสุดต้องไม่ก่อนวันเริ่ม");
+      toast.error(tx.raw("k95"));
       return;
     }
     if (itemType === "leave" && leaveStart === leaveEnd && !leaveAllDay && leaveEndTime <= leaveStartTime) {
-      toast.error("เวลาสิ้นสุดต้องหลังเวลาเริ่ม");
+      toast.error(tx.raw("k94"));
       return;
     }
     if (itemType === "leave") {
@@ -927,15 +930,15 @@ export function NewTaskDialog({
         (l) => l.userId === leaveUserId && leaveStart < l.end.slice(0, 10) && l.start < newEndExclusive.toISOString().slice(0, 10)
       );
       if (overlap) {
-        toast.error("ช่วงวันนี้มีการลาอยู่แล้ว");
+        toast.error(tx.raw("k96"));
         return;
       }
       if (leaveExceedsQuota) {
-        toast.error(`เกินโควตาวันลาต่อปี (คงเหลือ ${Math.max(leaveQuota! - usedLeaveDays, 0)} วัน)`);
+        toast.error(tx("k97", { p0: String(Math.max(leaveQuota! - usedLeaveDays, 0)) }));
         return;
       }
       if (monthlyExceeds) {
-        toast.error(`เกินโควตาวันลาคงเหลือ (ขาดอยู่ ${Math.abs(monthlyStatus!.availableNow)} วัน)`);
+        toast.error(tx("k98", { p0: String(Math.abs(monthlyStatus!.availableNow)) }));
         return;
       }
     }
@@ -971,13 +974,13 @@ export function NewTaskDialog({
                   setNewChecklistText("");
                 }
               }}
-              aria-label="มีเช็คลิสต์"
+              aria-label={tx.raw("k99")}
             />
-            <span className="font-medium">มีเช็คลิสต์</span>
+            <span className="font-medium">{tx.raw("k99")}</span>
             {checklistOn ? (
-              <span className="text-xs text-[var(--ink-soft)]">({checklistItems.length}{groupMany ? " · เลือกคนหรือช่วยกันทำได้ทีละข้อ" : ""})</span>
+              <span className="text-xs text-[var(--ink-soft)]">({checklistItems.length}{groupMany ? tx.raw("k100") : ""})</span>
             ) : (
-              <span className="text-xs text-[var(--ink-soft)]">ไม่บังคับ — ไม่ติ๊ก = ไม่มีเช็คลิสต์</span>
+              <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k101")}</span>
             )}
           </label>
           {checklistOn && (
@@ -991,32 +994,30 @@ export function NewTaskDialog({
                   addChecklistDraft();
                 }
               }}
-              placeholder="เพิ่มรายการเช็คลิสต์..."
+              placeholder={tx.raw("k102")}
               className="flex-1"
             />
             {groupMany && (
               <Select value={ownerOf(newChecklistOwnerId)} onValueChange={(v) => v && setNewChecklistOwnerId(v)}>
                 <SelectTrigger className="w-32 shrink-0" data-testid="new-checklist-owner">
-                  <SelectValue>{ownerLabel(ownerOf(newChecklistOwnerId)) ?? "ผู้รับผิดชอบ"}</SelectValue>
+                  <SelectValue>{ownerLabel(ownerOf(newChecklistOwnerId)) ?? tx.raw("k9")}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {assigneeIds.map((uid) => (
                     <SelectItem key={uid} value={uid}>{getUser(uid)?.name}</SelectItem>
                   ))}
-                  <SelectItem value={SHARED_CHECKLIST_OWNER}>ช่วยกันทำ (ใครก็ติ๊กได้)</SelectItem>
+                  <SelectItem value={SHARED_CHECKLIST_OWNER}>{tx.raw("k103")}</SelectItem>
                 </SelectContent>
               </Select>
             )}
-            <Button type="button" size="sm" variant="outline" onClick={addChecklistDraft} className="shrink-0">
-              เพิ่ม
-            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={addChecklistDraft} className="shrink-0">{tx.raw("k104")}</Button>
           </div>
           )}
           {checklistOn && groupMany && checklistItems.some((c) => ownerOf(c.ownerId) === SHARED_CHECKLIST_OWNER) && (
             <p className="text-[10px] leading-snug text-[var(--ink-soft)]" data-testid="shared-items-hint">
               {checklistItems.every((c) => ownerOf(c.ownerId) === SHARED_CHECKLIST_OWNER)
-                ? "ทุกข้อช่วยกันทำ — ใครในงานติ๊กข้อไหนก็ได้ ครบทุกข้อแล้วงานปิด · เลยกำหนดหักทุกคน"
-                : "ข้อ \"ช่วยกันทำ\" ใครในงานติ๊กก็ได้ และต้องเสร็จก่อน ทุกคนถึงจะครบส่วนของตัวเอง"}
+                ? tx.raw("k105")
+                : tx.raw("k106")}
             </p>
           )}
           {checklistOn && checklistItems.length > 0 && (
@@ -1028,13 +1029,13 @@ export function NewTaskDialog({
                     // เปลี่ยนคนของข้อนี้ได้ตรงนี้เลย — ตัวเล็กพอให้รู้ ไม่ต้องลบแล้วพิมพ์ใหม่ · หรือ "ช่วยกันทำ"
                     <Select value={ownerOf(c.ownerId)} onValueChange={(v) => v && setChecklistDraftOwner(c.id, v)}>
                       <SelectTrigger className="h-6 w-auto shrink-0 gap-1 border-none bg-transparent px-1.5 text-[10px] text-[var(--ink-soft)] shadow-none hover:bg-[var(--bg-soft)]" data-testid="draft-checklist-owner">
-                        <SelectValue>{ownerLabel(ownerOf(c.ownerId)) ?? "เลือกคน"}</SelectValue>
+                        <SelectValue>{ownerLabel(ownerOf(c.ownerId)) ?? tx.raw("k107")}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {assigneeIds.map((uid) => (
                           <SelectItem key={uid} value={uid}>{getUser(uid)?.name}</SelectItem>
                         ))}
-                        <SelectItem value={SHARED_CHECKLIST_OWNER}>ช่วยกันทำ (ใครก็ติ๊กได้)</SelectItem>
+                        <SelectItem value={SHARED_CHECKLIST_OWNER}>{tx.raw("k103")}</SelectItem>
                       </SelectContent>
                     </Select>
                   ) : taskMode === "group" && ownerOf(c.ownerId) ? (
@@ -1045,7 +1046,7 @@ export function NewTaskDialog({
                     type="button"
                     onClick={() => removeChecklistDraft(c.id)}
                     className="text-[var(--ink-soft)] hover:text-[var(--chart-red)] shrink-0"
-                    aria-label={`ลบ ${c.text}`}
+                    aria-label={tx("k108", { p0: String(c.text) })}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1063,19 +1064,19 @@ export function NewTaskDialog({
     return (
       <Row icon={Star}>
         <div className="space-y-1">
-          <Label className="text-xs text-[var(--ink-soft)]">งานกลุ่ม (ไม่บังคับ)</Label>
+          <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k109")}</Label>
           <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-2.5">
             {assigneeIds.length > 1 && (
               <div className="flex items-center gap-2">
-                <span className="w-20 shrink-0 text-xs text-[var(--ink-soft)]">หัวหน้าหลัก</span>
+                <span className="w-20 shrink-0 text-xs text-[var(--ink-soft)]">{tx.raw("k110")}</span>
                 <Select value={validMainAssigneeId || "none"} onValueChange={(v) => setMainAssigneeId(v === "none" ? "" : v ?? "")}>
                   <SelectTrigger className="h-8 w-full text-xs">
-                    <SelectValue placeholder="ไม่ระบุ">
-                      {validMainAssigneeId ? getUser(validMainAssigneeId)?.name : "ไม่ระบุ"}
+                    <SelectValue placeholder={tx.raw("k111")}>
+                      {validMainAssigneeId ? getUser(validMainAssigneeId)?.name : tx.raw("k111")}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">ไม่ระบุ</SelectItem>
+                    <SelectItem value="none">{tx.raw("k111")}</SelectItem>
                     {assigneeIds.map((uid) => (
                       <SelectItem key={uid} value={uid}>{getUser(uid)?.name}</SelectItem>
                     ))}
@@ -1086,7 +1087,7 @@ export function NewTaskDialog({
             {assigneeIds.length > 0 && (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs">ตั้งวันครบกำหนดแยกรายคน</span>
+                  <span className="text-xs">{tx.raw("k112")}</span>
                   <Switch checked={useAssigneeDueDates} onCheckedChange={setUseAssigneeDueDates} />
                 </div>
                 {useAssigneeDueDates && (
@@ -1114,7 +1115,7 @@ export function NewTaskDialog({
               </>
             )}
             {assigneeIds.length === 0 && (
-              <p className="text-[10px] text-[var(--ink-soft)]">เลือกผู้รับผิดชอบก่อน แล้วตัวเลือกจะขึ้นที่นี่</p>
+              <p className="text-[10px] text-[var(--ink-soft)]">{tx.raw("k113")}</p>
             )}
           </div>
         </div>
@@ -1135,18 +1136,18 @@ export function NewTaskDialog({
           e.preventDefault();
           setTaskFiles((prev) => [...prev, ...files]);
           setShowAdvanced(true);
-          toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
+          toast.success(tx("k114", { p0: String(files.length) }), { id: "attach-ok" });
         }}
       >
         {/* min-w-0: เป็นลูกของ grid ใน DialogContent — ไม่ใส่ เช็คลิสต์ข้อความยาวดันทั้งกรอบกว้างเกินจอ (ปุ่มปิด/สร้างงานหลุดขอบ) */}
-        <PasteDropFiles label="ปล่อยเพื่อแนบไฟล์/รูป" className="min-w-0">
+        <PasteDropFiles label={tx.raw("k115")} className="min-w-0">
         <DialogHeader className="px-5 pt-5 pb-3 space-y-3">
           {/* ติ๊ก "ส่วนตัว" ข้างหัวกล่อง — ไม่กินที่แถวชื่องาน ทั้งคอมและมือถือ (pr-10 เว้นที่ปุ่มปิด) */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pr-10">
             <DialogTitle>
               {allowedTypes.length === 1
-                ? (itemType === "leave" ? "บันทึกวันลา" : `สร้าง${typeMeta[itemType].label}`)
-                : "สร้างรายการใหม่"}
+                ? (itemType === "leave" ? tx.raw("k116") : tx("k117", { p0: String(tx.label(typeMeta[itemType].label)) }))
+                : tx.raw("k118")}
             </DialogTitle>
             {itemType === "task" && (
               <label
@@ -1154,7 +1155,7 @@ export function NewTaskDialog({
                   "flex shrink-0 cursor-pointer items-center gap-1.5 text-xs font-medium",
                   personalMode ? "text-[var(--brand-green-dark)]" : "text-[var(--ink-soft)]"
                 )}
-                title={`งานส่วนตัว — เห็นเฉพาะคุณกับ ${ceo} ไม่มีผลกับคะแนน ยังเตือนตามกำหนดส่ง`}
+                title={tx("k119", { p0: String(ceo) })}
               >
                 <Checkbox
                   checked={personalMode}
@@ -1164,20 +1165,18 @@ export function NewTaskDialog({
                       changeTaskMode("individual");
                       setAssigneeIds([viewingAsUserId]);
                       // คำอธิบายใน title ไม่ขึ้นบนจอสัมผัส — บอกครั้งเดียวตอนติ๊ก
-                      toast(`งานส่วนตัว · เห็นเฉพาะคุณกับ ${ceo} ไม่มีผลกับคะแนน`, { description: "ยังเตือนตามกำหนดส่งเหมือนงานปกติ" });
+                      toast(tx("k120", { p0: String(ceo) }), { description: tx.raw("k121") });
                     } else {
                       setAssigneeIds([]);
                     }
                   }}
-                  aria-label="งานส่วนตัว"
+                  aria-label={tx.raw("k122")}
                 />
-                <Lock className="h-3 w-3" />
-                ส่วนตัว
-              </label>
+                <Lock className="h-3 w-3" />{tx.raw("k123")}</label>
             )}
             {/* งานส่วนตัวทำเป็นกลุ่มได้ (10/11/2569) — คนสร้างอยู่ในงานด้วยเสมอ คนในงานเห็น/แจ้งเตือนกันเอง */}
             {itemType === "task" && personalMode && (
-              <div className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5" role="radiogroup" aria-label="งานส่วนตัวแบบ">
+              <div className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5" role="radiogroup" aria-label={tx.raw("k124")}>
                 {(["individual", "group"] as const).map((m) => (
                   <button
                     key={m}
@@ -1190,7 +1189,7 @@ export function NewTaskDialog({
                       taskMode === m ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                     )}
                   >
-                    {m === "individual" ? "คนเดียว" : "ทำเป็นกลุ่ม"}
+                    {m === "individual" ? tx.raw("k125") : tx.raw("k126")}
                   </button>
                 ))}
               </div>
@@ -1210,7 +1209,7 @@ export function NewTaskDialog({
                       itemType === t ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                     )}
                   >
-                    <Icon className="h-4 w-4" /> {typeMeta[t].label}
+                    <Icon className="h-4 w-4" /> {tx.label(typeMeta[t].label)}
                   </button>
                 );
               })}
@@ -1226,7 +1225,7 @@ export function NewTaskDialog({
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder={itemType === "task" ? "เพิ่มชื่องาน" : "เพิ่มหัวข้อประชุม"}
+                  placeholder={itemType === "task" ? tx.raw("k127") : tx.raw("k128")}
                   className="min-w-0 flex-1 text-base font-medium border-0 rounded-none px-0 shadow-none focus-visible:ring-0"
                 />
                 {/* ความสำคัญ — ป้ายเล็กท้ายชื่องาน มีให้เห็นแต่ไม่เด่น (mockup หน้าสร้างงาน 18/10/2569) */}
@@ -1234,20 +1233,20 @@ export function NewTaskDialog({
                   <Select value={priority} onValueChange={(v) => v && setPriority(v as TaskPriority)}>
                     <SelectTrigger
                       size="sm"
-                      title="ความสำคัญ"
-                      aria-label="ความสำคัญ"
+                      title={tx.raw("k129")}
+                      aria-label={tx.raw("k129")}
                       className="h-7 w-auto shrink-0 gap-1 rounded-full border-transparent bg-transparent px-2 text-xs text-[var(--ink-soft)] shadow-none hover:border-[var(--line)] hover:bg-[var(--bg-soft)]"
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: priorityMeta[priority]?.accentColor }} />
                       <Flag className="h-3 w-3" />
-                      <SelectValue>{priorityMeta[priority]?.label ?? ""}</SelectValue>
+                      <SelectValue>{tx.label(priorityMeta[priority]?.label) ?? ""}</SelectValue>
                     </SelectTrigger>
                     <SelectContent align="end" alignItemWithTrigger={false}>
                       {taskPriorityOrder.map((p) => (
                         <SelectItem key={p} value={p}>
                           <span className="flex items-center gap-2">
                             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: priorityMeta[p].accentColor }} />
-                            {priorityMeta[p].label}
+                            {tx.label(priorityMeta[p].label)}
                           </span>
                         </SelectItem>
                       ))}
@@ -1263,13 +1262,13 @@ export function NewTaskDialog({
             <Row icon={AlignLeft}>
               <div className="space-y-1">
                 <Label className="text-xs text-[var(--ink-soft)]">
-                  {itemType === "leave" ? "หมายเหตุ" : "รายละเอียด"}
+                  {itemType === "leave" ? tx.raw("k130") : tx.raw("k131")}
                 </Label>
                 <Textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
-                  placeholder={itemType === "task" ? "ต้องทำอะไรบ้าง?" : itemType === "meeting" ? "วาระการประชุม / บันทึก" : "เหตุผลการลา (ถ้ามี)"}
+                  placeholder={itemType === "task" ? tx.raw("k132") : itemType === "meeting" ? tx.raw("k133") : tx.raw("k134")}
                 />
               </div>
             </Row>
@@ -1281,7 +1280,7 @@ export function NewTaskDialog({
               <Row icon={User}>
                 <div className="flex items-start gap-2">
                 <div className="shrink-0 space-y-1">
-                  <Label className="text-xs text-[var(--ink-soft)]">ประเภท</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k135")}</Label>
                   <div className="inline-flex h-9 w-fit items-center gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5">
                     {(["individual", "group"] as const).map((m) => (
                       <button
@@ -1293,21 +1292,20 @@ export function NewTaskDialog({
                           taskMode === m ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                         )}
                       >
-                        {m === "individual" ? "เดี่ยว" : "กลุ่ม"}
+                        {m === "individual" ? tx.raw("k136") : tx.raw("k137")}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <Label className="truncate text-xs text-[var(--ink-soft)]">
-                    ผู้รับผิดชอบ {taskMode === "group" ? "(หลายคน)" : "(1 คน)"}{assigneeIds.length > 0 ? ` · ${assigneeIds.length} คน` : ""}
+                  <Label className="truncate text-xs text-[var(--ink-soft)]">{tx.raw("k138")}{taskMode === "group" ? tx.raw("k139") : tx.raw("k140")}{assigneeIds.length > 0 ? tx("k141", { p0: String(assigneeIds.length) }) : ""}
                   </Label>
                   <Popover>
                     <PopoverTrigger
                       render={
                         <button className="w-full flex items-center gap-1.5 flex-wrap border border-[var(--line)] rounded-lg px-2 py-1.5 min-h-9 text-left hover:border-[var(--brand-green)] transition-colors">
                           {assigneeIds.length === 0 ? (
-                            <span className="text-sm text-[var(--ink-soft)]">เลือกผู้รับผิดชอบ...</span>
+                            <span className="text-sm text-[var(--ink-soft)]">{tx.raw("k142")}</span>
                           ) : (
                             <>
                               {/* Capped, not the full list — this is a closed trigger
@@ -1327,8 +1325,7 @@ export function NewTaskDialog({
                               })}
                               {assigneeIds.length > 6 && (
                                 <span className="text-xs font-medium text-[var(--ink-soft)] px-1">
-                                  +{assigneeIds.length - 6} คน
-                                </span>
+                                  +{assigneeIds.length - 6}{tx.raw("k143")}</span>
                               )}
                             </>
                           )}
@@ -1359,16 +1356,13 @@ export function NewTaskDialog({
                     </PopoverContent>
                   </Popover>
                   <p className="text-[11px] text-[var(--ink-soft)] flex items-center gap-1 pt-0.5 flex-wrap">
-                    <Building2 className="h-3 w-3" /> แผนก:{" "}
+                    <Building2 className="h-3 w-3" />{tx.raw("k144")}{" "}
                     <span className="font-medium text-[var(--ink)]">
                       {derivedDepartmentIds.map((id) => getDepartment(id)?.name).join(", ") || "—"}
-                    </span>{" "}
-                    (ตามผู้รับผิดชอบ)
-                  </p>
+                    </span>{" "}{tx.raw("k145")}</p>
                   {personalMode && taskMode === "group" && (
                     <p className="text-[11px] text-[var(--brand-green-dark)] flex items-center gap-1" data-testid="personal-group-hint">
-                      <Lock className="h-3 w-3" /> งานส่วนตัวแบบกลุ่ม · เห็นเฉพาะคนในงานกับ {ceo} ไม่มีผลกับคะแนน · คุณอยู่ในงานด้วยเสมอ
-                    </p>
+                      <Lock className="h-3 w-3" />{tx.raw("k146")}{ceo}{tx.raw("k147")}</p>
                   )}
                 </div>
                 </div>
@@ -1380,14 +1374,14 @@ export function NewTaskDialog({
                 return (
                   <div className="ml-[30px] -mt-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <span className="shrink-0 text-xs text-[var(--ink-soft)]">ปิดงานเมื่อ</span>
+                      <span className="shrink-0 text-xs text-[var(--ink-soft)]">{tx.raw("k148")}</span>
                       <div
                         className="inline-flex gap-0.5 rounded-md border border-[var(--line)] bg-[var(--bg-soft)] p-0.5"
-                        title="ครบทุกคน: ทุกคนต้องทำส่วนของตัวเองครบ · คนใดคนหนึ่ง: ใครครบก่อน งานปิดทันที · อยากให้ช่วยกันทำ เลือก &quot;ช่วยกันทำ&quot; ที่เช็คลิสต์แต่ละข้อ"
+                        title={tx.raw("k149")}
                       >
                         {([
-                          { v: "all", label: "ครบทุกคน" },
-                          { v: "any", label: "คนใดคนหนึ่ง" },
+                          { v: "all", label: tx.raw("k150") },
+                          { v: "any", label: tx.raw("k151") },
                         ] as const).map((o) => (
                           <button
                             key={o.v}
@@ -1398,7 +1392,7 @@ export function NewTaskDialog({
                               completionRule === o.v ? "bg-white text-[var(--ink)] shadow-sm" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                             )}
                           >
-                            {o.label}
+                            {tx.label(o.label)}
                           </button>
                         ))}
                       </div>
@@ -1406,9 +1400,9 @@ export function NewTaskDialog({
                       <CompletionRuleInfo selected={completionRule === "any" ? "any" : "all"} />
                     </div>
                     {completionRule === "any" && (
-                      <p className="text-[10px] leading-snug text-[var(--ink-soft)]">ใครทำส่วนของตัวเองครบก่อน งานปิดทันที · มีคนเสร็จทันกำหนด ที่เหลือไม่ถูกหัก</p>
+                      <p className="text-[10px] leading-snug text-[var(--ink-soft)]">{tx.raw("k152")}</p>
                     )}
-                    <p className="text-[10px] leading-snug text-[var(--ink-soft)]">อยากให้ช่วยกันทำ — เลือก &quot;ช่วยกันทำ&quot; ที่เช็คลิสต์แต่ละข้อ (ใครติ๊กก็ได้)</p>
+                    <p className="text-[10px] leading-snug text-[var(--ink-soft)]">{tx.raw("k153")}</p>
 
                   </div>
                 );
@@ -1419,7 +1413,7 @@ export function NewTaskDialog({
               <Row icon={CalendarDays}>
                 <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   <div className="min-w-0 space-y-1">
-                    <Label className="text-xs text-[var(--ink-soft)]">วันเริ่มต้น</Label>
+                    <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k154")}</Label>
                     <DatePickerField
                       value={startDate}
                       minDate={todayIso()}
@@ -1431,7 +1425,7 @@ export function NewTaskDialog({
                     />
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <Label className="text-xs text-[var(--ink-soft)]">กำหนดส่ง{repeatOn ? " (ใช้ตามรอบทำซ้ำ)" : ""}</Label>
+                    <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k155")}{repeatOn ? tx.raw("k156") : ""}</Label>
                     <DatePickerField value={dueDate} minDate={startDate || todayIso()} onChange={setDueDate} />
                   </div>
                 </div>
@@ -1441,10 +1435,10 @@ export function NewTaskDialog({
               {(() => {
                 // พับไว้แต่มีอะไรเปิดใช้อยู่ = บอกบนปุ่ม จะได้ไม่ลืมว่าตั้งไว้
                 const usedSummary = [
-                  ...(repeatOn ? ["ทำซ้ำ"] : []),
-                  ...(checklistOn ? [`เช็คลิสต์ ${checklistItems.length}`] : []),
-                  ...(taskMode === "group" && (mainAssigneeId || useAssigneeDueDates) ? ["ตั้งค่างานกลุ่มเพิ่มเติม"] : []),
-                  ...(taskFiles.length > 0 ? [`ไฟล์แนบ ${taskFiles.length}`] : []),
+                  ...(repeatOn ? [tx.raw("k157")] : []),
+                  ...(checklistOn ? [tx("k158", { p0: String(checklistItems.length) })] : []),
+                  ...(taskMode === "group" && (mainAssigneeId || useAssigneeDueDates) ? [tx.raw("k159")] : []),
+                  ...(taskFiles.length > 0 ? [tx("k160", { p0: String(taskFiles.length) })] : []),
                 ].join(" · ");
                 return (
                   <div className="ml-[30px] flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -1455,11 +1449,11 @@ export function NewTaskDialog({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3 py-1.5 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)]"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
-                      {showAdvanced ? "ซ่อนตัวเลือกขั้นสูง" : "ตัวเลือกขั้นสูง"}
+                      {showAdvanced ? tx.raw("k161") : tx.raw("k162")}
                       <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showAdvanced && "rotate-180")} />
                     </button>
                     {!showAdvanced && usedSummary && (
-                      <span className="text-[11px] font-medium leading-snug text-[var(--brand-green-dark)]">เปิดใช้: {usedSummary}</span>
+                      <span className="text-[11px] font-medium leading-snug text-[var(--brand-green-dark)]">{tx.raw("k163")}{usedSummary}</span>
                     )}
                   </div>
                 );
@@ -1467,7 +1461,7 @@ export function NewTaskDialog({
 
               {showAdvanced && (
                 <div className="space-y-3 border-t border-dashed border-[var(--line)] pt-3">
-                  <p className="ml-[30px] text-[11px] font-semibold tracking-wide text-[var(--ink-soft)]">ตัวเลือกขั้นสูง</p>
+                  <p className="ml-[30px] text-[11px] font-semibold tracking-wide text-[var(--ink-soft)]">{tx.raw("k162")}</p>
                   {/* "แผนก" กับ "หัวข้อโปรเจค" เอาออกไปก่อน — จะทำโปรเจคเป็นอีกแบบแยกจากงาน ("ตอนสร้างก็ไม่ต้องมีให้เลือก
                       เดี๋ยวงง") งานใหม่จึงไม่มีหัวข้อโปรเจค งานเดิมที่มีอยู่แล้วยังเก็บไว้เหมือนเดิม */}
                   {/* ทำซ้ำ + เช็คลิสต์ ย้ายมาอยู่ในตัวเลือกขั้นสูง (ผู้ใช้ขอ 18/10/2569) */}
@@ -1480,14 +1474,14 @@ export function NewTaskDialog({
                     )}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">ทำซ้ำ</p>
+                      <p className="text-sm font-semibold">{tx.raw("k157")}</p>
                       <p className="text-[11px] text-[var(--ink-soft)]">
                         {repeatOn
-                          ? `รอบแรกส่ง ${formatThaiDate(occurrenceDate(effectiveRule, 1) ?? startDate)} · ช่อง "กำหนดส่ง" ด้านบนไม่ใช้`
-                          : "สร้างงานรอบถัดไปให้อัตโนมัติ เช่น ส่งรายงานทุกเดือน"}
+                          ? tx("k164", { p0: String(formatThaiDate(occurrenceDate(effectiveRule, 1) ?? startDate, undefined, tx.en)) })
+                          : tx.raw("k165")}
                       </p>
                     </div>
-                    <Switch checked={repeatOn} onCheckedChange={(v) => setRepeatOn(!!v)} aria-label="ทำซ้ำ" />
+                    <Switch checked={repeatOn} onCheckedChange={(v) => setRepeatOn(!!v)} aria-label={tx.raw("k157")} />
                   </label>
                   {repeatOn && (
                     <div className="grid gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -1501,15 +1495,14 @@ export function NewTaskDialog({
                   {taskMode === "group" && renderGroupExtras()}
                   <Row icon={Paperclip}>
                     <div className="space-y-2">
-                      <Label className="text-xs text-[var(--ink-soft)]">
-                        ไฟล์แนบ / รูปภาพ{taskFiles.length > 0 ? ` (${taskFiles.length})` : ""}
+                      <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k166")}{taskFiles.length > 0 ? ` (${taskFiles.length})` : ""}
                       </Label>
                       <AttachMenu
                         onFiles={(picked) => setTaskFiles((prev) => [...prev, ...picked])}
-                        label="แนบไฟล์หรือรูปภาพ"
+                        label={tx.raw("k167")}
                         className="rounded-lg border border-dashed border-[var(--line)] px-3 py-1.5 hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)] transition-colors"
                       />
-                      <p className="text-[11px] text-[var(--ink-soft)]">หรือแคปหน้าจอ/คัดลอกรูปแล้วกด Ctrl+V วางในหน้านี้ได้เลย</p>
+                      <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k168")}</p>
 
                       {taskFiles.length > 0 && (
                         <div className="space-y-1.5">
@@ -1528,7 +1521,7 @@ export function NewTaskDialog({
                                   type="button"
                                   onClick={() => setTaskFiles((prev) => prev.filter((_, idx) => idx !== i))}
                                   className="text-[var(--ink-soft)] hover:text-[var(--chart-red)] shrink-0"
-                                  aria-label={`ลบไฟล์ ${f.name}`}
+                                  aria-label={tx("k169", { p0: String(f.name) })}
                                 >
                                   <X className="h-3.5 w-3.5" />
                                 </button>
@@ -1548,20 +1541,18 @@ export function NewTaskDialog({
             <>
               <Row icon={Users}>
                 <div className="space-y-1">
-                  <Label className="text-xs text-[var(--ink-soft)]">ผู้เข้าร่วม ({meetAttendeeIds.length} คน)</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k170")}{meetAttendeeIds.length}{tx.raw("k171")}</Label>
                   <AttendeePicker value={meetAttendeeIds} onChange={setMeetAttendeeIds} />
                   <p className="text-[11px] text-[var(--ink-soft)] flex items-center gap-1 pt-0.5 flex-wrap">
-                    <Building2 className="h-3 w-3" /> แผนก:{" "}
-                    <span className="font-medium text-[var(--ink)]">{departmentsLabel(meetDeptIds)}</span>{" "}
-                    (ตามผู้เข้าร่วม)
-                  </p>
+                    <Building2 className="h-3 w-3" />{tx.raw("k144")}{" "}
+                    <span className="font-medium text-[var(--ink)]">{departmentsLabel(meetDeptIds, tx.en)}</span>{" "}{tx.raw("k172")}</p>
                 </div>
               </Row>
 
               {/* All-day toggle (Outlook-style) */}
               <Row icon={Clock}>
                 <div className="flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
-                  <span className="text-sm">ทั้งวัน</span>
+                  <span className="text-sm">{tx.raw("k173")}</span>
                   <Switch checked={meetAllDay} onCheckedChange={setMeetAllDay} />
                 </div>
               </Row>
@@ -1569,21 +1560,21 @@ export function NewTaskDialog({
               <Row icon={CalendarDays}>
                 {meetAllDay ? (
                   <div className="space-y-1">
-                    <Label className="text-xs text-[var(--ink-soft)]">วันที่</Label>
+                    <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k174")}</Label>
                     <DatePickerField value={meetDate} minDate={todayIso()} onChange={setMeetDate} />
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="space-y-1 col-span-1">
-                      <Label className="text-xs text-[var(--ink-soft)]">วันที่</Label>
+                      <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k174")}</Label>
                       <DatePickerField value={meetDate} minDate={todayIso()} onChange={setMeetDate} />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-[var(--ink-soft)]">เริ่ม</Label>
+                      <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k175")}</Label>
                       <TimePickerField value={meetStart} onChange={setMeetStart} className="w-full" />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-[var(--ink-soft)]">สิ้นสุด</Label>
+                      <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k176")}</Label>
                       <TimePickerField value={meetEnd} onChange={setMeetEnd} className="w-full" />
                     </div>
                   </div>
@@ -1595,7 +1586,7 @@ export function NewTaskDialog({
               {attendeeAvailability.length > 0 && (
                 <Row icon={CalendarSearch}>
                   <div className="rounded-lg border border-[var(--line)] p-2.5 space-y-1.5">
-                    <p className="text-xs font-medium text-[var(--ink-soft)]">ความพร้อมของผู้เข้าร่วม ({formatDate(meetDate)})</p>
+                    <p className="text-xs font-medium text-[var(--ink-soft)]">{tx.raw("k177")}{formatDate(meetDate)})</p>
                     {attendeeAvailability.map((a) => (
                       <div key={a.userId} className="flex items-start gap-2 text-xs">
                         <span
@@ -1603,7 +1594,7 @@ export function NewTaskDialog({
                         />
                         <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
                         <span className={cn("shrink-0 text-right max-w-[60%]", a.busy ? "text-[var(--chart-red)]" : "text-[var(--brand-green-dark)]")}>
-                          {a.busy ? a.reasons.join(", ") : "ว่าง"}
+                          {a.busy ? a.reasons.join(", ") : tx.raw("k178")}
                         </span>
                       </div>
                     ))}
@@ -1613,11 +1604,11 @@ export function NewTaskDialog({
 
               <Row icon={MapPin}>
                 <div className="space-y-1">
-                  <Label className="text-xs text-[var(--ink-soft)]">สถานที่ / ห้องประชุม</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k179")}</Label>
                   <Input
                     value={meetLocation}
                     onChange={(e) => setMeetLocation(e.target.value)}
-                    placeholder="เช่น ห้องประชุม A"
+                    placeholder={tx.raw("k180")}
                     disabled={meetOnline}
                   />
                 </div>
@@ -1625,7 +1616,7 @@ export function NewTaskDialog({
 
               <Row icon={Video}>
                 <div className="flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
-                  <span className="text-sm">การประชุมออนไลน์ (Teams / Zoom)</span>
+                  <span className="text-sm">{tx.raw("k181")}</span>
                   <Switch checked={meetOnline} onCheckedChange={setMeetOnline} />
                 </div>
               </Row>
@@ -1636,12 +1627,11 @@ export function NewTaskDialog({
 
               <Row icon={Paperclip}>
                 <div className="space-y-2">
-                  <Label className="text-xs text-[var(--ink-soft)]">
-                    ไฟล์แนบ / รูปภาพ{meetFiles.length > 0 ? ` (${meetFiles.length})` : ""}
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k166")}{meetFiles.length > 0 ? ` (${meetFiles.length})` : ""}
                   </Label>
                   <AttachMenu
                     onFiles={(picked) => setMeetFiles((prev) => [...prev, ...picked])}
-                    label="แนบไฟล์หรือรูปภาพ (ไม่จำกัดจำนวน)"
+                    label={tx.raw("k182")}
                     className="rounded-lg border border-dashed border-[var(--line)] px-3 py-1.5 hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)] transition-colors"
                   />
 
@@ -1662,7 +1652,7 @@ export function NewTaskDialog({
                               type="button"
                               onClick={() => setMeetFiles((prev) => prev.filter((_, idx) => idx !== i))}
                               className="text-[var(--ink-soft)] hover:text-[var(--chart-red)] shrink-0"
-                              aria-label={`ลบไฟล์ ${f.name}`}
+                              aria-label={tx("k169", { p0: String(f.name) })}
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -1680,7 +1670,7 @@ export function NewTaskDialog({
             <>
               <Row icon={User}>
                 <div className="space-y-1">
-                  <Label className="text-xs text-[var(--ink-soft)]">ผู้ลา</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k183")}</Label>
                   {canManage(viewingAsUserId) ? (
                     <Select value={leaveUserId} onValueChange={(v) => v && setLeaveUserId(v)}>
                       <SelectTrigger className="w-full">
@@ -1702,10 +1692,10 @@ export function NewTaskDialog({
 
               <Row icon={Plane}>
                 <div className="space-y-1">
-                  <Label className="text-xs text-[var(--ink-soft)]">ประเภทการลา</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k184")}</Label>
                   <Select value={leaveType} onValueChange={(v) => v && setLeaveType(v)}>
                     <SelectTrigger className="w-full">
-                      <SelectValue>{leaveTypes.find((t) => t.id === leaveType)?.label ?? "เลือกประเภท"}</SelectValue>
+                      <SelectValue>{leaveTypes.find((t) => t.id === leaveType)?.label ?? tx.raw("k185")}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {leaveTypes.map((lt) => <SelectItem key={lt.id} value={lt.id}>{lt.label}</SelectItem>)}
@@ -1717,11 +1707,11 @@ export function NewTaskDialog({
               <Row icon={CalendarDays}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-xs text-[var(--ink-soft)]">วันเริ่ม</Label>
+                    <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k186")}</Label>
                     <DatePickerField value={leaveStart} onChange={(v) => { setLeaveStart(v); if (leaveEnd < v) setLeaveEnd(v); }} />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-[var(--ink-soft)]">วันสิ้นสุด</Label>
+                    <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k187")}</Label>
                     <DatePickerField value={leaveEnd} onChange={setLeaveEnd} />
                   </div>
                 </div>
@@ -1731,17 +1721,17 @@ export function NewTaskDialog({
               {leaveStart === leaveEnd && (
                 <Row icon={Clock}>
                   <div className="flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
-                    <span className="text-sm">ทั้งวัน</span>
+                    <span className="text-sm">{tx.raw("k173")}</span>
                     <Switch checked={leaveAllDay} onCheckedChange={setLeaveAllDay} />
                   </div>
                   {!leaveAllDay && (
                     <div className="grid grid-cols-2 gap-3 mt-2">
                       <div className="space-y-1">
-                        <Label className="text-xs text-[var(--ink-soft)]">เริ่ม</Label>
+                        <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k175")}</Label>
                         <TimePickerField value={leaveStartTime} onChange={setLeaveStartTime} className="w-full" />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs text-[var(--ink-soft)]">สิ้นสุด</Label>
+                        <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k176")}</Label>
                         <TimePickerField value={leaveEndTime} onChange={setLeaveEndTime} className="w-full" />
                       </div>
                     </div>
@@ -1758,8 +1748,8 @@ export function NewTaskDialog({
                     )}
                   >
                     {leaveExceedsQuota
-                      ? `เกินโควตา — ใช้ไปแล้ว ${usedLeaveDays} วัน จากโควตา ${leaveQuota} วัน/ปี คำขอนี้ขอเพิ่ม ${requestedLeaveDays} วัน (เกิน ${usedLeaveDays + requestedLeaveDays - leaveQuota} วัน)`
-                      : `ใช้ไปแล้ว ${usedLeaveDays} จากโควตา ${leaveQuota} วัน/ปี — คำขอนี้เหลือ ${leaveQuota - usedLeaveDays - requestedLeaveDays} วัน`}
+                      ? tx("k188", { p0: String(usedLeaveDays), p1: String(leaveQuota), p2: String(requestedLeaveDays), p3: String(usedLeaveDays + requestedLeaveDays - leaveQuota) })
+                      : tx("k189", { p0: String(usedLeaveDays), p1: String(leaveQuota), p2: String(leaveQuota - usedLeaveDays - requestedLeaveDays) })}
                   </div>
                 </Row>
               )}
@@ -1774,39 +1764,32 @@ export function NewTaskDialog({
                   >
                     <div className="flex items-baseline gap-1.5">
                       <span className={cn("text-base font-semibold", monthlyExceeds ? "text-amber-800" : "text-[var(--ink)]")}>
-                        {monthlyStatus.availableNow} วัน
-                      </span>
-                      <span className="text-[var(--ink-soft)]">คงเหลือ หลังหักคำขอนี้แล้ว</span>
+                        {monthlyStatus.availableNow}{tx.raw("k190")}</span>
+                      <span className="text-[var(--ink-soft)]">{tx.raw("k191")}</span>
                     </div>
                     {monthlyExceeds && (
-                      <div className="text-amber-800">
-                        คำขอนี้ขอ {requestedLeaveDays} วัน แต่มีวันคงเหลือไม่พอ (ขาดอยู่ {Math.abs(monthlyStatus.availableNow)} วัน)
-                      </div>
+                      <div className="text-amber-800">{tx.raw("k192")}{requestedLeaveDays}{tx.raw("k193")}{Math.abs(monthlyStatus.availableNow)}{tx.raw("k194")}</div>
                     )}
 
                     {/* This month's own grant + its own expiry date, stated
                         directly — no relative "in N months" math for the
                         reader to work out themselves. */}
-                    <div className="pt-2 border-t border-[var(--line)] text-[var(--ink-soft)]">
-                      เดือนนี้ได้ {monthlyStatus.grantedThisMonth} วัน
-                      {monthlyStatus.thisMonthLastUsableKey && (
-                        <> — ใช้ได้ถึงสิ้นเดือน{" "}
+                    <div className="pt-2 border-t border-[var(--line)] text-[var(--ink-soft)]">{tx.raw("k195")}{monthlyStatus.grantedThisMonth}{tx.raw("k190")}{monthlyStatus.thisMonthLastUsableKey && (
+                        <>{tx.raw("k196")}{" "}
                           {new Date(`${monthlyStatus.thisMonthLastUsableKey}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", {
                             month: "long",
                             year: "numeric",
                           })}
                         </>
                       )}
-                      {" "}· ใช้ไปแล้ว {monthlyStatus.usedThisMonth} วัน
-                    </div>
+                      {" "}{tx.raw("k197")}{monthlyStatus.usedThisMonth}{tx.raw("k190")}</div>
 
                     {monthlyStatus.nextExpiry &&
                       monthlyStatus.nextExpiry.amount > 0 &&
                       monthlyStatus.nextExpiry.lastUsableMonthKey !== monthlyStatus.thisMonthLastUsableKey && (
                         <div className="text-amber-700 flex items-start gap-1">
                           <span className="shrink-0">⏳</span>
-                          <span>
-                            ยอดสะสมเก่า {monthlyStatus.nextExpiry.amount} วัน ใช้ได้ถึงสิ้นเดือน{" "}
+                          <span>{tx.raw("k198")}{monthlyStatus.nextExpiry.amount}{tx.raw("k199")}{" "}
                             {new Date(`${monthlyStatus.nextExpiry.lastUsableMonthKey}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", {
                               month: "long",
                               year: "numeric",
@@ -1824,18 +1807,16 @@ export function NewTaskDialog({
             <>
               <Row icon={CalendarOff}>
                 <div className="space-y-1">
-                  <Label className="text-xs text-[var(--ink-soft)]">{dayoffRecurring ? "เริ่มวันที่" : "วันที่"}</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{dayoffRecurring ? tx.raw("k200") : tx.raw("k174")}</Label>
                   <DatePickerField value={dayoffDate} onChange={setDayoffDate} minDate={todayIso()} />
-                  <p className="text-[11px] text-[var(--ink-soft)]">
-                    ใช้ไป {myRoutineUsedThisMonth}/{myRoutineQuota} วัน ของเดือน
-                    {new Date(`${dayoffDate}T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", { month: "long", year: "numeric" })}
+                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k201")}{myRoutineUsedThisMonth}/{myRoutineQuota}{tx.raw("k202")}{new Date(`${dayoffDate}T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", { month: "long", year: "numeric" })}
                   </p>
                 </div>
               </Row>
 
               <Row icon={Repeat}>
                 <div className="flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
-                  <span className="text-sm">ทำซ้ำทุกสัปดาห์</span>
+                  <span className="text-sm">{tx.raw("k203")}</span>
                   <Switch checked={dayoffRecurring} onCheckedChange={setDayoffRecurring} />
                 </div>
                 {dayoffRecurring && (
@@ -1860,15 +1841,15 @@ export function NewTaskDialog({
                               : "bg-white border border-[var(--line)] text-[var(--ink-soft)] hover:text-[var(--ink)]"
                           )}
                         >
-                          {label}
+                          {tx.label(label)}
                         </button>
                       ))}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-[var(--ink-soft)]">
-                      <span className="shrink-0">ถึงวันที่ (ไม่บังคับ)</span>
+                      <span className="shrink-0">{tx.raw("k204")}</span>
                       <DatePickerField value={dayoffUntil} onChange={setDayoffUntil} minDate={dayoffDate} className="h-8 text-xs" />
                       {dayoffUntil && (
-                        <button type="button" onClick={() => setDayoffUntil("")} title="ไม่กำหนดวันสิ้นสุด" aria-label="ล้างวันสิ้นสุด">
+                        <button type="button" onClick={() => setDayoffUntil("")} title={tx.raw("k205")} aria-label={tx.raw("k206")}>
                           <X className="h-3.5 w-3.5 hover:text-[var(--ink)]" />
                         </button>
                       )}
@@ -1884,18 +1865,18 @@ export function NewTaskDialog({
         {/* ปุ่มติดล่างเสมอ — เปิดทำซ้ำ/เช็คลิสต์/ไฟล์แนบแล้วฟอร์มยาว (โดยเฉพาะมือถือ) ปุ่มสร้างงานไม่หลุดลงไปใต้จอ */}
         <DialogFooter className="sticky bottom-0 z-10 mx-0 mb-0 flex-row items-center justify-end gap-2 border-t border-[var(--line)] bg-white px-5 py-3 sm:py-4">
           {itemType === "task" && (
-            <span className="mr-auto flex min-w-0 items-center gap-1.5 text-[11.5px] text-[var(--ink-soft)]" title={`มอบหมายโดย ${assignedByUser.name}`}>
+            <span className="mr-auto flex min-w-0 items-center gap-1.5 text-[11.5px] text-[var(--ink-soft)]" title={tx("k207", { p0: String(assignedByUser.name) })}>
               <Avatar className="h-5 w-5 shrink-0">
                 <AvatarImage src={assignedByUser.avatarUrl ?? undefined} alt={assignedByUser.name} />
                 <AvatarFallback className="text-[8px] bg-[var(--bg-soft)]">{assignedByUser.avatar}</AvatarFallback>
               </Avatar>
               <span className="truncate">
-                <span className="hidden sm:inline">มอบหมายโดย </span>
+                <span className="hidden sm:inline">{tx.raw("k208")}</span>
                 <span className="font-medium text-[var(--ink)]">{assignedByUser.name}</span>
               </span>
             </span>
           )}
-          <Button variant="outline" onClick={() => requestClose(false)} disabled={submitting}>ยกเลิก</Button>
+          <Button variant="outline" onClick={() => requestClose(false)} disabled={submitting}>{tx.raw("k209")}</Button>
           <Button
             className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
             onClick={handleSubmit}
@@ -1903,12 +1884,12 @@ export function NewTaskDialog({
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             {itemType === "task"
-              ? "สร้างงาน"
+              ? tx.raw("k210")
               : itemType === "meeting"
-                ? "สร้างประชุม"
+                ? tx.raw("k211")
                 : itemType === "dayoff"
-                  ? "เพิ่มวันหยุดประจำ"
-                  : "บันทึกวันลา"}
+                  ? tx.raw("k212")
+                  : tx.raw("k116")}
           </Button>
         </DialogFooter>
         </PasteDropFiles>
@@ -1917,19 +1898,15 @@ export function NewTaskDialog({
       <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ทิ้งข้อมูลที่กรอกไว้?</AlertDialogTitle>
-            <AlertDialogDescription>
-              ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อมูลที่กรอกไว้ทั้งหมดจะหายไป
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k213")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k214")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>กรอกต่อ</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k215")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={discardAndClose}
-            >
-              ทิ้งข้อมูล
-            </AlertDialogAction>
+            >{tx.raw("k216")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

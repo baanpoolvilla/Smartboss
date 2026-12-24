@@ -12,6 +12,7 @@ import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useGoogleCalendarStore } from "@/modules/report_task/store/google-calendar-store";
 import { cn } from "@/modules/report_task/lib/utils";
 import { ChevronDown, Search } from "lucide-react";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 const COLLAPSED_COUNT = 8;
 
@@ -28,6 +29,7 @@ function colorFor(index: number) {
  * off silently turned the other off too ("กดปิดแล้วมันปิดหมดเลย") — now
  * hiddenUserIds and hiddenGoogleOwnerIds each only ever mean what they say. */
 function MyCalendarsSection() {
+  const tx = useCalendarTx();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const hiddenUserIds = useCalendarVisibilityStore((s) => s.hiddenUserIds);
   const toggle = useCalendarVisibilityStore((s) => s.toggle);
@@ -44,26 +46,23 @@ function MyCalendarsSection() {
 
   return (
     <div className="mb-4">
-      <h3 className="text-base font-semibold">ปฏิทินของฉัน</h3>
+      <h3 className="text-base font-semibold">{tx.raw("k391")}</h3>
       <div className="flex flex-col mt-2">
         <label className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--bg-soft)] cursor-pointer">
-          <Checkbox checked={myVisible} onCheckedChange={() => toggle(viewingAsUserId)} aria-label="แสดงปฏิทินของฉัน" />
+          <Checkbox checked={myVisible} onCheckedChange={() => toggle(viewingAsUserId)} aria-label={tx.raw("k392")} />
           <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: myColor }} />
           <span className={cn("text-sm truncate", !myVisible && "text-[var(--ink-soft)] line-through")}>
-            {me?.name ?? "ปฏิทินของฉัน"} (ฉัน)
-          </span>
+            {me?.name ?? tx.raw("k391")}{tx.raw("k393")}</span>
         </label>
         {hasExternalCalendar && (
           <label className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--bg-soft)] cursor-pointer">
             <Checkbox
               checked={myGoogleVisible}
               onCheckedChange={() => toggleGoogleOwner(viewingAsUserId)}
-              aria-label="แสดงปฏิทินภายนอกของฉัน"
+              aria-label={tx.raw("k394")}
             />
             <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: googleColor }} />
-            <span className={cn("text-sm truncate", !myGoogleVisible && "text-[var(--ink-soft)] line-through")}>
-              ปฏิทินภายนอกของฉัน
-            </span>
+            <span className={cn("text-sm truncate", !myGoogleVisible && "text-[var(--ink-soft)] line-through")}>{tx.raw("k395")}</span>
           </label>
         )}
       </div>
@@ -82,6 +81,7 @@ export function PeopleCalendarList({
   // scroll for the rare org too big to fit — no fixed count involved.
   alwaysExpanded = false,
 }: { singleColumn?: boolean; alwaysExpanded?: boolean }) {
+  const tx = useCalendarTx();
   const hiddenUserIds = useCalendarVisibilityStore((s) => s.hiddenUserIds);
   const toggle = useCalendarVisibilityStore((s) => s.toggle);
   const hideAll = useCalendarVisibilityStore((s) => s.hideAll);
@@ -114,7 +114,7 @@ export function PeopleCalendarList({
     <div>
       <MyCalendarsSection />
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-base font-semibold">คนในองค์กร</h3>
+        <h3 className="text-base font-semibold">{tx.raw("k1")}</h3>
         <button
           onClick={() => {
             // Scoped to "others" only, both ways — hiddenUserIds is one flat
@@ -127,15 +127,15 @@ export function PeopleCalendarList({
           }}
           className="text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline"
         >
-          {allHidden ? "แสดงทั้งหมด" : "ซ่อนทั้งหมด"}
+          {allHidden ? tx.raw("k396") : tx.raw("k397")}
         </button>
       </div>
-      <p className="text-xs text-[var(--ink-soft)] mt-1 mb-3">ติ๊กเพื่อแสดง/ซ่อนงาน ประชุม และวันลาของแต่ละคนในปฏิทิน</p>
+      <p className="text-xs text-[var(--ink-soft)] mt-1 mb-3">{tx.raw("k398")}</p>
 
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         <div className="relative max-w-[220px] flex-1 min-w-[160px]">
           <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--ink-soft)]" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อ" className="pl-8 h-9" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tx.raw("k399")} className="pl-8 h-9" />
         </div>
         <Select
           value={departmentId}
@@ -151,12 +151,12 @@ export function PeopleCalendarList({
           }}
         >
           <SelectTrigger className="w-[160px] bg-white">
-            <SelectValue placeholder="แผนก">
-              {departmentId === "all" ? "ทุกแผนก" : (getDepartment(departmentId)?.name ?? "แผนก")}
+            <SelectValue placeholder={tx.raw("k400")}>
+              {departmentId === "all" ? tx.raw("k401") : (getDepartment(departmentId)?.name ?? tx.raw("k400"))}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">ทุกแผนก</SelectItem>
+            <SelectItem value="all">{tx.raw("k401")}</SelectItem>
             {departments.map((d) => (
               <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
             ))}
@@ -165,7 +165,7 @@ export function PeopleCalendarList({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm text-[var(--ink-soft)] py-4 text-center">ไม่พบคนที่ตรงกับตัวกรอง</p>
+        <p className="text-sm text-[var(--ink-soft)] py-4 text-center">{tx.raw("k402")}</p>
       ) : (
         <div
           className={
@@ -186,7 +186,7 @@ export function PeopleCalendarList({
                 key={u.id}
                 className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--bg-soft)] cursor-pointer break-inside-avoid"
               >
-                <Checkbox checked={visible} onCheckedChange={() => toggle(u.id)} aria-label={`แสดงปฏิทินของ ${u.name}`} />
+                <Checkbox checked={visible} onCheckedChange={() => toggle(u.id)} aria-label={tx("k403", { p0: String(u.name) })} />
                 <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                 <Avatar className="h-6 w-6 shrink-0">
                   <AvatarImage src={u.avatarUrl ?? undefined} alt={u.name} />
@@ -206,7 +206,7 @@ export function PeopleCalendarList({
           className="flex items-center gap-1 mt-2 px-1.5 py-1 text-[11px] font-medium text-[var(--ink-soft)] hover:text-[var(--brand-green-dark)]"
         >
           <ChevronDown className={cn("h-3 w-3 transition-transform", expanded && "rotate-180")} />
-          {expanded ? "ย่อกลับ" : `ดูเพิ่มเติม (${hiddenCount} คน)`}
+          {expanded ? tx.raw("k404") : tx("k405", { p0: String(hiddenCount) })}
         </button>
       )}
     </div>

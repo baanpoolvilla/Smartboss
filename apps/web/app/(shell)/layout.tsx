@@ -6,6 +6,8 @@ import { lockFor } from "@/lib/billing/entitlement";
 import { loadShellNav } from "@/lib/nav";
 import { Shell } from "@/components/shell/shell";
 import { CeoTitleProvider } from "@/lib/ceo-title-client";
+import { StepCoach } from "@/components/tour/step-coach";
+import { StepDoneBar } from "@/components/shell/step-done-bar";
 import { SecurityGuards } from "@/components/shell/security-guards";
 import { GuidedTour } from "@/components/tour/guided-tour";
 import { TourWelcome } from "@/components/tour/tour-welcome";
@@ -37,6 +39,8 @@ export default async function ShellLayout({
       {/* ทัวร์สอนใช้งานบนหน้าจริง + ปุ่ม "สอนการใช้หน้านี้" (หน้าที่มีคู่มือ) */}
       <GuidedTour role={nav.tour.role} canManage={nav.tour.canManage} menus={nav.tour.menus} packs={nav.tour.packs} done={nav.tour.done} welcomed={nav.tour.welcomed} />
       <TourWelcome force={nav.tour.force} name={nav.user.name.split(" ")[0]!} packs={nav.tour.packs} done={nav.tour.done} />
+      <StepDoneBar />
+      <StepCoach />
       {(guards.idleMinutes > 0 || guards.mustSetupTwoFactor) && (
         <SecurityGuards idleMinutes={guards.idleMinutes} mustSetupTwoFactor={guards.mustSetupTwoFactor} />
       )}

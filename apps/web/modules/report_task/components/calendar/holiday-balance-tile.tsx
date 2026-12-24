@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 interface HolidayBalance {
   leaveTypeId: string;
@@ -40,6 +41,7 @@ export function useHolidayBalance(month: string, refreshKey: unknown): HolidayBa
 
 /** ช่องสถิติ "Holiday เหลือ" — หน้าตาเดียวกับช่อง วันลา / วันหยุดประจำ ข้าง ๆ · กดได้ = เปิดรายละเอียด (holiday-detail-dialog.tsx) */
 export function HolidayBalanceTile({ balance, onOpen }: { balance: HolidayBalance; onOpen?: () => void }) {
+  const tx = useCalendarTx();
   return (
     <button
       type="button"
@@ -48,24 +50,20 @@ export function HolidayBalanceTile({ balance, onOpen }: { balance: HolidayBalanc
       className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-center transition-colors enabled:hover:bg-[var(--accent)] enabled:cursor-pointer"
       title={
         balance.expiringDays > 0
-          ? `${balance.expiringDays} วันต้องใช้ภายในเดือนนี้ ไม่งั้นถูกตัดทิ้ง`
-          : `สิทธิ์ของแต่ละเดือนใช้ได้ภายใน ${balance.validMonths ?? 3} เดือน${
-              balance.yearCarryMonths === 0
-                ? " · ไม่ทบข้ามปี"
+          ? tx("k226", { p0: String(balance.expiringDays) })
+          : tx("k240", { p0: String(balance.validMonths ?? 3), p1: String(balance.yearCarryMonths === 0
+                ? tx.raw("k227")
                 : typeof balance.yearCarryMonths === "number"
-                  ? ` · ของแต่ละปีใช้ข้ามปีได้ไม่เกินสิ้น${["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย."][balance.yearCarryMonths - 1]}`
-                  : ""
-            }`
+                  ? tx("k239", { p0: String([tx.raw("k228"), tx.raw("k229"), tx.raw("k230"), tx.raw("k231"), tx.raw("k232"), tx.raw("k233"), tx.raw("k234"), tx.raw("k235"), tx.raw("k236"), tx.raw("k237"), tx.raw("k238")][balance.yearCarryMonths - 1]) })
+                  : "") })
       }
     >
       <p className="text-lg font-semibold tabular-nums">{balance.availableDays}</p>
-      <p className="text-[11px] text-[var(--ink-soft)]">{balance.name} เหลือ</p>
+      <p className="text-[11px] text-[var(--ink-soft)]">{balance.name}{tx.raw("k241")}</p>
       {balance.expiringDays > 0 && (
-        <p className="text-[10px] font-medium" style={{ color: "var(--tone-warn)" }}>
-          หมดอายุสิ้นเดือน {balance.expiringDays} วัน
-        </p>
+        <p className="text-[10px] font-medium" style={{ color: "var(--tone-warn)" }}>{tx.raw("k242")}{balance.expiringDays}{tx.raw("k110")}</p>
       )}
-      {onOpen && <p className="text-[10px] font-medium text-[var(--brand-green-dark)]">ดูรายละเอียด ›</p>}
+      {onOpen && <p className="text-[10px] font-medium text-[var(--brand-green-dark)]">{tx.raw("k243")}</p>}
     </button>
   );
 }

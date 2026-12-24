@@ -23,9 +23,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function SalaryHome() {
   const tx = await getTx("people.page");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
-  const data = await readData("salary.home");
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("salary.home")]);
   if ("redirect" in data) redirect(data.redirect);
   const { access } = data;
   if (!access.canEdit) {

@@ -20,6 +20,7 @@ import { saveToPhotosOnClick } from "@/lib/save-to-photos";
 import { useBackToClose } from "@/lib/back-to-close";
 import { useBlackSystemBars } from "@/lib/black-system-bars";
 import { slideStyle, useSwipePager } from "@/lib/swipe-pager";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -59,6 +60,7 @@ export function ReportImageLightbox({
    * พร้อมปุ่มลัด (31/10/2569) · ไม่ใส่ = ไม่มีกล่องนี้ เหมือนเดิม */
   infoPanel?: (image: ReportPostImage, index: number) => React.ReactNode;
 }) {
+  const tx = useReportFeedTx();
   const hasMultiple = images.length > 1;
   // กรอบนอกสุด (พื้นดำ) — ระบบปัดใช้จางพื้นตอนลากเพื่อปิด · มือถือแตะรูป = ซ่อน/โชว์ปุ่ม (แบบแอปรูป/Discord)
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
@@ -191,12 +193,12 @@ export function ReportImageLightbox({
       if (onEditImage) {
         onClose();
         onEditImage(edited);
-        toast.success("แนบรูปที่แก้แล้วในช่องพิมพ์ — กดส่งได้เลย");
+        toast.success(tx.raw("k443"));
       } else {
         downloadFile(edited);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "แก้ไขรูปนี้ไม่ได้");
+      toast.error(err instanceof Error ? err.message : tx.raw("k444"));
     } finally {
       setEditing(false);
     }
@@ -211,10 +213,10 @@ export function ReportImageLightbox({
     if (!imageUrl) return; // data: URL (ไฟล์เก่าก่อนย้าย object storage) ไม่มีลิงก์สาธารณะให้คัดลอก
     const href = imageUrl.startsWith("http") ? imageUrl : `${window.location.origin}${imageUrl}`;
     if (!navigator.clipboard) {
-      toast.error("คัดลอกลิงก์ไม่สำเร็จ");
+      toast.error(tx.raw("k14"));
       return;
     }
-    navigator.clipboard.writeText(href).then(() => toast.success("คัดลอกลิงก์รูปแล้ว")).catch(() => toast.error("คัดลอกลิงก์ไม่สำเร็จ"));
+    navigator.clipboard.writeText(href).then(() => toast.success(tx.raw("k445"))).catch(() => toast.error(tx.raw("k14")));
   }
 
   const isVideo = isVideoAttachment(image.mime);
@@ -345,7 +347,7 @@ export function ReportImageLightbox({
             </Avatar>
             <div className="flex min-w-0 flex-col items-start leading-tight">
               <span className="max-w-full truncate text-sm font-semibold text-white">{author.name}</span>
-              <span className="text-xs text-white/65" title={meta ? formatDateTimeFull(meta.at) : undefined}>
+              <span className="text-xs text-white/65" title={meta ? formatDateTimeFull(meta.at, tx.en) : undefined}>
                 {meta ? formatDateTimeShort(meta.at) : ""}
               </span>
             </div>
@@ -369,7 +371,7 @@ export function ReportImageLightbox({
                 onClick={() => zoomBy(-0.75)}
                 disabled={scale <= MIN_SCALE}
                 className="h-9 w-9 rounded-full text-white flex items-center justify-center hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"
-                aria-label="ย่อรูป"
+                aria-label={tx.raw("k446")}
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -378,7 +380,7 @@ export function ReportImageLightbox({
                 onClick={() => zoomBy(0.75)}
                 disabled={scale >= MAX_SCALE}
                 className="h-9 w-9 rounded-full text-white flex items-center justify-center hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"
-                aria-label="ขยายรูป"
+                aria-label={tx.raw("k447")}
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -388,7 +390,7 @@ export function ReportImageLightbox({
             <button
               onClick={copyImageLink}
               className="h-10 w-10 rounded-full bg-black/65 ring-1 ring-white/25 hover:bg-black/75 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
-              aria-label="คัดลอกลิงก์รูป"
+              aria-label={tx.raw("k448")}
             >
               <Link2 className="h-5 w-5" />
             </button>
@@ -399,7 +401,7 @@ export function ReportImageLightbox({
               download={image.url ? undefined : image.name}
               onClick={saveToPhotosOnClick(image)}
               className="h-10 w-10 rounded-full bg-black/65 ring-1 ring-white/25 hover:bg-black/75 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
-              aria-label="ดาวน์โหลด"
+              aria-label={tx.raw("k449")}
             >
               <Download className="h-5 w-5" />
             </a>
@@ -411,8 +413,8 @@ export function ReportImageLightbox({
               onClick={() => void editImage()}
               disabled={editing}
               className="h-10 w-10 rounded-full bg-black/65 ring-1 ring-white/25 hover:bg-black/75 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
-              aria-label="วาด/เขียนบนรูปนี้"
-              title={onEditImage ? "วาด/เขียนบนรูปนี้ แล้วแนบส่ง" : "วาด/เขียนบนรูปนี้ แล้วบันทึกลงเครื่อง"}
+              aria-label={tx.raw("k450")}
+              title={onEditImage ? tx.raw("k451") : tx.raw("k452")}
             >
               {editing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Pencil className="h-5 w-5" />}
             </button>
@@ -422,7 +424,7 @@ export function ReportImageLightbox({
               <button
                 onClick={() => setMoreOpen((v) => !v)}
                 className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-black/65 text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75"
-                aria-label="ตัวเลือกเพิ่มเติม"
+                aria-label={tx.raw("k51")}
                 aria-expanded={moreOpen}
               >
                 <MoreHorizontal className="h-6 w-6" />
@@ -438,8 +440,7 @@ export function ReportImageLightbox({
                         copyImageLink();
                       }}
                     >
-                      <Link2 className="h-5 w-5 shrink-0" /> คัดลอกลิงก์รูป
-                    </button>
+                      <Link2 className="h-5 w-5 shrink-0" />{tx.raw("k453")}</button>
                   )}
                   <a
                     role="menuitem"
@@ -451,8 +452,7 @@ export function ReportImageLightbox({
                       saveToPhotosOnClick(image)(e);
                     }}
                   >
-                    <Download className="h-5 w-5 shrink-0" /> ดาวน์โหลด
-                  </a>
+                    <Download className="h-5 w-5 shrink-0" />{tx.raw("k454")}</a>
                 </div>
               )}
             </div>
@@ -464,7 +464,7 @@ export function ReportImageLightbox({
                 onClose();
               }}
               className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-black/65 ring-1 ring-white/25 text-white backdrop-blur-sm hover:bg-black/75"
-              aria-label="ปิด"
+              aria-label={tx.raw("k45")}
             >
               <X className="h-6 w-6" />
             </button>
@@ -485,7 +485,7 @@ export function ReportImageLightbox({
               go(-1);
             }}
             className="transition-opacity duration-200 group-data-[dismissing]:opacity-0 group-data-[chrome-hidden]:opacity-0 group-data-[chrome-hidden]:pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 h-10 w-10 rounded-full bg-black/65 ring-1 ring-white/25 hover:bg-black/75 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
-            aria-label="รูปก่อนหน้า"
+            aria-label={tx.raw("k455")}
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -535,13 +535,11 @@ export function ReportImageLightbox({
                         href={downloadHref}
                         className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand-green)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--brand-green-dark)] hover:text-white"
                       >
-                        <Download className="h-3.5 w-3.5" />
-                        ดาวน์โหลด
-                      </a>
+                        <Download className="h-3.5 w-3.5" />{tx.raw("k449")}</a>
                       <button
                         onClick={onClose}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] cursor-pointer"
-                        aria-label="ปิด"
+                        aria-label={tx.raw("k45")}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -573,16 +571,14 @@ export function ReportImageLightbox({
                         download={image.url ? undefined : image.name}
                         className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand-green)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--brand-green-dark)] hover:text-white"
                       >
-                        <Download className="h-3.5 w-3.5" />
-                        ดาวน์โหลด
-                      </a>
+                        <Download className="h-3.5 w-3.5" />{tx.raw("k449")}</a>
                       {/* Dark icon on this panel's own white header — the global
                           black-backdrop close button (white-on-white here) was the
                           "มันไม่ชัดเจน" close button this replaces for pdf/doc panels. */}
                       <button
                         onClick={onClose}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] cursor-pointer"
-                        aria-label="ปิด"
+                        aria-label={tx.raw("k45")}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -616,13 +612,11 @@ export function ReportImageLightbox({
                         download={image.url ? undefined : image.name}
                         className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand-green)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--brand-green-dark)] hover:text-white"
                       >
-                        <Download className="h-3.5 w-3.5" />
-                        ดาวน์โหลด
-                      </a>
+                        <Download className="h-3.5 w-3.5" />{tx.raw("k449")}</a>
                       <button
                         onClick={onClose}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] cursor-pointer"
-                        aria-label="ปิด"
+                        aria-label={tx.raw("k45")}
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -647,7 +641,7 @@ export function ReportImageLightbox({
                   <button
                     onClick={onClose}
                     className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] cursor-pointer"
-                    aria-label="ปิด"
+                    aria-label={tx.raw("k45")}
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -659,9 +653,7 @@ export function ReportImageLightbox({
                     download={image.url ? undefined : image.name}
                     className="flex items-center gap-1.5 rounded-full bg-[var(--brand-green)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--brand-green-dark)] hover:text-white"
                   >
-                    <Download className="h-4 w-4" />
-                    ดาวน์โหลดไฟล์
-                  </a>
+                    <Download className="h-4 w-4" />{tx.raw("k456")}</a>
                 </div>
               ) : isVideo && image.url ? (
                 // ไฟล์ที่อัปโหลดแล้ว: เล่นไม่ได้ (HEVC จาก iPhone) → เซิร์ฟเวอร์แปลงให้ (components/file-preview/media-view)
@@ -721,7 +713,7 @@ export function ReportImageLightbox({
               go(1);
             }}
             className="transition-opacity duration-200 group-data-[dismissing]:opacity-0 group-data-[chrome-hidden]:opacity-0 group-data-[chrome-hidden]:pointer-events-none absolute right-4 top-1/2 z-10 -translate-y-1/2 h-10 w-10 rounded-full bg-black/65 ring-1 ring-white/25 hover:bg-black/75 backdrop-blur-sm text-white flex items-center justify-center cursor-pointer"
-            aria-label="รูปถัดไป"
+            aria-label={tx.raw("k457")}
           >
             <ChevronRight className="h-6 w-6" />
           </button>
@@ -762,7 +754,7 @@ export function ReportImageLightbox({
                     ref={active ? activeThumbRef : undefined}
                     onClick={() => onIndexChange(i)}
                     className={`relative h-11 w-11 shrink-0 rounded-md overflow-hidden transition-opacity cursor-pointer ${active ? "ring-2 ring-white" : "opacity-50 hover:opacity-80"}`}
-                    aria-label={`ไปที่รูปที่ ${i + 1}`}
+                    aria-label={tx("k458", { p0: String(i + 1) })}
                   >
                     {isDocAttachment(img.mime) ? (
                       <ReportFileChip media={img} variant="icon" className="h-full w-full justify-center bg-white" />

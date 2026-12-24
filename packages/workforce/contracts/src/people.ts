@@ -82,10 +82,18 @@ export const createEmploymentSchema = z.object({
   time_zone: timeZoneSchema.default('Asia/Bangkok'),
 });
 
-/** แก้ประเภทการจ้าง (รายเดือน/รายวัน/…) ของสัญญาจ้างที่มีอยู่ — เดิมตั้งได้ตอนสร้างเท่านั้น */
-export const updateEmploymentSchema = z.object({
-  employment_type: employmentTypeSchema,
-});
+/**
+ * แก้ประเภทการจ้าง (รายเดือน/รายวัน/…) หรือวันเริ่มงาน ของสัญญาจ้างที่มีอยู่ — เดิมตั้งได้ตอนสร้างเท่านั้น
+ * วันเริ่มงาน: ใช้หน้า "ตรวจรายชื่อทีม" ของบริษัทที่สมัครเอง (พนักงานกรอกเองตอนเข้าร่วม อาจกรอกผิด)
+ */
+export const updateEmploymentSchema = z
+  .object({
+    employment_type: employmentTypeSchema.optional(),
+    hired_on: isoDateSchema.optional(),
+  })
+  .refine((v) => v.employment_type !== undefined || v.hired_on !== undefined, {
+    message: 'nothing to update',
+  });
 
 export const terminateEmploymentSchema = z.object({
   terminated_on: isoDateSchema,

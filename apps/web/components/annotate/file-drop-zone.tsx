@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { toast } from "sonner";
 import { filesFromDataTransfer, hasClipboardText } from "@/lib/annotate/annotate";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * กล่องรับไฟล์ที่ลากมาวาง — ระหว่างลากไฟล์ค้างไว้เหนือกล่องจะขึ้นกรอบเขียวพร้อมบอกว่า
@@ -29,6 +30,7 @@ export function FileDropZone({
   /** รับรูปที่วางด้วย Ctrl+V ด้วย (คลิกในกล่องก่อนให้โฟกัสอยู่ในกล่อง) — ข้อความยังวางตามปกติ */
   paste?: boolean;
 }) {
+  const tx = useCommonTx();
   const [over, setOver] = useState(false);
   const depth = useRef(0);
   const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
@@ -49,7 +51,7 @@ export function FileDropZone({
               if (files.length === 0) return;
               e.preventDefault();
               onFiles(files);
-              toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
+              toast.success(tx("k43", { p0: String(files.length) }), { id: "attach-ok" });
             }
           : undefined
       }
@@ -78,7 +80,7 @@ export function FileDropZone({
         e.preventDefault();
         e.stopPropagation();
         onFiles(files);
-        toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
+        toast.success(tx("k43", { p0: String(files.length) }), { id: "attach-ok" });
       }}
     >
       {children}

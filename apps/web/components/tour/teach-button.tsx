@@ -2,6 +2,7 @@
 
 import { CirclePlay } from "lucide-react";
 import { startGuidedTour } from "./tour-client";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /** ปุ่ม "ดูวิธีทำ" — เริ่มทัวร์บนหน้าจริง (step = ขั้นที่เริ่ม) แล้วกลับมาหน้านี้เมื่อจบ */
 export function TeachButton({
@@ -17,6 +18,7 @@ export function TeachButton({
   primary?: boolean;
   testid?: string;
 }) {
+  const tx = useShellTx();
   return (
     <button
       type="button"
@@ -34,7 +36,7 @@ export function TeachButton({
       }
     >
       <CirclePlay className="h-4 w-4" />
-      {label}
+      {tx.label(label)}
     </button>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { maintenanceCategoryFor } from "./derive";
 import type { NotifCategory } from "./types";
 import { useMaintenanceNotifStore } from "./use-maintenance-notifications";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /**
  * ตัวเลขแดงที่ tile หน้าแรกและเมนูข้างในโมดูล — เวอร์ชันทั่วไปของ
@@ -40,6 +41,7 @@ export function NotifCountBadge({
   types?: string[];
   className?: string;
 }) {
+  const tx = useHrUiTx();
   const items = useMaintenanceNotifStore((s) => s.items);
   const loaded = useMaintenanceNotifStore((s) => s.loaded);
   const refresh = useMaintenanceNotifStore((s) => s.refresh);
@@ -65,8 +67,8 @@ export function NotifCountBadge({
         className ??
         "absolute -right-1 -top-1 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-(--danger) px-1 text-[10px] font-bold text-white ring-2 ring-(--bg)"
       }
-      aria-label={`มีแจ้งเตือนที่ยังไม่ได้ดู ${count} รายการ`}
-      title={`มีแจ้งเตือนที่ยังไม่ได้ดู ${count} รายการ`}
+      aria-label={tx("k329", { p0: String(count) })}
+      title={tx("k329", { p0: String(count) })}
     >
       {count > 9 ? "9+" : count}
     </span>

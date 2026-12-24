@@ -64,6 +64,11 @@ export interface WorkerMonth {
   dayHours: number;
   /** % OT ของคนนี้ — null = ใช้ % กลาง (MonthData.otPercent) */
   otPercent: number | null;
+  /** หัวหน้าเพิ่มให้ ไม่มีอีเมล (lib/worker-account.ts) */
+  managed?: boolean;
+  chat?: boolean;
+  /** วันสุดท้ายที่ทำงาน — null = ยังทำงานอยู่ */
+  leftOn?: string | null;
   /** key = วันที่ของเดือน (1–31) */
   cells: Record<number, DayCell>;
 }
@@ -282,10 +287,10 @@ export function monthCounts(cells: Record<number, DayCell>) {
   return { worked, off, leave, absent, otDays, otMinutes };
 }
 
-export function hoursLabel(minutes: number): string {
+export function hoursLabel(minutes: number, en = false): string {
   if (minutes === 0) return "0";
   const h = minutes / 60;
-  return `${Number.isInteger(h) ? h : h.toFixed(1)} ชม.`;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)} ${en ? "h" : "ชม."}`;
 }
 
 export function shiftMonth(month: string, delta: number): string {

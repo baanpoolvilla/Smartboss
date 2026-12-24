@@ -7,21 +7,24 @@ import { Icon } from "@/components/icon";
 import { checkinFlagLabel } from "../lib/checkin-flags";
 import { eventIntentLabel, eventSourceIcon, eventSourceLabel, formatTime } from "../lib/labels";
 import type { TimeEvent, TimeEventOrigin } from "../lib/api";
+import { labelNow } from "@/lib/area-tx/core";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 // ssr: false เท่านั้น — leaflet อ่าน window ตอนโหลดโมดูล (ดู app/m/today.tsx)
 const OriginMap = dynamic(() => import("./origin-map").then((m) => m.OriginMap), {
   ssr: false,
   loading: () => (
     <div className="flex h-56 w-full items-center justify-center rounded-(--radius) border border-(--line) bg-(--bg-soft) text-sm text-(--ink-soft)">
-      กำลังโหลดแผนที่…
+      {labelNow("กำลังโหลดแผนที่…")}
     </div>
   ),
 });
 
 export type LoadOrigin = (eventId: string) => Promise<{ origin?: TimeEventOrigin; error?: string }>;
 
-function metersLabel(m: number): string {
-  return m >= 1000 ? `${(m / 1000).toFixed(1)} กม.` : `${Math.round(m)} ม.`;
+function metersLabel(tx: AreaTx, m: number): string {
+  return m >= 1000 ? tx("k299", { p0: String((m / 1000).toFixed(1)) }) : tx("k300", { p0: String(Math.round(m)) });
 }
 
 /**
@@ -42,6 +45,7 @@ export function TimeEventOriginDialog({
   loadOrigin: LoadOrigin;
   onClose: () => void;
 }) {
+  const tx = useHrUiTx();
   const sorted = useMemo(
     () => [...events].sort((a, b) => a.captured_at.localeCompare(b.captured_at)),
     [events],
@@ -53,7 +57,7 @@ export function TimeEventOriginDialog({
     if (selectedId === null || cache[selectedId]) return;
     let cancelled = false;
     loadOrigin(selectedId)
-      .catch(() => ({ error: "โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง" }))
+      .catch(() => ({ error: tx.raw("k301") }))
       .then((res) => {
         if (!cancelled) setCache((prev) => ({ ...prev, [selectedId]: res }));
       });
@@ -65,9 +69,9 @@ export function TimeEventOriginDialog({
   const current = selectedId === null ? undefined : cache[selectedId];
 
   return (
-    <Modal title={`สแกนจากไหน · ${name}`} onClose={onClose} wide>
+    <Modal title={tx("k302", { p0: String(name) })} onClose={onClose} wide>
       {sorted.length === 0 ? (
-        <p className="py-6 text-center text-sm text-(--ink-soft)">ไม่พบรายการลงเวลาของวันนี้</p>
+        <p className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("k303")}</p>
       ) : (
         <div className="flex flex-col gap-4">
           {sorted.length > 1 && (
@@ -96,10 +100,10 @@ export function TimeEventOriginDialog({
           )}
 
           {current === undefined ? (
-            <p className="py-6 text-center text-sm text-(--ink-soft)">กำลังโหลด…</p>
+            <p className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("k304")}</p>
           ) : current.error || !current.origin ? (
             <p className="rounded-(--radius) bg-(--bg-soft) p-4 text-center text-sm text-(--ink-soft)">
-              {current.error ?? "ไม่พบข้อมูล"}
+              {current.error ?? tx.raw("k305")}
             </p>
           ) : (
             <OriginDetail origin={current.origin} />
@@ -115,6 +119,7 @@ export function TimeEventOriginDialog({
  * (เจ้าของงานตัดสิน 2026-10-13 เปิดเฉพาะพิกัด/เครื่อง) ทำ MFA เมื่อไหร่ค่อยเพิ่มกลับ
  */
 function OriginDetail({ origin }: { origin: TimeEventOrigin }) {
+  const tx = useHrUiTx();
   // อ้างอิงคงที่ต่อ origin หนึ่งตัว — OriginMap วาดแผนที่ใหม่ทุกครั้งที่ prop เปลี่ยนอ้างอิง
   const scan = useMemo(
     () =>
@@ -142,7 +147,7 @@ function OriginDetail({ origin }: { origin: TimeEventOrigin }) {
 
   const rows: { label: string; value: React.ReactNode }[] = [
     {
-      label: "ช่องทาง",
+      label: tx.raw("k306"),
       value: (
         <span className="inline-flex items-center gap-1.5">
           <Icon name={eventSourceIcon(origin.source_type)} className="h-4 w-4" />
@@ -150,25 +155,25 @@ function OriginDetail({ origin }: { origin: TimeEventOrigin }) {
         </span>
       ),
     },
-    { label: "เวลา", value: `${formatTime(origin.captured_at)} · ${eventIntentLabel(origin.event_intent)}` },
+    { label: tx.raw("k307"), value: `${formatTime(origin.captured_at)} · ${eventIntentLabel(origin.event_intent)}` },
   ];
   if (origin.device) {
-    rows.push({ label: "เครื่องสแกน", value: `${origin.device.name || "ไม่มีชื่อ"} (${origin.device.device_code})` });
+    rows.push({ label: tx.raw("k308"), value: `${origin.device.name || tx.raw("k309")} (${origin.device.device_code})` });
   }
   if (origin.site) {
     rows.push({
-      label: origin.source_type === "FINGERPRINT_DEVICE" ? "ติดตั้งที่" : "จุดเช็คอิน",
+      label: origin.source_type === "FINGERPRINT_DEVICE" ? tx.raw("k310") : tx.raw("k311"),
       value: origin.site.name,
     });
   } else if (origin.source_type === "MOBILE_APP") {
-    rows.push({ label: "จุดเช็คอิน", value: "ไม่ตรงกับจุดเช็คอินใด" });
+    rows.push({ label: tx.raw("k311"), value: tx.raw("k312") });
   }
   if (origin.distance_from_site_m !== null) {
-    rows.push({ label: "ห่างจากจุดเช็คอิน", value: metersLabel(origin.distance_from_site_m) });
+    rows.push({ label: tx.raw("k313"), value: metersLabel(tx, origin.distance_from_site_m) });
   }
   if (origin.location) {
     rows.push({
-      label: "พิกัด",
+      label: tx.raw("k314"),
       value: (
         <a
           href={`https://www.google.com/maps?q=${origin.location.latitude},${origin.location.longitude}`}
@@ -181,20 +186,20 @@ function OriginDetail({ origin }: { origin: TimeEventOrigin }) {
       ),
     });
     if (origin.location.accuracy_m !== null) {
-      rows.push({ label: "ความแม่น GPS", value: `±${Math.round(origin.location.accuracy_m)} ม.` });
+      rows.push({ label: tx.raw("k315"), value: tx("k316", { p0: String(Math.round(origin.location.accuracy_m)) }) });
     }
   }
   if (origin.platform || origin.app_version) {
-    rows.push({ label: "อุปกรณ์", value: [origin.platform, origin.app_version].filter(Boolean).join(" · ") });
+    rows.push({ label: tx.raw("k317"), value: [origin.platform, origin.app_version].filter(Boolean).join(" · ") });
   }
 
   const noLocationNote =
     origin.source_type === "MOBILE_APP" && origin.location === null
-      ? "ครั้งนี้ไม่ได้แนบพิกัดมาด้วย"
+      ? tx.raw("k318")
       : origin.source_type === "MANUAL" || origin.source_type === "IMPORT"
-        ? "บันทึกโดยเจ้าหน้าที่/นำเข้าไฟล์ — ไม่มีพิกัด"
+        ? tx.raw("k319")
         : origin.source_type === "FINGERPRINT_DEVICE" && site === null
-          ? "เครื่องนี้ยังไม่ได้ผูกกับสถานที่ที่มีพิกัด — ตั้งได้ที่หน้าตั้งค่าเครื่องสแกน"
+          ? tx.raw("k320")
           : null;
 
   return (

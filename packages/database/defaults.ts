@@ -70,9 +70,11 @@ export const HR_PERMS = [
   "hr.setting.manage",
   // อนุมัติใบลา/วันหยุด + แจ้งเตือนคำขอลา (8/11/2569) — ADMIN/CEO/HR_OFFICER ได้จากชุดนี้ · MANAGER ใส่เองด้านล่าง
   "hr.leave.approve",
+  "hr.leave.approve_all",
 ];
 
 export const MAINT_PERMS = [
+  "maintenance.workorder.report",
   "access",
   "workorder.view", "workorder.manage", "workorder.complete",
   "property.view", "property.manage", "property.archive",
@@ -186,6 +188,7 @@ export const BASELINE_PERMS = [
   "maintenance.asset.view",
   "maintenance.pm.view",
   "maintenance.contractor.view",
+  "maintenance.workorder.report",
   /*
    * ทุกบทบาท "ขอ" ซื้อของได้ — คนที่เจอของพังคือคนหน้างาน (ผู้ดูแลบ้าน ช่าง)
    * ถ้าเปิด PR เองไม่ได้ ต้องไปตามหัวหน้ามากดแทนทุกครั้ง ซึ่งช้ากว่าปัญหาที่
@@ -222,14 +225,18 @@ export const BASELINE_PERMS = [
 const PAY_DATA_PERMS = new Set(["hr.salary.view", "hr.salary.manage", "hr.payroll.view", "hr.payroll.manage", "hr.payroll.approve"]);
 const notPayData = (p: string) => !PAY_DATA_PERMS.has(p);
 
+/** แชทกลุ่ม LINE ของพาร์ทเนอร์ — ต้องตรงกับ apps/web/modules/line_inbox/permissions.ts (ใช้ได้เมื่อบริษัทเปิดโมดูล) */
+export const LINE_INBOX_PERMS = ["line_inbox.access", "line_inbox.manage"];
+
 const ROLE_EXTRA_GRANTS: Record<string, string[]> = {
   // อนุมัติ PR/PO เป็นของ CEO คนเดียว (หน้า PR ขึ้น "รอ CEO อนุมัติ") — IT ดูแล/ลบ/ดำเนินการได้
   // ผ่าน maintenance.admin แต่ไม่อนุมัติ และไม่ต้องได้แจ้งเตือน PR ใหม่ทุกใบ
-  ADMIN: [...CORE_PERMS, ...HR_PERMS.filter(notPayData), ...MAINT_PERMS.filter((p) => p !== "maintenance.po.approve"), ...REPORT_TASK_PERMS, ...CHAT_PERMS, ...COMPANY_FILES_PERMS, ...ADS_PERMS,
+  ADMIN: [...CORE_PERMS, ...HR_PERMS.filter(notPayData), ...MAINT_PERMS.filter((p) => p !== "maintenance.po.approve"), ...REPORT_TASK_PERMS, ...CHAT_PERMS, ...LINE_INBOX_PERMS, ...COMPANY_FILES_PERMS, ...ADS_PERMS,
     // เบิกจ่าย & OT: แอดมินลง OT/ค่าช่างให้คนอื่น (ไม่อนุมัติ ไม่จ่าย) · ไม่ดูทุกใบ — migration 20261031180000
     // คนถือเงินสดย่อยตั้งรายคนที่หน้าเงินสดย่อย (requests.petty_holders) ไม่ใช่จากบทบาท
     "requests.file_others"],
   CEO: [
+    ...LINE_INBOX_PERMS,
     "core.admin", "core.user.view", "core.role.view", "core.audit.view",
     // ผู้บริหารเป็นคนกำหนดว่าบริษัทนี้ถือว่าอะไรคือ "ทำงานได้ดี"
     "core.performance.view", "core.performance.setting.manage",
@@ -307,6 +314,12 @@ const ROLE_EXTRA_GRANTS: Record<string, string[]> = {
   MARKETING: ["ads.access", "chat.sticker.manage"],
   STAFF: [],
 };
+
+/**
+ * บริษัทที่สมัครเอง: Boss ทำเองคนเดียวได้ตั้งแต่วันแรก จึงเพิ่มคนงาน/แก้เวลาคนงานได้ด้วย (ผู้ใช้ 23/12/2569)
+ * บริษัทเดิม Boss ดูยอด+ตั้งค่าแรงเหมือนเดิม · บริษัทที่สมัครไปแล้วได้จาก migration 20261223110000
+ */
+export const SELF_SIGNUP_CEO_GRANTS = ["daily_worker.manage", "daily_worker.override"];
 
 /**
  * สิทธิ์ที่แต่ละบทบาทได้รับตอนสร้างบริษัท — บริษัทปรับเองได้ที่ /admin/roles

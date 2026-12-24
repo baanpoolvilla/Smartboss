@@ -1,13 +1,13 @@
 /** ฟอร์แมตวันที่/สถานะ — ให้ตรงกับของเดิม (ChangYai) */
 
-export function fmtThaiDate(d: Date | null | undefined): string {
+export function fmtThaiDate(d: Date | null | undefined, en = false): string {
   if (!d) return "-";
-  return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { dateStyle: "medium" }).format(d);
 }
 
-export function fmtThaiDateTime(d: Date | null | undefined): string {
+export function fmtThaiDateTime(d: Date | null | undefined, en = false): string {
   if (!d) return "-";
-  return new Intl.DateTimeFormat("th-TH", {
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(d);

@@ -26,15 +26,24 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
   const missing = sellerMissing(seller);
   const vat = vatSettings();
   const origin = publicOrigin(await headers(), "https://<โดเมนเว็บ>");
-  const checks: { ok: boolean | null; label: string; hint: string }[] = [
-    { ok: billingPrice() > 0, label: "ตั้งค่าบริการต่อเดือนแล้ว", hint: "ตั้งช่อง \"ค่าบริการต่อเดือน\" ด้านล่าง · ไม่ตั้ง = ปิดหน้าค่าบริการทั้งระบบ" },
-    { ok: billingConfig() !== null ? true : cardEnabled() ? null : false, label: "รับโอนพร้อมเพย์ (QR + สลิป)", hint: "ตั้งช่อง \"พร้อมเพย์รับเงิน\" · ต้องมีอย่างน้อยหนึ่งช่องทาง (พร้อมเพย์หรือบัตร)" },
-    { ok: cardEnabled() ? true : billingConfig() !== null ? null : false, label: "รับบัตร/พร้อมเพย์ออนไลน์ (Stripe)", hint: `ใส่ STRIPE_SECRET_KEY และ STRIPE_WEBHOOK_SECRET ในไฟล์ env · ตั้ง webhook ที่ Stripe ชี้มา ${origin}/api/webhooks/stripe` },
-    { ok: process.env.SLIPOK_BRANCH_ID && process.env.SLIPOK_API_KEY ? true : null, label: "ตรวจสลิปอัตโนมัติ (SlipOK)", hint: "ไม่ใส่ก็ได้ — ทีมงานตรวจและกดอนุมัติเองที่ /billing/review" },
-    { ok: missing.length === 0, label: "ข้อมูลผู้ออกใบเสร็จครบ", hint: missing.length ? `ยังขาด: ${missing.join(", ")}` : `${seller.name} · ${seller.taxId}` },
-    { ok: enforceEnabled() ? true : null, label: enforceEnabled() ? "บังคับค่าบริการ: เปิด (หมดทดลองแล้วล็อก)" : "บังคับค่าบริการ: ปิด (ลูกค้ายังใช้ต่อได้แม้หมดทดลอง)", hint: "เปิดที่ช่อง \"บังคับค่าบริการ\" เมื่อทุกอย่างข้างบนพร้อมและลองจ่ายจริงแล้ว" },
-    { ok: vat.percent > 0 ? true : null, label: vat.percent > 0 ? `จด VAT ${vat.percent}% · ราคา${vat.includesVat ? "รวม" : "ยังไม่รวม"} VAT` : "ยังไม่จด VAT (ออกใบเสร็จรับเงินธรรมดา)", hint: "ตั้งอัตรา VAT ตามที่กรมสรรพากรประกาศ · ฝ่ายบัญชีควรตรวจรูปแบบใบก่อนใช้จริง" },
+  // ป้ายและคำอธิบายเปลี่ยนตามสถานะ: แดง = บอกว่าต้องกรอกอะไร · เขียว = พร้อมใช้งาน (ผู้ใช้ 23/12/2569)
+  const priced = billingPrice() > 0;
+  const promptPay = Boolean(process.env.BILLING_PROMPTPAY_ID?.trim());
+  const card = cardEnabled();
+  const slipCheck = Boolean(process.env.SLIPOK_BRANCH_ID && process.env.SLIPOK_API_KEY);
+  const enforcing = enforceEnabled();
+  const checks: { ok: boolean | null; required: boolean; label: string; hint: string }[] = [
+    { ok: priced, required: true, label: "ค่าบริการต่อเดือน", hint: priced ? `พร้อมใช้งาน · ${billingPrice().toLocaleString("th-TH")} บาท/เดือน` : "กรอกช่อง \"ค่าบริการต่อเดือน\" ด้านล่าง · ไม่กรอก = หน้าค่าบริการปิดทั้งระบบ" },
+    { ok: promptPay ? true : card ? null : false, required: !card, label: "ช่องทางรับเงิน: พร้อมเพย์ (QR + สลิป)", hint: promptPay ? "พร้อมใช้งาน" : card ? "ไม่ได้ตั้ง · รับเงินผ่าน Stripe อยู่แล้ว" : "กรอกช่อง \"พร้อมเพย์รับเงิน\" ด้านล่าง" },
+    { ok: missing.length === 0, required: true, label: "ข้อมูลผู้ออกใบเสร็จ", hint: missing.length ? `ต้องกรอกเพิ่ม: ${missing.join(", ")}` : `พร้อมใช้งาน · ${seller.name} · ${seller.taxId}` },
+    { ok: card ? true : null, required: false, label: "รับบัตรออนไลน์ (Stripe)", hint: card ? "พร้อมใช้งาน" : `ไม่ใช้ก็ได้ · จะใช้ต้องใส่ STRIPE_SECRET_KEY และ STRIPE_WEBHOOK_SECRET ในไฟล์ env แล้วตั้ง webhook มาที่ ${origin}/api/webhooks/stripe` },
+    { ok: slipCheck ? true : null, required: false, label: "ตรวจสลิปอัตโนมัติ (SlipOK)", hint: slipCheck ? "พร้อมใช้งาน" : "ไม่ใช้ก็ได้ · ทีมงานตรวจและกดอนุมัติเองที่ /billing/review" },
+    { ok: enforcing ? true : null, required: false, label: enforcing ? "บังคับค่าบริการ: เปิดอยู่" : "บังคับค่าบริการ: ปิดอยู่", hint: enforcing ? "หมดช่วงทดลองแล้วไม่จ่ายจะถูกล็อก" : "ลูกค้ายังใช้ต่อได้แม้หมดทดลอง · เปิดหลังลองจ่ายจริงแล้ว" },
+    { ok: vat.percent > 0 ? true : null, required: false, label: vat.percent > 0 ? `จด VAT ${vat.percent}% · ราคา${vat.includesVat ? "รวม" : "ยังไม่รวม"} VAT` : "VAT: ยังไม่จด", hint: vat.percent > 0 ? "ออกใบกำกับภาษี · ให้ฝ่ายบัญชีตรวจรูปแบบใบก่อนใช้จริง" : "ออกใบเสร็จรับเงินธรรมดา · จดแล้วค่อยใส่อัตรา" },
   ];
+  const lacking = checks.filter((c) => c.required && c.ok !== true);
+  const requiredKeys = new Set(["BILLING_PRICE_PER_MONTH", "BILLING_SELLER_NAME", "BILLING_SELLER_ADDRESS", "BILLING_SELLER_TAX_ID", ...(card ? [] : ["BILLING_PROMPTPAY_ID"])]);
+  const requiredTag = <span className="ml-1.5 rounded-full border border-(--line) px-1.5 py-px align-middle text-[11px] font-medium text-(--ink-soft)">จำเป็น</span>;
 
   const field = (d: (typeof SETTING_DEFS)[number]) => (
 
@@ -58,7 +67,7 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
     ) : (
     <label key={d.key} className="flex flex-col gap-1 text-sm">
       <span className="font-semibold text-(--ink)">
-        {d.label} <span className="font-normal text-(--ink-soft)">· TOR แถว {d.tor}</span>
+        {d.label}{requiredKeys.has(d.key) && requiredTag} <span className="font-normal text-(--ink-soft)">· TOR แถว {d.tor}</span>
       </span>
       {d.type === "bool" ? (
         <select name={d.key} defaultValue={saved.get(d.key) ?? ""} className={inputClass}>
@@ -89,6 +98,9 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
         {msg && <p role="status" className="rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm">{msg.slice(0, 300)}</p>}
         <p className="text-sm text-(--ink-soft)">เว้นว่าง = ใช้ค่าในไฟล์ของเครื่อง/ค่าปกติ · รหัสลับ (key ของ Google, SlipOK) ยังต้องใส่ในไฟล์ env</p>
         <SectionCard title="ความพร้อมรับค่าบริการ">
+          <p role="status" className={`mb-3 rounded-(--radius) px-3 py-2 text-sm font-semibold text-white ${lacking.length === 0 ? "bg-(--tone-ok)" : "bg-(--danger)"}`}>
+            {lacking.length === 0 ? "✓ พร้อมรับเงินแล้ว — ข้อที่จำเป็นครบทุกข้อ" : `ยังไม่พร้อม — ต้องกรอกอีก ${lacking.length} ข้อ: ${lacking.map((c) => c.label).join(" · ")}`}
+          </p>
           <ul className="flex flex-col gap-2.5">
             {checks.map((c) => (
               <li key={c.label} className="flex items-start gap-3 text-sm">
@@ -97,6 +109,7 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
                 </span>
                 <span>
                   <span className="font-semibold text-(--ink)">{c.label}</span>
+                  {c.required ? requiredTag : <span className="ml-1.5 text-[11px] text-(--ink-soft)">ไม่บังคับ</span>}
                   <span className="block text-xs text-(--ink-soft)">{c.hint}</span>
                 </span>
               </li>

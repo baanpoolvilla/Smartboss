@@ -55,6 +55,7 @@ import { CalendarHolidaysCard } from "./calendar-holidays-card";
 import { monthGridRange, sameRange } from "./day-index";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 /** วันหยุดพิเศษบริษัท — ม่วง ไม่ชนเขียว (Day-Off/Holiday) ฟ้า (OT) */
 const SPECIAL_HOLIDAY_COLOR = "#7c3aed";
 
@@ -146,6 +147,7 @@ function ScheduleToggle({
   onShowAll: () => void;
   shownCount: number;
 }) {
+  const tx = useCalendarTx();
   return (
     <span
       className={cn(
@@ -162,9 +164,7 @@ function ScheduleToggle({
           onChange={(e) => onCheckedChange(e.target.checked)}
           className="h-3.5 w-3.5 accent-[var(--brand-green-dark)]"
         />
-        <CalendarOff className="h-3.5 w-3.5" />
-        วันหยุด · ลา
-      </label>
+        <CalendarOff className="h-3.5 w-3.5" />{tx.raw("k113")}</label>
       {checked && groups.length > 0 && (
         <Popover>
           <PopoverTrigger
@@ -172,8 +172,8 @@ function ScheduleToggle({
               <button
                 type="button"
                 className="flex items-center gap-1 border-l border-[var(--brand-green-dark)]/30 py-1 pl-2 pr-2.5 hover:bg-white/50"
-                aria-label="เลือกประเภทวันหยุด/ลา"
-                title="เลือกประเภทวันหยุด/ลา"
+                aria-label={tx.raw("k114")}
+                title={tx.raw("k114")}
               >
                 <span className="rounded-full bg-[var(--brand-green-dark)] px-1.5 text-[10px] tabular-nums text-white">
                   {shownCount}/{groups.length}
@@ -184,11 +184,9 @@ function ScheduleToggle({
           />
           <PopoverContent align="start" className="w-64 p-1.5">
             <div className="flex items-center justify-between px-2 pb-1 pt-0.5 text-[11px] text-[var(--ink-soft)]">
-              <span>ประเภทวันหยุด/ลา · จำนวนในช่วงนี้</span>
+              <span>{tx.raw("k115")}</span>
               {hiddenKeys.size > 0 && (
-                <button type="button" onClick={onShowAll} className="font-semibold text-[var(--brand-green-dark)] hover:underline">
-                  เลือกทั้งหมด
-                </button>
+                <button type="button" onClick={onShowAll} className="font-semibold text-[var(--brand-green-dark)] hover:underline">{tx.raw("k116")}</button>
               )}
             </div>
             <div className="max-h-72 overflow-y-auto">
@@ -213,6 +211,7 @@ function AfterFirstPaint({ children }: { children: ReactNode }) {
 }
 
 export function CalendarView() {
+  const tx = useCalendarTx();
   const ceo = useCeoTitle();
   const isMobile = useIsMobile();
   const tasks = useTaskStore((s) => s.tasks);
@@ -574,16 +573,16 @@ export function CalendarView() {
   // calendar-visibility-store's own comment on hiddenGoogleOwnerIds for why.
   function googleOwnerChip(ownerId: string) {
     const hidden = hiddenGoogleOwnerIds.includes(ownerId);
-    const label = getUser(ownerId)?.name ?? "ปฏิทินภายนอก";
+    const label = getUser(ownerId)?.name ?? tx.raw("k117");
     return (
-      <button key={ownerId} onClick={() => toggleGoogleOwner(ownerId)} title={hidden ? "คลิกเพื่อแสดง" : "คลิกเพื่อซ่อน"}>
+      <button key={ownerId} onClick={() => toggleGoogleOwner(ownerId)} title={hidden ? tx.raw("k118") : tx.raw("k119")}>
         <Badge
           variant="outline"
           className={cn("gap-1.5 cursor-pointer select-none transition-opacity", hidden && "opacity-40")}
           style={{ borderColor: colors.google, color: colors.google }}
         >
           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.google }} />
-          {label} ({eventTypeLabels.google})
+          {label} ({tx.label(eventTypeLabels.google)})
         </Badge>
       </button>
     );
@@ -692,7 +691,7 @@ export function CalendarView() {
         if (!claim(userId, date)) continue;
         items.push({
           id: `dayoff-${userId}-${date}`,
-          title: `${name} - วันหยุดประจำ`,
+          title: tx("k120", { p0: String(name) }),
           type: "dayoff",
           start: date,
           end: date,
@@ -713,7 +712,7 @@ export function CalendarView() {
           if (!claim(rule.userId, date)) continue;
           items.push({
             id: `dayoff-rule-${rule.id}-${date}`,
-            title: `${name} - วันหยุดประจำ`,
+            title: tx("k120", { p0: String(name) }),
             type: "dayoff",
             start: date,
             end: date,
@@ -768,12 +767,12 @@ export function CalendarView() {
   // ที่ติ๊กออก (ตัวนับในเมนูเลือกประเภทต้องเห็นครบ)
   const scheduleEvents = useMemo(() => {
     const groupOf = (e: CalendarEvent): { key: string; label: string; color: string } => {
-      if (e.id.startsWith("wf-outing-")) return { key: "special", label: "วันหยุดพิเศษบริษัท", color: SPECIAL_HOLIDAY_COLOR };
-      if (e.type === "holiday") return { key: "holiday", label: eventTypeLabels.holiday, color: colors.holiday };
+      if (e.id.startsWith("wf-outing-")) return { key: "special", label: tx.raw("k121"), color: SPECIAL_HOLIDAY_COLOR };
+      if (e.type === "holiday") return { key: "holiday", label: tx.label(eventTypeLabels.holiday), color: colors.holiday };
       if (e.type === "ot") return { key: "ot", label: eventTypeLabels.ot, color: colors.ot };
       // วันหยุดประจำที่เลือกเองในโมดูลนี้ (routine-dayoff-store) ไม่ใช่ใบจาก HR
-      if (e.type === "dayoff" && e.id.startsWith("dayoff-")) return { key: "routine", label: "วันหยุดประจำ", color: colors.dayoff };
-      const name = e.typeName ?? e.leaveType ?? (e.type === "dayoff" ? "Day-Off" : "ลา");
+      if (e.type === "dayoff" && e.id.startsWith("dayoff-")) return { key: "routine", label: tx.raw("k122"), color: colors.dayoff };
+      const name = e.typeName ?? e.leaveType ?? (e.type === "dayoff" ? "Day-Off" : tx.raw("k123"));
       return { key: `wf:${name}`, label: name, color: typeHex(name, e.type === "dayoff") };
     };
     // Whose day off it is goes in the chip itself ("กตาวุฒิ - ลาป่วย") — unless
@@ -926,7 +925,7 @@ export function CalendarView() {
     // rescheduled into it (a task/meeting/leave dropped on today itself is
     // still fine; only a strictly-before-today target is rejected).
     if (start.slice(0, 10) < todayYmd) {
-      toast.error("ย้ายไปวันที่ผ่านมาแล้วไม่ได้");
+      toast.error(tx.raw("k124"));
       return false;
     }
     if (type === "task") {
@@ -934,18 +933,18 @@ export function CalendarView() {
       const target = tasks.find((t) => t.id === taskId);
       // เลื่อนกำหนดส่งเองได้เฉพาะ CEO — คนอื่นกด "ขอเลื่อนกำหนดส่ง" ในหน้างาน
       if (target && !isOwner(viewingAsUserId)) {
-        toast.error(`เลื่อนกำหนดส่งเองได้เฉพาะ ${ceo} — เปิดงาน "${target.title}" แล้วกด "ขอเลื่อนกำหนดส่ง"`);
+        toast.error(tx("k125", { p0: String(ceo), p1: String(target.title) }));
         return false;
       }
       updateTask(taskId, { dueDate: new Date(start).toISOString() });
-      toast.success("เลื่อนกำหนดส่งงานแล้ว");
+      toast.success(tx.raw("k126"));
     } else if (type === "meeting") {
       const target = meetings.find((m) => m.id === id);
       // No `target?.createdById &&` guard here on purpose — a meeting with no
       // recorded creator still has to pass canEditRecord (department head
       // only), not skip the check entirely.
       if (target && !canEditRecord(target.createdById, target.departmentIds ?? [target.departmentId], viewingAsUserId)) {
-        toast.error(`เลื่อนประชุมได้เฉพาะผู้สร้างหรือหัวหน้าแผนก "${target.title}"`);
+        toast.error(tx("k127", { p0: String(target.title) }));
         return false;
       }
       updateMeeting(id, { start, end: end ?? start, allDay });
@@ -961,13 +960,13 @@ export function CalendarView() {
             meetingLink(target.id)
           );
       }
-      toast.success("เลื่อนประชุมแล้ว");
+      toast.success(tx.raw("k128"));
     } else if (type === "leave") {
       // `editable: false` already stops the drag from starting — re-checked
       // here as defense-in-depth, same as every other branch. Moving a leave
       // has to go through /hr so it keeps its approval trail and stays in
       // step with the numbers payroll is computed from.
-      toast.error("ย้ายวันลาที่โมดูลบุคคล (/hr แท็บปฏิทินทีม) — ที่นี่แสดงผลอย่างเดียว");
+      toast.error(tx.raw("k129"));
       return false;
     } else if (type === "todo") {
       const todoId = id.replace("todoevt-", "");
@@ -976,17 +975,17 @@ export function CalendarView() {
       // from being draggable at all — re-checked here as defense-in-depth,
       // same as every other branch.
       if (!target || target.userId !== viewingAsUserId) {
-        toast.error("ย้ายสิ่งที่ต้องทำได้เฉพาะของตัวเอง");
+        toast.error(tx.raw("k130"));
         return false;
       }
       updateTodo(todoId, { date: start.slice(0, 10) });
-      toast.success("ย้ายสิ่งที่ต้องทำแล้ว");
+      toast.success(tx.raw("k131"));
     } else if (type === "dayoff") {
       const target = dayoffEvents.find((e) => e.id === id);
       // Only reachable at all when `editable` was true (own + not-past), but
       // re-checked here too, same defense-in-depth as every other branch.
       if (!target || target.userId !== viewingAsUserId) {
-        toast.error("ย้ายวันหยุดประจำได้เฉพาะของตัวเอง");
+        toast.error(tx.raw("k132"));
         return false;
       }
       const fromDate = target.start;
@@ -997,17 +996,17 @@ export function CalendarView() {
       const targetMonth = toDate.slice(0, 7);
       const targetDates = effectiveDayoffDatesForMonth(viewingAsUserId, targetMonth);
       if (targetDates.includes(toDate)) {
-        toast.error("เลือกวันนี้ไว้แล้ว");
+        toast.error(tx.raw("k133"));
         return false;
       }
       const quota = quotaForDepartment(getUser(viewingAsUserId)?.departmentId, routineCompanyQuota, routineDeptQuotas, routineUseDeptOverrides);
       if (targetDates.filter((d) => d !== fromDate).length >= quota) {
-        toast.error(`ครบโควตา ${quota} วัน/เดือนของเดือนที่ย้ายไปแล้ว`);
+        toast.error(tx("k134", { p0: String(quota) }));
         return false;
       }
       if (origin.kind === "manual") movePickedDate(viewingAsUserId, fromDate, toDate);
       else moveRuleOccurrence(origin.ruleId, origin.naturalDate, toDate);
-      toast.success(`ย้ายวันหยุดประจำจาก ${formatDate(fromDate)} เป็น ${formatDate(toDate)} แล้ว`);
+      toast.success(tx("k135", { p0: String(formatDate(fromDate)), p1: String(formatDate(toDate)) }));
     }
     return true;
   }
@@ -1020,8 +1019,8 @@ export function CalendarView() {
           type="button"
           onClick={() => setAddCalendarOpen(true)}
           className={cn(filterFieldTriggerClass(hiddenUserIds.length > 0), "!h-9 !w-9 !px-0 justify-center shrink-0")}
-          aria-label="คนในองค์กร"
-          title="คนในองค์กร"
+          aria-label={tx.raw("k1")}
+          title={tx.raw("k1")}
         >
           <Users className="h-4 w-4 shrink-0" />
         </button>
@@ -1031,9 +1030,7 @@ export function CalendarView() {
           onClick={() => setMobileSheetOpen(true)}
           className={cn(filterFieldTriggerClass(mobileActiveFilterCount > 0), "!h-9 !w-auto shrink-0")}
         >
-          <SlidersHorizontal className="h-4 w-4 shrink-0" />
-          กรอง
-          {mobileActiveFilterCount > 0 && <span className="tabular-nums">({mobileActiveFilterCount})</span>}
+          <SlidersHorizontal className="h-4 w-4 shrink-0" />{tx.raw("k136")}{mobileActiveFilterCount > 0 && <span className="tabular-nums">({mobileActiveFilterCount})</span>}
         </button>
 
         {/* ติ๊กวันหยุดอยู่นอกแผงตัวกรอง — ใช้บ่อยสุด กดทีเดียวจบ ส่วนเลือกทีละประเภทอยู่ในแผง */}
@@ -1048,9 +1045,7 @@ export function CalendarView() {
             checked={showSchedule}
             onChange={(e) => setShowSchedule(e.target.checked)}
             className="h-4 w-4 accent-[var(--brand-green-dark)]"
-          />
-          วันหยุด
-        </label>
+          />{tx.raw("k137")}</label>
 
         {/* min-w-0 + truncate: the row above already has a fixed-width
             icon button and a "กรอง (N)" pill ahead of this one — Button's
@@ -1066,10 +1061,10 @@ export function CalendarView() {
         <Button
           className="!h-9 !w-9 shrink-0 !px-0 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
           onClick={() => openTodoDialog({})}
-          aria-label="เพิ่มสิ่งที่ต้องทำ"
+          aria-label={tx.raw("k93")}
         >
           <Plus className="h-4 w-4 shrink-0" />
-          <span className="sr-only">เพิ่ม</span>
+          <span className="sr-only">{tx.raw("k138")}</span>
         </Button>
       </div>
     ),
@@ -1098,8 +1093,7 @@ export function CalendarView() {
             className={cn("ml-auto lg:hidden text-[var(--ink-soft)]", hiddenUserIds.length > 0 && "border-[var(--brand-green-dark)] text-[var(--brand-green-dark)]")}
             onClick={() => setAddCalendarOpen(true)}
           >
-            <Users className="h-3.5 w-3.5" /> คนในองค์กร
-          </Button>
+            <Users className="h-3.5 w-3.5" />{tx.raw("k139")}</Button>
           {/* งาน no longer has a separate "สร้างประชุม" button — "เพิ่มสิ่งที่
               ต้องทำ" is the one create entry point, with a "เป็นการประชุม"
               switch inside open to everyone, not just managers (see
@@ -1117,9 +1111,7 @@ export function CalendarView() {
             className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white lg:ml-auto"
             onClick={() => openTodoDialog({})}
           >
-            <Plus className="h-4 w-4" />
-            เพิ่มสิ่งที่ต้องทำ
-          </Button>
+            <Plus className="h-4 w-4" />{tx.raw("k93")}</Button>
         </div>
 
         {/* <640px: tabs on their own row, filter + create below — cramming
@@ -1147,12 +1139,12 @@ export function CalendarView() {
                 ไปอยู่ซ้าย"). Same position for both now. */}
             {canBroadenScope ? (
               <>
-                <span className="text-xs text-[var(--ink-soft)]">มุมมอง:</span>
+                <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k140")}</span>
                 <div className="flex items-center gap-1 bg-[var(--bg-soft)] rounded-lg p-1">
                   <button
                     data-tour="calendar-scope-mine"
                     onClick={() => setTaskScope("mine")}
-                    title="แสดงเฉพาะงานที่ฉันรับหรือมอบหมาย"
+                    title={tx.raw("k141")}
                     className={cn(
                       "flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
                       taskScope === "mine"
@@ -1160,13 +1152,11 @@ export function CalendarView() {
                         : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-white/60"
                     )}
                   >
-                    <User className="h-3.5 w-3.5" />
-                    งานของฉัน
-                  </button>
+                    <User className="h-3.5 w-3.5" />{tx.raw("k142")}</button>
                   <button
                     data-tour="calendar-scope-all"
                     onClick={() => setTaskScope("all")}
-                    title="แสดงงานทั้งหมดที่มีสิทธิ์เห็น (ทั้งแผนก/บริษัท)"
+                    title={tx.raw("k143")}
                     className={cn(
                       "flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
                       taskScope === "all"
@@ -1174,9 +1164,7 @@ export function CalendarView() {
                         : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-white/60"
                     )}
                   >
-                    <Users className="h-3.5 w-3.5" />
-                    ทั้งหมด
-                  </button>
+                    <Users className="h-3.5 w-3.5" />{tx.raw("k144")}</button>
                 </div>
                 <span className="h-4 w-px bg-[var(--line)] mx-1" />
               </>
@@ -1184,11 +1172,11 @@ export function CalendarView() {
               // โชว์เสมอ (เดิมซ่อนเมื่อปิด "สิ่งที่ต้องทำ") — ปุ่มนี้คุมวันหยุด · ลาด้วยแล้ว
               (
                 <>
-                  <span className="text-xs text-[var(--ink-soft)]">มุมมอง:</span>
+                  <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k140")}</span>
                   <div className="flex items-center gap-1 bg-[var(--bg-soft)] rounded-lg p-1">
                     <button
                       onClick={() => setTodoScope("mine")}
-                      title="แสดงเฉพาะวันหยุด · ลาของฉัน"
+                      title={tx.raw("k145")}
                       className={cn(
                         "flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
                         todoScope === "mine"
@@ -1196,12 +1184,10 @@ export function CalendarView() {
                           : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-white/60"
                       )}
                     >
-                      <User className="h-3.5 w-3.5" />
-                      ของฉัน
-                    </button>
+                      <User className="h-3.5 w-3.5" />{tx.raw("k146")}</button>
                     <button
                       onClick={() => setTodoScope("all")}
-                      title="แสดงวันหยุด · ลาของทุกคน (งานและสิ่งที่ต้องทำยังเห็นเฉพาะของฉัน)"
+                      title={tx.raw("k147")}
                       className={cn(
                         "flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
                         todoScope === "all"
@@ -1209,47 +1195,45 @@ export function CalendarView() {
                           : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-white/60"
                       )}
                     >
-                      <Users className="h-3.5 w-3.5" />
-                      ทั้งหมด
-                    </button>
+                      <Users className="h-3.5 w-3.5" />{tx.raw("k144")}</button>
                   </div>
                   <span className="h-4 w-px bg-[var(--line)] mx-1" />
                 </>
               )
             )}
-            <span className="text-xs text-[var(--ink-soft)] mr-0.5">แสดง:</span>
-            <button onClick={() => setShowTasksInWork((v) => !v)} title={showTasksInWork ? "คลิกเพื่อซ่อน" : "คลิกเพื่อแสดง"}>
+            <span className="text-xs text-[var(--ink-soft)] mr-0.5">{tx.raw("k148")}</span>
+            <button onClick={() => setShowTasksInWork((v) => !v)} title={showTasksInWork ? tx.raw("k119") : tx.raw("k118")}>
               <Badge
                 variant="outline"
                 className={cn("gap-1.5 cursor-pointer select-none transition-opacity", !showTasksInWork && "opacity-40")}
                 style={{ borderColor: colors.task, color: colors.task }}
               >
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.task }} />
-                {eventTypeLabels.task}
+                {tx.label(eventTypeLabels.task)}
               </Badge>
             </button>
-            <button data-tour="calendar-meetings-toggle" onClick={() => setShowMeetings((v) => !v)} title={showMeetings ? "คลิกเพื่อซ่อน" : "คลิกเพื่อแสดง"}>
+            <button data-tour="calendar-meetings-toggle" onClick={() => setShowMeetings((v) => !v)} title={showMeetings ? tx.raw("k119") : tx.raw("k118")}>
               <Badge
                 variant="outline"
                 className={cn("gap-1.5 cursor-pointer select-none transition-opacity", !showMeetings && "opacity-40")}
                 style={{ borderColor: colors.meeting, color: colors.meeting }}
               >
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.meeting }} />
-                {eventTypeLabels.meeting}
+                {tx.label(eventTypeLabels.meeting)}
               </Badge>
             </button>
             {/* Off by default (see showTodosInWork's own comment) — a
                 one-click way to overlay สิ่งที่ต้องทำ onto the same view as
                 task deadlines + meetings, instead of only ever living in its
                 own separate tab. */}
-            <button onClick={() => setShowTodosInWork((v) => !v)} title={showTodosInWork ? "คลิกเพื่อซ่อน" : "คลิกเพื่อแสดง"}>
+            <button onClick={() => setShowTodosInWork((v) => !v)} title={showTodosInWork ? tx.raw("k119") : tx.raw("k118")}>
               <Badge
                 variant="outline"
                 className={cn("gap-1.5 cursor-pointer select-none transition-opacity", !showTodosInWork && "opacity-40")}
                 style={{ borderColor: colors.todo, color: colors.todo }}
               >
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: colors.todo }} />
-                {eventTypeLabels.todo}
+                {tx.label(eventTypeLabels.todo)}
               </Badge>
             </button>
             {workGoogleOwnerIds.map(googleOwnerChip)}
@@ -1265,14 +1249,10 @@ export function CalendarView() {
             />
             {/* จางเฉพาะจุดตัวอย่าง (บอกว่า "ผ่านไปแล้ว") ตัวหนังสือไม่จาง ให้อ่านออก (24/11/2569) */}
             <span className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)] ml-1">
-              <span className="h-2 w-2 rounded-full bg-[var(--chart-red)] opacity-60" />
-              ผ่านไปแล้ว = สีจางลง
-            </span>
+              <span className="h-2 w-2 rounded-full bg-[var(--chart-red)] opacity-60" />{tx.raw("k149")}</span>
             {canManage(viewingAsUserId) && (
               <span className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)]">
-                <span className="h-2 w-2 rounded-full border-[1.5px] border-[var(--chart-red)] opacity-60" />
-                จุดกลวง = งานของคนอื่น
-              </span>
+                <span className="h-2 w-2 rounded-full border-[1.5px] border-[var(--chart-red)] opacity-60" />{tx.raw("k150")}</span>
             )}
             {/* Leave types + routine day-off quotas moved to /settings
                 (บริษัท) — company-wide config, same place as sticker/penalty
@@ -1282,10 +1262,9 @@ export function CalendarView() {
               <Link
                 href="/report-task/settings?tab=calendar"
                 className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)] hover:text-[var(--ink)] rounded-md px-1.5 py-0.5 hover:bg-[var(--bg-soft)] transition-colors"
-                title="จัดการประเภทการลา / โควตาวันหยุดประจำ"
+                title={tx.raw("k151")}
               >
-                <Settings2 className="h-3 w-3" /> ตั้งค่า
-              </Link>
+                <Settings2 className="h-3 w-3" />{tx.raw("k152")}</Link>
             )}
             {/* Shortcut into the existing งาน/ประชุม/รีพอต/สิ่งที่ต้องทำ
                 reminder-lead-time settings — asked for explicitly from
@@ -1296,10 +1275,9 @@ export function CalendarView() {
               <Link
                 href="/report-task/settings?tab=reminders&section=deadlineReminders"
                 className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)] hover:text-[var(--ink)] rounded-md px-1.5 py-0.5 hover:bg-[var(--bg-soft)] transition-colors"
-                title="ตั้งค่าการแจ้งเตือนล่วงหน้า — งาน/ประชุม/รีพอต/สิ่งที่ต้องทำ"
+                title={tx.raw("k153")}
               >
-                <Bell className="h-3 w-3" /> แจ้งเตือน
-              </Link>
+                <Bell className="h-3 w-3" />{tx.raw("k154")}</Link>
             )}
             {/* ≥lg: ปุ่มพับแถบคนในองค์กร + ปุ่มเพิ่ม อยู่แถวเดียวกับตัวกรอง (แถวบนแยกของปุ่มเพิ่ม
                 ซ่อนที่ lg แล้ว) — แถบเครื่องมือเหลือแถวเดียว ปฏิทินได้ความสูงคืนมา แบบหน้า HR */}
@@ -1309,20 +1287,16 @@ export function CalendarView() {
                 size="sm"
                 className={cn("text-[var(--ink-soft)]", hiddenUserIds.length > 0 && "border-[var(--brand-green-dark)] text-[var(--brand-green-dark)]")}
                 onClick={toggleRail}
-                title={railOpen ? "พับแถบคนในองค์กร ให้ปฏิทินกว้างเต็มจอ" : "แสดงแถบคนในองค์กร"}
+                title={railOpen ? tx.raw("k155") : tx.raw("k156")}
               >
-                {railOpen ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}
-                คนในองค์กร
-                {!railOpen && hiddenUserIds.length > 0 && <span className="tabular-nums">(ซ่อน {hiddenUserIds.length})</span>}
+                {railOpen ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />}{tx.raw("k1")}{!railOpen && hiddenUserIds.length > 0 && <span className="tabular-nums">{tx.raw("k157")}{hiddenUserIds.length})</span>}
               </Button>
               <Button
                 size="sm"
                 className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
                 onClick={() => openTodoDialog({})}
               >
-                <Plus className="h-4 w-4" />
-                เพิ่มสิ่งที่ต้องทำ
-              </Button>
+                <Plus className="h-4 w-4" />{tx.raw("k93")}</Button>
             </div>
           </div>
         </div>
@@ -1331,15 +1305,13 @@ export function CalendarView() {
         <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
           <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-2xl">
             <SheetHeader className="flex-row items-center justify-between gap-2 pb-2 pr-11">
-              <SheetTitle>ตัวกรอง</SheetTitle>
+              <SheetTitle>{tx.raw("k158")}</SheetTitle>
               {mobileActiveFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={clearMobileFilters}
                   className="text-sm font-medium text-[var(--brand-green-dark)] underline-offset-2 hover:underline"
-                >
-                  ล้างตัวกรอง
-                </button>
+                >{tx.raw("k159")}</button>
               )}
             </SheetHeader>
 
@@ -1347,7 +1319,7 @@ export function CalendarView() {
               <>
                   {canBroadenScope && (
                     <div>
-                      <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">มุมมอง</p>
+                      <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k160")}</p>
                       <div className="flex items-center gap-1 bg-[var(--bg-soft)] rounded-xl p-1">
                         <button
                           onClick={() => setTaskScope("mine")}
@@ -1356,8 +1328,7 @@ export function CalendarView() {
                             taskScope === "mine" ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)]"
                           )}
                         >
-                          <User className="h-4 w-4" /> งานของฉัน
-                        </button>
+                          <User className="h-4 w-4" />{tx.raw("k161")}</button>
                         <button
                           onClick={() => setTaskScope("all")}
                           className={cn(
@@ -1365,44 +1336,43 @@ export function CalendarView() {
                             taskScope === "all" ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)]"
                           )}
                         >
-                          <Users className="h-4 w-4" /> ทั้งหมด
-                        </button>
+                          <Users className="h-4 w-4" />{tx.raw("k162")}</button>
                       </div>
                     </div>
                   )}
 
                   <div>
-                    <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">แสดงในปฏิทิน</p>
+                    <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k163")}</p>
                     <div className="flex flex-col rounded-xl border border-[var(--line)] divide-y divide-[var(--line)]">
                       <label className="flex items-center justify-between gap-2 px-3 py-2.5">
                         <span className="flex items-center gap-2 text-sm">
                           <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: colors.task }} />
-                          {eventTypeLabels.task}
+                          {tx.label(eventTypeLabels.task)}
                         </span>
                         <Switch checked={showTasksInWork} onCheckedChange={setShowTasksInWork} />
                       </label>
                       <label className="flex items-center justify-between gap-2 px-3 py-2.5">
                         <span className="flex items-center gap-2 text-sm">
                           <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: colors.meeting }} />
-                          {eventTypeLabels.meeting}
+                          {tx.label(eventTypeLabels.meeting)}
                         </span>
                         <Switch checked={showMeetings} onCheckedChange={setShowMeetings} />
                       </label>
                       <label className="flex items-center justify-between gap-2 px-3 py-2.5">
                         <span className="flex items-center gap-2 text-sm">
                           <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: colors.todo }} />
-                          {eventTypeLabels.todo}
+                          {tx.label(eventTypeLabels.todo)}
                         </span>
                         <Switch checked={showTodosInWork} onCheckedChange={setShowTodosInWork} />
                       </label>
                       {workGoogleOwnerIds.map((ownerId) => {
                         const hidden = hiddenGoogleOwnerIds.includes(ownerId);
-                        const label = getUser(ownerId)?.name ?? "ปฏิทินภายนอก";
+                        const label = getUser(ownerId)?.name ?? tx.raw("k117");
                         return (
                           <label key={ownerId} className="flex items-center justify-between gap-2 px-3 py-2.5">
                             <span className="flex items-center gap-2 text-sm">
                               <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: colors.google }} />
-                              {label} ({eventTypeLabels.google})
+                              {label} ({tx.label(eventTypeLabels.google)})
                             </span>
                             <Switch checked={!hidden} onCheckedChange={() => toggleGoogleOwner(ownerId)} />
                           </label>
@@ -1417,7 +1387,7 @@ export function CalendarView() {
                       instead of a confusing second "ของฉัน/ทั้งหมด" pair. */}
                   {showTodosInWork && !canBroadenScope && (
                     <div>
-                      <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">มุมมอง (สิ่งที่ต้องทำ · วันหยุด)</p>
+                      <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k164")}</p>
                       <div className="flex items-center gap-1 bg-[var(--bg-soft)] rounded-xl p-1">
                         <button
                           onClick={() => setTodoScope("mine")}
@@ -1426,8 +1396,7 @@ export function CalendarView() {
                             todoScope === "mine" ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)]"
                           )}
                         >
-                          <User className="h-4 w-4" /> ของฉัน
-                        </button>
+                          <User className="h-4 w-4" />{tx.raw("k165")}</button>
                         <button
                           onClick={() => setTodoScope("all")}
                           className={cn(
@@ -1435,31 +1404,26 @@ export function CalendarView() {
                             todoScope === "all" ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)]"
                           )}
                         >
-                          <Users className="h-4 w-4" /> ทั้งหมด
-                        </button>
+                          <Users className="h-4 w-4" />{tx.raw("k162")}</button>
                       </div>
                     </div>
                   )}
               </>
 
               <div>
-                <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">วันหยุด · ลา</p>
+                <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k113")}</p>
                 <div className="flex flex-col rounded-xl border border-[var(--line)]">
                   <label className="flex items-center justify-between gap-2 px-3 py-2.5">
                     <span className="flex items-center gap-2 text-sm">
-                      <CalendarOff className="h-4 w-4 text-[var(--ink-soft)]" />
-                      แสดงวันหยุด · ลาบนปฏิทิน
-                    </span>
+                      <CalendarOff className="h-4 w-4 text-[var(--ink-soft)]" />{tx.raw("k166")}</span>
                     <Switch checked={showSchedule} onCheckedChange={setShowSchedule} />
                   </label>
                   {showSchedule && scheduleGroups.length > 0 && (
                     <div className="border-t border-[var(--line)] px-1 py-1">
                       <div className="flex items-center justify-between px-2 py-1 text-[11px] text-[var(--ink-soft)]">
-                        <span>เลือกประเภท ({shownGroupCount}/{scheduleGroups.length})</span>
+                        <span>{tx.raw("k167")}{shownGroupCount}/{scheduleGroups.length})</span>
                         {hiddenScheduleKeys.size > 0 && (
-                          <button type="button" onClick={() => setHiddenScheduleKeys(new Set())} className="font-semibold text-[var(--brand-green-dark)]">
-                            เลือกทั้งหมด
-                          </button>
+                          <button type="button" onClick={() => setHiddenScheduleKeys(new Set())} className="font-semibold text-[var(--brand-green-dark)]">{tx.raw("k116")}</button>
                         )}
                       </div>
                       {scheduleGroups.map((g) => (
@@ -1474,16 +1438,16 @@ export function CalendarView() {
                   underneath to a date/view. Same for every tab since it's
                   the same calendar regardless of which data tab is active. */}
               <div>
-                <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">วันที่</p>
+                <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k168")}</p>
                 <div className="flex flex-col rounded-xl border border-[var(--line)] divide-y divide-[var(--line)]">
                   {(
                     [
-                      { key: "all", label: "ทั้งหมด" },
-                      { key: "today", label: "วันนี้" },
-                      { key: "tomorrow", label: "พรุ่งนี้" },
-                      { key: "week", label: "สัปดาห์นี้" },
-                      { key: "month", label: "เดือนนี้" },
-                      { key: "custom", label: "กำหนดช่วงวันที่" },
+                      { key: "all", label: tx.raw("k144") },
+                      { key: "today", label: tx.raw("k169") },
+                      { key: "tomorrow", label: tx.raw("k170") },
+                      { key: "week", label: tx.raw("k171") },
+                      { key: "month", label: tx.raw("k172") },
+                      { key: "custom", label: tx.raw("k173") },
                     ] as const
                   ).map((opt) => (
                     <label key={opt.key} className="flex items-center gap-3 px-3 py-2.5 text-sm text-[var(--ink)]">
@@ -1494,7 +1458,7 @@ export function CalendarView() {
                         onChange={() => applyDateJump(opt.key, customJumpDate)}
                         className="h-4 w-4 accent-[var(--brand-green-dark)]"
                       />
-                      {opt.label}
+                      {tx.label(opt.label)}
                     </label>
                   ))}
                   {dateJump === "custom" && (
@@ -1517,9 +1481,7 @@ export function CalendarView() {
               <Button
                 className="h-[46px] w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
                 onClick={() => setMobileSheetOpen(false)}
-              >
-                ใช้ตัวกรอง
-              </Button>
+              >{tx.raw("k174")}</Button>
             </SheetFooter>
           </SheetContent>
         </Sheet>
@@ -1543,7 +1505,7 @@ export function CalendarView() {
               const target = todos.find((t) => t.id === todoId);
               if (target) openTodoDialog({ todo: target, date: target.date });
             }}
-            addHint="คลิกวันเพื่อดูรายการ · ลากคลุมหลายวันเพื่อดูสรุป"
+            addHint={tx.raw("k175")}
             rail={railOpen ? <PeopleCalendarList singleColumn alwaysExpanded /> : undefined}
           />
           <AfterFirstPaint>

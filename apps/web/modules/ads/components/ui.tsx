@@ -2,9 +2,11 @@ import { Clock } from "lucide-react";
 import { STATUS_STYLE } from "../constants";
 import { changeIsGood, fmtChange, fmtDateTime, fmtMetric, fmtMoney, fmtNum, fmtPct } from "../lib/format";
 import { FINDING_LABEL, type FindingType, type Status } from "../lib/rules";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 
 /** ป้ายสถานะ — สีพร้อมคำกำกับเสมอ (spec §5.3) */
 export function StatusBadge({ status }: { status: Status | null | undefined }) {
+  const tx = useAdsUiTx();
   if (!status) return null;
   const s = STATUS_STYLE[status];
   return (
@@ -12,7 +14,7 @@ export function StatusBadge({ status }: { status: Status | null | undefined }) {
       className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold"
       style={{ backgroundColor: s.bg, color: s.fg }}
     >
-      {s.label}
+      {tx.label(s.label)}
     </span>
   );
 }
@@ -29,6 +31,7 @@ export function StatusCell({
   status: Status | null | undefined;
   currency?: string | null;
 }) {
+  const tx = useAdsUiTx();
   const s = status ? STATUS_STYLE[status] : null;
   return (
     <td
@@ -36,7 +39,7 @@ export function StatusCell({
       style={s ? { backgroundColor: s.bg, color: s.fg } : undefined}
     >
       <div className="text-[15px] font-semibold tabular-nums">{fmtMetric(metric, value, currency)}</div>
-      {s && <div className="mt-0.5 text-[11px] font-semibold">{s.label}</div>}
+      {s && <div className="mt-0.5 text-[11px] font-semibold">{tx.label(s.label)}</div>}
     </td>
   );
 }
@@ -66,6 +69,7 @@ export function KpiCard({
   change?: number | null;
   currency?: string | null;
 }) {
+  const tx = useAdsUiTx();
   // การ์ดที่มีเกณฑ์ ทั้งใบเป็นสีสถานะ (spec §5.3) พร้อมป้ายคำกำกับมุมขวาบนเสมอ
   // การ์ดที่ไม่มีเกณฑ์ (ค่าใช้จ่าย / Conversions) เป็นพื้นขาวตามปกติ
   const s = status ? STATUS_STYLE[status] : null;
@@ -77,7 +81,7 @@ export function KpiCard({
       <div className="flex items-start justify-between gap-2">
         <div className={`text-sm font-medium ${s ? "" : "text-(--ink-soft)"}`}>{label}</div>
         {s && (
-          <span className="whitespace-nowrap rounded-full bg-white/60 px-2 py-0.5 text-xs font-bold">{s.label}</span>
+          <span className="whitespace-nowrap rounded-full bg-white/60 px-2 py-0.5 text-xs font-bold">{tx.label(s.label)}</span>
         )}
       </div>
       <div className={`mt-1.5 text-2xl font-bold tabular-nums ${s ? "" : "text-(--ink)"}`}>
@@ -86,7 +90,7 @@ export function KpiCard({
       {change != null && (
         <div className="mt-1 text-[13px] font-medium">
           <ChangeText metric={metric} change={change} />{" "}
-          <span className={s ? "opacity-80" : "text-(--ink-soft)"}>จากช่วงก่อน</span>
+          <span className={s ? "opacity-80" : "text-(--ink-soft)"}>{tx.raw("k200")}</span>
         </div>
       )}
     </div>
@@ -95,9 +99,10 @@ export function KpiCard({
 
 /** เวลาซิงค์ล่าสุด — แสดงทุกหน้า */
 export function SyncStamp({ at }: { at: Date | string | null }) {
+  const tx = useAdsUiTx();
   return (
     <span className="inline-flex items-center gap-1 text-xs text-(--ink-soft)">
-      <Clock className="h-3.5 w-3.5" /> ซิงค์ล่าสุด {fmtDateTime(at)}
+      <Clock className="h-3.5 w-3.5" />{tx.raw("k201")}{fmtDateTime(at, tx.en)}
     </span>
   );
 }
@@ -188,11 +193,12 @@ const KPI_HEAD: { label: string; title: string }[] = [
 ];
 
 function KpiHeads() {
+  const tx = useAdsUiTx();
   return (
     <>
       {KPI_HEAD.map((h) => (
-        <th key={h.label} className={th} title={h.title}>
-          {h.label}
+        <th key={h.label} className={th} title={tx.label(h.title)}>
+          {tx.label(h.label)}
         </th>
       ))}
     </>
@@ -213,25 +219,22 @@ export function CampaignTable({
   })[];
   currency?: string | null;
 }) {
-  if (rows.length === 0) return <p className="text-[15px] text-(--ink-soft)">ไม่มีข้อมูลแคมเปญในช่วงนี้</p>;
+  const tx = useAdsUiTx();
+  if (rows.length === 0) return <p className="text-[15px] text-(--ink-soft)">{tx.raw("k202")}</p>;
   return (
     <div className={tableWrap}>
       <table className="w-full min-w-[1180px] border-collapse">
         <thead className={theadCls}>
           <tr>
-            <th className={`${stickyTh} min-w-[220px]`}>แคมเปญ</th>
-            <th className={th} title="งบประมาณต่อวันที่ตั้งไว้">งบ/วัน</th>
-            <th className={th} title="(ค่าใช้จ่าย ÷ วันที่วิ่งจริง) ÷ งบรายวัน">ใช้งบ</th>
+            <th className={`${stickyTh} min-w-[220px]`}>{tx.raw("k109")}</th>
+            <th className={th} title={tx.raw("k203")}>{tx.raw("k204")}</th>
+            <th className={th} title={tx.raw("k205")}>{tx.raw("k206")}</th>
             <KpiHeads />
-            <th className={th} title="Impression share ที่เสียไปเพราะงบไม่พอ">
-              เสีย IS
-              <br />
-              <span className="font-normal text-(--ink-soft)">(งบ)</span>
+            <th className={th} title={tx.raw("k207")}>{tx.raw("k208")}<br />
+              <span className="font-normal text-(--ink-soft)">{tx.raw("k209")}</span>
             </th>
-            <th className={th} title="Impression share ที่เสียไปเพราะ Ad Rank ต่ำ">
-              เสีย IS
-              <br />
-              <span className="font-normal text-(--ink-soft)">(อันดับ)</span>
+            <th className={th} title={tx.raw("k210")}>{tx.raw("k208")}<br />
+              <span className="font-normal text-(--ink-soft)">{tx.raw("k211")}</span>
             </th>
           </tr>
         </thead>
@@ -268,13 +271,14 @@ export function AdGroupTable({
   campaignName: (id: string) => string | null;
   currency?: string | null;
 }) {
-  if (rows.length === 0) return <p className="text-[15px] text-(--ink-soft)">ไม่มีข้อมูลกลุ่มโฆษณาในช่วงนี้</p>;
+  const tx = useAdsUiTx();
+  if (rows.length === 0) return <p className="text-[15px] text-(--ink-soft)">{tx.raw("k212")}</p>;
   return (
     <div className={tableWrap}>
       <table className="w-full min-w-[1040px] border-collapse">
         <thead className={theadCls}>
           <tr>
-            <th className={`${stickyTh} min-w-[220px]`}>กลุ่มโฆษณา</th>
+            <th className={`${stickyTh} min-w-[220px]`}>{tx.raw("k110")}</th>
             <KpiHeads />
           </tr>
         </thead>
@@ -308,17 +312,18 @@ export function WastedTermsTable({
   adGroupName: (id: string) => string | null;
   currency?: string | null;
 }) {
-  if (rows.length === 0) return <p className="text-[15px] text-(--ink-soft)">ไม่มีคำค้นหาที่เข้าเกณฑ์</p>;
+  const tx = useAdsUiTx();
+  if (rows.length === 0) return <p className="text-[15px] text-(--ink-soft)">{tx.raw("k213")}</p>;
   return (
     <div className={tableWrap}>
       <table className="w-full min-w-[640px] border-collapse">
         <thead className={theadCls}>
           <tr>
-            <th className={thL}>คำค้นหา</th>
-            <th className={thL}>กลุ่มโฆษณา</th>
-            <th className={th}>คลิก</th>
+            <th className={thL}>{tx.raw("k214")}</th>
+            <th className={thL}>{tx.raw("k110")}</th>
+            <th className={th}>{tx.raw("k215")}</th>
             <th className={th}>Impr.</th>
-            <th className={th}>ค่าใช้จ่าย</th>
+            <th className={th}>{tx.raw("k81")}</th>
           </tr>
         </thead>
         <tbody>
@@ -344,13 +349,14 @@ export function FindingList({
   findings: { type: string; entity_type: string; entity_id: string | number; message: string }[];
   entityName: (type: string, id: string) => string | null;
 }) {
-  if (findings.length === 0) return <p className="text-[15px] text-(--ink-soft)">ไม่มีข้อสังเกต</p>;
+  const tx = useAdsUiTx();
+  if (findings.length === 0) return <p className="text-[15px] text-(--ink-soft)">{tx.raw("k216")}</p>;
   return (
     <ul className="flex flex-col gap-2">
       {findings.map((f, i) => (
         <li key={i} className="rounded-(--radius) border border-(--line) bg-(--bg-soft) px-4 py-3 text-[15px] leading-relaxed">
           <span className="mr-2 rounded bg-(--line) px-2 py-0.5 text-[12px] font-semibold text-(--ink)">
-            {FINDING_LABEL[f.type as FindingType] ?? f.type}
+            {tx.label(FINDING_LABEL[f.type as FindingType] ?? f.type)}
           </span>
           <span className="font-semibold text-(--ink)">{entityName(f.entity_type, String(f.entity_id)) ?? f.entity_id}</span>
           <span className="text-(--ink-soft)"> — {f.message}</span>

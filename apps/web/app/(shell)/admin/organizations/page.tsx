@@ -8,6 +8,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { EmptyState, Pill } from "@/modules/admin/components/ui";
 import { repairWorkforceTenantAction } from "../actions";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /**
  * บริษัททั้งหมดในแพลตฟอร์ม — หน้าจอระดับผู้ให้บริการ ไม่ใช่ของบริษัทใด
@@ -22,6 +23,7 @@ export default async function OrganizationsPage({
 }: {
   searchParams: Promise<{ created?: string; warn?: string }>;
 }) {
+  const tx = await getAreaTx("office-page");
   const session = await requireOrg();
   const { created, warn } = await searchParams;
   const _data = await readData("admin.organizations", {  });
@@ -31,49 +33,36 @@ export default async function OrganizationsPage({
 
   return (
     <AppScaffold
-      title="บริษัททั้งหมด"
+      title={tx.raw("k60")}
       width="max-w-none"
       backHref="/admin"
       actions={
         <Link href="/admin/organizations/new">
           <Button className="h-9 gap-1.5 px-3 text-sm">
-            <Plus className="h-4 w-4" />
-            เปิดบริษัทใหม่
-          </Button>
+            <Plus className="h-4 w-4" />{tx.raw("k36")}</Button>
         </Link>
       }
     >
       {created && (
         <Card className="mb-4 border-(--tone-ok) p-4 text-sm">
-          <p className="font-semibold text-(--tone-ok)">
-            เปิดบริษัท “{created}” เรียบร้อย
-          </p>
-          <p className="mt-1 text-(--ink-soft)">
-            ผู้ดูแลของบริษัทนี้ login ได้ทันทีด้วยอีเมลและรหัสผ่านที่ตั้งไว้
-            แล้วเพิ่มพนักงานเองที่หน้าผู้ใช้งานของบริษัทตัวเอง
-          </p>
+          <p className="font-semibold text-(--tone-ok)">{tx.raw("k61")}{created}{tx.raw("k62")}</p>
+          <p className="mt-1 text-(--ink-soft)">{tx.raw("k63")}</p>
         </Card>
       )}
 
       {warn && (
         <Card className="mb-4 border-(--tone-warn) p-4 text-sm">
-          <p className="font-semibold text-(--tone-warn)">
-            บริษัทถูกสร้างแล้ว แต่เปิดโมดูลบุคคลไม่สำเร็จ
-          </p>
-          <p className="mt-1 text-(--ink-soft)">
-            โมดูลอื่นใช้ได้ตามปกติ ส่วนโมดูลบุคคลจะไม่มีข้อมูลจนกว่าจะกด
-            “เปิดโมดูลบุคคล” ที่รายการด้านล่าง
-          </p>
+          <p className="font-semibold text-(--tone-warn)">{tx.raw("k64")}</p>
+          <p className="mt-1 text-(--ink-soft)">{tx.raw("k65")}</p>
         </Card>
       )}
 
       <p className="mb-3 text-sm text-(--ink-soft)">
-        {orgs.length} บริษัท · รวมผู้ใช้{" "}
-        {orgs.reduce((sum, o) => sum + o.userCount, 0)} คน
-      </p>
+        {orgs.length}{tx.raw("k66")}{" "}
+        {orgs.reduce((sum, o) => sum + o.userCount, 0)}{tx.raw("k67")}</p>
 
       {orgs.length === 0 ? (
-        <EmptyState>ยังไม่มีบริษัทในระบบ</EmptyState>
+        <EmptyState>{tx.raw("k68")}</EmptyState>
       ) : (
         <div className="flex flex-col gap-2">
           {orgs.map((org) => {
@@ -92,34 +81,30 @@ export default async function OrganizationsPage({
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-(--ink)">
                       {org.name}
                       {org.id === session.orgId && (
-                        <span className="text-[11px] font-normal text-(--ink-soft)">
-                          (บริษัทที่คุณล็อกอินอยู่)
-                        </span>
+                        <span className="text-[11px] font-normal text-(--ink-soft)">{tx.raw("k69")}</span>
                       )}
                     </p>
                     <p className="mt-0.5 text-xs text-(--ink-soft)">
                       <span className="font-mono text-(--ink)">{org.code}</span> ·{" "}
-                      {org.slug} · {org.userCount} ผู้ใช้ · แพ็กเกจ{" "}
+                      {org.slug} · {org.userCount}{tx.raw("k70")}{" "}
                       {org.planCode ?? "—"}
                     </p>
 
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <Pill color={org.isActive ? "var(--tone-ok)" : "var(--tone-danger)"}>
-                        {org.isActive ? "ใช้งานอยู่" : "ปิดใช้งาน"}
+                        {org.isActive ? tx.raw("k71") : tx.raw("k72")}
                       </Pill>
                       <Pill
                         color={hasWorkforce ? "var(--tone-ok)" : "var(--tone-warn)"}
                       >
-                        {hasWorkforce ? "โมดูลบุคคลพร้อม" : "โมดูลบุคคลยังไม่พร้อม"}
+                        {hasWorkforce ? tx.raw("k73") : tx.raw("k74")}
                       </Pill>
                     </div>
                   </div>
 
                   <div className="flex shrink-0 flex-col gap-2">
                     <Link href={`/admin/users?orgId=${org.id}`}>
-                      <Button variant="outline" className="h-9 w-full px-3 text-sm">
-                        ดูผู้ใช้
-                      </Button>
+                      <Button variant="outline" className="h-9 w-full px-3 text-sm">{tx.raw("k75")}</Button>
                     </Link>
                     {!hasWorkforce && (
                       <form action={repairWorkforceTenantAction}>
@@ -128,9 +113,7 @@ export default async function OrganizationsPage({
                           type="submit"
                           variant="outline"
                           className="h-9 w-full px-3 text-sm"
-                        >
-                          เปิดโมดูลบุคคล
-                        </Button>
+                        >{tx.raw("k76")}</Button>
                       </form>
                     )}
                   </div>
@@ -141,10 +124,7 @@ export default async function OrganizationsPage({
         </div>
       )}
 
-      <p className="mt-4 text-xs text-(--ink-soft)">
-        “โมดูลบุคคลยังไม่พร้อม” หมายถึงบริษัทนั้นยังไม่มี tenant ฝั่ง workforce —
-        หน้าจอในโมดูลบุคคลจะว่างเปล่าโดยไม่มีข้อความแจ้ง กดปุ่มเพื่อเปิดให้ (กดซ้ำได้)
-      </p>
+      <p className="mt-4 text-xs text-(--ink-soft)">{tx.raw("k77")}</p>
     </AppScaffold>
   );
 }

@@ -18,6 +18,7 @@ import { X } from "lucide-react";
 import { toast } from "sonner";
 import { submitLeaveAction, type LeaveState } from "@/app/(shell)/hr/actions";
 import { leaveTypeDisabled, leaveTypeHint, usableLeaveTypes, yearlyOverMessage, type YearlyEntitlement } from "@/modules/hr/lib/leave-type-choice";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 interface LeaveTypeChoice {
   id: string;
@@ -77,6 +78,7 @@ export function SubmitLeaveDialog({
   onOpenChange: (open: boolean) => void;
   defaultDate?: string;
 }) {
+  const tx = useCalendarTx();
   const [ctx, setCtx] = useState<LeaveContext | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [state, formAction, pending] = useActionState(submitLeaveAction, EMPTY);
@@ -106,7 +108,7 @@ export function SubmitLeaveDialog({
         else setCtx(data);
       })
       .catch(() => {
-        if (!cancelled) setLoadError("เชื่อมต่อระบบบุคคลไม่ได้");
+        if (!cancelled) setLoadError(tx.raw("k278"));
       });
     return () => {
       cancelled = true;
@@ -126,7 +128,7 @@ export function SubmitLeaveDialog({
 
   useEffect(() => {
     if (state.ok) {
-      toast.success(`ยื่นวันลาแล้ว ${state.days} วัน`);
+      toast.success(tx("k441", { p0: String(state.days) }));
       onOpenChange(false);
     }
   }, [state, onOpenChange]);
@@ -165,25 +167,21 @@ export function SubmitLeaveDialog({
           <span className="sr-only">Close</span>
         </DialogClose>
         <DialogHeader>
-          <DialogTitle>ยื่นวันลา</DialogTitle>
-          <DialogDescription>
-            ยื่นผ่านระบบเดียวกับฝ่ายบุคคล (/hr) — ประเภทที่ต้องอนุมัติจะยังนับเป็นขาดงานจนกว่าจะได้รับอนุมัติ
-          </DialogDescription>
+          <DialogTitle>{tx.raw("k442")}</DialogTitle>
+          <DialogDescription>{tx.raw("k443")}</DialogDescription>
         </DialogHeader>
 
         {loadError && <p className="text-sm text-(--danger)">{loadError}</p>}
-        {!loadError && !ctx && <p className="text-sm text-(--ink-soft)">กำลังโหลด…</p>}
+        {!loadError && !ctx && <p className="text-sm text-(--ink-soft)">{tx.raw("k246")}</p>}
 
         {ctx && !ctx.employmentId && (
-          <p className="text-sm text-(--ink-soft)">
-            บัญชีนี้ยังไม่ถูกผูกกับทะเบียนพนักงาน — แจ้งฝ่ายบุคคลให้เพิ่มคุณเข้าทะเบียนก่อน
-          </p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k444")}</p>
         )}
         {ctx && ctx.employmentId && leaveTypes.length === 0 && (
           <p className="text-sm text-(--ink-soft)">
             {ctx.leaveTypes.length > 0
-              ? "สิทธิ์วันหยุดของเดือนนี้ใช้หมดแล้ว — เลือกวันในเดือนอื่น"
-              : "ยังไม่มีประเภทการลาในระบบ — ฝ่ายบุคคลต้องสร้างก่อนอย่างน้อยหนึ่งประเภท"}
+              ? tx.raw("k445")
+              : tx.raw("k446")}
           </p>
         )}
 
@@ -196,7 +194,7 @@ export function SubmitLeaveDialog({
             ))}
 
             <div className="flex flex-col gap-1.5">
-              <Label>ประเภทการลา *</Label>
+              <Label>{tx.raw("k447")}</Label>
               <Select
                 value={activeTypeId}
                 onValueChange={(v) => {
@@ -209,7 +207,7 @@ export function SubmitLeaveDialog({
                 }}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue>{activeType?.label ?? "เลือกประเภท"}</SelectValue>
+                  <SelectValue>{activeType?.label ?? tx.raw("k448")}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {leaveTypes.map((t) => (
@@ -224,7 +222,7 @@ export function SubmitLeaveDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label>ชื่อที่แสดงบนปฏิทิน</Label>
+              <Label>{tx.raw("k449")}</Label>
               <Input
                 name="display_label"
                 value={shownLabel}
@@ -234,14 +232,12 @@ export function SubmitLeaveDialog({
                 }}
                 maxLength={60}
               />
-              <p className="text-xs text-(--ink-soft)">
-                ทั้งทีมเห็นชื่อนี้ — ใส่อะไรที่คนอ่านแล้วรู้เรื่อง เช่น &ldquo;Bee-Off&rdquo;
-              </p>
+              <p className="text-xs text-(--ink-soft)">{tx.raw("k450")}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
-                <Label>หยุดตั้งแต่วันที่</Label>
+                <Label>{tx.raw("k451")}</Label>
                 <DatePickerField
                   value={startDate}
                   onChange={(v) => {
@@ -252,18 +248,18 @@ export function SubmitLeaveDialog({
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>ถึงวันที่</Label>
+                <Label>{tx.raw("k452")}</Label>
                 <DatePickerField value={endDate} onChange={(v) => setEndDate(v || startDate)} minDate={startDate} />
               </div>
             </div>
             <p className="-mt-2 text-xs text-(--ink-soft)">
-              {dates.length === 1 ? "หยุดวันเดียว" : `หยุด ${dates.length} วัน (${startDate} ถึง ${endDate})`}
+              {dates.length === 1 ? tx.raw("k453") : tx("k454", { p0: String(dates.length), p1: String(startDate), p2: String(endDate) })}
             </p>
 
             <div className="flex flex-col gap-1.5">
-              <Label>เหตุผล</Label>
-              <Input name="reason" maxLength={500} placeholder="ธุระส่วนตัว" />
-              <p className="text-xs text-(--ink-soft)">เห็นเฉพาะผู้อนุมัติ ไม่ขึ้นบนปฏิทินรวม</p>
+              <Label>{tx.raw("k455")}</Label>
+              <Input name="reason" maxLength={500} placeholder={tx.raw("k456")} />
+              <p className="text-xs text-(--ink-soft)">{tx.raw("k457")}</p>
             </div>
 
             {state.error && <p className="text-sm text-(--danger)">{state.error}</p>}
@@ -271,12 +267,10 @@ export function SubmitLeaveDialog({
         )}
 
         <div className="mt-1 flex items-center justify-end gap-2 border-t border-(--line) pt-3">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            ปิด
-          </Button>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{tx.raw("k458")}</Button>
           {canSubmit && (
             <Button type="submit" form="report-task-leave-form" disabled={pending || !activeTypeId}>
-              {pending ? "กำลังบันทึก…" : dates.length === 1 ? "ยื่นวันลา" : `ยื่นวันลา ${dates.length} วัน`}
+              {pending ? tx.raw("k459") : dates.length === 1 ? tx.raw("k442") : tx("k460", { p0: String(dates.length) })}
             </Button>
           )}
         </div>

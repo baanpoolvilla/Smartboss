@@ -5,12 +5,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
+import { WorkerTabs } from "@/modules/daily_worker/components/worker-tabs";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
 import { bangkokToday } from "@/modules/daily_worker/lib/data";
 import { shiftMonth } from "@/modules/daily_worker/lib/types";
 import { AUDIT_LABEL, AuditList } from "@/modules/daily_worker/components/audit-list";
 import { PayTabs } from "@/modules/daily_worker/components/pay-tabs";
 import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,7 @@ const MONTHS = ["มกราคม", "กุมภาพันธ์", "มี�
  * (เพิ่มได้อย่างเดียว ลบ/แก้ไม่ได้ · แยกตามบริษัทด้วย RLS) · กรองตามเดือน คน และประเภท
  */
 export default async function PayLogPage({ searchParams }: { searchParams: Promise<{ month?: string; employment?: string; action?: string }> }) {
+  const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
   const sp = await searchParams;
@@ -42,27 +45,26 @@ export default async function PayLogPage({ searchParams }: { searchParams: Promi
   const shown = sp.action ? events.filter((e) => e.action === sp.action) : events;
 
   return (
-    <AppScaffold title="จ่ายเงินคนงาน" width="max-w-none">
+    <AppScaffold title={tx.raw("k92")} width="max-w-none">
+      <WorkerTabs active="pay" />
       <div className="flex flex-col gap-4">
         <PayTabs active="log" month={month} canSetPay={hasPermission(session, DW_PERMS.pay)} canSeeOt={canSeeWorkerOt(session)} />
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={qs({ month: shiftMonth(month, -1) })} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label="เดือนก่อน">
+          <Link href={qs({ month: shiftMonth(month, -1) })} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label={tx.raw("k106")}>
             <ChevronLeft className="h-4 w-4" />
           </Link>
           <b className="min-w-32 text-center">
-            {MONTHS[m - 1]} {y + 543}
+            {tx.label(MONTHS[m - 1])} {tx.en ? y : y + 543}
           </b>
-          <Link href={qs({ month: shiftMonth(month, 1) })} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label="เดือนถัดไป">
+          <Link href={qs({ month: shiftMonth(month, 1) })} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label={tx.raw("k107")}>
             <ChevronRight className="h-4 w-4" />
           </Link>
-          <span className="text-xs text-(--ink-soft)">{shown.length} รายการ</span>
+          <span className="text-xs text-(--ink-soft)">{shown.length}{tx.raw("k108")}</span>
         </div>
 
         <div className="flex flex-wrap gap-1.5 text-xs">
-          <Link href={qs({ employment: undefined })} className={`rounded-full px-2.5 py-1 ${!sp.employment ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}>
-            ทุกคน
-          </Link>
+          <Link href={qs({ employment: undefined })} className={`rounded-full px-2.5 py-1 ${!sp.employment ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}>{tx.raw("k109")}</Link>
           {Object.entries(names).map(([id, name]) => (
             <Link key={id} href={qs({ employment: id })} className={`rounded-full px-2.5 py-1 ${sp.employment === id ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}>
               {name}
@@ -70,18 +72,16 @@ export default async function PayLogPage({ searchParams }: { searchParams: Promi
           ))}
         </div>
         <div className="flex flex-wrap gap-1.5 text-xs">
-          <Link href={qs({ action: undefined })} className={`rounded-full px-2.5 py-1 ${!sp.action ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}>
-            ทุกประเภท
-          </Link>
+          <Link href={qs({ action: undefined })} className={`rounded-full px-2.5 py-1 ${!sp.action ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}>{tx.raw("k110")}</Link>
           {Object.entries(AUDIT_LABEL).map(([k, v]) => (
             <Link key={k} href={qs({ action: k })} className={`rounded-full px-2.5 py-1 ${sp.action === k ? "bg-(--ink) text-(--bg)" : "border border-(--line)"}`}>
-              {v.text}
+              {tx.label(v.text)}
             </Link>
           ))}
         </div>
 
         <AuditList events={shown} names={names} />
-        <p className="text-xs text-(--ink-soft)">ประวัตินี้แก้หรือลบไม่ได้ · เริ่มบันทึกตั้งแต่ 19 ต.ค. 2569 (การแก้ก่อนหน้านั้นดูได้ที่ตัวรายการเอง เช่น &quot;แก้โดย …&quot; ในหน้ารายคน)</p>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k111")}</p>
       </div>
     </AppScaffold>
   );

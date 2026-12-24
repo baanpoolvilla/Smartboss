@@ -9,11 +9,13 @@ import {
   Td,
 } from "@/modules/hr/components/ui";
 import { formatDateTime } from "@/modules/hr/lib/labels";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export default async function HrAuditPage() {
+  const tx = await getAreaTx("hr-page");
   return (
     <HrPage
-      title="ประวัติการใช้งาน"
+      title={tx.raw("k49")}
       backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
@@ -24,18 +26,16 @@ export default async function HrAuditPage() {
           <SettingsSubnav active="/hr/settings/audit" />
           <div className="min-w-0 flex-1">
             {events.items.length === 0 ? (
-              <EmptyState>ยังไม่มีประวัติการใช้งาน</EmptyState>
+              <EmptyState>{tx.raw("k50")}</EmptyState>
             ) : (
               <>
-                <p className="mb-3 text-sm text-(--ink-soft)">
-                  บันทึกเป็นแบบ append-only — แก้หรือลบไม่ได้ทั้งจาก API และ DB
-                </p>
+                <p className="mb-3 text-sm text-(--ink-soft)">{tx.raw("k51")}</p>
 
-                <DataTable head={["เวลา", "การกระทำ", "ประเภท", "รายการ", "ผล"]}>
+                <DataTable head={[tx.raw("k37"), tx.raw("k52"), tx.raw("k53"), tx.raw("k54"), tx.raw("k55")]}>
                   {events.items.map((event) => (
                     <tr key={event.id} className="hover:bg-(--bg-soft)">
                       <Td className="whitespace-nowrap text-xs">
-                        {formatDateTime(event.occurred_at)}
+                        {formatDateTime(event.occurred_at, tx.en)}
                       </Td>
                       <Td className="font-mono text-xs">{event.action}</Td>
                       <Td>{event.resource_type}</Td>

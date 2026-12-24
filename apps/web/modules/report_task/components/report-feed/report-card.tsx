@@ -147,6 +147,7 @@ import { uuid } from "@/modules/report_task/lib/uuid";
 import { isCoarsePointer } from "@/modules/report_task/lib/device";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 // ขยายจาก 12 เป็นชุดใหญ่ขึ้นอีก ("สติกเกอร์ปกติด้วยสิแบบมีให้เลือกเยอะๆ") —
 // เลี่ยงอิโมจิที่ชนกับชุดสติกเกอร์มีคะแนนเริ่มต้น (😡⚠️🔥👏⭐ ดู
 // data/stickers.ts) เพราะอันเดียวกันไปโผล่สองแถวในป็อปอัปเดียวกันจะงงว่า
@@ -255,6 +256,7 @@ export function ReportCard({
   /** มีคำตอบใหม่ — กางเธรดให้ตั้งแต่เปิดห้อง */
   openReplies?: boolean;
 }) {
+  const tx = useReportFeedTx();
   const ceo = useCeoTitle();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const replyTargeted = !!highlighted && !!highlightReplyId && post.replies.some((r) => r.id === highlightReplyId);
@@ -627,18 +629,18 @@ export function ReportCard({
       // Pinned first, same as the post composer's own copy of this — "@ทุกคน"
       // only ever reaches whoever can see *this* room (resolved at
       // notify-time, see textMentionsUser), never the whole company.
-      { type: "everyone", id: EVERYONE_MENTION_ID, label: "ทุกคนในห้องนี้", sublabel: "แจ้งทุกคนที่เห็นห้องนี้" },
+      { type: "everyone", id: EVERYONE_MENTION_ID, label: "ทุกคนในห้องนี้", sublabel: tx.raw("k1") },
       // @CEO — แจ้งเฉพาะคนที่ถือ role CEO และเห็นห้องนี้ (ไม่ต้องจำว่า CEO ชื่ออะไร) · ขึ้นเฉพาะเมื่อมี CEO ที่เห็นห้องนี้
       ...(directoryUsers.some((u) => u.isCeo && canSeeReportTopic(topic.visibility, u.id))
-        ? [{ type: "role", id: CEO_MENTION_ID, label: ceo, sublabel: `แจ้งเฉพาะ ${ceo}` } as MentionItem]
+        ? [{ type: "role", id: CEO_MENTION_ID, label: ceo, sublabel: tx("k2", { p0: String(ceo) }) } as MentionItem]
         : []),
       ...directoryUsers
         .filter((u) => canSeeReportTopic(topic.visibility, u.id))
         .map((u): MentionItem => ({ type: "user", id: u.id, label: u.name, sublabel: u.role })),
-      ...departments.map((d): MentionItem => ({ type: "dept", id: d.id, label: d.name, sublabel: "แผนก" })),
+      ...departments.map((d): MentionItem => ({ type: "dept", id: d.id, label: d.name, sublabel: tx.raw("k3") })),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- directoryUsers/departments อ่านจาก store สองตัวนี้
-    [topic.visibility, directoryVersion, departmentsVersion]
+    [topic.visibility, directoryVersion, departmentsVersion, tx]
   );
   const [replyMentionMenu, setReplyMentionMenu] = useState<{ query: string; rect: DOMRect; containerTop: number; containerBottom: number; index: number } | null>(null);
 
@@ -720,16 +722,16 @@ export function ReportCard({
     return directoryUsers
       .filter((u) => !u.isCeo && canSeeReportTopic(topic.visibility, u.id))
       .sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity) || a.name.localeCompare(b.name, "th"))
-      .map((u) => ({ id: u.id, name: u.id === viewingAsUserId ? `${u.name} (คุณ)` : u.name }));
+      .map((u) => ({ id: u.id, name: u.id === viewingAsUserId ? tx("k4", { p0: String(u.name) }) : u.name }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- directoryUsers อ่านจาก store นี้
-  }, [post.authorId, post.sections, post.replies, topic, viewingAsUserId, directoryVersion]);
+  }, [post.authorId, post.sections, post.replies, topic, viewingAsUserId, directoryVersion, tx]);
   function confirmPostSticker(targetUserIds?: string[]) {
     if (!pendingSticker) return;
     // ไม่มีตัวเลือก (คนในห้องเหลือคนเดียว) = คนนั้น · ไม่มีใครเลือกได้เลย (เช่นห้องมีแต่ CEO) = ไม่ส่ง
     const ids =
       targetUserIds && targetUserIds.length > 0 ? targetUserIds : stickerTargets.length === 1 ? [stickerTargets[0]!.id] : [];
     if (ids.length === 0) {
-      toast.error("ไม่มีคนที่ให้สติกเกอร์ได้ในห้องนี้");
+      toast.error(tx.raw("k5"));
       setPendingSticker(null);
       return;
     }
@@ -825,11 +827,11 @@ export function ReportCard({
     }
     const shown = names.slice(0, 2);
     const extra = names.length - shown.length;
-    const who = extra > 0 ? `${shown.join(", ")} และอีก ${extra} คน` : shown.join(" และ ");
+    const who = extra > 0 ? tx("k6", { p0: String(shown.join(", ")), p1: String(extra) }) : shown.join(tx.raw("k7"));
     return post.replies.length === 1
-      ? `การตอบกลับ 1 รายการ จาก ${who}`
-      : `การตอบกลับ ${post.replies.length} รายการ จาก ${who}`;
-  }, [post.replies]);
+      ? tx("k8", { p0: String(who) })
+      : tx("k9", { p0: String(post.replies.length), p1: String(who) });
+  }, [post.replies, tx]);
 
   // Uses the browser's native bold/italic/underline so the reply box shows
   // real formatting live as you type, same as the post composer's editor —
@@ -996,7 +998,7 @@ export function ReportCard({
     if (!files || files.length === 0) return;
     const available = Math.max(0, maxImages - replyImages.length);
     if (files.length > available) {
-      toast.error(`แนบได้สูงสุด ${maxImages} รูป/คลิปต่อคอมเมนต์ — เลือกไว้เกิน ข้ามไป ${files.length - available} ไฟล์`);
+      toast.error(tx("k10", { p0: String(maxImages), p1: String(files.length - available) }));
     }
     setReplyUploading(true);
     const next: ReportPostImage[] = [];
@@ -1006,7 +1008,7 @@ export function ReportCard({
         next.push({ id: `img-${uuid()}`, url: media.url, name: media.name, mime: media.mime, size: media.size, thumbUrl: media.thumbUrl ?? undefined });
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "แนบไฟล์ไม่สำเร็จบางไฟล์ — ลองใหม่อีกครั้ง");
+      toast.error(e instanceof Error ? e.message : tx.raw("k11"));
     } finally {
       // Keep whatever uploaded successfully before the failure — no reason
       // to throw away images that already finished just because a later one broke.
@@ -1037,14 +1039,14 @@ export function ReportCard({
     const file = item.getAsFile();
     if (!file) return;
     if (replyImages.length >= maxImages) {
-      toast.error(`แนบได้สูงสุด ${maxImages} รูป/คลิปต่อคอมเมนต์`);
+      toast.error(tx("k12", { p0: String(maxImages) }));
       return;
     }
     try {
       const media = await uploadReportMedia(file);
       setReplyImages((prev) => [...prev, { id: `img-${uuid()}`, url: media.url, name: file.name || "pasted-image.png", mime: media.mime, size: media.size, thumbUrl: media.thumbUrl ?? undefined }]);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "แนบรูปที่วางไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k13"));
     }
   }
 
@@ -1073,12 +1075,12 @@ export function ReportCard({
   function copyLink(replyId?: string) {
     const url = postUrl(replyId);
     if (!navigator.clipboard) {
-      toast.error("คัดลอกลิงก์ไม่สำเร็จ");
+      toast.error(tx.raw("k14"));
     } else {
       navigator.clipboard
         .writeText(url)
-        .then(() => toast.success(replyId ? "คัดลอกลิงก์ความคิดเห็นแล้ว" : "คัดลอกลิงก์โพสต์แล้ว"))
-        .catch(() => toast.error("คัดลอกลิงก์ไม่สำเร็จ"));
+        .then(() => toast.success(replyId ? tx.raw("k15") : tx.raw("k16")))
+        .catch(() => toast.error(tx.raw("k14")));
     }
     setMoreOpen(false);
   }
@@ -1092,7 +1094,7 @@ export function ReportCard({
     const url = postUrl();
     if (navigator.share) {
       try {
-        await navigator.share({ title: post.title || "โพสต์จาก Smartboss", url });
+        await navigator.share({ title: post.title || tx.raw("k17"), url });
         return;
       } catch {
         // User cancelled the native share sheet, or the browser rejected it
@@ -1119,26 +1121,26 @@ export function ReportCard({
   function postMenuItems(close: () => void) {
     return (
       <>
-        <MenuButton icon={ReplyIcon} label="อ้างอิงโพสต์นี้" onClick={quotePost} />
-        <MenuButton icon={post.pinned ? PinOff : Pin} label={post.pinned ? "เลิกปักหมุด" : "ปักหมุดโพสต์นี้"} onClick={() => { togglePin(post.id); close(); }} />
+        <MenuButton icon={ReplyIcon} label={tx.raw("k18")} onClick={quotePost} />
+        <MenuButton icon={post.pinned ? PinOff : Pin} label={post.pinned ? tx.raw("k19") : tx.raw("k20")} onClick={() => { togglePin(post.id); close(); }} />
         <MenuButton
           icon={isSaved ? BookmarkCheck : Bookmark}
-          label={isSaved ? "เลิกบันทึก" : "บันทึกข้อความนี้"}
+          label={isSaved ? tx.raw("k21") : tx.raw("k22")}
           onClick={() => { toggleSave(post.id, viewingAsUserId); close(); }}
         />
-        <MenuButton icon={Link2} label="คัดลอกลิงก์" onClick={() => copyLink()} />
-        <MenuButton icon={Share2} label="แชร์โพสต์" onClick={sharePost} />
+        <MenuButton icon={Link2} label={tx.raw("k23")} onClick={() => copyLink()} />
+        <MenuButton icon={Share2} label={tx.raw("k24")} onClick={sharePost} />
         <MenuButton
           icon={ClipboardList}
-          label={post.linkedTaskId ? "เปิดงานที่เชื่อมไว้" : "เปิดเป็นงาน"}
+          label={post.linkedTaskId ? tx.raw("k25") : tx.raw("k26")}
           onClick={handleOpenAsTask}
         />
         {workOrderOpener.canOpen && (
-          <MenuButton icon={Wrench} label="เปิดใบแจ้งซ่อม" onClick={() => { close(); workOrderOpener.open(post); }} />
+          <MenuButton icon={Wrench} label={tx.raw("k27")} onClick={() => { close(); workOrderOpener.open(post); }} />
         )}
         <MenuButton
           icon={isUnread ? Eye : EyeOff}
-          label={isUnread ? "ทำเครื่องหมายว่าอ่านแล้ว" : "ทำเครื่องหมายว่ายังไม่อ่าน"}
+          label={isUnread ? tx.raw("k28") : tx.raw("k29")}
           onClick={() => { toggleUnread(post.id, viewingAsUserId); close(); }}
         />
         {/* Owner-only — see ReportPost.lateBadgeHidden's doc comment. Only
@@ -1148,14 +1150,14 @@ export function ReportCard({
         {isOwner(viewingAsUserId) && (rawLateCutoff || post.lateBadgeHidden) && (
           <MenuButton
             icon={post.lateBadgeHidden ? Shield : ShieldOff}
-            label={post.lateBadgeHidden ? "เลิกซ่อนป้ายส่งช้า" : "ซ่อนป้ายส่งช้า"}
+            label={post.lateBadgeHidden ? tx.raw("k30") : tx.raw("k31")}
             onClick={() => { setLateBadgeHidden(post.id, !post.lateBadgeHidden); close(); }}
           />
         )}
         {isOwn && (
           <MenuButton
             icon={Trash2}
-            label="ลบโพสต์"
+            label={tx.raw("k32")}
             destructive
             onClick={() => {
               close();
@@ -1185,24 +1187,19 @@ export function ReportCard({
   // มือถือย้ายไปมุมขวาล่างแถวเดียวกับ "ตอบกลับ": ชื่อ+แผนก+เวลา+ป้ายรวมกัน ~340px
   // แต่จอมือถือเหลือที่ ~300px ล้น ส่วนแถว "ตอบกลับ" มีที่ว่างฝั่งขวาอยู่แล้ว
   // วันหยุดที่ OT อนุมัติแล้ว: ต่อท้ายป้ายตรงเวลา/สายเดิมว่า "· วัน OT" — ป้ายเดียว ไม่เพิ่มป้ายใหม่ (ผู้ใช้ขอ 19/10/2569)
-  const otSuffix = postDayOt ? " · วัน OT" : "";
+  const otSuffix = postDayOt ? tx.raw("k33") : "";
   const roundBadge = post.retroFor ? (
       // ส่งย้อนหลังหลัง CEO อนุมัติ (report-retro.ts) — นับเป็นรีพอตของวันที่ลืม ไม่ใช่วันที่โพสต์
-      <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-violet-50 text-violet-700 border border-violet-200">
-        ส่งย้อนหลัง · รีพอตวันที่ {post.retroFor.day} · {ceo} อนุมัติ
-      </span>
+      <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-violet-50 text-violet-700 border border-violet-200">{tx.raw("k34")}{post.retroFor.day} · {ceo}{tx.raw("k35")}</span>
     ) : post.excludeFromSubmission ? (
       // Visible marker so "why is there no ตรงเวลา/สาย badge
       // here" has an obvious answer — the poster opted this one
       // out on purpose.
-      <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-[var(--bg-soft)] text-[var(--ink-soft)] border border-[var(--line)]">
-        ไม่นับเป็นการส่งรีพอต
-      </span>
+      <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-[var(--bg-soft)] text-[var(--ink-soft)] border border-[var(--line)]">{tx.raw("k36")}</span>
     ) : earlyFor ? (
       // ส่งล่วงหน้าก่อนวันครบกำหนดของรอบรายสัปดาห์/รายเดือน — นับเป็นตรงเวลาของวันนั้นแล้ว
       <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-[var(--accent)] text-[var(--brand-green-dark)] border border-[var(--brand-green)]/20">
-        <Check className="h-2.5 w-2.5" />
-        ส่งล่วงหน้า · รอบ{shortRoundLabel(earlyFor.round.label, topic.name)} · ครบกำหนด {earlyFor.dueLabel}
+        <Check className="h-2.5 w-2.5" />{tx.raw("k37")}{shortRoundLabel(earlyFor.round.label, topic.name)}{tx.raw("k38")}{earlyFor.dueLabel}
       </span>
     ) : postDayExempt && roundCandidates.length === 0 ? (
       // Same "why no badge" answer, for the other reason one can
@@ -1213,9 +1210,7 @@ export function ReportCard({
       // ห้องที่ไม่มีรอบให้ส่งเลยในวันนั้น (ยังไม่ได้ตั้งเวลา / ส่งแล้ว 0/0) ไม่ต้องบอกว่า "ไม่บังคับส่ง" —
       // ไม่เคยมีอะไรให้บังคับอยู่แล้ว ป้ายนี้จะทำให้งงเปล่า ๆ (ขึ้นเฉพาะเมื่อวันนั้นห้องมีรอบที่ปกติต้องส่ง)
       postDayCutoffs.length > 0 ? (
-        <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-[var(--bg-soft)] text-[var(--ink-soft)] border border-[var(--line)]">
-          หยุด/ลาวันนี้ · ไม่บังคับส่ง
-        </span>
+        <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-[var(--bg-soft)] text-[var(--ink-soft)] border border-[var(--line)]">{tx.raw("k39")}</span>
       ) : null
     ) : lateCutoff && isFirstLateOfRound ? (
       <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-amber-50 text-amber-700 border border-amber-200">
@@ -1225,30 +1220,23 @@ export function ReportCard({
             it worse — "ส่งเกินกำหนด · กำหนด 14:00" states the
             actual fact plainly, with the round's name only when
             it's long enough to actually mean something (same
-            rule the room-header metadata row uses). */}
-        ส่งเกินกำหนด
-        {shortRoundLabel(lateCutoff.label, topic.name).length > 2
+            rule the room-header metadata row uses). */}{tx.raw("k40")}{shortRoundLabel(lateCutoff.label, topic.name).length > 2
           ? ` (${shortRoundLabel(lateCutoff.label, topic.name)})`
-          : ""}{" "}
-        · กำหนด {lateCutoff.time}{otSuffix}
+          : ""}{" "}{tx.raw("k41")}{lateCutoff.time}{otSuffix}
       </span>
     ) : graceLate ? (
       // ส่งตามหลังวันครบกำหนดของรอบรายสัปดาห์/รายเดือน (ภายในเผื่อเวลา) — ดู graceLate
       <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-amber-50 text-amber-700 border border-amber-200">
-        <TriangleAlert className="h-2.5 w-2.5" />
-        ส่งเกินกำหนด
-        {shortRoundLabel(graceLate.round.label, topic.name).length > 2
+        <TriangleAlert className="h-2.5 w-2.5" />{tx.raw("k40")}{shortRoundLabel(graceLate.round.label, topic.name).length > 2
           ? ` (${shortRoundLabel(graceLate.round.label, topic.name)})`
-          : ""}{" "}
-        · กำหนด {graceLate.dueLabel} {graceLate.round.time}{otSuffix}
+          : ""}{" "}{tx.raw("k41")}{graceLate.dueLabel} {graceLate.round.time}{otSuffix}
       </span>
     ) : !lateCutoff && onTimeCutoff && isFirstOnTimeOfRound ? (
       // The positive counterpart to "ส่งช้า" (C10) — without it,
       // a room with a schedule only ever showed a warning badge,
       // never confirmation that a post actually met it.
       <span className="flex items-center gap-1 shrink-0 rounded-full px-1.5 py-0 text-[10px] leading-4 font-medium bg-[var(--accent)] text-[var(--brand-green-dark)] border border-[var(--brand-green)]/20">
-        <Check className="h-2.5 w-2.5" />
-        ตรงเวลา · รอบ{shortRoundLabel(onTimeCutoff.label, topic.name)}{otSuffix}
+        <Check className="h-2.5 w-2.5" />{tx.raw("k42")}{shortRoundLabel(onTimeCutoff.label, topic.name)}{otSuffix}
       </span>
     ) : null;
 
@@ -1324,7 +1312,7 @@ export function ReportCard({
         <Popover open={reactionPickerOpen} onOpenChange={setReactionPickerOpen}>
           <PopoverTrigger
             render={
-              <button className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]" aria-label="เพิ่มปฏิกิริยา">
+              <button className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]" aria-label={tx.raw("k43")}>
                 <SmilePlus className="h-5 w-5" />
               </button>
             }
@@ -1346,12 +1334,12 @@ export function ReportCard({
             {stickerEditorOpen ? (
               <div className="flex flex-col gap-2 max-h-[420px] overflow-y-auto">
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-xs font-semibold">แก้ไขสติกเกอร์คะแนน</p>
+                  <p className="text-xs font-semibold">{tx.raw("k44")}</p>
                   <button
                     type="button"
                     onClick={() => setStickerEditorOpen(false)}
                     className="h-6 w-6 flex items-center justify-center rounded hover:bg-[var(--bg-soft)] text-[var(--ink-soft)]"
-                    aria-label="ปิด"
+                    aria-label={tx.raw("k45")}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1382,7 +1370,7 @@ export function ReportCard({
                     เลยทั้งป้ายและปุ่ม (isOwner gate เดิม) */}
                 {isOwner(viewingAsUserId) && (
                   <div className="rounded-md bg-[var(--bg-soft)] p-1 -mx-0.5">
-                    <p className="px-1 pb-1 text-[10px] font-semibold text-[var(--ink-soft)]">มีผลต่อคะแนน</p>
+                    <p className="px-1 pb-1 text-[10px] font-semibold text-[var(--ink-soft)]">{tx.raw("k46")}</p>
                     <div className="flex flex-row flex-wrap items-center gap-0.5">
                       {sortedStickers.map((s) => (
                         <button
@@ -1405,8 +1393,8 @@ export function ReportCard({
                         type="button"
                         onClick={() => setStickerEditorOpen(true)}
                         className="h-8 w-8 flex items-center justify-center rounded-md border border-dashed border-[var(--line)] text-[var(--ink-soft)] hover:bg-white"
-                        aria-label="เพิ่ม/แก้ไขสติกเกอร์ที่มีผลต่อคะแนน"
-                        title="เพิ่ม/แก้ไขสติกเกอร์"
+                        aria-label={tx.raw("k47")}
+                        title={tx.raw("k48")}
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -1423,8 +1411,8 @@ export function ReportCard({
             requestAnimationFrame(() => replyEditorRef.current?.focus());
           }}
           className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-          aria-label="ตอบกลับ"
-          title="ตอบกลับ"
+          aria-label={tx.raw("k49")}
+          title={tx.raw("k49")}
         >
           <MessageCircle className="h-5 w-5" />
         </button>
@@ -1432,7 +1420,7 @@ export function ReportCard({
           <button
             onClick={() => setEditing(true)}
             className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-            aria-label="แก้ไขโพสต์"
+            aria-label={tx.raw("k50")}
           >
             <Pencil className="h-5 w-5" />
           </button>
@@ -1440,7 +1428,7 @@ export function ReportCard({
         <Popover open={moreOpen} onOpenChange={setMoreOpen}>
           <PopoverTrigger
             render={
-              <button className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]" aria-label="ตัวเลือกเพิ่มเติม">
+              <button className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]" aria-label={tx.raw("k51")}>
                 <MoreHorizontal className="h-5 w-5" />
               </button>
             }
@@ -1462,7 +1450,7 @@ export function ReportCard({
         <Popover open={touchMenuOpen} onOpenChange={setTouchMenuOpen}>
           <PopoverTrigger
             render={
-              <button className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--ink-faint)]" aria-label="ตัวเลือกโพสต์">
+              <button className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--ink-faint)]" aria-label={tx.raw("k52")}>
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             }
@@ -1471,12 +1459,12 @@ export function ReportCard({
             {stickerEditorOpen ? (
               <div className="flex flex-col gap-2 max-h-[420px] overflow-y-auto p-0.5">
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-xs font-semibold">แก้ไขสติกเกอร์คะแนน</p>
+                  <p className="text-xs font-semibold">{tx.raw("k44")}</p>
                   <button
                     type="button"
                     onClick={() => setStickerEditorOpen(false)}
                     className="h-6 w-6 flex items-center justify-center rounded hover:bg-[var(--bg-soft)] text-[var(--ink-soft)]"
-                    aria-label="ปิด"
+                    aria-label={tx.raw("k45")}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1503,7 +1491,7 @@ export function ReportCard({
                 />
                 {isOwner(viewingAsUserId) && (
                   <div className="rounded-md bg-[var(--bg-soft)] p-1 mx-0.5 mt-0.5">
-                    <p className="px-1 pb-1 text-[10px] font-semibold text-[var(--ink-soft)]">มีผลต่อคะแนน</p>
+                    <p className="px-1 pb-1 text-[10px] font-semibold text-[var(--ink-soft)]">{tx.raw("k46")}</p>
                     <div className="flex flex-row flex-wrap gap-0.5">
                       {sortedStickers.map((s) => (
                         <button
@@ -1525,8 +1513,8 @@ export function ReportCard({
                         type="button"
                         onClick={() => setStickerEditorOpen(true)}
                         className="h-8 w-8 flex items-center justify-center rounded-md border border-dashed border-[var(--line)] text-[var(--ink-soft)] hover:bg-white"
-                        aria-label="เพิ่ม/แก้ไขสติกเกอร์ที่มีผลต่อคะแนน"
-                        title="เพิ่ม/แก้ไขสติกเกอร์"
+                        aria-label={tx.raw("k47")}
+                        title={tx.raw("k48")}
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -1536,14 +1524,14 @@ export function ReportCard({
                 <div className="h-px bg-[var(--line)] mx-1 my-0.5" />
                 <MenuButton
                   icon={MessageCircle}
-                  label="ตอบกลับ"
+                  label={tx.raw("k49")}
                   onClick={() => {
                     setTouchMenuOpen(false);
                     setThreadOpen(true);
                     requestAnimationFrame(() => replyEditorRef.current?.focus());
                   }}
                 />
-                {isOwn && <MenuButton icon={Pencil} label="แก้ไขโพสต์" onClick={() => { setTouchMenuOpen(false); setEditing(true); }} />}
+                {isOwn && <MenuButton icon={Pencil} label={tx.raw("k50")} onClick={() => { setTouchMenuOpen(false); setEditing(true); }} />}
                 <div className="h-px bg-[var(--line)] mx-1 my-0.5" />
                 {postMenuItems(() => setTouchMenuOpen(false))}
               </>
@@ -1589,7 +1577,7 @@ export function ReportCard({
                   </span>
                 )}
                 {isUnread && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)] shrink-0" aria-label="ยังไม่อ่าน" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--danger)] shrink-0" aria-label={tx.raw("k53")} />
                 )}
               </div>
               <p className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-[var(--ink-soft)]">
@@ -1608,12 +1596,12 @@ export function ReportCard({
                     formatDateTime reads fixed fields off the stored
                     timestamp (no "now" involved), so unlike TimeAgo there's
                     no server/client hydration skew to guard against here. */}
-                <span title={formatDateTimeFull(post.createdAt)}>{formatDateTimeShort(post.createdAt)}</span>
+                <span title={formatDateTimeFull(post.createdAt, tx.en)}>{formatDateTimeShort(post.createdAt)}</span>
                 {/* Just the word, no repeated timestamp next to the post's
                     own — same as Teams' own "Edited" — the exact edit time
                     is still one hover away via the tooltip, same as the post
                     time itself. */}
-                {post.editedAt && <span title={formatDateTimeFull(post.editedAt)}>· แก้ไข</span>}
+                {post.editedAt && <span title={formatDateTimeFull(post.editedAt, tx.en)}>{tx.raw("k54")}</span>}
                 {/* Moved up onto this same author/time row instead of its
                     own line under the title+tags below — asked for
                     explicitly to save the vertical space a dedicated row
@@ -1633,7 +1621,7 @@ export function ReportCard({
             {topicBadge && (
               <button
                 onClick={topicBadge.onClick}
-                title={`ไปที่หัวข้อ "${topicBadge.label}"`}
+                title={tx("k55", { p0: String(topicBadge.label) })}
                 className="shrink-0 truncate max-w-[200px] rounded-full bg-[var(--bg-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-soft)] hover:text-[var(--brand-green-dark)] hover:bg-[var(--accent)] transition-colors"
               >
                 {topicBadge.label}
@@ -1676,7 +1664,7 @@ export function ReportCard({
           onClick={() => setShowFull((v) => !v)}
           className="pl-[46px] sm:pl-14 mt-1.5 text-xs font-medium text-[var(--brand-green-dark)] hover:underline"
         >
-          {showFull ? "ย่อ" : "ดูเพิ่มเติม"}
+          {showFull ? tx.raw("k56") : tx.raw("k57")}
         </button>
       )}
 
@@ -1750,7 +1738,7 @@ export function ReportCard({
                 {!active && (
                   <button
                     onClick={() => toggleReaction(post.id, emoji, viewingAsUserId)}
-                    aria-label={`รีแอค ${emoji}`}
+                    aria-label={tx("k58", { p0: String(emoji) })}
                     className="flex items-center px-1 border-l border-[var(--line)] hover:bg-[var(--accent)] hover:text-[var(--brand-green-dark)] transition-colors"
                   >
                     <Plus className="h-3 w-3" />
@@ -1788,7 +1776,7 @@ export function ReportCard({
               ...new Set(
                 post.stickerReactions
                   .filter((r) => r.stickerId === stickerId)
-                  .map((r) => getUser(r.targetUserId ?? post.authorId)?.name ?? "ไม่ทราบชื่อ")
+                  .map((r) => getUser(r.targetUserId ?? post.authorId)?.name ?? tx.raw("k59"))
               ),
             ];
             const recipients = recipientNames.join(", ");
@@ -1799,8 +1787,8 @@ export function ReportCard({
                 key={stickerId}
                 title={
                   canUndo
-                    ? `${sticker.label} (${sticker.points > 0 ? `+${sticker.points}` : sticker.points}) ให้ ${recipients} — คลิกเพื่อยกเลิกอันล่าสุด`
-                    : `${sticker.label} (${sticker.points > 0 ? `+${sticker.points}` : sticker.points}) ให้ ${recipients}`
+                    ? tx("k60", { p0: String(sticker.label), p1: String(sticker.points > 0 ? `+${sticker.points}` : sticker.points), p2: String(recipients) })
+                    : tx("k61", { p0: String(sticker.label), p1: String(sticker.points > 0 ? `+${sticker.points}` : sticker.points), p2: String(recipients) })
                 }
                 className={cn(
                   REACTION_CHIP_CLASS,
@@ -1812,7 +1800,7 @@ export function ReportCard({
                     ? () =>
                         setStickerUndo({
                           sticker,
-                          name: getUser(latest.targetUserId ?? post.authorId)?.name ?? "ไม่ทราบชื่อ",
+                          name: getUser(latest.targetUserId ?? post.authorId)?.name ?? tx.raw("k59"),
                           run: () => removeStickerReaction(post.id, latest.id, viewingAsUserId),
                         })
                     : undefined
@@ -1849,18 +1837,14 @@ export function ReportCard({
       <Dialog open={reactionListEmoji !== null} onOpenChange={(open) => !open && setReactionListEmoji(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between pr-6">
-              รีแอคชั่น
-              {viewerInReactionList && reactionListEmoji !== null && (
+            <DialogTitle className="flex items-center justify-between pr-6">{tx.raw("k62")}{viewerInReactionList && reactionListEmoji !== null && (
                 <button
                   onClick={() => {
                     toggleReaction(post.id, reactionListEmoji, viewingAsUserId);
                     setReactionListEmoji(null);
                   }}
                   className="text-xs font-medium text-[var(--chart-red)] hover:underline"
-                >
-                  ยกเลิก
-                </button>
+                >{tx.raw("k63")}</button>
               )}
             </DialogTitle>
           </DialogHeader>
@@ -1946,8 +1930,7 @@ export function ReportCard({
                     >
                       <span>{replySummary}</span>
                       {newRepliesOnMine > 0 && (
-                        <span className="shrink-0 rounded-full bg-[var(--chart-red)] px-1.5 py-px text-[10px] font-bold leading-4 text-white">
-                          ใหม่ {newRepliesOnMine}
+                        <span className="shrink-0 rounded-full bg-[var(--chart-red)] px-1.5 py-px text-[10px] font-bold leading-4 text-white">{tx.raw("k64")}{newRepliesOnMine}
                         </span>
                       )}
                     </button>
@@ -1982,8 +1965,7 @@ export function ReportCard({
               ) : (
                 <>
                   <p className="pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">
-                    {post.replies.length} การตอบกลับ
-                  </p>
+                    {post.replies.length}{tx.raw("k65")}</p>
                   <div className="space-y-2.5">
                     {post.replies.map((r) => (
                       <Fragment key={r.id}>
@@ -2021,9 +2003,7 @@ export function ReportCard({
                       markRepliesSeen(); // กางอ่านแล้ว — พับกลับไม่แดงอีก
                     }}
                     className="mt-2 text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline"
-                  >
-                    ซ่อนการตอบกลับ
-                  </button>
+                  >{tx.raw("k66")}</button>
                 </>
               )}
             </div>
@@ -2033,9 +2013,7 @@ export function ReportCard({
           {topic.commentsDisabled ? (
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-xs text-[var(--ink-soft)]">
-                <Lock className="h-3 w-3 shrink-0" />
-                ห้องนี้ปิดการแสดงความคิดเห็น
-              </p>
+                <Lock className="h-3 w-3 shrink-0" />{tx.raw("k67")}</p>
               {roundBadge && !badgeInHeader && <span className="flex min-w-0">{roundBadge}</span>}
             </div>
           ) : !threadOpen ? (
@@ -2051,9 +2029,7 @@ export function ReportCard({
               }}
               className="flex items-center gap-1.5 text-xs font-medium text-[var(--brand-green-dark)] hover:underline"
             >
-              <MessageCircle className="h-3.5 w-3.5" />
-              ตอบกลับ
-            </button>
+              <MessageCircle className="h-3.5 w-3.5" />{tx.raw("k49")}</button>
             {roundBadge && !badgeInHeader && <span className="flex min-w-0">{roundBadge}</span>}
             </div>
           ) : (
@@ -2064,7 +2040,7 @@ export function ReportCard({
                 <Quote className="h-3.5 w-3.5 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">
-                    {quoteKind === "quote" ? "กำลังอ้างอิงโพสต์นี้" : "กำลังตอบกลับความคิดเห็น"}
+                    {quoteKind === "quote" ? tx.raw("k68") : tx.raw("k69")}
                   </p>
                   <p className="text-xs truncate">
                     <span className="font-medium text-[var(--ink)]">{getUser(replyingTo.authorId)?.name}</span>
@@ -2080,7 +2056,7 @@ export function ReportCard({
                     setReplyingTo(null);
                     setQuoteKind(null);
                   }}
-                  aria-label="ยกเลิกการตอบกลับ"
+                  aria-label={tx.raw("k70")}
                   className="shrink-0 h-5 w-5 flex items-center justify-center rounded-full hover:bg-white/70"
                 >
                   <X className="h-3 w-3" />
@@ -2096,14 +2072,14 @@ export function ReportCard({
                     <button
                       onClick={() => setReplyImages((prev) => prev.filter((i) => i.id !== img.id))}
                       className="absolute top-0 right-0 h-4 w-4 flex items-center justify-center bg-black/60 text-white rounded-bl-md"
-                      aria-label={`ลบรูป ${img.name}`}
+                      aria-label={tx("k71", { p0: String(img.name) })}
                     >
                       <X className="h-2.5 w-2.5" />
                     </button>
                   </div>
                 ))}
                 <span className="text-xs text-[var(--ink-soft)]">
-                  {replyUploading ? "กำลังแนบรูป…" : `แนบแล้ว ${replyImages.length} ไฟล์ · พิมพ์ข้อความแล้วกดส่งได้เลย`}
+                  {replyUploading ? tx.raw("k72") : tx("k73", { p0: String(replyImages.length) })}
                 </span>
               </div>
             )}
@@ -2142,10 +2118,10 @@ export function ReportCard({
                 // globals.css ซ่อนเมนูล่าง + แถบ "เขียนรายงาน..." ระหว่างที่ช่องนี้ถูกโฟกัสบนมือถือ
                 data-reply-editor
                 role="textbox"
-                aria-label="พิมพ์ความคิดเห็น"
+                aria-label={tx.raw("k74")}
                 aria-multiline="true"
                 suppressContentEditableWarning
-                data-placeholder="เขียนคำตอบ..."
+                data-placeholder={tx.raw("m1")}
                 onInput={(e) => {
                   setReplyText(htmlEditorToBulletsText(e.currentTarget));
                   syncReplyMentionMenu(e.currentTarget);
@@ -2227,7 +2203,7 @@ export function ReportCard({
                       className="z-50 rounded-lg border border-[var(--line)] bg-white shadow-lg py-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
                     >
                       {matches.length === 0 ? (
-                        <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">ไม่พบที่ตรงกับ &quot;{replyMentionMenu.query}&quot;</p>
+                        <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">{tx.raw("k75")}{replyMentionMenu.query}&quot;</p>
                       ) : (
                         matches.map((item, i) => {
                           const Icon = item.type === "user" ? User : item.type === "everyone" ? Users : item.type === "role" ? Crown : Building2;
@@ -2260,8 +2236,8 @@ export function ReportCard({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => execReplyFormat("bold")}
-                    aria-label="ตัวหนา"
-                    title="ตัวหนา"
+                    aria-label={tx.raw("k76")}
+                    title={tx.raw("k76")}
                     className={REPLY_FORMAT_BTN}
                   >
                     <Bold className="h-3.5 w-3.5" />
@@ -2270,8 +2246,8 @@ export function ReportCard({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => execReplyFormat("italic")}
-                    aria-label="ตัวเอียง"
-                    title="ตัวเอียง"
+                    aria-label={tx.raw("k77")}
+                    title={tx.raw("k77")}
                     className={REPLY_FORMAT_BTN}
                   >
                     <Italic className="h-3.5 w-3.5" />
@@ -2280,8 +2256,8 @@ export function ReportCard({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => execReplyFormat("underline")}
-                    aria-label="ขีดเส้นใต้"
-                    title="ขีดเส้นใต้"
+                    aria-label={tx.raw("k78")}
+                    title={tx.raw("k78")}
                     className={REPLY_FORMAT_BTN}
                   >
                     <Underline className="h-3.5 w-3.5" />
@@ -2290,8 +2266,8 @@ export function ReportCard({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => execReplyFormat("strikeThrough")}
-                    aria-label="ขีดฆ่า"
-                    title="ขีดฆ่า"
+                    aria-label={tx.raw("k79")}
+                    title={tx.raw("k79")}
                     className={REPLY_FORMAT_BTN}
                   >
                     <Strikethrough className="h-3.5 w-3.5" />
@@ -2339,7 +2315,7 @@ export function ReportCard({
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       disabled={replyUploading || replyImages.length >= maxImages}
-                      aria-label="แนบรูป ถ่ายรูป หรือไฟล์"
+                      aria-label={tx.raw("k80")}
                       className="order-[-2] flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--bg-soft)] text-[var(--ink)] hover:brightness-95 disabled:opacity-40 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
                     >
                       {replyUploading ? <ImagePlus className="h-4.5 w-4.5 animate-pulse" /> : <Plus className="h-4.5 w-4.5 [@media(pointer:coarse)]:h-5 [@media(pointer:coarse)]:w-5" />}
@@ -2349,10 +2325,10 @@ export function ReportCard({
                 <PopoverContent side="top" align="start" className="w-72 max-w-[calc(100vw-1.5rem)] p-2 flex flex-col gap-1.5">
                   {(
                     [
-                      { ref: replyPhotoInputRef, Icon: ImagePlus, label: "รูปภาพ / วิดีโอ", hint: "เลือกรูปจากเครื่อง", main: true, touchOnly: false },
+                      { ref: replyPhotoInputRef, Icon: ImagePlus, label: tx.raw("k81"), hint: tx.raw("k82"), main: true, touchOnly: false },
                       // คอมส่วนใหญ่ไม่มีกล้องหลัง — capture ถูกเมินแล้วเปิดหน้าต่างเลือกไฟล์เฉย ๆ ⇒ ซ่อนบนคอม
-                      { ref: replyCameraInputRef, Icon: Camera, label: "ถ่ายรูป", hint: "เปิดกล้อง ถ่ายหน้างานแล้วแนบเลย", main: false, touchOnly: true },
-                      { ref: replyFileInputRef, Icon: Paperclip, label: "ไฟล์", hint: "PDF, Word, Excel", main: false, touchOnly: false },
+                      { ref: replyCameraInputRef, Icon: Camera, label: tx.raw("k83"), hint: tx.raw("k84"), main: false, touchOnly: true },
+                      { ref: replyFileInputRef, Icon: Paperclip, label: tx.raw("k85"), hint: "PDF, Word, Excel", main: false, touchOnly: false },
                     ] as const
                   ).map(({ ref, Icon, label, hint, main, touchOnly }) => (
                     <button
@@ -2388,8 +2364,8 @@ export function ReportCard({
                         e.preventDefault();
                         saveReplySelection();
                       }}
-                      aria-label="อิโมจิและสติกเกอร์ (Ctrl+E)"
-                      title="อิโมจิและสติกเกอร์ (Ctrl+E)"
+                      aria-label={tx.raw("k86")}
+                      title={tx.raw("k86")}
                       className={cn(
                         REPLY_FORMAT_BTN.replace(" [@media(pointer:coarse)]:hidden", ""),
                         REPLY_TOUCH_BTN,
@@ -2410,7 +2386,7 @@ export function ReportCard({
                     render={
                       <button
                         onMouseDown={(e) => e.preventDefault()}
-                        aria-label="ไฮไลต์สี"
+                        aria-label={tx.raw("k87")}
                         className="h-7 w-7 shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--bg-soft)] [@media(pointer:coarse)]:hidden"
                         style={{ color: replyHighlight ?? "var(--ink-soft)" }}
                       >
@@ -2424,7 +2400,7 @@ export function ReportCard({
                         setReplyHighlight(undefined);
                         setReplyColorPickerOpen(false);
                       }}
-                      aria-label="ไม่ไฮไลต์"
+                      aria-label={tx.raw("k88")}
                       className="h-6 w-6 rounded-full border border-[var(--line)] flex items-center justify-center text-[var(--ink-soft)]"
                     >
                       <X className="h-3 w-3" />
@@ -2436,7 +2412,7 @@ export function ReportCard({
                           setReplyHighlight(c);
                           setReplyColorPickerOpen(false);
                         }}
-                        aria-label={`ไฮไลต์สี ${c}`}
+                        aria-label={tx("k89", { p0: String(c) })}
                         className="h-6 w-6 rounded-full flex items-center justify-center"
                         style={{ backgroundColor: c }}
                       >
@@ -2450,7 +2426,7 @@ export function ReportCard({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={submitReply}
                 disabled={replyUploading || (!replyText.trim() && replyImages.length === 0)}
-                aria-label="ส่งข้อความ"
+                aria-label={tx.raw("k90")}
                 className={cn(
                   "h-7 w-7 shrink-0 flex items-center justify-center rounded-full bg-[var(--brand-green)] text-[var(--ink)] disabled:bg-[var(--bg-soft)] disabled:text-[var(--ink-soft)] transition-colors",
                   // ปุ่มส่งอยู่ขวาสุดคนเดียว (จอสัมผัสใหญ่ 44px) — + กับอีโมจิอยู่ซ้าย (แบบ Discord) ไม่ติดกันแล้ว
@@ -2483,7 +2459,7 @@ export function ReportCard({
         open={!!pendingSticker}
         onOpenChange={(open) => !open && setPendingSticker(null)}
         sticker={pendingSticker}
-        recipientName={stickerTargets.length === 1 ? stickerTargets[0]!.name : (author?.name ?? "ผู้โพสต์")}
+        recipientName={stickerTargets.length === 1 ? stickerTargets[0]!.name : (author?.name ?? tx.raw("k91"))}
         taskTitle={post.title}
         itemLabel="โพสต์"
         targets={stickerTargets}
@@ -2497,14 +2473,12 @@ export function ReportCard({
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบโพสต์นี้?</AlertDialogTitle>
-            <AlertDialogDescription>ลบแล้วย้อนกลับไม่ได้ ความคิดเห็นและปฏิกิริยาทั้งหมดจะหายไปด้วย</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k92")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k93")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={() => removePost(post.id)}>
-              ลบโพสต์
-            </AlertDialogAction>
+            <AlertDialogCancel>{tx.raw("k63")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={() => removePost(post.id)}>{tx.raw("k32")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -2512,20 +2486,18 @@ export function ReportCard({
       <AlertDialog open={!!deleteReplyTarget} onOpenChange={(open) => !open && setDeleteReplyTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบความคิดเห็นนี้?</AlertDialogTitle>
-            <AlertDialogDescription>ลบแล้วย้อนกลับไม่ได้</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k94")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k95")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k63")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
                 if (deleteReplyTarget) deleteReplyAction(post.id, deleteReplyTarget);
                 setDeleteReplyTarget(null);
               }}
-            >
-              ลบความคิดเห็น
-            </AlertDialogAction>
+            >{tx.raw("k96")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -2537,10 +2509,8 @@ export function ReportCard({
             <span className="sr-only">Close</span>
           </DialogClose>
           <DialogHeader>
-            <DialogTitle>แชร์โพสต์</DialogTitle>
-            <DialogDescription>
-              คนที่เปิดลิงก์นี้ต้องมีบัญชีในระบบอยู่แล้วถึงจะเข้าดูโพสต์ได้ — ไม่ใช่ลิงก์สาธารณะ
-            </DialogDescription>
+            <DialogTitle>{tx.raw("k24")}</DialogTitle>
+            <DialogDescription>{tx.raw("k97")}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-2">
             <a
@@ -2560,7 +2530,7 @@ export function ReportCard({
               Facebook
             </a>
             <a
-              href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(postUrl())}&text=${encodeURIComponent(post.title || "โพสต์จาก Smartboss")}`}
+              href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(postUrl())}&text=${encodeURIComponent(post.title || tx.raw("k17"))}`}
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-3 py-2.5 text-sm font-medium hover:bg-[var(--bg-soft)] transition-colors"
@@ -2571,8 +2541,7 @@ export function ReportCard({
               onClick={() => copyLink()}
               className="flex items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-3 py-2.5 text-sm font-medium hover:bg-[var(--bg-soft)] transition-colors"
             >
-              <Copy className="h-4 w-4" /> คัดลอกลิงก์
-            </button>
+              <Copy className="h-4 w-4" />{tx.raw("k98")}</button>
           </div>
         </DialogContent>
       </Dialog>
@@ -2666,6 +2635,7 @@ function PostImageThumb({
    * dead space, instead of a fixed box that would either crop or letterbox. */
   fitToImage?: boolean;
 }) {
+  const tx = useReportFeedTx();
   const [ratio, setRatio] = useState<number | null>(null);
   const [failedThumb, setFailedThumb] = useState<string | null>(null);
 
@@ -2683,7 +2653,7 @@ function PostImageThumb({
       <button
         onClick={onClick}
         className={cn("block hover:opacity-90 transition-opacity", className)}
-        aria-label={`เปิดไฟล์ ${img.name}`}
+        aria-label={tx("k99", { p0: String(img.name) })}
       >
         {/* ReportFileChip ตรง ๆ — ถึงตรงนี้คือไม่มีรูปแล้ว ไม่ต้องลองขอรูปซ้ำ
             ใช้ "full" ในกริดด้วย ("ไม่แสดงชื่อหากอัปพร้อมกัน 2 ไฟล์") ช่องแคบสุดยังกว้างพอ */}
@@ -2711,7 +2681,7 @@ function PostImageThumb({
         className
       )}
       style={fitToImage && ratio ? { aspectRatio: ratio, height: "auto" } : undefined}
-      aria-label={`ดูรูป ${img.name} เต็มจอ`}
+      aria-label={tx("k100", { p0: String(img.name) })}
     >
       {img.mime?.startsWith("video/") ? (
         <div className="relative h-full w-full">
@@ -2790,6 +2760,7 @@ function EditPostForm({
   onCancel: () => void;
   onSave: (data: { title: string; sections: ReturnType<typeof buildSections>; images: ReportPostImage[]; tagIds: string[]; excludeFromSubmission?: boolean }) => void;
 }) {
+  const tx = useReportFeedTx();
   const maxImages = useAttachmentSettingsStore((s) => s.settings.maxImagesPerReportPost);
   const [title, setTitle] = useState(post.title);
   const [sections, setSections] = useState<DraftSection[]>(
@@ -2828,7 +2799,7 @@ function EditPostForm({
     if (files.length === 0) return;
     const available = Math.max(0, maxImages - images.length);
     if (files.length > available) {
-      toast.error(`แนบได้สูงสุด ${maxImages} รูป/คลิปต่อโพสต์ — เลือกไว้เกิน ข้ามไป ${files.length - available} ไฟล์`);
+      toast.error(tx("k101", { p0: String(maxImages), p1: String(files.length - available) }));
     }
     setBusy(true);
     const next: ReportPostImage[] = [];
@@ -2838,7 +2809,7 @@ function EditPostForm({
         next.push({ id: `img-${uuid()}`, url: media.url, name: media.name, mime: media.mime, size: media.size, thumbUrl: media.thumbUrl ?? undefined });
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "แนบไฟล์ไม่สำเร็จบางไฟล์ — ลองใหม่อีกครั้ง");
+      toast.error(e instanceof Error ? e.message : tx.raw("k11"));
     } finally {
       // Keep whatever uploaded successfully before the failure — no reason
       // to throw away images that already finished just because a later one broke.
@@ -2861,8 +2832,8 @@ function EditPostForm({
   return (
     <div className="rounded-2xl border border-[var(--brand-green)]/40 bg-white p-4 space-y-3 shadow-sm">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-[var(--brand-green-dark)]">กำลังแก้ไขโพสต์</p>
-        <button onClick={onCancel} className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label="ยกเลิกการแก้ไข">
+        <p className="text-xs font-semibold text-[var(--brand-green-dark)]">{tx.raw("k102")}</p>
+        <button onClick={onCancel} className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label={tx.raw("k103")}>
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -2882,11 +2853,9 @@ function EditPostForm({
       />
       {formatBlocked && (
         <div data-testid="edit-format-check" className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--chart-red)]/50 bg-[var(--chart-red)]/5 px-3 py-2">
-          <p className="text-xs text-[var(--chart-red)]">{formatProblem(formatCheck)} — แก้ให้ครบตามรูปแบบของรอบ &quot;{formatRound?.label}&quot; ก่อนบันทึก</p>
+          <p className="text-xs text-[var(--chart-red)]">{formatProblem(formatCheck)}{tx.raw("k104")}{formatRound?.label}{tx.raw("k105")}</p>
           {formatCheck.missing.length > 0 && (
-            <button type="button" onClick={insertFormatTopics} className="rounded-full border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)]">
-              + ใส่หัวข้อที่ขาดให้
-            </button>
+            <button type="button" onClick={insertFormatTopics} className="rounded-full border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)]">{tx.raw("k106")}</button>
           )}
         </div>
       )}
@@ -2897,23 +2866,15 @@ function EditPostForm({
               checked={excludeFromSubmission}
               onCheckedChange={(v) => setExcludeFromSubmission(v === true)}
               className="h-3.5 w-3.5"
-            />
-            โพสต์นี้ไม่ใช่รีพอตของวันนี้ (เช่น ถาม/แจ้งอัปเดตเฉยๆ)
-          </label>
+            />{tx.raw("k107")}</label>
           {excludeFromSubmission && (
-            <p className="mt-1 pl-5 text-[10.5px] text-[var(--chart-red)]">
-              จะถูกนับว่า &quot;ยังไม่ส่งรีพอตวันนี้&quot; ในแดชบอร์ด แม้โพสต์นี้จะมีเนื้อหาก็ตาม
-            </p>
+            <p className="mt-1 pl-5 text-[10.5px] text-[var(--chart-red)]">{tx.raw("k108")}</p>
           )}
         </div>
       )}
       <div className="flex items-center justify-end gap-2 pt-1">
-        <Button variant="ghost" size="sm" onClick={onCancel}>
-          ยกเลิก
-        </Button>
-        <Button size="sm" disabled={!title.trim() || missingRequiredImage || busy || formatBlocked} onClick={handleSave}>
-          บันทึกการแก้ไข
-        </Button>
+        <Button variant="ghost" size="sm" onClick={onCancel}>{tx.raw("k63")}</Button>
+        <Button size="sm" disabled={!title.trim() || missingRequiredImage || busy || formatBlocked} onClick={handleSave}>{tx.raw("k109")}</Button>
       </div>
     </div>
   );

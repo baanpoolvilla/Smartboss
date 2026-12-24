@@ -20,6 +20,8 @@ export interface AuthUser {
    * token หมดอายุ/refresh (ดู PLAN_role_only_department_heads_2.md Phase 2.1)
    */
   headOfDepartmentIds: string[];
+  /** ใบเข้าสู่ระบบที่ออกก่อนเวลานี้ใช้ไม่ได้ (คนงานที่เข้าด้วย QR — เครื่องเก่าหลุดทันที) */
+  sessionsFrom?: Date | null;
   /** เปิดยืนยันตัวตน 2 ชั้นแล้ว (ใช้กับ two-factor-gate.ts) */
   twoFactorOn?: boolean;
 }
@@ -47,6 +49,7 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
       },
       headOf: { select: { departmentId: true } },
       organization: { select: { ownerUserId: true } },
+      workerAccess: { select: { managed: true, chatEnabled: true, sessionsFrom: true } },
     },
   });
 
@@ -56,6 +59,8 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
   if (user.disableOn && Date.now() >= user.disableOn.getTime() + (24 - 7) * 3600_000) return null;
 
   const roles = user.roles.map((ur) => ur.role.code);
+  // คนงานที่หัวหน้าเพิ่มให้และไม่ได้เปิดแชท = ไม่มีทางเข้าระบบ (สแกนนิ้วอย่างเดียว)
+  if (user.workerAccess?.managed && !user.workerAccess.chatEnabled && roles.includes("WORKER")) return null;
   // สิทธิ์การใช้งานระบบมาจาก Role อย่างเดียว — แผนก/ตำแหน่งไม่มีสิทธิ์ของตัวเอง
   // อีกต่อไป (ดู DepartmentHead ที่คุม data scope แยกต่างหาก แทน)
   // เจ้าของบริษัท (13/12/2569) ได้สิทธิ์ระดับผู้ดูแลระบบ (ชุดของ ADMIN: ผู้ใช้ บทบาท โมดูล ตั้งค่าทุกโมดูล ความปลอดภัย ดูทั้งบริษัท) เพิ่มจากบทบาท
@@ -81,6 +86,7 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
     permissions,
     isOwner,
     headOfDepartmentIds: user.headOf.map((h) => h.departmentId),
+    sessionsFrom: user.workerAccess?.sessionsFrom ?? null,
     twoFactorOn: !!user.totpEnabledAt,
   };
 }

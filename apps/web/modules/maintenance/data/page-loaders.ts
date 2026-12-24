@@ -1422,7 +1422,23 @@ async function woList(session: OrgSession, params: Params) {
     tracking,
     session.userId,
   );
-  return { showHowto, directory, customStickers, access, formUsers, properties, expenseSet, propCats, doneStubRows, doneFirstIds, hiddenPending, creatorNames, builtRows, tagSuggestions };
+  // ส่งเฉพาะที่หน้าใช้ — ผ่าน API กลางทุกอย่างที่ส่งต้องแปลงเป็นข้อความแล้วแปลงกลับ (บอร์ดที่มีใบเป็นพันใบ)
+  return {
+    showHowto,
+    directory: directory.filter((u) => u.id === session.userId),
+    customStickers,
+    seeAll: access.seeAll,
+    expenseFirst: !!access.expensePendingIds,
+    formUsers,
+    properties,
+    propCats,
+    doneStubRows: doneStubRows.map(({ status: _status, reviewState: _reviewState, requiresExpense: _requiresExpense, ...o }) => o),
+    doneFirstIds,
+    hiddenPendingCount: hiddenPending.size,
+    creatorNames,
+    builtRows,
+    tagSuggestions,
+  };
 }
 
 export const maintenanceLoaders = {

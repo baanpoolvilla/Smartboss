@@ -26,8 +26,10 @@ export function monthRange(month: string): { from: Date; to: Date } {
   return { from, to };
 }
 
-export function monthDisplay(month: string): string {
+export function monthDisplay(month: string, en = false): string {
   const [y, m] = month.split("-").map(Number);
+  if (en) return new Date(Date.UTC(y!, m! - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  if (en) return new Date(Date.UTC(y!, m! - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   return `${THAI_MONTH[m! - 1]} ${y! + 543}`;
 }
 

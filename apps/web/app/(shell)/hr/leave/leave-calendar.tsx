@@ -280,6 +280,7 @@ function PersonToggle({ id, name, off, onToggle }: { id: string; name: string; o
 
 import { CreateMeetingButton, DayMeetings, MeetingCellChips, MeetingCellMark, TodayMeetingsBanner } from "./team-meetings";
 import { useLocale, useTranslations } from "next-intl";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 export function LeaveCalendar({
   month,
@@ -308,6 +309,7 @@ export function LeaveCalendar({
   specialByDate?: Record<string, string>;
   people: PersonLegend[];
 }) {
+  const txa = useHrUiTx();
   const tx = useTranslations("hr");
   const en = useLocale() === "en";
   const isMobile = useIsMobile();
@@ -675,7 +677,7 @@ export function LeaveCalendar({
                   className="text-center text-xs font-semibold text-(--ink)"
                   title={dowFull[i]}
                 >
-                  {d}
+                  {txa.label(d)}
                 </span>
               ))}
             </div>

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@smartboss/ui/components/button";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /**
  * ตัวรับ error ของโมดูลบุคคล
@@ -23,6 +24,7 @@ export default function HrError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const tx = useHrUiTx();
   const isStale =
     error.name === "ChunkLoadError" ||
     /Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(
@@ -38,23 +40,19 @@ export default function HrError({
     <div className="mx-auto max-w-lg px-4 py-16">
       <div className="rounded-(--radius) border border-(--line) bg-(--bg) p-6">
         <h2 className="text-base font-semibold text-(--ink)">
-          {isStale ? "มีการปล่อยเวอร์ชันใหม่ระหว่างที่คุณเปิดหน้านี้ค้างไว้" : "หน้านี้แสดงผลไม่สำเร็จ"}
+          {isStale ? tx.raw("k46") : tx.raw("k47")}
         </h2>
 
         <p className="mt-2 text-sm text-(--ink-soft)">
           {isStale
-            ? "หน้าที่ค้างอยู่ยังเรียกไฟล์ของเวอร์ชันเก่าซึ่งถูกแทนที่ไปแล้ว — กดโหลดใหม่แล้วใช้งานต่อได้เลย ข้อมูลไม่หาย"
-            : "ลองใหม่อีกครั้ง ถ้ายังไม่หายให้แจ้งผู้ดูแลระบบพร้อมข้อความข้างล่าง"}
+            ? tx.raw("k48")
+            : tx.raw("k49")}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" onClick={() => window.location.reload()}>
-            โหลดหน้านี้ใหม่
-          </Button>
+          <Button type="button" onClick={() => window.location.reload()}>{tx.raw("k50")}</Button>
           {!isStale && (
-            <Button type="button" variant="outline" onClick={reset}>
-              ลองใหม่
-            </Button>
+            <Button type="button" variant="outline" onClick={reset}>{tx.raw("k51")}</Button>
           )}
         </div>
 

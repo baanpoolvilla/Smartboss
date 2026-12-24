@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import type { AiGrade } from "@/modules/report_task/lib/boss-brief/instant-rules";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * เกรดที่ AI เสนอใต้รายงาน (TOR แถว 118) — แสดงเฉพาะคนที่ให้คะแนนได้ (เซิร์ฟเวอร์ตรวจซ้ำ) ไม่มีผลกับคะแนนจริง
@@ -39,6 +40,7 @@ async function flush() {
 }
 
 export function AiGradeNote({ postId, createdAt, editedAt }: { postId: string; createdAt: string; editedAt: string | null }) {
+  const tx = useReportFeedTx();
   const grade = useGrades((s) => s.grades[postId]);
   useEffect(() => {
     ask(postId);
@@ -51,10 +53,10 @@ export function AiGradeNote({ postId, createdAt, editedAt }: { postId: string; c
   const edited = !!editedAt && Date.parse(editedAt) > Date.parse(grade.at);
   return (
     <p data-testid="ai-grade" className="pl-[46px] sm:pl-14 pt-2 text-[12px] text-[var(--ink-soft)]">
-      <span className="font-semibold text-[var(--ink)]">AI เสนอเกรด {grade.grade}</span>
+      <span className="font-semibold text-[var(--ink)]">{tx.raw("k570")}{grade.grade}</span>
       {grade.reason ? ` · ${grade.reason}` : ""}
-      {edited ? " · รายงานถูกแก้หลัง AI ตรวจ" : ""}
-      <span className="text-[var(--ink-faint)]"> (เห็นเฉพาะคนที่ให้คะแนนได้ ไม่มีผลกับคะแนน)</span>
+      {edited ? tx.raw("k571") : ""}
+      <span className="text-[var(--ink-faint)]">{tx.raw("k572")}</span>
     </p>
   );
 }

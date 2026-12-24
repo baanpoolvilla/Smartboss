@@ -18,6 +18,8 @@ import { uploadChatMedia } from "./composer";
 import { MessageText } from "./message-text";
 import { ChatModal } from "./new-chat-dialog";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { useChatTx } from "@/lib/area-tx/chat";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
  * โน้ตของห้องแชท (แบบ LINE) — การ์ดในห้อง, หน้าดูโน้ต (คอมเมนต์/ถูกใจ), หน้าเขียน/แก้, แท็บ "โน้ต"
@@ -54,17 +56,18 @@ export function useNoteParam(channelId: string) {
   return { noteId, open, close };
 }
 
-function authorName(users: Record<string, { name: string }>, id: string, meId: string): string {
-  return id === meId ? "คุณ" : (users[id]?.name ?? "สมาชิก");
+function authorName(tx: AreaTx, users: Record<string, { name: string }>, id: string, meId: string): string {
+  return id === meId ? tx.raw("k59") : (users[id]?.name ?? tx.raw("k142"));
 }
 
 // ─── การ์ดในห้อง ─────────────────────────────────────────────────────────
 
 export function NoteCard({ message, mine }: { message: ChatMessageDTO; mine: boolean }) {
+  const tx = useChatTx();
   const { open } = useNoteParam(message.channelId);
   const users = useChatStore((s) => s.users);
   const note = message.note;
-  const who = mine ? "คุณ" : (users[message.authorId]?.name ?? "สมาชิก");
+  const who = mine ? tx.raw("k59") : (users[message.authorId]?.name ?? tx.raw("k142"));
   return (
     <button
       type="button"
@@ -76,7 +79,7 @@ export function NoteCard({ message, mine }: { message: ChatMessageDTO; mine: boo
       )}
     >
       <div className="flex items-center gap-1.5 border-b border-(--line) px-3 py-2 text-[12px] font-semibold text-(--chat-accent-strong)">
-        <NotebookPen className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{who} เพิ่มโน้ต</span>
+        <NotebookPen className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{who}{tx.raw("k385")}</span>
       </div>
       {note ? (
         <div className="flex gap-2.5 px-3 py-2.5">
@@ -92,9 +95,9 @@ export function NoteCard({ message, mine }: { message: ChatMessageDTO; mine: boo
           )}
         </div>
       ) : (
-        <p className="px-3 py-2.5 text-[13px] text-(--ink-soft)">โน้ตนี้ถูกลบแล้ว</p>
+        <p className="px-3 py-2.5 text-[13px] text-(--ink-soft)">{tx.raw("k386")}</p>
       )}
-      {note && <div className="border-t border-(--line) px-3 py-1.5 text-center text-[12px] font-medium text-(--chat-accent-strong)">ดูโน้ต</div>}
+      {note && <div className="border-t border-(--line) px-3 py-1.5 text-center text-[12px] font-medium text-(--chat-accent-strong)">{tx.raw("k387")}</div>}
     </button>
   );
 }
@@ -114,6 +117,7 @@ export function NoteEditor({
   /** message = การ์ดโน้ตที่เพิ่งโพสต์ (สร้างใหม่เท่านั้น) */
   onSaved?: (noteId: string, message?: ChatMessageDTO) => void;
 }) {
+  const tx = useChatTx();
   const [body, setBody] = useState(note?.body ?? "");
   const [images, setImages] = useState<ChatAttachment[]>(note?.attachments ?? []);
   const [uploading, setUploading] = useState(0);
@@ -123,14 +127,14 @@ export function NoteEditor({
   async function addImages(files: File[]) {
     const room = MAX_IMAGES - images.length;
     const picked = files.filter((f) => f.type.startsWith("image/")).slice(0, Math.max(0, room));
-    if (picked.length < files.length) toast.message(`แนบรูปได้ไม่เกิน ${MAX_IMAGES} รูป (เฉพาะรูปภาพ)`);
+    if (picked.length < files.length) toast.message(tx("k388", { p0: String(MAX_IMAGES) }));
     setUploading((n) => n + picked.length);
     for (const f of picked) {
       try {
         const a = await uploadChatMedia(f, "image", () => {});
         setImages((prev) => [...prev, a]);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "อัปโหลดรูปไม่สำเร็จ");
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k389"));
       } finally {
         setUploading((n) => n - 1);
       }
@@ -138,21 +142,21 @@ export function NoteEditor({
   }
 
   async function save() {
-    if (!body.trim()) return toast.error("เขียนเนื้อหาโน้ตก่อน");
+    if (!body.trim()) return toast.error(tx.raw("k390"));
     setSaving(true);
     try {
       if (note) {
         await api.updateNote(note.id, body, images);
-        toast.success("แก้ไขโน้ตแล้ว");
+        toast.success(tx.raw("k391"));
         onSaved?.(note.id);
       } else {
         const { id, message } = await api.createNote(channelId, body, images);
-        toast.success("โพสต์โน้ตแล้ว");
+        toast.success(tx.raw("k392"));
         onSaved?.(id, message);
       }
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "บันทึกโน้ตไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k393"));
     } finally {
       setSaving(false);
     }
@@ -160,7 +164,7 @@ export function NoteEditor({
 
   return (
     <ChatModal
-      title={note ? "แก้ไขโน้ต" : "สร้างโน้ต"}
+      title={note ? tx.raw("k394") : tx.raw("k395")}
       onClose={onClose}
       footer={
         <div className="flex items-center gap-2">
@@ -170,27 +174,26 @@ export function NoteEditor({
             disabled={images.length >= MAX_IMAGES}
             className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft) disabled:opacity-40"
           >
-            <ImagePlus className="h-5 w-5 text-(--chat-accent)" /> รูปภาพ
-          </button>
+            <ImagePlus className="h-5 w-5 text-(--chat-accent)" />{tx.raw("k396")}</button>
           <button
             type="button"
             onClick={() => void save()}
             disabled={saving || uploading > 0 || !body.trim()}
             className="ml-auto h-10 rounded-xl bg-(--chat-accent) px-5 text-sm font-semibold text-white disabled:opacity-40"
           >
-            {saving ? "กำลังบันทึก…" : uploading > 0 ? "กำลังอัปโหลดรูป…" : note ? "บันทึก" : "โพสต์"}
+            {saving ? tx.raw("k304") : uploading > 0 ? tx.raw("k397") : note ? tx.raw("k31") : tx.raw("k398")}
           </button>
         </div>
       }
     >
-      <PasteDropFiles label="ปล่อยเพื่อแนบรูปในโน้ต">
+      <PasteDropFiles label={tx.raw("k399")}>
       <div className="flex flex-col gap-3 p-4">
         <textarea
           autoFocus
           value={body}
           onChange={(e) => setBody(e.target.value)}
           maxLength={10_000}
-          placeholder="เขียนโน้ต เช่น สรุปประชุม ขั้นตอนงาน ข้อมูลที่ทุกคนในห้องต้องรู้"
+          placeholder={tx.raw("k400")}
           className="min-h-48 w-full resize-y rounded-xl border border-(--line) bg-(--bg) p-3 text-base leading-relaxed focus:border-(--chat-accent) focus:outline-none sm:text-sm"
         />
         {(images.length > 0 || uploading > 0) && (
@@ -203,7 +206,7 @@ export function NoteEditor({
                   type="button"
                   onClick={() => setImages((prev) => prev.filter((x) => x.url !== a.url))}
                   className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white"
-                  aria-label="เอารูปออก"
+                  aria-label={tx.raw("k401")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -216,7 +219,7 @@ export function NoteEditor({
             ))}
           </div>
         )}
-        <p className="text-[11.5px] text-(--ink-soft)">โน้ตเก็บถาวร ไม่หมดอายุเหมือนรูปในแชท · ทุกคนในห้องเห็น คอมเมนต์ และกดถูกใจได้</p>
+        <p className="text-[11.5px] text-(--ink-soft)">{tx.raw("k402")}</p>
         <input
           ref={fileRef}
           type="file"
@@ -246,6 +249,7 @@ export function NoteViewer({
   onClose: () => void;
   onOpenMedia: (items: ChatAttachment[], i: number) => void;
 }) {
+  const tx = useChatTx();
   const users = useChatStore((s) => s.users);
   const meId = useChatStore((s) => s.meId);
   const [data, setData] = useState<{ note: ChatNoteDTO; comments: ChatNoteCommentDTO[] } | null>(null);
@@ -286,7 +290,7 @@ export function NoteViewer({
       setData((d) => (d ? { note: { ...d.note, commentCount: d.note.commentCount + 1 }, comments: [...d.comments.filter((x) => x.id !== c.id), c] } : d));
       setTimeout(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ส่งคอมเมนต์ไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k403"));
     } finally {
       setSending(false);
     }
@@ -302,17 +306,17 @@ export function NoteViewer({
       setData((d) => (d ? { ...d, note: { ...d.note, likeUserIds } } : d));
     } catch {
       setData((d) => (d ? { ...d, note: { ...d.note, likeUserIds: data.note.likeUserIds } } : d));
-      toast.error("กดถูกใจไม่สำเร็จ");
+      toast.error(tx.raw("k404"));
     }
   }
 
   async function removeNote() {
     try {
       await api.deleteNote(noteId);
-      toast.success("ลบโน้ตแล้ว");
+      toast.success(tx.raw("k405"));
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ลบโน้ตไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k406"));
     }
   }
 
@@ -322,7 +326,7 @@ export function NoteViewer({
       setData((d) => (d ? { ...d, comments: d.comments.map((x) => (x.id === next.id ? { ...x, ...next } : x)) } : d));
       setEditingCommentId(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "แก้คอมเมนต์ไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k407"));
     }
   }
 
@@ -331,7 +335,7 @@ export function NoteViewer({
       await api.deleteNoteComment(noteId, c.id);
       setData((d) => (d ? { note: { ...d.note, commentCount: d.note.commentCount - 1 }, comments: d.comments.filter((x) => x.id !== c.id) } : d));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ลบคอมเมนต์ไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k408"));
     }
   }
 
@@ -344,7 +348,7 @@ export function NoteViewer({
 
   return (
     <ChatModal
-      title="โน้ต"
+      title={tx.raw("k409")}
       onClose={onClose}
       footer={
         note && (
@@ -366,14 +370,14 @@ export function NoteViewer({
               }}
               rows={1}
               maxLength={2000}
-              placeholder="เขียนคอมเมนต์…"
+              placeholder={tx.raw("k410")}
               className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl bg-(--bg-soft) px-3.5 py-2.5 text-base focus:outline-none sm:text-sm"
             />
             <button
               type="submit"
               disabled={!comment.trim() || sending}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--chat-accent) text-white disabled:opacity-40"
-              aria-label="ส่งคอมเมนต์"
+              aria-label={tx.raw("k411")}
             >
               <SendHorizontal className="h-5 w-5" />
             </button>
@@ -382,24 +386,23 @@ export function NoteViewer({
       }
     >
       {missing ? (
-        <p className="py-16 text-center text-sm text-(--ink-soft)">ไม่พบโน้ตนี้ อาจถูกลบไปแล้ว</p>
+        <p className="py-16 text-center text-sm text-(--ink-soft)">{tx.raw("k412")}</p>
       ) : !note ? (
         <p className="flex items-center justify-center gap-2 py-16 text-sm text-(--ink-soft)">
-          <Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลด…
-        </p>
+          <Loader2 className="h-4 w-4 animate-spin" />{tx.raw("k413")}</p>
       ) : (
         <div className="pb-2">
           <div className="relative flex items-center gap-3 px-4 pt-4">
             <ChatAvatar name={users[note.authorId]?.name ?? "?"} src={users[note.authorId]?.avatarUrl} colorKey={note.authorId} className="h-10 w-10" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-(--ink)">{authorName(users, note.authorId, meId)}</p>
+              <p className="truncate text-sm font-semibold text-(--ink)">{authorName(tx, users, note.authorId, meId)}</p>
               <p className="text-[12px] text-(--ink-soft)">
-                {formatDayLabel(note.createdAt)} {formatClock(note.createdAt)}
-                {note.edited && ` · แก้ไขแล้ว ${formatEditWhen(note.updatedAt)}`}
+                {formatDayLabel(note.createdAt, tx.en)} {formatClock(note.createdAt)}
+                {note.edited && tx("k414", { p0: String(formatEditWhen(note.updatedAt)) })}
               </p>
             </div>
             {note.canEdit && (
-              <button type="button" onClick={() => setMenu((v) => !v)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="จัดการโน้ต">
+              <button type="button" onClick={() => setMenu((v) => !v)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k415")}>
                 <MoreHorizontal className="h-5 w-5" />
               </button>
             )}
@@ -415,8 +418,7 @@ export function NoteViewer({
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-(--bg-soft)"
                   >
-                    <Pencil className="h-4 w-4 text-(--ink-soft)" /> แก้ไขโน้ต
-                  </button>
+                    <Pencil className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k416")}</button>
                   <button
                     type="button"
                     onClick={() => {
@@ -426,7 +428,7 @@ export function NoteViewer({
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-(--danger) hover:bg-(--bg-soft)"
                   >
-                    <Trash2 className="h-4 w-4" /> {confirmDelete ? "กดอีกครั้งเพื่อลบ" : "ลบโน้ต"}
+                    <Trash2 className="h-4 w-4" /> {confirmDelete ? tx.raw("k308") : tx.raw("k417")}
                   </button>
                 </div>
               </>
@@ -459,27 +461,27 @@ export function NoteViewer({
               onClick={() => void like()}
               className={cn("flex items-center gap-1.5 text-sm", liked ? "font-semibold text-rose-500" : "text-(--ink-soft)")}
             >
-              <Heart className={cn("h-5 w-5", liked && "fill-current")} /> ถูกใจ {note.likeUserIds.length > 0 && note.likeUserIds.length}
+              <Heart className={cn("h-5 w-5", liked && "fill-current")} />{tx.raw("k418")}{note.likeUserIds.length > 0 && note.likeUserIds.length}
             </button>
             <span className="flex items-center gap-1.5 text-sm text-(--ink-soft)">
-              <MessageCircle className="h-5 w-5" /> คอมเมนต์ {data.comments.length > 0 && data.comments.length}
+              <MessageCircle className="h-5 w-5" />{tx.raw("k419")}{data.comments.length > 0 && data.comments.length}
             </span>
           </div>
           {note.likeUserIds.length > 0 && (
             <p className="px-4 pt-2 text-[12px] text-(--ink-soft)">
               <Heart className="mr-1 inline h-3 w-3 fill-rose-500 text-rose-500" />
-              {note.likeUserIds.map((id) => authorName(users, id, meId)).join(", ")}
+              {note.likeUserIds.map((id) => authorName(tx, users, id, meId)).join(", ")}
             </p>
           )}
 
           <div className="px-4 pt-2">
-            {data.comments.length === 0 && <p className="py-4 text-center text-[13px] text-(--ink-soft)">ยังไม่มีคอมเมนต์</p>}
+            {data.comments.length === 0 && <p className="py-4 text-center text-[13px] text-(--ink-soft)">{tx.raw("k420")}</p>}
             {data.comments.map((c) => (
               <div key={c.id} className="group flex gap-2.5 py-2">
                 <ChatAvatar name={users[c.authorId]?.name ?? "?"} src={users[c.authorId]?.avatarUrl} colorKey={c.authorId} className="h-8 w-8" />
                 <div className="min-w-0 flex-1">
                   <div className="rounded-2xl rounded-tl-md bg-(--bg-soft) px-3 py-2">
-                    <p className="text-[12px] font-semibold text-(--ink)">{authorName(users, c.authorId, meId)}</p>
+                    <p className="text-[12px] font-semibold text-(--ink)">{authorName(tx, users, c.authorId, meId)}</p>
                     {editingCommentId === c.id ? (
                       <CommentEditBox
                         initial={c.body}
@@ -494,17 +496,13 @@ export function NoteViewer({
                     )}
                   </div>
                   <p className="mt-0.5 flex flex-wrap gap-x-3 px-2 text-[11px] text-(--ink-soft)">
-                    {formatDayLabel(c.createdAt)} {formatClock(c.createdAt)}
+                    {formatDayLabel(c.createdAt, tx.en)} {formatClock(c.createdAt)}
                     {c.editedAt && editingCommentId !== c.id && <EditedBadge editedAt={c.editedAt} />}
                     {c.canEdit && editingCommentId !== c.id && (
-                      <button type="button" onClick={() => setEditingCommentId(c.id)} className="hover:text-(--ink) hover:underline">
-                        แก้ไข
-                      </button>
+                      <button type="button" onClick={() => setEditingCommentId(c.id)} className="hover:text-(--ink) hover:underline">{tx.raw("k421")}</button>
                     )}
                     {c.canDelete && editingCommentId !== c.id && (
-                      <button type="button" onClick={() => void removeComment(c)} className="hover:text-(--danger) hover:underline">
-                        ลบ
-                      </button>
+                      <button type="button" onClick={() => void removeComment(c)} className="hover:text-(--danger) hover:underline">{tx.raw("k47")}</button>
                     )}
                   </p>
                 </div>
@@ -521,6 +519,7 @@ export function NoteViewer({
 // ─── แท็บ "โน้ต" ในข้อมูลห้อง ─────────────────────────────────────────────
 
 export function NotesTab({ channelId, onCreate }: { channelId: string; onCreate: () => void }) {
+  const tx = useChatTx();
   const users = useChatStore((s) => s.users);
   const meId = useChatStore((s) => s.meId);
   const { open } = useNoteParam(channelId);
@@ -551,13 +550,12 @@ export function NotesTab({ channelId, onCreate }: { channelId: string; onCreate:
           onClick={onCreate}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-(--chat-accent) py-2.5 text-sm font-medium text-(--chat-accent-strong) hover:bg-(--chat-accent-soft)"
         >
-          <NotebookPen className="h-4 w-4" /> สร้างโน้ต
-        </button>
+          <NotebookPen className="h-4 w-4" />{tx.raw("k422")}</button>
       </div>
       {!notes ? (
-        <p className="py-10 text-center text-sm text-(--ink-soft)">กำลังโหลด…</p>
+        <p className="py-10 text-center text-sm text-(--ink-soft)">{tx.raw("k12")}</p>
       ) : notes.length === 0 ? (
-        <p className="px-6 py-10 text-center text-sm text-(--ink-soft)">ยังไม่มีโน้ต — ใช้เก็บเรื่องที่ทุกคนในห้องต้องรู้ เช่น สรุปประชุม ขั้นตอนงาน</p>
+        <p className="px-6 py-10 text-center text-sm text-(--ink-soft)">{tx.raw("k423")}</p>
       ) : (
         notes.map((n) => {
           const thumb = n.attachments[0];
@@ -567,7 +565,7 @@ export function NotesTab({ channelId, onCreate }: { channelId: string; onCreate:
                 <p className="line-clamp-2 whitespace-pre-wrap break-words text-sm text-(--ink)">{n.body}</p>
                 <p className="mt-1 flex items-center gap-2 text-[11.5px] text-(--ink-soft)">
                   <span className="truncate">
-                    {authorName(users, n.authorId, meId)} · {formatDayLabel(n.createdAt)}
+                    {authorName(tx, users, n.authorId, meId)} · {formatDayLabel(n.createdAt, tx.en)}
                   </span>
                   {n.likeUserIds.length > 0 && (
                     <span className="flex shrink-0 items-center gap-0.5">

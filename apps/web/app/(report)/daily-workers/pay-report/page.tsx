@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { bangkokToday, summarize, type WorkerMoney } from "@/modules/daily_worker/lib/data";
 import { baht, shiftLabel } from "@/modules/daily_worker/lib/types";
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "เอกสารค่าแรงคนงาน · Smartboss" };
@@ -12,8 +14,8 @@ export const metadata = { title: "เอกสารค่าแรงคนง�
 const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const WD = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const STATUS: Record<string, string> = { m: "มา", s: "สาย", x: "ขาด", n: "ไม่มา", o: "หยุด", l: "ลา", r: "หยุดกะ" };
-const thDay = (date: string) => `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(0, 4)) + 543}`;
-const thMonth = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${Number(m.slice(0, 4)) + 543}`;
+const thDay = (tx: AreaTx, date: string) => `${Number(date.slice(8))} ${tx.label(MONTHS[Number(date.slice(5, 7)) - 1])} ${Number(date.slice(0, 4)) + (tx.en ? 0 : 543)}`;
+const thMonth = (tx: AreaTx, m: string) => `${tx.label(MONTHS[Number(m.slice(5, 7)) - 1])} ${Number(m.slice(0, 4)) + (tx.en ? 0 : 543)}`;
 
 /**
  * เอกสารค่าแรงคนงาน (PDF) — ผู้ใช้ขอ 19/10/2569 "วันนี้ได้เท่าไหร่ เดือนนั้นได้เท่าไหร่ ยอดจ่ายไปเท่าไหร่ทั้งเดือน"
@@ -22,13 +24,14 @@ const thMonth = (m: string) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${Number(m.
  * อยู่นอกกลุ่ม (shell) ให้ไม่มีเมนูแอปติดตอนพิมพ์ · ตัวเลขทั้งหมดมาจาก loadMoney ตัวเดียวกับหน้าจ่ายเงิน
  */
 export default async function PayReportPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; employment?: string }> }) {
+  const tx = await getAreaTx("pay-page");
 
   const sp = await searchParams;
   const today = bangkokToday();
   const monthMode = !!sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month);
   const date = !monthMode && sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && sp.date <= today ? sp.date : today;
   const month = monthMode ? sp.month! : date.slice(0, 7);
-  const generatedAt = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date());
+  const generatedAt = new Intl.DateTimeFormat(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date());
   const r2 = (n: number) => Math.round(n * 100) / 100;  const _data = await readData("dw.payReport", { ...sp });
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { res, unlinked } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
@@ -49,9 +52,7 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
       `}</style>
       <div className="border-b border-(--line) bg-(--bg) print:hidden">
         <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-3 px-4 py-3">
-          <Link href={monthMode ? `/daily-workers/pay?month=${month}` : `/daily-workers/pay?date=${date}`} className="text-sm text-(--ink-soft) hover:text-(--ink)">
-            ← กลับหน้าจ่ายเงิน
-          </Link>
+          <Link href={monthMode ? `/daily-workers/pay?month=${month}` : `/daily-workers/pay?date=${date}`} className="text-sm text-(--ink-soft) hover:text-(--ink)">{tx.raw("k1")}</Link>
           <span className="ml-auto" />
           <PrintButton />
         </div>
@@ -60,21 +61,20 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
       <main data-paper className="doc mx-auto my-6 max-w-[210mm] bg-white px-6 py-8 text-black shadow print:m-0 print:max-w-none print:p-0 print:shadow-none sm:px-10">
         {monthMode ? (
           <>
-            <h1 className="text-lg font-bold">สรุปค่าแรงคนงาน · {thMonth(month)}</h1>
-            <p className="mb-4 text-xs text-neutral-600">
-              พิมพ์เมื่อ {generatedAt} · ข้อมูลถึง {thDay(res.data.today.startsWith(month) ? res.data.today : `${month}-${String(res.data.days).padStart(2, "0")}`)}
+            <h1 className="text-lg font-bold">{tx.raw("k2")}{thMonth(tx, month)}</h1>
+            <p className="mb-4 text-xs text-neutral-600">{tx.raw("k3")}{generatedAt}{tx.raw("k4")}{thDay(tx, res.data.today.startsWith(month) ? res.data.today : `${month}-${String(res.data.days).padStart(2, "0")}`)}
             </p>
             <table>
               <thead>
                 <tr>
-                  <th>คนงาน</th>
-                  <th className="n">มา (วัน)</th>
-                  <th className="n">สาย/กลับก่อน (นาที)</th>
-                  <th className="n">ขาด</th>
-                  <th className="n">ยกมา</th>
-                  <th className="n">ได้ทั้งเดือน</th>
-                  <th className="n">จ่ายทั้งเดือน</th>
-                  <th className="n">คงเหลือ</th>
+                  <th>{tx.raw("k5")}</th>
+                  <th className="n">{tx.raw("k6")}</th>
+                  <th className="n">{tx.raw("k7")}</th>
+                  <th className="n">{tx.raw("k8")}</th>
+                  <th className="n">{tx.raw("k9")}</th>
+                  <th className="n">{tx.raw("k10")}</th>
+                  <th className="n">{tx.raw("k11")}</th>
+                  <th className="n">{tx.raw("k12")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -94,7 +94,7 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
                   );
                 })}
                 <tr>
-                  <th>รวม</th>
+                  <th>{tx.raw("k13")}</th>
                   <th className="n" colSpan={3}></th>
                   <th className="n">{baht(r2(rows.reduce((t, r) => t + r.opening, 0)))}</th>
                   <th className="n">{baht(r2(rows.reduce((t, r) => t + r.earned, 0)))}</th>
@@ -103,20 +103,20 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
                 </tr>
               </tbody>
             </table>
-            <p className="mt-1 text-[10.5px] text-neutral-600">คงเหลือ = ยกมา + ได้ − จ่าย · บวก = ค้างจ่าย · ลบ = เบิกเกิน</p>
+            <p className="mt-1 text-[10.5px] text-neutral-600">{tx.raw("k14")}</p>
 
             {unlinked.length > 0 && (
               <>
-                <h2 className="mt-6 text-sm font-bold">คนที่ยังไม่มีในระบบ · OT เดือนนี้</h2>
-                <p className="mb-1 text-[10.5px] text-neutral-600">จ่ายเงินสดหรือโอน ไม่รวมกับยอดข้างบน · ใบรออนุมัติยังไม่นับยอด</p>
+                <h2 className="mt-6 text-sm font-bold">{tx.raw("k15")}</h2>
+                <p className="mb-1 text-[10.5px] text-neutral-600">{tx.raw("k16")}</p>
                 <table>
                   <thead>
                     <tr>
-                      <th>ชื่อ</th>
-                      <th className="n">ได้</th>
-                      <th className="n">จ่ายแล้ว</th>
-                      <th className="n">ค้างจ่าย</th>
-                      <th>จ่ายวันไหน</th>
+                      <th>{tx.raw("k17")}</th>
+                      <th className="n">{tx.raw("k18")}</th>
+                      <th className="n">{tx.raw("k19")}</th>
+                      <th className="n">{tx.raw("k20")}</th>
+                      <th>{tx.raw("k21")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -124,11 +124,11 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
                       const pays = p.items.flatMap((x) => x.payments.filter((y) => !y.voided));
                       return (
                         <tr key={p.key}>
-                          <td>{p.name}{p.pending > 0 && ` (รออนุมัติ ${p.pending} ใบ)`}</td>
+                          <td>{p.name}{p.pending > 0 && tx("k22", { p0: String(p.pending) })}</td>
                           <td className="n">{baht(p.earned)}</td>
                           <td className="n">{baht(p.paid)}</td>
                           <td className="n">{baht(p.owed)}</td>
-                          <td>{pays.length > 0 ? pays.map((x) => `${thDay(x.paidOn)} ${baht(x.amount)}`).join(" · ") : "ยังไม่จ่าย"}</td>
+                          <td>{pays.length > 0 ? pays.map((x) => `${thDay(tx, x.paidOn)} ${baht(x.amount)}`).join(" · ") : tx.raw("k23")}</td>
                         </tr>
                       );
                     })}
@@ -143,21 +143,21 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
           </>
         ) : (
           <>
-            <h1 className="text-lg font-bold">ใบจ่ายค่าแรงคนงาน · {thDay(date)}</h1>
-            <p className="mb-4 text-xs text-neutral-600">พิมพ์เมื่อ {generatedAt}</p>
+            <h1 className="text-lg font-bold">{tx.raw("k24")}{thDay(tx, date)}</h1>
+            <p className="mb-4 text-xs text-neutral-600">{tx.raw("k3")}{generatedAt}</p>
             <table>
               <thead>
                 <tr>
-                  <th>คนงาน</th>
-                  <th>ลงเวลา</th>
-                  <th className="n">ยกมา</th>
-                  <th className="n">ค่าแรง</th>
-                  <th className="n">หัก</th>
+                  <th>{tx.raw("k5")}</th>
+                  <th>{tx.raw("k25")}</th>
+                  <th className="n">{tx.raw("k9")}</th>
+                  <th className="n">{tx.raw("k26")}</th>
+                  <th className="n">{tx.raw("k27")}</th>
                   <th className="n">OT</th>
-                  <th className="n">ได้วันนี้</th>
-                  <th className="n">จ่าย</th>
-                  <th className="n">คงเหลือ</th>
-                  <th style={{ width: "22%" }}>เซ็นรับเงิน</th>
+                  <th className="n">{tx.raw("k28")}</th>
+                  <th className="n">{tx.raw("k29")}</th>
+                  <th className="n">{tx.raw("k12")}</th>
+                  <th style={{ width: "22%" }}>{tx.raw("k30")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -168,11 +168,11 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
                     <tr key={r.worker.employmentId}>
                       <td>{r.worker.name}</td>
                       <td>
-                        {c?.s ? STATUS[c.s] : "—"}
+                        {c?.s ? tx.label(STATUS[c.s]) : "—"}
                         {c?.inAt && ` ${c.inAt}–${c.outAt ?? "?"}`}
-                        {c?.lateMin ? ` สาย ${c.lateMin}น.` : ""}
-                        {c?.earlyMin ? ` กลับก่อน ${c.earlyMin}น.` : ""}
-                        {c?.edit ? ` (แก้เวลาโดย ${c.edit.byName})` : ""}
+                        {c?.lateMin ? tx("k31", { p0: String(c.lateMin) }) : ""}
+                        {c?.earlyMin ? tx("k32", { p0: String(c.earlyMin) }) : ""}
+                        {c?.edit ? tx("k33", { p0: String(c.edit.byName) }) : ""}
                       </td>
                       <td className="n">{baht(d?.carried ?? r.opening)}</td>
                       <td className="n">{c?.pay ? baht(c.pay.wage) : "—"}</td>
@@ -186,7 +186,7 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
                   );
                 })}
                 <tr>
-                  <th colSpan={6}>รวม</th>
+                  <th colSpan={6}>{tx.raw("k13")}</th>
                   <th className="n">{baht(r2(rows.reduce((t, r) => t + (r.days.find((x) => x.date === date)?.earned ?? 0), 0)))}</th>
                   <th className="n">{baht(r2(rows.reduce((t, r) => t + (r.days.find((x) => x.date === date)?.paid ?? 0), 0)))}</th>
                   <th className="n">{baht(r2(rows.reduce((t, r) => t + (r.days.find((x) => x.date === date)?.balance ?? r.opening), 0)))}</th>
@@ -194,20 +194,18 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
                 </tr>
               </tbody>
             </table>
-            <p className="mt-1 text-[10.5px] text-neutral-600">
-              หักสาย/กลับก่อน นาทีละ ค่าแรง÷480 · OT = ชั่วโมง × ค่าแรง÷8 × % · คงเหลือ = ยกมา + ได้วันนี้ − จ่าย (บวก = ค้างจ่าย ลบ = เบิกเกิน)
-            </p>
+            <p className="mt-1 text-[10.5px] text-neutral-600">{tx.raw("k34")}</p>
             {rows.some((r) => r.days.find((x) => x.date === date)?.payments.some((p) => p.kind === "advance")) && (
               <p className="mt-2 text-[11px]">
-                <b>เบิกล่วงหน้าวันนี้:</b>{" "}
+                <b>{tx.raw("k35")}</b>{" "}
                 {rows
-                  .flatMap((r) => (r.days.find((x) => x.date === date)?.payments ?? []).filter((p) => p.kind === "advance").map((p) => `${r.worker.name} ${baht(p.amount)} (${p.note}) บันทึกโดย ${p.byName}`))
+                  .flatMap((r) => (r.days.find((x) => x.date === date)?.payments ?? []).filter((p) => p.kind === "advance").map((p) => tx("k36", { p0: String(r.worker.name), p1: String(baht(p.amount)), p2: String(p.note), p3: String(p.byName) })))
                   .join(" · ")}
               </p>
             )}
             <div className="mt-10 grid grid-cols-2 gap-10 text-xs">
-              <div className="border-t border-neutral-400 pt-1 text-center">ผู้จ่ายเงิน</div>
-              <div className="border-t border-neutral-400 pt-1 text-center">ผู้ตรวจ (HR)</div>
+              <div className="border-t border-neutral-400 pt-1 text-center">{tx.raw("k37")}</div>
+              <div className="border-t border-neutral-400 pt-1 text-center">{tx.raw("k38")}</div>
             </div>
           </>
         )}
@@ -216,29 +214,29 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
   );
 }
 
-function WorkerDays({ r, month }: { r: WorkerMoney; month: string }) {
+async function WorkerDays({ r, month }: { r: WorkerMoney; month: string }) {
+  const tx = await getAreaTx("pay-page");
   const w = r.worker;
   return (
     <section className="mt-8 print:break-before-page">
       <h2 className="text-base font-bold">
-        {w.name} {w.employeeCode && <span className="font-normal text-neutral-500">({w.employeeCode})</span>} · {thMonth(month)}
+        {w.name} {w.employeeCode && <span className="font-normal text-neutral-500">({w.employeeCode})</span>} · {thMonth(tx, month)}
       </h2>
-      <p className="mb-2 text-xs text-neutral-600">
-        กะ {shiftLabel(w) ?? "-"} · ค่าแรง {w.dailyWage === null ? "ยังไม่ตั้ง" : `${baht(w.dailyWage)} บาท/วัน`} · ยกมา {baht(r.opening)}
+      <p className="mb-2 text-xs text-neutral-600">{tx.raw("k39")}{shiftLabel(w) ?? "-"}{tx.raw("k40")}{w.dailyWage === null ? tx.raw("k41") : tx("k42", { p0: String(baht(w.dailyWage)) })}{tx.raw("k43")}{baht(r.opening)}
       </p>
       <table>
         <thead>
           <tr>
-            <th>วันที่</th>
-            <th>สถานะ</th>
-            <th>เข้า–ออก</th>
-            <th className="n">สาย/กลับก่อน</th>
-            <th className="n">ค่าแรง</th>
-            <th className="n">หัก</th>
+            <th>{tx.raw("k44")}</th>
+            <th>{tx.raw("k45")}</th>
+            <th>{tx.raw("k46")}</th>
+            <th className="n">{tx.raw("k47")}</th>
+            <th className="n">{tx.raw("k26")}</th>
+            <th className="n">{tx.raw("k27")}</th>
             <th className="n">OT</th>
-            <th className="n">ได้</th>
-            <th className="n">จ่าย</th>
-            <th className="n">คงเหลือ</th>
+            <th className="n">{tx.raw("k18")}</th>
+            <th className="n">{tx.raw("k29")}</th>
+            <th className="n">{tx.raw("k12")}</th>
           </tr>
         </thead>
         <tbody>
@@ -247,10 +245,10 @@ function WorkerDays({ r, month }: { r: WorkerMoney; month: string }) {
             return (
               <tr key={d.date}>
                 <td>
-                  {WD[new Date(`${d.date}T12:00:00Z`).getUTCDay()]} {Number(d.date.slice(8))}
+                  {tx.label(WD[new Date(`${d.date}T12:00:00Z`).getUTCDay()])} {Number(d.date.slice(8))}
                 </td>
                 <td>
-                  {c?.s ? STATUS[c.s] : "—"}
+                  {c?.s ? tx.label(STATUS[c.s]) : "—"}
                   {c?.edit ? " *" : ""}
                 </td>
                 <td>{c?.inAt ? `${c.inAt}–${c.outAt ?? "?"}` : ""}</td>
@@ -261,21 +259,21 @@ function WorkerDays({ r, month }: { r: WorkerMoney; month: string }) {
                 <td className="n">{d.earned ? baht(d.earned) : ""}</td>
                 <td className="n">
                   {d.paid ? baht(d.paid) : ""}
-                  {d.payments.some((p) => p.kind === "advance") ? " (เบิก)" : ""}
+                  {d.payments.some((p) => p.kind === "advance") ? tx.raw("k48") : ""}
                 </td>
                 <td className="n">{baht(d.balance)}</td>
               </tr>
             );
           })}
           <tr>
-            <th colSpan={7}>รวมเดือน</th>
+            <th colSpan={7}>{tx.raw("k49")}</th>
             <th className="n">{baht(r.earned)}</th>
             <th className="n">{baht(r.paid)}</th>
             <th className="n">{baht(r.closing)}</th>
           </tr>
         </tbody>
       </table>
-      <p className="mt-1 text-[10.5px] text-neutral-600">* = ผู้ดูแลแก้เวลา (ดูเหตุผลในระบบ) · สาย/กลับก่อนเป็นนาที</p>
+      <p className="mt-1 text-[10.5px] text-neutral-600">{tx.raw("k50")}</p>
     </section>
   );
 }

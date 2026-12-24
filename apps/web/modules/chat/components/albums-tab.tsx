@@ -9,6 +9,7 @@ import * as api from "../lib/api";
 import type { ChatAlbumDTO, ChatAlbumItemDTO, ChatAttachment } from "../types";
 import { uploadChatMedia } from "./composer";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /** เซิร์ฟเวอร์รับเพิ่มเข้าอัลบั้มครั้งละไม่เกิน 50 รูป (MAX_ITEMS_PER_ADD ใน data/albums.ts) */
 const ALBUM_BATCH = 50;
@@ -28,6 +29,7 @@ export function AlbumsTab({
   /** เปิดอัลบั้มนี้เลย (กดการ์ดอัลบั้มในแชท) */
   openRequest?: { id: string; n: number } | null;
 }) {
+  const tx = useChatTx();
   const [albums, setAlbums] = useState<ChatAlbumDTO[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(openRequest?.id ?? null);
   // คำขอเปิดใหม่ (กดการ์ดอีกใบ/ใบเดิมซ้ำ) — ปรับตอน render ตามแนวของ React ไม่ใช้ effect
@@ -79,15 +81,13 @@ export function AlbumsTab({
       setCreating(false);
       setOpenId(id);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "สร้างอัลบั้มไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k7"));
     }
   }
 
   return (
     <div className="p-3">
-      <p className="mb-3 rounded-lg bg-(--bg-soft) px-3 py-2 text-[12px] text-(--ink-soft)">
-        รูป/วิดีโอในแชทเปิดดูได้ 30 วัน — อยากเก็บไว้ถาวร บันทึกลงอัลบั้ม (กดดูรูป แล้วกด &ldquo;บันทึกลงอัลบั้ม&rdquo;)
-      </p>
+      <p className="mb-3 rounded-lg bg-(--bg-soft) px-3 py-2 text-[12px] text-(--ink-soft)">{tx.raw("k15")}</p>
       {creating ? (
         <form
           className="mb-3 flex gap-2"
@@ -102,13 +102,11 @@ export function AlbumsTab({
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={100}
-            placeholder="ชื่ออัลบั้ม"
+            placeholder={tx.raw("k16")}
             className="min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink) focus-visible:border-(--chat-accent) focus-visible:outline-none"
           />
-          <button type="submit" disabled={!newName.trim()} className="rounded-xl bg-(--chat-accent) px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
-            สร้าง
-          </button>
-          <button type="button" onClick={() => setCreating(false)} className="rounded-xl px-2 text-(--ink-soft)" aria-label="ยกเลิก">
+          <button type="submit" disabled={!newName.trim()} className="rounded-xl bg-(--chat-accent) px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{tx.raw("k17")}</button>
+          <button type="button" onClick={() => setCreating(false)} className="rounded-xl px-2 text-(--ink-soft)" aria-label={tx.raw("k18")}>
             <X className="h-4 w-4" />
           </button>
         </form>
@@ -118,12 +116,11 @@ export function AlbumsTab({
           onClick={() => setCreating(true)}
           className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-(--line) py-2.5 text-sm font-medium text-(--chat-accent-strong) hover:bg-(--bg-soft)"
         >
-          <Plus className="h-4 w-4" /> สร้างอัลบั้ม
-        </button>
+          <Plus className="h-4 w-4" />{tx.raw("k19")}</button>
       )}
 
-      {!albums && <p className="py-8 text-center text-sm text-(--ink-soft)">กำลังโหลด…</p>}
-      {albums?.length === 0 && <p className="py-8 text-center text-sm text-(--ink-soft)">ยังไม่มีอัลบั้ม</p>}
+      {!albums && <p className="py-8 text-center text-sm text-(--ink-soft)">{tx.raw("k12")}</p>}
+      {albums?.length === 0 && <p className="py-8 text-center text-sm text-(--ink-soft)">{tx.raw("k20")}</p>}
       <div className="grid grid-cols-2 gap-3">
         {albums?.map((a) => (
           <button key={a.id} type="button" onClick={() => setOpenId(a.id)} className="text-left">
@@ -138,7 +135,7 @@ export function AlbumsTab({
               )}
             </span>
             <span className="mt-1.5 block truncate text-sm font-medium text-(--ink)">{a.name}</span>
-            <span className="text-[11.5px] text-(--ink-soft)">{a.itemCount} รายการ</span>
+            <span className="text-[11.5px] text-(--ink-soft)">{a.itemCount}{tx.raw("k14")}</span>
           </button>
         ))}
       </div>
@@ -167,6 +164,7 @@ function AlbumView({
   onBack: () => void;
   onOpenMedia: (items: ChatAttachment[], i: number) => void;
 }) {
+  const tx = useChatTx();
   const [data, setData] = useState<Awaited<ReturnType<typeof api.fetchAlbum>> | null>(null);
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState<{ done: number; total: number; waitUntil?: number } | null>(null);
@@ -184,7 +182,7 @@ function AlbumView({
       .fetchAlbum(albumId)
       .then(setData)
       .catch((err) => {
-        toast.error(err instanceof Error ? err.message : "โหลดอัลบั้มไม่สำเร็จ");
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k21"));
         onBack();
       });
   }, [albumId, onBack]);
@@ -204,7 +202,7 @@ function AlbumView({
   // (ปิดหน้าไปกลางทาง รูปที่บันทึกแล้วไม่หาย) · อัปถี่จนโดนจำกัด → รอตามเวลาที่เซิร์ฟเวอร์บอกแล้วอัปต่อเอง ไม่ข้ามรูป
   async function addFiles(files: File[]) {
     const media = files.filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
-    if (media.length === 0) return toast.error("เลือกรูปหรือวิดีโอ");
+    if (media.length === 0) return toast.error(tx.raw("k22"));
     setUploading({ done: 0, total: media.length });
     let pending: api.AlbumItemInput[] = [];
     let failedSave = false;
@@ -216,7 +214,7 @@ function AlbumView({
         await api.addAlbumItems(albumId, batch);
       } catch (err) {
         failedSave = true;
-        toast.error(err instanceof Error ? err.message : "เพิ่มรูปไม่สำเร็จ");
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k23"));
       }
     };
     for (const f of media) {
@@ -234,7 +232,7 @@ function AlbumView({
             setUploading((u) => (u ? { ...u, waitUntil: undefined } : u));
             continue;
           }
-          toast.error(`${f.name}: ${err instanceof Error ? err.message : "อัปโหลดไม่สำเร็จ"}`);
+          toast.error(`${f.name}: ${err instanceof Error ? tx.label(err.message) : tx.raw("k24")}`);
           break;
         }
       }
@@ -242,7 +240,7 @@ function AlbumView({
       setUploading((u) => (u ? { ...u, done: u.done + 1 } : u));
     }
     await flush();
-    if (!failedSave && media.length > 1) toast.success(`เพิ่ม ${media.length} รูป/วิดีโอแล้ว`);
+    if (!failedSave && media.length > 1) toast.success(tx("k25", { p0: String(media.length) }));
     setUploading(null);
     load();
   }
@@ -255,11 +253,11 @@ function AlbumView({
         await api.removeAlbumItem(albumId, id);
         done.add(id);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "เอาออกไม่สำเร็จ");
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k26"));
       }
     }
     setData((d) => (d ? { ...d, items: d.items.filter((i) => !done.has(i.id)) } : d));
-    if (done.size > 0) toast.success(`ลบ ${done.size} รูปออกจากอัลบั้มแล้ว`);
+    if (done.size > 0) toast.success(tx("k27", { p0: String(done.size) }));
     setSelected(new Set());
     setConfirmRemove(false);
     setRemoving(false);
@@ -275,16 +273,16 @@ function AlbumView({
     });
   }
 
-  if (!data) return <p className="py-10 text-center text-sm text-(--ink-soft)">กำลังโหลด…</p>;
+  if (!data) return <p className="py-10 text-center text-sm text-(--ink-soft)">{tx.raw("k12")}</p>;
   const items = data.items;
   const attachments = items.map(toAttachment);
   const anyRemovable = items.some((i) => i.canRemove);
 
   return (
-    <PasteDropFiles label="ปล่อยเพื่อเพิ่มรูป/วิดีโอลงอัลบั้ม">
+    <PasteDropFiles label={tx.raw("k28")}>
     <div>
       <div className="flex items-center gap-1 border-b border-(--line) px-2 py-2">
-        <button type="button" onClick={onBack} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="กลับ">
+        <button type="button" onClick={onBack} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k29")}>
           <ArrowLeft className="h-5 w-5" />
         </button>
         {renaming ? (
@@ -299,7 +297,7 @@ function AlbumView({
                   setRenaming(false);
                   load();
                 })
-                .catch((err) => toast.error(err instanceof Error ? err.message : "เปลี่ยนชื่อไม่สำเร็จ"));
+                .catch((err) => toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k30")));
             }}
           >
             <input
@@ -310,9 +308,7 @@ function AlbumView({
               maxLength={100}
               className="min-w-0 flex-1 rounded-lg border border-(--line) px-2 py-1 text-sm text-(--ink) focus-visible:border-(--chat-accent) focus-visible:outline-none"
             />
-            <button type="submit" className="rounded-lg bg-(--chat-accent) px-2 text-xs font-semibold text-white">
-              บันทึก
-            </button>
+            <button type="submit" className="rounded-lg bg-(--chat-accent) px-2 text-xs font-semibold text-white">{tx.raw("k31")}</button>
           </form>
         ) : (
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-(--ink)">
@@ -328,11 +324,11 @@ function AlbumView({
                 setRenaming(true);
               }}
               className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)"
-              aria-label="เปลี่ยนชื่ออัลบั้ม"
+              aria-label={tx.raw("k32")}
             >
               <Pencil className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => setConfirmDelete(true)} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="ลบอัลบั้ม">
+            <button type="button" onClick={() => setConfirmDelete(true)} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k33")}>
               <Trash2 className="h-4 w-4" />
             </button>
           </>
@@ -341,24 +337,20 @@ function AlbumView({
 
       {confirmDelete && (
         <div className="m-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm">
-          <p className="text-(--ink)">ลบอัลบั้ม &ldquo;{data.album.name}&rdquo;?</p>
-          <p className="mt-1 text-[12px] text-(--ink-soft)">รูปที่มาจากแชทจะกลับไปหมดอายุตามปกติ รูปที่อัปโหลดเข้าอัลบั้มโดยตรงจะถูกลบ</p>
+          <p className="text-(--ink)">{tx.raw("k34")}{data.album.name}&rdquo;?</p>
+          <p className="mt-1 text-[12px] text-(--ink-soft)">{tx.raw("k35")}</p>
           <div className="mt-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setConfirmDelete(false)} className="rounded-lg px-3 py-1.5 text-(--ink-soft)">
-              ยกเลิก
-            </button>
+            <button type="button" onClick={() => setConfirmDelete(false)} className="rounded-lg px-3 py-1.5 text-(--ink-soft)">{tx.raw("k18")}</button>
             <button
               type="button"
               onClick={() =>
                 void api
                   .deleteAlbum(albumId)
                   .then(onBack)
-                  .catch((err) => toast.error(err instanceof Error ? err.message : "ลบไม่สำเร็จ"))
+                  .catch((err) => toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k36")))
               }
               className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white"
-            >
-              ลบอัลบั้ม
-            </button>
+            >{tx.raw("k33")}</button>
           </div>
         </div>
       )}
@@ -371,7 +363,7 @@ function AlbumView({
           className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-(--chat-accent) py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
           <ImagePlus className="h-4 w-4" />
-          {uploading ? `${uploading.waitUntil ? "รอคิวอัปโหลด · " : "กำลังอัปโหลด "}${uploading.done}/${uploading.total}` : "เพิ่มรูป/วิดีโอ"}
+          {uploading ? `${uploading.waitUntil ? tx.raw("k37") : tx.raw("k38")}${uploading.done}/${uploading.total}` : tx.raw("k39")}
         </button>
         {anyRemovable && (
           <button
@@ -383,7 +375,7 @@ function AlbumView({
             }}
             className={cn("rounded-xl border px-3 text-sm", editing ? "border-(--chat-accent) text-(--chat-accent-strong)" : "border-(--line) text-(--ink-soft)")}
           >
-            {editing ? "ยกเลิก" : "เลือกลบ"}
+            {editing ? tx.raw("k18") : tx.raw("k40")}
           </button>
         )}
         <input
@@ -405,27 +397,24 @@ function AlbumView({
         <div className="mx-3 mb-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm">
           {confirmRemove ? (
             <>
-              <p className="text-(--ink)">ลบ {selected.size} รูปออกจากอัลบั้ม?</p>
-              <p className="mt-1 text-[12px] text-(--ink-soft)">รูปที่มาจากแชทจะกลับไปหมดอายุตามปกติ รูปที่อัปโหลดเข้าอัลบั้มโดยตรงจะถูกลบ</p>
+              <p className="text-(--ink)">{tx.raw("k41")}{selected.size}{tx.raw("k42")}</p>
+              <p className="mt-1 text-[12px] text-(--ink-soft)">{tx.raw("k35")}</p>
               <div className="mt-2 flex justify-end gap-2">
-                <button type="button" disabled={removing} onClick={() => setConfirmRemove(false)} className="rounded-lg px-3 py-1.5 text-(--ink-soft)">
-                  ยกเลิก
-                </button>
+                <button type="button" disabled={removing} onClick={() => setConfirmRemove(false)} className="rounded-lg px-3 py-1.5 text-(--ink-soft)">{tx.raw("k18")}</button>
                 <button type="button" disabled={removing} onClick={() => void removeSelected()} className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white disabled:opacity-60">
-                  {removing ? "กำลังลบ…" : `ลบ ${selected.size} รูป`}
+                  {removing ? tx.raw("k43") : tx("k44", { p0: String(selected.size) })}
                 </button>
               </div>
             </>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="flex-1 text-(--ink)">{selected.size > 0 ? `เลือกแล้ว ${selected.size} รูป` : "แตะรูปที่ต้องการลบ"}</span>
+              <span className="flex-1 text-(--ink)">{selected.size > 0 ? tx("k45", { p0: String(selected.size) }) : tx.raw("k46")}</span>
               <button
                 type="button"
                 disabled={selected.size === 0}
                 onClick={() => setConfirmRemove(true)}
                 className="rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white disabled:opacity-40"
-              >
-                ลบ{selected.size > 0 ? ` ${selected.size} รูป` : ""}
+              >{tx.raw("k47")}{selected.size > 0 ? tx("k48", { p0: String(selected.size) }) : ""}
               </button>
             </div>
           )}
@@ -433,7 +422,7 @@ function AlbumView({
       )}
 
       {items.length === 0 ? (
-        <p className="py-8 text-center text-sm text-(--ink-soft)">ยังไม่มีรูปในอัลบั้มนี้</p>
+        <p className="py-8 text-center text-sm text-(--ink-soft)">{tx.raw("k49")}</p>
       ) : (
         <div className="grid grid-cols-3 gap-0.5 p-0.5">
           {items.map((it, i) => (
@@ -442,7 +431,7 @@ function AlbumView({
                 type="button"
                 onClick={() => (editing ? it.canRemove && !confirmRemove && toggleSelect(it.id) : onOpenMedia(attachments, i))}
                 className={cn("h-full w-full", editing && !it.canRemove && "opacity-40")}
-                aria-label={editing ? "เลือกรูปนี้" : "ดูรูปเต็ม"}
+                aria-label={editing ? tx.raw("k50") : tx.raw("k51")}
               >
                 {it.kind === "video" ? (
                   <>

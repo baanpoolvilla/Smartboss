@@ -21,6 +21,7 @@ import { hasClipboardText, openAnnotator } from "@/lib/annotate/annotate";
 import { useBackToCloseOnTouch } from "@/lib/back-to-close";
 import { EmojiStickerPicker } from "@/components/sticker-panel";
 import type { Sticker } from "@/lib/stickers-client";
+import { useChatTx } from "@/lib/area-tx/chat";
 const MAX_FILES = 20;
 const MAX_BYTES = 25 * 1024 * 1024;
 /** ไม่กรองในหน้าต่างเลือกไฟล์ — เซิร์ฟเวอร์เป็นคนตัดสิน (ไฟล์ CAD ฯลฯ รับได้ ดู lib/upload-file-kind.ts) */
@@ -98,6 +99,7 @@ export const Composer = forwardRef<
     onCreateTask?: () => void;
   }
 >(function Composer({ channelId, channelType, mentionable, meId, users, replyTo, onCancelReply, onCreateNote, onCreateTask }, ref) {
+  const tx = useChatTx();
   const [text, setText] = useState(() => drafts.get(channelId) ?? "");
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [mentionQuery, setMentionQuery] = useState<{ start: number; query: string } | null>(null);
@@ -200,7 +202,7 @@ export const Composer = forwardRef<
     uploadChatMedia(item.file, item.kind, (f) => update({ progress: f }))
       .then((result) => update({ status: "done", progress: 1, result }))
       .catch((err) => {
-        const message = err instanceof Error ? err.message : "อัปโหลดไม่สำเร็จ";
+        const message = err instanceof Error ? err.message : tx.raw("k24");
         // ขึ้นข้อความให้เห็นเลย — เดิมสาเหตุอยู่แค่ใน tooltip บนมือถือไม่เห็นเลย
         toast.error(message);
         // ชนิดไฟล์/ขนาดไม่ผ่าน ลองกี่ครั้งก็ไม่ผ่าน
@@ -213,7 +215,7 @@ export const Composer = forwardRef<
     (files: File[]) => {
       const room = MAX_FILES - pending.length;
       if (room <= 0) {
-        toast.error(`แนบได้ครั้งละไม่เกิน ${MAX_FILES} ไฟล์`);
+        toast.error(tx("k223", { p0: String(MAX_FILES) }));
         return;
       }
       const accepted: PendingFile[] = [];
@@ -234,7 +236,7 @@ export const Composer = forwardRef<
           status: "uploading",
         });
       }
-      if (files.length > room) toast.error(`แนบได้ครั้งละไม่เกิน ${MAX_FILES} ไฟล์`);
+      if (files.length > room) toast.error(tx("k223", { p0: String(MAX_FILES) }));
       setPending((list) => [...list, ...accepted]);
       accepted.forEach(startUpload);
     },
@@ -251,7 +253,7 @@ export const Composer = forwardRef<
       try {
         edited = await openAnnotator(p.file);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "วาดบนรูปนี้ไม่ได้");
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k224"));
         return;
       }
       if (!edited) return;
@@ -294,7 +296,7 @@ export const Composer = forwardRef<
       }
       for (const [id, d] of depts) {
         if (q && !d.name.toLowerCase().includes(q)) continue;
-        list.push({ id: `${DEPT_MENTION_PREFIX}${id}`, name: d.name, sub: `แผนก · ${d.count} คน` });
+        list.push({ id: `${DEPT_MENTION_PREFIX}${id}`, name: d.name, sub: tx("k225", { p0: String(d.count) }) });
       }
     }
     let more = false;
@@ -374,13 +376,13 @@ export const Composer = forwardRef<
 
   const submit = () => {
     if (uploading) {
-      toast.message("รอไฟล์อัปโหลดให้เสร็จก่อน");
+      toast.message(tx.raw("k226"));
       return;
     }
     const body = text.trim();
     const attachments = pending.filter((p) => p.status === "done" && p.result).map((p) => p.result!);
     if (!body && attachments.length === 0) return;
-    if (failed) toast.message("ไฟล์ที่อัปโหลดไม่สำเร็จจะไม่ถูกส่ง");
+    if (failed) toast.message(tx.raw("k227"));
     const mentions = [...mentionMap.current.entries()].filter(([name]) => body.includes(`@${name}`)).map(([, id]) => id);
 
     sendChatMessage(channelId, { body: body || undefined, attachments, replyTo, mentions });
@@ -396,7 +398,7 @@ export const Composer = forwardRef<
   // ─── ข้อความเสียง ───
   const startRecording = async () => {
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      toast.error("เบราว์เซอร์นี้อัดเสียงไม่ได้");
+      toast.error(tx.raw("k228"));
       return;
     }
     try {
@@ -415,21 +417,21 @@ export const Composer = forwardRef<
         if (state.cancel || durationMs < 800) return;
         const type = (rec.mimeType || "audio/webm").split(";")[0]!;
         const file = new File(state.chunks, `voice-${Date.now()}.${type.includes("mp4") ? "m4a" : "webm"}`, { type });
-        const toastId = toast.loading("กำลังส่งข้อความเสียง…");
+        const toastId = toast.loading(tx.raw("k229"));
         try {
           const a = await uploadAttachment(file);
           sendChatMessage(channelId, { attachments: [{ ...a, name: "ข้อความเสียง", durationMs }], replyTo });
           onCancelReply();
           toast.dismiss(toastId);
         } catch (err) {
-          toast.error(err instanceof Error ? err.message : "ส่งข้อความเสียงไม่สำเร็จ", { id: toastId });
+          toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k230"), { id: toastId });
         }
       };
       rec.start(1000);
       setRecording({ startedAt });
       setNow(Date.now());
     } catch {
-      toast.error("ไม่ได้รับอนุญาตให้ใช้ไมโครโฟน");
+      toast.error(tx.raw("k231"));
     }
   };
 
@@ -480,7 +482,7 @@ export const Composer = forwardRef<
               {(c.sub ?? c.user?.departmentName) && <span className="shrink-0 truncate text-[11px] text-(--ink-soft)">{c.sub ?? c.user?.departmentName}</span>}
             </button>
           ))}
-          {truncated && <p className="px-2 py-1.5 text-[11px] text-(--ink-soft)">พิมพ์ชื่อต่อจาก @ เพื่อหาคนอื่น</p>}
+          {truncated && <p className="px-2 py-1.5 text-[11px] text-(--ink-soft)">{tx.raw("k232")}</p>}
         </div>
       )}
 
@@ -504,12 +506,11 @@ export const Composer = forwardRef<
       {replyTo && (
         <div className="mb-2 flex items-start gap-2 rounded-xl border-l-[3px] border-(--chat-accent) bg-(--bg-soft) px-3 py-1.5">
           <div className="min-w-0 flex-1 text-[12.5px]">
-            <span className="font-semibold text-(--chat-accent-strong)">
-              ตอบกลับ {replyTo.authorId === meId ? "ตัวเอง" : (users[replyTo.authorId]?.name ?? "สมาชิก")}
+            <span className="font-semibold text-(--chat-accent-strong)">{tx.raw("k233")}{replyTo.authorId === meId ? tx.raw("k234") : (users[replyTo.authorId]?.name ?? tx.raw("k142"))}
             </span>
-            <p className="truncate text-(--ink-soft)">{replyTo.body || attachmentLabel(replyTo.attachments[0]?.kind ?? null)}</p>
+            <p className="truncate text-(--ink-soft)">{replyTo.body || attachmentLabel(replyTo.attachments[0]?.kind ?? null, tx.en)}</p>
           </div>
-          <button type="button" onClick={onCancelReply} className="rounded-full p-1 text-(--ink-soft) hover:bg-(--line)" aria-label="ยกเลิกการตอบกลับ">
+          <button type="button" onClick={onCancelReply} className="rounded-full p-1 text-(--ink-soft) hover:bg-(--line)" aria-label={tx.raw("k235")}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -538,9 +539,7 @@ export const Composer = forwardRef<
                 </div>
               )}
               {p.status === "error" && p.rejected && (
-                <div title={p.error} className="absolute inset-0 flex items-center justify-center bg-black/55 px-1 text-center text-[10px] font-medium text-white">
-                  ส่งไม่ได้
-                </div>
+                <div title={p.error} className="absolute inset-0 flex items-center justify-center bg-black/55 px-1 text-center text-[10px] font-medium text-white">{tx.raw("k236")}</div>
               )}
               {p.status === "error" && !p.rejected && (
                 <button
@@ -549,16 +548,15 @@ export const Composer = forwardRef<
                   title={p.error}
                   className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/55 text-[10px] font-medium text-white"
                 >
-                  <RotateCw className="h-4 w-4" /> ลองใหม่
-                </button>
+                  <RotateCw className="h-4 w-4" />{tx.raw("k237")}</button>
               )}
               {p.kind === "image" && p.status !== "error" && (
                 <button
                   type="button"
                   onClick={() => void editPending(p)}
                   className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white"
-                  aria-label="วาด/แก้ไขรูปนี้ก่อนส่ง"
-                  title="วาด/แก้ไขรูป"
+                  aria-label={tx.raw("k238")}
+                  title={tx.raw("k239")}
                 >
                   {/* เล็กเท่าปุ่ม ✕ — "เอาเล็กๆพอให้รู้ เดี๋ยวจะรกเกินไป" */}
                   <Pencil className="h-3 w-3" />
@@ -571,7 +569,7 @@ export const Composer = forwardRef<
                   setPending((list) => list.filter((x) => x.id !== p.id));
                 }}
                 className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white"
-                aria-label="เอาไฟล์นี้ออก"
+                aria-label={tx.raw("k240")}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -616,14 +614,13 @@ export const Composer = forwardRef<
 
       {recording ? (
         <div className="flex h-11 items-center gap-3 rounded-full bg-(--danger)/8 px-2">
-          <button type="button" onClick={() => stopRecording(true)} className="flex h-9 w-9 items-center justify-center rounded-full text-(--danger) hover:bg-(--danger)/10" aria-label="ยกเลิกการอัดเสียง">
+          <button type="button" onClick={() => stopRecording(true)} className="flex h-9 w-9 items-center justify-center rounded-full text-(--danger) hover:bg-(--danger)/10" aria-label={tx.raw("k241")}>
             <Trash2 className="h-5 w-5" />
           </button>
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-(--danger)" />
-          <span className="flex-1 text-sm tabular-nums text-(--ink)">กำลังอัดเสียง {formatDuration(now - recording.startedAt)}</span>
-          <button type="button" onClick={() => stopRecording(false)} className="flex h-9 items-center gap-1.5 rounded-full bg-(--chat-accent) px-4 text-sm font-medium text-white" aria-label="หยุดและส่ง">
-            <Square className="h-3.5 w-3.5" fill="currentColor" /> ส่ง
-          </button>
+          <span className="flex-1 text-sm tabular-nums text-(--ink)">{tx.raw("k242")}{formatDuration(now - recording.startedAt)}</span>
+          <button type="button" onClick={() => stopRecording(false)} className="flex h-9 items-center gap-1.5 rounded-full bg-(--chat-accent) px-4 text-sm font-medium text-white" aria-label={tx.raw("k243")}>
+            <Square className="h-3.5 w-3.5" fill="currentColor" />{tx.raw("k244")}</button>
         </div>
       ) : (
         <div className={cn("flex items-end gap-0.5", stacked && "flex-wrap items-center")}>
@@ -632,7 +629,7 @@ export const Composer = forwardRef<
               type="button"
               onClick={() => setPlusOpen((v) => !v)}
               className={cn("flex h-10 w-9 items-center justify-center rounded-full text-(--ink-soft) transition-transform hover:bg-(--bg-soft)", plusOpen && "rotate-45")}
-              aria-label="แนบไฟล์"
+              aria-label={tx.raw("k245")}
               aria-expanded={plusOpen}
             >
               <Plus className="h-6 w-6" />
@@ -649,8 +646,7 @@ export const Composer = forwardRef<
                     }}
                     className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-(--bg-soft)"
                   >
-                    <ImageIcon className="h-4 w-4 text-(--chat-accent)" /> รูปภาพ / วิดีโอ
-                  </button>
+                    <ImageIcon className="h-4 w-4 text-(--chat-accent)" />{tx.raw("k246")}</button>
                   <button
                     type="button"
                     onClick={() => {
@@ -659,8 +655,7 @@ export const Composer = forwardRef<
                     }}
                     className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-(--bg-soft)"
                   >
-                    <Paperclip className="h-4 w-4 text-(--chat-accent)" /> ไฟล์เอกสาร
-                  </button>
+                    <Paperclip className="h-4 w-4 text-(--chat-accent)" />{tx.raw("k247")}</button>
                   {onCreateNote && (
                     <button
                       type="button"
@@ -670,8 +665,7 @@ export const Composer = forwardRef<
                       }}
                       className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-(--bg-soft)"
                     >
-                      <NotebookPen className="h-4 w-4 text-(--chat-accent)" /> โน้ต
-                    </button>
+                      <NotebookPen className="h-4 w-4 text-(--chat-accent)" />{tx.raw("k248")}</button>
                   )}
                   {onCreateTask && (
                     <button
@@ -682,8 +676,7 @@ export const Composer = forwardRef<
                       }}
                       className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-(--bg-soft)"
                     >
-                      <ClipboardList className="h-4 w-4 text-(--chat-accent)" /> สร้างงาน
-                    </button>
+                      <ClipboardList className="h-4 w-4 text-(--chat-accent)" />{tx.raw("k249")}</button>
                   )}
                 </div>
               </>
@@ -695,7 +688,7 @@ export const Composer = forwardRef<
               type="button"
               onClick={() => setToolsOpen(true)}
               className="flex h-10 w-8 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft) sm:hidden"
-              aria-label="แสดงปุ่มกล้องและรูป"
+              aria-label={tx.raw("k250")}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -704,7 +697,7 @@ export const Composer = forwardRef<
               type="button"
               onClick={() => cameraInputRef.current?.click()}
               className="flex h-10 w-8 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft) sm:hidden"
-              aria-label="ถ่ายรูป"
+              aria-label={tx.raw("k251")}
             >
               <Camera className="h-5 w-5" />
             </button>
@@ -716,8 +709,8 @@ export const Composer = forwardRef<
               "h-10 w-8 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft) sm:flex",
               text.trim() && !toolsOpen && !stacked ? "hidden" : "flex"
             )}
-            aria-label="ส่งรูป"
-            title="ส่งรูป"
+            aria-label={tx.raw("k252")}
+            title={tx.raw("k252")}
           >
             <ImageIcon className="h-5 w-5" />
           </button>
@@ -726,7 +719,7 @@ export const Composer = forwardRef<
             ref={textareaRef}
             value={text}
             rows={1}
-            placeholder="พิมพ์ข้อความ"
+            placeholder={tx.raw("k253")}
             enterKeyHint={isTouchDevice() ? "enter" : "send"}
             onChange={(e) => {
               if (toolsOpen && e.target.value.length > text.length) setToolsOpen(false);
@@ -784,8 +777,8 @@ export const Composer = forwardRef<
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setEmojiOpen((v) => !v)}
             className="flex h-10 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)"
-            aria-label="อิโมจิและสติกเกอร์ (Ctrl+E)"
-            title="อิโมจิและสติกเกอร์ (Ctrl+E)"
+            aria-label={tx.raw("k254")}
+            title={tx.raw("k254")}
             aria-expanded={emojiOpen}
           >
             <Smile className="h-5 w-5" />
@@ -800,7 +793,7 @@ export const Composer = forwardRef<
                 "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--chat-accent) text-white transition-opacity disabled:opacity-40",
                 stacked && "ml-auto"
               )}
-              aria-label="ส่ง"
+              aria-label={tx.raw("k255")}
             >
               {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
             </button>
@@ -809,8 +802,8 @@ export const Composer = forwardRef<
               type="button"
               onClick={startRecording}
               className="flex h-10 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)"
-              aria-label="อัดข้อความเสียง"
-              title="อัดข้อความเสียง"
+              aria-label={tx.raw("k256")}
+              title={tx.raw("k256")}
             >
               <Mic className="h-5 w-5" />
             </button>

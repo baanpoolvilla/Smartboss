@@ -11,11 +11,13 @@ import {
   Td,
 } from "@/modules/hr/components/ui";
 import { formatDate, ruleTypeLabel } from "@/modules/hr/lib/labels";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export default async function StatutoryPage() {
+  const tx = await getAreaTx("hr-page");
   return (
     <HrPage
-      title="ค่าจ้างและกฎหมาย"
+      title={tx.raw("k252")}
       backHref="/hr/settings"
       permission={HR_PERMS.payrollManage}
       load={async () => {
@@ -30,38 +32,29 @@ export default async function StatutoryPage() {
               <div className="flex items-start gap-3">
                 <Info className="mt-0.5 h-5 w-5 shrink-0 text-(--tone-info)" />
                 <div>
-                  <h2 className="text-sm font-bold text-(--ink)">
-                    ชุดกฎยังเป็นฉบับร่าง
-                  </h2>
-                  <p className="mt-1 text-sm text-(--ink-soft)">
-                    ตัวเลขในระบบเป็นค่าทดสอบ ยังคิดเงินคนจริงไม่ได้จนกว่าจะมีผู้เชี่ยวชาญ
-                    บัญชี/กฎหมายรับรองและเผยแพร่
-                  </p>
+                  <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k253")}</h2>
+                  <p className="mt-1 text-sm text-(--ink-soft)">{tx.raw("k254")}</p>
                 </div>
               </div>
             </Card>
 
             {drafts.length > 0 && (
-              <p className="mb-3 text-sm text-(--ink-soft)">
-                มีฉบับร่าง {drafts.length} ชุดที่ยังไม่ถูกเผยแพร่
-              </p>
+              <p className="mb-3 text-sm text-(--ink-soft)">{tx.raw("k255")}{drafts.length}{tx.raw("k256")}</p>
             )}
 
             {sets.items.length === 0 ? (
-              <EmptyState>
-                ยังไม่มีชุดกฎ — ติดต่อผู้ดูแลระบบเพื่อสร้างชุดกฎประกันสังคม/ภาษีชุดแรก
-              </EmptyState>
+              <EmptyState>{tx.raw("k257")}</EmptyState>
             ) : (
               <DataTable
-                head={["ประเภท", "ชื่อชุดกฎ", "มีผลตั้งแต่", "ถึง", "สถานะ"]}
+                head={[tx.raw("k53"), tx.raw("k258"), tx.raw("k259"), tx.raw("k260"), tx.raw("k104")]}
               >
                 {sets.items.map((set) => (
                   <tr key={set.id} className="hover:bg-(--bg-soft)">
                     <Td className="font-medium">{ruleTypeLabel(set.rule_type)}</Td>
                     <Td>{set.name}</Td>
-                    <Td>{formatDate(set.effective_from)}</Td>
+                    <Td>{formatDate(set.effective_from, tx.en)}</Td>
                     <Td>
-                      {set.effective_to ? formatDate(set.effective_to) : "ไม่กำหนด"}
+                      {set.effective_to ? formatDate(set.effective_to, tx.en) : tx.raw("k261")}
                     </Td>
                     <Td>
                       <StatusBadge value={set.status} />

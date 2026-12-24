@@ -5,6 +5,7 @@ import { UserMinus, UserPlus, UserCog } from "lucide-react";
 import { getUser } from "@/modules/report_task/lib/directory";
 import { formatDateTime } from "@/modules/report_task/lib/format";
 import { useActivityLogStore } from "@/modules/report_task/store/activity-log-store";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 const COLLAPSED_COUNT = 3;
 
@@ -16,6 +17,7 @@ const COLLAPSED_COUNT = 3;
  * ไม่มีรายการ = ไม่แสดงอะไรเลย (งานส่วนใหญ่ไม่เคยเปลี่ยนคน)
  */
 export function AssigneeHistory({ taskId }: { taskId: string }) {
+  const tx = useBoardTx();
   const entries = useActivityLogStore((s) => s.entries);
   const [expanded, setExpanded] = useState(false);
   const items = useMemo(
@@ -28,7 +30,7 @@ export function AssigneeHistory({ taskId }: { taskId: string }) {
 
   return (
     <div className="rounded-lg border border-[var(--line)] px-3 py-2 text-xs">
-      <p className="mb-1 font-medium text-[var(--ink-soft)]">ประวัติผู้รับผิดชอบ</p>
+      <p className="mb-1 font-medium text-[var(--ink-soft)]">{tx.raw("k1")}</p>
       <ul className="space-y-1">
         {shown.map((e) => {
           const removed = e.action.includes("ออก");
@@ -37,7 +39,7 @@ export function AssigneeHistory({ taskId }: { taskId: string }) {
             <li key={e.id} className="flex items-start gap-1.5">
               <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${removed ? "text-[var(--chart-red)]" : "text-[var(--chart-blue)]"}`} />
               <span className="min-w-0 text-[var(--ink)]">
-                <span className="font-medium">{getUser(e.userId)?.name ?? "ไม่ทราบชื่อ"}</span> {e.action}
+                <span className="font-medium">{getUser(e.userId)?.name ?? tx.raw("k2")}</span> {e.action}
                 {e.detail ? <span className="text-[var(--ink-soft)]"> · {e.detail}</span> : null}
                 <span className="whitespace-nowrap text-[var(--ink-soft)]"> · {formatDateTime(e.createdAt)}</span>
               </span>
@@ -47,7 +49,7 @@ export function AssigneeHistory({ taskId }: { taskId: string }) {
       </ul>
       {items.length > COLLAPSED_COUNT && (
         <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 font-medium text-[var(--chart-blue)] hover:underline">
-          {expanded ? "ย่อ" : `ดูทั้งหมด ${items.length} รายการ`}
+          {expanded ? tx.raw("k3") : tx("k4", { p0: String(items.length) })}
         </button>
       )}
     </div>

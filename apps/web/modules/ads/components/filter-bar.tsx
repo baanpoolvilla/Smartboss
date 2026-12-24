@@ -4,6 +4,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { addDays, todayIn } from "../lib/periods";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 
 /**
  * ตัวเลือกร่วมทุกหน้า (spec §7): เลือกบัญชี · ช่วงเวลา · ช่วงเปรียบเทียบ
@@ -25,6 +26,7 @@ export function FilterBar({
   compare: string;
   showPeriod?: boolean;
 }) {
+  const tx = useAdsUiTx();
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
@@ -58,11 +60,11 @@ export function FilterBar({
   const monthStart = `${today.slice(0, 8)}01`;
   const prevMonthEnd = addDays(monthStart, -1);
   const presets = [
-    { label: "7 วัน", ...lastN(7) },
-    { label: "14 วัน", ...lastN(14) },
-    { label: "30 วัน", ...lastN(30) },
-    { label: "เดือนนี้", from: monthStart, to: yesterday < monthStart ? monthStart : yesterday },
-    { label: "เดือนก่อน", from: `${prevMonthEnd.slice(0, 8)}01`, to: prevMonthEnd },
+    { label: tx.raw("k83"), ...lastN(7) },
+    { label: tx.raw("k84"), ...lastN(14) },
+    { label: tx.raw("k85"), ...lastN(30) },
+    { label: tx.raw("k86"), from: monthStart, to: yesterday < monthStart ? monthStart : yesterday },
+    { label: tx.raw("k87"), from: `${prevMonthEnd.slice(0, 8)}01`, to: prevMonthEnd },
   ];
 
   const ctl = "h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)";
@@ -71,7 +73,7 @@ export function FilterBar({
     <div className="flex flex-col gap-2 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-3 shadow-(--shadow-card)">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-(--ink-soft)">บัญชี</span>
+          <span className="text-(--ink-soft)">{tx.raw("k72")}</span>
           <select
             className={`${ctl} max-w-[260px]`}
             value={customerId ?? ""}
@@ -104,8 +106,7 @@ export function FilterBar({
           ))}
         {pending && (
           <span role="status" className="inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังโหลด…
-          </span>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />{tx.raw("k88")}</span>
         )}
       </div>
       {showPeriod && (
@@ -120,15 +121,15 @@ export function FilterBar({
             }, "custom");
           }}
         >
-          <span className="text-(--ink-soft)">ช่วง</span>
+          <span className="text-(--ink-soft)">{tx.raw("k89")}</span>
           <input type="date" className={ctl} value={custom.from} max={custom.to} onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
           <span>–</span>
           <input type="date" className={ctl} value={custom.to} min={custom.from} onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
-          <span className="ml-2 text-(--ink-soft)">เทียบกับ</span>
+          <span className="ml-2 text-(--ink-soft)">{tx.raw("k90")}</span>
           <select className={ctl} value={custom.mode} onChange={(e) => setCustom({ ...custom, mode: e.target.value })}>
-            <option value="previous">ช่วงก่อนหน้า (ยาวเท่ากัน)</option>
-            <option value="custom">กำหนดเอง</option>
-            <option value="none">ไม่เปรียบเทียบ</option>
+            <option value="previous">{tx.raw("k91")}</option>
+            <option value="custom">{tx.raw("k92")}</option>
+            <option value="none">{tx.raw("k93")}</option>
           </select>
           {custom.mode === "custom" && (
             <>
@@ -138,9 +139,7 @@ export function FilterBar({
             </>
           )}
           <button type="submit" disabled={pending} className="inline-flex h-9 items-center gap-1.5 rounded-(--radius) bg-[#1A73E8] px-4 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-70">
-            {pending && clicked === "custom" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            ใช้ช่วงนี้
-          </button>
+            {pending && clicked === "custom" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{tx.raw("k94")}</button>
         </form>
       )}
     </div>

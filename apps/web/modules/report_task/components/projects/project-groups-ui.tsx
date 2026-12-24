@@ -25,6 +25,7 @@ import { useProjectStore } from "@/modules/report_task/store/project-store";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
 import type { Project, ProjectGroup, ProjectStatus } from "@/modules/report_task/types";
 import { fmtDay, todayBkk } from "./project-ui";
+import { useProjectsTx } from "@/lib/area-tx/projects";
 
 /*
  * หัวข้อของโปรเจกต์ — ชิ้นส่วนหน้าจอ (ผู้ใช้ 30/11/2569 · mockup ที่ตกลงแล้ว)
@@ -113,6 +114,7 @@ function useEscape(open: boolean, close: () => void) {
 
 /** dropdown เลือก "ภาพรวมหัวข้อ" หรือโปรเจกต์ในหัวข้อ — เลขแดงบนปุ่ม = ข้อความยังไม่อ่านของโปรเจกต์อื่นในหัวข้อ */
 export function ProjectPicker({ groupId, current, unread }: { groupId: string; current: "overview" | string; unread: Record<string, number> }) {
+  const tx = useProjectsTx();
   const router = useRouter();
   const rows = useGroupRows(groupId, unread);
   const [open, setOpen] = useState(false);
@@ -137,8 +139,8 @@ export function ProjectPicker({ groupId, current, unread }: { groupId: string; c
         className="inline-flex h-10 w-full max-w-full items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-[14px] font-semibold hover:border-[var(--brand-navy)] sm:w-auto"
       >
         {cur ? <StatusDot status={cur.status} /> : <span className="text-[13px] text-[var(--ink-soft)]">▦</span>}
-        <span className="min-w-0 truncate">{cur ? cur.p.name : "ภาพรวมหัวข้อ"}</span>
-        <span className="hidden shrink-0 text-[12px] font-normal text-[var(--ink-soft)] sm:inline">({rows.length} โปรเจกต์)</span>
+        <span className="min-w-0 truncate">{cur ? cur.p.name : tx.raw("k80")}</span>
+        <span className="hidden shrink-0 text-[12px] font-normal text-[var(--ink-soft)] sm:inline">({rows.length}{tx.raw("k81")}</span>
         <UnreadBadge n={otherUnread} />
         <ChevronDown className={cn("ml-auto h-4 w-4 shrink-0 text-[var(--ink-soft)] transition-transform sm:ml-0", open && "rotate-180")} />
       </button>
@@ -153,7 +155,7 @@ export function ProjectPicker({ groupId, current, unread }: { groupId: string; c
                   id="project-pick-search"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder={`ค้นหาใน ${rows.length} โปรเจกต์…`}
+                  placeholder={tx("k82", { p0: String(rows.length) })}
                   className="min-w-0 flex-1 bg-transparent text-base outline-none sm:text-[13px]"
                 />
               </label>
@@ -167,10 +169,9 @@ export function ProjectPicker({ groupId, current, unread }: { groupId: string; c
                   current === "overview" && "bg-[var(--brand-navy)] text-white hover:bg-[var(--brand-navy)]",
                 )}
               >
-                <span className="w-4 text-center">▦</span> ภาพรวมหัวข้อ
-              </button>
-              <span className="px-2.5 pb-0.5 pt-1.5 text-[11.5px] text-[var(--ink-soft)]">โปรเจกต์ในหัวข้อนี้</span>
-              {list.length === 0 && <span className="px-2.5 py-3 text-[12.5px] text-[var(--ink-soft)]">{q ? `ไม่พบโปรเจกต์ที่ชื่อมีคำว่า "${q}"` : "ยังไม่มีโปรเจกต์ในหัวข้อนี้"}</span>}
+                <span className="w-4 text-center">▦</span>{tx.raw("k83")}</button>
+              <span className="px-2.5 pb-0.5 pt-1.5 text-[11.5px] text-[var(--ink-soft)]">{tx.raw("k84")}</span>
+              {list.length === 0 && <span className="px-2.5 py-3 text-[12.5px] text-[var(--ink-soft)]">{q ? tx("k85", { p0: String(q) }) : tx.raw("k70")}</span>}
               {list.map((r, i) => {
                 const sel = r.p.id === current;
                 const closed = isClosedStatus(r.status);
@@ -178,7 +179,7 @@ export function ProjectPicker({ groupId, current, unread }: { groupId: string; c
                 const n = sel ? 0 : u(r.p);
                 return (
                   <div key={r.p.id} className="grid">
-                    {firstClosed && <span className="mt-1 border-t border-[var(--line)] px-2.5 pb-0.5 pt-1.5 text-[11.5px] text-[var(--ink-soft)]">เสร็จแล้ว</span>}
+                    {firstClosed && <span className="mt-1 border-t border-[var(--line)] px-2.5 pb-0.5 pt-1.5 text-[11.5px] text-[var(--ink-soft)]">{tx.raw("k86")}</span>}
                     <button
                       type="button"
                       onClick={() => go(`/report-task/projects/${r.p.id}`)}
@@ -193,8 +194,8 @@ export function ProjectPicker({ groupId, current, unread }: { groupId: string; c
                         <span className={cn("block truncate", n > 0 ? "font-bold" : "font-semibold")}>{r.p.name}</span>
                         <span className={cn("block text-[11.5px] tabular-nums", sel ? "text-white/70" : "text-[var(--ink-soft)]")}>
                           {closed
-                            ? `${PROJECT_STATUS_META[r.status].label}`
-                            : `${r.pct}% · ${PROJECT_STATUS_META[r.status].label} · ส่ง ${fmtDay(r.p.endDate)}${r.late ? ` · เลยกำหนด ${r.late}` : ""}`}
+                            ? `${tx.label(PROJECT_STATUS_META[r.status].label)}`
+                            : tx("k88", { p0: String(r.pct), p1: String(tx.label(PROJECT_STATUS_META[r.status].label)), p2: String(fmtDay(r.p.endDate, undefined, tx.en)), p3: String(r.late ? tx("k87", { p0: String(r.late) }) : "") })}
                         </span>
                       </span>
                       <UnreadBadge n={n} />
@@ -227,6 +228,7 @@ export function GroupBar({
   big?: boolean;
   onNewProject: () => void;
 }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const rows = useGroupRows(group.id, unread);
   const [menu, setMenu] = useState(false);
@@ -254,8 +256,7 @@ export function GroupBar({
               {group.name}
             </Link>
           )}
-          <p className="m-0 text-[12.5px] text-[var(--ink-soft)]">
-            หัวข้อ · ผู้ดูแล {getUser(group.ownerId)?.name ?? "—"} · {rows.length} โปรเจกต์{done ? ` (เสร็จแล้ว ${done})` : ""}
+          <p className="m-0 text-[12.5px] text-[var(--ink-soft)]">{tx.raw("k89")}{getUser(group.ownerId)?.name ?? "—"} · {rows.length}{tx.raw("k90")}{done ? tx("k91", { p0: String(done) }) : ""}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -263,16 +264,16 @@ export function GroupBar({
             <Link
               href={chatHref(chatRoom)}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-[13px] font-semibold hover:bg-[var(--bg-soft)]"
-              title={curProject ? "แชทของโปรเจกต์นี้" : "ห้องรวมของหัวข้อ"}
+              title={curProject ? tx.raw("k92") : tx.raw("k93")}
             >
-              <MessageCircle className="h-4 w-4" /> แชท <UnreadBadge n={chatUnread} />
+              <MessageCircle className="h-4 w-4" />{tx.raw("k94")}<UnreadBadge n={chatUnread} />
             </Link>
           )}
           <div className="relative">
             <button
               type="button"
               onClick={() => setMenu((v) => !v)}
-              aria-label="ตัวเลือกหัวข้อ"
+              aria-label={tx.raw("k95")}
               className="grid h-9 w-9 place-items-center rounded-lg border border-[var(--line)] bg-[var(--bg)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -281,19 +282,17 @@ export function GroupBar({
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
                 <div className="absolute right-0 top-full z-40 mt-1 grid w-56 gap-0.5 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-1 shadow-xl">
-                  <MenuItem onClick={() => { setMenu(false); setMoving(true); }}>ย้ายโปรเจกต์ที่มีอยู่เข้าหัวข้อนี้</MenuItem>
+                  <MenuItem onClick={() => { setMenu(false); setMoving(true); }}>{tx.raw("k96")}</MenuItem>
                   {curProject && canEditProject(curProject, me) && (
                     <MenuItem
                       onClick={() => {
                         setMenu(false);
                         moveProjectToGroup(curProject.id, null, me);
-                        toast.success(`ย้าย "${curProject.name}" ออกจากหัวข้อแล้ว`);
+                        toast.success(tx("k97", { p0: String(curProject.name) }));
                       }}
-                    >
-                      ย้ายโปรเจกต์นี้ออกจากหัวข้อ
-                    </MenuItem>
+                    >{tx.raw("k98")}</MenuItem>
                   )}
-                  {manage && <MenuItem onClick={() => { setMenu(false); setEditing(true); }}>แก้ชื่อ / ลบหัวข้อ</MenuItem>}
+                  {manage && <MenuItem onClick={() => { setMenu(false); setEditing(true); }}>{tx.raw("k99")}</MenuItem>}
                 </div>
               </>
             )}
@@ -306,9 +305,7 @@ export function GroupBar({
           type="button"
           onClick={onNewProject}
           className="inline-flex h-10 shrink-0 items-center rounded-lg border border-dashed border-[var(--line)] px-3 text-[13px] font-semibold text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
-        >
-          + โปรเจกต์
-        </button>
+        >{tx.raw("k100")}</button>
       </div>
       {editing && <GroupDialog group={group} onClose={() => setEditing(false)} />}
       {moving && <MoveProjectsDialog groupId={group.id} onClose={() => setMoving(false)} />}
@@ -325,6 +322,7 @@ function MenuItem({ onClick, children, danger }: { onClick: () => void; children
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const tx = useProjectsTx();
   useEscape(true, onClose);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center sm:p-4" onClick={onClose}>
@@ -336,7 +334,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
       >
         <div className="flex items-center">
           <b className="text-base">{title}</b>
-          <button type="button" className="ml-auto px-2" onClick={onClose} aria-label="ปิด">✕</button>
+          <button type="button" className="ml-auto px-2" onClick={onClose} aria-label={tx.raw("k8")}>✕</button>
         </div>
         {children}
       </div>
@@ -357,8 +355,9 @@ function useMovableProjects(groupId?: string) {
 }
 
 function ProjectChecklist({ list, picked, setPicked }: { list: Project[]; picked: Set<string>; setPicked: (s: Set<string>) => void }) {
+  const tx = useProjectsTx();
   const groups = useProjectGroupStore((s) => s.groups);
-  if (!list.length) return <p className="m-0 text-[12.5px] text-[var(--ink-soft)]">ไม่มีโปรเจกต์ที่ย้ายได้ (ต้องเป็นผู้ดูแลหรือสมาชิกที่แก้ได้)</p>;
+  if (!list.length) return <p className="m-0 text-[12.5px] text-[var(--ink-soft)]">{tx.raw("k101")}</p>;
   return (
     <div className="grid max-h-[40vh] gap-1 overflow-y-auto rounded-lg border border-[var(--line)] p-1.5">
       {list.map((p) => {
@@ -376,7 +375,7 @@ function ProjectChecklist({ list, picked, setPicked }: { list: Project[]; picked
               }}
             />
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
-            {from && <span className="shrink-0 text-[11.5px] text-[var(--ink-soft)]">อยู่ใน {from.name}</span>}
+            {from && <span className="shrink-0 text-[11.5px] text-[var(--ink-soft)]">{tx.raw("k102")}{from.name}</span>}
           </label>
         );
       })}
@@ -386,6 +385,7 @@ function ProjectChecklist({ list, picked, setPicked }: { list: Project[]; picked
 
 /** สร้างหัวข้อ (เลือกโปรเจกต์ที่จะย้ายเข้าได้เลย) / แก้ชื่อ-ไอคอน / ลบหัวข้อ */
 export function GroupDialog({ group, onClose, onCreated }: { group?: ProjectGroup; onClose: () => void; onCreated?: (id: string) => void }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const [name, setName] = useState(group?.name ?? "");
   const [icon, setIcon] = useState(group?.icon ?? DEFAULT_GROUP_ICON);
@@ -398,31 +398,27 @@ export function GroupDialog({ group, onClose, onCreated }: { group?: ProjectGrou
     if (!name.trim()) return;
     if (group) {
       void renameProjectGroup(group.id, { name, icon });
-      toast.success("บันทึกหัวข้อแล้ว");
+      toast.success(tx.raw("k103"));
       onClose();
       return;
     }
     const id = createProjectGroup({ name, icon }, me, [...picked]);
-    toast.success(`สร้างหัวข้อ "${name.trim()}" แล้ว${picked.size ? ` · ย้ายเข้า ${picked.size} โปรเจกต์` : ""}`);
+    toast.success(tx("k105", { p0: String(name.trim()), p1: String(picked.size ? tx("k104", { p0: String(picked.size) }) : "") }));
     onClose();
     onCreated?.(id);
   };
   return (
-    <Modal title={group ? "แก้หัวข้อ" : "สร้างหัวข้อ"} onClose={onClose}>
-      <label className="grid gap-1 text-xs text-[var(--ink-soft)]">
-        ชื่อหัวข้อ
-        <input
+    <Modal title={group ? tx.raw("k106") : tx.raw("k107")} onClose={onClose}>
+      <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k108")}<input
           id="group-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="เช่น Baanpoolvilla.com"
+          placeholder={tx.raw("k109")}
           maxLength={80}
           className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-2 text-base text-[var(--ink)] sm:text-sm"
         />
       </label>
-      <div className="grid gap-1 text-xs text-[var(--ink-soft)]">
-        ไอคอน
-        <div className="flex flex-wrap gap-1.5">
+      <div className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k110")}<div className="flex flex-wrap gap-1.5">
           {GROUP_ICONS.map((ic) => (
             <button
               key={ic}
@@ -437,41 +433,33 @@ export function GroupDialog({ group, onClose, onCreated }: { group?: ProjectGrou
         </div>
       </div>
       {!group && (
-        <div className="grid gap-1 text-xs text-[var(--ink-soft)]">
-          ย้ายโปรเจกต์ที่มีอยู่เข้าหัวข้อนี้ (ไม่เลือกก็ได้ เพิ่มทีหลังได้)
-          <ProjectChecklist list={movable} picked={picked} setPicked={setPicked} />
+        <div className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k111")}<ProjectChecklist list={movable} picked={picked} setPicked={setPicked} />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {group && canManageGroup(group, me) && !confirmDelete && (
-          <button type="button" onClick={() => setConfirmDelete(true)} className="h-10 rounded-lg px-3 text-[13px] font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">
-            ลบหัวข้อ
-          </button>
+          <button type="button" onClick={() => setConfirmDelete(true)} className="h-10 rounded-lg px-3 text-[13px] font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40">{tx.raw("k112")}</button>
         )}
         <span className="ml-auto" />
-        <button type="button" onClick={onClose} className="h-10 rounded-lg border border-[var(--line)] px-4 text-[13px] font-semibold">ยกเลิก</button>
+        <button type="button" onClick={onClose} className="h-10 rounded-lg border border-[var(--line)] px-4 text-[13px] font-semibold">{tx.raw("k45")}</button>
         <button type="button" onClick={save} disabled={!name.trim()} className="h-10 rounded-lg bg-[var(--brand-navy)] px-4 text-[13px] font-semibold text-white disabled:opacity-50">
-          {group ? "บันทึก" : "สร้างหัวข้อ"}
+          {group ? tx.raw("k113") : tx.raw("k107")}
         </button>
       </div>
       {group && confirmDelete && (
         <div className="grid gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-[13px] text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          <p className="m-0">
-            ลบหัวข้อ &quot;{group.name}&quot;? โปรเจกต์ข้างใน {insideCount} โปรเจกต์จะไม่ถูกลบ แต่จะกลับไปอยู่ &quot;ยังไม่ได้จัดเข้าหัวข้อ&quot; · ห้องรวมของหัวข้อจะถูกเก็บเข้าคลัง ห้องของแต่ละโปรเจกต์อยู่เหมือนเดิม
-          </p>
+          <p className="m-0">{tx.raw("k114")}{group.name}{tx.raw("k115")}{insideCount}{tx.raw("k116")}</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setConfirmDelete(false)} className="h-9 rounded-lg border border-red-300 px-3 font-semibold dark:border-red-900">ไม่ลบ</button>
+            <button type="button" onClick={() => setConfirmDelete(false)} className="h-9 rounded-lg border border-red-300 px-3 font-semibold dark:border-red-900">{tx.raw("k117")}</button>
             <button
               type="button"
               onClick={() => {
-                void deleteProjectGroup(group.id).then(() => toast.success("ลบหัวข้อแล้ว · โปรเจกต์ยังอยู่ครบ"));
+                void deleteProjectGroup(group.id).then(() => toast.success(tx.raw("k118")));
                 onClose();
                 router.push("/report-task/projects");
               }}
               className="h-9 rounded-lg bg-red-600 px-3 font-semibold text-white"
-            >
-              ลบหัวข้อ
-            </button>
+            >{tx.raw("k112")}</button>
           </div>
         </div>
       )}
@@ -481,26 +469,25 @@ export function GroupDialog({ group, onClose, onCreated }: { group?: ProjectGrou
 
 /** ย้ายโปรเจกต์ที่มีอยู่ (ที่เราแก้ได้) เข้าหัวข้อนี้ — ติ๊กได้หลายอัน */
 export function MoveProjectsDialog({ groupId, onClose }: { groupId: string; onClose: () => void }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const list = useMovableProjects(groupId);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   return (
-    <Modal title="ย้ายโปรเจกต์เข้าหัวข้อนี้" onClose={onClose}>
+    <Modal title={tx.raw("k119")} onClose={onClose}>
       <ProjectChecklist list={list} picked={picked} setPicked={setPicked} />
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onClose} className="h-10 rounded-lg border border-[var(--line)] px-4 text-[13px] font-semibold">ยกเลิก</button>
+        <button type="button" onClick={onClose} className="h-10 rounded-lg border border-[var(--line)] px-4 text-[13px] font-semibold">{tx.raw("k45")}</button>
         <button
           type="button"
           disabled={!picked.size}
           onClick={() => {
             for (const id of picked) moveProjectToGroup(id, groupId, me);
-            toast.success(`ย้ายเข้าหัวข้อแล้ว ${picked.size} โปรเจกต์`);
+            toast.success(tx("k120", { p0: String(picked.size) }));
             onClose();
           }}
           className="h-10 rounded-lg bg-[var(--brand-navy)] px-4 text-[13px] font-semibold text-white disabled:opacity-50"
-        >
-          ย้ายเข้าหัวข้อ
-        </button>
+        >{tx.raw("k121")}</button>
       </div>
     </Modal>
   );
@@ -508,6 +495,7 @@ export function MoveProjectsDialog({ groupId, onClose }: { groupId: string; onCl
 
 /** โปรเจกต์ 1 อัน → เลือกหัวข้อที่จะอยู่ (หรือสร้างหัวข้อใหม่) — ปุ่ม "จัดเข้าหัวข้อ" บนหน้าโปรเจกต์ */
 export function MoveToGroupDialog({ project, onClose }: { project: Project; onClose: () => void }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const groups = useProjectGroupStore((s) => s.groups);
   const projects = useProjectStore((s) => s.projects);
@@ -529,7 +517,7 @@ export function MoveToGroupDialog({ project, onClose }: { project: Project; onCl
     );
   }
   return (
-    <Modal title={`จัด "${project.name}" เข้าหัวข้อ`} onClose={onClose}>
+    <Modal title={tx("k122", { p0: String(project.name) })} onClose={onClose}>
       <div className="grid gap-1">
         {visible.map((g) => (
           <button
@@ -537,21 +525,19 @@ export function MoveToGroupDialog({ project, onClose }: { project: Project; onCl
             type="button"
             onClick={() => {
               moveProjectToGroup(project.id, g.id, me);
-              toast.success(`ย้ายเข้า "${g.name}" แล้ว`);
+              toast.success(tx("k123", { p0: String(g.name) }));
               onClose();
             }}
             className={cn("flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-[14px] hover:bg-[var(--bg-soft)]", project.groupId === g.id ? "border-[var(--brand-navy)]" : "border-[var(--line)]")}
           >
             <span className="text-lg">{g.icon || DEFAULT_GROUP_ICON}</span>
             <span className="min-w-0 flex-1 truncate font-semibold">{g.name}</span>
-            {project.groupId === g.id && <span className="text-[12px] text-[var(--ink-soft)]">อยู่ที่นี่</span>}
+            {project.groupId === g.id && <span className="text-[12px] text-[var(--ink-soft)]">{tx.raw("k124")}</span>}
           </button>
         ))}
-        {!visible.length && <p className="m-0 text-[12.5px] text-[var(--ink-soft)]">ยังไม่มีหัวข้อ — สร้างหัวข้อใหม่ได้เลย</p>}
+        {!visible.length && <p className="m-0 text-[12.5px] text-[var(--ink-soft)]">{tx.raw("k125")}</p>}
       </div>
-      <button type="button" onClick={() => setCreating(true)} className="h-10 rounded-lg border border-dashed border-[var(--line)] text-[13px] font-semibold hover:bg-[var(--bg-soft)]">
-        + สร้างหัวข้อใหม่
-      </button>
+      <button type="button" onClick={() => setCreating(true)} className="h-10 rounded-lg border border-dashed border-[var(--line)] text-[13px] font-semibold hover:bg-[var(--bg-soft)]">{tx.raw("k126")}</button>
     </Modal>
   );
 }

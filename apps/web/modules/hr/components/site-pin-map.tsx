@@ -46,7 +46,14 @@ function readPoint(form: HTMLFormElement): [number, number] | null {
   return [lat, lng];
 }
 
-export function SitePinMap({ formRef }: { formRef: React.RefObject<HTMLFormElement | null> }) {
+export function SitePinMap({
+  formRef,
+  onFarPin,
+}: {
+  formRef: React.RefObject<HTMLFormElement | null>;
+  /** ใส่ = แตะปักหมุดตอนแผนที่ยังซูมไกล ระบบซูมเข้าไปให้แล้วบอกกลับมา (ปักจากไกลคลาดได้เป็นกิโล) · ต้องเป็นฟังก์ชันตัวเดิมทุกครั้งที่วาด */
+  onFarPin?: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -95,7 +102,13 @@ export function SitePinMap({ formRef }: { formRef: React.RefObject<HTMLFormEleme
       if (follow) map.setView(point, Math.max(map.getZoom(), 16));
     };
 
-    map.on("click", (e: L.LeafletMouseEvent) => write(e.latlng));
+    map.on("click", (e: L.LeafletMouseEvent) => {
+      write(e.latlng);
+      if (onFarPin && map.getZoom() < 16) {
+        map.setView(e.latlng, 17);
+        onFarPin();
+      }
+    });
     sync(false);
 
     const onInput = (e: Event) => {
@@ -116,7 +129,7 @@ export function SitePinMap({ formRef }: { formRef: React.RefObject<HTMLFormEleme
       form.removeEventListener("reset", onReset);
       map.remove();
     };
-  }, [formRef]);
+  }, [formRef, onFarPin]);
 
   // isolate = เก็บ z-index ของ Leaflet ไว้ในกล่อง ไม่ให้ลอยทับเมนูล่าง/Modal
   return <div ref={ref} data-testid="site-pin-map" className="isolate h-72 w-full overflow-hidden rounded-(--radius) border border-(--line)" />;

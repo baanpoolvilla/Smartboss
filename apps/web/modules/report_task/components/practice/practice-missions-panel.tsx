@@ -3,8 +3,10 @@
 import { practiceMissions } from "@/modules/report_task/store/practice-mission-store";
 import { cn } from "@/modules/report_task/lib/utils";
 import { Check } from "lucide-react";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 export function PracticeMissionsPanel({ completed, activeMissionId }: { completed: string[]; activeMissionId: string | null }) {
+  const tx = useReportSharedTx();
   const doneCount = completed.length;
   const total = practiceMissions.length;
   const pct = Math.round((doneCount / total) * 100);
@@ -13,7 +15,7 @@ export function PracticeMissionsPanel({ completed, activeMissionId }: { complete
     <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-4 space-y-3.5">
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs font-semibold">
-          <span>ภารกิจ {doneCount}/{total}</span>
+          <span>{tx.raw("k124")}{doneCount}/{total}</span>
           <span className="text-[var(--brand-green-dark)] tabular-nums">{pct}%</span>
         </div>
         <div className="h-1.5 rounded-full bg-[var(--bg-soft)] overflow-hidden">

@@ -22,9 +22,9 @@ export function fmtChange(v: number | null | undefined): string {
   return `${sign}${fmtNum(Math.abs(v), 1)}%`;
 }
 
-export function fmtDateTime(d: Date | string | null | undefined): string {
-  if (!d) return "ยังไม่เคย";
-  return new Intl.DateTimeFormat("th-TH", {
+export function fmtDateTime(d: Date | string | null | undefined, en = false): string {
+  if (!d) return en ? "Never" : "ยังไม่เคย";
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", {
     day: "numeric",
     month: "short",
     year: "2-digit",

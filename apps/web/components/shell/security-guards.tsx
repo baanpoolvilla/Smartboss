@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { clearChatCache } from "@/modules/chat/lib/offline-cache";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * ด่านความปลอดภัยที่บริษัทเปิดเองที่ หลังบ้าน › ความปลอดภัย (ไม่เปิด = ไม่ทำอะไรเลย)
@@ -41,6 +42,7 @@ export function SecurityGuards({
   idleMinutes: number;
   mustSetupTwoFactor: boolean;
 }) {
+  const tx = useShellTx();
   const pathname = usePathname();
   const router = useRouter();
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
@@ -119,15 +121,10 @@ export function SecurityGuards({
       aria-labelledby="idle-title"
     >
       <div className="w-full max-w-sm rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5 shadow-(--shadow-card)">
-        <h2 id="idle-title" className="text-base font-semibold text-(--ink)">
-          ยังใช้งานอยู่ไหม?
-        </h2>
-        <p className="mt-2 text-sm text-(--ink-soft)">
-          ไม่มีการใช้งานมาเกือบ {idleMinutes} นาที — ระบบจะออกจากระบบให้เองใน{" "}
-          <strong className="text-(--ink)">{secondsLeft} วินาที</strong> เพื่อกันคนอื่นใช้เครื่องนี้ต่อ
-          (บริษัทของคุณตั้งค่าไว้)
-        </p>
-        <p className="mt-1 text-xs text-(--ink-soft)">ข้อมูลที่พิมพ์ค้างไว้และยังไม่ได้กดบันทึกจะหาย</p>
+        <h2 id="idle-title" className="text-base font-semibold text-(--ink)">{tx.raw("k127")}</h2>
+        <p className="mt-2 text-sm text-(--ink-soft)">{tx.raw("k128")}{idleMinutes}{tx.raw("k129")}{" "}
+          <strong className="text-(--ink)">{secondsLeft}{tx.raw("k130")}</strong>{tx.raw("k131")}</p>
+        <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k132")}</p>
         <button
           type="button"
           autoFocus
@@ -137,9 +134,7 @@ export function SecurityGuards({
             setSecondsLeft(null);
           }}
           className="mt-4 h-12 w-full rounded-(--radius) bg-(--brand-navy,var(--ink)) text-sm font-semibold text-white"
-        >
-          ใช้งานต่อ
-        </button>
+        >{tx.raw("k133")}</button>
       </div>
     </div>
   );

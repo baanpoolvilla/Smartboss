@@ -25,6 +25,7 @@ import { CHAT_PAGE_PATH } from "@/modules/chat/constants";
 import type { ChatChannelDetail, ChatMessageDTO } from "@/modules/chat/types";
 import { SoloProjectBadge } from "@/modules/report_task/components/shared/solo-project-badge";
 import { PersonDot, STATE_COLOR, STATE_LABEL, StatePill, TH_MONTH_SHORT, ensureProjectMembers, fmtDay } from "./project-ui";
+import { useProjectsTx } from "@/lib/area-tx/projects";
 
 const seg = (on: boolean) => cn("rounded-md px-3 py-1 text-xs", on ? "bg-[var(--bg)] font-semibold shadow-sm" : "text-[var(--ink-soft)]");
 const segWrap = "inline-flex rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5";
@@ -37,6 +38,7 @@ const STATE_ORDER: Record<string, number> = { late: 0, doing: 1, todo: 2, done: 
 
 /** ช่องแก้ชื่องานในตาราง — กด Enter/คลิกที่อื่นเพื่อบันทึก, Esc ยกเลิก */
 function InlineName({ item, onSave }: { item: TimelineItem; onSave: (name: string) => void }) {
+  const tx = useProjectsTx();
   const [v, setV] = useState(item.name);
   const [prev, setPrev] = useState(item.name);
   if (prev !== item.name) { setPrev(item.name); setV(item.name); }
@@ -44,7 +46,7 @@ function InlineName({ item, onSave }: { item: TimelineItem; onSave: (name: strin
     <input value={v} onChange={(e) => setV(e.target.value)} onClick={(e) => e.stopPropagation()}
       onBlur={() => { const t = v.trim(); if (t && t !== item.name) onSave(t); else setV(item.name); }}
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setV(item.name); setTimeout(() => (e.target as HTMLInputElement).blur()); } }}
-      aria-label="ชื่องาน"
+      aria-label={tx.raw("k130")}
       className={cn("w-full min-w-0 rounded-md border-0 bg-transparent px-1.5 py-1 text-[14px] font-medium text-[var(--ink)] outline-none hover:ring-1 hover:ring-[var(--line)] focus:bg-[var(--bg)] focus:ring-2 focus:ring-[var(--brand-green)]", item.state === "done" && "font-normal text-[var(--ink-soft)] line-through")} />
   );
 }
@@ -53,6 +55,7 @@ const dateCell = "h-8 w-[128px] border-0 bg-transparent px-1.5 text-[13px] text-
 const cellInput = "max-w-[150px] rounded-md border-0 bg-transparent px-1 py-1 text-base text-[var(--ink)] tabular-nums outline-none hover:ring-1 hover:ring-[var(--line)] focus:ring-2 focus:ring-[var(--brand-green)] sm:text-[13px]";
 
 export function ListTab({ project, items, canEdit = false, canPlan = false, onOpen, pendingIds }: { project: Project; items: TimelineItem[]; canEdit?: boolean; canPlan?: boolean; onOpen: (id: string) => void; /** งานที่มีเรื่องรอเรา (project-pending.tsx) — พื้นแดงอ่อน */ pendingIds?: Set<string> }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const saveTaskDetails = useTaskStore((s) => s.saveTaskDetails);
   const setAssignees = useTaskStore((s) => s.setAssignees);
@@ -64,12 +67,12 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
     const done = i.state !== "done";
     moveTask(i.id, done ? "done" : "in_progress");
     const after = useTaskStore.getState().tasks.find((t) => t.id === i.id)?.status;
-    if (done && after !== "done") toast.error("ติ๊กเช็คลิสต์ในงานให้ครบก่อน แล้วค่อยกดเสร็จ");
-    else if (done) toast.success(`"${i.name}" เสร็จแล้ว`);
+    if (done && after !== "done") toast.error(tx.raw("k131"));
+    else if (done) toast.success(tx("k132", { p0: String(i.name) }));
   };
   const DoneBox = ({ i }: { i: TimelineItem }) =>
     i.kind === "task" && i.assigneeIds.includes(me) ? (
-      <button type="button" role="checkbox" aria-checked={i.state === "done"} aria-label={`ทำเสร็จ: ${i.name}`} title={i.state === "done" ? "กดอีกครั้งเพื่อเปิดงานใหม่" : "ทำเสร็จแล้ว กดติ๊ก"}
+      <button type="button" role="checkbox" aria-checked={i.state === "done"} aria-label={tx("k133", { p0: String(i.name) })} title={i.state === "done" ? tx.raw("k134") : tx.raw("k135")}
         onClick={(e) => { e.stopPropagation(); toggleDone(i); }}
         className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 text-[11px] font-bold transition-colors",
           i.state === "done" ? "border-[var(--brand-green)] bg-[var(--brand-green)] text-white" : "border-[var(--ink-soft)]/50 text-transparent hover:border-[var(--brand-green)] hover:text-[var(--brand-green)]")}>
@@ -102,19 +105,18 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <div className={segWrap}><button type="button" className={seg(group === "section")} onClick={() => setGroup("section")}>ตามช่วงงาน</button><button type="button" className={seg(group === "none")} onClick={() => setGroup("none")}>ไม่จัดกลุ่ม</button></div>
-        <label className="flex items-center gap-1 text-xs text-[var(--ink-soft)]">เรียงตาม
-          <select className={selectCls} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-            <option value="due">กำหนดส่ง</option><option value="start">วันเริ่ม</option><option value="person">ผู้รับผิดชอบ</option><option value="status">สถานะ</option><option value="name">ชื่องาน</option>
+        <div className={segWrap}><button type="button" className={seg(group === "section")} onClick={() => setGroup("section")}>{tx.raw("k136")}</button><button type="button" className={seg(group === "none")} onClick={() => setGroup("none")}>{tx.raw("k137")}</button></div>
+        <label className="flex items-center gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k138")}<select className={selectCls} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            <option value="due">{tx.raw("k139")}</option><option value="start">{tx.raw("k14")}</option><option value="person">{tx.raw("k140")}</option><option value="status">{tx.raw("k141")}</option><option value="name">{tx.raw("k130")}</option>
           </select>
         </label>
         <select className={selectCls} value={person} onChange={(e) => setPerson(e.target.value)}>
-          <option value="">ทุกคน</option>
+          <option value="">{tx.raw("k142")}</option>
           {people.map((id) => <option key={id} value={id}>{getUser(id)?.name}</option>)}
         </select>
-        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} className="accent-[var(--brand-green)]" />ซ่อนที่เสร็จแล้ว</label>
+        <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} className="accent-[var(--brand-green)]" />{tx.raw("k143")}</label>
       </div>
-      {canEdit && <p className="m-0 hidden text-xs text-[var(--ink-soft)] sm:block">แก้ชื่อ{canPlan ? " วัน" : ""} และคนรับผิดชอบได้ในตารางเลย · กด ↗ เพื่อเปิดรายละเอียดงาน{!canPlan ? " · เลื่อนวันได้เฉพาะผู้ดูแลโปรเจกต์" : ""}</p>}
+      {canEdit && <p className="m-0 hidden text-xs text-[var(--ink-soft)] sm:block">{tx.raw("k144")}{canPlan ? tx.raw("k145") : ""}{tx.raw("k146")}{!canPlan ? tx.raw("k147") : ""}</p>}
       {/* มือถือ: การ์ด กดแล้วเปิดงาน */}
       <div className="grid gap-4 sm:hidden">
         {groups.map((g) => (
@@ -136,10 +138,10 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
                   </span>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--ink-soft)]">
                     {i.assigneeIds[0] && <span className="inline-flex items-center gap-1.5"><PersonDot userId={i.assigneeIds[0]} size={20} />{getUser(i.assigneeIds[0])?.name}{i.assigneeIds.length > 1 ? ` +${i.assigneeIds.length - 1}` : ""}</span>}
-                    <span className="tabular-nums">{i.kind === "milestone" ? fmtDay(i.start) : `${fmtDay(i.start)} → ${fmtDay(i.end)}`}</span>
+                    <span className="tabular-nums">{i.kind === "milestone" ? fmtDay(i.start, undefined, tx.en) : `${fmtDay(i.start, undefined, tx.en)} → ${fmtDay(i.end, undefined, tx.en)}`}</span>
                   </span>
                   {i.deps.some((d) => byId.has(d)) && (
-                    <span className="text-[12px] text-[var(--ink-soft)]">รอ: {i.deps.filter((d) => byId.has(d)).map((d) => byId.get(d)!.name).join(", ")}</span>
+                    <span className="text-[12px] text-[var(--ink-soft)]">{tx.raw("k148")}{i.deps.filter((d) => byId.has(d)).map((d) => byId.get(d)!.name).join(", ")}</span>
                   )}
                 </div>
               );
@@ -151,7 +153,7 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
         <table className="w-full min-w-[720px] border-collapse text-[13.5px]">
           <thead>
             <tr className="bg-[var(--bg-soft)] text-left text-[12px] text-[var(--ink-soft)]">
-              {["งาน", "ผู้รับผิดชอบ", "เริ่ม", "ส่ง", "สถานะ", "ต้องรอ"].map((h) => <th key={h} className="border-b border-[var(--line)] px-3 py-2.5 font-semibold">{h}</th>)}
+              {[tx.raw("k149"), tx.raw("k140"), tx.raw("k150"), tx.raw("k151"), tx.raw("k141"), tx.raw("k152")].map((h) => <th key={h} className="border-b border-[var(--line)] px-3 py-2.5 font-semibold">{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -168,11 +170,11 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
                   <td className="min-w-52 px-2 py-1.5">
                     {canEdit && i.kind === "task" ? (
                       <div className={cn("flex items-center gap-1", i.parentId && shownIds.has(i.parentId) && "pl-5")}>
-                        {i.parentId && shownIds.has(i.parentId) && <span className="text-[var(--ink-soft)]" aria-label="งานย่อย">↳</span>}
+                        {i.parentId && shownIds.has(i.parentId) && <span className="text-[var(--ink-soft)]" aria-label={tx.raw("k153")}>↳</span>}
                         <DoneBox i={i} />
                         <InlineName item={i} onSave={(t) => saveTaskDetails(i.id, t, i.task?.description ?? "", me)} />
                         <SoloProjectBadge task={i.task} />
-                        <button type="button" className="shrink-0 rounded px-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]" aria-label={`เปิดงาน ${i.name}`} title="เปิดรายละเอียดงาน" onClick={(e) => { e.stopPropagation(); onOpen(i.id); }}>↗</button>
+                        <button type="button" className="shrink-0 rounded px-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]" aria-label={tx("k154", { p0: String(i.name) })} title={tx.raw("k155")} onClick={(e) => { e.stopPropagation(); onOpen(i.id); }}>↗</button>
                       </div>
                     ) : canEdit && i.kind === "milestone" ? (
                       <div className="flex items-center gap-1"><span style={{ color: "var(--chart-violet)" }}>◆</span><InlineName item={i} onSave={(t) => updateMilestone(project.id, i.id, { name: t })} /></div>
@@ -188,8 +190,8 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
                     {canEdit && i.kind === "task" && i.assigneeIds.length <= 1 ? (
                       <span className="inline-flex items-center gap-1.5">
                         {i.assigneeIds[0] ? <PersonDot userId={i.assigneeIds[0]} size={20} /> : null}
-                        <select className={cellInput} value={i.assigneeIds[0] ?? ""} aria-label="ผู้รับผิดชอบ" onChange={(e) => { if (!e.target.value) return; setAssignees(i.id, [e.target.value]); ensureProjectMembers(project.id, [e.target.value], me); }}>
-                          {!i.assigneeIds.length && <option value="" disabled>— เลือกคน —</option>}
+                        <select className={cellInput} value={i.assigneeIds[0] ?? ""} aria-label={tx.raw("k140")} onChange={(e) => { if (!e.target.value) return; setAssignees(i.id, [e.target.value]); ensureProjectMembers(project.id, [e.target.value], me); }}>
+                          {!i.assigneeIds.length && <option value="" disabled>{tx.raw("k156")}</option>}
                           {[...new Set([...teamIds, ...i.assigneeIds])].map((id) => <option key={id} value={id}>{getUser(id)?.name ?? id}</option>)}
                         </select>
                       </span>
@@ -202,15 +204,15 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
                       <DatePickerField className={dateCell} value={i.start} onChange={(v) => v && rescheduleTask(i.id, dayToIso(v), i.task!.dueDate, why, me)} />
                     ) : canEdit && i.kind === "milestone" && i.state !== "done" ? (
                       <DatePickerField className={dateCell} value={i.start} onChange={(v) => v && updateMilestone(project.id, i.id, { date: v })} />
-                    ) : <span className="px-1">{fmtDay(i.start)}</span>}
+                    ) : <span className="px-1">{fmtDay(i.start, undefined, tx.en)}</span>}
                   </td>
                   <td className="px-2 py-1.5 tabular-nums" onClick={(e) => canEdit && e.stopPropagation()}>
                     {i.kind === "milestone" ? "—" : canPlan && i.state !== "done" ? (
                       <DatePickerField className={dateCell} value={i.end} minDate={i.start} onChange={(v) => v && rescheduleTask(i.id, i.task!.startDate, dayToIso(v), why, me)} />
-                    ) : <span className="px-1">{fmtDay(i.end)}</span>}
+                    ) : <span className="px-1">{fmtDay(i.end, undefined, tx.en)}</span>}
                   </td>
                   <td className="px-3 py-2"><StatePill state={i.state} /></td>
-                  <td className="px-3 py-2 text-xs text-[var(--ink-soft)]">{i.deps.filter((d) => byId.has(d)).map((d) => { const l = depRuleLabel(i.depRules[d]); return `${byId.get(d)!.name}${l ? ` (${l})` : ""}`; }).join(", ") || "—"}</td>
+                  <td className="px-3 py-2 text-xs text-[var(--ink-soft)]">{i.deps.filter((d) => byId.has(d)).map((d) => { const l = depRuleLabel(i.depRules[d], tx.en); return `${byId.get(d)!.name}${l ? ` (${l})` : ""}`; }).join(", ") || "—"}</td>
                 </tr>
               )),
             ])}
@@ -224,6 +226,7 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
 /* ───────────── บอร์ด: คอลัมน์ตามสถานะ หรือตามช่วงงาน (ลากการ์ดย้ายช่วงได้ แบบ Asana Board) ───────────── */
 
 export function BoardTab({ project, items, canEdit, onOpen }: { project: Project; items: TimelineItem[]; canEdit: boolean; onOpen: (id: string) => void }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const setTaskProject = useTaskStore((s) => s.setTaskProject);
   const moveTask = useTaskStore((s) => s.moveTask);
@@ -240,15 +243,15 @@ export function BoardTab({ project, items, canEdit, onOpen }: { project: Project
           label: s.name,
           accent: chartColors.gray,
           tasks: tasks.filter((t) => t.project?.sectionId === s.id),
-          emptyMessage: "ว่าง",
+          emptyMessage: tx.raw("k157"),
         }))
-      : ([["todo", "ต้องทำ"], ["in_progress", "กำลังทำ"], ["done", "เสร็จแล้ว"]] as const).map(([k, l]) => ({
+      : ([["todo", tx.raw("k158")], ["in_progress", tx.raw("k159")], ["done", tx.raw("k86")]] as const).map(([k, l]) => ({
           id: k,
           label: l,
           accent: accentOf.get(k)?.accent ?? chartColors.gray,
           icon: accentOf.get(k)?.icon,
           tasks: tasks.filter((t) => t.status === k),
-          emptyMessage: "ว่าง",
+          emptyMessage: tx.raw("k157"),
         }));
   function drop(col: string, taskId: string) {
     const t = tasks.find((x) => x.id === taskId);
@@ -256,7 +259,7 @@ export function BoardTab({ project, items, canEdit, onOpen }: { project: Project
     if (by === "section") {
       if (t.project?.sectionId === col) return;
       setTaskProject(t.id, { ...t.project!, sectionId: col }, me);
-      toast.success(`ย้าย "${t.title}" ไปช่วง ${project.sections.find((s) => s.id === col)?.name}`);
+      toast.success(tx("k160", { p0: String(t.title), p1: String(project.sections.find((s) => s.id === col)?.name) }));
     } else if (t.status !== col) {
       moveTask(t.id, col as TaskStatus);
     }
@@ -264,8 +267,8 @@ export function BoardTab({ project, items, canEdit, onOpen }: { project: Project
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <div className={segWrap}><button type="button" className={seg(by === "section")} onClick={() => setBy("section")}>ตามช่วงงาน</button><button type="button" className={seg(by === "status")} onClick={() => setBy("status")}>ตามสถานะ</button></div>
-        <span className="text-xs text-[var(--ink-soft)]">การ์ดชุดเดียวกับบอร์ดงานหลัก{canEdit ? " · ลากการ์ดไปคอลัมน์อื่นได้" : ""}</span>
+        <div className={segWrap}><button type="button" className={seg(by === "section")} onClick={() => setBy("section")}>{tx.raw("k136")}</button><button type="button" className={seg(by === "status")} onClick={() => setBy("status")}>{tx.raw("k161")}</button></div>
+        <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k162")}{canEdit ? tx.raw("k163") : ""}</span>
       </div>
       <div className="flex items-stretch gap-4 overflow-x-auto pb-2 snap-x snap-mandatory sm:snap-none">
         {cols.map((c) => (
@@ -287,6 +290,7 @@ export function BoardTab({ project, items, canEdit, onOpen }: { project: Project
 /* ───────────── ปฏิทิน: เดือน แสดงงานตามช่วงวัน + จุดสำคัญ (แบบ Asana Calendar) ───────────── */
 
 export function CalendarTab({ items, today, onOpen }: { items: TimelineItem[]; today: string; onOpen: (id: string) => void }) {
+  const tx = useProjectsTx();
   const [month, setMonth] = useState(() => today.slice(0, 7));
   const [hideDone, setHideDone] = useState(false);
   const y = +month.slice(0, 4), m = +month.slice(5, 7) - 1;
@@ -299,15 +303,15 @@ export function CalendarTab({ items, today, onOpen }: { items: TimelineItem[]; t
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-sm" onClick={() => shiftMonth(-1)} aria-label="เดือนก่อน">‹</button>
-        <b className="min-w-28 text-center">{TH_MONTH_SHORT[m]} {y + 543}</b>
-        <button type="button" className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-sm" onClick={() => shiftMonth(1)} aria-label="เดือนถัดไป">›</button>
-        <button type="button" className="rounded-lg border border-[var(--line)] px-3 py-1 text-xs" onClick={() => setMonth(today.slice(0, 7))}>เดือนนี้</button>
-        <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} className="accent-[var(--brand-green)]" />ซ่อนที่เสร็จแล้ว</label>
+        <button type="button" className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-sm" onClick={() => shiftMonth(-1)} aria-label={tx.raw("k164")}>‹</button>
+        <b className="min-w-28 text-center">{tx.label(TH_MONTH_SHORT[m])} {tx.en ? y : y + 543}</b>
+        <button type="button" className="rounded-lg border border-[var(--line)] px-2.5 py-1 text-sm" onClick={() => shiftMonth(1)} aria-label={tx.raw("k165")}>›</button>
+        <button type="button" className="rounded-lg border border-[var(--line)] px-3 py-1 text-xs" onClick={() => setMonth(today.slice(0, 7))}>{tx.raw("k166")}</button>
+        <label className="ml-auto flex items-center gap-1.5 text-xs"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} className="accent-[var(--brand-green)]" />{tx.raw("k143")}</label>
       </div>
       <div className="overflow-x-auto">
         <div className="grid min-w-[700px] grid-cols-7 overflow-hidden rounded-xl border border-[var(--line)]">
-          {["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"].map((d) => <div key={d} className="border-b border-[var(--line)] bg-[var(--bg-soft)] py-1.5 text-center text-xs font-semibold text-[var(--ink-soft)]">{d}</div>)}
+          {[tx.raw("k167"), tx.raw("k168"), tx.raw("k169"), tx.raw("k170"), tx.raw("k171"), tx.raw("k172"), tx.raw("k173")].map((d) => <div key={d} className="border-b border-[var(--line)] bg-[var(--bg-soft)] py-1.5 text-center text-xs font-semibold text-[var(--ink-soft)]">{d}</div>)}
           {days.map((d) => {
             const s = ymdOfDay(d), inMonth = new Date(d * 864e5).getUTCMonth() === m;
             const its = shown.filter((i) => dayNum(i.start) <= d && d <= dayNum(i.end));
@@ -318,14 +322,14 @@ export function CalendarTab({ items, today, onOpen }: { items: TimelineItem[]; t
                   {its.slice(0, 4).map((i) => {
                     const isStart = dayNum(i.start) === d, isEnd = dayNum(i.end) === d;
                     return (
-                      <button key={i.id} type="button" onClick={() => i.kind === "task" && onOpen(i.id)} title={`${i.name} · ${fmtDay(i.start)}${i.kind === "task" ? ` – ${fmtDay(i.end)}` : ""}`}
+                      <button key={i.id} type="button" onClick={() => i.kind === "task" && onOpen(i.id)} title={`${i.name} · ${fmtDay(i.start, undefined, tx.en)}${i.kind === "task" ? ` – ${fmtDay(i.end, undefined, tx.en)}` : ""}`}
                         className={cn("truncate px-1.5 py-px text-left text-[11px] font-semibold text-white", isStart ? "rounded-l" : "", isEnd ? "rounded-r" : "", !isStart && "opacity-70")}
                         style={{ background: i.kind === "milestone" ? "var(--chart-violet)" : STATE_COLOR[i.state] }}>
                         {i.kind === "milestone" ? "◆ " : ""}{isStart || new Date(d * 864e5).getUTCDay() === 0 ? i.name : " "}
                       </button>
                     );
                   })}
-                  {its.length > 4 && <span className="text-[10px] text-[var(--ink-soft)]">+{its.length - 4} อีก</span>}
+                  {its.length > 4 && <span className="text-[10px] text-[var(--ink-soft)]">+{its.length - 4}{tx.raw("k174")}</span>}
                 </div>
               </div>
             );
@@ -339,6 +343,7 @@ export function CalendarTab({ items, today, onOpen }: { items: TimelineItem[]; t
 /* ───────────── แดชบอร์ด: ตัวเลข + กราฟสำเร็จรูป (แบบ Asana Dashboard) ───────────── */
 
 export function DashboardTab({ project, items, today, onOpen }: { project: Project; items: TimelineItem[]; today: string; onOpen: (id: string) => void }) {
+  const tx = useProjectsTx();
   const tasks = items.filter((i) => i.kind === "task");
   const states = ["done", "doing", "todo", "late"] as const;
   const count = (arr: TimelineItem[], s: string) => arr.filter((i) => i.state === s).length;
@@ -348,25 +353,25 @@ export function DashboardTab({ project, items, today, onOpen }: { project: Proje
   const upcoming = tasks.filter((t) => t.state !== "done" && t.state !== "late" && dayNum(t.end) - dayNum(today) <= 7).sort((a, b) => a.end.localeCompare(b.end));
   const Bar = ({ arr }: { arr: TimelineItem[] }) => (
     <span className="flex h-3 overflow-hidden rounded-full bg-[var(--bg-soft)]">
-      {states.map((s) => { const n = count(arr, s); return n ? <span key={s} title={`${STATE_LABEL[s]} ${n}`} style={{ width: `${(n / Math.max(1, arr.length)) * 100}%`, background: STATE_COLOR[s] }} /> : null; })}
+      {states.map((s) => { const n = count(arr, s); return n ? <span key={s} title={`${tx.label(STATE_LABEL[s])} ${n}`} style={{ width: `${(n / Math.max(1, arr.length)) * 100}%`, background: STATE_COLOR[s] }} /> : null; })}
     </span>
   );
   return (
     <div className="grid gap-3">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {[["งานทั้งหมด", tasks.length, "var(--ink)"], ...states.map((s) => [STATE_LABEL[s]!, count(tasks, s), STATE_COLOR[s]!] as const)].map(([l, n, c]) => (
+        {[[tx.raw("k175"), tasks.length, "var(--ink)"], ...states.map((s) => [tx.label(STATE_LABEL[s]!), count(tasks, s), STATE_COLOR[s]!] as const)].map(([l, n, c]) => (
           <div key={String(l)} className="rounded-xl border border-[var(--line)] p-3"><b className="block text-2xl tabular-nums" style={{ color: String(c) }}>{n}</b><span className="text-xs text-[var(--ink-soft)]">{l}</span></div>
         ))}
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <section className="grid content-start gap-2 rounded-xl border border-[var(--line)] p-4">
-          <h3 className="m-0 text-sm font-semibold">งานตามช่วงงาน</h3>
+          <h3 className="m-0 text-sm font-semibold">{tx.raw("k176")}</h3>
           {project.sections.map((s) => { const arr = tasks.filter((t) => t.sectionId === s.id); return (
-            <div key={s.id} className="grid gap-1"><div className="flex justify-between text-xs"><span>{s.name}</span><span className="text-[var(--ink-soft)]">{count(arr, "done")}/{arr.length} เสร็จ</span></div><Bar arr={arr} /></div>
+            <div key={s.id} className="grid gap-1"><div className="flex justify-between text-xs"><span>{s.name}</span><span className="text-[var(--ink-soft)]">{count(arr, "done")}/{arr.length}{tx.raw("k177")}</span></div><Bar arr={arr} /></div>
           ); })}
         </section>
         <section className="grid content-start gap-2 rounded-xl border border-[var(--line)] p-4">
-          <h3 className="m-0 text-sm font-semibold">งานต่อคน</h3>
+          <h3 className="m-0 text-sm font-semibold">{tx.raw("k178")}</h3>
           {people.map((p) => (
             <div key={p.id} className="flex items-center gap-2 text-xs">
               <PersonDot userId={p.id} size={20} />
@@ -375,23 +380,23 @@ export function DashboardTab({ project, items, today, onOpen }: { project: Proje
               <span className="w-6 text-right tabular-nums">{p.list.length}</span>
             </div>
           ))}
-          <div className="flex flex-wrap gap-3 text-[11px] text-[var(--ink-soft)]">{states.map((s) => <span key={s} className="inline-flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: STATE_COLOR[s] }} />{STATE_LABEL[s]}</span>)}</div>
+          <div className="flex flex-wrap gap-3 text-[11px] text-[var(--ink-soft)]">{states.map((s) => <span key={s} className="inline-flex items-center gap-1"><i className="inline-block h-2 w-3 rounded-sm" style={{ background: STATE_COLOR[s] }} />{tx.label(STATE_LABEL[s])}</span>)}</div>
         </section>
         <section className="grid content-start gap-1.5 rounded-xl border border-[var(--line)] p-4">
-          <h3 className="m-0 text-sm font-semibold" style={{ color: STATE_COLOR.late }}>เลยกำหนด ({late.length})</h3>
+          <h3 className="m-0 text-sm font-semibold" style={{ color: STATE_COLOR.late }}>{tx.raw("k179")}{late.length})</h3>
           {late.length ? late.map((t) => (
             <button key={t.id} type="button" onClick={() => onOpen(t.id)} className="flex items-center gap-2 rounded-lg px-1 py-1 text-left text-sm hover:bg-[var(--bg-soft)]">
-              {t.assigneeIds[0] && <PersonDot userId={t.assigneeIds[0]} size={18} />}<span className="min-w-0 flex-1 truncate">{t.name}</span><span className="text-xs text-red-600">เลย {dayNum(today) - dayNum(t.end)} วัน</span>
+              {t.assigneeIds[0] && <PersonDot userId={t.assigneeIds[0]} size={18} />}<span className="min-w-0 flex-1 truncate">{t.name}</span><span className="text-xs text-red-600">{tx.raw("k180")}{dayNum(today) - dayNum(t.end)}{tx.raw("k145")}</span>
             </button>
-          )) : <p className="m-0 text-sm text-[var(--ink-soft)]">ไม่มี 🎉</p>}
+          )) : <p className="m-0 text-sm text-[var(--ink-soft)]">{tx.raw("k181")}</p>}
         </section>
         <section className="grid content-start gap-1.5 rounded-xl border border-[var(--line)] p-4">
-          <h3 className="m-0 text-sm font-semibold">ครบกำหนดใน 7 วัน ({upcoming.length})</h3>
+          <h3 className="m-0 text-sm font-semibold">{tx.raw("k182")}{upcoming.length})</h3>
           {upcoming.length ? upcoming.map((t) => (
             <button key={t.id} type="button" onClick={() => onOpen(t.id)} className="flex items-center gap-2 rounded-lg px-1 py-1 text-left text-sm hover:bg-[var(--bg-soft)]">
-              {t.assigneeIds[0] && <PersonDot userId={t.assigneeIds[0]} size={18} />}<span className="min-w-0 flex-1 truncate">{t.name}</span><span className="text-xs text-[var(--ink-soft)]">{fmtDay(t.end)}</span>
+              {t.assigneeIds[0] && <PersonDot userId={t.assigneeIds[0]} size={18} />}<span className="min-w-0 flex-1 truncate">{t.name}</span><span className="text-xs text-[var(--ink-soft)]">{fmtDay(t.end, undefined, tx.en)}</span>
             </button>
-          )) : <p className="m-0 text-sm text-[var(--ink-soft)]">ไม่มี</p>}
+          )) : <p className="m-0 text-sm text-[var(--ink-soft)]">{tx.raw("k183")}</p>}
         </section>
       </div>
     </div>
@@ -401,6 +406,7 @@ export function DashboardTab({ project, items, today, onOpen }: { project: Proje
 /* ───────────── ไฟล์: รูป/ไฟล์จากทุกงานในโปรเจกต์ (แบบ Asana Files) ───────────── */
 
 export function FilesTab({ items, onOpen }: { items: TimelineItem[]; onOpen: (id: string) => void }) {
+  const tx = useProjectsTx();
   const [kind, setKind] = useState<"all" | "image" | "file">("all");
   const files = useMemo(() => {
     const out: { a: Attachment; taskId: string; taskName: string }[] = [];
@@ -417,10 +423,10 @@ export function FilesTab({ items, onOpen }: { items: TimelineItem[]; onOpen: (id
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <div className={segWrap}>{([["all", "ทั้งหมด"], ["image", "รูปภาพ"], ["file", "ไฟล์"]] as const).map(([k, l]) => <button key={k} type="button" className={seg(kind === k)} onClick={() => setKind(k)}>{l}</button>)}</div>
-        <span className="text-xs text-[var(--ink-soft)]">{shown.length} รายการ · รวมจากไฟล์แนบและความคิดเห็นของทุกงาน</span>
+        <div className={segWrap}>{([["all", tx.raw("k184")], ["image", tx.raw("k185")], ["file", tx.raw("k186")]] as const).map(([k, l]) => <button key={k} type="button" className={seg(kind === k)} onClick={() => setKind(k)}>{l}</button>)}</div>
+        <span className="text-xs text-[var(--ink-soft)]">{shown.length}{tx.raw("k187")}</span>
       </div>
-      {shown.length === 0 ? <p className="py-10 text-center text-sm text-[var(--ink-soft)]">ยังไม่มีไฟล์ในโปรเจกต์นี้</p> : (
+      {shown.length === 0 ? <p className="py-10 text-center text-sm text-[var(--ink-soft)]">{tx.raw("k188")}</p> : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           {shown.map(({ a, taskId, taskName }) => (
             <div key={`${taskId}-${a.id}`} className="grid gap-1 overflow-hidden rounded-xl border border-[var(--line)]">
@@ -432,7 +438,7 @@ export function FilesTab({ items, onOpen }: { items: TimelineItem[]; onOpen: (id
                   <DocAttachmentCard media={{ url: a.url, name: a.name, mime: a.mime ?? mimeFromLegacyTaskLabel(a.type) }} className="aspect-auto h-full w-full rounded-none border-0" />
                 ) : <span className="grid h-full place-items-center p-2 text-center text-xs text-[var(--ink-soft)]">📄<br />{a.name}</span>}
               </a>
-              <button type="button" onClick={() => onOpen(taskId)} className="truncate px-2 pb-1.5 text-left text-[11px] text-[var(--ink-soft)] hover:text-[var(--ink)]" title={taskName}>จาก: {taskName}</button>
+              <button type="button" onClick={() => onOpen(taskId)} className="truncate px-2 pb-1.5 text-left text-[11px] text-[var(--ink-soft)] hover:text-[var(--ink)]" title={taskName}>{tx.raw("k189")}{taskName}</button>
             </div>
           ))}
         </div>
@@ -444,6 +450,7 @@ export function FilesTab({ items, onOpen }: { items: TimelineItem[]; onOpen: (id
 /* ───────────── ข้อความ: ห้องแชทของโปรเจกต์ (แบบ Asana Messages — ใช้ระบบแชทที่มีอยู่ แจ้งเตือน/LINE ได้ทันที) ───────────── */
 
 export function MessagesTab({ project, canEdit }: { project: Project; canEdit: boolean }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const updateProject = useProjectStore((s) => s.updateProject);
   const [msgs, setMsgs] = useState<ChatMessageDTO[] | null>(null);
@@ -488,9 +495,9 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       setRoom(null);
       setMsgs(null);
       updateProject(project.id, { chatChannelId: channelId });
-      toast.success("สร้างห้องแชทของโปรเจกต์แล้ว · สมาชิกโปรเจกต์อยู่ในห้องครบ");
+      toast.success(tx.raw("k190"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "สร้างห้องไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k191"));
     } finally {
       setBusy(false);
     }
@@ -504,7 +511,7 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       setMsgs((m) => [...(m ?? []), message]);
     } catch (err) {
       setText(body);
-      toast.error(err instanceof Error ? err.message : "ส่งไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k192"));
     }
   }
   async function act(fn: () => Promise<unknown>, ok: string) {
@@ -515,7 +522,7 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       loadRoom();
       if (ch) fetchMessages(ch).then((p) => setMsgs(p.messages)).catch(() => {});
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ทำรายการไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k193"));
     } finally {
       setBusy(false);
     }
@@ -529,9 +536,9 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       setRoom(null);
       setMsgs(null);
       setConfirmDelete(false);
-      toast.success("ลบห้องแชทแล้ว · สร้างห้องใหม่ได้ถ้าต้องการ");
+      toast.success(tx.raw("k194"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ลบห้องไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k195"));
     } finally {
       setBusy(false);
     }
@@ -541,14 +548,12 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
   if (!ch || room === "gone") {
     return (
       <div className="grid max-w-xl place-items-start gap-2 rounded-xl border border-dashed border-[var(--line)] p-5">
-        <b>คุยกันในโปรเจกต์</b>
+        <b>{tx.raw("k196")}</b>
         <p className="m-0 text-sm text-[var(--ink-soft)]">
-          {room === "gone" ? "ห้องแชทเดิมของโปรเจกต์นี้ถูกลบแล้ว หรือคุณไม่ได้อยู่ในห้อง · " : ""}
-          สร้างห้องแชทของโปรเจกต์นี้ ใส่สมาชิกโปรเจกต์ {memberIds.length} คนให้อัตโนมัติ คุยที่นี่หรือในเมนูแชทก็ได้ แจ้งเตือนและ LINE ทำงานเหมือนห้องแชทปกติ
-        </p>
+          {room === "gone" ? tx.raw("k197") : ""}{tx.raw("k198")}{memberIds.length}{tx.raw("k199")}</p>
         {canEdit ? (
-          <button type="button" disabled={busy} onClick={createRoom} className="rounded-lg bg-[var(--brand-green)] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-60">สร้างห้องแชทของโปรเจกต์</button>
-        ) : <p className="m-0 text-xs text-[var(--ink-soft)]">ให้ผู้ดูแลโปรเจกต์หรือสมาชิกที่แก้ได้เป็นคนสร้าง</p>}
+          <button type="button" disabled={busy} onClick={createRoom} className="rounded-lg bg-[var(--brand-green)] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-60">{tx.raw("k200")}</button>
+        ) : <p className="m-0 text-xs text-[var(--ink-soft)]">{tx.raw("k201")}</p>}
       </div>
     );
   }
@@ -567,58 +572,53 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
               e.preventDefault();
               const name = renaming.trim();
               if (!name || !ch) return;
-              void act(() => updateChannel(ch, { name }), "เปลี่ยนชื่อห้องแล้ว").then(() => setRenaming(null));
+              void act(() => updateChannel(ch, { name }), tx.raw("k202")).then(() => setRenaming(null));
             }}
           >
             <input id="project-room-name" autoFocus value={renaming} maxLength={100} onChange={(e) => setRenaming(e.target.value)}
               className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 text-base sm:text-sm" />
-            <button type="submit" disabled={busy || !renaming.trim()} className={cn(btn, "border-[var(--brand-navy)] bg-[var(--brand-navy)] font-semibold text-white hover:bg-[var(--brand-navy)]")}>บันทึก</button>
-            <button type="button" className={btn} onClick={() => setRenaming(null)}>ยกเลิก</button>
+            <button type="submit" disabled={busy || !renaming.trim()} className={cn(btn, "border-[var(--brand-navy)] bg-[var(--brand-navy)] font-semibold text-white hover:bg-[var(--brand-navy)]")}>{tx.raw("k113")}</button>
+            <button type="button" className={btn} onClick={() => setRenaming(null)}>{tx.raw("k45")}</button>
           </form>
         ) : (
           <div className="flex min-w-0 basis-full items-center gap-1.5 sm:flex-[1_1_220px] sm:basis-auto">
             <MessageSquare className="h-4 w-4 shrink-0 text-[var(--ink-soft)]" />
-            <b className="truncate text-sm">{detail?.name ?? "ห้องแชทของโปรเจกต์"}</b>
-            {closed && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-soft)]"><Lock className="h-3 w-3" />ปิดแล้ว</span>}
+            <b className="truncate text-sm">{detail?.name ?? tx.raw("k203")}</b>
+            {closed && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-soft)]"><Lock className="h-3 w-3" />{tx.raw("k204")}</span>}
             {detail?.canRename && (
-              <button type="button" className="shrink-0 cursor-pointer rounded-md p-1 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]" title="เปลี่ยนชื่อห้อง" aria-label="เปลี่ยนชื่อห้อง"
+              <button type="button" className="shrink-0 cursor-pointer rounded-md p-1 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]" title={tx.raw("k205")} aria-label={tx.raw("k205")}
                 onClick={() => setRenaming(detail.name ?? "")}>
                 <Pencil className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
         )}
-        <Link href={`${CHAT_PAGE_PATH}?c=${encodeURIComponent(ch)}`} className={btn}>เปิดในหน้าแชท</Link>
+        <Link href={`${CHAT_PAGE_PATH}?c=${encodeURIComponent(ch)}`} className={btn}>{tx.raw("k206")}</Link>
         {canEdit && !closed && (
           <button type="button" className={btn} disabled={busy}
-            onClick={() => void act(() => addChannelMembers(ch, memberIds), "เพิ่มสมาชิกโปรเจกต์เข้าห้องครบแล้ว")}>
-            ดึงสมาชิกโปรเจกต์เข้าห้อง
-          </button>
+            onClick={() => void act(() => addChannelMembers(ch, memberIds), tx.raw("k207"))}>{tx.raw("k208")}</button>
         )}
         {detail?.canClose && (
           <button type="button" className={btn} disabled={busy}
-            title={closed ? "ให้ทุกคนส่งข้อความได้อีกครั้ง" : "งานจบแล้ว — เก็บแชทไว้อ่านย้อนหลัง ส่งข้อความใหม่ไม่ได้"}
-            onClick={() => void act(() => updateChannel(ch, { closed: !closed }), closed ? "เปิดห้องอีกครั้งแล้ว" : "ปิดห้องแล้ว · อ่านย้อนหลังได้")}>
+            title={closed ? tx.raw("k209") : tx.raw("k210")}
+            onClick={() => void act(() => updateChannel(ch, { closed: !closed }), closed ? tx.raw("k211") : tx.raw("k212"))}>
             {closed ? <LockOpen className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-            {closed ? "เปิดห้องอีกครั้ง" : "ปิดห้อง (งานจบ)"}
+            {closed ? tx.raw("k213") : tx.raw("k214")}
           </button>
         )}
         {detail?.canDelete && (
           confirmDelete ? (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700">
-              ลบห้องนี้? หายจากทุกคน
-              <button type="button" disabled={busy} onClick={() => void deleteRoom()} className="cursor-pointer rounded-md bg-[#dc2626] px-2 py-0.5 font-semibold text-white disabled:opacity-50">ลบเลย</button>
-              <button type="button" onClick={() => setConfirmDelete(false)} className="cursor-pointer rounded-md px-1.5 py-0.5 hover:bg-red-100">ยกเลิก</button>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700">{tx.raw("k215")}<button type="button" disabled={busy} onClick={() => void deleteRoom()} className="cursor-pointer rounded-md bg-[#dc2626] px-2 py-0.5 font-semibold text-white disabled:opacity-50">{tx.raw("k216")}</button>
+              <button type="button" onClick={() => setConfirmDelete(false)} className="cursor-pointer rounded-md px-1.5 py-0.5 hover:bg-red-100">{tx.raw("k45")}</button>
             </span>
           ) : (
             <button type="button" className={cn(btn, "text-red-600 hover:bg-red-50")} disabled={busy} onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="h-3.5 w-3.5" /> ลบห้อง
-            </button>
+              <Trash2 className="h-3.5 w-3.5" />{tx.raw("k217")}</button>
           )
         )}
       </div>
       <div className="grid max-h-[55dvh] min-h-48 content-start gap-2 overflow-y-auto rounded-xl border border-[var(--line)] p-3">
-        {msgs === null ? <p className="text-sm text-[var(--ink-soft)]">กำลังโหลด…</p> : msgs.filter((m) => !m.deleted && (m.body || m.attachments.length)).length === 0 ? <p className="text-sm text-[var(--ink-soft)]">ยังไม่มีข้อความ เริ่มคุยได้เลย</p> : (
+        {msgs === null ? <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k218")}</p> : msgs.filter((m) => !m.deleted && (m.body || m.attachments.length)).length === 0 ? <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k219")}</p> : (
           msgs.filter((m) => !m.deleted && (m.body || m.attachments.length)).map((m) =>
             m.kind === "system" ? (
               <p key={m.id} className="m-0 text-center text-[11.5px] text-[var(--ink-soft)]">{m.body}</p>
@@ -626,9 +626,9 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
               <div key={m.id} className={cn("flex gap-2", m.authorId === me && "flex-row-reverse")}>
                 <PersonDot userId={m.authorId} size={26} />
                 <div className={cn("max-w-[78%] rounded-2xl px-3 py-1.5 text-sm", m.authorId === me ? "bg-[var(--accent)]" : "bg-[var(--bg-soft)]")}>
-                  <div className="text-[11px] text-[var(--ink-soft)]">{getUser(m.authorId)?.name ?? ""} · {new Date(m.createdAt).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
+                  <div className="text-[11px] text-[var(--ink-soft)]">{getUser(m.authorId)?.name ?? ""} · {new Date(m.createdAt).toLocaleString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
                   {m.body && <p className="m-0 whitespace-pre-wrap break-words">{m.body}</p>}
-                  {m.attachments.length > 0 && <p className="m-0 text-xs text-[var(--ink-soft)]">📎 {m.attachments.length} ไฟล์ — ดูในหน้าแชท</p>}
+                  {m.attachments.length > 0 && <p className="m-0 text-xs text-[var(--ink-soft)]">📎 {m.attachments.length}{tx.raw("k220")}</p>}
                 </div>
               </div>
             )
@@ -639,14 +639,14 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       {closed ? (
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--bg-soft)] px-3 py-2.5 text-sm text-[var(--ink-soft)]">
           <Lock className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">ห้องนี้ปิดแล้ว · อ่านย้อนหลังได้ แต่ส่งข้อความใหม่ไม่ได้</span>
+          <span className="min-w-0 flex-1">{tx.raw("k221")}</span>
         </div>
       ) : (
         <div className="flex gap-2">
-          <textarea id="project-room-text" value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="พิมพ์ข้อความถึงทุกคนในโปรเจกต์"
+          <textarea id="project-room-text" value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={tx.raw("k222")}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
             className="min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-base sm:text-sm" />
-          <button type="button" disabled={!text.trim()} onClick={() => void send()} className="rounded-xl bg-[var(--brand-green)] px-4 text-sm font-semibold text-white disabled:opacity-50">ส่ง</button>
+          <button type="button" disabled={!text.trim()} onClick={() => void send()} className="rounded-xl bg-[var(--brand-green)] px-4 text-sm font-semibold text-white disabled:opacity-50">{tx.raw("k223")}</button>
         </div>
       )}
     </div>

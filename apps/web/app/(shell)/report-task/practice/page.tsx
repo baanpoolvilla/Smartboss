@@ -10,8 +10,10 @@ import { PracticeMissionsPanel } from "@/modules/report_task/components/practice
 import { PracticeConfetti } from "@/modules/report_task/components/practice/practice-confetti";
 import { PageHeader } from "@/modules/report_task/components/shared/page-header";
 import { FlaskConical, PartyPopper, X } from "lucide-react";
+import { useReportPagesTx } from "@/lib/area-tx/report-pages";
 
 export default function PracticePage() {
+  const tx = useReportPagesTx();
   const resetStore = usePracticeStore((s) => s.reset);
   const resetMissions = usePracticeMissionStore((s) => s.reset);
   const completed = usePracticeMissionStore((s) => s.completed);
@@ -66,10 +68,8 @@ export default function PracticePage() {
             <FlaskConical className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-[var(--brand-green-dark)]">โหมดฝึกใช้งาน</p>
-            <p className="text-xs text-[var(--brand-green-dark)]/80">
-              ข้อมูลทั้งหมดในหน้านี้เป็นข้อมูลจำลอง แยกจากระบบจริงทั้งหมด — จะหายไปทันทีที่ออกจากโหมดนี้
-            </p>
+            <p className="text-sm font-semibold text-[var(--brand-green-dark)]">{tx.raw("k64")}</p>
+            <p className="text-xs text-[var(--brand-green-dark)]/80">{tx.raw("k65")}</p>
           </div>
         </div>
         <Link
@@ -80,13 +80,12 @@ export default function PracticePage() {
           }}
           className="flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-green-dark)] bg-white rounded-full px-3 py-1.5 hover:bg-[var(--bg-soft)] transition-colors shrink-0"
         >
-          <X className="h-3.5 w-3.5" /> ออกจากโหมดฝึกใช้งาน
-        </Link>
+          <X className="h-3.5 w-3.5" />{tx.raw("k66")}</Link>
       </div>
 
       <PageHeader
-        title="ลองใช้งานบอร์ดงานจริง"
-        subtitle="ทำภารกิจด้านล่างให้ครบ — ลองสร้าง ลาก และแก้ไขงานได้อย่างอิสระ ไม่กระทบข้อมูลจริงของบริษัท"
+        title={tx.raw("k67")}
+        subtitle={tx.raw("k68")}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-5 items-start">
@@ -104,8 +103,8 @@ export default function PracticePage() {
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--brand-green-dark)]">
               <PartyPopper className="h-7 w-7" />
             </span>
-            <h2 className="text-lg font-bold">ยินดีด้วย!</h2>
-            <p className="text-sm text-[var(--ink-soft)]">คุณพร้อมใช้งาน EasyBoss Workspace แล้ว</p>
+            <h2 className="text-lg font-bold">{tx.raw("k69")}</h2>
+            <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k70")}</p>
             <Link
               href="/"
               onClick={() => {
@@ -113,9 +112,7 @@ export default function PracticePage() {
                 resetMissions();
               }}
               className="inline-flex items-center justify-center rounded-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white text-sm font-semibold px-5 py-2.5 transition-colors"
-            >
-              ออกจากโหมดฝึกใช้งาน
-            </Link>
+            >{tx.raw("k71")}</Link>
           </div>
         </div>
       )}

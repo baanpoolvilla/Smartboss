@@ -9,6 +9,7 @@ import type { Task } from "@/modules/report_task/types";
 import { canReviewTaskRecord } from "@/modules/report_task/lib/permissions";
 import { useTaskReviewSettingsStore } from "@/modules/report_task/store/task-review-settings-store";
 import { unreadTaskAssignmentCounts, unreadTaskAttachmentCounts, unreadTaskCommentCounts } from "@/modules/report_task/lib/task-comment-activity";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 type ReviewSettings = ReturnType<typeof useTaskReviewSettingsStore.getState>["settings"];
 
@@ -59,6 +60,7 @@ export function taskNavBadgeCount(
  * visual noise on every other module's page too.
  */
 export function TaskReviewNavBadge() {
+  const tx = useReportSharedTx();
   const tasks = useTaskStore((s) => s.tasks);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const reviewSettings = useTaskReviewSettingsStore((s) => s.settings);
@@ -74,8 +76,8 @@ export function TaskReviewNavBadge() {
   return (
     <span
       className="ml-auto flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-(--danger) px-1 text-[10px] font-bold text-white"
-      aria-label={`มีงานรอตรวจ/งานที่ได้รับมอบหมาย/คอมเมนต์หรือไฟล์แนบใหม่ ${count} รายการ`}
-      title={`มีงานรอตรวจ/งานที่ได้รับมอบหมาย/คอมเมนต์หรือไฟล์แนบใหม่ ${count} รายการ`}
+      aria-label={tx("k303", { p0: String(count) })}
+      title={tx("k303", { p0: String(count) })}
     >
       {count > 9 ? "9+" : count}
     </span>

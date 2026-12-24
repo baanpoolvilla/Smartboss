@@ -36,15 +36,17 @@ import {
 import { cn } from "@/modules/report_task/lib/utils";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
 import type { Task, TaskRecurrenceRule } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 function pointsOf(t: Task): number {
   return Math.abs(t.penalty?.points ?? 0) + Object.values(t.penalties ?? {}).reduce((s, p) => s + Math.abs(p.points), 0);
 }
 
-function roundStatus(t: Task): { label: string; tone: "ok" | "late" | "cur" } {
-  if (t.status === "done") return finishedTaskOnTime(t) ? { label: "ส่งตรงเวลา", tone: "ok" } : { label: "ส่งช้า", tone: "late" };
-  if (dueUrgency(t) === "overdue") return { label: "เลยกำหนด", tone: "late" };
-  return { label: "ยังไม่เสร็จ", tone: "cur" };
+function roundStatus(tx: AreaTx, t: Task): { label: string; tone: "ok" | "late" | "cur" } {
+  if (t.status === "done") return finishedTaskOnTime(t) ? { label: tx.raw("k371"), tone: "ok" } : { label: tx.raw("k372"), tone: "late" };
+  if (dueUrgency(t) === "overdue") return { label: tx.raw("k285"), tone: "late" };
+  return { label: tx.raw("k373"), tone: "cur" };
 }
 
 const TONE = {
@@ -70,6 +72,7 @@ export function TaskRecurrenceSection({
   /** รอบนี้ถูกลบ (ข้าม/ลบและหยุด) — ปิดหน้ารายละเอียด */
   onLeave: () => void;
 }) {
+  const tx = useBoardTx();
   const tasks = useTaskStore((s) => s.tasks);
   const skipRound = useTaskStore((s) => s.skipRecurringRound);
   const stopRecurrence = useTaskStore((s) => s.stopRecurrence);
@@ -100,7 +103,7 @@ export function TaskRecurrenceSection({
   const draftRule = draft ? reanchorRule(draft, latest.dueDate, lrec.occurrence) : null;
 
   const onTime = rounds.filter((t) => t.status === "done" && finishedTaskOnTime(t)).length;
-  const late = rounds.filter((t) => roundStatus(t).tone === "late").length;
+  const late = rounds.filter((t) => roundStatus(tx, t).tone === "late").length;
   const docked = rounds.reduce((s, t) => s + pointsOf(t), 0);
 
   return (
@@ -115,22 +118,19 @@ export function TaskRecurrenceSection({
           <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-violet-700 dark:text-violet-300">
             <Repeat className="h-4 w-4 shrink-0" />
             <span className="min-w-0">
-              {describeRule(rule)}
-              {latest.dueTime ? ` · ${latest.dueTime}` : ""} · {stopped ? "หยุดทำซ้ำแล้ว" : describeEnd(rule)}
+              {describeRule(rule, tx.en)}
+              {latest.dueTime ? ` · ${latest.dueTime}` : ""} · {stopped ? tx.raw("k374") : describeEnd(rule, tx.en)}
             </span>
           </p>
           <div className="flex items-center gap-3 text-xs tabular-nums">
-            <span>
-              ตรงเวลา <b className="text-[var(--brand-green-dark)]">{onTime}</b>
+            <span>{tx.raw("k375")}<b className="text-[var(--brand-green-dark)]">{onTime}</b>
             </span>
-            <span>
-              ช้า/ไม่ส่ง <b className="text-red-600 dark:text-red-400">{late}</b>
+            <span>{tx.raw("k376")}<b className="text-red-600 dark:text-red-400">{late}</b>
             </span>
-            <span>
-              หักรวม <b className="text-red-600 dark:text-red-400">{docked ? `−${docked}` : "0"}</b>
+            <span>{tx.raw("k377")}<b className="text-red-600 dark:text-red-400">{docked ? `−${docked}` : "0"}</b>
             </span>
             <span className="flex items-center gap-0.5 text-[var(--ink-soft)]">
-              {open ? "ย่อ" : `ดู ${rounds.length + upcoming.length} รอบ`}
+              {open ? tx.raw("k3") : tx("k378", { p0: String(rounds.length + upcoming.length) })}
               <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
             </span>
           </div>
@@ -139,16 +139,16 @@ export function TaskRecurrenceSection({
           // รายการแทนตาราง — จอมือถือแคบ ตาราง 4 คอลัมน์ล้นจนต้องเลื่อนข้าง แถวแบบนี้ห่อบรรทัดเองได้ทุกความกว้าง
           <ul className="divide-y divide-[var(--line)] border-t border-[var(--line)] text-xs tabular-nums">
             {rounds.map((t) => {
-              const st = roundStatus(t);
+              const st = roundStatus(tx, t);
               const pts = pointsOf(t);
               return (
                 <li key={t.id} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2", t.id === task.id && "bg-sky-50/60 dark:bg-sky-950/20")}>
-                  <span className="w-11 shrink-0 font-semibold">รอบ {t.recurrence!.occurrence}</span>
+                  <span className="w-11 shrink-0 font-semibold">{tx.raw("k276")}{t.recurrence!.occurrence}</span>
                   <span className="min-w-0 flex-1">
-                    {formatThaiDate(t.dueDate)}
-                    {t.id === task.id && <span className="ml-1 text-[10px] text-[var(--ink-soft)]">(งานนี้)</span>}
+                    {formatThaiDate(t.dueDate, undefined, tx.en)}
+                    {t.id === task.id && <span className="ml-1 text-[10px] text-[var(--ink-soft)]">{tx.raw("k379")}</span>}
                   </span>
-                  <span className={cn("rounded-full px-2 py-0.5 font-medium", TONE[st.tone])}>{st.label}</span>
+                  <span className={cn("rounded-full px-2 py-0.5 font-medium", TONE[st.tone])}>{tx.label(st.label)}</span>
                   <span className={cn("w-7 shrink-0 text-right font-semibold", pts ? "text-red-600 dark:text-red-400" : "text-[var(--ink-soft)]")}>
                     {pts ? `−${pts}` : "—"}
                   </span>
@@ -161,7 +161,7 @@ export function TaskRecurrenceSection({
               const bounds = roundDateBounds(rule, u.n, prevDue);
               return (
                 <li key={`up-${u.n}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-[var(--ink-soft)]">
-                  <span className="w-11 shrink-0">รอบ {u.n}</span>
+                  <span className="w-11 shrink-0">{tx.raw("k276")}{u.n}</span>
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                     {/* รอบที่ยังไม่ขึ้นบอร์ด — กดวันที่เพื่อเลื่อนเฉพาะรอบนี้ ไม่แก้ = วันตามตารางปกติ */}
                     {canManage ? (
@@ -170,35 +170,32 @@ export function TaskRecurrenceSection({
                         minDate={bounds.min}
                         onChange={(v) => {
                           if (bounds.max && v > bounds.max) {
-                            toast.error(`รอบ ${u.n} ต้องก่อนรอบถัดไป (ไม่เกิน ${formatThaiDate(bounds.max)})`);
+                            toast.error(tx("k380", { p0: String(u.n), p1: String(formatThaiDate(bounds.max, undefined, tx.en)) }));
                             return;
                           }
                           setRoundDate(task.id, u.n, v, actorId);
-                          toast.success(`เลื่อนรอบ ${u.n} เป็น ${formatThaiDate(v)}`);
+                          toast.success(tx("k381", { p0: String(u.n), p1: String(formatThaiDate(v, undefined, tx.en)) }));
                         }}
                         className="h-7 w-[140px] text-xs [@media(pointer:coarse)]:h-9"
                       />
                     ) : (
-                      <span>{formatThaiDate(u.due)}</span>
+                      <span>{formatThaiDate(u.due, undefined, tx.en)}</span>
                     )}
                     {moved && (
                       <>
-                        <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                          เลื่อนจาก {formatThaiDate(scheduledDate(rule, u.n) ?? u.due, false)}
+                        <span className="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">{tx.raw("k382")}{formatThaiDate(scheduledDate(rule, u.n) ?? u.due, false, tx.en)}
                         </span>
                         {canManage && (
                           <button
                             type="button"
                             onClick={() => setRoundDate(task.id, u.n, null, actorId)}
                             className="text-[10px] underline-offset-2 hover:text-[var(--ink)] hover:underline"
-                          >
-                            คืนวันปกติ
-                          </button>
+                          >{tx.raw("k383")}</button>
                         )}
                       </>
                     )}
                   </span>
-                  <span className={cn("rounded-full px-2 py-0.5", TONE.next)}>ขึ้นบอร์ด {formatThaiDate(addDaysYmd(u.due, -lead), false)}</span>
+                  <span className={cn("rounded-full px-2 py-0.5", TONE.next)}>{tx.raw("k277")}{formatThaiDate(addDaysYmd(u.due, -lead), false, tx.en)}</span>
                 </li>
               );
             })}
@@ -210,8 +207,7 @@ export function TaskRecurrenceSection({
         <div className="flex flex-wrap gap-1.5">
           {!stopped && (
             <Button type="button" variant="outline" size="sm" className="h-7 [@media(pointer:coarse)]:h-9 gap-1 text-xs" onClick={() => setSkipOpen(true)}>
-              <SkipForward className="h-3.5 w-3.5" /> ข้ามรอบนี้
-            </Button>
+              <SkipForward className="h-3.5 w-3.5" />{tx.raw("k384")}</Button>
           )}
           <Button
             type="button"
@@ -223,7 +219,7 @@ export function TaskRecurrenceSection({
               setEditOpen(true);
             }}
           >
-            <Pencil className="h-3.5 w-3.5" /> {stopped ? "ทำซ้ำต่อ / แก้การทำซ้ำ" : "แก้การทำซ้ำ"}
+            <Pencil className="h-3.5 w-3.5" /> {stopped ? tx.raw("k385") : tx.raw("k386")}
           </Button>
           {!stopped && (
             <Button
@@ -236,8 +232,7 @@ export function TaskRecurrenceSection({
                 setStopOpen(true);
               }}
             >
-              <Pause className="h-3.5 w-3.5" /> หยุดทำซ้ำ
-            </Button>
+              <Pause className="h-3.5 w-3.5" />{tx.raw("k387")}</Button>
           )}
         </div>
       )}
@@ -245,22 +240,18 @@ export function TaskRecurrenceSection({
       <AlertDialog open={skipOpen} onOpenChange={setSkipOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ข้ามรอบที่ {rec.occurrence}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              รอบนี้จะถูกลบและไม่หักคะแนน แล้วรอบถัดไปจะขึ้นบอร์ดทันที (ไม่รอถึงวันขึ้นบอร์ด)
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k388")}{rec.occurrence}?</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k389")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k209")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const nextId = skipRound(task.id, actorId);
-                toast.success(nextId ? "ข้ามรอบนี้แล้ว · รอบถัดไปขึ้นบอร์ดแล้ว" : "ข้ามรอบนี้แล้ว · ไม่มีรอบถัดไป");
+                toast.success(nextId ? tx.raw("k390") : tx.raw("k391"));
                 onLeave();
               }}
-            >
-              ข้ามรอบนี้
-            </AlertDialogAction>
+            >{tx.raw("k392")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -268,13 +259,13 @@ export function TaskRecurrenceSection({
       <AlertDialog open={stopOpen} onOpenChange={setStopOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>หยุดทำซ้ำ</AlertDialogTitle>
-            <AlertDialogDescription>ประวัติรอบก่อน ๆ และคะแนนที่หักไปแล้วยังอยู่เหมือนเดิม</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k393")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k394")}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
             {[
-              { del: false, title: "หยุดหลังรอบนี้", sub: "รอบนี้ยังต้องส่งตามปกติ ไม่สร้างรอบใหม่อีก" },
-              { del: true, title: "ลบรอบนี้และหยุดทำซ้ำ", sub: "รอบนี้ไม่ต้องส่ง ไม่โดนหัก" },
+              { del: false, title: tx.raw("k395"), sub: tx.raw("k396") },
+              { del: true, title: tx.raw("k397"), sub: tx.raw("k398") },
             ].map((o) => (
               <label
                 key={String(o.del)}
@@ -285,24 +276,22 @@ export function TaskRecurrenceSection({
               >
                 <input type="radio" name="stop-mode" checked={stopDelete === o.del} onChange={() => setStopDelete(o.del)} className="mt-1 h-4 w-4 accent-[var(--brand-green)]" />
                 <span>
-                  <span className="block text-sm font-semibold">{o.title}</span>
-                  <span className="text-xs text-[var(--ink-soft)]">{o.sub}</span>
+                  <span className="block text-sm font-semibold">{tx.label(o.title)}</span>
+                  <span className="text-xs text-[var(--ink-soft)]">{tx.label(o.sub)}</span>
                 </span>
               </label>
             ))}
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k209")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] text-white hover:bg-red-700"
               onClick={() => {
                 stopRecurrence(task.id, stopDelete, actorId);
-                toast.success(stopDelete ? "ลบรอบนี้และหยุดทำซ้ำแล้ว" : "หยุดทำซ้ำแล้ว");
+                toast.success(stopDelete ? tx.raw("k399") : tx.raw("k374"));
                 if (stopDelete) onLeave();
               }}
-            >
-              ยืนยัน
-            </AlertDialogAction>
+            >{tx.raw("k400")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -310,13 +299,11 @@ export function TaskRecurrenceSection({
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>แก้การทำซ้ำ</DialogTitle>
+            <DialogTitle>{tx.raw("k386")}</DialogTitle>
           </DialogHeader>
           {draft && (
             <div className="space-y-3">
-              <p className="text-xs text-[var(--ink-soft)]">
-                เปลี่ยนตารางทั้งชุด มีผลตั้งแต่รอบถัดไป · อยากเลื่อนแค่บางรอบ กดที่วันที่ของรอบนั้นในรายการรอบแทน
-              </p>
+              <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k401")}</p>
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
                 <RecurrenceFields rule={draft} onChange={setDraft} />
                 <RecurrencePreview rule={draftRule ?? draft} dueTime={task.dueTime} fromOccurrence={lrec.occurrence + 1} />
@@ -324,25 +311,21 @@ export function TaskRecurrenceSection({
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>
-              ยกเลิก
-            </Button>
+            <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>{tx.raw("k209")}</Button>
             <Button
               type="button"
               onClick={() => {
                 if (!draft) return;
-                const err = validateRule(draftRule ?? draft);
+                const err = tx.label(validateRule(draftRule ?? draft));
                 if (err) {
                   toast.error(err);
                   return;
                 }
                 updateRecurrence(task.id, draftRule ?? draft, actorId);
-                toast.success("บันทึกการทำซ้ำแล้ว");
+                toast.success(tx.raw("k402"));
                 setEditOpen(false);
               }}
-            >
-              บันทึก
-            </Button>
+            >{tx.raw("k403")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

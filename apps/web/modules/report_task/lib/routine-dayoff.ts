@@ -133,7 +133,10 @@ export function projectedRoutineQuotaTotal(
 const WEEKDAY_LABELS_TH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 export const WEEKDAY_SHORT_TH = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 
-export function weekdayLabelTh(weekday: number): string {
+const WEEKDAY_LABELS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+export function weekdayLabelTh(weekday: number, en = false): string {
+  if (en) return WEEKDAY_LABELS_EN[weekday] ?? "";
   return WEEKDAY_LABELS_TH[weekday] ?? "";
 }
 

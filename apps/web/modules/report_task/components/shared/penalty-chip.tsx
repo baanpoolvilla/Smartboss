@@ -24,6 +24,7 @@ import { canOverrideAutoPenalty, canSeePenaltyStatus } from "@/modules/report_ta
 import { isScoreFreeTask } from "@/modules/report_task/lib/personal-task";
 import type { Task } from "@/modules/report_task/types";
 import { toast } from "sonner";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /**
  * The missed-deadline dock shown as a task *status* — not a sticker. Every
@@ -42,6 +43,7 @@ export function PenaltyChip({
   /** "card" keeps the un-docked state to a tiny hover-only icon to avoid clutter. */
   variant?: "full" | "card";
 }) {
+  const tx = useBoardTx();
   const applyPenalty = useTaskStore((s) => s.applyPenalty);
   const overrideAutoPenalty = useTaskStore((s) => s.overrideAutoPenalty);
   const defaultPoints = usePenaltySettingsStore((s) => s.defaultPoints);
@@ -69,7 +71,7 @@ export function PenaltyChip({
   if (penalty?.waived) {
     // การ์ดบนบอร์ดไม่ต้องโชว์ "คืน +N" (ผู้ใช้ 27/11/2569 "ไปแสดงในรายละเอียดสิ") — ดูได้ในหน้ารายละเอียดงาน
     if (variant === "card") return null;
-    const who = penalty.waived.byUserId === SYSTEM_USER_ID ? "ระบบ" : (getUser(penalty.waived.byUserId)?.name ?? "—");
+    const who = penalty.waived.byUserId === SYSTEM_USER_ID ? tx.raw("k443") : (getUser(penalty.waived.byUserId)?.name ?? "—");
     return (
       <Tooltip>
         <TooltipTrigger
@@ -81,14 +83,14 @@ export function PenaltyChip({
                 className
               )}
             >
-              {`คืนคะแนนแล้ว +${Math.abs(penalty.points)}`}
+              {tx("k444", { p0: String(Math.abs(penalty.points)) })}
             </span>
           }
         />
         <TooltipContent className="text-xs">
-          <p className="font-medium">คืนคะแนน {Math.abs(penalty.points)} คะแนนแล้ว · ไม่นับการหักครั้งนี้</p>
-          <p className="opacity-80">เหตุผล: {penalty.waived.reason}</p>
-          <p className="opacity-80">โดย {who} · {formatShortDate(penalty.waived.at)}</p>
+          <p className="font-medium">{tx.raw("k445")}{Math.abs(penalty.points)}{tx.raw("k446")}</p>
+          <p className="opacity-80">{tx.raw("k447")}{penalty.waived.reason}</p>
+          <p className="opacity-80">{tx.raw("k448")}{who} · {formatShortDate(penalty.waived.at)}</p>
         </TooltipContent>
       </Tooltip>
     );
@@ -98,14 +100,14 @@ export function PenaltyChip({
     const reason = overrideReason.trim();
     if (!reason) return;
     overrideAutoPenalty(task.id, viewingAsUserId, reason);
-    toast.success(`ยกเลิกการหักคะแนนอัตโนมัติ "${task.title}" แล้ว — บันทึกเหตุผลไว้ในคอมเมนต์`);
+    toast.success(tx("k449", { p0: String(task.title) }));
     setOverrideOpen(false);
     setOverrideReason("");
   }
 
   function confirmManualRedock() {
     applyPenalty(task.id, defaultPoints, viewingAsUserId, "หักคะแนนโดยเจ้าของระบบ (ตรวจสอบแล้วว่างานไม่เสร็จจริง)");
-    toast.error(`หัก ${defaultPoints} คะแนน — "${task.title}" เลยกำหนด`);
+    toast.error(tx("k450", { p0: String(defaultPoints), p1: String(task.title) }));
     setConfirmDockOpen(false);
   }
 
@@ -113,7 +115,7 @@ export function PenaltyChip({
     e.stopPropagation();
     if (penalty) {
       if (!canOverride) {
-        toast.error("ยกเลิกการหักคะแนนอัตโนมัติได้เฉพาะเจ้าของระบบเท่านั้น");
+        toast.error(tx.raw("k451"));
         return;
       }
       setOverrideReason("");
@@ -129,7 +131,7 @@ export function PenaltyChip({
 
   const by = penalty
     ? penalty.byUserId === SYSTEM_USER_ID
-      ? "ระบบ (อัตโนมัติ)"
+      ? tx.raw("k452")
       : getUser(penalty.byUserId)?.name
     : null;
 
@@ -142,8 +144,8 @@ export function PenaltyChip({
       <button
         onPointerDown={(e) => e.stopPropagation()}
         onClick={toggle}
-        title={canManualRedock ? `หักคะแนนงานนี้ (−${defaultPoints})` : "หักคะแนนอัตโนมัติเมื่อเลยกำหนด"}
-        aria-label={`หักคะแนนงานนี้ (−${defaultPoints})`}
+        title={canManualRedock ? tx("k453", { p0: String(defaultPoints) }) : tx.raw("k454")}
+        aria-label={tx("k453", { p0: String(defaultPoints) })}
         className={cn(
           "h-5 w-5 rounded-md flex items-center justify-center text-[var(--ink-soft)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all",
           canManualRedock ? "hover:bg-red-50 hover:text-red-600" : "cursor-not-allowed",
@@ -173,12 +175,11 @@ export function PenaltyChip({
         {penalty ? (
           <>
             <span className="h-1.5 w-1.5 rounded-full bg-white/80" />
-            {variant === "card" ? `−${Math.abs(penalty.points)}` : `หักคะแนน −${Math.abs(penalty.points)}`}
+            {variant === "card" ? `−${Math.abs(penalty.points)}` : tx("k455", { p0: String(Math.abs(penalty.points)) })}
           </>
         ) : (
           <>
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--line)]" />
-            หักคะแนน −{defaultPoints}
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--line)]" />{tx.raw("k456")}{defaultPoints}
           </>
         )}
       </button>
@@ -191,20 +192,20 @@ export function PenaltyChip({
         <TooltipContent className="text-xs">
           {penalty ? (
             <>
-              <p className="font-medium">หักไป {Math.abs(penalty.points)} คะแนน</p>
-              {penalty.reason && <p className="opacity-80">เหตุผล: {penalty.reason}</p>}
-              <p className="opacity-80">โดย {by ?? "—"} · {formatShortDate(penalty.appliedAt)}</p>
+              <p className="font-medium">{tx.raw("k457")}{Math.abs(penalty.points)}{tx.raw("k458")}</p>
+              {penalty.reason && <p className="opacity-80">{tx.raw("k447")}{penalty.reason}</p>}
+              <p className="opacity-80">{tx.raw("k448")}{by ?? "—"} · {formatShortDate(penalty.appliedAt)}</p>
               <p className="opacity-80 mt-0.5">
-                {canOverride ? "เลยกำหนดส่ง — หักคะแนนอัตโนมัติ กดเพื่อยกเลิก (ต้องใส่เหตุผล)" : "เลยกำหนดส่ง — หักคะแนนอัตโนมัติ ยกเลิกได้เฉพาะเจ้าของระบบ"}
+                {canOverride ? tx.raw("k459") : tx.raw("k460")}
               </p>
             </>
           ) : (
             <>
               <p className="font-medium">
-                {isOverdue ? "งานนี้เลยกำหนด" : `เลื่อนกำหนดส่งมาแล้ว ${task.revisions.length} ครั้ง`}
+                {isOverdue ? tx.raw("k461") : tx("k462", { p0: String(task.revisions.length) })}
               </p>
               <p className="opacity-80">
-                {canManualRedock ? `กดเพื่อหัก ${defaultPoints} คะแนนเอง (เจ้าของระบบ)` : "รอระบบหักคะแนนอัตโนมัติ"}
+                {canManualRedock ? tx("k463", { p0: String(defaultPoints) }) : tx.raw("k464")}
               </p>
             </>
           )}
@@ -214,27 +215,23 @@ export function PenaltyChip({
       <Dialog open={overrideOpen} onOpenChange={setOverrideOpen}>
         <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
-            <DialogTitle>ยกเลิกการหักคะแนนอัตโนมัติ</DialogTitle>
-            <DialogDescription>
-              งานนี้เลยกำหนดส่ง จึงถูกหักคะแนนอัตโนมัติ — พิมพ์เหตุผลที่จะยกเลิกด้านล่าง
-            </DialogDescription>
+            <DialogTitle>{tx.raw("k465")}</DialogTitle>
+            <DialogDescription>{tx.raw("k466")}</DialogDescription>
           </DialogHeader>
           <Textarea
             autoFocus
             rows={3}
             value={overrideReason}
             onChange={(e) => setOverrideReason(e.target.value)}
-            placeholder="เช่น ตั้งกำหนดส่งผิดพลาด, ระบบขัดข้อง..."
+            placeholder={tx.raw("k467")}
           />
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOverrideOpen(false)}>ยกเลิก</Button>
+            <Button variant="ghost" onClick={() => setOverrideOpen(false)}>{tx.raw("k209")}</Button>
             <Button
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={submitOverride}
               disabled={!overrideReason.trim()}
-            >
-              ยืนยันยกเลิกการหักคะแนน
-            </Button>
+            >{tx.raw("k468")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -242,20 +239,16 @@ export function PenaltyChip({
       <Dialog open={confirmDockOpen} onOpenChange={setConfirmDockOpen}>
         <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
-            <DialogTitle>หักคะแนน −{defaultPoints}?</DialogTitle>
-            <DialogDescription>
-              จะหักคะแนน {defaultPoints} คะแนนจาก &quot;{task.title}&quot; — มีผลกับคะแนนรวมของ{" "}
-              {task.assigneeIds.length > 1 ? "ผู้รับผิดชอบทุกคน" : "ผู้รับผิดชอบ"} ทันที
-            </DialogDescription>
+            <DialogTitle>{tx.raw("k456")}{defaultPoints}?</DialogTitle>
+            <DialogDescription>{tx.raw("k469")}{defaultPoints}{tx.raw("k470")}{task.title}{tx.raw("k471")}{" "}
+              {task.assigneeIds.length > 1 ? tx.raw("k472") : tx.raw("k9")}{tx.raw("k473")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirmDockOpen(false)}>ยกเลิก</Button>
+            <Button variant="ghost" onClick={() => setConfirmDockOpen(false)}>{tx.raw("k209")}</Button>
             <Button
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={confirmManualRedock}
-            >
-              ยืนยันหักคะแนน
-            </Button>
+            >{tx.raw("k474")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -268,6 +261,7 @@ export function PenaltyChip({
  * เหมือน PenaltyChip ของงานเดี่ยว แต่ยกเว้นเฉพาะ `penalties[userId]` คนอื่นในงานยังถูกหักตามเดิม
  */
 export function MemberPenaltyWaiveButton({ task, userId, name }: { task: Task; userId: string; name: string }) {
+  const tx = useBoardTx();
   const overrideMemberPenalty = useTaskStore((s) => s.overrideMemberPenalty);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const [open, setOpen] = useState(false);
@@ -279,7 +273,7 @@ export function MemberPenaltyWaiveButton({ task, userId, name }: { task: Task; u
     const text = reason.trim();
     if (!text) return;
     overrideMemberPenalty(task.id, userId, viewingAsUserId, text);
-    toast.success(`คืนคะแนน ${name} +${Math.abs(penalty!.points)} แล้ว — บันทึกเหตุผลไว้ในคอมเมนต์`);
+    toast.success(tx("k475", { p0: String(name), p1: String(Math.abs(penalty!.points)) }));
     setOpen(false);
     setReason("");
   }
@@ -293,33 +287,27 @@ export function MemberPenaltyWaiveButton({ task, userId, name }: { task: Task; u
           setReason("");
           setOpen(true);
         }}
-      >
-        คืนคะแนน
-      </Button>
+      >{tx.raw("k476")}</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
-            <DialogTitle>คืนคะแนนให้ {name}</DialogTitle>
-            <DialogDescription>
-              ยกเลิกการหัก −{Math.abs(penalty.points)} ของ {name} คนเดียว คนอื่นในงานนี้ไม่เปลี่ยน — พิมพ์เหตุผลด้านล่าง
-            </DialogDescription>
+            <DialogTitle>{tx.raw("k477")}{name}</DialogTitle>
+            <DialogDescription>{tx.raw("k478")}{Math.abs(penalty.points)}{tx.raw("k479")}{name}{tx.raw("k480")}</DialogDescription>
           </DialogHeader>
           <Textarea
             autoFocus
             rows={3}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="เช่น ตั้งกำหนดส่งผิดพลาด, ระบบขัดข้อง..."
+            placeholder={tx.raw("k467")}
           />
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>ยกเลิก</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>{tx.raw("k209")}</Button>
             <Button
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={submit}
               disabled={!reason.trim()}
-            >
-              ยืนยันคืนคะแนน
-            </Button>
+            >{tx.raw("k481")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

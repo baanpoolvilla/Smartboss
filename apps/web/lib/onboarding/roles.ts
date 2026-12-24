@@ -12,9 +12,9 @@ export function roleGuide(code: string, bossTitle = "Boss"): { label: string; de
     case "ADMIN":
       return { label: "IT / ผู้ดูแลระบบ", desc: "ตั้งค่าระบบ เชิญและจัดการคน ไม่เห็นเงินเดือนรายคน" };
     case "MANAGER":
-      return { label: "หัวหน้า", desc: "ดูแลแผนกตัวเอง สั่งงาน อนุมัติลาและ OT ของลูกทีม" };
+      return { label: "หัวหน้า", desc: "ดูแลแผนกตัวเอง สั่งงาน ตรวจงาน อนุมัติใบลา" };
     case "STAFF":
-      return { label: "พนักงาน", desc: "ลงเวลา ลา รับและส่งงาน ส่งรายงาน แจ้งซ่อม" };
+      return { label: "พนักงาน", desc: "ลงเวลา ขอลา รับและส่งงาน ส่งรายงาน" };
     case "HR_OFFICER":
       return { label: "ฝ่ายบุคคล", desc: "ดูแลข้อมูลพนักงาน เวลาเข้างาน การลา เบิกจ่าย · เงินเดือนรายคนต้องให้ Boss เพิ่มชื่อที่ตั้งค่าเงินเดือน" };
     case "ACCOUNTANT":

@@ -1,3 +1,4 @@
+import { emailLabel } from "@/lib/no-email";
 import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import {
 import { HR_PERM_LABELS } from "@/modules/hr/permissions";
 import { MAINT_PERM_LABELS } from "@/modules/maintenance/permissions";
 import { ADS_PERM_LABELS } from "@/modules/ads/permissions";
+import { LINE_INBOX_PERM_LABELS } from "@/modules/line_inbox/permissions";
 import { DW_PERM_LABELS } from "@/modules/daily_worker/permissions";
 import { REQ_PERM_LABELS } from "@/modules/requests/permissions";
 import { SALARY_PERM_LABELS } from "@/modules/salary/permissions";
@@ -43,6 +45,7 @@ const PERM_LABELS: Record<string, string> = {
   ...DW_PERM_LABELS,
   ...REQ_PERM_LABELS,
   ...SALARY_PERM_LABELS,
+  ...LINE_INBOX_PERM_LABELS,
 };
 
 export default async function RoleDetailPage({
@@ -50,10 +53,9 @@ export default async function RoleDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const ceo = await ceoTitle();
   const { id } = await params;
   const session = await requireOrg();
-  const _data = await readData("admin.rolesId", { id });
+  const [ceo, _data] = await Promise.all([ceoTitle(), readData("admin.rolesId", { id })]);
   if ("redirect" in _data) redirect(_data.redirect as string);
   if ("notFound" in _data) notFound();
   const { role, groups, departments, holders } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
@@ -154,7 +156,7 @@ export default async function RoleDetailPage({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-(--ink)">{u.name}</p>
-                        <p className="truncate text-xs text-(--ink-soft)">{u.email}</p>
+                        <p className="truncate text-xs text-(--ink-soft)">{emailLabel(u.email)}</p>
                       </div>
                       {canManageDept ? (
                         <form action={isHead ? removeRoleHeadAction : addRoleHeadAction}>

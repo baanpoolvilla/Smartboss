@@ -99,16 +99,36 @@ interface WorkerIdentity {
   email: string | null;
   departmentId: string | null;
   departmentName: string | null;
+  managed: boolean;
+  chat: boolean;
+  leftOn: string | null;
 }
 
-async function listWorkerUsers(orgId: string): Promise<WorkerIdentity[]> {
+/** leftSince = รวมคนที่เลิกจ้างตั้งแต่วันนั้น (ปุ่มเลิกจ้างของโมดูลนี้ 23/12/2569) — ค่าแรงที่ค้างต้องยังหาเจอ */
+async function listWorkerUsers(orgId: string, leftSince?: string): Promise<WorkerIdentity[]> {
   const users = await prisma.user.findMany({
-    where: { orgId, isActive: true, roles: { some: { role: { code: WORKER_ROLE_CODE } } } },
-    select: { id: true, name: true, email: true, departmentId: true, department: { select: { name: true } } },
+    where: {
+      orgId,
+      roles: { some: { role: { code: WORKER_ROLE_CODE } } },
+      ...(leftSince ? { OR: [{ isActive: true }, { workerAccess: { is: { leftOn: { gte: new Date(`${leftSince}T00:00:00Z`) } } } }] } : { isActive: true }),
+    },
+    select: { id: true, name: true, email: true, departmentId: true, department: { select: { name: true } }, workerAccess: { select: { managed: true, chatEnabled: true, leftOn: true } } },
     orderBy: { name: "asc" },
   });
-  return users.map((u) => ({ userId: u.id, name: u.name, email: u.email, departmentId: u.departmentId, departmentName: u.department?.name ?? null }));
+  return users.map((u) => ({
+    userId: u.id,
+    name: u.name,
+    email: u.email,
+    departmentId: u.departmentId,
+    departmentName: u.department?.name ?? null,
+    managed: !!u.workerAccess?.managed,
+    chat: !!u.workerAccess?.chatEnabled,
+    leftOn: u.workerAccess?.leftOn ? u.workerAccess.leftOn.toISOString().slice(0, 10) : null,
+  }));
 }
+
+/** ก่อนมีโมดูลนี้ — "ทุกคนที่เคยเลิกจ้าง" */
+const EVER = "2000-01-01";
 
 interface EmploymentRow {
   subject: string;
@@ -163,12 +183,12 @@ interface LeaveRow {
 /** ประเภทวันหยุดตามสิทธิ์ (Day-Off) — เกณฑ์เดียวกับหน้าพนักงาน (อนุมัติอัตโนมัติ ไม่ต้องส่งรายงาน ไม่ใช่ Holiday สะสม) */
 const DAY_OFF_TYPE_SQL = `lt.auto_approve AND NOT lt.requires_reports AND NOT lt.accrues_from_holidays AND lt.archived_at IS NULL`;
 
-export async function loadMonth(orgId: string, month: string, now: Date = new Date()): Promise<MonthData> {
+export async function loadMonth(orgId: string, month: string, now: Date = new Date(), leftSince: string = `${month}-01`): Promise<MonthData> {
   const total = daysInMonth(month);
   const from = `${month}-01`;
   const to = `${month}-${String(total).padStart(2, "0")}`;
   const today = bangkokToday(now);
-  const workers = await listWorkerUsers(orgId);
+  const workers = await listWorkerUsers(orgId, leftSince);
   const subjects = workers.map((w) => w.userId);
   // วันหยุดพิเศษบริษัทที่ให้คนงานหยุดด้วย (เลือก "เฉพาะคนงาน"/"ทุกคน") — หยุดได้ค่าแรงเต็มวัน ไม่ขึ้นไม่มา
   const outings = await outingsInRange(orgId, from, to).catch(() => []);
@@ -188,7 +208,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
                LEFT JOIN workforce.principals p ON p.subject = u.subject
                JOIN workforce.people pe
                  ON pe.id = p.person_id OR (u.email <> '' AND lower(pe.email) = lower(u.email))
-               JOIN workforce.employments e ON e.person_id = pe.id AND e.status <> 'TERMINATED'
+               JOIN workforce.employments e ON e.person_id = pe.id AND (e.status <> 'TERMINATED' OR u.subject = ANY($4::text[]))
                LEFT JOIN LATERAL (
                  SELECT COALESCE(r.monday_shift_id, r.tuesday_shift_id, r.wednesday_shift_id, r.thursday_shift_id,
                                  r.friday_shift_id, r.saturday_shift_id, r.sunday_shift_id) AS shift_id,
@@ -208,6 +228,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
             subjects,
             today,
             workers.map((w) => w.email ?? ""),
+            workers.filter((w) => w.leftOn).map((w) => w.userId),
           );
           const ids = employments.map((e) => e.employment_id);
           if (ids.length === 0) return { employments, results: [], leaves: [], dayOffTypeId: null, shifts: [], firstIn: [], wages: [] as WageRow[], weekDefs: [] as ShiftDefRow[] };
@@ -410,7 +431,7 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
           }
         } else if (date < today) {
           // "ไม่มา" เฉพาะวันที่มีกะจริงในวันนั้น — ก่อนเริ่มกะ/ก่อนเริ่มงานไม่นับ (เจอจริง: 9–14 ต.ค. ขึ้นไม่มา ทั้งที่กะเริ่ม 15)
-          cell.s = r?.has_shift && started !== null && date >= started ? "n" : "";
+          cell.s = r?.has_shift && started !== null && date >= started && !(w.leftOn && date > w.leftOn) ? "n" : "";
         }
         if (leave) {
           cell.leave = { id: leave.id, name: leave.type_name, dayOff: leave.is_day_off, byName: leave.by_name, at: new Date(leave.created_at).toISOString() };
@@ -507,7 +528,7 @@ export interface DayRow {
  * สถานะใช้กติกาเดียวกับตาราง (เข้าหลังเวลาเข้ากะ = สาย · ไม่ลงออก = ขาด · ออกก่อนเลิกกะ = กลับก่อน · OT ที่ลงไว้ไม่ดูเวลาออก)
  */
 export async function loadDay(orgId: string, date: string, now: Date = new Date()) {
-  const month = await loadMonth(orgId, date.slice(0, 7), now);
+  const month = await loadMonth(orgId, date.slice(0, 7), now, date);
   const day = Number(date.slice(8, 10));
   const ids = month.workers.map((w) => w.employmentId).filter((x): x is string => !!x);
   const events =
@@ -577,7 +598,7 @@ export async function loadDay(orgId: string, date: string, now: Date = new Date(
  * ผูกแบบเดียวกับตาราง: principal.person_id ก่อน ไม่มีค่อยเทียบอีเมล · อ่านไม่ได้ = ว่าง (หน้า HR แสดงทุกคนเหมือนเดิม)
  */
 export async function workerEmploymentIds(orgId: string): Promise<Set<string>> {
-  const workers = await listWorkerUsers(orgId);
+  const workers = await listWorkerUsers(orgId, EVER);
   if (workers.length === 0) return new Set();
   const rows = await withWorkforceTenant(orgId, (tx) =>
     tx.$queryRawUnsafe<{ id: string }[]>(
@@ -632,10 +653,12 @@ function earnMap(w: WorkerMonth, month: string): Record<string, number> {
  * นับจากเดือนแรกที่มีการลงเวลาหรือการจ่าย) · ตัวเลขทุกหน้าที่เกี่ยวกับเงินมาจากฟังก์ชันนี้ที่เดียว
  */
 export async function loadMoney(orgId: string, month: string, now: Date = new Date()) {
-  const [data, payments] = await Promise.all([loadMonth(orgId, month, now), readPayments(orgId)]);
+  const [data, payments, edits] = await Promise.all([loadMonth(orgId, month, now, EVER), readPayments(orgId), readTimeEdits(orgId)]);
   const today = data.today;
   const firstMonths = [
     ...payments.map((p) => monthOf(p.date)),
+    // บริษัทที่ยังไม่มีเครื่องสแกน: วันแรกมาจากการติ๊กของหัวหน้า ไม่มีการลงเวลาจริงให้ดู
+    ...edits.map((e) => monthOf(e.date)),
     ...data.workers.map((w) => (w.startedOn ? monthOf(w.startedOn) : null)).filter((x): x is string => !!x),
   ].filter((m) => m < month);
   let start = firstMonths.length ? firstMonths.sort()[0]! : month;
@@ -644,7 +667,7 @@ export async function loadMoney(orgId: string, month: string, now: Date = new Da
   // ยกมา: เดินเดือนก่อนหน้าทีละเดือน
   const opening = new Map<string, number>();
   for (let m = start; m < month; m = addMonths(m, 1)) {
-    const prev = await loadMonth(orgId, m, now);
+    const prev = await loadMonth(orgId, m, now, EVER);
     for (const w of prev.workers) {
       if (!w.employmentId) continue;
       const mine = payments.filter((p) => p.employmentId === w.employmentId && monthOf(p.date) === m);
@@ -669,5 +692,12 @@ export async function loadMoney(orgId: string, month: string, now: Date = new Da
       closing: days.length ? days[days.length - 1]!.balance : open,
     });
   }
+  // คนที่เลิกจ้างก่อนเดือนนี้ เหลือให้เห็นเฉพาะคนที่ยังมียอดค้างหรือเพิ่งจ่ายในเดือนนี้
+  const gone = data.workers.filter((w) => {
+    const m = w.employmentId ? money.get(w.employmentId) : undefined;
+    return !!w.leftOn && w.leftOn < `${month}-01` && !(m && (Math.abs(m.closing) >= 0.01 || Math.abs(m.opening) >= 0.01 || m.paid > 0));
+  });
+  for (const w of gone) if (w.employmentId) money.delete(w.employmentId);
+  data.workers = data.workers.filter((w) => !gone.includes(w));
   return { data, money, payments: payments.filter((p) => monthOf(p.date) === month) };
 }

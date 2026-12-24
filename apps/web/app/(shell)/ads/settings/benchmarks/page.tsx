@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AdsPage } from "@/modules/ads/components/page-shell";
 import { Section } from "@/modules/ads/components/ui";
 import { AnalysisSettingsForm, BenchmarksForm } from "@/modules/ads/components/settings-forms";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export default async function AdsBenchmarksPage({
 }: {
   searchParams: Promise<{ customer_id?: string }>;
 }) {
+  const tx = await getAreaTx("ads-page");
 
   const { customer_id } = await searchParams;
 
@@ -24,7 +26,7 @@ export default async function AdsBenchmarksPage({
       href={href}
       className={`rounded-(--radius) border px-3 py-1.5 text-sm ${active ? "border-[#1A73E8] bg-[#EEF4FE] font-medium text-[#1A73E8]" : "border-(--line) text-(--ink)"}`}
     >
-      {label}
+      {tx.label(label)}
     </Link>
   );  const _data = await readData("ads.benchmarks", {  });
   const { accounts, bm, settings, lastSync } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
@@ -33,26 +35,26 @@ export default async function AdsBenchmarksPage({
   const customerId = account?.customerId ?? null;
 
   return (
-    <AdsPage title="เกณฑ์ KPI และกฎการวิเคราะห์" lastSynced={lastSync}>
+    <AdsPage title={tx.raw("k29")} lastSynced={lastSync}>
       <div className="flex flex-wrap gap-2">
-        {tab("/ads/settings/benchmarks", "ค่าเริ่มต้นทุกบัญชี", customerId == null)}
+        {tab("/ads/settings/benchmarks", tx.raw("k30"), customerId == null)}
         {accounts.map((a) => tab(`/ads/settings/benchmarks?customer_id=${a.customerId}`, a.name ?? a.customerId, a.customerId === customerId))}
       </div>
 
       <Section
-        title="เกณฑ์ KPI"
-        description="ธุรกิจอสังหาริมทรัพย์และท่องเที่ยวอาจมี CPA ปกติสูงถึง ฿300+ ปรับเกณฑ์แยกรายบัญชีได้ · ตรวจทิศทางให้ถูก (CPC/CPA ต่ำ = ดี)"
+        title={tx.raw("k31")}
+        description={tx.raw("k32")}
       >
         {/* key: ฟอร์มเริ่มใหม่เมื่อสลับบัญชี ไม่ค้างค่าของบัญชีก่อน */}
         <BenchmarksForm key={customerId ?? "default"} customerId={customerId} initial={bm.map} source={bm.source} />
       </Section>
 
-      <Section title="กฎตรวจสอบและเป้าหมายธุรกิจ" description="ตั้งรายบัญชี">
+      <Section title={tx.raw("k33")} description={tx.raw("k34")}>
         {customerId && settings ? (
           <AnalysisSettingsForm key={customerId} customerId={customerId} initial={settings} />
         ) : (
           <p className="text-sm text-(--ink-soft)">
-            {accounts.length ? "เลือกบัญชีด้านบนเพื่อตั้งกฎและเป้าหมายของบัญชีนั้น" : "ยังไม่มีบัญชีโฆษณา"}
+            {accounts.length ? tx.raw("k35") : tx.raw("k36")}
           </p>
         )}
       </Section>

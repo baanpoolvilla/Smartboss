@@ -57,6 +57,7 @@ import { uuid } from "@/modules/report_task/lib/uuid";
 import { isCoarsePointer } from "@/modules/report_task/lib/device";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 const reactionEmojis = ["👍", "❤️", "🎉", "😂", "😮", "😢"];
 /** กางทีละชุดแทนที่จะกางทั้งห้อง — เหตุผลเดียวกับ report-feed.tsx
  * ห้องโหมดแชทสะสมข้อความเร็วกว่าห้องรายงานด้วยซ้ำ */
@@ -140,6 +141,7 @@ export function OpenchatFeed({
   highlightPostId?: string | null;
   highlightReplyId?: string | null;
 }) {
+  const tx = useReportFeedTx();
   const ceo = useCeoTitle();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const taskOpener = useReportTaskOpener(topic, onOpenTask);
@@ -213,22 +215,22 @@ export function OpenchatFeed({
     () => [
       // Pinned first, same as the section composer's own copy of this —
       // "@ทุกคน" only ever reaches whoever can see *this* room.
-      { type: "everyone", id: EVERYONE_MENTION_ID, label: "ทุกคนในห้องนี้", sublabel: "แจ้งทุกคนที่เห็นห้องนี้" },
+      { type: "everyone", id: EVERYONE_MENTION_ID, label: "ทุกคนในห้องนี้", sublabel: tx.raw("k1") },
       // @CEO — แจ้งเฉพาะคนที่ถือ role CEO และเห็นห้องนี้ (ไม่ต้องจำว่า CEO ชื่ออะไร) · ขึ้นเฉพาะเมื่อมี CEO ที่เห็นห้องนี้
       ...(directoryUsers.some((u) => u.isCeo && canSeeReportTopic(topic.visibility, u.id))
-        ? [{ type: "role", id: CEO_MENTION_ID, label: ceo, sublabel: `แจ้งเฉพาะ ${ceo}` } as MentionItem]
+        ? [{ type: "role", id: CEO_MENTION_ID, label: ceo, sublabel: tx("k2", { p0: String(ceo) }) } as MentionItem]
         : []),
       ...directoryUsers
         .filter((u) => canSeeReportTopic(topic.visibility, u.id))
         .map((u): MentionItem => ({ type: "user", id: u.id, label: u.name, sublabel: u.role })),
-      ...departments.map((d): MentionItem => ({ type: "dept", id: d.id, label: d.name, sublabel: "แผนก" })),
+      ...departments.map((d): MentionItem => ({ type: "dept", id: d.id, label: d.name, sublabel: tx.raw("k3") })),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- directoryUsers/departments อ่านจาก store สองตัวนี้
-    [topic.visibility, directoryVersion, departmentsVersion]
+    [topic.visibility, directoryVersion, departmentsVersion, tx]
   );
   const topicMentionCandidates = useMemo<MentionItem[]>(
-    () => topics.map((t): MentionItem => ({ type: "topic", id: t.id, label: t.name, sublabel: "ห้อง Report" })),
-    [topics]
+    () => topics.map((t): MentionItem => ({ type: "topic", id: t.id, label: t.name, sublabel: tx.raw("k153") })),
+    [topics, tx]
   );
   // "@" opens people/departments; "#" opens rooms — split trigger, same
   // reasoning as report-post-fields.tsx's own copy of this (see its comment).
@@ -356,7 +358,7 @@ export function OpenchatFeed({
     if (files.length === 0) return;
     const available = Math.max(0, maxImages - composerImages.length);
     if (files.length > available) {
-      toast.error(`แนบได้สูงสุด ${maxImages} รูป/คลิปต่อข้อความ — เลือกไว้เกิน ข้ามไป ${files.length - available} ไฟล์`);
+      toast.error(tx("k154", { p0: String(maxImages), p1: String(files.length - available) }));
     }
     setUploading(true);
     const next: ReportPostImage[] = [];
@@ -366,7 +368,7 @@ export function OpenchatFeed({
         next.push({ id: `img-${uuid()}`, url: media.url, name: media.name, mime: media.mime, size: media.size, thumbUrl: media.thumbUrl ?? undefined });
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "แนบไฟล์ไม่สำเร็จบางไฟล์ — ลองใหม่อีกครั้ง");
+      toast.error(e instanceof Error ? e.message : tx.raw("k11"));
     } finally {
       if (next.length > 0) setComposerImages((prev) => [...prev, ...next]);
       setUploading(false);
@@ -385,14 +387,14 @@ export function OpenchatFeed({
     const file = item.getAsFile();
     if (!file) return;
     if (composerImages.length >= maxImages) {
-      toast.error(`แนบได้สูงสุด ${maxImages} รูป/คลิปต่อข้อความ`);
+      toast.error(tx("k155", { p0: String(maxImages) }));
       return;
     }
     try {
       const media = await uploadReportMedia(file);
       setComposerImages((prev) => [...prev, { id: `img-${uuid()}`, url: media.url, name: file.name || "pasted-image.png", mime: media.mime, size: media.size, thumbUrl: media.thumbUrl ?? undefined }]);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "แนบรูปที่วางไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k13"));
     }
   }
 
@@ -525,7 +527,7 @@ export function OpenchatFeed({
   useScrollToLinked(scrollRef, topic.id, highlightPostId, highlightReplyId);
   const olderCount = Math.max(0, messages.length - visibleCount);
   const visibleMessages = olderCount > 0 ? messages.slice(olderCount) : messages;
-  const dayGroups = groupByDay(visibleMessages, (m) => m.createdAt);
+  const dayGroups = groupByDay(visibleMessages, (m) => m.createdAt, tx.en);
   // FEED_WINDOW: เนื้อหาโหลดเฉพาะโพสต์ของข้อความที่กาง (ดู report-feed.tsx)
   const [olderWanted, setOlderWanted] = useState(false);
   const lightIds = new Set(topicPosts.filter((p) => p.light).map((p) => p.id));
@@ -576,14 +578,12 @@ export function OpenchatFeed({
     <div className="relative flex-1 flex flex-col min-h-0 rounded-b-2xl overflow-hidden bg-[var(--bg)]">
       <div ref={scrollRef} onScroll={handleFeedScroll} className="flex-1 overflow-y-auto py-3">
         {olderCount > 0 && (
-          <p className="py-2 text-center text-xs text-[var(--ink-soft)]">
-            เลื่อนขึ้นเพื่อดูข้อความเก่ากว่านี้ · เหลืออีก {olderCount} ข้อความ
-          </p>
+          <p className="py-2 text-center text-xs text-[var(--ink-soft)]">{tx.raw("k156")}{olderCount}{tx.raw("k157")}</p>
         )}
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center gap-2 text-center px-6 text-[var(--ink-soft)]">
-            <p className="text-sm font-semibold text-[var(--ink)]">ยินดีต้อนรับสู่ #{topic.name}</p>
-            <p className="text-xs">พิมพ์ข้อความแรกด้านล่างเพื่อเริ่มคุยกันได้เลย</p>
+            <p className="text-sm font-semibold text-[var(--ink)]">{tx.raw("k158")}{topic.name}</p>
+            <p className="text-xs">{tx.raw("k159")}</p>
           </div>
         ) : (
           dayGroups.map((group) => (
@@ -647,15 +647,15 @@ export function OpenchatFeed({
                     <div className="min-w-0 flex-1">
                       {!grouped && (
                         <div className="flex items-baseline gap-2">
-                          <span className="text-[13.5px] font-semibold text-[var(--ink)]">{author?.name ?? "ไม่ทราบชื่อ"}</span>
+                          <span className="text-[13.5px] font-semibold text-[var(--ink)]">{author?.name ?? tx.raw("k59")}</span>
                           <span className="text-[10.5px] text-[var(--ink-faint)]">
                             {new Date(m.createdAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}
-                            {m.editedAt && " · แก้ไขแล้ว"}
+                            {m.editedAt && tx.raw("k160")}
                           </span>
                         </div>
                       )}
                       {grouped && m.editedAt && !isEditing && (
-                        <span className="text-[10px] text-[var(--ink-faint)]">แก้ไขแล้ว</span>
+                        <span className="text-[10px] text-[var(--ink-faint)]">{tx.raw("k161")}</span>
                       )}
                       {isEditing ? (
                         // แก้ข้อความแล้วพิมพ์ @ แท็กได้ (เดิม textarea ธรรมดา แท็กเดิมโชว์เป็นโค้ดดิบ)
@@ -699,7 +699,7 @@ export function OpenchatFeed({
                             <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                               {activeReactions.map(({ emoji, users }) => {
                                 const mine = users.includes(viewingAsUserId);
-                                const names = users.map((uid) => getUser(uid)?.name ?? "ไม่ทราบชื่อ");
+                                const names = users.map((uid) => getUser(uid)?.name ?? tx.raw("k59"));
                                 return (
                                   // group/reaction + a hidden-until-hover tooltip — Discord's own
                                   // "who reacted" popup, minus the reaction list on the left (this
@@ -714,7 +714,7 @@ export function OpenchatFeed({
                                     </button>
                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover/reaction:block z-20 pointer-events-none">
                                       <div className="rounded-lg bg-[var(--ink)] text-white text-[11px] px-2.5 py-1.5 shadow-lg whitespace-nowrap max-w-56">
-                                        <p className="font-semibold mb-0.5">{emoji} ทำเครื่องหมายโดย</p>
+                                        <p className="font-semibold mb-0.5">{emoji}{tx.raw("k162")}</p>
                                         <p className="text-white/80 truncate">{names.join(", ")}</p>
                                       </div>
                                       <div className="h-2 w-2 bg-[var(--ink)] rotate-45 mx-auto -mt-1" />
@@ -751,7 +751,7 @@ export function OpenchatFeed({
                             render={
                               <button
                                 className="h-7 w-7 flex items-center justify-center rounded text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                                aria-label="ทำเครื่องหมาย"
+                                aria-label={tx.raw("k163")}
                               >
                                 <SmilePlus className="h-3.5 w-3.5" />
                               </button>
@@ -779,8 +779,8 @@ export function OpenchatFeed({
                           <button
                             onClick={() => openMessageAsTask(m)}
                             className="h-7 w-7 flex items-center justify-center rounded text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                            aria-label="เปิดเป็นงาน"
-                            title="เปิดเป็นงาน"
+                            aria-label={tx.raw("k26")}
+                            title={tx.raw("k26")}
                           >
                             <ClipboardList className="h-3.5 w-3.5" />
                           </button>
@@ -789,8 +789,8 @@ export function OpenchatFeed({
                           <button
                             onClick={() => openMessageAsWorkOrder(m)}
                             className="h-7 w-7 flex items-center justify-center rounded text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                            aria-label="เปิดใบแจ้งซ่อม"
-                            title="เปิดใบแจ้งซ่อม"
+                            aria-label={tx.raw("k27")}
+                            title={tx.raw("k27")}
                           >
                             <Wrench className="h-3.5 w-3.5" />
                           </button>
@@ -800,14 +800,14 @@ export function OpenchatFeed({
                             <button
                               onClick={() => setEditing({ id: m.id, body: m.body })}
                               className="h-7 w-7 flex items-center justify-center rounded text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                              aria-label="แก้ไขข้อความ"
+                              aria-label={tx.raw("k164")}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
                             <button
                               onClick={() => setDeleteTarget(m.kind === "post" ? { postId: m.postId } : { postId: m.postId, replyId: m.id })}
                               className="h-7 w-7 flex items-center justify-center rounded text-[var(--ink-soft)] hover:bg-red-50 hover:text-[var(--chart-red)]"
-                              aria-label="ลบข้อความ"
+                              aria-label={tx.raw("k165")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -835,7 +835,7 @@ export function OpenchatFeed({
                               // padding, not a visible box.
                               <button
                                 className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--ink-faint)]"
-                                aria-label="ตัวเลือกข้อความ"
+                                aria-label={tx.raw("k166")}
                               >
                                 <MoreHorizontal className="h-4 w-4" />
                               </button>
@@ -866,9 +866,7 @@ export function OpenchatFeed({
                                   }}
                                   className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left hover:bg-[var(--bg-soft)]"
                                 >
-                                  <ClipboardList className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                                  เปิดเป็นงาน
-                                </button>
+                                  <ClipboardList className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k26")}</button>
                                 {workOrderOpener.canOpen && (
                                   <button
                                     onClick={() => {
@@ -877,9 +875,7 @@ export function OpenchatFeed({
                                     }}
                                     className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left hover:bg-[var(--bg-soft)]"
                                   >
-                                    <Wrench className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                                    เปิดใบแจ้งซ่อม
-                                  </button>
+                                    <Wrench className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k27")}</button>
                                 )}
                               </>
                             )}
@@ -893,9 +889,7 @@ export function OpenchatFeed({
                                   }}
                                   className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left hover:bg-[var(--bg-soft)]"
                                 >
-                                  <Pencil className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                                  แก้ไขข้อความ
-                                </button>
+                                  <Pencil className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k164")}</button>
                                 <button
                                   onClick={() => {
                                     setDeleteTarget(m.kind === "post" ? { postId: m.postId } : { postId: m.postId, replyId: m.id });
@@ -903,9 +897,7 @@ export function OpenchatFeed({
                                   }}
                                   className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left text-[var(--chart-red)] hover:bg-red-50"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  ลบข้อความ
-                                </button>
+                                  <Trash2 className="h-3.5 w-3.5" />{tx.raw("k165")}</button>
                               </>
                             )}
                           </PopoverContent>
@@ -937,14 +929,12 @@ export function OpenchatFeed({
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบข้อความนี้?</AlertDialogTitle>
-            <AlertDialogDescription>ลบแล้วย้อนกลับไม่ได้</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k167")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k95")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={confirmDelete}>
-              ลบข้อความ
-            </AlertDialogAction>
+            <AlertDialogCancel>{tx.raw("k63")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={confirmDelete}>{tx.raw("k165")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -964,7 +954,7 @@ export function OpenchatFeed({
                 <button
                   onClick={() => setComposerImages((prev) => prev.filter((i) => i.id !== img.id))}
                   className="absolute top-0 right-0 h-4 w-4 flex items-center justify-center bg-black/60 text-white rounded-bl-md"
-                  aria-label={`ลบรูป ${img.name}`}
+                  aria-label={tx("k71", { p0: String(img.name) })}
                 >
                   <X className="h-2.5 w-2.5" />
                 </button>
@@ -978,7 +968,7 @@ export function OpenchatFeed({
             disabled={uploading || composerImages.length >= maxImages}
             className="h-7 w-7 shrink-0 flex items-center justify-center rounded-full bg-[var(--brand-green)] text-[var(--ink)] disabled:opacity-40 mb-0.5"
             trigger={uploading ? <ImagePlus className="h-4 w-4 animate-pulse" /> : <Plus className="h-4 w-4" />}
-            aria-label="แนบรูป"
+            aria-label={tx.raw("k168")}
           />
           <div
             ref={(el) => {
@@ -987,10 +977,10 @@ export function OpenchatFeed({
             }}
             contentEditable
             role="textbox"
-            aria-label="พิมพ์ข้อความ"
+            aria-label={tx.raw("k169")}
             aria-multiline="true"
             suppressContentEditableWarning
-            data-placeholder={`พิมพ์ข้อความไปที่ #${topic.name} — พิมพ์ @ เพื่อแท็ก`}
+            data-placeholder={tx("k170", { p0: String(topic.name) })}
             onInput={(e) => {
               setText(htmlEditorToBulletsText(e.currentTarget));
               syncMentionMenu(e.currentTarget);
@@ -1007,7 +997,7 @@ export function OpenchatFeed({
               render={
                 <button
                   className="h-7 w-7 shrink-0 flex items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-white mb-0.5"
-                  aria-label="แทรกอีโมจิ"
+                  aria-label={tx.raw("k171")}
                 >
                   <SmilePlus className="h-4 w-4" />
                 </button>
@@ -1020,7 +1010,7 @@ export function OpenchatFeed({
           <button
             onClick={send}
             disabled={uploading || (!text.trim() && composerImages.length === 0)}
-            aria-label="ส่งข้อความ"
+            aria-label={tx.raw("k90")}
             className="h-7 w-7 shrink-0 flex items-center justify-center rounded-full bg-[var(--brand-green)] text-[var(--ink)] disabled:bg-white disabled:text-[var(--ink-faint)] transition-colors mb-0.5"
           >
             <Send className="h-3.5 w-3.5" />
@@ -1048,7 +1038,7 @@ export function OpenchatFeed({
                       className="z-50 rounded-lg border border-[var(--line)] bg-white shadow-lg py-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
                 >
                   {matches.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">ไม่พบที่ตรงกับ &quot;{mentionMenu.query}&quot;</p>
+                    <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">{tx.raw("k75")}{mentionMenu.query}&quot;</p>
                   ) : (
                     matches.map((item, i) => {
                       const Icon = item.type === "user" ? User : item.type === "topic" ? Hash : item.type === "everyone" ? Users : item.type === "role" ? Crown : Building2;

@@ -9,6 +9,7 @@ import {
   REQUESTS_PERMS,
   SALARY_PERMS,
   CHAT_PERMS,
+  LINE_INBOX_PERMS,
   COMPANY_FILES_PERMS,
   CORE_PERMS,
   ENABLED_MODULES,
@@ -186,6 +187,27 @@ async function main() {
   });
   moduleIdByCode.set("projects", projectsModule.id);
 
+  // เมนู "คนงาน" ในระบบบุคคล — เปิดเป็นค่าเริ่มต้น บริษัทที่ไม่มีคนงานปิดเองได้ที่ /admin/modules
+  // สิทธิ์ยังอยู่ใต้โมดูล hr · update ว่าง = seed ซ้ำไม่เปิดกลับให้บริษัทที่ปิดไว้
+  const workersModule = await prisma.module.upsert({
+    where: { code: "daily_worker" },
+    update: {},
+    create: { code: "daily_worker", name: "คนงาน", color: "#B45309", isEnabled: false, sortOrder: 11 },
+  });
+  await prisma.orgModule.upsert({
+    where: { orgId_moduleId: { orgId: org.id, moduleId: workersModule.id } },
+    update: {},
+    create: { orgId: org.id, moduleId: workersModule.id, isEnabled: true },
+  });
+
+  // แชทกลุ่ม LINE ของพาร์ทเนอร์ — ปิดทุกบริษัทจนกว่าจะเปิดเองที่ /admin/modules
+  const lineInboxModule = await prisma.module.upsert({
+    where: { code: "line_inbox" },
+    update: {},
+    create: { code: "line_inbox", name: "แชทกลุ่ม LINE พาร์ทเนอร์", color: "#06C755", isEnabled: false, sortOrder: 12 },
+  });
+  moduleIdByCode.set("line_inbox", lineInboxModule.id);
+  await registerModulePerms("line_inbox", LINE_INBOX_PERMS);
   await registerModulePerms("example", ["example.view", "example.manage"]);
   await registerModulePerms("maintenance", MAINT_PERMS);
   await registerModulePerms("hr", [...HR_PERMS, ...DAILY_WORKER_PERMS, DAILY_WORKER_PAY_PERM, ...REQUESTS_PERMS, ...SALARY_PERMS]);

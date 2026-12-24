@@ -17,6 +17,7 @@ import {
   type NotifPrefs,
 } from "@/modules/notifications/prefs";
 import { useNotifPrefs } from "@/modules/notifications/use-notification-prefs";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 const TOTAL = NOTIF_MODULES.filter((m) => !m.locked).reduce((n, m) => n + m.topics.length, 0);
 
@@ -31,6 +32,7 @@ function onCount(prefs: NotifPrefs, m: NotifModuleDef) {
  * ทุกสวิตช์มีคำว่า "เปิด/ปิด" กำกับ · กดแล้วมีผลทันที ไม่ต้องกดบันทึก
  */
 export function NotificationSettingsClient() {
+  const tx = useCommonTx();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -64,12 +66,12 @@ export function NotificationSettingsClient() {
   const custom = isCustom(prefs);
   const onTotal = NOTIF_MODULES.filter((m) => !m.locked).reduce((n, m) => n + onCount(prefs, m), 0);
   const choices = [
-    { id: "all", emoji: "👀", label: "เห็นทั้งหมด", hint: "ทุกเรื่องทุกโมดูล", on: !custom, count: TOTAL },
-    { id: "custom", emoji: "✏️", label: "เลือกเอง", hint: "เปิด/ปิดทีละโมดูลหรือทีละหัวข้อด้านล่าง", on: custom, count: onTotal },
+    { id: "all", emoji: "👀", label: tx.raw("k21"), hint: tx.raw("k22"), on: !custom, count: TOTAL },
+    { id: "custom", emoji: "✏️", label: tx.raw("k23"), hint: tx.raw("k24"), on: custom, count: onTotal },
   ] as const;
 
   const levelPicker = (
-    <div className="flex flex-col gap-2" role="radiogroup" aria-label="รูปแบบการแจ้งเตือน">
+    <div className="flex flex-col gap-2" role="radiogroup" aria-label={tx.raw("k25")}>
       {choices.map((c) => (
         <button
           key={c.id}
@@ -87,9 +89,9 @@ export function NotificationSettingsClient() {
           <span className={cn("h-4 w-4 shrink-0 rounded-full border-2", c.on ? "border-[5px] border-(--brand-green)" : "border-(--ink-soft)/50")} />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-(--ink)">
-              {c.emoji} {c.label}
+              {c.emoji} {tx.label(c.label)}
             </span>
-            <span className="block text-xs text-(--ink-soft)">{c.hint}</span>
+            <span className="block text-xs text-(--ink-soft)">{tx.label(c.hint)}</span>
           </span>
           <span className="shrink-0 text-[11px] tabular-nums text-(--ink-soft)">
             {c.count}/{TOTAL}
@@ -105,22 +107,20 @@ export function NotificationSettingsClient() {
         const n = onCount(prefs, m);
         const status = m.locked ? (
           <span className="flex items-center gap-1 text-[11px] text-(--ink-soft)">
-            <Lock className="h-3 w-3" /> เปิดเสมอ
-          </span>
+            <Lock className="h-3 w-3" />{tx.raw("k26")}</span>
         ) : n === m.topics.length ? (
-          <StatusPill tone="on">เปิดทั้งหมด</StatusPill>
+          <StatusPill tone="on">{tx.raw("k27")}</StatusPill>
         ) : n === 0 ? (
-          <StatusPill tone="off">ปิด</StatusPill>
+          <StatusPill tone="off">{tx.raw("k28")}</StatusPill>
         ) : (
-          <StatusPill tone="part">
-            เปิด {n}/{m.topics.length}
+          <StatusPill tone="part">{tx.raw("k29")}{n}/{m.topics.length}
           </StatusPill>
         );
         const body = (
           <>
             <ModuleIcon m={m} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-(--ink)">{m.name}</span>
+              <span className="block truncate text-sm font-semibold text-(--ink)">{tx.label(m.name)}</span>
               {m.locked && <span className="block truncate text-[11px] text-(--ink-soft)">{m.topics[0]!.hint}</span>}
             </span>
             {status}
@@ -156,18 +156,15 @@ export function NotificationSettingsClient() {
         <Volume2 className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-(--ink)">เสียงและการเด้งบนเครื่องนี้</span>
-        <span className="block text-[11px] text-(--ink-soft)">เปลี่ยนเสียง ปิดเสียง หรือปิดกล่องเด้ง</span>
+        <span className="block text-sm font-semibold text-(--ink)">{tx.raw("k30")}</span>
+        <span className="block text-[11px] text-(--ink-soft)">{tx.raw("k31")}</span>
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />
     </button>
   );
 
   const note = (
-    <p className="px-1 text-xs leading-relaxed text-(--ink-soft)">
-      ปิดหัวข้อไหน = เรื่องนั้นไม่เด้ง ไม่มีเสียง ไม่ส่งมือถือ/LINE และไม่ขึ้นในกระดิ่ง ใช้กับทุกเครื่องของคุณ ·
-      ตัวเลขแดงบนไอคอนโมดูลยังนับงานค้างตามเดิม · ปิดเสียงทีละห้องแชท/รีพอตทำได้ในห้องนั้น
-    </p>
+    <p className="px-1 text-xs leading-relaxed text-(--ink-soft)">{tx.raw("k32")}</p>
   );
 
   const detail = (m: NotifModuleDef, showBack: boolean) => {
@@ -181,44 +178,44 @@ export function NotificationSettingsClient() {
               type="button"
               onClick={() => router.back()}
               className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)"
-              aria-label="กลับไปรายการโมดูล"
+              aria-label={tx.raw("k33")}
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
           <ModuleIcon m={m} />
-          <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-(--ink)">{m.name}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-(--ink)">{tx.label(m.name)}</h2>
         </div>
 
         <div className="flex items-center gap-3 rounded-2xl border border-(--line) bg-(--bg) px-3 py-3">
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-(--ink)">แจ้งเตือนทั้งโมดูล</span>
+            <span className="block text-sm font-semibold text-(--ink)">{tx.raw("k34")}</span>
             <span className="block text-[11px] text-(--ink-soft)">
-              {allOn ? `เปิดอยู่ ${n} จาก ${m.topics.length} หัวข้อ · ปิดตรงนี้ = ปิดทุกหัวข้อด้านล่าง` : "ปิดอยู่ทั้งหมด · เปิดตรงนี้ = เปิดทุกหัวข้อ"}
+              {allOn ? tx("k35", { p0: String(n), p1: String(m.topics.length) }) : tx.raw("k36")}
             </span>
           </span>
           <Toggle
             on={allOn}
             disabled={!loaded}
-            label={`แจ้งเตือนทั้งโมดูล ${m.name}`}
+            label={tx("k37", { p0: String(tx.label(m.name)) })}
             onChange={(next) => void save(setTopics(prefs, m.topics.map((t) => t.id), next))}
           />
         </div>
 
-        <p className="px-1 text-[11px] font-medium tracking-wide text-(--ink-soft)">หัวข้อ</p>
+        <p className="px-1 text-[11px] font-medium tracking-wide text-(--ink-soft)">{tx.raw("k38")}</p>
         <div className="overflow-hidden rounded-2xl border border-(--line) bg-(--bg)">
           {m.topics.map((t, i) => {
             const on = isTopicOn(prefs, t.id);
             return (
               <div key={t.id} className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "border-t border-(--line)")}>
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block text-sm text-(--ink)", !on && "text-(--ink-soft)")}>{t.label}</span>
-                  <span className="block text-[11px] text-(--ink-soft)">{t.hint}</span>
-                  {!on && t.approval && (
-                    <span className="mt-0.5 block text-[11px] font-medium text-(--tone-warn,#b45309)">⚠ ปิดอยู่ — {t.approval}</span>
+                  <span className={cn("block text-sm text-(--ink)", !on && "text-(--ink-soft)")}>{tx.label(t.label)}</span>
+                  <span className="block text-[11px] text-(--ink-soft)">{tx.label(t.hint)}</span>
+                  {!on && tx.label(t.approval) && (
+                    <span className="mt-0.5 block text-[11px] font-medium text-(--tone-warn,#b45309)">{tx.raw("k39")}{tx.label(t.approval)}</span>
                   )}
                 </span>
-                <Toggle on={on} disabled={!loaded} label={t.label} onChange={(next) => void save(setTopics(prefs, [t.id], next))} />
+                <Toggle on={on} disabled={!loaded} label={tx.label(t.label)} onChange={(next) => void save(setTopics(prefs, [t.id], next))} />
               </div>
             );
           })}
@@ -239,20 +236,20 @@ export function NotificationSettingsClient() {
             <Link
               href="/notifications"
               className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)"
-              aria-label="กลับไปการแจ้งเตือน"
+              aria-label={tx.raw("k40")}
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
-            <h1 className="text-xl font-bold text-(--ink)">ตั้งค่าการแจ้งเตือน</h1>
+            <h1 className="text-xl font-bold text-(--ink)">{tx.raw("k7")}</h1>
           </header>
 
           <section className="flex flex-col gap-2">
-            <p className="px-1 text-[11px] font-medium tracking-wide text-(--ink-soft)">รูปแบบการแจ้งเตือน</p>
+            <p className="px-1 text-[11px] font-medium tracking-wide text-(--ink-soft)">{tx.raw("k25")}</p>
             {levelPicker}
           </section>
 
           <section className="flex flex-col gap-2">
-            <p className="px-1 text-[11px] font-medium tracking-wide text-(--ink-soft)">หรือปรับเองทีละโมดูล</p>
+            <p className="px-1 text-[11px] font-medium tracking-wide text-(--ink-soft)">{tx.raw("k41")}</p>
             {moduleList(desktopSelected.id)}
           </section>
 
@@ -296,6 +293,7 @@ function StatusPill({ tone, children }: { tone: "on" | "off" | "part"; children:
 
 /** สวิตช์ที่มีคำว่า "เปิด/ปิด" กำกับ — อ่านออกโดยไม่ต้องเดาจากสี */
 function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
+  const tx = useCommonTx();
   return (
     <button
       type="button"
@@ -306,7 +304,7 @@ function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (nex
       onClick={() => onChange(!on)}
       className="flex shrink-0 items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-(--brand-green)/40 disabled:opacity-60"
     >
-      <span className={cn("w-6 text-right text-xs font-semibold", on ? "text-(--brand-green-dark)" : "text-(--ink-soft)")}>{on ? "เปิด" : "ปิด"}</span>
+      <span className={cn("w-6 text-right text-xs font-semibold", on ? "text-(--brand-green-dark)" : "text-(--ink-soft)")}>{on ? tx.raw("k42") : tx.raw("k28")}</span>
       <span className={cn("relative h-6 w-11 rounded-full transition-colors", on ? "bg-(--brand-green)" : "bg-(--line)")}>
         <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left]", on ? "left-[22px]" : "left-0.5")} />
       </span>

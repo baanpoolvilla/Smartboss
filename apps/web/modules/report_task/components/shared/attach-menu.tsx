@@ -6,6 +6,7 @@ import { Paperclip, Image as ImageIcon, FileText, ClipboardPaste } from "lucide-
 import { toast } from "sonner";
 import { REPORT_ATTACHMENT_ACCEPT } from "@/modules/report_task/lib/report-attachment-kind";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /**
  * One "แนบไฟล์" trigger that opens 2 explicit choices instead of a single
@@ -43,6 +44,7 @@ export function AttachMenu({
   pasteItem?: boolean;
   "aria-label"?: string;
 }) {
+  const tx = useBoardTx();
   const mediaRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -62,9 +64,9 @@ export function AttachMenu({
         files.push(new File([blob], `วางจากคลิปบอร์ด-${Date.now()}.${type.split("/")[1] ?? "png"}`, { type }));
       }
       if (files.length > 0) onFiles(files);
-      else toast.error("ยังไม่มีรูปที่คัดลอกไว้ — แคปหน้าจอหรือคัดลอกรูปก่อน แล้วลองใหม่");
+      else toast.error(tx.raw("k524"));
     } catch {
-      toast.error("เบราว์เซอร์นี้ไม่ให้อ่านคลิปบอร์ด — คลิกในกรอบไฟล์แล้วกด Ctrl+V แทน");
+      toast.error(tx.raw("k525"));
     }
   }
 
@@ -93,7 +95,7 @@ export function AttachMenu({
             >
               {trigger ?? (
                 <>
-                  <Paperclip className="h-3.5 w-3.5" /> {label}
+                  <Paperclip className="h-3.5 w-3.5" /> {tx.label(label)}
                 </>
               )}
             </button>
@@ -105,23 +107,20 @@ export function AttachMenu({
             onClick={() => pick(mediaRef)}
             className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--bg-soft)]"
           >
-            <ImageIcon className="h-4 w-4 text-[var(--ink-soft)]" /> รูป / วิดีโอ
-          </button>
+            <ImageIcon className="h-4 w-4 text-[var(--ink-soft)]" />{tx.raw("k526")}</button>
           <button
             type="button"
             onClick={() => pick(fileRef)}
             className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--bg-soft)]"
           >
-            <FileText className="h-4 w-4 text-[var(--ink-soft)]" /> ไฟล์
-          </button>
+            <FileText className="h-4 w-4 text-[var(--ink-soft)]" />{tx.raw("k527")}</button>
           {pasteItem && (
             <button
               type="button"
               onClick={() => void pasteFromClipboard()}
               className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--bg-soft)]"
             >
-              <ClipboardPaste className="h-4 w-4 text-[var(--ink-soft)]" /> วางรูปที่คัดลอกไว้
-              <kbd className="ml-auto hidden rounded border border-[var(--line)] px-1 text-[10px] text-[var(--ink-soft)] sm:inline">Ctrl+V</kbd>
+              <ClipboardPaste className="h-4 w-4 text-[var(--ink-soft)]" />{tx.raw("k528")}<kbd className="ml-auto hidden rounded border border-[var(--line)] px-1 text-[10px] text-[var(--ink-soft)] sm:inline">Ctrl+V</kbd>
             </button>
           )}
         </PopoverContent>

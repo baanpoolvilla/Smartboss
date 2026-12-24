@@ -1,5 +1,6 @@
 "use client";
 
+import { emailLabel } from "@/lib/no-email";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@smartboss/ui/components/card";
@@ -306,7 +307,7 @@ export function IssueTicketDetailClient({
         <Card className="p-4 flex flex-col gap-2 text-xs">
           <Row label="เลขตั๋ว" value={ticket.code} />
           <Row label="บริษัท" value={orgName} />
-          <Row label="อีเมลผู้แจ้ง" value={reporter?.email ?? "-"} />
+          <Row label="อีเมลผู้แจ้ง" value={reporter?.email ? emailLabel(reporter.email) : "-"} />
           {assignee && <Row label="ผู้รับผิดชอบ" value={assignee.name} />}
           <Row label="หน้าที่แจ้งมา" value={ticket.context.pageUrl || "-"} mono />
           {pageLink && (

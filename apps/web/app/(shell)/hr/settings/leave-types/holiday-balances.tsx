@@ -3,6 +3,8 @@ import { Button } from "@smartboss/ui/components/button";
 import { DataTable, EmptyState, Pill, SectionCard, Td } from "@/modules/hr/components/ui";
 import type { HolidayBalanceRow } from "@/modules/hr/lib/api";
 import { AddHolidayDays } from "./add-holiday-days";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 const MONTH_NAMES = [
   "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
@@ -18,12 +20,12 @@ function shiftMonth(month: string, delta: number): string {
 const shortOf = (month: string) => MONTH_SHORT[Number(month.slice(5, 7)) - 1];
 
 /** "13 ต.ค. วันนวมินทรมหาราช · วันแม่" — วันที่ไม่รู้ชื่อรวมเป็น "อีก N วัน" */
-function dayNames(days: { date: string | null; name: string }[]): string {
+function dayNames(tx: AreaTx, days: { date: string | null; name: string }[]): string {
   const named = days
     .filter((d) => d.date !== null || d.name !== "")
-    .map((d) => (d.date ? `${Number(d.date.slice(8, 10))} ${shortOf(d.date)} ${d.name}` : d.name));
+    .map((d) => (d.date ? `${Number(d.date.slice(8, 10))} ${tx.label(shortOf(d.date))} ${d.name}` : d.name));
   const unnamed = days.length - named.length;
-  return [...named, ...(unnamed > 0 ? [`อีก ${unnamed} วัน`] : [])].join(" · ");
+  return [...named, ...(unnamed > 0 ? [tx("k159", { p0: String(unnamed) })] : [])].join(" · ");
 }
 
 /**
@@ -31,7 +33,7 @@ function dayNames(days: { date: string | null; name: string }[]): string {
  * และใครมีวันที่ต้องใช้ภายในเดือนนั้น (สิทธิ์ของแต่ละเดือนใช้ได้ภายใน 3 เดือน เกินนั้นตัดทิ้ง)
  * เรียงคนที่มีวันใกล้หมดอายุขึ้นก่อน — กลุ่มที่ HR ต้องเตือนให้รีบใช้
  */
-export function HolidayBalances({
+export async function HolidayBalances({
   leaveTypeId,
   leaveTypeName,
   month,
@@ -46,6 +48,7 @@ export function HolidayBalances({
   year: number;
   rows: (HolidayBalanceRow & { name: string; code: string })[];
 }) {
+  const tx = await getAreaTx("hr-page");
   const sorted = [...rows].sort(
     (a, b) => b.expiring_days - a.expiring_days || b.available_days - a.available_days || a.name.localeCompare(b.name, "th"),
   );
@@ -55,27 +58,27 @@ export function HolidayBalances({
   return (
     <div id="holiday-balances">
       <SectionCard
-        title={`ยอด ${leaveTypeName} คงเหลือรายคน · ${MONTH_NAMES[Number(month.slice(5, 7)) - 1]} ${Number(month.slice(0, 4)) + 543}`}
+        title={tx("k160", { p0: String(leaveTypeName), p1: String(tx.label(MONTH_NAMES[Number(month.slice(5, 7)) - 1])), p2: String(Number(month.slice(0, 4)) + (tx.en ? 0 : 543)) })}
         description={
           expiringPeople > 0
-            ? `${expiringPeople} คนมีวันที่ต้องใช้ภายในเดือนนี้ ไม่งั้นถูกตัดทิ้ง`
-            : "ไม่มีใครมีวันที่จะหมดอายุสิ้นเดือนนี้"
+            ? tx("k161", { p0: String(expiringPeople) })
+            : tx.raw("k162")
         }
         action={
           <div className="flex gap-1">
             <Link href={link(shiftMonth(month, -1))}>
-              <Button size="sm" variant="outline">ก่อนหน้า</Button>
+              <Button size="sm" variant="outline">{tx.raw("k163")}</Button>
             </Link>
             <Link href={link(shiftMonth(month, 1))}>
-              <Button size="sm" variant="outline">ถัดไป</Button>
+              <Button size="sm" variant="outline">{tx.raw("k164")}</Button>
             </Link>
           </div>
         }
       >
         {sorted.length === 0 ? (
-          <EmptyState>ยังไม่มีพนักงานในทะเบียน</EmptyState>
+          <EmptyState>{tx.raw("k165")}</EmptyState>
         ) : (
-          <DataTable head={["พนักงาน", "ใช้ไปเดือนนี้", "เหลือลงได้", "มาจากสิทธิ์ของเดือน", "ต้องใช้ในเดือนนี้", ...(leaveTypeId ? [""] : [])]}
+          <DataTable head={[tx.raw("k3"), tx.raw("k166"), tx.raw("k167"), tx.raw("k168"), tx.raw("k169"), ...(leaveTypeId ? [""] : [])]}
             headAlign={["left", "center", "center", "left", "center", "right"]}
           >
             {sorted.map((r) => (
@@ -95,8 +98,8 @@ export function HolidayBalances({
                     <div className="space-y-1 text-xs">
                       {r.buckets.map((b) => (
                         <div key={b.month}>
-                          <div>{`${shortOf(b.month)} ${b.remaining_days} วัน (ถึงสิ้น ${shortOf(b.expires_month)})`}</div>
-                          {b.days && b.days.length > 0 && <div className="text-(--ink-soft)">{dayNames(b.days)}</div>}
+                          <div>{tx("k170", { p0: String(tx.label(shortOf(b.month))), p1: String(b.remaining_days), p2: String(tx.label(shortOf(b.expires_month))) })}</div>
+                          {b.days && b.days.length > 0 && <div className="text-(--ink-soft)">{dayNames(tx, b.days)}</div>}
                         </div>
                       ))}
                     </div>
@@ -104,7 +107,7 @@ export function HolidayBalances({
                 </Td>
                 <Td align="center">
                   {r.expiring_days > 0 ? (
-                    <Pill tone="var(--tone-warn)">{r.expiring_days} วัน</Pill>
+                    <Pill tone="var(--tone-warn)">{r.expiring_days}{tx.raw("k150")}</Pill>
                   ) : (
                     <span className="text-(--ink-soft)">—</span>
                   )}

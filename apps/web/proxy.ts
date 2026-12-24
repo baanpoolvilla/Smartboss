@@ -24,8 +24,9 @@ const COOKIE_ACCESS = "sb_access";
  * ซึ่งยังอยู่ใต้ `/api/` ที่ยังต้องมี session ตามเดิม
  */
 // "/guide", "/install" = ลิงก์สั้นของคู่มือติดตั้ง (redirect ไป /guide.html ใน next.config) — พนักงานเปิดก่อนล็อกอิน
+// "/worker-login" = คนงานไม่มีอีเมลสแกน QR จากหัวหน้า (23/12/2569) — รหัสอยู่หลัง # จึงไม่ถูกส่งมากับคำขอหน้าเว็บ
 // "/signup", "/join", "/forgot-password" = สมัครใช้งานเอง / รับคำเชิญ / ลืมรหัสผ่าน (13/12/2569) — ยังไม่มีบัญชี
-const PUBLIC_PATHS = ["/login", "/m", "/guide", "/install", "/signup", "/join", "/forgot-password"];
+const PUBLIC_PATHS = ["/login", "/m", "/guide", "/install", "/signup", "/join", "/forgot-password", "/worker-login"];
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {

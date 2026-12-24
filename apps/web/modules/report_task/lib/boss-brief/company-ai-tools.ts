@@ -1,4 +1,5 @@
 import type OpenAI from "openai";
+import { DRAFT_TOOLS } from "./assistant-draft-tools";
 
 /**
  * รายการเครื่องมือที่ผู้ช่วย AI เรียกได้ (TOR แถว 55) — ไฟล์นี้ไม่แตะฐานข้อมูล ใช้สร้างเอกสาร docs/api/llm-tools.* ได้ตรง ๆ
@@ -71,11 +72,12 @@ export function companyTools(on: { semantic: boolean; files: boolean }): Tool[] 
 const CONDITION: Record<string, string> = {
   semantic_search: "มีเมื่อตั้ง SEMANTIC_SEARCH=1",
   search_company_files: "มีเมื่อตั้ง SEMANTIC_SEARCH=1 และคนถามมีสิทธิ์เข้าไฟล์บริษัท",
+  ...Object.fromEntries(DRAFT_TOOLS.map((t) => [t.name, "บริษัทเปิด \"ให้ AI ร่างรายการ\" (ปิดเป็นค่าเริ่มต้น) และคนถามมีสิทธิ์ทำเรื่องนั้นเอง · ร่างเท่านั้น คนต้องกดยืนยัน"])),
 };
 
 /** เนื้อเอกสารจากรายการจริง — สคริปต์สร้างและเทสต์ใช้ตัวเดียวกัน */
 export function llmToolsDoc(): { json: string; md: string } {
-  const tools = companyTools({ semantic: true, files: true }).map((t) => ({
+  const tools = [...companyTools({ semantic: true, files: true }), ...DRAFT_TOOLS].map((t) => ({
     name: t.name,
     description: t.description ?? "",
     ...(CONDITION[t.name] ? { availableWhen: CONDITION[t.name] } : {}),
@@ -87,7 +89,9 @@ export function llmToolsDoc(): { json: string; md: string } {
     "",
     "สร้างจากโค้ด ห้ามแก้มือ: `cd apps/web && npx tsx scripts/gen-llm-tools-doc.ts` · ต้นทาง `apps/web/modules/report_task/lib/boss-brief/company-ai-tools.ts`",
     "",
-    "ใช้ผ่าน `POST /api/ai-assistant` (เฉพาะ Boss) AI เลือกเรียกเอง ผลเป็นข้อมูลของบริษัทที่ล็อกอินเท่านั้น ทุกช่องไม่บังคับเว้นแต่เขียนว่าจำเป็น",
+    "ใช้ผ่าน `POST /api/ai-assistant` (Boss) AI เลือกเรียกเอง ผลเป็นข้อมูลของบริษัทที่ล็อกอินเท่านั้น ทุกช่องไม่บังคับเว้นแต่เขียนว่าจำเป็น",
+    "",
+    "พนักงาน (เมื่อบริษัทเปิด) ใช้ชุดแยกที่กรองตามสิทธิ์ของคนถาม ดู `staff-tools.ts` · เครื่องมือ draft_* ทำได้แค่ร่าง การยืนยันคือคนกดปุ่ม (`POST /api/ai-assistant/draft`) AI เรียกไม่ได้",
     ...tools.flatMap((t) => {
       const props = Object.entries((t.parameters as { properties: Record<string, { type: string; description?: string }> }).properties);
       return [

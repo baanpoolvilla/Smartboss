@@ -20,6 +20,7 @@ import { MentionEditBox } from "@/modules/report_task/components/report-feed/men
 import type { MentionItem } from "@/modules/report_task/components/report-feed/mention-utils";
 import { sortByUsage, useStickerUsageStore } from "@/modules/report_task/store/sticker-usage-store";
 import { ReportTaskCard } from "@/modules/report_task/components/report-feed/report-task-card";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 const reactionEmojis = ["👍", "❤️", "🎉", "😂", "😮", "😢"];
 
@@ -94,6 +95,7 @@ export function ReportReply({
   /** รายชื่อในเมนู @ ตอนแก้ความคิดเห็น — ชุดเดียวกับช่องตอบของโพสต์นี้ */
   mentionCandidates?: MentionItem[];
 }) {
+  const tx = useReportFeedTx();
   const author = getUser(reply.authorId);
   const quoted = reply.replyToId
     ? reply.replyToId === postQuote.id
@@ -104,7 +106,7 @@ export function ReportReply({
 
   const canOpenAsTask = !!onOpenAsTask && (!!reply.linkedTaskId || !!reply.body.trim() || !!reply.images?.some((img) => !img.sticker));
   const canOpenWorkOrder = !!onOpenWorkOrder && (!!reply.body.trim() || !!reply.images?.some((img) => !img.sticker));
-  const openAsTaskLabel = reply.linkedTaskId ? "เปิดงานที่เชื่อมไว้" : "เปิดเป็นงาน";
+  const openAsTaskLabel = reply.linkedTaskId ? tx.raw("k25") : tx.raw("k26");
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
   const [touchMenuOpen, setTouchMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -158,14 +160,12 @@ export function ReportReply({
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm sm:text-[15px] font-semibold">
             {author?.name}{" "}
-            <span className="text-xs font-normal text-[var(--ink-soft)]" title={formatDateTimeFull(reply.createdAt)}>
+            <span className="text-xs font-normal text-[var(--ink-soft)]" title={formatDateTimeFull(reply.createdAt, tx.en)}>
               · {formatDateTimeShort(reply.createdAt)}
             </span>
             {reply.editedAt && (
-              <span className="font-normal text-[var(--ink-soft)]" title={formatDateTimeFull(reply.editedAt)}>
-                {" "}
-                · แก้ไข
-              </span>
+              <span className="font-normal text-[var(--ink-soft)]" title={formatDateTimeFull(reply.editedAt, tx.en)}>
+                {" "}{tx.raw("k54")}</span>
             )}
           </p>
           {/* Mouse/hover only now — on touch this row had no
@@ -183,8 +183,8 @@ export function ReportReply({
                 render={
                   <button
                     className="flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--brand-green-dark)]"
-                    aria-label={`ทำเครื่องหมายความคิดเห็นของ ${author?.name ?? "ผู้ใช้"}`}
-                    title="ทำเครื่องหมาย"
+                    aria-label={tx("k197", { p0: String(author?.name ?? tx.raw("k196")) })}
+                    title={tx.raw("k163")}
                   >
                     <SmilePlus className="h-[22px] w-[22px]" />
                   </button>
@@ -209,8 +209,8 @@ export function ReportReply({
             <button
               onClick={onCopyLink}
               className="flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--brand-green-dark)]"
-              aria-label={`คัดลอกลิงก์ความคิดเห็นของ ${author?.name ?? "ผู้ใช้"}`}
-              title="คัดลอกลิงก์"
+              aria-label={tx("k198", { p0: String(author?.name ?? tx.raw("k196")) })}
+              title={tx.raw("k23")}
             >
               <Link2 className="h-5 w-5" />
             </button>
@@ -228,8 +228,8 @@ export function ReportReply({
               <button
                 onClick={onOpenWorkOrder}
                 className="flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--brand-green-dark)]"
-                aria-label="เปิดใบแจ้งซ่อม"
-                title="เปิดใบแจ้งซ่อม"
+                aria-label={tx.raw("k27")}
+                title={tx.raw("k27")}
               >
                 <Wrench className="h-5 w-5" />
               </button>
@@ -237,11 +237,9 @@ export function ReportReply({
             <button
               onClick={() => onReplyTo(reply)}
               className="flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--brand-green-dark)]"
-              aria-label={`ตอบกลับ ${author?.name ?? "ความคิดเห็นนี้"}`}
+              aria-label={tx("k200", { p0: String(author?.name ?? tx.raw("k199")) })}
             >
-              <ReplyIcon className="h-5 w-5" />
-              ตอบกลับ
-            </button>
+              <ReplyIcon className="h-5 w-5" />{tx.raw("k49")}</button>
             {isOwn && (
               <>
                 <button
@@ -250,16 +248,16 @@ export function ReportReply({
                     setEditing(true);
                   }}
                   className="flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--brand-green-dark)]"
-                  aria-label="แก้ไขความคิดเห็น"
-                  title="แก้ไข"
+                  aria-label={tx.raw("k201")}
+                  title={tx.raw("k202")}
                 >
                   <Pencil className="h-5 w-5" />
                 </button>
                 <button
                   onClick={onDelete}
                   className="flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[13px] font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--chart-red)]"
-                  aria-label="ลบความคิดเห็น"
-                  title="ลบ"
+                  aria-label={tx.raw("k96")}
+                  title={tx.raw("k203")}
                 >
                   <Trash2 className="h-5 w-5" />
                 </button>
@@ -276,7 +274,7 @@ export function ReportReply({
             <Popover open={touchMenuOpen} onOpenChange={setTouchMenuOpen}>
               <PopoverTrigger
                 render={
-                  <button className="-my-1 h-9 w-9 flex items-center justify-center rounded-md text-[var(--ink-soft)] active:bg-[var(--bg-soft)]" aria-label="ตัวเลือกความคิดเห็น">
+                  <button className="-my-1 h-9 w-9 flex items-center justify-center rounded-md text-[var(--ink-soft)] active:bg-[var(--bg-soft)]" aria-label={tx.raw("k204")}>
                     <MoreHorizontal className="h-5 w-5" />
                   </button>
                 }
@@ -303,9 +301,7 @@ export function ReportReply({
                   }}
                   className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left hover:bg-[var(--bg-soft)]"
                 >
-                  <ReplyIcon className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                  ตอบกลับ
-                </button>
+                  <ReplyIcon className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k49")}</button>
                 <button
                   onClick={() => {
                     setTouchMenuOpen(false);
@@ -313,9 +309,7 @@ export function ReportReply({
                   }}
                   className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left hover:bg-[var(--bg-soft)]"
                 >
-                  <Link2 className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                  คัดลอกลิงก์
-                </button>
+                  <Link2 className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k23")}</button>
                 {canOpenAsTask && (
                   <button
                     onClick={() => {
@@ -336,9 +330,7 @@ export function ReportReply({
                     }}
                     className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left hover:bg-[var(--bg-soft)]"
                   >
-                    <Wrench className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                    เปิดใบแจ้งซ่อม
-                  </button>
+                    <Wrench className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k27")}</button>
                 )}
                 {isOwn && (
                   <>
@@ -350,9 +342,7 @@ export function ReportReply({
                       }}
                       className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left hover:bg-[var(--bg-soft)]"
                     >
-                      <Pencil className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                      แก้ไข
-                    </button>
+                      <Pencil className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k202")}</button>
                     <button
                       onClick={() => {
                         setTouchMenuOpen(false);
@@ -360,9 +350,7 @@ export function ReportReply({
                       }}
                       className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-left text-[var(--chart-red)] hover:bg-red-50"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      ลบ
-                    </button>
+                      <Trash2 className="h-3.5 w-3.5" />{tx.raw("k203")}</button>
                   </>
                 )}
               </PopoverContent>
@@ -373,11 +361,11 @@ export function ReportReply({
           <button
             onClick={() => onJumpToQuote(quoted.id)}
             className="mt-1 mb-1.5 flex items-center gap-1.5 max-w-full rounded-md bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-950/60 border-l-4 border-red-500 pl-2 pr-2.5 py-1.5 text-xs text-left transition-colors"
-            aria-label={`ไปดูข้อความที่ ${quotedAuthor?.name ?? "ผู้ใช้"} ${quoted.id === postQuote.id ? "โพสต์" : "แสดงความคิดเห็น"} ไว้`}
+            aria-label={tx("k207", { p0: String(quotedAuthor?.name ?? tx.raw("k196")), p1: String(quoted.id === postQuote.id ? tx.raw("k205") : tx.raw("k206")) })}
           >
             <CornerUpLeft className="h-3 w-3 shrink-0 text-red-600 dark:text-red-400" />
             <span className="min-w-0 truncate">
-              <span className="font-semibold text-red-700 dark:text-red-300">{quotedAuthor?.name ?? "ความคิดเห็นที่ถูกลบ"}</span>
+              <span className="font-semibold text-red-700 dark:text-red-300">{quotedAuthor?.name ?? tx.raw("k208")}</span>
               {quoted.body && <span className="text-[var(--ink-soft)]">: {quotePreview(quoted.body)}</span>}
             </span>
           </button>
@@ -417,7 +405,7 @@ export function ReportReply({
                     key={img.id}
                     onClick={() => onOpenLightbox(reply.images!, i, reply.authorId, reply.createdAt)}
                     className="rounded-md border border-[var(--line)] overflow-hidden hover:opacity-90 transition-opacity"
-                    aria-label={`ดูรูป ${img.name} เต็มจอ`}
+                    aria-label={tx("k100", { p0: String(img.name) })}
                   >
                     {attachmentKind(img.mime) === "doc" ? (
                       <DocAttachmentCard media={img} className="w-36 rounded-none border-0" />

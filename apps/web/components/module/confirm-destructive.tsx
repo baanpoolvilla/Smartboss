@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * Modal ยืนยันก่อนทำ action ที่ทำลายข้อมูล/กู้คืนไม่ได้
@@ -34,6 +35,7 @@ export function ConfirmDestructive({
   onConfirm: () => void;
   pending?: boolean;
 }) {
+  const tx = useShellTx();
   const [typed, setTyped] = useState("");
   const locked =
     requireTypedConfirmation !== undefined && typed !== requireTypedConfirmation;
@@ -45,7 +47,7 @@ export function ConfirmDestructive({
       actions={
         <>
           <Button type="button" variant="outline" onClick={onClose}>
-            {cancelLabel}
+            {tx.label(cancelLabel)}
           </Button>
           <Button
             type="button"
@@ -53,7 +55,7 @@ export function ConfirmDestructive({
             disabled={locked || pending}
             onClick={onConfirm}
           >
-            {pending ? "กำลังดำเนินการ…" : confirmLabel}
+            {pending ? tx.raw("k13") : tx.label(confirmLabel)}
           </Button>
         </>
       }
@@ -61,10 +63,7 @@ export function ConfirmDestructive({
       <div className="text-sm text-(--ink)">{description}</div>
       {requireTypedConfirmation !== undefined && (
         <label className="mt-3 flex flex-col gap-1.5">
-          <span className="text-xs text-(--ink-soft)">
-            พิมพ์ <strong className="text-(--ink)">{requireTypedConfirmation}</strong>{" "}
-            เพื่อยืนยัน
-          </span>
+          <span className="text-xs text-(--ink-soft)">{tx.raw("k14")}<strong className="text-(--ink)">{requireTypedConfirmation}</strong>{" "}{tx.raw("k15")}</span>
           <input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}

@@ -7,6 +7,7 @@ import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-cale
 import { addedPunches, todayShift } from "@/modules/hr/lib/today-clock-data";
 export type { TodayShift } from "@/modules/hr/lib/today-clock-data";
 import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
+import { ensureRegistered, saidNoClock } from "@/lib/onboarding/team-register";
 
 export const runtime = "nodejs";
 
@@ -81,6 +82,8 @@ export async function GET() {
     if (me.employment_id === null && session.orgId) {
       await syncUserToWorkforce(session.userId, session.orgId, session.userId);
       me = await wfFetch<Me>("/me");
+      // บริษัทที่สมัครเอง: ขึ้นทะเบียนให้ตรงนี้ ถ้าตอนเข้าร่วมระบบบุคคลไม่พร้อม (บริษัทอื่นได้ false ทำงานเหมือนเดิม)
+      if (me.employment_id === null && (await ensureRegistered(session.orgId, session.userId))) me = await wfFetch<Me>("/me");
     }
     if (me.employment_id === null) {
       return NextResponse.json(
@@ -136,7 +139,7 @@ export async function GET() {
       events: mine,
       carriedIn,
       // คนนี้ "ต้องลงเวลา" ไหม — ไอคอนลงเวลาบนหน้าแรกโชว์เฉพาะคนที่ต้องลง (components/home/clock-tile.tsx)
-      mustClock: mine.length > 0 || carriedIn !== null || (await hasShift(session.orgId, me.employment_id, date)),
+      mustClock: mine.length > 0 || carriedIn !== null || ((await hasShift(session.orgId, me.employment_id, date)) && !(await saidNoClock(session.orgId, session.userId))),
     });
   } catch (error) {
     if (error instanceof WorkforceUnavailableError) {

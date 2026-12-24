@@ -33,6 +33,7 @@ import { toast } from "sonner";
 import type { CalendarEvent } from "@/modules/report_task/types";
 import { swapForfeitWarning } from "@/modules/hr/lib/leave-type-choice";
 import { swapLeaveAction } from "@/app/(shell)/hr/actions";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 /** A single concrete day off for the month currently in view — either a
  * plain one-off pick, or one week's occurrence of a recurring rule. Both
@@ -62,6 +63,7 @@ export function LeaveSidebar({
    *  (กรองตามสิทธิ์แล้ว) อยู่ใน WorkSidebar แทน "ทีมที่ลา" กับ "วันหยุดนักขัตฤกษ์" */
   personalOnly?: boolean;
 }) {
+  const tx = useCalendarTx();
   const leaves = useLeaveStore((s) => s.leaves);
   const leaveTypes = useLeaveTypeStore((s) => s.types);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -187,11 +189,11 @@ export function LeaveSidebar({
 
   function addRoutineDayOff() {
     if (usedThisMonth >= myQuota) {
-      toast.error(`ครบโควตา ${myQuota} วัน/เดือนของเดือนนี้แล้ว`);
+      toast.error(tx("k270", { p0: String(myQuota) }));
       return;
     }
     if (myEffectiveThisMonth.some((e) => e.date === newRoutineDate)) {
-      toast.error("เลือกวันนี้ไว้แล้ว");
+      toast.error(tx.raw("k133"));
       return;
     }
     // Holiday `end` is exclusive (the day after its last actual day, see
@@ -201,7 +203,7 @@ export function LeaveSidebar({
     const overlapsHoliday = holidays.some((h) => h.start <= newRoutineDate && h.end > newRoutineDate);
     addPickedDate(viewingAsUserId, newRoutineDate);
     toast[overlapsHoliday ? "info" : "success"](
-      overlapsHoliday ? "วันนี้ตรงกับวันหยุดที่มีอยู่แล้ว — ยังนับเข้าโควตาตามปกติ" : "เพิ่มวันหยุดประจำแล้ว"
+      overlapsHoliday ? tx.raw("k271") : tx.raw("k272")
     );
   }
 
@@ -219,16 +221,16 @@ export function LeaveSidebar({
   // series, for anyone not syncing an outside calendar at all.
   function addRecurringRoutine() {
     if (recurringWeekdays.size === 0) {
-      toast.error("เลือกวันในสัปดาห์อย่างน้อย 1 วัน");
+      toast.error(tx.raw("k273"));
       return;
     }
     if (recurringUntil && recurringUntil < newRoutineDate) {
-      toast.error("วันที่สิ้นสุดต้องอยู่หลังวันเริ่ม");
+      toast.error(tx.raw("k274"));
       return;
     }
     const alreadyCovered = Array.from(recurringWeekdays).filter((weekday) => myRules.some((r) => r.weekday === weekday));
     if (alreadyCovered.length > 0) {
-      toast.error(`มีรูทีนวัน${alreadyCovered.map(weekdayLabelTh).join(", ")}อยู่แล้ว เลือกวันอื่นหรือลบรูทีนเดิมก่อน`);
+      toast.error(tx("k275", { p0: String(alreadyCovered.map((d) => weekdayLabelTh(d, tx.en)).join(", ")) }));
       return;
     }
     // Only the currently-viewed month is checked against quota — same scope
@@ -243,11 +245,11 @@ export function LeaveSidebar({
       myEffectiveThisMonth.map((e) => e.date)
     );
     if (projectedTotal > myQuota) {
-      toast.error(`รูทีนนี้จะทำให้เดือนนี้เกินโควตา ${myQuota} วัน/เดือน (จะมี ${projectedTotal} วัน)`);
+      toast.error(tx("k276", { p0: String(myQuota), p1: String(projectedTotal) }));
       return;
     }
     recurringWeekdays.forEach((weekday) => addRule(viewingAsUserId, weekday, "กำหนดเอง", newRoutineDate, undefined, recurringUntil || undefined));
-    toast.success(`ตั้งวันหยุดประจำทำซ้ำทุก${Array.from(recurringWeekdays).map(weekdayLabelTh).join(", ")} แล้ว`);
+    toast.success(tx("k277", { p0: String(Array.from(recurringWeekdays).map((d) => weekdayLabelTh(d, tx.en)).join(", ")) }));
     setIsRecurring(false);
     setRecurringWeekdays(new Set());
     setRecurringUntil("");
@@ -268,18 +270,18 @@ export function LeaveSidebar({
     const targetMonthKey = moveTarget.slice(0, 7);
     const targetEffective = effectiveDatesForMonth(viewingAsUserId, targetMonthKey);
     if (targetEffective.some((e) => e.date === moveTarget)) {
-      toast.error("เลือกวันนี้ไว้แล้ว");
+      toast.error(tx.raw("k133"));
       return;
     }
     const targetQuota = quotaForDepartment(getUser(viewingAsUserId)?.departmentId, companyMonthlyQuota, departmentQuotas, useDepartmentOverrides);
     const targetUsage = targetEffective.filter((e) => e.date !== fromDate).length;
     if (targetUsage >= targetQuota) {
-      toast.error(`ครบโควตา ${targetQuota} วัน/เดือนของเดือนที่ย้ายไปแล้ว`);
+      toast.error(tx("k134", { p0: String(targetQuota) }));
       return;
     }
     if (origin.kind === "manual") movePickedDate(viewingAsUserId, fromDate, moveTarget);
     else moveRuleOccurrence(origin.ruleId, origin.naturalDate, moveTarget);
-    toast.success(`ย้ายวันหยุดประจำจาก ${formatDate(fromDate)} เป็น ${formatDate(moveTarget)} แล้ว`);
+    toast.success(tx("k135", { p0: String(formatDate(fromDate)), p1: String(formatDate(moveTarget)) }));
     setMovingEntry(null);
   }
 
@@ -306,7 +308,7 @@ export function LeaveSidebar({
       }
       setLeaveSwapContext({ employmentId: data.employmentId, requests: data.myRequests ?? [] });
     } catch {
-      toast.error("เชื่อมต่อระบบบุคคลไม่ได้");
+      toast.error(tx.raw("k278"));
       setSwappingLeaveDate(null);
     }
   }
@@ -316,7 +318,7 @@ export function LeaveSidebar({
     const fromDate = swappingLeaveDate;
     const request = leaveSwapContext.requests.find((r) => r.startsOn === fromDate);
     if (!request) {
-      toast.error("ไม่พบคำขอนี้ในระบบบุคคล — สลับไม่ได้");
+      toast.error(tx.raw("k279"));
       setSwappingLeaveDate(null);
       return;
     }
@@ -324,7 +326,7 @@ export function LeaveSidebar({
       setSwappingLeaveDate(null);
       return;
     }
-    if (!window.confirm(`ขอสลับวันหยุดจาก ${fromDate} เป็น ${leaveSwapTarget} — ต้องรออนุมัติก่อนมีผล ดำเนินการ?${request.forfeitsSwap ? swapForfeitWarning(formatDate(fromDate), formatDate(leaveSwapTarget)) : ""}`)) {
+    if (!window.confirm(tx("k280", { p0: String(fromDate), p1: String(leaveSwapTarget), p2: String(request.forfeitsSwap ? swapForfeitWarning(formatDate(fromDate), formatDate(leaveSwapTarget), tx.en) : "") }))) {
       return;
     }
     startLeaveSwapTransition(async () => {
@@ -340,7 +342,7 @@ export function LeaveSidebar({
         toast.error(result.error);
         return;
       }
-      toast.success("ส่งคำขอสลับแล้ว — วันเดิมยังเป็นวันหยุดของคุณจนกว่าจะได้รับอนุมัติ");
+      toast.success(tx.raw("k281"));
       setSwappingLeaveDate(null);
       setLeaveSwapContext(null); // รอบหน้าดึงใหม่ ให้เห็นคำขอที่เพิ่งยื่นด้วย
     });
@@ -385,12 +387,12 @@ export function LeaveSidebar({
   // ซึ่งซ้ำกับ Day-Off ทั้ง 4 วัน) ทั้งที่ตารางกะ (HR) มีแค่ 6
   const myDayOffCount = new Set([...myHrDayOffDates, ...myEffectiveThisMonth.map((e) => e.date)]).size;
 
-  const leaveHeading = range.viewType === "timeGridDay" ? "ทีมที่ลาวันนี้" : range.viewType === "timeGridWeek" ? "ทีมที่ลาสัปดาห์นี้" : "ทีมที่ลา";
-  const holidayHeading = range.viewType === "timeGridDay" ? "วันหยุดนักขัตฤกษ์วันนี้" : range.viewType === "timeGridWeek" ? "วันหยุดนักขัตฤกษ์สัปดาห์นี้" : "วันหยุดนักขัตฤกษ์ในเดือนนี้";
-  const myHeading = range.viewType === "timeGridDay" ? "วันลาของฉันวันนี้" : range.viewType === "timeGridWeek" ? "วันลาของฉันสัปดาห์นี้" : "วันลาของฉันเดือนนี้";
-  const emptyLeaveLabel = range.viewType === "timeGridDay" ? "ไม่มีวันลาวันนี้" : range.viewType === "timeGridWeek" ? "ไม่มีวันลาสัปดาห์นี้" : "ไม่มีวันลาในเดือนนี้";
-  const emptyHolidayLabel = range.viewType === "timeGridDay" ? "ไม่มีวันหยุดราชการวันนี้" : range.viewType === "timeGridWeek" ? "ไม่มีวันหยุดราชการสัปดาห์นี้" : "ไม่มีวันหยุดราชการในเดือนนี้";
-  const emptyMyLeaveLabel = range.viewType === "timeGridDay" ? "ไม่มีวันลาของฉันวันนี้" : range.viewType === "timeGridWeek" ? "ไม่มีวันลาของฉันสัปดาห์นี้" : "ไม่มีวันลาของฉันเดือนนี้";
+  const leaveHeading = range.viewType === "timeGridDay" ? tx.raw("k282") : range.viewType === "timeGridWeek" ? tx.raw("k283") : tx.raw("k284");
+  const holidayHeading = range.viewType === "timeGridDay" ? tx.raw("k285") : range.viewType === "timeGridWeek" ? tx.raw("k286") : tx.raw("k287");
+  const myHeading = range.viewType === "timeGridDay" ? tx.raw("k288") : range.viewType === "timeGridWeek" ? tx.raw("k289") : tx.raw("k290");
+  const emptyLeaveLabel = range.viewType === "timeGridDay" ? tx.raw("k291") : range.viewType === "timeGridWeek" ? tx.raw("k292") : tx.raw("k293");
+  const emptyHolidayLabel = range.viewType === "timeGridDay" ? tx.raw("k294") : range.viewType === "timeGridWeek" ? tx.raw("k295") : tx.raw("k296");
+  const emptyMyLeaveLabel = range.viewType === "timeGridDay" ? tx.raw("k297") : range.viewType === "timeGridWeek" ? tx.raw("k298") : tx.raw("k299");
 
   /**
    * ชื่อประเภทการลาที่จะโชว์บนป้าย
@@ -401,8 +403,8 @@ export function LeaveSidebar({
    * อยู่แล้ว (ดู lib/db/workforce-calendar.ts) — ใช้ `title` เป็นตัวสำรอง
    */
   function leaveTypeLabel(e: CalendarEvent): string {
-    if (e.leaveType) return leaveTypes.find((t) => t.id === e.leaveType)?.label ?? "ลา";
-    return e.title.trim() || "ลา";
+    if (e.leaveType) return leaveTypes.find((t) => t.id === e.leaveType)?.label ?? tx.raw("k123");
+    return e.title.trim() || tx.raw("k123");
   }
 
   function renderPill(entry: EffectiveDayOff) {
@@ -414,10 +416,10 @@ export function LeaveSidebar({
       return (
         <span key={key} className="inline-flex items-center gap-1 text-xs bg-[var(--bg-soft)] rounded-full pl-2 pr-1 py-0.5">
           <DatePickerField value={moveTarget} onChange={setMoveTarget} minDate={todayIso()} className="h-6 text-xs" />
-          <button type="button" onClick={confirmMove} aria-label="ยืนยันย้ายวัน" title="ยืนยัน">
+          <button type="button" onClick={confirmMove} aria-label={tx.raw("k300")} title={tx.raw("k301")}>
             <Check className="h-3 w-3 text-[var(--brand-green-dark)] hover:opacity-70" />
           </button>
-          <button type="button" onClick={() => setMovingEntry(null)} aria-label="ยกเลิกย้ายวัน" title="ยกเลิก">
+          <button type="button" onClick={() => setMovingEntry(null)} aria-label={tx.raw("k302")} title={tx.raw("k24")}>
             <X className="h-3 w-3 text-[var(--ink-soft)] hover:text-[var(--ink)]" />
           </button>
         </span>
@@ -430,7 +432,7 @@ export function LeaveSidebar({
           "group inline-flex items-center gap-1 text-xs rounded-full pl-2 pr-1 py-0.5",
           fromRule ? "bg-sky-50 text-sky-900" : "bg-[var(--bg-soft)]"
         )}
-        title={fromRule ? "จากรูทีนรายสัปดาห์ — ย้าย/ยกเลิกจะมีผลแค่สัปดาห์นี้" : undefined}
+        title={fromRule ? tx.raw("k303") : undefined}
       >
         {fromRule && <Repeat className="h-3 w-3 shrink-0" />}
         {formatDate(entry.date)}
@@ -438,11 +440,11 @@ export function LeaveSidebar({
             a whole month of pills on screen at once, three icons apiece made
             the list read as noise before you'd even looked at a single date. */}
         <span className="flex items-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-          <button type="button" onClick={() => startMove(entry)} aria-label={`ย้ายวันหยุดประจำ ${formatDate(entry.date)}`} title="ย้ายวัน">
+          <button type="button" onClick={() => startMove(entry)} aria-label={tx("k304", { p0: String(formatDate(entry.date)) })} title={tx.raw("k305")}>
             <Pencil className="h-3 w-3 text-[var(--ink-soft)] hover:text-[var(--ink)]" />
           </button>
           {entry.origin.kind === "manual" ? (
-            <button type="button" onClick={() => removeManualEntry(entry.date)} aria-label={`ลบวันหยุดประจำ ${formatDate(entry.date)}`} title="ลบ">
+            <button type="button" onClick={() => removeManualEntry(entry.date)} aria-label={tx("k306", { p0: String(formatDate(entry.date)) })} title={tx.raw("k200")}>
               <X className="h-3 w-3 text-[var(--ink-soft)] hover:text-[var(--ink)]" />
             </button>
           ) : (
@@ -452,18 +454,15 @@ export function LeaveSidebar({
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <button type="button" aria-label={`ตัวเลือกลบวันหยุดประจำ ${formatDate(entry.date)}`} title="ลบ">
+                  <button type="button" aria-label={tx("k307", { p0: String(formatDate(entry.date)) })} title={tx.raw("k200")}>
                     <X className="h-3 w-3 text-[var(--ink-soft)] hover:text-[var(--ink)]" />
                   </button>
                 }
               />
               <DropdownMenuContent align="start" className="w-56">
-                <DropdownMenuItem onClick={() => ruleOrigin && cancelRuleOccurrence(ruleOrigin.ruleId, ruleOrigin.naturalDate)}>
-                  ยกเลิกแค่สัปดาห์นี้ ({formatDate(entry.date)})
+                <DropdownMenuItem onClick={() => ruleOrigin && cancelRuleOccurrence(ruleOrigin.ruleId, ruleOrigin.naturalDate)}>{tx.raw("k308")}{formatDate(entry.date)})
                 </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onClick={() => ruleOrigin && removeRule(ruleOrigin.ruleId)}>
-                  เลิกใช้ทั้งรูทีน
-                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onClick={() => ruleOrigin && removeRule(ruleOrigin.ruleId)}>{tx.raw("k309")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -482,11 +481,10 @@ export function LeaveSidebar({
             {leaveHeading}
             {monthLeave.length > 0 && (
               <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
-                {monthLeave.length} รายการ
-              </span>
+                {monthLeave.length}{tx.raw("k310")}</span>
             )}
           </CardTitle>
-          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range)}</p>
+          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range, tx.en)}</p>
         </CardHeader>
         <CardContent className="space-y-3 max-h-80 overflow-y-auto">
           {monthLeave.length === 0 && (
@@ -516,7 +514,7 @@ export function LeaveSidebar({
       <Card className="border-[var(--line)] shadow-none">
         <CardHeader>
           <CardTitle className="text-base font-semibold">{holidayHeading}</CardTitle>
-          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range)}</p>
+          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range, tx.en)}</p>
         </CardHeader>
         <CardContent className="space-y-3">
           {monthHolidays.length === 0 && (
@@ -537,11 +535,10 @@ export function LeaveSidebar({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <span className="font-medium truncate" title={h.title}>{h.title}</span>
-                    {isMine && <Badge className="text-[10px] bg-amber-500 text-white shrink-0 hover:bg-amber-500">แผนกคุณ</Badge>}
+                    {isMine && <Badge className="text-[10px] bg-amber-500 text-white shrink-0 hover:bg-amber-500">{tx.raw("k311")}</Badge>}
                   </div>
                   {scoped && (
-                    <p className="text-[11px] text-[var(--ink-soft)] truncate">
-                      เฉพาะ {h.departmentIds!.map((id) => getDepartment(id)?.name).filter(Boolean).join(", ")}
+                    <p className="text-[11px] text-[var(--ink-soft)] truncate">{tx.raw("k312")}{h.departmentIds!.map((id) => getDepartment(id)?.name).filter(Boolean).join(", ")}
                     </p>
                   )}
                 </div>
@@ -560,21 +557,20 @@ export function LeaveSidebar({
       <Card className="border-[var(--line)] shadow-none">
         <CardHeader>
           <CardTitle className="text-base font-semibold flex items-center gap-1.5">
-            <User className="h-3.5 w-3.5 text-[var(--ink-soft)]" /> วันหยุดของฉัน
-          </CardTitle>
-          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range)}</p>
+            <User className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k313")}</CardTitle>
+          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range, tx.en)}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className={`grid gap-2 ${holidayBalances.length > 0 ? "grid-cols-3" : "grid-cols-2"}`}>
             <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-center">
               <p className="text-lg font-semibold tabular-nums">{myLeave.length}</p>
-              <p className="text-[11px] text-[var(--ink-soft)]">วันลา</p>
+              <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k314")}</p>
             </div>
             <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-center">
               {/* Day-Off จาก HR + วันหยุดประจำที่ตั้งเองในโมดูลนี้ (ถ้ายังมีของเก่าค้าง) — ไม่มีตัวหาร:
                   โควตารายเดือนเดิมเป็นของระบบวันหยุดประจำในโมดูลนี้ ไม่ใช่สิทธิ์ Day-Off ของ HR */}
               <p className="text-lg font-semibold tabular-nums">{myDayOffCount}</p>
-              <p className="text-[11px] text-[var(--ink-soft)]">วันหยุดประจำ (Day-Off)</p>
+              <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k315")}</p>
             </div>
             {/* Holiday แบบสะสม — ยอดของตัวเองจากฝ่ายบุคคล มีเฉพาะบริษัทที่เปิดใช้ */}
             {holidayBalances.map((b) => (
@@ -586,18 +582,18 @@ export function LeaveSidebar({
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-center">
                 <p className="text-lg font-semibold tabular-nums">{myWork.workedDays ?? 0}</p>
-                <p className="text-[11px] text-[var(--ink-soft)]">วันมาทำงาน</p>
-                {(myWork.lateDays ?? 0) > 0 && <p className="text-[10px] font-medium" style={{ color: "var(--tone-warn)" }}>สาย {myWork.lateDays} ครั้ง</p>}
+                <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k316")}</p>
+                {(myWork.lateDays ?? 0) > 0 && <p className="text-[10px] font-medium" style={{ color: "var(--tone-warn)" }}>{tx.raw("k317")}{myWork.lateDays}{tx.raw("k318")}</p>}
               </div>
               <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-center">
                 <p className="text-lg font-semibold tabular-nums" style={(myWork.absentDays ?? 0) > 0 ? { color: "var(--tone-danger)" } : undefined}>{myWork.absentDays ?? 0}</p>
-                <p className="text-[11px] text-[var(--ink-soft)]">ขาดงาน</p>
+                <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k319")}</p>
               </div>
               <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-center">
                 <p className="text-lg font-semibold tabular-nums">{myWork.otDays ?? 0}</p>
-                <p className="text-[11px] text-[var(--ink-soft)]">วันทำ OT</p>
+                <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k320")}</p>
                 {(myWork.otMinutes ?? 0) > 0 && (
-                  <p className="text-[10px] text-[var(--ink-soft)]">{Number.isInteger((myWork.otMinutes ?? 0) / 60) ? (myWork.otMinutes ?? 0) / 60 : ((myWork.otMinutes ?? 0) / 60).toFixed(1)} ชม.</p>
+                  <p className="text-[10px] text-[var(--ink-soft)]">{Number.isInteger((myWork.otMinutes ?? 0) / 60) ? (myWork.otMinutes ?? 0) / 60 : ((myWork.otMinutes ?? 0) / 60).toFixed(1)}{tx.raw("k321")}</p>
                 )}
               </div>
             </div>
@@ -615,15 +611,11 @@ export function LeaveSidebar({
                 type="button"
                 onClick={() => setSubmitLeaveOpen(true)}
                 className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-green-dark)] hover:underline"
-              >
-                + ยื่นวันลา
-              </button>
+              >{tx.raw("k322")}</button>
               <a
                 href="/hr?tab=calendar"
                 className="text-xs text-[var(--ink-soft)] hover:underline"
-              >
-                ยกเลิก/แก้วันลาที่ยื่นแล้ว ที่ฝ่ายบุคคล →
-              </a>
+              >{tx.raw("k323")}</a>
             </div>
             {myLeave.length === 0 ? (
               <p className="text-sm text-[var(--ink-soft)]">{emptyMyLeaveLabel}</p>
@@ -640,15 +632,15 @@ export function LeaveSidebar({
                         {leaveSwapContext ? (
                           <>
                             <DatePickerField value={leaveSwapTarget} onChange={setLeaveSwapTarget} minDate={todayIso()} className="h-6 text-xs" />
-                            <button type="button" onClick={confirmLeaveSwap} disabled={leaveSwapPending} aria-label="ยืนยันสลับวันลา" title="ยืนยัน">
+                            <button type="button" onClick={confirmLeaveSwap} disabled={leaveSwapPending} aria-label={tx.raw("k324")} title={tx.raw("k301")}>
                               <Check className="h-3 w-3 text-[var(--brand-green-dark)] hover:opacity-70" />
                             </button>
-                            <button type="button" onClick={() => setSwappingLeaveDate(null)} aria-label="ยกเลิกสลับวันลา" title="ยกเลิก">
+                            <button type="button" onClick={() => setSwappingLeaveDate(null)} aria-label={tx.raw("k325")} title={tx.raw("k24")}>
                               <X className="h-3 w-3 text-[var(--ink-soft)] hover:text-[var(--ink)]" />
                             </button>
                           </>
                         ) : (
-                          <span className="text-xs text-[var(--ink-soft)]">กำลังโหลด…</span>
+                          <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k246")}</span>
                         )}
                       </div>
                     );
@@ -664,8 +656,8 @@ export function LeaveSidebar({
                           type="button"
                           onClick={() => startLeaveSwap(e.start)}
                           className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
-                          aria-label={`ขอสลับวันลา ${formatDate(e.start)}`}
-                          title="ขอสลับวัน (ต้องรออนุมัติ)"
+                          aria-label={tx("k326", { p0: String(formatDate(e.start)) })}
+                          title={tx.raw("k327")}
                         >
                           <ArrowLeftRight className="h-3 w-3 text-[var(--ink-soft)] hover:text-[var(--ink)]" />
                         </button>
@@ -686,21 +678,21 @@ export function LeaveSidebar({
               <button
                 type="button"
                 onClick={() => shiftPillMonth(-1)}
-                title="เดือนก่อนหน้า"
-                aria-label="เดือนก่อนหน้า"
+                title={tx.raw("k328")}
+                aria-label={tx.raw("k328")}
                 className="flex items-center justify-center h-6 w-6 rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               <p className="text-[11px] font-medium text-[var(--ink-soft)]">
-                {new Date(`${pillMonth}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", { month: "long", year: "numeric" })}
+                {new Date(`${pillMonth}-01T00:00:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH-u-ca-gregory", { month: "long", year: "numeric" })}
               </p>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => shiftPillMonth(1)}
-                  title="เดือนถัดไป"
-                  aria-label="เดือนถัดไป"
+                  title={tx.raw("k329")}
+                  aria-label={tx.raw("k329")}
                   className="flex items-center justify-center h-6 w-6 rounded-md text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -708,9 +700,9 @@ export function LeaveSidebar({
                 <button
                   type="button"
                   onClick={() => setShowAddRoutine((v) => !v)}
-                  title={showAddRoutine ? "ซ่อนฟอร์มเพิ่ม" : "เพิ่มวันหยุดประจำ"}
+                  title={showAddRoutine ? tx.raw("k330") : tx.raw("k331")}
                   aria-pressed={showAddRoutine}
-                  aria-label={showAddRoutine ? "ซ่อนฟอร์มเพิ่มวันหยุดประจำ" : "เพิ่มวันหยุดประจำ"}
+                  aria-label={showAddRoutine ? tx.raw("k332") : tx.raw("k331")}
                   className={cn(
                     "flex items-center justify-center h-6 w-6 rounded-md border transition-colors shrink-0",
                     showAddRoutine
@@ -728,16 +720,14 @@ export function LeaveSidebar({
                 {myRules.length > 0 && (
                   <div className="space-y-1">
                     <p className="text-[11px] font-medium text-[var(--ink-soft)] flex items-center gap-1">
-                      <Repeat className="h-3 w-3" /> รูทีนที่ตั้งไว้
-                    </p>
+                      <Repeat className="h-3 w-3" />{tx.raw("k333")}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {myRules.map((r) => (
                         <span
                           key={r.id}
                           className="inline-flex items-center gap-1 text-xs bg-[var(--accent)] text-[var(--brand-green-dark)] rounded-full pl-2 pr-1 py-0.5"
-                        >
-                          ทุกวัน{weekdayLabelTh(r.weekday)} ({r.label})
-                          <button type="button" onClick={() => removeRule(r.id)} aria-label={`เลิกใช้รูทีน ${r.label}`} title="เลิกใช้รูทีนนี้">
+                        >{tx.raw("k334")}{weekdayLabelTh(r.weekday, tx.en)} ({r.label})
+                          <button type="button" onClick={() => removeRule(r.id)} aria-label={tx("k335", { p0: String(r.label) })} title={tx.raw("k336")}>
                             <X className="h-3 w-3 hover:opacity-70" />
                           </button>
                         </span>
@@ -751,7 +741,7 @@ export function LeaveSidebar({
                   <button
                     type="button"
                     onClick={() => setIsRecurring((v) => !v)}
-                    title="ทำซ้ำทุกสัปดาห์"
+                    title={tx.raw("k337")}
                     aria-pressed={isRecurring}
                     className={cn(
                       "flex items-center justify-center h-9 w-9 rounded-md border transition-colors shrink-0",
@@ -766,8 +756,8 @@ export function LeaveSidebar({
                     variant="outline"
                     size="icon"
                     onClick={isRecurring ? addRecurringRoutine : addRoutineDayOff}
-                    title="เพิ่มวันหยุดประจำ"
-                    aria-label="เพิ่มวันหยุดประจำ"
+                    title={tx.raw("k331")}
+                    aria-label={tx.raw("k331")}
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
@@ -787,15 +777,15 @@ export function LeaveSidebar({
                               : "bg-white border border-[var(--line)] text-[var(--ink-soft)] hover:text-[var(--ink)]"
                           )}
                         >
-                          {label}
+                          {tx.label(label)}
                         </button>
                       ))}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-[var(--ink-soft)]">
-                      <span className="shrink-0">ถึงวันที่ (ไม่บังคับ)</span>
+                      <span className="shrink-0">{tx.raw("k338")}</span>
                       <DatePickerField value={recurringUntil} onChange={setRecurringUntil} minDate={newRoutineDate} className="h-7 text-xs" />
                       {recurringUntil && (
-                        <button type="button" onClick={() => setRecurringUntil("")} title="ไม่กำหนดวันสิ้นสุด" aria-label="ล้างวันสิ้นสุด">
+                        <button type="button" onClick={() => setRecurringUntil("")} title={tx.raw("k339")} aria-label={tx.raw("k340")}>
                           <X className="h-3.5 w-3.5 hover:text-[var(--ink)]" />
                         </button>
                       )}
@@ -806,7 +796,7 @@ export function LeaveSidebar({
             )}
 
             {pillMonthEntries.length === 0 ? (
-              <p className="text-sm text-[var(--ink-soft)]">ยังไม่ได้เลือกวันหยุดประจำในเดือนนี้</p>
+              <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k341")}</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">{pillMonthEntries.map(renderPill)}</div>
             )}

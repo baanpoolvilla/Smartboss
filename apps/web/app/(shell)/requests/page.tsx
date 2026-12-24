@@ -81,11 +81,11 @@ async function loadHome(sp: Record<string, string | undefined>, en: boolean) {
     const { rows, numbers, open, queue, ...server } = data.page;
     return { viewer: data.viewer, month: data.month, petty: data.petty, rows, server, numbers, open, queue };
   }
-  const data = await readData("requests.home");
+  const [data, ceo] = await Promise.all([readData("requests.home"), ceoTitle()]);
   if ("redirect" in data) redirect(data.redirect);
   const { viewer, today, month, all, awaitingAmount, petty, pureHr, cashConfirm } = data;
   if (!all) return null;
-  const ctx = { viewer, pureHr, awaitingAmount, en, ceo: await ceoTitle() };
+  const ctx = { viewer, pureHr, awaitingAmount, en, ceo };
   return {
     viewer,
     month,

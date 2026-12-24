@@ -8,6 +8,7 @@ import { cn } from "@smartboss/ui/cn";
 import type { ChatUser } from "../types";
 import { ChatAvatar } from "./chat-avatar";
 import { useBackToClose } from "@/lib/back-to-close";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /** หน้าต่างลอยพื้นฐานของแชท — มือถือเต็มจอ, คอมเป็นกล่องกลางจอ */
 export function ChatModal({
@@ -24,6 +25,7 @@ export function ChatModal({
   /** "top" = ทับหน้าดูรูปเต็มจอ (z-80) ได้ เช่น เลือกอัลบั้มตอนดูรูป */
   layer?: "top";
 }) {
+  const tx = useChatTx();
   useBackToClose(true, onClose);
   // วาดที่ <body> — กรอบของหน้าขังลำดับชั้นไว้ ไม่งั้นเมนูล่างของระบบบนมือถือทับปุ่มล่างของหน้าต่างนี้
   return createPortal(
@@ -37,7 +39,7 @@ export function ChatModal({
       >
         <div className="flex items-center gap-2 border-b border-(--line) px-4 py-3">
           <h3 className="flex-1 text-[15px] font-semibold text-(--ink)">{title}</h3>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="ปิด">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k287")}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -65,6 +67,7 @@ export function MemberPicker({
   onlineIds: Record<string, true>;
   exclude?: Set<string>;
 }) {
+  const tx = useChatTx();
   const [query, setQuery] = useState("");
   const [dept, setDept] = useState<string | null>(null);
 
@@ -87,7 +90,7 @@ export function MemberPicker({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาชื่อ"
+            placeholder={tx.raw("k373")}
             className="min-w-0 flex-1 bg-transparent text-base focus:outline-none sm:text-sm"
           />
         </label>
@@ -97,9 +100,7 @@ export function MemberPicker({
               type="button"
               onClick={() => setDept(null)}
               className={cn("shrink-0 rounded-full px-3 py-1 text-[12px]", !dept ? "bg-(--chat-accent) text-white" : "bg-(--bg-soft) text-(--ink-soft)")}
-            >
-              ทุกแผนก
-            </button>
+            >{tx.raw("k374")}</button>
             {departments.map(([id, name]) => (
               <button
                 key={id}
@@ -114,12 +115,12 @@ export function MemberPicker({
         )}
         {onToggleMany && list.length > 1 && (
           <button type="button" onClick={() => onToggleMany(list.map((u) => u.id), !allSelected)} className="text-[12.5px] font-medium text-(--chat-accent-strong)">
-            {allSelected ? "ไม่เลือกทั้งหมดในรายการนี้" : `เลือกทั้งหมด (${list.length} คน)`}
+            {allSelected ? tx.raw("k375") : tx("k376", { p0: String(list.length) })}
           </button>
         )}
       </div>
       <div className="pb-2">
-        {list.length === 0 && <p className="px-4 py-8 text-center text-sm text-(--ink-soft)">ไม่พบรายชื่อ</p>}
+        {list.length === 0 && <p className="px-4 py-8 text-center text-sm text-(--ink-soft)">{tx.raw("k377")}</p>}
         {list.map((u) => {
           const on = selected.has(u.id);
           return (
@@ -164,6 +165,7 @@ export function NewChatDialog({
   onStartDm: (userId: string) => void;
   onCreateGroup: (name: string, memberIds: string[]) => Promise<void> | void;
 }) {
+  const tx = useChatTx();
   const [mode, setMode] = useState<"dm" | "group">("dm");
   const [groupName, setGroupName] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -185,7 +187,7 @@ export function NewChatDialog({
 
   return (
     <ChatModal
-      title={mode === "dm" ? "เริ่มแชทใหม่" : "สร้างกลุ่ม"}
+      title={mode === "dm" ? tx.raw("k378") : tx.raw("k379")}
       onClose={onClose}
       footer={
         mode === "group" ? (
@@ -193,7 +195,7 @@ export function NewChatDialog({
             <input
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
-              placeholder="ตั้งชื่อกลุ่ม"
+              placeholder={tx.raw("k380")}
               maxLength={100}
               className="w-full rounded-xl border border-(--line) bg-(--bg-soft) px-3 py-2 text-base focus:border-(--chat-accent) focus:outline-none sm:text-sm"
             />
@@ -210,7 +212,7 @@ export function NewChatDialog({
               }}
               className="w-full rounded-xl bg-(--chat-accent) py-2.5 text-sm font-semibold text-white disabled:opacity-40"
             >
-              {busy ? "กำลังสร้าง…" : `สร้างกลุ่ม (${selected.size + 1} คน)`}
+              {busy ? tx.raw("k381") : tx("k382", { p0: String(selected.size + 1) })}
             </button>
           </div>
         ) : undefined
@@ -221,9 +223,7 @@ export function NewChatDialog({
           type="button"
           onClick={() => setMode("dm")}
           className={cn("flex-1 rounded-xl py-2 text-sm", mode === "dm" ? "bg-(--chat-accent-soft) font-semibold text-(--chat-accent-strong)" : "bg-(--bg-soft) text-(--ink-soft)")}
-        >
-          แชทส่วนตัว
-        </button>
+        >{tx.raw("k383")}</button>
         <button
           type="button"
           onClick={() => setMode("group")}
@@ -232,8 +232,7 @@ export function NewChatDialog({
             mode === "group" ? "bg-(--chat-accent-soft) font-semibold text-(--chat-accent-strong)" : "bg-(--bg-soft) text-(--ink-soft)"
           )}
         >
-          <Users className="h-4 w-4" /> สร้างกลุ่ม
-        </button>
+          <Users className="h-4 w-4" />{tx.raw("k384")}</button>
       </div>
       <MemberPicker
         users={others}

@@ -44,7 +44,14 @@ export function trialModules(env: Env = process.env): Set<string> | null {
   return new Set(raw.split(",").map((x) => x.trim()).filter((x) => valid.has(x)));
 }
 
-export type Phase = "exempt" | "paid" | "trial" | "expired";
+/** หมดช่วงใช้ฟรีแล้วยังใช้ต่อได้อีกกี่วันก่อนล็อก (ผู้ใช้ 23/12/2569) — เฉพาะบริษัทที่ยังไม่เคยจ่าย */
+export const GRACE_DAYS = 3;
+const DAY = 86_400_000;
+/** เหลืออีกกี่วัน (ปัดขึ้น) — การ์ดหน้าหลัก กระดิ่ง และอีเมลใช้ตัวนี้ตัวเดียว */
+export const daysUntil = (d: Date, now = new Date()) => Math.max(0, Math.ceil((d.getTime() - now.getTime()) / DAY));
+export const graceEndsAt = (trialEndsAt: Date) => new Date(trialEndsAt.getTime() + GRACE_DAYS * DAY);
+
+export type Phase = "exempt" | "paid" | "trial" | "grace" | "expired";
 
 export interface Entitlement {
   phase: Exclude<Phase, "exempt">;
@@ -63,11 +70,13 @@ export function entitlementOf(a: {
 }): Entitlement | null {
   const now = a.now ?? new Date();
   if (!a.enforce || a.signupSource !== "self") return null;
-  const left = (d: Date) => Math.max(0, Math.ceil((d.getTime() - now.getTime()) / 86_400_000));
+  const left = (d: Date) => daysUntil(d, now);
+  const trialLocked = TRIAL_GROUPS.filter((g) => a.trial !== null && !a.trial.has(g.code));
   if (a.paidUntil && a.paidUntil > now) return { phase: "paid", locked: [], daysLeft: left(a.paidUntil) };
   if (a.trialEndsAt && a.trialEndsAt > now) {
-    return { phase: "trial", locked: TRIAL_GROUPS.filter((g) => a.trial !== null && !a.trial.has(g.code)), daysLeft: left(a.trialEndsAt) };
+    return { phase: "trial", locked: trialLocked, daysLeft: left(a.trialEndsAt) };
   }
+  if (a.trialEndsAt && !a.paidUntil && graceEndsAt(a.trialEndsAt) > now) return { phase: "grace", locked: trialLocked, daysLeft: left(graceEndsAt(a.trialEndsAt)) };
   return { phase: "expired", locked: TRIAL_GROUPS, daysLeft: 0 };
 }
 

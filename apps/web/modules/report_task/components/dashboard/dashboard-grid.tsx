@@ -24,6 +24,7 @@ import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { canViewWidget } from "@/modules/report_task/lib/dashboard-widget-roles";
 import { useTranslations } from "next-intl";
 import { useLabel } from "@/modules/report_task/lib/use-label";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 const spanClass: Record<WidgetSpan, string> = {
   1: "lg:col-span-1",
@@ -36,6 +37,7 @@ const spanLabel: Record<WidgetSpan, string> = {
 };
 
 function SortableWidget({ widget, editing }: { widget: WidgetConfig; editing: boolean }) {
+  const txa = useReportSharedTx();
   const tl = useLabel();
   const tx = useTranslations("rt");
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -76,7 +78,7 @@ function SortableWidget({ widget, editing }: { widget: WidgetConfig; editing: bo
                     ? "bg-[var(--brand-green)] text-[var(--ink)]"
                     : "bg-white text-[var(--ink-soft)] hover:text-[var(--ink)]"
                 )}
-                title={tx("k73", { p0: String(spanLabel[s]) })}
+                title={tx("k73", { p0: String(txa.label(spanLabel[s])) })}
               >
                 {tl(spanLabel[s])}
               </button>

@@ -15,6 +15,7 @@ import { WorkerLangToggle } from "@/modules/daily_worker/components/lang-toggle"
 import { ThemeToggleButton } from "@/components/shell/theme-picker";
 import Link from "next/link";
 import { Avatar } from "@smartboss/ui/components/avatar";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * ปุ่มขวาสุดของ AppBar — NotificationBell + ปุ่มออกจากระบบ (พร้อมกล่องยืนยัน)
@@ -23,6 +24,7 @@ import { Avatar } from "@smartboss/ui/components/avatar";
  * เลยไม่ต้องรับเลข unread จาก ShellProvider มาบวกเพิ่มอีกที
  */
 export function AppBarActions() {
+  const tx = useShellTx();
   const [confirming, setConfirming] = useState(false);
   const { user } = useShell();
   const workerLang = user.workerLang ?? null;
@@ -64,19 +66,19 @@ export function AppBarActions() {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        title="ออกจากระบบ"
-        aria-label="ออกจากระบบ"
+        title={tx.raw("k8")}
+        aria-label={tx.raw("k8")}
         className="hidden rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft) sm:block"
       >
         <LogOut className="h-5 w-5" />
       </button>
-      <Link href="/account" aria-label="บัญชีของฉัน" title="บัญชีของฉัน" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:hidden">
+      <Link href="/account" aria-label={tx.raw("k9")} title={tx.raw("k9")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:hidden">
         <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
       </Link>
 
       {confirming && (
         <Modal
-          title="ยืนยันการออกจากระบบ"
+          title={tx.raw("k10")}
           onClose={() => setConfirming(false)}
           actions={
             <>
@@ -84,19 +86,13 @@ export function AppBarActions() {
                 variant="outline"
                 onClick={() => setConfirming(false)}
                 disabled={loading}
-              >
-                ยกเลิก
-              </Button>
+              >{tx.raw("k11")}</Button>
               <Button onClick={onLogout} disabled={loading} className="gap-2">
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                ออกจากระบบ
-              </Button>
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}{tx.raw("k8")}</Button>
             </>
           }
         >
-          <p className="text-sm text-(--ink)">
-            คุณต้องการออกจากระบบหรือไม่?
-          </p>
+          <p className="text-sm text-(--ink)">{tx.raw("k12")}</p>
         </Modal>
       )}
     </>

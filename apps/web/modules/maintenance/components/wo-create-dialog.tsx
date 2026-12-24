@@ -15,7 +15,7 @@ const CloseContext = createContext<(() => void) | null>(null);
  * ปิดได้ทาง ✕ / ยกเลิก / ปุ่มย้อนกลับ เท่านั้น: ตัวเลือกบ้าน/ผู้รับผิดชอบเป็นหน้าต่างซ้อนอีกชั้น
  * กดในนั้น (หรือกด Esc) ต้องไม่ทำให้หน้าต่างนี้ปิดแล้วข้อความที่พิมพ์หายหมด
  */
-export function WoCreateDialog({ label, children }: { label: string; children: React.ReactNode }) {
+export function WoCreateDialog({ label, title, children }: { label: string; title?: string; children: React.ReactNode }) {
   const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
@@ -40,7 +40,7 @@ export function WoCreateDialog({ label, children }: { label: string; children: R
       >
         <DialogContent className="sm:max-w-lg md:max-w-2xl max-h-[92dvh] gap-0 p-0">
           <DialogHeader className="px-5 pt-5 pb-1">
-            <DialogTitle>{tx.raw("k19")}</DialogTitle>
+            <DialogTitle>{title ?? tx.raw("k19")}</DialogTitle>
           </DialogHeader>
           <div className="p-5">
             <CloseContext.Provider value={() => setOpen(false)}>{children}</CloseContext.Provider>
@@ -51,13 +51,13 @@ export function WoCreateDialog({ label, children }: { label: string; children: R
   );
 }
 
-export function WoCancel({ inDialog }: { inDialog: boolean }) {
+export function WoCancel({ inDialog, label }: { inDialog: boolean; label?: string }) {
   const tx = useTranslations("maint");
   const close = useContext(CloseContext);
   const className =
     "inline-flex h-10 items-center rounded-(--radius) border border-(--line) px-4 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)";
   return inDialog && close ? (
-    <button type="button" onClick={close} className={className}>{tx.raw("k20")}</button>
+    <button type="button" onClick={close} className={className}>{label ?? tx.raw("k20")}</button>
   ) : (
     <Link href="/maintenance/work-orders" className={className}>{tx.raw("k21")}</Link>
   );

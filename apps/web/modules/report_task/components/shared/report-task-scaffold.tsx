@@ -120,7 +120,7 @@ export function ReportTaskScaffold({
   // แชทก็เหมือนกัน — รายการห้องกับข้อความเลื่อนในกรอบตัวเอง กรอบต้องสูงเต็มจอ
   // ไม่ใช่ยุบตามเนื้อหา ("ใน pc อยากให้เห็นเต็มหน้า ... ให้เลื่อนไปแค่ชื่อกับแชท")
   const isChat = pathname.startsWith(CHAT_PAGE_PATH);
-  const selfScrolling = isBoard || isReportFeed || isChat;
+  const selfScrolling = isBoard || isReportFeed || isChat || pathname.startsWith("/chat-report/line-inbox");
 
   return (
     <AppBarLeadingProvider>

@@ -6,10 +6,10 @@ import { departments, getDepartment } from "@/modules/report_task/lib/directory"
  * "ทุกแผนก" only when literally every department is represented; otherwise
  * "หลายแผนก (N)" for a partial spread, so it's never mistaken for "all".
  */
-export function departmentsLabel(departmentIds: string[]): string {
+export function departmentsLabel(departmentIds: string[], en = false): string {
   const unique = [...new Set(departmentIds)];
   if (unique.length === 0) return "—";
   if (unique.length === 1) return getDepartment(unique[0]!)?.name ?? "—";
-  if (unique.length >= departments.length) return "ทุกแผนก";
-  return `หลายแผนก (${unique.length})`;
+  if (unique.length >= departments.length) return en ? "All departments" : "ทุกแผนก";
+  return en ? `${unique.length} departments` : `หลายแผนก (${unique.length})`;
 }

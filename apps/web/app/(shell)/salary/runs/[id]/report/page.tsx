@@ -12,6 +12,7 @@ import { STATUS_LABEL, card, hint, outline } from "@/modules/salary/components/u
 import { exactText, reportRow } from "@/modules/salary/lib/report";
 import { fmtBaht, periodLabel, thaiDate } from "@/modules/salary/lib/types";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
  * ใช้ตรวจก่อนสรุป (รอบร่าง) และเก็บเป็นหลักฐาน (รอบที่จ่ายแล้ว)
  */
 export default async function SalaryReportPage({ params }: { params: Promise<{ id: string }> }) {
-  const ceo = await ceoTitle();
+  const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
   const { id } = await params;
@@ -29,7 +30,7 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
   const listCell = `${td} min-w-[8rem] max-w-[11rem]`;
   // เงินสุทธิ + ช่องตรวจ ติดขวาเสมอ — จอเล็กเลื่อนตารางแล้วยังเห็นยอดที่ต้องโอน
   const stickyNet = "sticky right-0 bg-(--bg) shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.15)] print:static print:shadow-none";
-  const num = `${td} text-right tabular-nums`;  const _data = await readData("salary.runReport", { id });
+  const num = `${td} text-right tabular-nums`;  const [ceo, _data] = await Promise.all([ceoTitle(), readData("salary.runReport", { id })]);
   if ("notFound" in _data) notFound();
   const { run, settings } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
@@ -44,20 +45,17 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
   const st = { ...STATUS_LABEL[run.status]!, label: ceoText(STATUS_LABEL[run.status]!.label, ceo) };
 
   return (
-    <AppScaffold title={`รายงานเงินเดือน ${periodLabel(run.period)}`} backHref={`/salary/runs/${run.id}`} width="max-w-none">
+    <AppScaffold title={tx("k56", { p0: String(periodLabel(run.period, false, tx.en)) })} backHref={`/salary/runs/${run.id}`} width="max-w-none">
       <div className="flex flex-col gap-4">
         <section className={`${card} flex flex-wrap items-start justify-between gap-3 p-4 print:border-0 print:p-0`}>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-(--ink)">รายงานเงินเดือน {periodLabel(run.period, true)}</h1>
-              <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
+              <h1 className="text-xl font-bold text-(--ink)">{tx.raw("k57")}{periodLabel(run.period, true, tx.en)}</h1>
+              <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{tx.label(st.label)}</span>
             </div>
-            <p className={hint}>
-              รอบ {thaiDate(run.startsOn, false)} – {thaiDate(run.endsOn)} · จ่าย {thaiDate(run.paidOn ?? run.payDate)} · {rows.length} คน
-              {run.computedAt && ` · คำนวณล่าสุด ${new Date(run.computedAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" })}`}
+            <p className={hint}>{tx.raw("k58")}{thaiDate(run.startsOn, false, tx.en)} – {thaiDate(run.endsOn, true, tx.en)}{tx.raw("k59")}{thaiDate(run.paidOn ?? run.payDate, true, tx.en)} · {rows.length}{tx.raw("k60")}{run.computedAt && tx("k61", { p0: String(new Date(run.computedAt).toLocaleString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" })) })}
             </p>
-            <p className={`${hint} mt-1`}>
-              เงินสุทธิ = ฐานเงินเดือน + ค่าคอม Grade + ค่าคอม Tier + เบี้ยขยัน + OT + รายเพิ่ม − รายหัก − ประกันสังคม{settings.taxEnabled ? " − ภาษี" : ""}
+            <p className={`${hint} mt-1`}>{tx.raw("k62")}{settings.taxEnabled ? tx.raw("k63") : ""}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 print:hidden">
@@ -65,41 +63,41 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
             <a href={`/salary/runs/${run.id}/export?type=report`} className={outline}>
               <Download className="h-4 w-4" aria-hidden="true" /> Excel
             </a>
-            <Link href={`/salary/runs/${run.id}`} className={outline}>กลับไปรอบเงินเดือน</Link>
+            <Link href={`/salary/runs/${run.id}`} className={outline}>{tx.raw("k64")}</Link>
           </div>
         </section>
 
         {run.status === "draft" &&
           (blocks.length > 0 ? (
             <Notice tone="danger">
-              <strong>ตรวจก่อนสรุป — ยังสรุปไม่ได้:</strong>
+              <strong>{tx.raw("k65")}</strong>
               <ul className="mt-1 list-disc pl-5">
                 {blocks.map((b) => <li key={b}>{b}</li>)}
               </ul>
             </Notice>
           ) : (
-            <Notice tone="ok">ตรวจก่อนสรุป: ผล Grade และคะแนน Tier ครบ · คะแนนรวมไม่เป็น 0 · ยอดทุกคนแยกคอลัมน์แล้วบวกลบกลับได้ยอดสุทธิตรงทุกสตางค์</Notice>
+            <Notice tone="ok">{tx.raw("k66")}</Notice>
           ))}
-        {rows.some((r) => !r.check) && <Notice tone="danger">มีแถวที่แยกคอลัมน์แล้วไม่ตรงยอดสุทธิ (✗) — แจ้งผู้ดูแลระบบ</Notice>}
+        {rows.some((r) => !r.check) && <Notice tone="danger">{tx.raw("k67")}</Notice>}
 
         <section className={`${card} overflow-x-auto print:overflow-visible print:border-0`}>
           <table className="w-full min-w-[1080px] text-xs print:min-w-0 print:text-[9px]">
             <thead className="bg-(--bg-soft) text-left text-(--ink-soft)">
               <tr>
                 <th className={th}>#</th>
-                <th className={th}>ชื่อ</th>
-                <th className={`${th} text-right`}>ฐานเงินเดือน</th>
-                {anyGradeTier && <th className={th}>Grade / คะแนน Tier</th>}
-                {anyGradeTier && <th className={`${th} text-right`}>ค่าคอม Grade</th>}
-                {anyGradeTier && <th className={`${th} text-right`}>ค่าคอม Tier</th>}
-                <th className={`${th} text-right`}>ค่าคอมรวม</th>
-                <th className={`${th} text-right`}>เบี้ยขยัน</th>
-                <th className={`${th} text-right`}>{anyOtDays ? "OT (วัน × อัตรา/วัน)" : "ยอด OT"}</th>
-                <th className={th}>รายเพิ่ม</th>
-                <th className={th}>รายหัก</th>
-                <th className={`${th} text-right`}>ประกันสังคม</th>
-                {settings.taxEnabled && <th className={`${th} text-right`}>ภาษี</th>}
-                <th className={`${th} ${stickyNet} bg-(--bg-soft) text-right`}>เงินสุทธิ <span className="sr-only">และผลตรวจ</span></th>
+                <th className={th}>{tx.raw("k17")}</th>
+                <th className={`${th} text-right`}>{tx.raw("k68")}</th>
+                {anyGradeTier && <th className={th}>{tx.raw("k69")}</th>}
+                {anyGradeTier && <th className={`${th} text-right`}>{tx.raw("k70")}</th>}
+                {anyGradeTier && <th className={`${th} text-right`}>{tx.raw("k71")}</th>}
+                <th className={`${th} text-right`}>{tx.raw("k72")}</th>
+                <th className={`${th} text-right`}>{tx.raw("k73")}</th>
+                <th className={`${th} text-right`}>{anyOtDays ? tx.raw("k74") : tx.raw("k75")}</th>
+                <th className={th}>{tx.raw("k76")}</th>
+                <th className={th}>{tx.raw("k77")}</th>
+                <th className={`${th} text-right`}>{tx.raw("k78")}</th>
+                {settings.taxEnabled && <th className={`${th} text-right`}>{tx.raw("k79")}</th>}
+                <th className={`${th} ${stickyNet} bg-(--bg-soft) text-right`}>{tx.raw("k80")}<span className="sr-only">{tx.raw("k81")}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-(--line)">
@@ -112,7 +110,7 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
                   </td>
                   <td className={num}>
                     {fmtBaht(r.base)}
-                    {Math.abs(r.base - r.monthlySalary) > 0.004 && <div className="text-(--ink-soft)">อัตรา {fmtBaht(r.monthlySalary)}</div>}
+                    {Math.abs(r.base - r.monthlySalary) > 0.004 && <div className="text-(--ink-soft)">{tx.raw("k82")}{fmtBaht(r.monthlySalary)}</div>}
                   </td>
                   {anyGradeTier && (
                     <td className={`${td} whitespace-nowrap`}>
@@ -124,7 +122,7 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
                   {anyGradeTier && <td className={`${num} text-[11px]`}>{r.commTierExact !== null ? exactText(r.commTierExact) : "—"}</td>}
                   <td className={num} title={r.commissionNote}>
                     {fmtBaht(r.commission)}
-                    {r.commGradeExact === null && r.commission > 0 && r.commissionNote.startsWith("ปรับโดย") && <div className="text-amber-800">ปรับเอง</div>}
+                    {r.commGradeExact === null && r.commission > 0 && r.commissionNote.startsWith("ปรับโดย") && <div className="text-amber-800">{tx.raw("k83")}</div>}
                   </td>
                   <td className={num}>
                     {fmtBaht(r.diligence)}
@@ -132,14 +130,14 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
                   </td>
                   <td className={num}>
                     {fmtBaht(r.ot)}
-                    {r.otDays !== null && r.otRate !== null && <div className="whitespace-nowrap text-(--ink-soft)">{r.otDays} วัน × {fmtBaht(r.otRate)}</div>}
+                    {r.otDays !== null && r.otRate !== null && <div className="whitespace-nowrap text-(--ink-soft)">{r.otDays}{tx.raw("k84")}{fmtBaht(r.otRate)}</div>}
                   </td>
                   <td className={listCell}>
                     {r.adds.length === 0 ? <span className="text-(--ink-soft)">—</span> : (
                       <ul className="flex flex-col gap-1">
                         {r.adds.map((x, j) => (
                           <li key={j} title={x.detail}>
-                            <span className="tabular-nums font-semibold text-emerald-800">+{fmtBaht(x.amount)}</span> {x.label}
+                            <span className="tabular-nums font-semibold text-emerald-800">+{fmtBaht(x.amount)}</span> {tx.label(x.label)}
                             <span className="block truncate text-[11px] text-(--ink-soft)">{x.detail}</span>
                           </li>
                         ))}
@@ -151,25 +149,25 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
                       <ul className="flex flex-col gap-1">
                         {r.deducts.map((x, j) => (
                           <li key={j} title={x.detail}>
-                            <span className="tabular-nums font-semibold text-red-800">−{fmtBaht(x.amount)}</span> {x.label}
+                            <span className="tabular-nums font-semibold text-red-800">−{fmtBaht(x.amount)}</span> {tx.label(x.label)}
                             <span className="block truncate text-[11px] text-(--ink-soft)">{x.detail}</span>
                           </li>
                         ))}
                       </ul>
                     )}
                   </td>
-                  <td className={num} title={r.ssoNote}>{r.ssoNote.startsWith("ไม่หัก") ? <span className="text-(--ink-soft)">0.00 (ไม่หัก)</span> : fmtBaht(r.sso)}</td>
+                  <td className={num} title={r.ssoNote}>{r.ssoNote.startsWith("ไม่หัก") ? <span className="text-(--ink-soft)">{tx.raw("k85")}</span> : fmtBaht(r.sso)}</td>
                   {settings.taxEnabled && <td className={num}>{fmtBaht(r.tax)}</td>}
                   <td className={`${num} ${stickyNet} whitespace-nowrap text-sm font-bold text-(--ink)`}>
                     {fmtBaht(r.net)}{" "}
-                    {r.check ? <span className="text-xs text-emerald-700" title="บวกลบคอลัมน์แล้วตรงยอดสุทธิ">✓</span> : <span className="text-xs text-red-700" title="ไม่ตรง">✗</span>}
+                    {r.check ? <span className="text-xs text-emerald-700" title={tx.raw("k86")}>✓</span> : <span className="text-xs text-red-700" title={tx.raw("k87")}>✗</span>}
                   </td>
                 </tr>
               ))}
             </tbody>
             <tfoot className="border-t-2 border-(--line) bg-(--bg-soft) font-semibold">
               <tr>
-                <td className={td} colSpan={2}>รวม {rows.length} คน</td>
+                <td className={td} colSpan={2}>{tx.raw("k88")}{rows.length}{tx.raw("k60")}</td>
                 <td className={num}>{fmtBaht(total("base"))}</td>
                 {anyGradeTier && <td className={td} />}
                 {anyGradeTier && <td className={`${num} text-[11px]`}>{exactText(sumExact("commGradeExact"))}</td>}
@@ -178,7 +176,7 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
                 <td className={num}>{fmtBaht(total("diligence"))}</td>
                 <td className={num}>
                   {fmtBaht(total("ot"))}
-                  {anyOtDays && <div className="font-normal text-(--ink-soft)">{rows.reduce((n, r) => n + (r.otDays ?? 0), 0)} วัน</div>}
+                  {anyOtDays && <div className="font-normal text-(--ink-soft)">{rows.reduce((n, r) => n + (r.otDays ?? 0), 0)}{tx.raw("k89")}</div>}
                 </td>
                 <td className={td}>+{fmtBaht(total("addTotal"))}</td>
                 <td className={td}>−{fmtBaht(total("deductTotal"))}</td>
@@ -190,9 +188,7 @@ export default async function SalaryReportPage({ params }: { params: Promise<{ i
           </table>
         </section>
         {anyGradeTier && (
-          <p className={hint}>
-            ค่าคอม Grade / Tier แสดงแบบไม่ปัดเศษตามสูตร · &quot;ค่าคอมรวม&quot; คือยอดจ่ายจริง = Grade + Tier ปัดขึ้นที่ทศนิยม 2 ตำแหน่ง (100.012 → 100.02) · ยอดรวมทุกคนจึงอาจเกินค่าคอมรวมได้ไม่กี่สตางค์
-          </p>
+          <p className={hint}>{tx.raw("k90")}</p>
         )}
       </div>
     </AppScaffold>

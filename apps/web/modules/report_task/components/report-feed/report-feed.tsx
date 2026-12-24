@@ -14,6 +14,7 @@ import { useScrollToLinked } from "@/modules/report_task/lib/use-scroll-to-linke
 import { groupByDay } from "@/modules/report_task/lib/format";
 import { LightPostRow, useFeedBodies } from "@/modules/report_task/components/shared/feed-window-sync";
 import { ArrowDown, ArrowUp, MessageSquareText, MessagesSquare } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 const NEAR_BOTTOM_PX = 120;
 
@@ -60,6 +61,7 @@ export function ReportFeed({
   /** คู่กับ topicOf — ทำให้การ์ดของโพสต์ที่มาจากห้องอื่นมีป้ายชื่อห้องต้นทาง กดแล้วเด้งไปห้องนั้นจริง */
   onJumpToTopic?: (topicId: string) => void;
 }) {
+  const tx = useReportFeedTx();
   const scrollRef = useRef<HTMLDivElement>(null);
   // เลื่อนฟีดแล้วคีย์บอร์ดหุบลง (แบบ Discord) — เหมือนห้องแชท/ความคิดเห็นในงาน
   const dismissKeyboard = useDismissKeyboardOnDrag();
@@ -272,8 +274,8 @@ export function ReportFeed({
               <MessageSquareText className="h-6 w-6" style={{ color: topic.color }} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold">ยังไม่มีโพสต์ในหัวข้อนี้</p>
-              <p className="text-xs text-[var(--ink-soft)]">เริ่มต้นด้วยการเขียนโพสต์แรกของคุณจากช่องด้านล่าง</p>
+              <p className="text-sm font-semibold">{tx.raw("k240")}</p>
+              <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k241")}</p>
             </div>
           </div>
         ) : (
@@ -292,13 +294,11 @@ export function ReportFeed({
           <div className="space-y-6 px-2 sm:px-3">
             {olderCount > 0 && (
               // ตัวบอกว่ายังมีของเก่าอยู่ข้างบน — เลื่อนขึ้นต่ออีกนิดแล้วมันต่อให้เอง
-              <p className="py-2 text-center text-xs text-[var(--ink-soft)]">
-                เลื่อนขึ้นเพื่อดูโพสต์เก่ากว่านี้ · เหลืออีก {olderCount} โพสต์
-              </p>
+              <p className="py-2 text-center text-xs text-[var(--ink-soft)]">{tx.raw("k242")}{olderCount}{tx.raw("k243")}</p>
             )}
-            {groupByDay(visiblePosts, (p) => p.createdAt).map((group) => (
+            {groupByDay(visiblePosts, (p) => p.createdAt, tx.en).map((group) => (
               <div key={group.key} className="space-y-3">
-                <DaySeparator label={reportDayLabel(group.label)} />
+                <DaySeparator label={reportDayLabel(group.label, tx.en)} />
                 {group.items.map((p) => {
                   const postTopic = topicOf?.(p) ?? topic;
                   const fromAnotherRoom = postTopic.id !== topic.id;
@@ -339,10 +339,10 @@ export function ReportFeed({
           onClick={jumpToNextNewReply}
           // แดงอ่อน (เดิมเขียวเข้ม) — แจ้งเตือนในหน้ารายงานเป็นสีแดงชุดเดียวกันหมด (ผู้ใช้ขอ 20/10/2569)
           className="absolute top-3 left-1/2 z-10 -translate-x-1/2 flex max-w-[calc(100%-1.5rem)] cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 shadow-[0_4px_14px_rgba(220,38,38,0.18)] transition-all hover:scale-[1.03] hover:bg-red-100 active:scale-95"
-          title="ไปที่คอมเมนต์ใหม่ในโพสต์เก่า (กดซ้ำเพื่อไปโพสต์ถัดไป)"
+          title={tx.raw("k244")}
         >
           <MessagesSquare className="h-4 w-4 shrink-0" />
-          <span className="truncate">ตอบกลับใหม่ในโพสต์เก่า</span>
+          <span className="truncate">{tx.raw("k245")}</span>
           <span className="shrink-0 rounded-full bg-[#dc2626] px-1.5 text-white tabular-nums">{newReplyTargets.length}</span>
           <ArrowUp className="h-3.5 w-3.5 shrink-0" />
         </button>
@@ -353,9 +353,7 @@ export function ReportFeed({
           onClick={jumpToLatest}
           className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[var(--ink)] text-white text-xs font-medium px-3 py-1.5 shadow-lg hover:opacity-90"
         >
-          <ArrowDown className="h-3.5 w-3.5" />
-          ไปล่าสุด
-        </button>
+          <ArrowDown className="h-3.5 w-3.5" />{tx.raw("k246")}</button>
       )}
     </div>
   );

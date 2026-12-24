@@ -6,6 +6,7 @@ import { getSession } from "@smartboss/auth";
 import { Logo } from "@/components/logo";
 import { SignupWizard } from "./signup-wizard";
 import { SECURITY_DEFAULTS } from "@/lib/security-settings";
+import { StepCoach } from "@/components/tour/step-coach";
 import { GuidedTour } from "@/components/tour/guided-tour";
 
 /** สมัครใช้งาน SmartBoss (13/12/2569) — สร้างบัญชี → ยืนยันอีเมล → ข้อมูลบริษัท → เข้าใช้งานทันที */
@@ -27,6 +28,7 @@ export default async function SignupPage() {
         )}
       </div>
       {/* ทัวร์ชี้ทีละช่องของหน้าสมัคร (ไม่รับทัวร์ที่ค้างจากบัญชีอื่นในเครื่องนี้) */}
+      <StepCoach only="signup" />
       <GuidedTour role={null} canManage={false} only="signup-" />
     </main>
   );

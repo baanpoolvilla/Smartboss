@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { addFileToRoomFolder } from "@/modules/company-files/data/files";
 import { cn } from "@/modules/report_task/lib/utils";
 import { FolderInput, Check } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * Overlay button (top-right of a thumbnail in the "ไฟล์" tab, mirrors
@@ -37,6 +38,7 @@ export function SaveToDocumentsButton({
    * nothing to cover — 20px there is too small to hit on a phone. */
   variant?: "overlay" | "row";
 }) {
+  const tx = useReportFeedTx();
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
 
   async function handleClick(e: React.MouseEvent) {
@@ -56,10 +58,10 @@ export function SaveToDocumentsButton({
         size: file.size ?? 0,
       });
       setState("done");
-      toast.success(`เพิ่ม "${file.name}" เข้าไฟล์ทั้งหมดของห้องนี้แล้ว`);
+      toast.success(tx("k497", { p0: String(file.name) }));
     } catch (err) {
       setState("idle");
-      toast.error(err instanceof Error ? err.message : "เพิ่มเข้าไฟล์ของห้องไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k498"));
     }
   }
 
@@ -86,8 +88,8 @@ export function SaveToDocumentsButton({
                 : "border-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] disabled:opacity-70"
             )
       )}
-      aria-label={state === "done" ? `เพิ่ม ${file.name} เข้าไฟล์ทั้งหมดของห้องนี้แล้ว` : `เพิ่ม ${file.name} เข้าไฟล์ทั้งหมดของห้องนี้`}
-      title={state === "done" ? "อยู่ในไฟล์ทั้งหมดของห้องนี้แล้ว" : "เพิ่มเข้าไฟล์ทั้งหมดของห้องนี้ (ไม่ต้องอัปโหลดใหม่)"}
+      aria-label={state === "done" ? tx("k499", { p0: String(file.name) }) : tx("k500", { p0: String(file.name) })}
+      title={state === "done" ? tx.raw("k501") : tx.raw("k502")}
     >
       {state === "done" ? (
         <Check className={variant === "overlay" ? "h-3 w-3" : "h-3.5 w-3.5"} />

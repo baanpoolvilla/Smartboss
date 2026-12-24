@@ -131,6 +131,13 @@ const DICT = {
   prevWeek: { th: "สัปดาห์ก่อน", en: "Previous week", my: "ယခင်အပတ်" },
   nextWeek: { th: "สัปดาห์ถัดไป", en: "Next week", my: "နောက်အပတ်" },
   monthSummary: { th: "ทั้งเดือน {month}", en: "Whole month · {month}", my: "တစ်လလုံး · {month}" },
+  // สแกน QR เข้าแชท (/worker-login)
+  qrTitle: { th: "เข้าใช้แชทของคนงาน", en: "Worker chat sign-in", my: "အလုပ်သမား ချတ်ဝင်ရန်" },
+  qrHint: { th: "ใช้มือถือของคุณเอง กดปุ่มด้านล่างครั้งเดียว ครั้งหน้าไม่ต้องสแกนอีก", en: "Use your own phone. Tap the button once — no need to scan next time.", my: "သင့်ကိုယ်ပိုင်ဖုန်းကို သုံးပါ။ ခလုတ်ကို တစ်ကြိမ်နှိပ်ပါ။ နောက်တစ်ခါ စကင်ဖတ်ရန် မလိုပါ။" },
+  qrEnter: { th: "เข้าใช้งาน", en: "Sign in", my: "ဝင်မည်" },
+  qrBad: { th: "QR นี้หมดอายุหรือถูกใช้ไปแล้ว ขอ QR ใหม่จากหัวหน้า", en: "This QR has expired or was already used. Ask your supervisor for a new one.", my: "ဤ QR သက်တမ်းကုန်သွားပြီ သို့မဟုတ် သုံးပြီးသားဖြစ်သည်။ ကြီးကြပ်သူထံ QR အသစ် တောင်းပါ။" },
+  qrOther: { th: "เครื่องนี้มีคนอื่นเข้าใช้อยู่ ออกจากระบบก่อน แล้วสแกนใหม่", en: "Someone else is signed in on this phone. Sign out first, then scan again.", my: "ဤဖုန်းတွင် အခြားသူ ဝင်ထားသည်။ အရင်ထွက်ပြီး ပြန်စကင်ဖတ်ပါ။" },
+  qrBusy: { th: "ลองบ่อยเกินไป รอสักครู่แล้วกดอีกครั้ง", en: "Too many tries. Wait a moment and tap again.", my: "ကြိုးစားမှု များလွန်းသည်။ ခဏစောင့်ပြီး ပြန်နှိပ်ပါ။" },
   days: { th: "{n} วัน", en: "{n} d", my: "{n} ရက်" },
 } as const;
 

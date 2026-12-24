@@ -58,6 +58,8 @@ const PUBLIC_OR_SECRET_ROUTES: Record<string, string> = {
     "อ่าน refresh cookie ของเครื่องนี้เอง (cookie ส่งมาเฉพาะ path /api/auth/refresh) คืนแค่ id แถว ไม่มีข้อมูลบริษัท ไม่มี cookie = คืน null",
   "auth/refresh/logout/route.ts":
     "ออกจากระบบ: เพิกถอน refresh token จาก cookie ของผู้เรียกเอง ไม่มี cookie ก็ no-op ปลอดภัย (เหตุผลเดียวกับ auth/logout)",
+  "webhooks/line/media/[id]/route.ts":
+    "LINE/พาร์ทเนอร์เปิดรูป-ไฟล์ที่ตอบกลับไป ไม่มี session — ต้องมีลายเซ็น HMAC พร้อมวันหมดอายุในลิงก์ เฉพาะข้อความขาออก และบริษัทต้องเปิดสวิตช์อยู่",
   "webhooks/line/route.ts":
     "LINE เรียกเข้ามา ไม่มี session — ตรวจลายเซ็น HMAC (x-line-signature) กับ LINE_CHANNEL_SECRET ไม่ผ่าน = 401 ไม่ตั้งรหัส = 404 และไม่แตะข้อมูลใด ๆ",
   "webhooks/stripe/route.ts":

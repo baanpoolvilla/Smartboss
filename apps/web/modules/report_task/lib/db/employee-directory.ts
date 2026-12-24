@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
 
+import { CAN_SIGN_IN } from "@/lib/worker-role";
 import { readStore, writeStore } from "./org-store";
 import { withWorkforceTenant } from "./workforce-calendar";
 import { tidyThaiMarks } from "@/modules/shared-text/tidy-thai";
@@ -115,7 +116,7 @@ export async function directoryOwnerIds(orgId: string): Promise<Set<string>> {
 export async function listDirectory(orgId: string): Promise<DirectoryUser[]> {
   const [users, profiles, hired] = await Promise.all([
     prisma.user.findMany({
-      where: { orgId, isActive: true },
+      where: { orgId, isActive: true, ...CAN_SIGN_IN },
       select: {
         id: true,
         name: true,

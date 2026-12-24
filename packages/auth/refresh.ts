@@ -12,13 +12,17 @@ export function hashToken(raw: string): string {
   return createHash("sha256").update(raw).digest("hex");
 }
 
+/** คนงานที่เข้าด้วย QR ไม่มีรหัสผ่านไว้เข้าใหม่เอง — เครื่องจำไว้ 60 วันนับจากครั้งล่าสุดที่เปิดใช้ */
+export const WORKER_SESSION_SECONDS = 60 * 86_400;
+
 export async function issueRefreshToken(
   userId: string,
   deviceInfo?: string | null,
-  ip?: string | null
+  ip?: string | null,
+  ttlSeconds: number = ttlToSeconds(REFRESH_TOKEN_TTL)
 ): Promise<string> {
   const { raw, hash } = generateRefreshToken();
-  const expiresAt = new Date(Date.now() + ttlToSeconds(REFRESH_TOKEN_TTL) * 1000);
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
   await prisma.refreshToken.create({
     data: { userId, tokenHash: hash, deviceInfo: deviceInfo ?? null, ip: ip ?? null, expiresAt },
   });
@@ -26,7 +30,7 @@ export async function issueRefreshToken(
 }
 
 export type RotationResult =
-  | { status: "ok"; userId: string; raw: string }
+  | { status: "ok"; userId: string; raw: string; ttlSeconds: number }
   /** ใบที่หมุนไปนานแล้วถูกเอามาใช้อีก — ตัดเฉพาะเครื่องนี้ (บันทึก audit ไว้) */
   | { status: "reuse"; userId: string }
   | { status: "invalid" };
@@ -38,7 +42,7 @@ export type RotationResult =
  */
 const ROTATION_RECOVERY_MS = 5 * 60_000;
 
-async function issueSuccessor(existing: { id: string; userId: string; deviceInfo: string | null; ip: string | null }, deviceInfo?: string | null, markRotated = true, ip?: string | null) {
+async function issueSuccessor(existing: { id: string; userId: string; deviceInfo: string | null; ip: string | null }, deviceInfo?: string | null, markRotated = true, ip?: string | null, ttlSeconds: number = ttlToSeconds(REFRESH_TOKEN_TTL)) {
   return prisma.$transaction(async (tx) => {
     // เวลาเดียวกันทั้งคู่ — rotateRefreshToken เช็ค "ใบลูก createdAt >= rotatedAt" นาฬิกาต่างกันนิดเดียวก็พลาด
     const now = new Date();
@@ -52,7 +56,7 @@ async function issueSuccessor(existing: { id: string; userId: string; deviceInfo
         tokenHash: next.hash,
         deviceInfo: deviceInfo ?? existing.deviceInfo,
         ip: ip ?? existing.ip,
-        expiresAt: new Date(now.getTime() + ttlToSeconds(REFRESH_TOKEN_TTL) * 1000),
+        expiresAt: new Date(now.getTime() + ttlSeconds * 1000),
         createdAt: now,
       },
     });
@@ -78,14 +82,19 @@ export async function rotateRefreshToken(
   const hash = hashToken(rawToken);
   const existing = await prisma.refreshToken.findUnique({
     where: { tokenHash: hash },
+    include: { user: { select: { workerAccess: { select: { managed: true, sessionsFrom: true } } } } },
   });
 
   if (!existing || existing.expiresAt.getTime() <= Date.now()) {
     return { status: "invalid" };
   }
+  const access = existing.user.workerAccess;
+  // ออกก่อนการสแกน QR ครั้งล่าสุด = เครื่องเก่า ห้ามต่ออายุแม้อยู่ในช่วงกู้ใบที่เพิ่งหมุน
+  if (access?.sessionsFrom && existing.createdAt < access.sessionsFrom) return { status: "invalid" };
+  const ttlSeconds = access?.managed ? WORKER_SESSION_SECONDS : ttlToSeconds(REFRESH_TOKEN_TTL);
 
   if (!existing.revokedAt) {
-    return { status: "ok", userId: existing.userId, raw: await issueSuccessor(existing, deviceInfo, true, ip) };
+    return { status: "ok", userId: existing.userId, raw: await issueSuccessor(existing, deviceInfo, true, ip, ttlSeconds), ttlSeconds };
   }
 
   if (!existing.rotatedAt) return { status: "invalid" };
@@ -96,7 +105,7 @@ export async function rotateRefreshToken(
       where: { userId: existing.userId, revokedAt: null, createdAt: { gte: existing.rotatedAt } },
     });
     if (alive > 0) {
-      return { status: "ok", userId: existing.userId, raw: await issueSuccessor(existing, deviceInfo, false, ip) };
+      return { status: "ok", userId: existing.userId, raw: await issueSuccessor(existing, deviceInfo, false, ip, ttlSeconds), ttlSeconds };
     }
     return { status: "invalid" };
   }

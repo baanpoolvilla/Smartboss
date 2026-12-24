@@ -4,6 +4,7 @@ import { ChevronRight, Images, Play } from "lucide-react";
 import { cn } from "@smartboss/ui/cn";
 
 import type { ChatAlbumCard, ChatMessageDTO } from "../types";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * การ์ดอัลบั้มในห้อง (ChatMessage kind "album") แบบ LINE — รูปเรียงเป็นตาราง · ชื่ออัลบั้ม ·
@@ -83,6 +84,7 @@ function Mosaic({ album }: { album: ChatAlbumCard }) {
 }
 
 export function AlbumCard({ message, mine }: { message: ChatMessageDTO; mine: boolean }) {
+  const tx = useChatTx();
   const album = message.album;
   return (
     <button
@@ -100,19 +102,18 @@ export function AlbumCard({ message, mine }: { message: ChatMessageDTO; mine: bo
           <div className="px-3 py-2.5">
             <p className="truncate text-[15px] font-semibold text-(--ink)">{album.name}</p>
             <p className="text-[12.5px] text-(--ink-soft)">
-              {album.created ? `สร้างอัลบั้ม · ${album.count} รายการ` : `เนื้อหา ${album.count} รายการถูกเพิ่มในอัลบั้ม`}
+              {album.created ? tx("k1", { p0: String(album.count) }) : tx("k2", { p0: String(album.count) })}
             </p>
           </div>
           <div className="flex items-center gap-1.5 border-t border-(--line) px-3 py-2 text-[12.5px] font-medium text-(--chat-accent-strong)">
             <Images className="h-4 w-4 shrink-0" />
-            <span className="flex-1">อัลบั้ม</span>
+            <span className="flex-1">{tx.raw("k3")}</span>
             <ChevronRight className="h-4 w-4 text-(--ink-soft)" />
           </div>
         </>
       ) : (
         <p className="flex items-center gap-1.5 px-3 py-2.5 text-[13px] text-(--ink-soft)">
-          <Images className="h-4 w-4" /> อัลบั้มนี้ถูกลบแล้ว
-        </p>
+          <Images className="h-4 w-4" />{tx.raw("k4")}</p>
       )}
     </button>
   );

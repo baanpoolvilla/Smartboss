@@ -9,6 +9,8 @@ export interface AccessTokenClaims {
   orgId: string | null;
   roles: string[];
   permissions: string[];
+  /** เวลาที่ออกใบ (วินาที) — มีเฉพาะตอนอ่านกลับ */
+  iat?: number;
 }
 
 export async function signAccessToken(claims: AccessTokenClaims): Promise<string> {
@@ -50,5 +52,5 @@ function normalizeClaims(payload: JWTPayload): AccessTokenClaims | null {
   const permissions = Array.isArray(payload.permissions)
     ? payload.permissions.filter((p): p is string => typeof p === "string")
     : [];
-  return { sub: payload.sub, orgId, roles, permissions };
+  return { sub: payload.sub, orgId, roles, permissions, ...(typeof payload.iat === "number" ? { iat: payload.iat } : {}) };
 }

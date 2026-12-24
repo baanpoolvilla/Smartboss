@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { extOfName, previewApi } from "@/lib/doc-preview";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * วิดีโอ / เสียง — ตัวเล่นของเบราว์เซอร์ก่อน
@@ -13,6 +14,7 @@ import { extOfName, previewApi } from "@/lib/doc-preview";
 const SERVER_FIRST = new Set(["avi", "wmv", "mkv", "3gp"]);
 
 export function VideoView({ url, onFail }: { url: string; onFail: () => void }) {
+  const tx = useCommonTx();
   const ext = extOfName(url.split(/[?#]/)[0] ?? "");
   const [src, setSrc] = useState(SERVER_FIRST.has(ext) ? previewApi(url, "video") : url);
   const [converting, setConverting] = useState(SERVER_FIRST.has(ext));
@@ -48,7 +50,7 @@ export function VideoView({ url, onFail }: { url: string; onFail: () => void }) 
       {converting && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-neutral-900/80 text-center text-white">
           <Loader2 className="h-7 w-7 animate-spin" />
-          <p className="mt-3 px-6 text-sm">กำลังแปลงวิดีโอให้เล่นในเบราว์เซอร์นี้ได้… วิดีโอยาวอาจใช้เวลาสักครู่</p>
+          <p className="mt-3 px-6 text-sm">{tx.raw("k129")}</p>
         </div>
       )}
     </div>
@@ -69,6 +71,7 @@ export function AudioView({ url, name, onFail }: { url: string; name: string; on
  * ใช้กับตัวเล่นวิดีโอในแชทที่ไม่ได้ผ่านหน้าดูไฟล์
  */
 export function PlayableVideo({ url, className, onClick }: { url: string; className?: string; onClick?: (e: React.MouseEvent) => void }) {
+  const tx = useCommonTx();
   const [server, setServer] = useState(false);
   const [failed, setFailed] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -81,9 +84,7 @@ export function PlayableVideo({ url, className, onClick }: { url: string; classN
   };
   if (failed) {
     return (
-      <div className="rounded-xl bg-black/60 px-5 py-4 text-center text-sm text-white" onClick={onClick}>
-        เบราว์เซอร์นี้เล่นวิดีโอนี้ไม่ได้ — กดดาวน์โหลดเพื่อเปิดในเครื่อง
-      </div>
+      <div className="rounded-xl bg-black/60 px-5 py-4 text-center text-sm text-white" onClick={onClick}>{tx.raw("k130")}</div>
     );
   }
   return (
@@ -106,7 +107,7 @@ export function PlayableVideo({ url, className, onClick }: { url: string; classN
       {waiting && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/70 text-center text-white">
           <Loader2 className="h-7 w-7 animate-spin" />
-          <p className="mt-3 px-6 text-sm">กำลังแปลงวิดีโอให้เล่นได้…</p>
+          <p className="mt-3 px-6 text-sm">{tx.raw("k131")}</p>
         </div>
       )}
     </div>

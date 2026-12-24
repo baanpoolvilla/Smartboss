@@ -26,6 +26,7 @@ import { Building2, Check, Crown, Save, Search, Trash2, Users } from "lucide-rea
 import { toast } from "sonner";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 /**
  * Owner-only: manage the company's real org structure (departments +
  * employees) — company-wide config, lives on the settings page
@@ -37,6 +38,7 @@ import { useCeoTitle } from "@/lib/ceo-title-client";
  * everywhere else in the app, not just in this panel.
  */
 export function DepartmentSettingsPanel() {
+  const tx = useReportSharedTx();
   const stored = useDepartmentStore((s) => s.departments);
   const setDepartments = useDepartmentStore((s) => s.setDepartments);
   const employees = useEmployeeStore((s) => s.employees);
@@ -50,23 +52,16 @@ export function DepartmentSettingsPanel() {
 
   function save() {
     setDepartments(draft);
-    toast.success("บันทึกสี/หัวหน้าแผนกแล้ว");
+    toast.success(tx.raw("k200"));
   }
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-base font-semibold flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-[var(--ink-soft)]" />
-          แผนก
-        </h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-0.5">
-          รายชื่อแผนกจัดการที่{" "}
-          <Link href="/admin/departments" className="underline">
-            หลังบ้าน → แผนก
-          </Link>{" "}
-          (ใช้ร่วมกันทุกโมดูล) — ที่นี่ปรับได้แค่สีกับหัวหน้าแผนกของโมดูลนี้เอง
-        </p>
+          <Building2 className="h-4 w-4 text-[var(--ink-soft)]" />{tx.raw("k201")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k202")}{" "}
+          <Link href="/admin/departments" className="underline">{tx.raw("k203")}</Link>{" "}{tx.raw("k204")}</p>
       </div>
 
       <div className="relative">
@@ -74,22 +69,19 @@ export function DepartmentSettingsPanel() {
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="ค้นหาชื่อแผนก..."
+          placeholder={tx.raw("k205")}
           className="pl-8"
         />
       </div>
 
       <div className="space-y-2">
         {draft.length === 0 && (
-          <p className="text-sm text-[var(--ink-soft)] text-center py-4">
-            ยังไม่มีแผนก — สร้างได้ที่{" "}
-            <Link href="/admin/departments" className="underline">
-              หลังบ้าน → แผนก
-            </Link>
+          <p className="text-sm text-[var(--ink-soft)] text-center py-4">{tx.raw("k206")}{" "}
+            <Link href="/admin/departments" className="underline">{tx.raw("k203")}</Link>
           </p>
         )}
         {draft.length > 0 && filtered.length === 0 && (
-          <p className="text-sm text-[var(--ink-soft)] text-center py-4">ไม่พบแผนกที่ค้นหา</p>
+          <p className="text-sm text-[var(--ink-soft)] text-center py-4">{tx.raw("k207")}</p>
         )}
         {filtered.map((dep) => {
           const deptEmployees = employees.filter((u) => u.departmentId === dep.id);
@@ -103,7 +95,7 @@ export function DepartmentSettingsPanel() {
                       type="button"
                       onClick={() => update(dep.id, { color: c.value })}
                       title={c.name}
-                      aria-label={`เลือกสี ${c.name}`}
+                      aria-label={tx("k208", { p0: String(c.name) })}
                       className="h-5 w-5 rounded-full flex items-center justify-center ring-1 ring-black/5 shrink-0"
                       style={{ backgroundColor: c.value }}
                     >
@@ -115,15 +107,14 @@ export function DepartmentSettingsPanel() {
               </div>
               <div className="flex items-center gap-2 pl-1">
                 <span className="flex items-center gap-1 text-xs text-[var(--ink-soft)] shrink-0 w-24">
-                  <Crown className="h-3 w-3" /> หัวหน้าแผนก
-                </span>
+                  <Crown className="h-3 w-3" />{tx.raw("k209")}</span>
                 <Select value={dep.headId || undefined} onValueChange={(v) => v && update(dep.id, { headId: v })}>
                   <SelectTrigger className="w-56">
-                    <SelectValue>{deptEmployees.find((u) => u.id === dep.headId)?.name ?? "ยังไม่ได้เลือก"}</SelectValue>
+                    <SelectValue>{deptEmployees.find((u) => u.id === dep.headId)?.name ?? tx.raw("k210")}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {deptEmployees.length === 0 ? (
-                      <SelectItem value="_none" disabled>ยังไม่มีพนักงานในแผนกนี้</SelectItem>
+                      <SelectItem value="_none" disabled>{tx.raw("k211")}</SelectItem>
                     ) : (
                       deptEmployees.map((u) => (
                         <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
@@ -132,8 +123,7 @@ export function DepartmentSettingsPanel() {
                   </SelectContent>
                 </Select>
                 <span className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)]">
-                  <Users className="h-3 w-3" /> {deptEmployees.length} คน
-                </span>
+                  <Users className="h-3 w-3" /> {deptEmployees.length}{tx.raw("k212")}</span>
               </div>
             </div>
           );
@@ -141,14 +131,14 @@ export function DepartmentSettingsPanel() {
       </div>
 
       <Button onClick={save}>
-        <Save className="h-4 w-4" /> บันทึก
-      </Button>
+        <Save className="h-4 w-4" />{tx.raw("k144")}</Button>
     </div>
   );
 }
 
 /** Sibling panel to DepartmentSettingsPanel — same file, same owner-only Settings section. */
 export function EmployeeSettingsPanel() {
+  const tx = useReportSharedTx();
   const ceo = useCeoTitle();
   const stored = useEmployeeStore((s) => s.employees);
   const setEmployees = useEmployeeStore((s) => s.setEmployees);
@@ -173,8 +163,8 @@ export function EmployeeSettingsPanel() {
   // the last remaining owner can't be removed at all (the company always
   // needs at least one).
   function blockReason(u: User): string | null {
-    if (departments.some((d) => d.headId === u.id)) return `${u.name} เป็นหัวหน้าแผนกอยู่ — เปลี่ยนหัวหน้าแผนกก่อนถึงจะลบได้`;
-    if (u.isOwner && draft.filter((x) => x.isOwner).length <= 1) return "ต้องมีเจ้าของบริษัทอย่างน้อย 1 คนเสมอ";
+    if (departments.some((d) => d.headId === u.id)) return tx("k213", { p0: String(u.name) });
+    if (u.isOwner && draft.filter((x) => x.isOwner).length <= 1) return tx.raw("k214");
     return null;
   }
 
@@ -206,25 +196,17 @@ export function EmployeeSettingsPanel() {
       });
     }
     setEmployees(draft);
-    toast.success("บันทึกรายชื่อพนักงานแล้ว");
+    toast.success(tx.raw("k215"));
   }
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-base font-semibold flex items-center gap-2">
-          <Users className="h-4 w-4 text-[var(--ink-soft)]" />
-          จัดการพนักงาน
-        </h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-0.5">
-          แผนก/บทบาทของแต่ละคนจัดการที่{" "}
-          <Link href="/admin/users" className="underline">
-            หลังบ้าน → ผู้ใช้งาน
-          </Link>
-          {" "}— &quot;เจ้าของบริษัท&quot; (เห็น/แก้ได้ทุกอย่างโดยไม่จำกัดแผนก) ค่าเริ่มต้นมาจากบทบาท
-          ผู้ดูแลบริษัท/{ceo} ที่ /admin แต่ยกเว้นเฉพาะคนได้ที่นี่ — ติ๊กออกได้แม้ยังถือบทบาทนั้นอยู่
-          โดยไม่กระทบสิทธิ์เมนู/RBAC จริงเลย
-        </p>
+          <Users className="h-4 w-4 text-[var(--ink-soft)]" />{tx.raw("k216")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k217")}{" "}
+          <Link href="/admin/users" className="underline">{tx.raw("k218")}</Link>
+          {" "}{tx.raw("k219")}{ceo}{tx.raw("k220")}</p>
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">
@@ -233,16 +215,16 @@ export function EmployeeSettingsPanel() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ค้นหาชื่อพนักงาน..."
+            placeholder={tx.raw("k221")}
             className="pl-8"
           />
         </div>
         <Select value={departmentFilter} onValueChange={(v) => v && setDepartmentFilter(v)}>
           <SelectTrigger className="w-44 shrink-0">
-            <SelectValue>{departmentFilter === "all" ? "ทุกแผนก" : departments.find((d) => d.id === departmentFilter)?.name ?? "ทุกแผนก"}</SelectValue>
+            <SelectValue>{departmentFilter === "all" ? tx.raw("k222") : departments.find((d) => d.id === departmentFilter)?.name ?? tx.raw("k222")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">ทุกแผนก</SelectItem>
+            <SelectItem value="all">{tx.raw("k222")}</SelectItem>
             {departments.map((d) => (
               <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
             ))}
@@ -252,7 +234,7 @@ export function EmployeeSettingsPanel() {
 
       <div className="space-y-2">
         {filtered.length === 0 && (
-          <p className="text-sm text-[var(--ink-soft)] text-center py-4">ไม่พบพนักงานที่ค้นหา</p>
+          <p className="text-sm text-[var(--ink-soft)] text-center py-4">{tx.raw("k223")}</p>
         )}
         {filtered.map((u) => (
           <div key={u.id} className="rounded-lg border border-[var(--line)] p-2 space-y-2">
@@ -261,11 +243,11 @@ export function EmployeeSettingsPanel() {
                 value={u.avatar}
                 onChange={(e) => update(u.id, { avatar: e.target.value.slice(0, 2) })}
                 className="w-12 text-center shrink-0"
-                title="ชื่อย่อ (2 ตัวอักษร)"
+                title={tx.raw("k224")}
                 maxLength={2}
               />
-              <Input value={u.name} onChange={(e) => update(u.id, { name: e.target.value })} placeholder="ชื่อ-นามสกุล" className="flex-1 min-w-0" />
-              <Button variant="ghost" size="icon" onClick={() => requestRemove(u)} aria-label={`ลบพนักงาน ${u.name}`}>
+              <Input value={u.name} onChange={(e) => update(u.id, { name: e.target.value })} placeholder={tx.raw("k225")} className="flex-1 min-w-0" />
+              <Button variant="ghost" size="icon" onClick={() => requestRemove(u)} aria-label={tx("k226", { p0: String(u.name) })}>
                 <Trash2 className="h-4 w-4 text-[var(--ink-soft)]" />
               </Button>
             </div>
@@ -273,39 +255,34 @@ export function EmployeeSettingsPanel() {
               <Input
                 value={u.email}
                 onChange={(e) => update(u.id, { email: e.target.value })}
-                placeholder="อีเมล"
+                placeholder={tx.raw("k227")}
                 className="w-52"
               />
               <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-soft)] px-2.5 py-1.5 text-xs text-[var(--ink-soft)]">
-                {u.role || "ไม่ระบุตำแหน่ง"}
+                {u.role || tx.raw("k228")}
               </span>
               <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-soft)] px-2.5 py-1.5 text-xs text-[var(--ink-soft)]">
-                {departments.find((d) => d.id === u.departmentId)?.name ?? "ไม่ระบุแผนก"}
+                {departments.find((d) => d.id === u.departmentId)?.name ?? tx.raw("k229")}
               </span>
               <label className="flex items-center gap-1.5 text-xs text-[var(--ink-soft)] cursor-pointer">
-                <Checkbox checked={u.isOwner ?? false} onCheckedChange={(v) => update(u.id, { isOwner: v === true })} />
-                เจ้าของบริษัท
-              </label>
+                <Checkbox checked={u.isOwner ?? false} onCheckedChange={(v) => update(u.id, { isOwner: v === true })} />{tx.raw("k230")}</label>
             </div>
           </div>
         ))}
       </div>
 
       <Button onClick={save}>
-        <Save className="h-4 w-4" /> บันทึก
-      </Button>
+        <Save className="h-4 w-4" />{tx.raw("k144")}</Button>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบพนักงาน &quot;{deleteTarget?.name}&quot;?</AlertDialogTitle>
-            <AlertDialogDescription>ย้อนกลับไม่ได้ — ต้องกด &quot;บันทึก&quot; ด้านล่างเพื่อยืนยันจริง</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k231")}{deleteTarget?.name}&quot;?</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k232")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={confirmRemove}>
-              ลบพนักงาน
-            </AlertDialogAction>
+            <AlertDialogCancel>{tx.raw("k117")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={confirmRemove}>{tx.raw("k233")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -3,6 +3,7 @@ import { audit } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 import { releaseLineOnLeave } from "@/lib/line-invite";
 import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
+import { closeWorkerLogin, deleteFingersOfUser, findWorker } from "@/modules/daily_worker/lib/worker-account";
 import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-calendar";
 
 /**
@@ -69,12 +70,18 @@ export async function accountOfEmployment(orgId: string, employmentId: string): 
 
 /** ปิดบัญชีเดี๋ยวนี้ + ออกจากระบบทุกเครื่อง + ปิดสิทธิ์ฝั่งระบบบุคคล + บันทึกประวัติ */
 export async function disableAccountNow(orgId: string, userId: string, actorId: string | null, detail: Record<string, unknown>): Promise<void> {
+  const worker = await findWorker(orgId, userId);
   const done = await prisma.user.updateMany({ where: { orgId, id: userId, isActive: true }, data: { isActive: false, disableOn: null } });
   if (done.count === 0) return;
   await prisma.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
   await syncUserToWorkforce(userId, orgId, actorId ?? userId);
   // พ้นสภาพ = ปลดบัญชี LINE ด้วย (TOR แถว 17)
   await releaseLineOnLeave(orgId, userId, actorId);
+  // คนงาน: ปิดบัญชี = ปิดแชท QR และลบลายนิ้วมือด้วยเสมอ (23/12/2569) · ลบไม่สำเร็จ หน้าคนงานคนนั้นมีปุ่มลองอีกครั้ง
+  if (worker) {
+    await closeWorkerLogin(orgId, actorId, userId, typeof detail.lastDay === "string" ? detail.lastDay : bangkokDay());
+    await deleteFingersOfUser(orgId, userId).catch((err) => console.error("[offboarding] ลบลายนิ้วมือคนงานไม่สำเร็จ:", err instanceof Error ? err.message : err));
+  }
   await audit({ userId: actorId, action: "USER_DISABLED", targetId: userId, detail: { reason: "employment_terminated", ...detail } });
 }
 

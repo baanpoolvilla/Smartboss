@@ -3,6 +3,7 @@ import { requireAuth, requireOrg, type OrgSession } from "@smartboss/auth";
 import { encode } from "@/lib/data-api/codec";
 import { INTERNAL_HEADER, internalKey } from "@/lib/data-api/internal";
 import { loaders } from "@/lib/data-api/registry";
+import { requestScope } from "@/lib/request-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,9 @@ async function handle(request: Request, { params }: { params: Promise<{ name: st
   // account.* = หน้าบัญชีของฉัน ใช้ได้แม้ยังไม่มีบริษัท · ที่เหลือต้องมีบริษัทเสมอ
   const session = name.startsWith("pub.") ? (null as unknown as OrgSession) : name.startsWith("account.") ? ((await requireAuth()) as OrgSession) : await requireOrg();
   try {
-    const data = await loaders[name as keyof typeof loaders](session, Object.fromEntries(request.method === "POST" ? new URLSearchParams(await request.text()) : new URL(request.url).searchParams));
+    const input = Object.fromEntries(request.method === "POST" ? new URLSearchParams(await request.text()) : new URL(request.url).searchParams);
+    // requestScope: ฟังก์ชันที่จำผลต่อคำขอ (lib/request-cache.ts) อ่านฐานข้อมูลครั้งเดียวเหมือนตอนหน้าเว็บเรียกตรง
+    const data = await requestScope<unknown>(() => loaders[name as keyof typeof loaders](session, input));
     return new Response(encode(data), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   } catch (error) {
     // ให้ข้อความจริงขึ้น log และกลับไปถึงหน้าเว็บ ไม่ใช่แค่ "500" (redirect/notFound ของ Next ปล่อยผ่านตามเดิม)

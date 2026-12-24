@@ -41,11 +41,40 @@ model User {
   auditLogs         AuditLog[]
   performanceEvents PerformanceEvent[]
   headOf            DepartmentHead[]   @relation("DepartmentHeads")
+  workerAccess      WorkerAccess?
   lineInvite        LineInvite?
 
   @@index([orgId])
   @@index([departmentId])
   @@map("users")
+  @@schema("core")
+}
+
+/// การเข้าใช้ของคนงานรายวันที่หัวหน้าเพิ่มให้ (ไม่มีอีเมล) + การยินยอมให้เก็บลายนิ้วมือ + วันเลิกจ้าง (23/12/2569)
+/// คนงานเดิมที่ใช้อีเมลไม่มีแถวนี้ จนกว่าจะยินยอมลงนิ้วหรือเลิกจ้าง (managed = false — ล็อกอินเหมือนเดิมทุกอย่าง)
+model WorkerAccess {
+  userId         String    @id @map("user_id")
+  orgId          String    @map("org_id")
+  /// true = หัวหน้าเพิ่มให้ ไม่มีอีเมล เข้าได้ด้วย QR เท่านั้น
+  managed        Boolean   @default(false)
+  chatEnabled    Boolean   @default(false) @map("chat_enabled")
+  /// ใบเข้าสู่ระบบที่ออกก่อนเวลานี้ใช้ไม่ได้แล้ว (สแกน QR ใหม่ / ปิดแชท / เลิกจ้าง)
+  sessionsFrom   DateTime? @map("sessions_from")
+  qrHash         String?   @unique @map("qr_hash")
+  qrExpiresAt    DateTime? @map("qr_expires_at")
+  consentAt      DateTime? @map("consent_at")
+  consentBy      String?   @map("consent_by")
+  /// ข้อความที่คนงานยินยอม (รุ่น)
+  consentVersion String?   @map("consent_version")
+  leftOn         DateTime? @map("left_on") @db.Date
+  createdBy      String?   @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("worker_access")
   @@schema("core")
 }
 

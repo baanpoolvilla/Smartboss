@@ -4,6 +4,7 @@ import { requireOrg } from "@smartboss/auth";
 
 import { PrintButton } from "@/modules/daily_worker/components/print-button";
 import { PayslipDocument } from "@/modules/salary/components/payslip-document";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "สลิปเงินเดือน · Smartboss" };
@@ -16,6 +17,7 @@ export const metadata = { title: "สลิปเงินเดือน · Sma
  * อยู่นอกกลุ่ม (shell) ให้ไม่มีเมนูแอปติดตอนพิมพ์
  */
 export default async function PrintSlips({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ mine?: string; only?: string; company?: string }> }) {
+  const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
   const { runId } = await params;
@@ -34,7 +36,7 @@ export default async function PrintSlips({ params, searchParams }: { params: Pro
       </div>
       {slips.map((s, i) => (
         <div key={s.line.employmentId} data-paper className="mx-auto mb-6 max-w-5xl bg-(--bg) shadow-sm print:mb-0 print:max-w-none print:break-after-page print:shadow-none print:last:break-after-auto">
-          {s.status !== "paid" && <p className="px-8 pt-4 text-sm font-semibold text-amber-800 print:px-0">ตัวอย่าง — รอบนี้ยังไม่จ่าย</p>}
+          {s.status !== "paid" && <p className="px-8 pt-4 text-sm font-semibold text-amber-800 print:px-0">{tx.raw("k51")}</p>}
           <PayslipDocument
             s={s}
             company={heads.get(s.line.employmentId)?.company.name ?? org?.name ?? ""}

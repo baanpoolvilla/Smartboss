@@ -7,6 +7,7 @@ import { useTaskStore, type QuickView } from "@/modules/report_task/store/task-s
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Task } from "@/modules/report_task/types";
 import { ListTodo, CircleDot, PlayCircle, AlarmClockOff, Hourglass, CheckCircle2 } from "lucide-react";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /**
  * Quick at-a-glance stats for the board currently open — scoped to whatever
@@ -27,6 +28,7 @@ import { ListTodo, CircleDot, PlayCircle, AlarmClockOff, Hourglass, CheckCircle2
  * verify on the real deployment before trusting it further.
  */
 export function TaskBoardKpis({ tasks }: { tasks: Task[] }) {
+  const tx = useBoardTx();
   const quickView = useTaskStore((s) => s.filters.quickView);
   const setFilters = useTaskStore((s) => s.setFilters);
 
@@ -53,12 +55,12 @@ export function TaskBoardKpis({ tasks }: { tasks: Task[] }) {
   }
 
   const chips: { key: QuickView; label: string; value: number; icon: typeof ListTodo; iconClass: string }[] = [
-    { key: "all", label: "ทั้งหมด", value: stats.total, icon: ListTodo, iconClass: "bg-slate-50 text-[var(--chart-gray)]" },
-    { key: "todo", label: "รอดำเนินการ", value: stats.todo, icon: CircleDot, iconClass: "bg-slate-50 text-[var(--chart-gray)]" },
-    { key: "inProgress", label: "กำลังทำ", value: stats.inProgress, icon: PlayCircle, iconClass: "bg-amber-50 text-[var(--chart-amber)]" },
-    { key: "overdue", label: "เลยกำหนด", value: stats.overdue, icon: AlarmClockOff, iconClass: "bg-red-50 text-[var(--chart-red)]" },
-    { key: "review", label: "รอตรวจสอบ", value: stats.review, icon: Hourglass, iconClass: "bg-green-50 text-[var(--chart-green)]" },
-    { key: "done", label: "เสร็จสิ้น", value: stats.doneAll, icon: CheckCircle2, iconClass: "bg-green-100 text-[var(--brand-green-dark)]" },
+    { key: "all", label: tx.raw("k282"), value: stats.total, icon: ListTodo, iconClass: "bg-slate-50 text-[var(--chart-gray)]" },
+    { key: "todo", label: tx.raw("k283"), value: stats.todo, icon: CircleDot, iconClass: "bg-slate-50 text-[var(--chart-gray)]" },
+    { key: "inProgress", label: tx.raw("k284"), value: stats.inProgress, icon: PlayCircle, iconClass: "bg-amber-50 text-[var(--chart-amber)]" },
+    { key: "overdue", label: tx.raw("k285"), value: stats.overdue, icon: AlarmClockOff, iconClass: "bg-red-50 text-[var(--chart-red)]" },
+    { key: "review", label: tx.raw("k286"), value: stats.review, icon: Hourglass, iconClass: "bg-green-50 text-[var(--chart-green)]" },
+    { key: "done", label: tx.raw("k287"), value: stats.doneAll, icon: CheckCircle2, iconClass: "bg-green-100 text-[var(--brand-green-dark)]" },
   ];
 
   return (
@@ -89,7 +91,7 @@ export function TaskBoardKpis({ tasks }: { tasks: Task[] }) {
             <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full", c.iconClass)}>
               <c.icon className="h-3 w-3" />
             </span>
-            <span className="text-[11px] text-[var(--ink-soft)]">{c.label}</span>
+            <span className="text-[11px] text-[var(--ink-soft)]">{tx.label(c.label)}</span>
             <span className="text-[13px] font-bold tabular-nums text-[var(--ink)]">{c.value}</span>
           </button>
         );

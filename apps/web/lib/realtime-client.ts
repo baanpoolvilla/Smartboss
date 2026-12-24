@@ -163,7 +163,15 @@ function open() {
   es.onmessage = (e) => {
     lastHeard = Date.now();
     try {
-      emit(JSON.parse(e.data));
+      const event = JSON.parse(e.data) as RealtimeEventMessage;
+      // คนงานเข้าเครื่องใหม่/ถูกปิดแชท/เลิกจ้าง — เครื่องนี้ออกจากหน้าแชททันที ไม่ค้างข้อความไว้บนจอ
+      if (event.type === "session.ended") {
+        close();
+        const leave = () => window.location.replace("/worker-login");
+        void import("@/modules/chat/lib/offline-cache").then((m) => m.clearChatCache()).then(leave, leave);
+        return;
+      }
+      emit(event);
     } catch {
       // ข้อมูลเสีย — ข้าม
     }

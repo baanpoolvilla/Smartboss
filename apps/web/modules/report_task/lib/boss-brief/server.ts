@@ -107,6 +107,10 @@ export async function saveBriefSettings(orgId: string, patch: Partial<BossBriefS
       assistantEnabled: typeof patch.assistantEnabled === "boolean" ? patch.assistantEnabled : cur.assistantEnabled,
       instantReview: typeof patch.instantReview === "boolean" ? patch.instantReview : cur.instantReview,
       instantRequestReview: typeof patch.instantRequestReview === "boolean" ? patch.instantRequestReview : cur.instantRequestReview,
+      staffAssistant: typeof patch.staffAssistant === "boolean" ? patch.staffAssistant : cur.staffAssistant,
+      staffDailyQuestions:
+        typeof patch.staffDailyQuestions === "number" && Number.isFinite(patch.staffDailyQuestions) ? Math.max(1, Math.min(100, Math.round(patch.staffDailyQuestions))) : cur.staffDailyQuestions,
+      assistantDrafts: typeof patch.assistantDrafts === "boolean" ? patch.assistantDrafts : cur.assistantDrafts,
     };
     const w = version === 0 ? await createStoreIfAbsent(orgId, SETTINGS_KEY, next) : await writeStore(orgId, SETTINGS_KEY, next, version);
     if (w.ok) return next;

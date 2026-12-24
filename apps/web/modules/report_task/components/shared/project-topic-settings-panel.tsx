@@ -30,13 +30,15 @@ import type { ProjectTopic } from "@/modules/report_task/types";
 import { Plus, Trash2, Check, Save } from "lucide-react";
 import { toast } from "sonner";
 import { uuid } from "@/modules/report_task/lib/uuid";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const tx = useReportSharedTx();
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title="เลือกสี" aria-label="เลือกสี">
+          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title={tx.raw("k235")} aria-label={tx.raw("k235")}>
             <span className="h-4 w-4 rounded-full" style={{ backgroundColor: value }} />
           </button>
         }
@@ -78,6 +80,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
  * any task's own real departmentIds/permissions.
  */
 export function ProjectTopicSettingsPanel() {
+  const tx = useReportSharedTx();
   const storedTopics = useProjectTopicStore((s) => s.topics);
   const setTopics = useProjectTopicStore((s) => s.setTopics);
   const [draft, setDraft] = useState<ProjectTopic[]>(storedTopics);
@@ -110,22 +113,18 @@ export function ProjectTopicSettingsPanel() {
       }));
     }
     setTopics(draft);
-    toast.success("บันทึกหมวดงานแล้ว");
+    toast.success(tx.raw("k236"));
   }
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold">จัดการหมวดงาน</h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-0.5">
-          เปลี่ยนชื่อ ตั้งสี หรือลบหมวดงานได้ที่นี่ (สร้างหัวข้อใหม่แบบเร็วๆ ระหว่างสร้างงานก็ยังทำได้เหมือนเดิม)
-          — ลบหัวข้อไหน งานที่เคยติดหัวข้อนั้นจะกลายเป็น &ldquo;ไม่ระบุหมวดงาน&rdquo; แทน ไม่ได้ถูกลบไปด้วย —
-          กด บันทึก เพื่อยืนยันการเปลี่ยนแปลง
-        </p>
+        <h2 className="text-base font-semibold">{tx.raw("k237")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k238")}</p>
       </div>
 
       {draft.length === 0 && (
-        <p className="text-sm text-[var(--ink-soft)]">ยังไม่มีหมวดงานเลย</p>
+        <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k239")}</p>
       )}
 
       <div className="space-y-2">
@@ -138,10 +137,10 @@ export function ProjectTopicSettingsPanel() {
               onValueChange={(v) => v && updateDraft(t.id, { departmentId: v === "none" ? undefined : v })}
             >
               <SelectTrigger className="w-[150px] shrink-0">
-                <SelectValue placeholder="ไม่ระบุแผนก" />
+                <SelectValue placeholder={tx.raw("k229")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">ไม่ระบุแผนก</SelectItem>
+                <SelectItem value="none">{tx.raw("k229")}</SelectItem>
                 {departments.map((d) => (
                   <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                 ))}
@@ -151,8 +150,8 @@ export function ProjectTopicSettingsPanel() {
               variant="ghost"
               size="icon"
               onClick={() => setRemoveTarget(t)}
-              title="ลบ"
-              aria-label={`ลบหมวดงาน ${t.name}`}
+              title={tx.raw("k240")}
+              aria-label={tx("k241", { p0: String(t.name) })}
             >
               <Trash2 className="h-4 w-4 text-[var(--ink-soft)]" />
             </Button>
@@ -165,38 +164,32 @@ export function ProjectTopicSettingsPanel() {
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
-          placeholder="ชื่อหมวดงานใหม่"
+          placeholder={tx.raw("k242")}
           className="flex-1"
         />
-        <Button variant="outline" size="icon" onClick={add} aria-label="เพิ่มหมวดงาน">
+        <Button variant="outline" size="icon" onClick={add} aria-label={tx.raw("k243")}>
           <Plus className="h-4 w-4" />
         </Button>
       </div>
 
       <Button onClick={save}>
-        <Save className="h-4 w-4" /> บันทึก
-      </Button>
+        <Save className="h-4 w-4" />{tx.raw("k144")}</Button>
 
       <AlertDialog open={!!removeTarget} onOpenChange={(v) => !v && setRemoveTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบหมวดงาน &quot;{removeTarget?.name}&quot;?</AlertDialogTitle>
-            <AlertDialogDescription>
-              งานที่เคยติดหัวข้อนี้จะกลายเป็น &quot;ไม่ระบุหมวดงาน&quot; แทน (ไม่ได้ถูกลบไปด้วย) —
-              ยังไม่มีผลจนกว่าจะกด &quot;บันทึก&quot;
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k244")}{removeTarget?.name}&quot;?</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k245")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k117")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
                 if (removeTarget) removeDraft(removeTarget.id);
                 setRemoveTarget(null);
               }}
-            >
-              ลบ
-            </AlertDialogAction>
+            >{tx.raw("k240")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

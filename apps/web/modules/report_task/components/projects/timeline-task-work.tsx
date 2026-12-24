@@ -7,6 +7,7 @@ import { completedAssigneeIdsOf, isSharedItem } from "@/modules/report_task/lib/
 import { cn } from "@/modules/report_task/lib/utils";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
+import { useProjectsTx } from "@/lib/area-tx/projects";
 
 /**
  * กดงานบนไทม์ไลน์แล้วทำงานต่อได้เลย — รายละเอียด + เช็คลิสต์ที่ติ๊กได้ ไม่ต้องกดเปิดใบงาน
@@ -17,6 +18,7 @@ import { useTaskStore } from "@/modules/report_task/store/task-store";
  * ความคิดเห็น ไฟล์ เพิ่ม/ลบรายการ ยังอยู่ในหน้างานเต็ม (ปุ่ม "เปิดงาน" ฝั่งซ้ายเหมือนเดิม)
  */
 export function TimelineTaskWork({ taskId }: { taskId: string }) {
+  const tx = useProjectsTx();
   const task = useTaskStore((s) => s.tasks.find((t) => t.id === taskId));
   const toggleChecklistItem = useTaskStore((s) => s.toggleChecklistItem);
   const toggleAssigneeChecklist = useTaskStore((s) => s.toggleAssigneeChecklist);
@@ -39,24 +41,21 @@ export function TimelineTaskWork({ taskId }: { taskId: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3.5" data-testid="timeline-task-work">
       <div>
-        <h4 className="m-0 mb-1 text-xs font-semibold text-[var(--ink-soft)]">รายละเอียดงาน</h4>
+        <h4 className="m-0 mb-1 text-xs font-semibold text-[var(--ink-soft)]">{tx.raw("k507")}</h4>
         {task.description.trim() ? (
           <p className="m-0 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-sm text-[var(--ink)]">{task.description}</p>
         ) : (
-          <p className="m-0 text-sm text-[var(--ink-soft)]">ไม่มีรายละเอียด</p>
+          <p className="m-0 text-sm text-[var(--ink-soft)]">{tx.raw("k508")}</p>
         )}
       </div>
 
       <div className="min-w-0">
         <div className="mb-1.5 flex items-center gap-2">
           <h4 className="m-0 flex items-center gap-1.5 text-sm font-semibold">
-            <ListTodo className="h-4 w-4" aria-hidden /> เช็คลิสต์
-          </h4>
+            <ListTodo className="h-4 w-4" aria-hidden />{tx.raw("k509")}</h4>
           {total > 0 && (
             <>
-              <span className="text-xs text-[var(--ink-soft)] tabular-nums">
-                เสร็จ {done} จาก {total} ข้อ
-              </span>
+              <span className="text-xs text-[var(--ink-soft)] tabular-nums">{tx.raw("k510")}{done}{tx.raw("k511")}{total}{tx.raw("k512")}</span>
               <span className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-full bg-[var(--bg-soft)]" aria-hidden>
                 <span className="block h-full rounded-full bg-[var(--chart-green)]" style={{ width: `${(done / total) * 100}%` }} />
               </span>
@@ -64,7 +63,7 @@ export function TimelineTaskWork({ taskId }: { taskId: string }) {
           )}
         </div>
         {total === 0 && noItemOwners.length === 0 ? (
-          <p className="m-0 text-sm text-[var(--ink-soft)]">งานนี้ไม่มีเช็คลิสต์ · เพิ่มได้ในหน้างาน</p>
+          <p className="m-0 text-sm text-[var(--ink-soft)]">{tx.raw("k513")}</p>
         ) : (
           <div className="max-h-72 space-y-0.5 overflow-y-auto">
             {items.map((c) => {
@@ -78,7 +77,7 @@ export function TimelineTaskWork({ taskId }: { taskId: string }) {
                   onClick={() => canToggle && toggleChecklistItem(task.id, c.id)}
                   disabled={!canToggle}
                   aria-pressed={c.done}
-                  title={!canToggle ? (shared ? "ติ๊กได้เฉพาะคนในงานนี้" : "ติ๊กได้เฉพาะเจ้าของรายการนี้") : undefined}
+                  title={!canToggle ? (shared ? tx.raw("k514") : tx.raw("k515")) : undefined}
                   className={cn(
                     "flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left text-sm",
                     canToggle ? "hover:bg-[var(--bg-soft)]" : "cursor-not-allowed",
@@ -96,7 +95,7 @@ export function TimelineTaskWork({ taskId }: { taskId: string }) {
                   </span>
                   <span className={cn("min-w-0 flex-1 break-words", c.done && "text-[var(--ink-soft)] line-through")}>{c.text}</span>
                   {group && shared && !everyoneShares && (
-                    <span className="mt-0.5 shrink-0 rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[10px] text-[var(--ink-soft)]">ช่วยกันทำ</span>
+                    <span className="mt-0.5 shrink-0 rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[10px] text-[var(--ink-soft)]">{tx.raw("k516")}</span>
                   )}
                   {ownerName && (
                     <span className="mt-0.5 max-w-[8rem] shrink-0 truncate rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[11px] text-[var(--ink-soft)]" title={ownerName}>
@@ -116,7 +115,7 @@ export function TimelineTaskWork({ taskId }: { taskId: string }) {
                   onClick={() => mine && toggleAssigneeChecklist(task.id, uid)}
                   disabled={!mine}
                   aria-pressed={partDone}
-                  title={!mine ? "ติ๊กได้เฉพาะเจ้าของส่วนนี้" : undefined}
+                  title={!mine ? tx.raw("k517") : undefined}
                   className={cn("flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm", mine ? "hover:bg-[var(--bg-soft)]" : "cursor-not-allowed")}
                 >
                   <span
@@ -130,7 +129,7 @@ export function TimelineTaskWork({ taskId }: { taskId: string }) {
                     {partDone && <Check className="h-3 w-3 text-white" />}
                   </span>
                   <span className="min-w-0 flex-1 text-[var(--ink-soft)]">
-                    {partDone ? "ส่วนนี้เสร็จแล้ว" : mine ? "ไม่มีรายการ — ติ๊กเมื่อทำส่วนของคุณเสร็จ" : "ไม่มีรายการ · ยังไม่เสร็จ"}
+                    {partDone ? tx.raw("k518") : mine ? tx.raw("k519") : tx.raw("k520")}
                   </span>
                   <span className="max-w-[8rem] shrink-0 truncate rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[11px] text-[var(--ink-soft)]">{getUser(uid)?.name}</span>
                 </button>

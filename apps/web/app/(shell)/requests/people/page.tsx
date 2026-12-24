@@ -13,12 +13,14 @@ import { KindChip, StatusChip } from "@/modules/requests/components/ui";
 import { RepayForm } from "@/modules/requests/components/repay-form";
 import { bangkokToday, baht, costOf, monthTitle, round2, shiftMonthOf, thaiDate } from "@/modules/requests/lib/types";
 import { getTx } from "@/lib/i18n-server";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 export const dynamic = "force-dynamic";
 
-const hrs = (min: number) => {
+const hrs = (txa: AreaTx, min: number) => {
   const h = Math.floor(min / 60), m = min % 60;
-  return m ? `${h} ชม. ${m} นาที` : `${h} ชม.`;
+  return m ? txa("k262", { p0: String(h), p1: String(m) }) : txa("k263", { p0: String(h) });
 };
 
 /**
@@ -27,11 +29,11 @@ const hrs = (min: number) => {
  * รวมคนที่ยังไม่มีในระบบ (พิมพ์ชื่อในใบ) · ยืมค้างนับทุกเดือนจนถึงวันนี้ · ?p= เปิดคนนั้นไว้
  */
 export default async function RequestsPeoplePage({ searchParams }: { searchParams: Promise<{ month?: string; f?: string; p?: string; who?: string }> }) {
+  const txa = await getAreaTx("hr-page");
   const tx = await getTx("req");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
   const sp = await searchParams;
-  const data = await readData("requests.people", { month: sp.month });
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("requests.people", { month: sp.month })]);
   if ("redirect" in data) redirect(data.redirect);
   const { viewer, month, everyone } = data;
   const filter = sp.f === "unlinked" || sp.f === "borrow" ? sp.f : "all";
@@ -118,7 +120,7 @@ export default async function RequestsPeoplePage({ searchParams }: { searchParam
                             {p.pending > 0 && <span className="rounded-full bg-(--bg-soft) px-1.5 text-(--ink-soft)">{tx.raw("k1024")}{p.pending}{tx.raw("k1025")}</span>}
                           </div>
                         </div>
-                        <Num label="OT" value={p.ot.count === 0 ? "—" : p.ot.hidden === p.ot.count ? tx.raw("k1026") : baht(p.ot.amount)} sub={p.ot.count > 0 ? tx("k1027", { p0: String(p.ot.days), p1: String(hrs(p.ot.minutes)) }) : undefined} />
+                        <Num label="OT" value={p.ot.count === 0 ? "—" : p.ot.hidden === p.ot.count ? tx.raw("k1026") : baht(p.ot.amount)} sub={p.ot.count > 0 ? tx("k1027", { p0: String(p.ot.days), p1: String(hrs(txa, p.ot.minutes)) }) : undefined} />
                         <Num label={tx.raw("k1028")} value={p.advance ? baht(p.advance) : "—"} />
                         <Num label={tx.raw("k1029")} value={p.other ? baht(p.other) : "—"} />
                         <Num label={tx.raw("k1030")} value={p.paid ? baht(p.paid) : "—"} />

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { saveDwSettingsAction, savePayRateAction } from "../actions";
 import { baht, parseDayHours } from "../lib/types";
+import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 
 interface Row {
   employmentId: string;
@@ -23,6 +24,7 @@ interface Row {
  * otPerPerson ปิด = ทุกคนใช้ % กลาง ซ่อนช่อง % รายคน (ค่ารายคนยังเก็บไว้ เปิดกลับมาก็ได้ค่าเดิม) — ผู้ใช้ 20/11/2569
  */
 export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = true, today, ot: otDays = [] }: { rows: Row[]; otPercent: number; otPerPerson?: boolean; today: string; ot?: { employmentId: string; date: string }[] }) {
+  const tx = usePayUiTx();
   // กดแล้วเปลี่ยนทันที (ไม่รอรีเฟรช) · บันทึกไม่ได้ = กลับค่าเดิม
   const [otPerPerson, setOtPerPerson] = useState(savedPerPerson);
   const router = useRouter();
@@ -68,13 +70,11 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
     <section className="flex flex-col gap-3 rounded-2xl border border-(--line) bg-(--bg) p-4">
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-          <h2 className="text-base font-semibold">ค่าแรงคนงาน</h2>
-          <p className="text-xs text-(--ink-soft)">
-            ค่าแรงต่อวัน · หักสาย/กลับก่อน นาทีละ ค่าแรง÷480 · OT ชั่วโมงละ ค่าแรง÷ชั่วโมงต่อวัน × %
-          </p>
+          <h2 className="text-base font-semibold">{tx.raw("k176")}</h2>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k177")}</p>
         </div>
         <label className="flex items-center gap-2 text-sm">
-          {otPerPerson ? "% OT ค่ากลาง" : "% OT ทุกคน"}
+          {otPerPerson ? tx.raw("k178") : tx.raw("k179")}
           <input
             id="dw-company-ot"
             type="number"
@@ -89,17 +89,15 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
         <button
           type="button"
           disabled={pending || Number(companyOt) === otPercent || !(Number(companyOt) > 0)}
-          onClick={() => run(() => saveDwSettingsAction({ otPercent: Number(companyOt) }), `ตั้ง % OT ค่ากลางเป็น ${companyOt}% แล้ว`)}
+          onClick={() => run(() => saveDwSettingsAction({ otPercent: Number(companyOt) }), tx("k180", { p0: String(companyOt) }))}
           className="rounded-full border border-(--line) px-3 py-1.5 text-sm hover:bg-(--bg-soft) disabled:opacity-40"
-        >
-          บันทึก % กลาง
-        </button>
+        >{tx.raw("k181")}</button>
       </div>
 
-      <div role="radiogroup" aria-label="วิธีตั้ง % OT คนงาน" className="flex flex-col gap-2 sm:flex-row">
+      <div role="radiogroup" aria-label={tx.raw("k182")} className="flex flex-col gap-2 sm:flex-row">
         {([
-          { v: false, title: "ทุกคนเท่ากัน", body: `ทุกคนใช้ % เดียวกัน (${otPercent}%) แก้ที่ช่องด้านบนช่องเดียว` },
-          { v: true, title: "กำหนดรายคน", body: "ใช้ % ด้านบนเป็นค่ากลาง และตั้ง % เฉพาะบางคนได้ในแถบล่าง" },
+          { v: false, title: tx.raw("k183"), body: tx("k184", { p0: String(otPercent) }) },
+          { v: true, title: tx.raw("k185"), body: tx.raw("k186") },
         ] as const).map((o) => (
           <label key={String(o.v)} className={`flex flex-1 cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-sm ${otPerPerson === o.v ? "border-(--brand-navy,#1b2537) bg-(--bg-soft)" : "border-(--line)"}`}>
             <input
@@ -114,7 +112,7 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
                   const r = await saveDwSettingsAction({ otPercent, otPerPerson: o.v });
                   if (r.error) setOtPerPerson(!o.v);
                   return r;
-                }, o.v ? "เปลี่ยนเป็นกำหนด % OT รายคนแล้ว" : `เปลี่ยนเป็นทุกคนใช้ ${otPercent}% แล้ว`);
+                }, o.v ? tx.raw("k187") : tx("k188", { p0: String(otPercent) }));
               }}
             />
             <span className="flex flex-col">
@@ -125,7 +123,7 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
         ))}
       </div>
       {!otPerPerson && rows.some((r) => r.otPercent !== null) && (
-        <p className="text-xs text-(--ink-soft)">บางคนเคยตั้ง % เฉพาะไว้ ตอนนี้ไม่ใช้ · เลือก &quot;กำหนดรายคน&quot; เมื่อไหร่ ค่าเดิมกลับมาเอง</p>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k189")}</p>
       )}
 
       <div className="overflow-x-auto">
@@ -137,13 +135,13 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
                   type="checkbox"
                   checked={allOn}
                   onChange={() => setSel(allOn ? new Set() : new Set(rows.map((r) => r.employmentId)))}
-                  aria-label="เลือกทุกคน"
+                  aria-label={tx.raw("k190")}
                 />
               </th>
-              <th className="py-1.5 text-left font-semibold">ชื่อ</th>
-              <th className="py-1.5 text-right font-semibold">ค่าแรง/วัน</th>
-              <th className="py-1.5 text-right font-semibold">ชม./วัน</th>
-              <th className="hidden py-1.5 text-right font-semibold sm:table-cell">OT/ชม.</th>
+              <th className="py-1.5 text-left font-semibold">{tx.raw("k138")}</th>
+              <th className="py-1.5 text-right font-semibold">{tx.raw("k191")}</th>
+              <th className="py-1.5 text-right font-semibold">{tx.raw("k192")}</th>
+              <th className="hidden py-1.5 text-right font-semibold sm:table-cell">{tx.raw("k193")}</th>
               <th className="py-1.5 text-right font-semibold">% OT</th>
             </tr>
           </thead>
@@ -153,7 +151,7 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
               return (
                 <tr key={r.employmentId} className="border-t border-(--line)">
                   <td className="py-1.5">
-                    <input type="checkbox" checked={sel.has(r.employmentId)} onChange={() => toggle(r.employmentId)} aria-label={`เลือก ${r.name}`} />
+                    <input type="checkbox" checked={sel.has(r.employmentId)} onChange={() => toggle(r.employmentId)} aria-label={tx("k194", { p0: String(r.name) })} />
                   </td>
                   <td className="py-1.5">
                     <button type="button" onClick={() => toggle(r.employmentId)} className="text-left font-medium">
@@ -162,25 +160,23 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
                     {r.employeeCode && <span className="ml-1 text-xs text-(--ink-soft)">{r.employeeCode}</span>}
                   </td>
                   <td className="py-1.5 text-right tabular-nums">
-                    {r.dailyWage === null ? <span className="text-(--tone-warn)">ยังไม่ตั้ง</span> : `${baht(r.dailyWage)} บาท`}
+                    {r.dailyWage === null ? <span className="text-(--tone-warn)">{tx.raw("k195")}</span> : tx("k196", { p0: String(baht(r.dailyWage)) })}
                   </td>
                   <td className="py-1.5 text-right tabular-nums">{r.dayHours}</td>
                   <td className="hidden py-1.5 text-right tabular-nums text-(--ink-soft) sm:table-cell">
-                    {r.dailyWage === null ? "—" : `${baht(Math.round(((r.dailyWage / r.dayHours) * pct) / 100 * 100) / 100)} บาท`}
+                    {r.dailyWage === null ? "—" : tx("k196", { p0: String(baht(Math.round(((r.dailyWage / r.dayHours) * pct) / 100 * 100) / 100)) })}
                   </td>
                   <td className="py-1.5 text-right tabular-nums">
                     {pct}%
-                    {otPerPerson && r.otPercent === null && <span className="text-xs text-(--ink-soft)"> (กลาง)</span>}
-                    {!otPerPerson && r.otPercent !== null && r.otPercent !== otPercent && <span className="text-xs text-(--ink-soft)"> (เคยตั้ง {r.otPercent}%)</span>}
+                    {otPerPerson && r.otPercent === null && <span className="text-xs text-(--ink-soft)">{tx.raw("k197")}</span>}
+                    {!otPerPerson && r.otPercent !== null && r.otPercent !== otPercent && <span className="text-xs text-(--ink-soft)">{tx.raw("k198")}{r.otPercent}%)</span>}
                   </td>
                 </tr>
               );
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-4 text-center text-(--ink-soft)">
-                  ยังไม่มีคนงานที่ผูกทะเบียนแล้ว
-                </td>
+                <td colSpan={6} className="py-4 text-center text-(--ink-soft)">{tx.raw("k199")}</td>
               </tr>
             )}
           </tbody>
@@ -188,22 +184,15 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl bg-(--bg-soft) p-3 text-sm">
-        <span className="pb-1.5 font-semibold">{sel.size === 0 ? "เลือกคนงานก่อน" : `ตั้งให้ ${sel.size} คน`}</span>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          ค่าแรงต่อวัน (บาท)
-          <input id="dw-wage" type="number" min={1} value={wage} onChange={(e) => setWage(e.target.value)} placeholder="เช่น 400" className="w-28 rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink) tabular-nums" />
+        <span className="pb-1.5 font-semibold">{sel.size === 0 ? tx.raw("k200") : tx("k201", { p0: String(sel.size) })}</span>
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k202")}<input id="dw-wage" type="number" min={1} value={wage} onChange={(e) => setWage(e.target.value)} placeholder={tx.raw("k203")} className="w-28 rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink) tabular-nums" />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          ชั่วโมงต่อวัน (เว้นว่าง = ไม่เปลี่ยน)
-          <input id="dw-hours" type="number" min={1} max={24} step={0.5} value={hours} onChange={(e) => setHours(e.target.value)} placeholder="8" className="w-28 rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink) tabular-nums" />
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k204")}<input id="dw-hours" type="number" min={1} max={24} step={0.5} value={hours} onChange={(e) => setHours(e.target.value)} placeholder="8" className="w-28 rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink) tabular-nums" />
         </label>
-        {otPerPerson && <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          % OT (เว้นว่าง = ค่ากลาง {otPercent}%)
+        {otPerPerson && <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k205")}{otPercent}%)
           <input id="dw-ot-pct" type="number" min={1} max={1000} value={ot} onChange={(e) => setOt(e.target.value)} placeholder={String(otPercent)} className="w-28 rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink) tabular-nums" />
         </label>}
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          มีผลตั้งแต่วันที่
-          <input id="dw-wage-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)" />
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k206")}<input id="dw-wage-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)" />
         </label>
         <button
           type="button"
@@ -211,31 +200,27 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
           onClick={() =>
             run(
               () => savePayRateAction({ employmentIds: [...sel], dailyWage: wageNum, otPercent: otPerPerson && ot.trim() ? Number(ot) : null, from, keepOt: !otPerPerson, dayHours: hoursNum, keepWage: onlyHours }),
-              onlyHours ? `ตั้งวันละ ${hoursNum} ชม. ให้ ${sel.size} คน (มีผลตั้งแต่ ${from}) แล้ว` : `ตั้งค่าแรง ${baht(wageNum)} บาท/วัน ให้ ${sel.size} คน (มีผลตั้งแต่ ${from}) แล้ว`,
+              onlyHours ? tx("k207", { p0: String(hoursNum), p1: String(sel.size), p2: String(from) }) : tx("k208", { p0: String(baht(wageNum)), p1: String(sel.size), p2: String(from) }),
             )
           }
           className="rounded-full bg-(--ink) px-4 py-1.5 font-semibold text-(--bg) disabled:opacity-40"
         >
-          {onlyHours ? "บันทึกชั่วโมง" : "บันทึกค่าแรง"}
+          {onlyHours ? tx.raw("k209") : tx.raw("k210")}
         </button>
         {wageNum > 0 && (
-          <span className="pb-1.5 text-xs text-(--ink-soft)">
-            สาย 1 นาที หัก {baht(Math.round((wageNum / 480) * 100) / 100)} บาท · OT ชม.ละ {baht(Math.round(((wageNum / (hoursNum ?? 8)) * (otPerPerson && ot.trim() ? Number(ot) : otPercent)) / 100 * 100) / 100)} บาท
-          </span>
+          <span className="pb-1.5 text-xs text-(--ink-soft)">{tx.raw("k211")}{baht(Math.round((wageNum / 480) * 100) / 100)}{tx.raw("k212")}{baht(Math.round(((wageNum / (hoursNum ?? 8)) * (otPerPerson && ot.trim() ? Number(ot) : otPercent)) / 100 * 100) / 100)}{tx.raw("k213")}</span>
         )}
       </div>
       {backdated && (
         <label className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <input id="dw-back-ack" type="checkbox" className="mt-1 h-4 w-4" checked={ack === ackKey} onChange={(e) => setAck(e.target.checked ? ackKey : "")} />
           <span>
-            <b>มีผลย้อนหลัง:</b> ยอดของคนที่เลือกตั้งแต่ {from.split("-").reverse().join("/")} จะคิดใหม่
-            {hitOt > 0 ? ` รวม OT ที่ลงไว้แล้ว ${hitOt} รายการ` : ""} ถ้าจ่ายเงินไปแล้ว ยอดค้างจะเปลี่ยนด้วย · ติ๊กเพื่อยืนยันก่อนบันทึก
-          </span>
+            <b>{tx.raw("k214")}</b>{tx.raw("k215")}{from.split("-").reverse().join("/")}{tx.raw("k216")}{hitOt > 0 ? tx("k217", { p0: String(hitOt) }) : ""}{tx.raw("k218")}</span>
         </label>
       )}
-      {badHours && <p className="text-xs text-red-700">ชั่วโมงต่อวันใส่ได้ 1–24</p>}
-      <p className="text-xs text-(--ink-soft)">ชั่วโมงต่อวัน = ชั่วโมงทำงานปกติ ไม่รวมพักและ OT ใช้คิดค่า OT เท่านั้น (หักสายคิดเหมือนเดิม) · ใส่แค่ชั่วโมง ไม่ใส่ค่าแรง = ค่าแรงแต่ละคนคงเดิม</p>
-      <p className="text-xs text-(--ink-soft)">ตั้งค่าแรงใหม่ วันก่อนวันที่มีผลยังคิดเรทเดิม · ยังไม่ได้ตั้งในหน้านี้ ระบบจะใช้เงินเดือนแบบรายวันในระบบบุคคล (ถ้ามี)</p>
+      {badHours && <p className="text-xs text-red-700">{tx.raw("k219")}</p>}
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k220")}</p>
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k221")}</p>
       {status && <p role="status" className="text-sm">{status}</p>}
     </section>
   );

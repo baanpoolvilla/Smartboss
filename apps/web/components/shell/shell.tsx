@@ -1,5 +1,6 @@
 "use client";
 
+import { emailLabel } from "@/lib/no-email";
 import { useTranslations } from "next-intl";
 
 import { Fragment, Suspense, useEffect, useState } from "react";
@@ -233,7 +234,7 @@ function LauncherFrame({
                 <span className="block font-medium text-(--ink)">
                   {user.name}
                 </span>
-                <span className="block text-(--ink-soft)">{user.email}</span>
+                <span className="block text-(--ink-soft)">{emailLabel(user.email)}</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               {/*

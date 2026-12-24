@@ -21,6 +21,7 @@ import {
   type DeviceInfo,
 } from "@/lib/app-install";
 import { enablePush, onInstallAvailable, promptInstall, pushSupport, serverPushConfigured } from "@/lib/push-client";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * ชวนติดตั้ง SmartBoss เป็นแอป ("อยากให้คนใช้เข้ามาและโหลดมาง่ายเลย")
@@ -42,6 +43,7 @@ function openInstallGuide() {
 }
 
 export function InstallGate() {
+  const tx = useShellTx();
   const isClient = useIsClient();
   const [open, setOpen] = useState(false);
   const [device, setDevice] = useState<DeviceInfo | null>(null);
@@ -179,8 +181,8 @@ export function InstallGate() {
       <button
         type="button"
         onClick={skip}
-        aria-label="ปิด"
-        title="ปิด (ใช้งานในเบราว์เซอร์ไปก่อน)"
+        aria-label={tx.raw("k31")}
+        title={tx.raw("k40")}
         className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-10 rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
       >
         <X className="h-5 w-5" />
@@ -190,12 +192,12 @@ export function InstallGate() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon-512-v6.png" alt="" className="h-20 w-20 rounded-[22px] shadow-(--shadow-card) ring-1 ring-black/[0.06]" />
           <h1 id="install-title" className="mt-5 text-xl font-semibold text-(--ink)">
-            {installed ? "ติดตั้ง SmartBoss แล้ว" : "ติดตั้งแอป SmartBoss"}
+            {installed ? tx.raw("k41") : tx.raw("k42")}
           </h1>
           <p className="mt-1.5 text-sm text-(--ink-soft)">
             {installed
-              ? "เปิด SmartBoss จากไอคอนบนหน้าจอได้เลย"
-              : "เปิดจากไอคอนบนหน้าจอได้ทันที เต็มจอเหมือนแอปทั่วไป และรับแจ้งเตือนงาน/แชทได้"}
+              ? tx.raw("k43")
+              : tx.raw("k44")}
           </p>
         </div>
 
@@ -218,18 +220,14 @@ export function InstallGate() {
               type="button"
               onClick={alreadyInstalled}
               className="w-full rounded-xl border border-(--line) px-4 py-3 text-sm font-medium text-(--ink) transition-colors hover:bg-(--bg-soft)"
-            >
-              ติดตั้งแล้ว — ไม่ต้องแสดงอีก
-            </button>
+            >{tx.raw("k45")}</button>
           )}
           <button type="button" onClick={skip} className="text-sm text-(--ink-soft) underline-offset-4 hover:underline">
-            {installed ? "ใช้งานในเบราว์เซอร์ต่อ" : "ใช้งานในเบราว์เซอร์ไปก่อน"}
+            {installed ? tx.raw("k46") : tx.raw("k47")}
           </button>
           {/* คู่มือแบบมีภาพทุกเครื่อง (public/guide.html เปิดได้โดยไม่ต้องล็อกอิน) — ติดขั้นไหนเปิดดูได้ */}
           {!installed && (
-            <a href="/guide.html" target="_blank" rel="noopener" className="text-sm font-medium text-[#3fa535] underline-offset-4 hover:underline">
-              ดูคู่มือแบบมีรูป
-            </a>
+            <a href="/guide.html" target="_blank" rel="noopener" className="text-sm font-medium text-[#3fa535] underline-offset-4 hover:underline">{tx.raw("k48")}</a>
           )}
         </div>
       </div>
@@ -239,6 +237,7 @@ export function InstallGate() {
 }
 
 function GateNotifyButton() {
+  const tx = useShellTx();
   const [state, setState] = useState<"hidden" | "ask" | "busy" | "done" | "denied">("hidden");
 
   useEffect(() => {
@@ -259,10 +258,10 @@ function GateNotifyButton() {
       <BellRing className="h-5 w-5 shrink-0 text-[#4cb93f]" />
       <p className="min-w-0 flex-1 text-sm text-(--ink)">
         {state === "done"
-          ? "เปิดการแจ้งเตือนแล้ว"
+          ? tx.raw("k49")
           : state === "denied"
-            ? "การแจ้งเตือนถูกบล็อก — เปิดได้ที่ไอคอนแม่กุญแจข้างชื่อเว็บ"
-            : "เปิดการแจ้งเตือนไว้เลย รับงาน/แชทใหม่ทันที"}
+            ? tx.raw("k50")
+            : tx.raw("k51")}
       </p>
       {(state === "ask" || state === "busy") && (
         <button
@@ -280,11 +279,11 @@ function GateNotifyButton() {
               return;
             }
             setState("ask");
-            toast.error(r.reason ?? "เปิดแจ้งเตือนไม่สำเร็จ");
+            toast.error(r.reason ?? tx.raw("k52"));
           }}
           className="shrink-0 rounded-lg bg-[#4cb93f] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
         >
-          {state === "busy" ? "กำลังเปิด…" : "เปิด"}
+          {state === "busy" ? tx.raw("k53") : tx.raw("k54")}
         </button>
       )}
       {state === "done" && <Check className="h-5 w-5 shrink-0 text-[#4cb93f]" />}
@@ -301,30 +300,28 @@ function InstallSteps({
   canPrompt: boolean;
   onInstalled: () => void;
 }) {
+  const tx = useShellTx();
   const [busy, setBusy] = useState(false);
 
   // เปิดอยู่ในเบราว์เซอร์ของแอปอื่น — ติดตั้งจากตรงนี้ไม่ได้ ต้องออกไปเบราว์เซอร์จริงก่อน
   if (device.inApp) {
     const appName =
-      device.inApp === "line" ? "LINE" : device.inApp === "facebook" ? "Facebook" : device.inApp === "instagram" ? "Instagram" : device.inApp === "tiktok" ? "TikTok" : "แอปนี้";
+      device.inApp === "line" ? "LINE" : device.inApp === "facebook" ? "Facebook" : device.inApp === "instagram" ? "Instagram" : device.inApp === "tiktok" ? "TikTok" : tx.raw("k55");
     const browser = device.os === "ios" ? "Safari" : "Chrome";
     return (
       <div className="space-y-4">
-        <Notice>
-          ตอนนี้เปิดอยู่ใน {appName} ซึ่งติดตั้งแอปไม่ได้ ต้องเปิดใน {browser} ก่อน
-        </Notice>
+        <Notice>{tx.raw("k56")}{appName}{tx.raw("k57")}{browser}{tx.raw("k58")}</Notice>
         {device.inApp === "line" ? (
           <a href={lineExternalUrl()} className={primaryButton}>
-            <ExternalLink className="h-5 w-5" />
-            เปิดใน {browser}
+            <ExternalLink className="h-5 w-5" />{tx.raw("k59")}{browser}
           </a>
         ) : (
           <>
             <Steps
               items={[
-                <>กดปุ่ม <Kbd><EllipsisVertical className="h-3.5 w-3.5" /></Kbd> หรือ <Kbd>⋯</Kbd> ที่มุมจอ</>,
-                <>เลือก <b>เปิดในเบราว์เซอร์</b> หรือ <b>เปิดใน {browser}</b></>,
-                <>ทำตามขั้นตอนติดตั้งที่ขึ้นในหน้าถัดไป</>,
+                <>{tx.raw("k60")}<Kbd><EllipsisVertical className="h-3.5 w-3.5" /></Kbd>{tx.raw("k61")}<Kbd>⋯</Kbd>{tx.raw("k62")}</>,
+                <>{tx.raw("k63")}<b>{tx.raw("k64")}</b>{tx.raw("k61")}<b>{tx.raw("k59")}{browser}</b></>,
+                <>{tx.raw("k65")}</>,
               ]}
             />
             <CopyLinkButton />
@@ -352,9 +349,9 @@ function InstallSteps({
           className={primaryButton}
         >
           <Download className="h-5 w-5" />
-          {busy ? "กำลังติดตั้ง…" : "ติดตั้งแอป"}
+          {busy ? tx.raw("k66") : tx.raw("k67")}
         </button>
-        <p className="text-center text-xs text-(--ink-soft)">กดแล้วเลือก “ติดตั้ง” ในหน้าต่างที่เด้งขึ้นมา</p>
+        <p className="text-center text-xs text-(--ink-soft)">{tx.raw("k68")}</p>
       </div>
     );
   }
@@ -363,11 +360,11 @@ function InstallSteps({
     return (
       <Steps
         items={[
-          <>กดปุ่มเมนู <Kbd><EllipsisVertical className="h-3.5 w-3.5" /></Kbd> มุมขวาบนของ Chrome</>,
-          <>เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b></>,
-          <>กด <b>ติดตั้ง</b> แล้วเปิด SmartBoss จากไอคอนบนหน้าจอ</>,
+          <>{tx.raw("k69")}<Kbd><EllipsisVertical className="h-3.5 w-3.5" /></Kbd>{tx.raw("k70")}</>,
+          <>{tx.raw("k63")}<b>{tx.raw("k67")}</b>{tx.raw("k61")}<b>{tx.raw("k71")}</b></>,
+          <>{tx.raw("k72")}<b>{tx.raw("k73")}</b>{tx.raw("k74")}</>,
         ]}
-        footnote="ถ้าไม่เจอเมนูนี้ ให้เปิดลิงก์นี้ใน Chrome"
+        footnote={tx.raw("k75")}
       />
     );
   }
@@ -376,11 +373,11 @@ function InstallSteps({
     return (
       <Steps
         items={[
-          <>กดปุ่มแชร์ <Kbd><Share className="h-3.5 w-3.5" /></Kbd> ด้านล่างหรือด้านบนของจอ (บางรุ่นอยู่ในปุ่ม <Kbd>⋯</Kbd>)</>,
-          <>เลื่อนลงแล้วกด <b>เพิ่มไปยังหน้าจอโฮม</b> <Kbd><SquarePlus className="h-3.5 w-3.5" /></Kbd></>,
-          <>กด <b>เพิ่ม</b> แล้วเปิด SmartBoss จากไอคอนบนหน้าจอโฮม</>,
+          <>{tx.raw("k76")}<Kbd><Share className="h-3.5 w-3.5" /></Kbd>{tx.raw("k77")}<Kbd>⋯</Kbd>)</>,
+          <>{tx.raw("k78")}<b>{tx.raw("k79")}</b> <Kbd><SquarePlus className="h-3.5 w-3.5" /></Kbd></>,
+          <>{tx.raw("k72")}<b>{tx.raw("k80")}</b>{tx.raw("k81")}</>,
         ]}
-        footnote="ถ้าไม่เจอ “เพิ่มไปยังหน้าจอโฮม” ให้เปิดลิงก์นี้ใน Safari"
+        footnote={tx.raw("k82")}
       />
     );
   }
@@ -389,11 +386,11 @@ function InstallSteps({
   return (
     <Steps
       items={[
-        <>Chrome / Edge: กดไอคอนติดตั้ง <Kbd><Download className="h-3.5 w-3.5" /></Kbd> ท้ายช่องที่อยู่เว็บ หรือเมนู <Kbd><EllipsisVertical className="h-3.5 w-3.5" /></Kbd> → <b>ติดตั้ง SmartBoss</b></>,
-        <>Safari บน Mac: เมนู <b>ไฟล์</b> → <b>เพิ่มไปยัง Dock</b></>,
-        <>เปิด SmartBoss จากไอคอนบนเดสก์ท็อปหรือ Dock</>,
+        <>{tx.raw("k83")}<Kbd><Download className="h-3.5 w-3.5" /></Kbd>{tx.raw("k84")}<Kbd><EllipsisVertical className="h-3.5 w-3.5" /></Kbd> → <b>{tx.raw("k85")}</b></>,
+        <>{tx.raw("k86")}<b>{tx.raw("k87")}</b> → <b>{tx.raw("k88")}</b></>,
+        <>{tx.raw("k89")}</>,
       ]}
-      footnote="ถ้าติดตั้งไปแล้ว เปิดจากไอคอนได้เลย"
+      footnote={tx.raw("k90")}
     />
   );
 }
@@ -432,6 +429,7 @@ function Notice({ children }: { children: React.ReactNode }) {
 }
 
 function CopyLinkButton() {
+  const tx = useShellTx();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -447,7 +445,7 @@ function CopyLinkButton() {
       className="flex w-full items-center justify-center gap-2 rounded-xl border border-(--line) px-4 py-3 text-sm font-medium text-(--ink)"
     >
       {copied ? <Check className="h-4 w-4 text-[#4cb93f]" /> : <Copy className="h-4 w-4" />}
-      {copied ? "คัดลอกลิงก์แล้ว — วางในเบราว์เซอร์ได้เลย" : "คัดลอกลิงก์ SmartBoss"}
+      {copied ? tx.raw("k91") : tx.raw("k92")}
     </button>
   );
 }
@@ -457,6 +455,7 @@ function CopyLinkButton() {
  * Chrome/Android ติดตั้งได้ตรง ๆ กดทีเดียวขึ้นหน้าต่างติดตั้ง, ที่เหลือเปิดหน้าจอแนะนำ
  */
 export function InstallAppButton({ className = "" }: { className?: string }) {
+  const tx = useShellTx();
   const isClient = useIsClient();
   const [canPrompt, setCanPrompt] = useState(false);
   useEffect(() => onInstallAvailable(setCanPrompt), []);
@@ -471,14 +470,14 @@ export function InstallAppButton({ className = "" }: { className?: string }) {
           const ok = await promptInstall().catch(() => false);
           if (ok) {
             markInstalled();
-            toast.success("ติดตั้ง SmartBoss แล้ว — เปิดจากไอคอนได้เลย");
+            toast.success(tx.raw("k93"));
           }
           return;
         }
         openInstallGuide();
       }}
-      title="ติดตั้งแอป SmartBoss"
-      aria-label="ติดตั้งแอป SmartBoss"
+      title={tx.raw("k42")}
+      aria-label={tx.raw("k42")}
       className={`rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft) ${className}`}
     >
       <Download className="h-5 w-5" />
@@ -491,6 +490,7 @@ export function InstallAppButton({ className = "" }: { className?: string }) {
  * ติดตั้งแล้ว (เปิดจากไอคอนแอป) = ไม่แสดงทั้งกล่อง
  */
 export function InstallAppRow() {
+  const tx = useShellTx();
   const t = useTranslations("installRow");
   const isClient = useIsClient();
   const [canPrompt, setCanPrompt] = useState(false);
@@ -509,7 +509,7 @@ export function InstallAppRow() {
             const ok = await promptInstall().catch(() => false);
             if (ok) {
               markInstalled();
-              toast.success("ติดตั้ง SmartBoss แล้ว — เปิดจากไอคอนได้เลย");
+              toast.success(tx.raw("k93"));
             }
             return;
           }

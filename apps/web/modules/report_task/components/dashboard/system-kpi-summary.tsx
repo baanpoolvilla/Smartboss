@@ -23,6 +23,8 @@ import { Gauge, Lightbulb, AlertTriangle, ListChecks, MessageSquareText, CircleC
 import { cn } from "@/modules/report_task/lib/utils";
 import { useTranslations } from "next-intl";
 import { useLabel } from "@/modules/report_task/lib/use-label";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /** Task/Report share one consistent color each across the whole chart — the
  * legend pill, both bars, the tooltip dots, and the detail rows below all
@@ -79,7 +81,7 @@ interface KpiGroup {
  * person it could mean), but opens a popover listing each folded person by
  * name, and picking one of *those* filters the Dashboard exactly like a
  * real segment would. */
-function topPeople(counts: Map<string, number>): PersonSeg[] {
+function topPeople(txa: AreaTx, counts: Map<string, number>): PersonSeg[] {
   const entries = [...counts.entries()]
     .filter(([, n]) => n > 0)
     .map(([id, n]) => ({ id, name: displayName(id), count: n }))
@@ -90,7 +92,7 @@ function topPeople(counts: Map<string, number>): PersonSeg[] {
     ...entries.slice(0, MAX_SEGMENTS),
     {
       id: "other",
-      name: `อีก ${rest.length} คนที่เหลือ`,
+      name: txa("k88", { p0: String(rest.length) }),
       count: rest.reduce((s, e) => s + e.count, 0),
       others: rest,
     },
@@ -310,6 +312,7 @@ function StatusBar({
  * สำเร็จรวมเดียว/ระดับ/เทรนด์ และเทียบ Task vs Report คู่กันในมุมเดียว
  */
 export function SystemKpiSummary() {
+  const txa = useReportSharedTx();
   const tl = useLabel();
   const tx = useTranslations("rt");
   // Only relevant when `data.mainIssue.people` has more than one entry (a
@@ -361,7 +364,7 @@ export function SystemKpiSummary() {
         const n = reportByUserAll.get(id)?.[field] ?? 0;
         if (n > 0) counts.set(id, n);
       }
-      return topPeople(counts);
+      return topPeople(txa, counts);
     }
 
     // 4 groups, same split as the Task/Report Overview donuts below (§0.1) —
@@ -380,7 +383,7 @@ export function SystemKpiSummary() {
       label: { overdue: tx.raw("k145"), pending: tx.raw("k146"), lateDone: tx.raw("k147"), onTime: tx.raw("k148") }[key],
       task: taskBuckets[key],
       report: reportBuckets[key],
-      taskPeople: topPeople(taskByAssignee[key]),
+      taskPeople: topPeople(txa, taskByAssignee[key]),
       reportPeople: reportPeopleFor(key),
     }));
 

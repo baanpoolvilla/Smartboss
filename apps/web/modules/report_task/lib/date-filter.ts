@@ -132,8 +132,8 @@ export function presetRange(preset: DatePreset, customFrom?: string, customTo?: 
   return { from, to };
 }
 
-export function monthLabel(d: Date) {
-  return d.toLocaleDateString("th-TH-u-ca-gregory", { month: "long", year: "numeric" });
+export function monthLabel(d: Date, en = false) {
+  return d.toLocaleDateString(en ? "en-GB" : "th-TH-u-ca-gregory", { month: "long", year: "numeric" });
 }
 
 export function inMonth(dateStr: string, year: number, month: number) {
@@ -172,16 +172,17 @@ export function inRangeLocal(dateStr: string, range: ViewRange): boolean {
 }
 
 /** Human label for a view range, e.g. "วันนี้", "17 – 23 ก.ค.", "กรกฎาคม 2026". */
-export function rangeLabel(range: ViewRange): string {
+export function rangeLabel(range: ViewRange, en = false): string {
+  const locale = en ? "en-GB" : "th-TH-u-ca-gregory";
   const dayOpts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
   if (range.viewType === "timeGridDay") {
-    return range.start.toLocaleDateString("th-TH-u-ca-gregory", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    return range.start.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   }
   if (range.viewType === "timeGridWeek") {
     const lastDay = new Date(range.end.getTime() - 1);
-    return `${range.start.toLocaleDateString("th-TH-u-ca-gregory", dayOpts)} – ${lastDay.toLocaleDateString("th-TH-u-ca-gregory", dayOpts)}`;
+    return `${range.start.toLocaleDateString(locale, dayOpts)} – ${lastDay.toLocaleDateString(locale, dayOpts)}`;
   }
-  return monthLabel(range.start);
+  return monthLabel(range.start, en);
 }
 
 export function filterTasksByDashboard(

@@ -17,6 +17,7 @@ import { COPY, localize, type Lang } from "./copy";
 import { Countdown } from "./countdown";
 import { promptPayPayload } from "@/lib/billing/promptpay";
 import { payByCardAction, saveBillingProfileAction, submitSlipAction } from "./actions";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,7 @@ const STATUS: Record<string, { cls: string; Icon: typeof Clock }> = {
 type Method = "card" | "qr";
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ months?: string; plan?: string; method?: string; msg?: string }> }) {
+  const tx = await getAreaTx("office-page");
   const session = await requireOrg();
   const lang: Lang = (await cookies()).get(LOCALE_COOKIE)?.value === "en" ? "en" : "th";
   const L = COPY[lang];
@@ -294,7 +296,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <p className="rounded-(--radius) bg-amber-50 p-3 text-sm text-(--tone-warn) sm:col-span-2">{L.fillFirst}</p>
                   )}
                   <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fName}</span><input name="name" required maxLength={200} defaultValue={profile?.name ?? org.name ?? ""} className={fieldClass} /></label>
-                  <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">{L.fCountry}</span><input name="country" maxLength={60} placeholder="ไทย / Thailand" defaultValue={profile?.country ?? ""} className={fieldClass} /></label>
+                  <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">{L.fCountry}</span><input name="country" maxLength={60} placeholder={tx.raw("k163")} defaultValue={profile?.country ?? ""} className={fieldClass} /></label>
                   <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">{L.fTaxId}</span><input name="taxId" maxLength={40} defaultValue={profile?.taxId ?? ""} className={fieldClass} /></label>
                   <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fBranch}</span><input name="branch" maxLength={60} defaultValue={profile?.branch ?? (lang === "en" ? "" : "สำนักงานใหญ่")} className={fieldClass} /></label>
                   <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fAddress}</span><textarea name="address" required rows={2} maxLength={400} defaultValue={profile?.address ?? ""} className={`${fieldClass} h-auto py-2`} /></label>
@@ -354,7 +356,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               {method === "qr" && config && (
                 <div className="mt-5 grid gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
                   <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-(--radius-lg) border border-(--line) bg-white shadow-(--shadow-card)">
-                    <div className="bg-[#1b4f8a] px-4 py-2.5 text-center text-sm font-bold tracking-wide text-white">PromptPay · พร้อมเพย์</div>
+                    <div className="bg-[#1b4f8a] px-4 py-2.5 text-center text-sm font-bold tracking-wide text-white">{tx.raw("k164")}</div>
                     {qr ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={qr} alt={L.qrAlt(baht(amount))} width={260} height={260} className="mx-auto mt-4 aspect-square w-[260px] max-w-[86%]" />

@@ -99,7 +99,6 @@ export default async function PoDetailPage({
 }) {
   const tx = await getTx("maint");
   const en = tx.raw("lang") === "en";
-  const ceo = await ceoTitle();
   const { id } = await params;
   // เปิดมาจากการ์ดบนบอร์ดงาน (?from=tasks — maintenance-card.tsx) = ปุ่มย้อนกลับพากลับบอร์ดงาน
   const sp = await searchParams;
@@ -112,7 +111,7 @@ export default async function PoDetailPage({
       ? "/report-task/tasks"
       : "/maintenance/purchase-orders";
   const session = await requireOrg();
-  const data = await readData("maintenance.purchaseOrder", { id });
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("maintenance.purchaseOrder", { id })]);
   if ("redirect" in data) redirect(data.redirect as string);
   if ("notFound" in data) notFound();
   const { po, property, comments, users, sourceWo, allProperties, dueHistory, names, isCeo, canManagePo, mentionPeople, isAdmin, isAssignedUser, canRemoveImages, canEditOrdered, canEditMeta, canEditItems, poDays, meta, items, total, receiptUrls } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;

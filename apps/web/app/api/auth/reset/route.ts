@@ -3,6 +3,7 @@ import { prisma } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 import { audit, hashPassword, rateLimit, revokeAllForUser } from "@smartboss/auth";
 import { checkEmailCode, consumeEmailCode, issueEmailCode } from "@/lib/onboarding/codes";
+import { hasNoEmail } from "@/lib/no-email";
 import { sendMail } from "@/lib/onboarding/mailer";
 import { loadSecuritySettings } from "@/lib/security-settings";
 import { startSession } from "@/lib/onboarding/start-session";
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
     const rl = await rateLimit(`reset:${ip}`, 6, 600);
     if (!rl.allowed) return jsonError("ขอรหัสบ่อยเกินไป กรุณารอสักครู่", 429);
     const user = await findUser(email);
-    if (!user?.isActive) return NextResponse.json({ ok: true });
+    if (!user?.isActive || hasNoEmail(email)) return NextResponse.json({ ok: true });
     const code = await issueEmailCode(email, "reset", { userId: user.id });
     const mail = await sendMail({
       to: email,

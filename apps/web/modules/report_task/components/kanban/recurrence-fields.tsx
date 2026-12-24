@@ -17,6 +17,7 @@ import {
 import { cn } from "@/modules/report_task/lib/utils";
 import { usePenaltySettingsStore } from "@/modules/report_task/store/penalty-settings-store";
 import type { TaskRecurrenceRule } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /** ค่าเริ่มต้นตอนเปิดสวิตช์ทำซ้ำ — รายเดือน วันเดียวกับวันเริ่มต้น ครบ 12 ครั้ง */
 export function defaultRecurrenceRule(anchor: string): TaskRecurrenceRule {
@@ -44,15 +45,16 @@ function clampInt(v: string, min: number, max: number, fallback: number) {
  * เวลาส่งใช้ช่อง "เวลากำหนดส่ง" เดิมของงาน ไม่มีช่องซ้ำตรงนี้
  */
 export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule; onChange: (r: TaskRecurrenceRule) => void }) {
+  const tx = useBoardTx();
   const set = (patch: Partial<TaskRecurrenceRule>) => onChange({ ...rule, ...patch });
-  const unit = FREQS.find((f) => f.id === rule.freq)!.unit;
+  const unit = tx.en ? { daily: "day(s)", weekly: "week(s)", monthly: "month(s)", yearly: "year(s)" }[rule.freq] : FREQS.find((f) => f.id === rule.freq)!.unit;
   const anchorDay = Number(rule.anchor.slice(8, 10)) || 1;
 
   return (
     <div className="space-y-3 rounded-xl border border-[var(--line)] p-3">
       <div className="space-y-1">
-        <p className="text-xs font-semibold">ทำซ้ำแบบ</p>
-        <div role="group" aria-label="ความถี่" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5">
+        <p className="text-xs font-semibold">{tx.raw("k245")}</p>
+        <div role="group" aria-label={tx.raw("k246")} className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5">
           {FREQS.map((f) => (
             <button
               key={f.id}
@@ -74,19 +76,19 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
                 rule.freq === f.id ? "bg-[var(--bg)] font-semibold text-[var(--ink)] shadow-sm" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
               )}
             >
-              {f.label}
+              {tx.label(f.label)}
             </button>
           ))}
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>ทุก</span>
+        <span>{tx.raw("k247")}</span>
         <input
           type="number"
           min={1}
           max={30}
-          aria-label={`ทุกกี่${unit}`}
+          aria-label={tx("k248", { p0: String(unit) })}
           value={rule.interval}
           onChange={(e) => set({ interval: clampInt(e.target.value, 1, 30, 1) })}
           className={NUM}
@@ -99,15 +101,13 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
               checked={!!rule.skipWeekends}
               onChange={(e) => set({ skipWeekends: e.target.checked })}
               className="h-4 w-4 accent-[var(--brand-green)]"
-            />
-            ไม่นับเสาร์-อาทิตย์
-          </label>
+            />{tx.raw("k249")}</label>
         )}
       </div>
 
       {rule.freq === "weekly" && (
         <div className="space-y-1">
-          <p className="text-xs text-[var(--ink-soft)]">ส่งทุกวัน</p>
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k250")}</p>
           <div className="flex flex-wrap gap-1">
             {TH_WEEKDAYS_SHORT.map((d, i) => {
               const on = (rule.weekdays ?? []).includes(i);
@@ -116,7 +116,7 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
                   key={i}
                   type="button"
                   aria-pressed={on}
-                  aria-label={`วัน${TH_WEEKDAYS[i]}`}
+                  aria-label={tx("k251", { p0: String(tx.label(TH_WEEKDAYS[i])) })}
                   onClick={() =>
                     set({ weekdays: on ? (rule.weekdays ?? []).filter((x) => x !== i) : [...(rule.weekdays ?? []), i] })
                   }
@@ -127,7 +127,7 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
                       : "border-[var(--line)] bg-[var(--bg)] text-[var(--ink-soft)] hover:border-[var(--brand-green)]/50"
                   )}
                 >
-                  {d}
+                  {tx.label(d)}
                 </button>
               );
             })}
@@ -137,12 +137,10 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
 
       {rule.freq === "monthly" && (
         <div className="space-y-1.5 text-sm">
-          <p className="text-xs font-semibold">ส่งภายในวันไหนของเดือน</p>
+          <p className="text-xs font-semibold">{tx.raw("k252")}</p>
           <label className="flex flex-wrap items-center gap-2">
-            <input type="radio" name="rec-mm" checked={(rule.monthlyMode ?? "date") === "date"} onChange={() => set({ monthlyMode: "date" })} className="h-4 w-4 accent-[var(--brand-green)]" />
-            วันที่
-            <select
-              aria-label="วันที่ของเดือน"
+            <input type="radio" name="rec-mm" checked={(rule.monthlyMode ?? "date") === "date"} onChange={() => set({ monthlyMode: "date" })} className="h-4 w-4 accent-[var(--brand-green)]" />{tx.raw("k174")}<select
+              aria-label={tx.raw("k253")}
               value={rule.monthDay ?? anchorDay}
               onChange={(e) => set({ monthlyMode: "date", monthDay: Number(e.target.value) })}
               className={FIELD}
@@ -150,71 +148,63 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
               {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}
-            </select>
-            ของทุกเดือน
-          </label>
+            </select>{tx.raw("k254")}</label>
           <label className="flex items-center gap-2">
-            <input type="radio" name="rec-mm" checked={rule.monthlyMode === "last"} onChange={() => set({ monthlyMode: "last" })} className="h-4 w-4 accent-[var(--brand-green)]" />
-            วันสุดท้ายของเดือน
-          </label>
+            <input type="radio" name="rec-mm" checked={rule.monthlyMode === "last"} onChange={() => set({ monthlyMode: "last" })} className="h-4 w-4 accent-[var(--brand-green)]" />{tx.raw("k255")}</label>
           <label className="flex flex-wrap items-center gap-2">
             <input type="radio" name="rec-mm" checked={rule.monthlyMode === "nth"} onChange={() => set({ monthlyMode: "nth", nth: rule.nth ?? 1, nthWeekday: rule.nthWeekday ?? 1 })} className="h-4 w-4 accent-[var(--brand-green)]" />
-            <select aria-label="สัปดาห์ที่" value={rule.nth ?? 1} onChange={(e) => set({ monthlyMode: "nth", nth: Number(e.target.value) })} className={FIELD}>
-              <option value={1}>วันแรก</option>
-              <option value={2}>ที่ 2</option>
-              <option value={3}>ที่ 3</option>
-              <option value={4}>ที่ 4</option>
-              <option value={-1}>สุดท้าย</option>
+            <select aria-label={tx.raw("k256")} value={rule.nth ?? 1} onChange={(e) => set({ monthlyMode: "nth", nth: Number(e.target.value) })} className={FIELD}>
+              <option value={1}>{tx.raw("k257")}</option>
+              <option value={2}>{tx.raw("k258")}</option>
+              <option value={3}>{tx.raw("k259")}</option>
+              <option value={4}>{tx.raw("k260")}</option>
+              <option value={-1}>{tx.raw("k261")}</option>
             </select>
-            <select aria-label="วันในสัปดาห์" value={rule.nthWeekday ?? 1} onChange={(e) => set({ monthlyMode: "nth", nthWeekday: Number(e.target.value) })} className={FIELD}>
+            <select aria-label={tx.raw("k262")} value={rule.nthWeekday ?? 1} onChange={(e) => set({ monthlyMode: "nth", nthWeekday: Number(e.target.value) })} className={FIELD}>
               {TH_WEEKDAYS.map((d, i) => (
-                <option key={i} value={i}>วัน{d}</option>
+                <option key={i} value={i}>{tx.raw("k263")}{tx.label(d)}</option>
               ))}
-            </select>
-            ของเดือน
-          </label>
+            </select>{tx.raw("k264")}</label>
           {(rule.monthlyMode ?? "date") === "date" && (rule.monthDay ?? anchorDay) > 28 && (
-            <p className="text-[11px] text-[var(--ink-soft)]">เดือนที่ไม่มีวันที่นี้ (เช่น ก.พ.) จะใช้วันสุดท้ายของเดือนแทน</p>
+            <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k265")}</p>
           )}
         </div>
       )}
 
       {rule.freq === "yearly" && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span>ทุกวันที่</span>
-          <select aria-label="วันที่" value={rule.monthDay ?? anchorDay} onChange={(e) => set({ monthDay: Number(e.target.value) })} className={FIELD}>
+          <span>{tx.raw("k266")}</span>
+          <select aria-label={tx.raw("k174")} value={rule.monthDay ?? anchorDay} onChange={(e) => set({ monthDay: Number(e.target.value) })} className={FIELD}>
             {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>{d}</option>
             ))}
           </select>
-          <select aria-label="เดือน" value={rule.yearMonth ?? 0} onChange={(e) => set({ yearMonth: Number(e.target.value) })} className={FIELD}>
+          <select aria-label={tx.raw("k267")} value={rule.yearMonth ?? 0} onChange={(e) => set({ yearMonth: Number(e.target.value) })} className={FIELD}>
             {TH_MONTHS.map((m, i) => (
-              <option key={i} value={i}>{m}</option>
+              <option key={i} value={i}>{tx.label(m)}</option>
             ))}
           </select>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span>ให้งานขึ้นบอร์ดก่อนกำหนดส่ง</span>
+        <span>{tx.raw("k268")}</span>
         <input
           type="number"
           min={0}
           max={60}
-          aria-label="ขึ้นบอร์ดก่อนกำหนดส่งกี่วัน"
+          aria-label={tx.raw("k269")}
           value={rule.leadDays}
           onChange={(e) => set({ leadDays: clampInt(e.target.value, 0, 60, 0) })}
           className={NUM}
         />
-        <span>วัน</span>
+        <span>{tx.raw("k263")}</span>
       </div>
 
       <div className="space-y-1.5 text-sm">
-        <p className="text-xs font-semibold">สิ้นสุด</p>
+        <p className="text-xs font-semibold">{tx.raw("k176")}</p>
         <label className="flex items-center gap-2">
-          <input type="radio" name="rec-end" checked={rule.end.mode === "never"} onChange={() => set({ end: { mode: "never" } })} className="h-4 w-4 accent-[var(--brand-green)]" />
-          ไม่มีวันสิ้นสุด
-        </label>
+          <input type="radio" name="rec-end" checked={rule.end.mode === "never"} onChange={() => set({ end: { mode: "never" } })} className="h-4 w-4 accent-[var(--brand-green)]" />{tx.raw("k270")}</label>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2">
             <input
@@ -223,9 +213,7 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
               checked={rule.end.mode === "date"}
               onChange={() => set({ end: { mode: "date", until: addDaysYmd(rule.anchor, 365) } })}
               className="h-4 w-4 accent-[var(--brand-green)]"
-            />
-            ถึงวันที่
-          </label>
+            />{tx.raw("k271")}</label>
           {rule.end.mode === "date" && (
             <DatePickerField value={rule.end.until} minDate={rule.anchor} onChange={(v) => set({ end: { mode: "date", until: v } })} className="h-8 w-[150px] text-xs" />
           )}
@@ -237,19 +225,15 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
             checked={rule.end.mode === "count"}
             onChange={() => set({ end: { mode: "count", count: rule.end.mode === "count" ? rule.end.count : 12 } })}
             className="h-4 w-4 accent-[var(--brand-green)]"
-          />
-          ครบ
-          <input
+          />{tx.raw("k272")}<input
             type="number"
             min={1}
             max={500}
-            aria-label="จำนวนครั้ง"
+            aria-label={tx.raw("k273")}
             value={rule.end.mode === "count" ? rule.end.count : 12}
             onChange={(e) => set({ end: { mode: "count", count: clampInt(e.target.value, 1, 500, 12) } })}
             className={NUM}
-          />
-          ครั้ง
-        </label>
+          />{tx.raw("k274")}</label>
       </div>
     </div>
   );
@@ -257,8 +241,9 @@ export function RecurrenceFields({ rule, onChange }: { rule: TaskRecurrenceRule;
 
 /** สรุป + รอบที่จะเกิดขึ้น 5 รอบแรก + หมายเหตุการหักคะแนน */
 export function RecurrencePreview({ rule, dueTime, fromOccurrence = 1 }: { rule: TaskRecurrenceRule; dueTime?: string; fromOccurrence?: number }) {
+  const tx = useBoardTx();
   const points = usePenaltySettingsStore((s) => s.defaultPoints);
-  const error = validateRule(rule);
+  const error = tx.label(validateRule(rule));
   const start = Math.max(1, rule.startOccurrence ?? 1);
   const dates = error ? [] : occurrenceDates(rule, fromOccurrence - start + 5).slice(Math.max(0, fromOccurrence - start));
   const lead = Math.max(0, rule.leadDays || 0);
@@ -268,30 +253,28 @@ export function RecurrencePreview({ rule, dueTime, fromOccurrence = 1 }: { rule:
         <Repeat className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-green-dark)]" />
         <div className="min-w-0 text-sm">
           <p className="font-semibold text-[var(--brand-green-dark)]">
-            {describeRule(rule)}
-            {dueTime ? ` · ส่งภายใน ${dueTime}` : ""}
+            {describeRule(rule, tx.en)}
+            {dueTime ? tx("k275", { p0: String(dueTime) }) : ""}
           </p>
-          <p className="text-xs text-[var(--ink-soft)]">{error ?? describeEnd(rule)}</p>
+          <p className="text-xs text-[var(--ink-soft)]">{error ?? describeEnd(rule, tx.en)}</p>
         </div>
       </div>
       {dates.length > 0 && (
         <ul className="space-y-1">
           {dates.map((d, i) => (
             <li key={d} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs tabular-nums">
-              <span className="text-[var(--ink-soft)]">รอบ {fromOccurrence + i}</span>
+              <span className="text-[var(--ink-soft)]">{tx.raw("k276")}{fromOccurrence + i}</span>
               <span className="font-semibold">
-                {TH_WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]} {formatThaiDate(d)}
+                {tx.label(TH_WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()])} {formatThaiDate(d, undefined, tx.en)}
               </span>
-              <span className="text-[var(--ink-soft)]">ขึ้นบอร์ด {formatThaiDate(addDaysYmd(d, -lead), false)}</span>
+              <span className="text-[var(--ink-soft)]">{tx.raw("k277")}{formatThaiDate(addDaysYmd(d, -lead), false, tx.en)}</span>
             </li>
           ))}
         </ul>
       )}
       <div className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs dark:bg-red-950/40">
         <AlarmClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
-        <span>
-          รอบไหนไม่ส่งภายในกำหนด จะ<b className="text-red-700 dark:text-red-300">หัก {points} คะแนนอัตโนมัติ</b>เหมือนงานปกติ นับแยกทุกรอบ
-        </span>
+        <span>{tx.raw("k278")}<b className="text-red-700 dark:text-red-300">{tx.raw("k279")}{points}{tx.raw("k280")}</b>{tx.raw("k281")}</span>
       </div>
     </div>
   );

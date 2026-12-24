@@ -1,13 +1,15 @@
 import { loadOnboarding } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, ChevronRight, Circle, Gift } from "lucide-react";
+import { Check, ChevronDown, Gift } from "lucide-react";
 import { hasPermission, requireOrg } from "@smartboss/auth";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
+import { stepId } from "@/lib/onboarding/step-id";
 import { DismissToggle } from "./dismiss-toggle";
+import { CoachOnButton } from "@/components/tour/step-coach";
 import { TeachButton } from "@/components/tour/teach-button";
-import { tourForChecklist } from "@/lib/onboarding/guides";
+import { MODULE_GUIDES, tourForChecklist } from "@/lib/onboarding/guides";
 
 /**
  * เริ่มต้นใช้งาน (13/12/2569) — รายการสิ่งที่ต้องทำให้บริษัทพร้อมใช้ เรียงตามลำดับ ทีละข้อ
@@ -19,55 +21,100 @@ export default async function StartPage() {
   const session = await requireOrg();
   if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/welcome");
   const p = await loadOnboarding(session.orgId);
-  const pct = Math.round((p.done / p.total) * 100);
+  // ข้อถัดไป = ข้อแรกที่ยังไม่เสร็จและไม่ได้รอคนอื่น เปิดรอไว้ให้ข้อเดียว ข้ออื่นย่อเหลือชื่อ
+  const ready = p.items.findIndex((it) => !it.done && !it.waiting);
+  const next = ready >= 0 ? ready : p.items.findIndex((it) => !it.done);
   return (
-    <LauncherPage title="เริ่มต้นใช้งาน" width="max-w-3xl">
-      <div className="flex flex-col gap-4">
-        <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5">
-          <p className="m-0 text-lg font-semibold text-(--ink)" data-testid="start-progress">
-            ทำแล้ว {p.done} จาก {p.total} ข้อ
-          </p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-(--bg-soft)">
-            <div className="h-full rounded-full bg-(--brand-navy)" style={{ width: `${pct}%` }} />
-          </div>
-          <p className="m-0 mt-3 text-sm text-(--ink-soft)">ทำตามลำดับจากบนลงล่าง กด &quot;ดูวิธีทำ&quot; แล้วระบบจะพาไปหน้าจริงและชี้ให้ทีละจุด กลับมาหน้านี้ได้เสมอจากการ์ดบนหน้าแรก</p>
-          {p.trialDaysLeft !== null && (
-            <p className="m-0 mt-3 flex items-center gap-2 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)" data-testid="start-trial">
-              <Gift className="h-4 w-4 text-(--brand-navy)" /> ทดลองใช้ฟรี เหลืออีก {p.trialDaysLeft} วัน
+    <LauncherPage title="เริ่มต้นใช้งาน" width="max-w-2xl">
+      <div className="flex flex-col gap-4" data-tour-hold={p.self ? "" : undefined}>
+        <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="m-0 text-lg font-semibold text-(--ink)" data-testid="start-progress">
+              ทำแล้ว {p.done} จาก {p.total} ข้อ
             </p>
+            {p.trialDaysLeft !== null && (
+              <p className="m-0 inline-flex items-center gap-1.5 rounded-full bg-(--bg-soft) px-3 py-1 text-xs font-medium text-(--ink)" data-testid="start-trial">
+                <Gift className="h-3.5 w-3.5 text-(--brand-navy)" aria-hidden /> ทดลองใช้ฟรี เหลือ {p.trialDaysLeft} วัน
+              </p>
+            )}
+          </div>
+          <div className="mt-3 flex gap-1" aria-hidden>
+            {p.items.map((it, i) => (
+              <span key={it.key} className={`h-1.5 flex-1 rounded-full ${it.done ? "bg-emerald-600" : i === next ? "bg-(--brand-navy)" : "bg-(--line)"}`} />
+            ))}
+          </div>
+          <p className="m-0 mt-3 text-sm text-(--ink-soft)">
+            {next < 0 ? "ตั้งค่าครบแล้ว บริษัทของคุณพร้อมใช้งาน" : "ทำทีละข้อ ออกไปทำอย่างอื่นก่อนแล้วกลับมาทำต่อได้"}
+          </p>
+          {next < 0 && (
+            <Link href="/" className="mt-4 flex min-h-11 items-center justify-center rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white hover:brightness-110 sm:inline-flex">
+              ไปหน้าหลัก
+            </Link>
           )}
-        </div>
+        </section>
 
-        <ol className="m-0 flex list-none flex-col gap-2 p-0" data-testid="start-list">
-          {p.items.map((it, i) => (
-            <li key={it.key} className="flex items-center gap-2 rounded-(--radius-lg) border border-(--line) bg-(--bg) pr-3 hover:bg-(--bg-soft)">
-              <Link
-                href={it.href}
-                data-testid={`start-item-${it.key}`}
-                className="flex min-w-0 flex-1 items-center gap-3 p-4"
-              >
-                {it.done ? <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" /> : <Circle className="h-6 w-6 shrink-0 text-(--line)" />}
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-sm font-semibold ${it.done ? "text-(--ink-soft) line-through" : "text-(--ink)"}`}>
-                    {i + 1}. {it.title}
-                  </span>
-                  <span className="block text-xs text-(--ink-soft)">{it.why}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />
-              </Link>
-              <TeachButton tour={tourForChecklist(it.key)} testid="start-teach" />
-            </li>
-          ))}
+        <ol className="m-0 flex list-none flex-col divide-y divide-(--line) overflow-hidden rounded-(--radius-lg) border border-(--line) bg-(--bg) p-0" data-testid="start-list" aria-label="สิ่งที่ต้องทำ">
+          {p.items.map((it, i) => {
+            const current = i === next;
+            return (
+              <li key={it.key}>
+                <details open={current} className="group" data-testid={`start-step-${it.key}`}>
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-(--bg-soft) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--brand-navy) sm:px-6 [&::-webkit-details-marker]:hidden">
+                    {it.done ? (
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                        <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                        <span className="sr-only">เสร็จแล้ว</span>
+                      </span>
+                    ) : (
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${current ? "bg-(--brand-navy) text-white" : "border border-(--line) text-(--ink-soft)"}`}>{i + 1}</span>
+                    )}
+                    <span className={`min-w-0 flex-1 ${current ? "text-base font-semibold text-(--ink)" : it.done ? "text-sm text-(--ink-soft)" : "text-sm font-medium text-(--ink)"}`}>{it.title}{it.note && <span className="block text-xs font-normal text-(--ink-soft)" data-testid={`start-note-${it.key}`}>{it.note}</span>}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-(--ink-soft) group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
+                  </summary>
+                  <div className="px-4 pb-5 sm:pr-6 sm:pl-16">
+                    <p className="m-0 text-sm text-(--ink-soft)">{it.why}</p>
+                    <div data-step-go={p.self && !it.done ? stepId(it.key, it.href) : undefined} className="mt-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3 [&>button]:min-h-11 [&>button]:justify-center [&>button]:px-5">
+                      {it.direct ? (
+                        <Link
+                          href={it.href}
+                          data-testid={`start-go-${it.key}`}
+                          className={`inline-flex min-h-11 items-center justify-center rounded-(--radius) px-5 text-sm font-semibold ${it.done ? "border border-(--line) text-(--brand-navy) hover:bg-(--bg-soft)" : "bg-(--brand-navy) text-white hover:brightness-110"}`}
+                        >
+                          {it.done ? "เปิดดูหรือแก้ไข" : "เริ่มทำ"}
+                        </Link>
+                      ) : (
+                        <TeachButton tour={tourForChecklist(it.key)} label={it.done ? "ดูวิธีทำอีกครั้ง" : "เริ่มทำ"} primary={!it.done} testid="start-teach" />
+                      )}
+                      {!it.direct && <Link href={it.href} data-testid={`start-item-${it.key}`} className="inline-flex min-h-11 items-center justify-center rounded-(--radius) px-3 text-sm font-medium text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)">
+                        {it.done ? "เปิดหน้านี้" : "เปิดหน้านี้เอง ไม่ต้องมีคำแนะนำ"}
+                      </Link>}
+                    </div>
+                  </div>
+                </details>
+              </li>
+            );
+          })}
         </ol>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        {p.self && (
+          <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:px-6" data-testid="start-more">
+            <h2 className="m-0 text-sm font-semibold text-(--ink)">ตั้งค่าเพิ่มเติม ทำเมื่อไหร่ก็ได้</h2>
+            <div className="mt-1 flex flex-wrap gap-x-5">
+              {MODULE_GUIDES.filter((g) => !p.items.some((it) => it.key === `module:${g.code}`)).map((g) => (
+                <Link key={g.code} href={`/start/${g.code}`} className="inline-flex min-h-11 items-center text-sm font-medium text-(--brand-navy) hover:underline">
+                  {g.name}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="flex flex-col items-center gap-2 text-sm sm:flex-row sm:flex-wrap sm:justify-between [&>*]:inline-flex [&>*]:min-h-10 [&>*]:items-center">
           <Link href="/welcome" className="text-(--brand-navy) underline">
             ดูคู่มือวันแรกของแต่ละบทบาท
           </Link>
-          <span className="flex flex-wrap items-center gap-3">
-            <TeachButton tour="start" label="ดูวิธีใช้หน้านี้อีกครั้ง" testid="start-replay" />
-            <DismissToggle dismissed={p.dismissed} />
-          </span>
+          {p.self ? <CoachOnButton /> : <TeachButton tour="start" label="ดูวิธีใช้หน้านี้อีกครั้ง" testid="start-replay" />}
+          <DismissToggle dismissed={p.dismissed} />
         </div>
       </div>
     </LauncherPage>

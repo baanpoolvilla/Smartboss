@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Bug } from "lucide-react";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { IssueReportDialog } from "@/modules/report_task/components/issue-report/issue-report-dialog";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
  * Shared body for every route segment's `error.tsx` — same UI as the root
@@ -19,6 +20,7 @@ import { IssueReportDialog } from "@/modules/report_task/components/issue-report
  * screen, and Agents get an actual stack trace instead of "it broke".
  */
 export function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const tx = useReportSharedTx();
   const pathname = usePathname();
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -29,16 +31,13 @@ export function RouteError({ error, reset }: { error: Error & { digest?: string 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold">เกิดข้อผิดพลาดบางอย่าง</h1>
-        <p className="text-sm text-muted-foreground">
-          หน้านี้โหลดไม่สำเร็จ ลองรีเฟรชหรือกดปุ่มด้านล่างเพื่อลองใหม่
-        </p>
+        <h1 className="text-lg font-semibold">{tx.raw("k272")}</h1>
+        <p className="text-sm text-muted-foreground">{tx.raw("k273")}</p>
       </div>
       <div className="flex items-center gap-2">
-        <Button onClick={reset}>ลองใหม่</Button>
+        <Button onClick={reset}>{tx.raw("k274")}</Button>
         <Button variant="outline" onClick={() => setReportOpen(true)}>
-          <Bug className="h-4 w-4" /> แจ้งปัญหานี้
-        </Button>
+          <Bug className="h-4 w-4" />{tx.raw("k275")}</Button>
       </div>
       <IssueReportDialog
         open={reportOpen}

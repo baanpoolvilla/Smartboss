@@ -30,6 +30,7 @@ import { TimelineTaskWork } from "./timeline-task-work";
 import { barStyle, fmtDay, PersonDot, STATE_COLOR, STATE_LABEL, StatePill, TH_MONTH_SHORT } from "./project-ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useProjectsTx } from "@/lib/area-tx/projects";
 const ZOOM = { day: 30, week: 14, month: 5, quarter: 2, half: 1, year: 0.5 } as const;
 type Zoom = keyof typeof ZOOM;
 const ROW = 38;
@@ -63,6 +64,7 @@ export function ProjectTimeline({
   onOpenTask: (taskId: string) => void;
   onAddTask: (sectionId: string) => void;
 }) {
+  const tx = useProjectsTx();
   const ceo = useCeoTitle();
   const rescheduleTask = useTaskStore((s) => s.rescheduleTask);
   const items = allItems;
@@ -107,7 +109,7 @@ export function ProjectTimeline({
         by.set(k, [...(by.get(k) ?? []), i]);
       }
       for (const [k, its] of by) {
-        out.push({ kind: "group", key: k, name: k === "◆" ? "จุดสำคัญ" : (getUser(k)?.name ?? "ยังไม่มีผู้รับผิดชอบ"), items: its });
+        out.push({ kind: "group", key: k, name: k === "◆" ? tx.raw("k290") : (getUser(k)?.name ?? tx.raw("k291")), items: its });
         its.forEach((item) => out.push({ kind: "item", item }));
       }
       return out;
@@ -181,13 +183,13 @@ export function ProjectTimeline({
     if (project.shiftMode === "keep" && delta !== 0) {
       const plan = keepGapPlan(next, item.id, delta);
       plan.forEach((m) => applyMove(m, `เลื่อนตาม "${item.name}" (รักษาระยะห่าง)`));
-      if (plan.length) extra = ` · งานที่รออยู่เลื่อนตาม ${plan.length} รายการ`;
+      if (plan.length) extra = tx("k292", { p0: String(plan.length) });
     } else if (project.shiftMode === "auto" && conflictsOf(next).length) {
       const plan = cascadePlan(next);
       plan.forEach((m) => applyMove(m, `เลื่อนตาม "${item.name}"`));
-      if (plan.length) extra = ` · งานที่รออยู่เลื่อนตาม ${plan.length} รายการ`;
+      if (plan.length) extra = tx("k292", { p0: String(plan.length) });
     }
-    toast.success(`"${item.name}" → ${fmtDay(start)}${item.kind === "task" ? ` – ${fmtDay(end)}` : ""}${extra}`);
+    toast.success(`"${item.name}" → ${fmtDay(start, undefined, tx.en)}${item.kind === "task" ? ` – ${fmtDay(end, undefined, tx.en)}` : ""}${extra}`);
   }
 
   /** เลื่อนหลายงานพร้อมกันเท่ากัน `delta` วัน — งานที่รอพวกนี้อยู่เลื่อนตามกติกาของโปรเจกต์ (นับครั้งเดียว ไม่ซ้ำ) */
@@ -215,16 +217,16 @@ export function ProjectTimeline({
       followers = cascadePlan(next).filter((m) => !ids.has(m.id));
     }
     followers.forEach((m) => applyMove(m, "เลื่อนตามงานที่เลื่อนพร้อมกัน"));
-    toast.success(`เลื่อน ${group.length} งาน ${delta > 0 ? "+" : ""}${delta} วัน${followers.length ? ` · งานที่รออยู่เลื่อนตาม ${followers.length} รายการ` : ""}`);
+    toast.success(tx("k293", { p0: String(group.length), p1: String(delta > 0 ? "+" : ""), p2: String(delta), p3: String(followers.length ? tx("k292", { p0: String(followers.length) }) : "") }));
   }
 
   function addDependency(fromId: string, toId: string) {
     const to = byId.get(toId), from = byId.get(fromId);
     if (!to || !from || fromId === toId) return;
-    if (to.deps.includes(fromId)) { toast.message("ตั้งไว้อยู่แล้ว"); return; }
-    if (wouldCycle(items, fromId, toId)) { toast.error("ตั้งไม่ได้ — จะกลายเป็นรอกันวนไปมา"); return; }
+    if (to.deps.includes(fromId)) { toast.message(tx.raw("k294")); return; }
+    if (wouldCycle(items, fromId, toId)) { toast.error(tx.raw("k295")); return; }
     setDeps(to, [...to.deps, fromId]);
-    toast.success(`"${to.name}" ต้องรอ "${from.name}" แล้ว`);
+    toast.success(tx("k296", { p0: String(to.name), p1: String(from.name) }));
   }
   function setDeps(it: TimelineItem, deps: string[], rules: Record<string, ProjectDepRule> = it.depRules) {
     // เก็บเฉพาะวิธีรอของงานที่ยังรออยู่ และที่ไม่ใช่แบบปกติ
@@ -328,7 +330,7 @@ export function ProjectTimeline({
       if (!item) return;
       if (selectMode) {
         if (!canMove(item)) {
-          toast.message(item.state === "done" ? "งานนี้เสร็จแล้ว เลื่อนไม่ได้" : "คุณไม่มีสิทธิ์เลื่อนงานนี้");
+          toast.message(item.state === "done" ? tx.raw("k297") : tx.raw("k298"));
           return;
         }
         setPicked((prev) => {
@@ -402,17 +404,14 @@ export function ProjectTimeline({
         <div className="hidden items-center gap-2 rounded-lg border border-[#d5dbe6] bg-[#eaeef5] px-2.5 py-1.5 text-[12px] text-[var(--brand-navy)] sm:flex">
           <span aria-hidden>💡</span>
           <span className="min-w-0 flex-1 leading-snug">
-            <b>ลากแถบ</b> = เลื่อนวัน{canPlan ? "" : ` (เฉพาะผู้ดูแลโปรเจกต์/${ceo})`} · <b>ลากขอบขวา</b> = ยืด/หดวัน · <b>ลากจุดกลมท้ายแถบ</b> ไปวางบนอีกงาน = ต้องรอกัน · <b>กดแถบ</b> = เปิดงาน · <b>Shift/Ctrl+คลิก</b> หรือ <b>ลากกรอบในที่ว่าง</b> = เลือกหลายงาน แล้วลากพร้อมกัน
-          </span>
+            <b>{tx.raw("k299")}</b>{tx.raw("k300")}{canPlan ? "" : tx("k301", { p0: String(ceo) })} · <b>{tx.raw("k302")}</b>{tx.raw("k303")}<b>{tx.raw("k304")}</b>{tx.raw("k305")}<b>{tx.raw("k306")}</b>{tx.raw("k307")}<b>{tx.raw("k308")}</b>{tx.raw("k309")}<b>{tx.raw("k310")}</b>{tx.raw("k311")}</span>
           <button
             type="button"
-            aria-label="ปิดคำแนะนำ"
-            title="เข้าใจแล้ว"
+            aria-label={tx.raw("k312")}
+            title={tx.raw("k313")}
             className="flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-[11.5px] font-semibold hover:bg-white"
             onClick={() => { setTipHidden(true); try { localStorage.setItem("project-timeline-tip", "1"); } catch {} }}
-          >
-            เข้าใจแล้ว ✕
-          </button>
+          >{tx.raw("k314")}</button>
         </div>
       )}
 
@@ -423,20 +422,18 @@ export function ProjectTimeline({
           {(["day", "week", "month"] as Zoom[]).map((z) => (
             <button key={z} type="button" onClick={() => setZoom(z)} aria-pressed={zoom === z}
               className={cn("rounded-md px-3 py-1.5 text-[13px]", zoom === z ? "bg-[var(--bg)] font-semibold shadow-sm" : "text-[var(--ink-soft)]")}>
-              {{ day: "วัน", week: "สัปดาห์", month: "เดือน" }[z as "day" | "week" | "month"]}
+              {{ day: tx.raw("k315"), week: tx.raw("k316"), month: tx.raw("k317") }[z as "day" | "week" | "month"]}
             </button>
           ))}
         </div>
         <button type="button" className="ml-auto h-9 rounded-lg border border-[var(--line)] px-3 text-[13px] font-semibold active:bg-[var(--bg-soft)]"
-          onClick={() => { if (rightRef.current) rightRef.current.scrollTo({ left: Math.max(0, (dayNum(today) - lo) * W - 60), behavior: "smooth" }); }}>
-          วันนี้
-        </button>
+          onClick={() => { if (rightRef.current) rightRef.current.scrollTo({ left: Math.max(0, (dayNum(today) - lo) * W - 60), behavior: "smooth" }); }}>{tx.raw("k318")}</button>
         {canPlan && (
           <button type="button" aria-pressed={selectMode}
             className={cn("h-9 rounded-lg border px-3 text-[13px] font-semibold",
               selectMode ? "border-[var(--brand-navy)] bg-[#dde3ee] text-[var(--brand-navy)]" : "border-[var(--line)] active:bg-[var(--bg-soft)]")}
             onClick={() => { setSelectMode((v) => !v); setPicked(new Set()); setOffset(0); }}>
-            {selectMode ? "เสร็จ" : "เลือกเลื่อน"}
+            {selectMode ? tx.raw("k319") : tx.raw("k320")}
           </button>
         )}
       </div>
@@ -446,75 +443,66 @@ export function ProjectTimeline({
           {(["day", "week", "month", "quarter", "half", "year"] as Zoom[]).map((z) => (
             <button key={z} type="button" onClick={() => setZoom(z)} aria-pressed={zoom === z}
               className={cn("rounded-md px-3 py-1 text-[13px]", zoom === z ? "bg-[var(--bg)] font-semibold shadow-sm" : "text-[var(--ink-soft)]")}>
-              {{ day: "วัน", week: "สัปดาห์", month: "เดือน", quarter: "ไตรมาส", half: "ครึ่งปี", year: "ปี" }[z]}
+              {{ day: tx.raw("k315"), week: tx.raw("k316"), month: tx.raw("k317"), quarter: tx.raw("k321"), half: tx.raw("k322"), year: tx.raw("k323") }[z]}
             </button>
           ))}
         </div>
         <button type="button" className="h-8 rounded-lg border border-[var(--line)] px-3 text-[13px] hover:bg-[var(--bg-soft)]"
-          onClick={() => { if (rightRef.current) rightRef.current.scrollTo({ left: Math.max(0, (dayNum(today) - lo) * W - 200), behavior: "smooth" }); }}>
-          ไปที่วันนี้
-        </button>
+          onClick={() => { if (rightRef.current) rightRef.current.scrollTo({ left: Math.max(0, (dayNum(today) - lo) * W - 200), behavior: "smooth" }); }}>{tx.raw("k324")}</button>
         {picked.size > 0 && (
-          <span className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--brand-navy)] bg-[#dde3ee] px-2.5 text-[12.5px] font-semibold text-[var(--brand-navy)]">
-            เลือก {picked.size} งาน · ลากแถบใดก็ได้เพื่อเลื่อนพร้อมกัน
-            <button type="button" className="cursor-pointer rounded px-1 font-normal underline hover:bg-white" onClick={() => setPicked(new Set())}>
-              ล้าง
-            </button>
+          <span className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--brand-navy)] bg-[#dde3ee] px-2.5 text-[12.5px] font-semibold text-[var(--brand-navy)]">{tx.raw("k325")}{picked.size}{tx.raw("k326")}<button type="button" className="cursor-pointer rounded px-1 font-normal underline hover:bg-white" onClick={() => setPicked(new Set())}>{tx.raw("k327")}</button>
           </span>
         )}
         {canEdit && (
           <>
-            <button type="button" className="h-8 rounded-lg border border-[var(--line)] px-3 text-[13px] hover:bg-[var(--bg-soft)]" onClick={() => onAddTask(project.sections[0]?.id ?? "")}>+ งาน</button>
+            <button type="button" className="h-8 rounded-lg border border-[var(--line)] px-3 text-[13px] hover:bg-[var(--bg-soft)]" onClick={() => onAddTask(project.sections[0]?.id ?? "")}>{tx.raw("k249")}</button>
             <button type="button" className="h-8 rounded-lg border border-[var(--line)] px-3 text-[13px] hover:bg-[var(--bg-soft)]"
               onClick={() => {
                 const id = addMilestone(project.id, { name: "จุดสำคัญใหม่", date: shiftDays(today, 7), sectionId: project.sections[project.sections.length - 1]?.id ?? "" });
                 setSel(id);
-                toast.success("เพิ่มจุดสำคัญ แล้ว · แก้ชื่อ/วันได้ในแผงด้านล่าง");
-              }}>
-              + จุดสำคัญ
-            </button>
+                toast.success(tx.raw("k328"));
+              }}>{tx.raw("k248")}</button>
           </>
         )}
         {tipHidden && (
-          <button type="button" className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--line)] px-2.5 text-[12.5px] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--brand-navy)]" title="วิธีใช้ไทม์ไลน์" aria-label="วิธีใช้ไทม์ไลน์"
-            onClick={() => { setTipHidden(false); try { localStorage.removeItem("project-timeline-tip"); } catch {} }}>ⓘ วิธีใช้</button>
+          <button type="button" className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[var(--line)] px-2.5 text-[12.5px] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--brand-navy)]" title={tx.raw("k329")} aria-label={tx.raw("k329")}
+            onClick={() => { setTipHidden(false); try { localStorage.removeItem("project-timeline-tip"); } catch {} }}>{tx.raw("k330")}</button>
         )}
         <details className="relative">
-          <summary className="inline-flex h-8 cursor-pointer list-none items-center rounded-lg border border-[var(--line)] px-3 text-[13px] hover:bg-[var(--bg-soft)]">ตัวเลือก ⚙</summary>
+          <summary className="inline-flex h-8 cursor-pointer list-none items-center rounded-lg border border-[var(--line)] px-3 text-[13px] hover:bg-[var(--bg-soft)]">{tx.raw("k331")}</summary>
           <div className="absolute left-0 top-[calc(100%+6px)] z-20 grid w-max max-w-[86vw] gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3 text-xs shadow-xl">
-            <span className="text-[var(--ink-soft)]">จัดกลุ่มแถว</span>
+            <span className="text-[var(--ink-soft)]">{tx.raw("k332")}</span>
             <div className="inline-flex w-max rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5">
               {(["section", "person"] as const).map((g) => (
                 <button key={g} type="button" onClick={() => setGroupBy(g)} aria-pressed={groupBy === g}
                   className={cn("rounded-md px-3 py-1", groupBy === g ? "bg-[var(--bg)] font-semibold shadow-sm" : "text-[var(--ink-soft)]")}>
-                  {g === "section" ? "ตามช่วงงาน" : "ตามคน"}
+                  {g === "section" ? tx.raw("k136") : tx.raw("k333")}
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} className="accent-[var(--brand-green)]" />ซ่อนงานที่เสร็จแล้ว</label>
-            <span className="text-[var(--ink-soft)]">เมื่อเลื่อนงาน {canPlan ? "" : "(ตั้งได้เฉพาะผู้ดูแลโปรเจกต์)"}</span>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} className="accent-[var(--brand-green)]" />{tx.raw("k334")}</label>
+            <span className="text-[var(--ink-soft)]">{tx.raw("k335")}{canPlan ? "" : tx.raw("k336")}</span>
             <select disabled={!canPlan} value={project.shiftMode} onChange={(e) => updateProject(project.id, { shiftMode: e.target.value as Project["shiftMode"] })}
               className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2 py-1 text-base sm:text-xs">
-              <option value="ask">ถามก่อนเลื่อนงานที่รออยู่</option>
-              <option value="auto">เลื่อนงานที่รออยู่ตามทันที</option>
-              <option value="keep">เลื่อนตาม + รักษาระยะห่างเดิม</option>
+              <option value="ask">{tx.raw("k337")}</option>
+              <option value="auto">{tx.raw("k338")}</option>
+              <option value="keep">{tx.raw("k339")}</option>
             </select>
             {/* ตัวอย่างสั้น ๆ — ชื่อตัวเลือกอย่างเดียวคนอ่านไม่เข้าใจ */}
-            <p className="m-0 max-w-64 text-[11.5px] leading-relaxed text-[var(--ink-soft)]">
-              ตัวอย่าง: เลื่อน &quot;เดินไฟ&quot; ช้าไป 3 วัน แล้ว &quot;ติดโคม&quot; รอเดินไฟอยู่ →{" "}
+            <p className="m-0 max-w-64 text-[11.5px] leading-relaxed text-[var(--ink-soft)]">{tx.raw("k340")}{" "}
               {{
-                ask: "ขึ้นแถบเตือนสีแดง ให้กดปุ่มเลื่อนติดโคมตามเอง",
-                auto: "ติดโคมเลื่อนไปเริ่มหลังเดินไฟเสร็จทันที (เลื่อนเท่าที่จำเป็น)",
-                keep: "ติดโคมเลื่อนไป 3 วันเท่ากันเสมอ แม้ยังไม่ชน (ช่องว่างระหว่างงานเท่าเดิม)",
+                ask: tx.raw("k341"),
+                auto: tx.raw("k342"),
+                keep: tx.raw("k343"),
               }[project.shiftMode]}
             </p>
           </div>
         </details>
         <div className="ml-auto hidden flex-wrap gap-3 text-[11px] text-[var(--ink-soft)] sm:flex">
           {(["todo", "doing", "done", "late"] as const).map((k) => (
-            <span key={k} className="inline-flex items-center gap-1"><i className="inline-block h-2.5 w-4 rounded-sm" style={{ background: barStyle(k).background, border: barStyle(k).border }} />{STATE_LABEL[k]}</span>
+            <span key={k} className="inline-flex items-center gap-1"><i className="inline-block h-2.5 w-4 rounded-sm" style={{ background: barStyle(k).background, border: barStyle(k).border }} />{tx.label(STATE_LABEL[k])}</span>
           ))}
-          <span className="inline-flex items-center gap-1"><i className="inline-block h-2 w-2 rotate-45 rounded-[1px]" style={{ background: "var(--chart-violet)" }} />จุดสำคัญ</span>
+          <span className="inline-flex items-center gap-1"><i className="inline-block h-2 w-2 rotate-45 rounded-[1px]" style={{ background: "var(--chart-violet)" }} />{tx.raw("k344")}</span>
         </div>
       </div>
 
@@ -522,7 +510,7 @@ export function ProjectTimeline({
         {/* ซ้าย: ชื่อแถว (จอคอม) — มือถือไม่มีคอลัมน์นี้ ชื่ออยู่บนแถบแทน */}
         <div className="z-[2] hidden min-w-0 border-r border-[var(--line)] bg-[var(--bg)] sm:block">
           <div className="flex items-end border-b border-[var(--line)] px-2.5 pb-1.5 text-xs font-semibold text-[var(--ink-soft)]" style={{ height: HEAD }}>
-            {groupBy === "section" ? "งาน / ช่วงงาน" : "งาน / คน"}
+            {groupBy === "section" ? tx.raw("k345") : tx.raw("k346")}
           </div>
           {rows.map((r, idx) =>
             r.kind === "group" ? (
@@ -530,7 +518,7 @@ export function ProjectTimeline({
                 className="flex items-center gap-2 border-b border-[var(--line)] bg-[var(--bg-soft)] px-3 text-[13px] font-bold text-[var(--ink)]" style={{ height: ROW }}>
                 <span className="min-w-0 flex-1 truncate">{r.name}</span>
                 {canEdit && groupBy === "section" && (
-                  <button type="button" className="rounded px-1 text-[var(--ink-soft)] hover:bg-[var(--bg)]" title="เพิ่มงานในช่วงนี้" onClick={() => onAddTask(r.key)}>＋</button>
+                  <button type="button" className="rounded px-1 text-[var(--ink-soft)] hover:bg-[var(--bg)]" title={tx.raw("k347")} onClick={() => onAddTask(r.key)}>＋</button>
                 )}
               </div>
             ) : (
@@ -543,7 +531,7 @@ export function ProjectTimeline({
                   sel === r.item.id && "!bg-[#dde3ee] shadow-[inset_3px_0_0_var(--brand-navy)]"
                 )}
                 style={{ height: ROW }}>
-                {r.item.parentId && groupBy === "section" && <span className="-mr-1 pl-3 text-[var(--ink-soft)]" aria-label="งานย่อย">↳</span>}
+                {r.item.parentId && groupBy === "section" && <span className="-mr-1 pl-3 text-[var(--ink-soft)]" aria-label={tx.raw("k153")}>↳</span>}
                 {r.item.kind === "milestone" ? <span style={{ color: "var(--chart-violet)" }}>◆</span> : r.item.assigneeIds[0] ? <PersonDot userId={r.item.assigneeIds[0]} size={20} /> : <span className="w-5" />}
                 <span className={cn("min-w-0 flex-1 truncate", r.item.parentId ? "text-[13px] text-[var(--ink-soft)]" : "text-[13.5px]", r.item.state === "done" && "text-[var(--ink-soft)] line-through", r.item.state === "late" && "font-semibold text-red-600")}>{r.item.name}</span>
               </button>
@@ -562,13 +550,13 @@ export function ProjectTimeline({
               return (
                 <div key={d}>
                   {(hol || (we && (zoom === "day" || zoom === "week"))) && (
-                    <div className="absolute bottom-0" title={hol ? "วันหยุดบริษัท" : undefined}
+                    <div className="absolute bottom-0" title={hol ? tx.raw("k348") : undefined}
                       style={{ left: x, width: W, top: HEAD, background: hol ? "repeating-linear-gradient(135deg, var(--bg-soft) 0 4px, var(--line) 4px 5px)" : "var(--bg-soft)" }} />
                   )}
                   {(dt.getUTCDate() === 1 || k === 0) && (zoom !== "year" || dt.getUTCMonth() % 3 === 0 || k === 0) && (
                     <div className="absolute top-1 whitespace-nowrap border-l border-[var(--line)] pl-1 text-xs font-bold" style={{ left: x }}>
                       {/* ซูมไกล (ครึ่งปี/ปี) เดือนแคบ — ใส่ปีเฉพาะมกราคม/คอลัมน์แรก ไม่ให้ตัวหนังสือทับกัน */}
-                      {TH_MONTH_SHORT[dt.getUTCMonth()]}{zoom !== "half" && zoom !== "year" || dt.getUTCMonth() === 0 || k === 0 ? ` ${dt.getUTCFullYear() + 543}` : ""}
+                      {tx.label(TH_MONTH_SHORT[dt.getUTCMonth()])}{zoom !== "half" && zoom !== "year" || dt.getUTCMonth() === 0 || k === 0 ? ` ${tx.en ? dt.getUTCFullYear() : dt.getUTCFullYear() + 543}` : ""}
                     </div>
                   )}
                   {showDay && (
@@ -582,7 +570,7 @@ export function ProjectTimeline({
             <div className="absolute inset-x-0 border-b border-[var(--line)]" style={{ top: HEAD - 1 }} />
             {/* เส้นวันนี้ */}
             <div className="pointer-events-none absolute bottom-0 z-[3] w-0.5" style={{ left: (dayNum(today) - lo) * W + W / 2, top: 20, background: "var(--chart-red)" }}>
-              <span className="absolute -top-0.5 left-1 whitespace-nowrap text-[10px] font-bold" style={{ color: "var(--chart-red)" }}>วันนี้</span>
+              <span className="absolute -top-0.5 left-1 whitespace-nowrap text-[10px] font-bold" style={{ color: "var(--chart-red)" }}>{tx.raw("k318")}</span>
             </div>
 
             {/* พื้นแถว: เส้นแบ่งแถวลากเต็มความกว้าง + สลับสีเว้นแถว + ไฮไลต์แถวที่ชี้/เลือก (ตรงกับฝั่งชื่องาน) */}
@@ -638,13 +626,13 @@ export function ProjectTimeline({
               if (it.kind === "milestone") {
                 return (
                   <div key={it.id}>
-                    <div data-bar={it.id} title={`${it.name} · ${fmtDay(pv?.start ?? it.start)}`}
+                    <div data-bar={it.id} title={`${it.name} · ${fmtDay(pv?.start ?? it.start, undefined, tx.en)}`}
                       className={cn("absolute z-[2] h-4 w-4 rotate-45 rounded-[2px]", draggable ? "cursor-grab" : "cursor-pointer", sel === it.id && "outline outline-2 outline-offset-2 outline-[var(--ink)]", isPicked && "outline outline-2 outline-offset-2 outline-[var(--brand-navy)] ring-4 ring-[var(--brand-navy)]/20")}
                       style={{ left: g.left, top: y + 11, background: it.state === "done" ? STATE_COLOR.done : it.state === "late" ? STATE_COLOR.late : "var(--chart-violet)" }}>
                       {canEdit && !coarse && <span data-cn="1" className="absolute -right-4 top-0.5 h-2.5 w-2.5 -rotate-45 cursor-crosshair rounded-full border-2 border-[var(--ink)] bg-[var(--bg)] opacity-0 hover:opacity-100" />}
                     </div>
                     <div className="pointer-events-none absolute z-[2] whitespace-nowrap text-[11.5px] font-semibold" style={{ left: g.left + 26, top: y + 10 }}>
-                      {it.name} · {fmtDay(pv?.start ?? it.start)}
+                      {it.name} · {fmtDay(pv?.start ?? it.start, undefined, tx.en)}
                     </div>
                   </div>
                 );
@@ -655,7 +643,7 @@ export function ProjectTimeline({
               // ชื่อพอดีในแถบไหม (~7px ต่อตัว ไม่นับสระบน/ล่าง·วรรณยุกต์ไทยที่ไม่กินที่) — ไม่พอ = เขียนไว้ข้างขวาแถบ
               const fits = g.w > it.name.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length * 7 + 22;
               return (
-                <div key={it.id} data-bar={it.id} title={`${it.name} · ${fmtDay(pv?.start ?? it.start)} – ${fmtDay(pv?.end ?? it.end)}`}
+                <div key={it.id} data-bar={it.id} title={`${it.name} · ${fmtDay(pv?.start ?? it.start, undefined, tx.en)} – ${fmtDay(pv?.end ?? it.end, undefined, tx.en)}`}
                   className={cn("group absolute z-[2] flex select-none items-center gap-1 rounded-md px-2 font-semibold shadow-sm", sub ? "text-[10.5px]" : "text-[12px]",
                     draggable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer", sel === it.id && "outline outline-2 outline-offset-1 outline-[var(--ink)]", isPicked && "outline outline-2 outline-offset-1 outline-[var(--brand-navy)] ring-4 ring-[var(--brand-navy)]/25")}
                   style={{ left: g.left, width: g.w, top: y + (ROW - barH) / 2, height: barH, background: bs.background, color: bs.color, border: bs.border, opacity: it.state === "done" ? 0.75 : 1, touchAction: draggable ? "none" : "auto" }}>
@@ -668,7 +656,7 @@ export function ProjectTimeline({
                   )}
                   {draggable && <span data-rz="1" className="absolute inset-y-0 right-0 w-2 cursor-ew-resize" />}
                   {canEdit && !coarse && (
-                    <span data-cn="1" title="ลากไปวางบนงานที่ต้องรองานนี้"
+                    <span data-cn="1" title={tx.raw("k349")}
                       className="absolute -right-4 top-1/2 h-2.5 w-2.5 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-[var(--ink)] bg-[var(--bg)] opacity-0 group-hover:opacity-100" />
                   )}
                 </div>
@@ -696,7 +684,7 @@ export function ProjectTimeline({
                   const rule = it.depRules[d];
                   const bad = dayNum(pb?.start ?? it.start) < earliestAfter(pa ? { ...pre, start: pa.start, end: pa.end } : pre, rule);
                   const lag = Math.max(0, Math.round(rule?.lag ?? 0));
-                  const tag = lag ? <text key={`${d}>${it.id}-t`} x={b.x1 - 4} y={b.y - 7} textAnchor="end" fontSize="10" fontWeight="700" fill={bad ? "var(--chart-red)" : "var(--ink-soft)"}>+{lag}ว</text> : null;
+                  const tag = lag ? <text key={`${d}>${it.id}-t`} x={b.x1 - 4} y={b.y - 7} textAnchor="end" fontSize="10" fontWeight="700" fill={bad ? "var(--chart-red)" : "var(--ink-soft)"}>+{lag}{tx.raw("k350")}</text> : null;
                   // เริ่มพร้อมกันได้: ลากเส้นจาก "หัว" งานก่อนหน้า ไปหัวงานนี้
                   if (rule?.type === "ss") {
                     const left = Math.min(a.x1, b.x1) - 10;
@@ -716,18 +704,15 @@ export function ProjectTimeline({
 
       {conflicts.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-[13px] text-red-700 dark:bg-red-950/40 dark:text-red-300">
-          <span>⚠ <b>{conflicts.length} งานเริ่มก่อนงานที่ต้องรอเสร็จ:</b> {conflicts.map(([a, b]) => `${b.name} (รอ ${a.name})`).join(", ")}</span>
+          <span>⚠ <b>{conflicts.length}{tx.raw("k351")}</b> {conflicts.map(([a, b]) => tx("k352", { p0: String(b.name), p1: String(a.name) })).join(", ")}</span>
           {canPlan && (
             <button type="button" className="ml-auto rounded-lg border border-red-200 bg-[var(--bg)] px-3 py-1 text-xs text-[var(--ink)] dark:border-red-900"
-              onClick={() => { const plan = cascadePlan(items); plan.forEach((m) => applyMove(m, "เลื่อนตามงานที่ต้องรอ (ไทม์ไลน์)")); toast.success(`เลื่อนงานที่ต่อกันแล้ว ${plan.length} รายการ · แจ้งผู้รับผิดชอบแล้ว`); }}>
-              เลื่อนงานที่ต่อกันตาม
-            </button>
+              onClick={() => { const plan = cascadePlan(items); plan.forEach((m) => applyMove(m, "เลื่อนตามงานที่ต้องรอ (ไทม์ไลน์)")); toast.success(tx("k353", { p0: String(plan.length) })); }}>{tx.raw("k354")}</button>
           )}
         </div>
       ) : impact.late.length > 0 ? (
         <div className="rounded-xl bg-red-50 px-3 py-2.5 text-[13px] text-red-700 dark:bg-red-950/40 dark:text-red-300">
-          ⚠ <b>{impact.late.map((l) => l.name).join(", ")}</b> เลยกำหนดแล้ว
-          {impact.affected.length > 0 && <> · มีงานรออยู่ {impact.affected.length} รายการ{impact.affected.some((a) => a.kind === "milestone") && <> รวมจุดสำคัญ <b>{impact.affected.filter((a) => a.kind === "milestone").map((a) => a.name).join(", ")}</b></>}</>}
+          ⚠ <b>{impact.late.map((l) => l.name).join(", ")}</b>{tx.raw("k355")}{impact.affected.length > 0 && <>{tx.raw("k356")}{impact.affected.length}{tx.raw("k357")}{impact.affected.some((a) => a.kind === "milestone") && <>{tx.raw("k358")}<b>{impact.affected.filter((a) => a.kind === "milestone").map((a) => a.name).join(", ")}</b></>}</>}
         </div>
       ) : null}
 
@@ -736,28 +721,23 @@ export function ProjectTimeline({
         <div className="fixed inset-x-3 bottom-[84px] z-40 rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3 shadow-[0_8px_30px_rgba(0,0,0,0.18)] sm:hidden">
           <div className="flex items-center justify-between gap-2 text-[13px]">
             <span className="font-semibold text-[var(--ink)]">
-              {picked.size ? `เลือก ${picked.size} งาน` : "แตะแถบงานที่จะเลื่อน (แตะได้หลายอัน)"}
+              {picked.size ? tx("k359", { p0: String(picked.size) }) : tx.raw("k360")}
             </span>
             <button type="button" className="rounded-md px-2 py-1 text-[var(--ink-soft)] active:bg-[var(--bg-soft)]"
-              onClick={() => { setSelectMode(false); setPicked(new Set()); setOffset(0); }}>
-              ยกเลิก
-            </button>
+              onClick={() => { setSelectMode(false); setPicked(new Set()); setOffset(0); }}>{tx.raw("k45")}</button>
           </div>
           <div className="mt-2 flex items-center gap-1.5">
             {[-7, -1].map((n) => (
               <button key={n} type="button" disabled={!picked.size} onClick={() => setOffset((o) => o + n)}
                 className="h-10 flex-1 rounded-lg border border-[var(--line)] text-[13px] font-semibold active:bg-[var(--bg-soft)] disabled:opacity-40">
-                {n} วัน
-              </button>
+                {n}{tx.raw("k145")}</button>
             ))}
             <span className="w-16 shrink-0 text-center text-[15px] font-bold tabular-nums text-[var(--brand-navy)]">
-              {offset > 0 ? `+${offset}` : offset} วัน
-            </span>
+              {offset > 0 ? `+${offset}` : offset}{tx.raw("k145")}</span>
             {[1, 7].map((n) => (
               <button key={n} type="button" disabled={!picked.size} onClick={() => setOffset((o) => o + n)}
                 className="h-10 flex-1 rounded-lg border border-[var(--line)] text-[13px] font-semibold active:bg-[var(--bg-soft)] disabled:opacity-40">
-                +{n} วัน
-              </button>
+                +{n}{tx.raw("k145")}</button>
             ))}
           </div>
           <button type="button" disabled={!picked.size || !offset}
@@ -767,8 +747,7 @@ export function ProjectTimeline({
               setOffset(0);
               setPicked(new Set());
               setSelectMode(false);
-            }}>
-            บันทึก{picked.size && offset ? ` · เลื่อน ${picked.size} งาน ${offset > 0 ? "+" : ""}${offset} วัน` : ""}
+            }}>{tx.raw("k113")}{picked.size && offset ? tx("k361", { p0: String(picked.size), p1: String(offset > 0 ? "+" : ""), p2: String(offset) }) : ""}
           </button>
         </div>
       )}
@@ -787,7 +766,7 @@ export function ProjectTimeline({
           onMove={(start, end) => commitMove(selItem, start, end)}
           onSetDeps={(deps) => setDeps(selItem, deps)}
           onSetRule={(d, rule) => setDeps(selItem, selItem.deps, { ...selItem.depRules, [d]: rule })}
-          onRemoveMilestone={() => { removeMilestone(project.id, selItem.id); setSel(null); toast.success("ลบจุดสำคัญ แล้ว"); }}
+          onRemoveMilestone={() => { removeMilestone(project.id, selItem.id); setSel(null); toast.success(tx.raw("k362")); }}
           onUpdateMilestone={(patch) => updateMilestone(project.id, selItem.id, patch)}
         />
       )}
@@ -824,6 +803,7 @@ function ItemDetail({
   onRemoveMilestone: () => void;
   onUpdateMilestone: (patch: { name?: string; date?: string; doneAt?: string | undefined; sectionId?: string }) => void;
 }) {
+  const tx = useProjectsTx();
   const ceo = useCeoTitle();
   const byId = new Map(items.map((i) => [i.id, i]));
   const waiting = items.filter((i) => i.deps.includes(item.id));
@@ -846,10 +826,10 @@ function ItemDetail({
           <h3 className="m-0 min-w-0 flex-1 text-base font-semibold">{item.kind === "milestone" ? "◆ " : ""}{item.name}</h3>
         )}
         <StatePill state={item.state} />
-        <button type="button" onClick={onClose} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1 text-xs">ปิด</button>
+        <button type="button" onClick={onClose} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1 text-xs">{tx.raw("k8")}</button>
       </div>
       <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[13.5px]">
-        <dt className="text-[var(--ink-soft)]">ช่วงงาน</dt>
+        <dt className="text-[var(--ink-soft)]">{tx.raw("k363")}</dt>
         <dd className="m-0">
           {item.kind === "milestone" && canEdit ? (
             <select value={item.sectionId} onChange={(e) => onUpdateMilestone({ sectionId: e.target.value })} className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 text-base sm:text-sm">
@@ -859,28 +839,28 @@ function ItemDetail({
         </dd>
         {item.kind === "task" && (
           <>
-            <dt className="text-[var(--ink-soft)]">ผู้รับผิดชอบ</dt>
+            <dt className="text-[var(--ink-soft)]">{tx.raw("k140")}</dt>
             <dd className="m-0 flex flex-wrap gap-2">{item.assigneeIds.map((id) => <span key={id} className="inline-flex items-center gap-1.5"><PersonDot userId={id} size={20} />{getUser(id)?.name}</span>)}</dd>
           </>
         )}
-        <dt className="text-[var(--ink-soft)]">{item.kind === "milestone" ? "วันที่" : "วันเริ่ม"}</dt>
+        <dt className="text-[var(--ink-soft)]">{item.kind === "milestone" ? tx.raw("k364") : tx.raw("k14")}</dt>
         <dd className="m-0 flex items-center gap-2">
-          {canMove && <button type="button" className={stepBtn} aria-label="เร็วขึ้น 1 วัน" onClick={() => step(-1, item.kind === "milestone" ? -1 : 0)}>−</button>}
-          <b className="min-w-24 text-center tabular-nums">{fmtDay(item.start, true)}</b>
-          {canMove && <button type="button" className={stepBtn} aria-label="ช้าลง 1 วัน" onClick={() => step(1, item.kind === "milestone" ? 1 : 0)}>+</button>}
+          {canMove && <button type="button" className={stepBtn} aria-label={tx.raw("k365")} onClick={() => step(-1, item.kind === "milestone" ? -1 : 0)}>−</button>}
+          <b className="min-w-24 text-center tabular-nums">{fmtDay(item.start, true, tx.en)}</b>
+          {canMove && <button type="button" className={stepBtn} aria-label={tx.raw("k366")} onClick={() => step(1, item.kind === "milestone" ? 1 : 0)}>+</button>}
         </dd>
         {item.kind === "task" && (
           <>
-            <dt className="text-[var(--ink-soft)]">กำหนดส่ง</dt>
+            <dt className="text-[var(--ink-soft)]">{tx.raw("k139")}</dt>
             <dd className="m-0 flex items-center gap-2">
-              {canMove && <button type="button" className={stepBtn} aria-label="ส่งเร็วขึ้น 1 วัน" onClick={() => step(0, -1)}>−</button>}
-              <b className="min-w-24 text-center tabular-nums">{fmtDay(item.end, true)}</b>
-              {canMove && <button type="button" className={stepBtn} aria-label="ส่งช้าลง 1 วัน" onClick={() => step(0, 1)}>+</button>}
-              <span className="text-xs text-[var(--ink-soft)]">({dayNum(item.end) - dayNum(item.start) + 1} วัน)</span>
+              {canMove && <button type="button" className={stepBtn} aria-label={tx.raw("k367")} onClick={() => step(0, -1)}>−</button>}
+              <b className="min-w-24 text-center tabular-nums">{fmtDay(item.end, true, tx.en)}</b>
+              {canMove && <button type="button" className={stepBtn} aria-label={tx.raw("k368")} onClick={() => step(0, 1)}>+</button>}
+              <span className="text-xs text-[var(--ink-soft)]">({dayNum(item.end) - dayNum(item.start) + 1}{tx.raw("k369")}</span>
             </dd>
           </>
         )}
-        <dt className="text-[var(--ink-soft)]">ต้องรอ</dt>
+        <dt className="text-[var(--ink-soft)]">{tx.raw("k152")}</dt>
         <dd className="m-0 flex flex-wrap items-center gap-1.5">
           {item.deps.map((d) => {
             const rule = item.depRules[d] ?? {};
@@ -892,29 +872,25 @@ function ItemDetail({
                   <>
                     {/* วิธีรอ: หลังเสร็จ (ปกติ) / เริ่มพร้อมกันได้ — จุดสำคัญไม่มีช่วงเวลา เลยมีแค่แบบปกติ */}
                     {pre?.kind === "task" && (
-                      <select aria-label="วิธีรอ" value={rule.type ?? "fs"} onChange={(e) => onSetRule(d, { ...rule, type: e.target.value === "ss" ? "ss" : undefined })}
+                      <select aria-label={tx.raw("k260")} value={rule.type ?? "fs"} onChange={(e) => onSetRule(d, { ...rule, type: e.target.value === "ss" ? "ss" : undefined })}
                         className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 py-0.5 text-base sm:text-xs">
-                        <option value="fs">เริ่มหลังเสร็จ</option>
-                        <option value="ss">เริ่มพร้อมกันได้</option>
+                        <option value="fs">{tx.raw("k261")}</option>
+                        <option value="ss">{tx.raw("k262")}</option>
                       </select>
                     )}
-                    <label className="inline-flex items-center gap-1 text-[var(--ink-soft)]">
-                      + รอ
-                      <input type="number" min={0} max={365} inputMode="numeric" aria-label="รอเพิ่มกี่วัน" value={rule.lag ?? 0}
+                    <label className="inline-flex items-center gap-1 text-[var(--ink-soft)]">{tx.raw("k263")}<input type="number" min={0} max={365} inputMode="numeric" aria-label={tx.raw("k264")} value={rule.lag ?? 0}
                         onChange={(e) => onSetRule(d, { ...rule, lag: Math.min(365, Math.max(0, Math.round(Number(e.target.value) || 0))) || undefined })}
-                        className="w-12 rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 py-0.5 text-center text-base tabular-nums sm:text-xs" />
-                      วัน
-                    </label>
-                    <button type="button" aria-label="เลิกรอ" className="text-[var(--ink-soft)]" onClick={() => onSetDeps(item.deps.filter((x) => x !== d))}>✕</button>
+                        className="w-12 rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 py-0.5 text-center text-base tabular-nums sm:text-xs" />{tx.raw("k265")}</label>
+                    <button type="button" aria-label={tx.raw("k266")} className="text-[var(--ink-soft)]" onClick={() => onSetDeps(item.deps.filter((x) => x !== d))}>✕</button>
                   </>
-                ) : depRuleLabel(rule) ? <span className="text-[var(--ink-soft)]">({depRuleLabel(rule)})</span> : null}
+                ) : depRuleLabel(rule, tx.en) ? <span className="text-[var(--ink-soft)]">({depRuleLabel(rule, tx.en)})</span> : null}
               </span>
             );
           })}
           {canEdit && (
             <select value="" onChange={(e) => e.target.value && onSetDeps([...item.deps, e.target.value])}
               className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2 py-0.5 text-base sm:text-xs">
-              <option value="">+ เพิ่มงานที่ต้องรอ</option>
+              <option value="">{tx.raw("k267")}</option>
               {items.filter((x) => x.id !== item.id && !item.deps.includes(x.id) && !wouldCycle(items, x.id, item.id)).map((x) => (
                 <option key={x.id} value={x.id}>{x.kind === "milestone" ? "◆ " : ""}{x.name}</option>
               ))}
@@ -922,28 +898,28 @@ function ItemDetail({
           )}
           {!item.deps.length && !canEdit && "—"}
         </dd>
-        <dt className="text-[var(--ink-soft)]">งานที่รออยู่</dt>
+        <dt className="text-[var(--ink-soft)]">{tx.raw("k370")}</dt>
         <dd className="m-0">{waiting.length ? waiting.map((w) => w.name).join(", ") : "—"}</dd>
       </dl>
       <div className="flex flex-wrap gap-2">
         {item.kind === "task" ? (
-          <button type="button" onClick={() => onOpenTask(item.id)} className="rounded-lg bg-[var(--brand-green)] px-3 py-1.5 text-sm font-semibold text-white">เปิดงาน (ความคิดเห็น ไฟล์ เช็คลิสต์)</button>
+          <button type="button" onClick={() => onOpenTask(item.id)} className="rounded-lg bg-[var(--brand-green)] px-3 py-1.5 text-sm font-semibold text-white">{tx.raw("k371")}</button>
         ) : (
           canEdit && (
             <>
               <button type="button" onClick={() => onUpdateMilestone({ doneAt: item.milestone?.doneAt ? undefined : new Date().toISOString() })}
                 className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-sm">
-                {item.milestone?.doneAt ? "ยกเลิกว่าถึงแล้ว" : "✓ ถึงจุดสำคัญ นี้แล้ว"}
+                {item.milestone?.doneAt ? tx.raw("k372") : tx.raw("k373")}
               </button>
-              <button type="button" onClick={onRemoveMilestone} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-sm text-red-600">ลบจุดสำคัญ</button>
+              <button type="button" onClick={onRemoveMilestone} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-1.5 text-sm text-red-600">{tx.raw("k374")}</button>
             </>
           )
         )}
         {!canMove && item.state !== "done" && item.kind === "task" && (
-          <span className="self-center text-xs text-[var(--ink-soft)]">เลื่อนวันได้เฉพาะผู้ดูแลโปรเจกต์/{ceo} · ผู้รับผิดชอบกด &quot;ขอเลื่อน&quot; ในหน้างาน</span>
+          <span className="self-center text-xs text-[var(--ink-soft)]">{tx.raw("k375")}{ceo}{tx.raw("k376")}</span>
         )}
       </div>
-      {item.state === "late" && dayNum(item.end) < dayNum(today) && <p className="m-0 text-xs text-red-600">เลยกำหนดมา {dayNum(today) - dayNum(item.end)} วัน</p>}
+      {item.state === "late" && dayNum(item.end) < dayNum(today) && <p className="m-0 text-xs text-red-600">{tx.raw("k377")}{dayNum(today) - dayNum(item.end)}{tx.raw("k145")}</p>}
     </div>
     {item.kind === "task" && <TimelineTaskWork taskId={item.id} />}
     </div>

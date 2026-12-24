@@ -10,8 +10,10 @@ import { uploadCompanyFile } from "@/modules/company-files/lib/upload";
 import { formatFileSize, fileIconKind, isPreviewable, fileKindOf } from "@/modules/company-files/lib/file-meta";
 import type { CompanyFile } from "@prisma/client";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { useFilesTx } from "@/lib/area-tx/files";
 
 export function SharedFileView({ token, file, role, needsPassword = false }: { token: string; file: CompanyFile; role: string; needsPassword?: boolean }) {
+  const tx = useFilesTx();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export function SharedFileView({ token, file, role, needsPassword = false }: { t
     startTransition(async () => {
       const ok = await verifyShareLinkPassword(token, passwordInput);
       if (ok) setUnlockedPw(passwordInput);
-      else setPwError("รหัสผ่านไม่ถูกต้อง");
+      else setPwError(tx.raw("k56"));
     });
   }
 
@@ -44,7 +46,7 @@ export function SharedFileView({ token, file, role, needsPassword = false }: { t
         setDone(true);
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "อัปโหลดไม่สำเร็จ");
+        setError(e instanceof Error ? e.message : tx.raw("k3"));
       } finally {
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
@@ -52,25 +54,25 @@ export function SharedFileView({ token, file, role, needsPassword = false }: { t
   }
 
   return (
-    <PasteDropFiles label="ปล่อยเพื่อแทนที่ไฟล์นี้">
+    <PasteDropFiles label={tx.raw("k57")}>
     <Card className="p-5 sm:p-6">
       <p className="text-xs text-(--ink-soft)">
-        {fileIconKind(file.mimeType)} · {formatFileSize(file.size)} · {role === "edit" ? "แชร์แบบแก้ไขได้" : "แชร์แบบดูอย่างเดียว"}
+        {tx.label(fileIconKind(file.mimeType))} · {formatFileSize(file.size)} · {role === "edit" ? tx.raw("k58") : tx.raw("k59")}
       </p>
       <h1 className="text-lg font-semibold mt-1 break-words">{file.name}</h1>
 
       {locked && (
         <div className="mt-4 flex flex-col gap-2 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-4">
-          <p className="flex items-center gap-1.5 text-sm font-medium"><Lock className="h-4 w-4" /> ลิงก์นี้มีรหัสผ่าน</p>
+          <p className="flex items-center gap-1.5 text-sm font-medium"><Lock className="h-4 w-4" />{tx.raw("k60")}</p>
           <div className="flex items-center gap-2">
             <input
               type="password"
               value={passwordInput}
               onChange={(e) => setPasswordInput(e.target.value)}
-              placeholder="ใส่รหัสผ่าน"
+              placeholder={tx.raw("k61")}
               className="h-9 flex-1 rounded-(--radius) border border-(--line) bg-white px-2 text-sm"
             />
-            <Button size="sm" disabled={isPending || !passwordInput} onClick={handleUnlock}>ปลดล็อก</Button>
+            <Button size="sm" disabled={isPending || !passwordInput} onClick={handleUnlock}>{tx.raw("k62")}</Button>
           </div>
           {pwError && <p className="text-xs text-red-600">{pwError}</p>}
         </div>
@@ -90,20 +92,19 @@ export function SharedFileView({ token, file, role, needsPassword = false }: { t
       {!locked && (
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <a href={shareUrl} download={file.name}>
-          <Button variant="outline" size="sm"><Download className="h-4 w-4" /> ดาวน์โหลด</Button>
+          <Button variant="outline" size="sm"><Download className="h-4 w-4" />{tx.raw("k27")}</Button>
         </a>
         {role === "edit" && (
           <>
             <Button size="sm" disabled={isPending} onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-4 w-4" /> อัปโหลดไฟล์ใหม่แทนที่
-            </Button>
+              <Upload className="h-4 w-4" />{tx.raw("k63")}</Button>
             <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => handleReplace(e.target.files)} />
           </>
         )}
       </div>
       )}
 
-      {done && <p className="text-sm text-green-700 mt-3">อัปโหลดเวอร์ชันใหม่แล้ว</p>}
+      {done && <p className="text-sm text-green-700 mt-3">{tx.raw("k64")}</p>}
       {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
     </Card>
     </PasteDropFiles>

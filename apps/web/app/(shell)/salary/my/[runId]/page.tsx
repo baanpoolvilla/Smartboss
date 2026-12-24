@@ -9,11 +9,13 @@ import { SlipTabs } from "@/modules/salary/components/slip-tabs";
 import { SlipView } from "@/modules/salary/components/slip-view";
 import { outline } from "@/modules/salary/components/ui";
 import { periodLabel } from "@/modules/salary/lib/types";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
 /** สลิปของตัวเอง — เห็นได้เฉพาะของตัวเอง และเฉพาะงวดที่บริษัทบันทึกจ่ายแล้ว */
 export default async function MySlipPage({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ view?: string }> }) {
+  const tx = await getAreaTx("pay-page");
 
   const { runId } = await params;
   const detail = (await searchParams).view === "detail";
@@ -22,7 +24,7 @@ export default async function MySlipPage({ params, searchParams }: { params: Pro
   const { slip, org, settings, position, head, legalName, nationalId } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   return (
-    <AppScaffold title={`สลิป ${periodLabel(slip.period)}`} backHref="/salary/my" width="max-w-none">
+    <AppScaffold title={tx("k52", { p0: String(periodLabel(slip.period, false, tx.en)) })} backHref="/salary/my" width="max-w-none">
       <div className="flex flex-col gap-3">
         <SlipTabs docHref={base} detailHref={`${base}?view=detail`} detail={detail} />
         {detail ? (
@@ -33,8 +35,8 @@ export default async function MySlipPage({ params, searchParams }: { params: Pro
           </div>
         )}
         {slip.line.payChannel === "cash" && <CashConfirm runId={runId} />}
-        <Link href={`/salary/slips/${runId}?mine=1`} target="_blank" className={outline}>พิมพ์ / บันทึก PDF</Link>
-        <p className="text-center text-xs text-(--ink-soft)">ยอดไม่ตรงหรือสงสัยตรงไหน ติดต่อฝ่ายบุคคล</p>
+        <Link href={`/salary/slips/${runId}?mine=1`} target="_blank" className={outline}>{tx.raw("k53")}</Link>
+        <p className="text-center text-xs text-(--ink-soft)">{tx.raw("k54")}</p>
       </div>
     </AppScaffold>
   );

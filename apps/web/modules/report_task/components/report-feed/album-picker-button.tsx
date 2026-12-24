@@ -7,6 +7,7 @@ import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { cn } from "@/modules/report_task/lib/utils";
 import { AlbumFormDialog } from "@/modules/report_task/components/report-feed/album-form-dialog";
 import { Bookmark, BookmarkCheck, FolderPlus, Check, ChevronDown, X } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * The album-picker popover — a bookmark-style icon overlaid on an image
@@ -33,6 +34,7 @@ export function AlbumPickerButton({
   /** "overlay" = small circular icon meant to sit on top of a photo. "inline" = a bordered pill with a text label, for standalone placement (e.g. "picture this whole post into one album"). */
   variant?: "overlay" | "inline";
 }) {
+  const tx = useReportFeedTx();
   const albums = useReportFeedStore((s) => s.albums).filter((a) => a.topicId === topicId);
   const addAlbum = useReportFeedStore((s) => s.addAlbum);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -63,10 +65,10 @@ export function AlbumPickerButton({
                   ? "border-[var(--brand-green)]/40 bg-[var(--accent)] text-[var(--brand-green-dark)]"
                   : "border-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
               )}
-              aria-label={`เก็บ${imageName}ลงอัลบั้ม`}
+              aria-label={tx("k509", { p0: String(imageName) })}
             >
               {inAlbum ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
-              {currentAlbumName ?? "ไม่เก็บอัลบั้ม"}
+              {currentAlbumName ?? tx.raw("k510")}
               <ChevronDown className="h-3 w-3 opacity-60" />
             </button>
           ) : (
@@ -77,8 +79,8 @@ export function AlbumPickerButton({
                 btnSize,
                 inAlbum ? "bg-[var(--brand-green)] text-[var(--ink)]" : "bg-black/60 text-white/80 hover:text-white"
               )}
-              aria-label={inAlbum ? `จัดการอัลบั้มของรูป ${imageName}` : `เก็บรูป ${imageName} ลงอัลบั้ม`}
-              title={inAlbum ? "อยู่ในอัลบั้ม (แตะเพื่อเปลี่ยน)" : "ดูแล้วทิ้ง — ไม่อยู่ในอัลบั้ม (แตะเพื่อเก็บ)"}
+              aria-label={inAlbum ? tx("k511", { p0: String(imageName) }) : tx("k512", { p0: String(imageName) })}
+              title={inAlbum ? tx.raw("k513") : tx.raw("k514")}
             >
               {inAlbum ? <BookmarkCheck className={iconSize} /> : <Bookmark className={iconSize} />}
             </button>
@@ -87,7 +89,7 @@ export function AlbumPickerButton({
       />
       <PopoverContent align="start" className="w-56 p-1.5" onClick={(e) => e.stopPropagation()}>
         <p className="px-1.5 py-1 text-[11px] font-medium text-[var(--ink-soft)]">
-          {variant === "inline" ? "เก็บรูปในโพสต์นี้ลงอัลบั้ม" : "เก็บรูปนี้ลงอัลบั้ม"}
+          {variant === "inline" ? tx.raw("k515") : tx.raw("k516")}
         </p>
         <div className="max-h-40 overflow-y-auto space-y-0.5">
           <button
@@ -98,8 +100,7 @@ export function AlbumPickerButton({
             )}
           >
             <span className="flex items-center gap-1.5 text-[var(--ink-soft)]">
-              <X className="h-3 w-3" /> ไม่เก็บอัลบั้ม
-            </span>
+              <X className="h-3 w-3" />{tx.raw("k517")}</span>
             {!albumId && <Check className="h-3 w-3 text-[var(--brand-green-dark)]" />}
           </button>
           {albums.map((a) => (
@@ -123,15 +124,13 @@ export function AlbumPickerButton({
           }}
           className="w-full flex items-center gap-1.5 rounded-md px-1.5 py-1.5 mt-1.5 border-t border-[var(--line)] text-xs font-medium text-[var(--brand-green-dark)] hover:bg-[var(--accent)]"
         >
-          <FolderPlus className="h-3.5 w-3.5" />
-          สร้างอัลบั้มใหม่...
-        </button>
+          <FolderPlus className="h-3.5 w-3.5" />{tx.raw("k518")}</button>
       </PopoverContent>
     </Popover>
     <AlbumFormDialog
       open={createDialogOpen}
       onOpenChange={setCreateDialogOpen}
-      title="สร้างอัลบั้มใหม่"
+      title={tx.raw("k388")}
       onSubmit={(name) => pick(addAlbum(topicId, name, viewingAsUserId))}
     />
     </>

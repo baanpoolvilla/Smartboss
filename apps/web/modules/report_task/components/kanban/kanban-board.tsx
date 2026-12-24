@@ -30,6 +30,7 @@ import { useBoardMaintenance } from "@/modules/report_task/hooks/use-board-maint
 import { useMaintenanceBoardStore } from "@/modules/report_task/store/maintenance-board-store";
 import { useDirectoryDeps } from "@/modules/report_task/hooks/use-visible-tasks";
 import { sortBoardEntries, type BoardEntry } from "@/modules/report_task/lib/maintenance-board";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 export type GroupBy = "status" | "priority" | "assignee" | "department";
 
@@ -43,6 +44,7 @@ export const groupByLabels: Record<GroupBy, string> = {
 const priorityAccent = priorityColorHex;
 
 export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
+  const tx = useBoardTx();
   const storeTasks = useTaskStore((s) => s.tasks);
   const filters = useTaskStore((s) => s.filters);
   const setFilters = useTaskStore((s) => s.setFilters);
@@ -142,7 +144,7 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
       // dashboard chart) — the filter dropdown alone is easy to miss amid a
       // busy board, so confirm out loud what just got applied and why.
       const deptName = getDepartment(pendingDepartmentId)?.name;
-      if (deptName) toast.success(`กรองบอร์ดงานเฉพาะแผนก${deptName}แล้ว`);
+      if (deptName) toast.success(tx("k38", { p0: String(deptName) }));
     }
 
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -278,7 +280,7 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
           ? [
               {
                 id: OTHER_DEPARTMENT_ID,
-                label: "อื่นๆ",
+                label: tx.raw("k26"),
                 accent: chartColors.gray,
                 tasks: otherTasks,
                 projectCount: 0,
@@ -316,7 +318,7 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
           .filter((d) => counts.has(d.id))
           .map((d) => ({ id: d.id, label: d.name, accent: d.color, count: counts.get(d.id)! }));
         if (noDeptCount > 0) {
-          breakdown.push({ id: OTHER_DEPARTMENT_ID, label: "อื่นๆ", accent: chartColors.gray, count: noDeptCount });
+          breakdown.push({ id: OTHER_DEPARTMENT_ID, label: tx.raw("k26"), accent: chartColors.gray, count: noDeptCount });
         }
         return {
           id: u.id,
@@ -536,7 +538,7 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
         <div
           ref={tabStripRef}
           role="tablist"
-          aria-label="คอลัมน์ของบอร์ด"
+          aria-label={tx.raw("k39")}
           className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-[var(--line)] bg-white px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:hidden"
         >
           {columns.map((column) => {
@@ -570,16 +572,16 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
                 >
                   {column.entries?.length ?? column.tasks.length}
                 </span>
-                <span className="max-w-[140px] truncate">{column.label}</span>
+                <span className="max-w-[140px] truncate">{tx.label(column.label)}</span>
                 {/* งานที่ขอเลื่อนกำหนดส่งรออนุมัติ — เหมือนป้าย ⏰ ที่หัวคอลัมน์บนจอคอม */}
                 {columnDueRequests(column) > 0 && (
-                  <span className="flex h-5 items-center gap-0.5 rounded-full bg-[var(--chart-red)] px-1.5 text-[11px] font-bold text-white" title="งานที่ขอเลื่อนกำหนดส่ง รออนุมัติ">
+                  <span className="flex h-5 items-center gap-0.5 rounded-full bg-[var(--chart-red)] px-1.5 text-[11px] font-bold text-white" title={tx.raw("k40")}>
                     ⏰{columnDueRequests(column)}
                   </span>
                 )}
                 {/* คอมเมนต์ที่ยังไม่อ่านในคอลัมน์ (มือถือไม่มีหัวคอลัมน์ บอกตรงแท็บแทน) */}
                 {sumColumnUnread(column, unreadMap, unreadMxMap) > 0 && (
-                  <span className="flex h-5 items-center gap-0.5 rounded-full bg-[var(--chart-red)] px-1.5 text-[11px] font-bold text-white" title="คอมเมนต์ที่ยังไม่ได้อ่าน">
+                  <span className="flex h-5 items-center gap-0.5 rounded-full bg-[var(--chart-red)] px-1.5 text-[11px] font-bold text-white" title={tx.raw("k41")}>
                     💬{sumColumnUnread(column, unreadMap, unreadMxMap)}
                   </span>
                 )}
@@ -597,34 +599,28 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
             column counts add up to more than the task total — say so. */}
         {groupBy === "assignee" && sharedCount > 0 && (
           <span className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)]">
-            <Info className="h-3 w-3" />
-            งานที่มีผู้รับผิดชอบหลายคน ({sharedCount} งาน) จะแสดงในคอลัมน์ของทุกคน
-          </span>
+            <Info className="h-3 w-3" />{tx.raw("k42")}{sharedCount}{tx.raw("k43")}</span>
         )}
         {groupBy === "department" && sharedDeptCount > 0 && (
           <span className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)]">
-            <Info className="h-3 w-3" />
-            งานที่มีหลายแผนก ({sharedDeptCount} งาน) จะแสดงในคอลัมน์ของทุกแผนก
-          </span>
+            <Info className="h-3 w-3" />{tx.raw("k44")}{sharedDeptCount}{tx.raw("k45")}</span>
         )}
       </div>
       )}
 
       {boardCount === 0 && nothingYet ? (
         // คนใหม่ที่ยังไม่มีงานเลย — ไม่ใช่เพราะตัวกรอง (14/12/2569)
-        <EmptyState icon={ListTodo} title="ยังไม่มีงาน" description="กดปุ่ม + เพื่อสร้างงานแรก งานที่คนอื่นมอบหมายให้จะขึ้นที่นี่เอง" />
+        <EmptyState icon={ListTodo} title={tx.raw("k46")} description={tx.raw("k47")} />
       ) : boardCount === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="ไม่พบงานตามตัวกรอง"
-          description="ลองปรับตัวกรอง หรือกดล้างเพื่อดูงานทั้งหมด"
+          title={tx.raw("k48")}
+          description={tx.raw("k49")}
           action={
             <button
               onClick={resetFilters}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-green)] text-[var(--ink)] text-xs font-semibold px-3 py-2 hover:bg-[var(--brand-green-dark)] hover:text-white transition-colors"
-            >
-              ล้างตัวกรอง
-            </button>
+            >{tx.raw("k50")}</button>
           }
         />
       ) : (
@@ -641,7 +637,7 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
                 <div className="pointer-events-none absolute top-0 left-0 z-10 h-24 w-10 bg-gradient-to-r from-[var(--bg)] to-transparent" />
                 <button
                   onClick={() => scrollBoard(-1)}
-                  aria-label="เลื่อนบอร์ดไปทางซ้าย"
+                  aria-label={tx.raw("k51")}
                   className="absolute left-1 top-10 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--ink-soft)] shadow-md hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -653,7 +649,7 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
                 <div className="pointer-events-none absolute top-0 right-0 z-10 h-24 w-10 bg-gradient-to-l from-[var(--bg)] to-transparent" />
                 <button
                   onClick={() => scrollBoard(1)}
-                  aria-label="เลื่อนบอร์ดไปทางขวา"
+                  aria-label={tx.raw("k52")}
                   className="absolute right-1 top-10 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--ink-soft)] shadow-md hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -694,9 +690,9 @@ export function KanbanBoard({ groupBy }: { groupBy: GroupBy }) {
                   }
                   headerClickTitle={
                     groupBy === "assignee"
-                      ? "ดูทุกงานของคนนี้แยกตามหมวดงาน"
+                      ? tx.raw("k53")
                       : groupBy === "department"
-                        ? "ดูงานของแผนกนี้ตามสถานะ"
+                        ? tx.raw("k54")
                         : undefined
                   }
                   onBreakdownClick={

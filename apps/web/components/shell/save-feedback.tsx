@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { useShellTx } from "@/lib/area-tx/shell";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
  * เด้งข้อความ "บันทึกสำเร็จ" ทุกครั้งที่กดส่งฟอร์มที่ยิง server action — ทั้งระบบ
@@ -41,7 +43,7 @@ let pending: { at: number; label: string; form: HTMLFormElement } | null = null;
 const inflight = new WeakMap<HTMLFormElement, number>();
 const INFLIGHT_MAX_MS = 20_000;
 
-function submitterLabel(form: HTMLFormElement, submitter: HTMLElement | null): string | null {
+function submitterLabel(tx: AreaTx, form: HTMLFormElement, submitter: HTMLElement | null): string | null {
   const override = submitter?.dataset.saveToast ?? form.dataset.saveToast;
   if (override === "off") return null;
   if (override) return override;
@@ -50,7 +52,7 @@ function submitterLabel(form: HTMLFormElement, submitter: HTMLElement | null): s
     .replace(/\s+/g, " ")
     .trim();
   if (!text || text.length > MAX_LABEL_LENGTH) return FALLBACK_LABEL;
-  return /(สำเร็จ|แล้ว)$/.test(text) ? text : `${text}สำเร็จ`;
+  return /(สำเร็จ|แล้ว)$/.test(text) ? text : tx("k122", { p0: String(text) });
 }
 
 /** ฟอร์มที่ส่งไป URL ปกติ (เช่นฟอร์มค้นหา method=GET) เป็นการเปลี่ยนหน้า ไม่ใช่การบันทึก */
@@ -69,13 +71,14 @@ function isServerActionRequest(init: RequestInit | undefined): boolean {
 }
 
 export function SaveFeedback() {
+  const tx = useShellTx();
   useEffect(() => {
     const onSubmit = (event: SubmitEvent) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
       const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
       if (!targetsServerAction(form, submitter)) return;
-      const label = submitterLabel(form, submitter);
+      const label = submitterLabel(tx, form, submitter);
       // ฟอร์มที่ปิดข้อความไว้ (useActionState จัดการเอง) ไม่ล็อก — จับคู่คำขอกับฟอร์มไม่ได้
       if (label === null) {
         pending = null;
@@ -120,18 +123,18 @@ export function SaveFeedback() {
       if (claim === null) return original(input, init);
       pending = null;
 
-      const id = toast.loading("กำลังบันทึก…");
+      const id = toast.loading(tx.raw("k123"));
       try {
         const res = await original(input, init);
         // action ที่จบด้วย redirect() (เช่น สร้างใบงานแล้วเด้งไปหน้าใบงาน) Next ตอบ 303 +
         // header x-action-redirect ไม่ใช่ 200 — บันทึกสำเร็จแล้วจริง เดิมนับเป็น !res.ok
         // เลยขึ้น "บันทึกไม่สำเร็จ" ทั้งที่ข้อมูลเข้าแล้ว
         const redirected = res.status === 303 || res.headers.has("x-action-redirect");
-        if (res.ok || redirected) toast.success(claim.label, { id });
-        else toast.error("บันทึกไม่สำเร็จ", { id, description: "ข้อมูลยังไม่ถูกบันทึก ลองใหม่อีกครั้ง" });
+        if (res.ok || redirected) toast.success(tx.label(claim.label), { id });
+        else toast.error(tx.raw("k124"), { id, description: tx.raw("k125") });
         return res;
       } catch (error) {
-        toast.error("บันทึกไม่สำเร็จ", { id, description: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่" });
+        toast.error(tx.raw("k124"), { id, description: tx.raw("k126") });
         throw error;
       } finally {
         inflight.delete(claim.form);

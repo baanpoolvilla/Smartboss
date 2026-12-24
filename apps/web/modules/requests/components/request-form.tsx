@@ -1,5 +1,6 @@
 "use client";
 
+import { emailLabel } from "@/lib/no-email";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -338,7 +339,7 @@ export function RequestForm({
     const res = await hideTypedNameAction(t.name).catch(() => ({ ok: false as const }));
     if (!res.ok) {
       setForgotten((f) => f.filter((n) => n !== t.name));
-      toast.error("ลบชื่อออกไม่สำเร็จ ลองอีกครั้ง");
+      toast.error(en ? "Could not remove the name, try again" : "ลบชื่อออกไม่สำเร็จ ลองอีกครั้ง");
     }
   };
   const addRemembered = (t: TypedName) => {
@@ -352,8 +353,8 @@ export function RequestForm({
     ? rememberedPool.map((t) => ({
         id: `${TYPED_PREFIX}${t.name}`,
         name: t.name,
-        sub: t.kind === "worker" ? "คนงาน · เคยลงไว้" : "พนักงาน · เคยลงไว้",
-        group: "ยังไม่มีในระบบ (เคยลงไว้)",
+        sub: t.kind === "worker" ? (en ? "Worker · entered before" : "คนงาน · เคยลงไว้") : en ? "Employee · entered before" : "พนักงาน · เคยลงไว้",
+        group: en ? "Not in the system (entered before)" : "ยังไม่มีในระบบ (เคยลงไว้)",
         removable: true,
       }))
     : [];
@@ -531,11 +532,11 @@ export function RequestForm({
         id: p.userId,
         name: p.name,
         badge: p.isWorker ? tx.raw("k483") : undefined,
-        sub: [p.departmentName, p.isWorker ? tx.raw("k484") : p.roleLabel, p.email].filter(Boolean).join(" · "),
+        sub: [p.departmentName, p.isWorker ? tx.raw("k484") : p.roleLabel, emailLabel(p.email ?? "")].filter(Boolean).join(" · "),
         keywords: p.email ?? "",
       }));
   // ใบ OT: คนในระบบ + ชื่อที่เคยลงไว้ (ยังไม่มีในระบบ) ในรายการเดียว แยกหัวข้อให้ชัด — ไม่มีชื่อที่เคยลงไว้ = รายการเดิมไม่แบ่งกลุ่ม
-  const otItems = (base: PickItem[]): PickItem[] => (typedItems.length > 0 ? [...base.map((i) => ({ ...i, group: "ในระบบ" })), ...typedItems] : base);
+  const otItems = (base: PickItem[]): PickItem[] => (typedItems.length > 0 ? [...base.map((i) => ({ ...i, group: en ? "In the system" : "ในระบบ" })), ...typedItems] : base);
   const pickPerson = (id: string, inSystem: (id: string) => void) => {
     if (!id.startsWith(TYPED_PREFIX)) return inSystem(id);
     const t = rememberedPool.find((x) => x.name === id.slice(TYPED_PREFIX.length));

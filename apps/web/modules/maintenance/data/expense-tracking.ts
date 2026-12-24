@@ -1,6 +1,6 @@
 import "server-only";
-import { cache } from "react";
 import { prisma } from "@smartboss/database";
+import { requestCache } from "@/lib/request-cache";
 import { hasRole, isSuperAdmin, type OrgSession, type Session } from "@smartboss/auth";
 import { mayRecordWoExpense, type ExpenseTracking } from "@/modules/maintenance/lib/expense-deadline";
 import { settleBlockReason } from "@/modules/maintenance/lib/closer-settle";
@@ -11,7 +11,7 @@ import { REQ_PERMS } from "@/modules/requests/permissions";
 import { withRequestsTenant } from "@/modules/requests/lib/db";
 
 /** การตั้งค่าของบริษัท — ดู lib/expense-deadline.ts */
-export const loadExpenseTracking = cache(async (orgId: string): Promise<ExpenseTracking> => {
+export const loadExpenseTracking = requestCache(async (orgId: string): Promise<ExpenseTracking> => {
   const row = await prisma.performanceSetting.findUnique({
     where: { orgId },
     select: { expenseTrackFrom: true, expenseTrackDays: true, expenseRecorderIds: true, expenseRecorderOnly: true },
@@ -28,13 +28,13 @@ export const loadExpenseTracking = cache(async (orgId: string): Promise<ExpenseT
  * ฟอร์มเพิ่มค่าใช้จ่ายแบบย่อ (ผู้ใช้ 30/11/2569) — ไม่มีแนบใบเสร็จ/รายละเอียดใบเสร็จ, "ค่าอะไร" รวมเป็น
  * อย่างเดียว ไม่คิดภาษี และไม่บังคับแนบใบเสร็จแม้เปิดเตือนลงบิล · ปิด (ค่าเริ่มต้น) = ฟอร์มเดิม
  */
-export const loadExpenseSimpleForm = cache(async (orgId: string): Promise<boolean> => {
+export const loadExpenseSimpleForm = requestCache(async (orgId: string): Promise<boolean> => {
   const row = await prisma.performanceSetting.findUnique({ where: { orgId }, select: { expenseSimpleForm: true } });
   return row?.expenseSimpleForm ?? false;
 });
 
 /** ผู้ปิดงานจบใบเองได้ไหม (lib/closer-settle.ts) — ค่าตั้งต้นปิด */
-export const loadCloserSettle = cache(async (orgId: string): Promise<boolean> => {
+export const loadCloserSettle = requestCache(async (orgId: string): Promise<boolean> => {
   const row = await prisma.performanceSetting.findUnique({ where: { orgId }, select: { closerSettle: true } });
   return row?.closerSettle ?? false;
 });
@@ -127,7 +127,7 @@ export async function queryPendingExpenseOrders(orgId: string) {
 }
 
 /** ตัวเดียวกันแบบ cache ต่อคำขอ สำหรับหน้าเว็บ — อ่านสถานะต้นทางไม่ได้ ไม่ให้ทุกหน้าของผู้บันทึกล่ม */
-export const pendingExpenseWorkOrders = cache(async (orgId: string) => {
+export const pendingExpenseWorkOrders = requestCache(async (orgId: string) => {
   try {
     return await queryPendingExpenseOrders(orgId);
   } catch (error) {
@@ -143,7 +143,7 @@ export const EXPENSE_RECORDED_VISIBLE_DAYS = 30;
  * ใบที่ปิดแล้วและบันทึกค่าใช้จ่ายภายใน 30 วัน พร้อมยอดจ่ายจริงและวันบันทึกล่าสุด
  * (ผู้ใช้ 3/11/2569 "ต้องขึ้นบอกเราว่าใบไหนบันทึกเสร็จ เพื่อเค้ามาแก้")
  */
-export const recordedExpenseWorkOrders = cache(async (orgId: string) => {
+export const recordedExpenseWorkOrders = requestCache(async (orgId: string) => {
   const since = new Date(Date.now() - EXPENSE_RECORDED_VISIBLE_DAYS * 86_400_000);
   const recent = await prisma.expense.findMany({
     where: { orgId, workOrderId: { not: null }, createdAt: { gte: since } },

@@ -6,13 +6,16 @@ import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { getTx } from "@/lib/i18n-server";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
-function fmtDate(d: Date | null | undefined): string {
-  if (!d) return "ยังไม่เคย";
+function fmtDate(txa: AreaTx, d: Date | null | undefined): string {
+  if (!d) return txa.raw("k282");
   return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(d);
 }
 
 export default async function AssetsListPage() {
+  const txa = await getAreaTx("office-page");
   const tx = await getTx("maint");
   const en = tx.raw("lang") === "en";
   const _data = await readData("maintenance.assetsList", {  });
@@ -37,7 +40,7 @@ export default async function AssetsListPage() {
                     {a.name}
                   </p>
                   <p className="truncate text-xs text-(--ink-soft)">
-                    {propNames[a.propertyId] ?? "-"} · 🔧 {labelIn(en, fmtDate(lastMaint[a.id]))}
+                    {propNames[a.propertyId] ?? "-"} · 🔧 {labelIn(en, fmtDate(txa, lastMaint[a.id]))}
                   </p>
                 </div>
               </Card>

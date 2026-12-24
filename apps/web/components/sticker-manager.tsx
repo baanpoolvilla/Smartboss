@@ -35,6 +35,7 @@ import {
   type Sticker,
   type StickerPack,
 } from "@/lib/stickers-client";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /** หมวดเสมือนของสติกเกอร์ที่ยังไม่ได้จัดหมวด */
 const GENERAL = "__general__";
@@ -47,6 +48,7 @@ const packOf = (key: string) => (key === GENERAL ? null : key);
  *  - สติกเกอร์: เลือกรูป (หลายไฟล์ได้) แล้วจบ · ลากเรียงในหมวด · แตะเพื่อแก้ชื่อ/คำค้น/ย้ายหมวด/ลบ
  */
 export function StickerManager({ initialPackId }: { initialPackId?: string | null }) {
+  const tx = useCommonTx();
   const { packs, stickers, canManage, loaded } = useStickers();
   const [current, setCurrent] = useState<string>(packKey(initialPackId ?? null));
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
@@ -76,7 +78,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
   }, [stickers]);
 
   if (loaded && !canManage) {
-    return <p className="px-4 py-8 text-center text-sm text-(--ink-soft)">เฉพาะแอดมินแชทจัดการสติกเกอร์ได้</p>;
+    return <p className="px-4 py-8 text-center text-sm text-(--ink-soft)">{tx.raw("k145")}</p>;
   }
 
   async function upload(files: File[]) {
@@ -92,7 +94,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
       setUploading({ done: added + errors.length, total: files.length });
     }
     setUploading(null);
-    if (added > 0) toast.success(`เพิ่มสติกเกอร์ ${added} ตัวแล้ว`);
+    if (added > 0) toast.success(tx("k146", { p0: String(added) }));
     if (errors.length > 0) toast.error(errors.slice(0, 3).join("\n"));
   }
 
@@ -120,7 +122,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
       setCurrent(pack.id);
       setNewPack(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "สร้างหมวดไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k147"));
     }
   }
 
@@ -147,8 +149,8 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
     const r = await removeStickers(pickedIds);
     setBulkBusy(false);
     closePicking();
-    if (r.done > 0) toast.success(`ลบสติกเกอร์ ${r.done} ตัวแล้ว`);
-    if (r.failed > 0) toast.error(`ลบไม่สำเร็จ ${r.failed} ตัว`);
+    if (r.done > 0) toast.success(tx("k148", { p0: String(r.done) }));
+    if (r.failed > 0) toast.error(tx("k149", { p0: String(r.failed) }));
   }
 
   async function bulkMove(target: string) {
@@ -156,26 +158,25 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
     const r = await moveStickers(pickedIds, packOf(target));
     setBulkBusy(false);
     closePicking();
-    const name = target === GENERAL ? "ทั่วไป" : (packs.find((p) => p.id === target)?.name ?? "");
-    if (r.done > 0) toast.success(`ย้าย ${r.done} ตัวไปหมวด "${name}" แล้ว`);
-    if (r.failed > 0) toast.error(`ย้ายไม่สำเร็จ ${r.failed} ตัว`);
+    const name = target === GENERAL ? tx.raw("k150") : (packs.find((p) => p.id === target)?.name ?? "");
+    if (r.done > 0) toast.success(tx("k151", { p0: String(r.done), p1: String(name) }));
+    if (r.failed > 0) toast.error(tx("k152", { p0: String(r.failed) }));
   }
 
-  const currentName = currentPack === null ? "ทั่วไป" : (packs.find((p) => p.id === currentPack)?.name ?? "ทั่วไป");
+  const currentName = currentPack === null ? tx.raw("k150") : (packs.find((p) => p.id === currentPack)?.name ?? tx.raw("k150"));
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* หมวด — ลากเรียงได้ (ทั่วไปอยู่หน้าสุดเสมอ) */}
       <div className="border-b border-(--line) px-3 py-3">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-[12px] font-semibold text-(--ink-soft)">หมวด · ลากเพื่อเรียง</p>
+          <p className="text-[12px] font-semibold text-(--ink-soft)">{tx.raw("k153")}</p>
           <button type="button" onClick={() => setNewPack("")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-(--chat-accent-strong,var(--ink)) hover:bg-(--bg-soft)">
-            <Plus className="h-3.5 w-3.5" /> หมวดใหม่
-          </button>
+            <Plus className="h-3.5 w-3.5" />{tx.raw("k154")}</button>
         </div>
         <div className="flex flex-col gap-1">
           <PackRow
-            label="ทั่วไป"
+            label={tx.raw("k150")}
             count={counts.get(GENERAL) ?? 0}
             active={validCurrent === GENERAL}
             onSelect={() => setCurrent(GENERAL)}
@@ -197,7 +198,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
                   }}
                   onDelete={async () => {
                     await deletePack(p.id).then(
-                      () => toast.success(`ลบหมวด "${p.name}" แล้ว — สติกเกอร์ย้ายไป "ทั่วไป"`),
+                      () => toast.success(tx("k155", { p0: String(p.name) })),
                       (err: Error) => toast.error(err.message)
                     );
                   }}
@@ -218,14 +219,14 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
                 value={newPack}
                 onChange={(e) => setNewPack(e.target.value)}
                 maxLength={30}
-                placeholder="ชื่อหมวด เช่น ทีมช่าง"
-                aria-label="ชื่อหมวดใหม่"
+                placeholder={tx.raw("k156")}
+                aria-label={tx.raw("k157")}
                 className="min-w-0 flex-1 rounded-lg border border-(--line) bg-(--bg-soft) px-2.5 py-1.5 text-sm outline-none [@media(pointer:coarse)]:text-base"
               />
-              <button type="submit" aria-label="สร้างหมวด" className="flex h-8 w-8 items-center justify-center rounded-lg bg-(--chat-accent,var(--accent)) text-white">
+              <button type="submit" aria-label={tx.raw("k158")} className="flex h-8 w-8 items-center justify-center rounded-lg bg-(--chat-accent,var(--accent)) text-white">
                 <Check className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => setNewPack(null)} aria-label="ยกเลิก" className="flex h-8 w-8 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft)">
+              <button type="button" onClick={() => setNewPack(null)} aria-label={tx.raw("k56")} className="flex h-8 w-8 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft)">
                 <X className="h-4 w-4" />
               </button>
             </form>
@@ -237,7 +238,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-3">
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-sm font-semibold text-(--ink)">
-            {currentName} <span className="font-normal text-(--ink-soft)">· {list.length} ตัว</span>
+            {currentName} <span className="font-normal text-(--ink-soft)">· {list.length}{tx.raw("k159")}</span>
           </p>
           <input
             ref={fileRef}
@@ -261,7 +262,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
               )}
             >
               {picked ? <X className="h-4 w-4" /> : <CheckSquare className="h-4 w-4" />}
-              {picked ? "เสร็จ" : "เลือกหลายตัว"}
+              {picked ? tx.raw("k54") : tx.raw("k160")}
             </button>
           )}
           <button
@@ -271,43 +272,39 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
             className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-(--chat-accent,var(--accent)) px-3 text-sm font-semibold text-white disabled:opacity-60"
           >
             {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-            {uploading ? `กำลังเพิ่ม ${uploading.done}/${uploading.total}` : "เพิ่มรูป"}
+            {uploading ? tx("k161", { p0: String(uploading.done), p1: String(uploading.total) }) : tx.raw("k162")}
           </button>
         </div>
-        <p className="text-[11px] leading-relaxed text-(--ink-soft)">
-          เลือกได้หลายรูปพร้อมกัน ไม่ต้องตั้งชื่อ · PNG/WebP พื้นใสดีที่สุด ระบบย่อเหลือ 320 px (ราว 20–80 KB ต่อตัว) · GIF เคลื่อนไหวไม่เกิน 1 MB · ลากเพื่อเรียง แตะเพื่อแก้ชื่อ/ย้ายหมวด/ลบ · กด “เลือกหลายตัว” เพื่อลบหรือย้ายหมวดทีละหลายตัว
-        </p>
+        <p className="text-[11px] leading-relaxed text-(--ink-soft)">{tx.raw("k163")}</p>
 
         {picked && (
           <div className="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 rounded-xl border border-(--line) bg-(--bg) px-2.5 py-2 text-xs shadow-sm">
-            <span className="font-semibold text-(--ink)">เลือกแล้ว {pickedIds.length} ตัว</span>
+            <span className="font-semibold text-(--ink)">{tx.raw("k164")}{pickedIds.length}{tx.raw("k159")}</span>
             <button
               type="button"
               onClick={() => setPicked(pickedIds.length === list.length ? new Set() : new Set(list.map((s) => s.id)))}
               className="rounded-md px-1.5 py-1 font-medium text-(--chat-accent-strong,var(--ink)) hover:bg-(--bg-soft)"
             >
-              {pickedIds.length === list.length ? "ไม่เลือกเลย" : "เลือกทั้งหมวด"}
+              {pickedIds.length === list.length ? tx.raw("k165") : tx.raw("k166")}
             </button>
             <span className="ml-auto flex flex-wrap items-center gap-1.5">
               {confirmBulkDelete ? (
                 <>
-                  <span className="text-(--danger)">ลบ {pickedIds.length} ตัวถาวร?</span>
+                  <span className="text-(--danger)">{tx.raw("k167")}{pickedIds.length}{tx.raw("k168")}</span>
                   <button
                     type="button"
                     disabled={bulkBusy}
                     onClick={() => void bulkDelete()}
                     className="h-8 rounded-lg bg-(--danger) px-2.5 font-semibold text-white disabled:opacity-60"
                   >
-                    {bulkBusy ? "กำลังลบ…" : "ยืนยันลบ"}
+                    {bulkBusy ? tx.raw("k169") : tx.raw("k170")}
                   </button>
                   <button
                     type="button"
                     disabled={bulkBusy}
                     onClick={() => setConfirmBulkDelete(false)}
                     className="h-8 rounded-lg border border-(--line) px-2.5 text-(--ink)"
-                  >
-                    ยกเลิก
-                  </button>
+                  >{tx.raw("k56")}</button>
                 </>
               ) : (
                 <>
@@ -317,11 +314,11 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
                     onChange={(e) => {
                       if (e.target.value) void bulkMove(e.target.value);
                     }}
-                    aria-label="ย้ายที่เลือกไปหมวด"
+                    aria-label={tx.raw("k171")}
                     className="h-8 max-w-40 rounded-lg border border-(--line) bg-(--bg-soft) px-2 text-(--ink) disabled:opacity-50 [@media(pointer:coarse)]:text-base"
                   >
-                    <option value="">{bulkBusy ? "กำลังย้าย…" : "ย้ายไปหมวด…"}</option>
-                    {[{ id: GENERAL, name: "ทั่วไป" }, ...packs]
+                    <option value="">{bulkBusy ? tx.raw("k172") : tx.raw("k173")}</option>
+                    {[{ id: GENERAL, name: tx.raw("k150") }, ...packs]
                       .filter((p) => p.id !== validCurrent)
                       .map((p) => (
                         <option key={p.id} value={p.id}>
@@ -335,8 +332,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
                     onClick={() => setConfirmBulkDelete(true)}
                     className="flex h-8 items-center gap-1 rounded-lg px-2.5 font-semibold text-(--danger) hover:bg-(--bg-soft) disabled:opacity-50"
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> ลบ
-                  </button>
+                    <Trash2 className="h-3.5 w-3.5" />{tx.raw("k174")}</button>
                 </>
               )}
             </span>
@@ -349,8 +345,7 @@ export function StickerManager({ initialPackId }: { initialPackId?: string | nul
             onClick={() => fileRef.current?.click()}
             className="flex h-32 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-(--line) text-xs text-(--ink-soft) hover:bg-(--bg-soft)"
           >
-            <ImagePlus className="h-6 w-6" /> ยังไม่มีสติกเกอร์ในหมวดนี้ — แตะเพื่อเลือกรูป
-          </button>
+            <ImagePlus className="h-6 w-6" />{tx.raw("k175")}</button>
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => void onStickerDragEnd(e)}>
             <SortableContext items={list.map((s) => s.id)} strategy={rectSortingStrategy}>
@@ -420,6 +415,7 @@ function SortablePack({
   onRename: (name: string) => void;
   onDelete: () => void;
 }) {
+  const tx = useCommonTx();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: pack.id });
   const [name, setName] = useState(pack.name);
   const [confirm, setConfirm] = useState(false);
@@ -439,7 +435,7 @@ function SortablePack({
             onChange={(e) => setName(e.target.value)}
             onBlur={() => onRename(name)}
             maxLength={30}
-            aria-label="ชื่อหมวด"
+            aria-label={tx.raw("k176")}
             className="min-w-0 flex-1 rounded-lg border border-(--line) bg-(--bg-soft) px-2.5 py-1.5 text-sm outline-none [@media(pointer:coarse)]:text-base"
           />
         </form>
@@ -454,7 +450,7 @@ function SortablePack({
               type="button"
               {...attributes}
               {...listeners}
-              aria-label={`ลากเพื่อเรียงหมวด ${pack.name}`}
+              aria-label={tx("k177", { p0: String(pack.name) })}
               className="flex h-8 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-(--ink-soft) active:cursor-grabbing"
             >
               <GripVertical className="h-4 w-4" />
@@ -463,19 +459,17 @@ function SortablePack({
           actions={
             confirm ? (
               <span className="flex shrink-0 items-center gap-1">
-                <button type="button" onClick={onDelete} className="rounded-md bg-(--danger) px-2 py-1 text-xs font-semibold text-white">
-                  ลบหมวด
-                </button>
-                <button type="button" onClick={() => setConfirm(false)} aria-label="ยกเลิก" className="flex h-7 w-7 items-center justify-center rounded-md text-(--ink-soft) hover:bg-(--bg)">
+                <button type="button" onClick={onDelete} className="rounded-md bg-(--danger) px-2 py-1 text-xs font-semibold text-white">{tx.raw("k178")}</button>
+                <button type="button" onClick={() => setConfirm(false)} aria-label={tx.raw("k56")} className="flex h-7 w-7 items-center justify-center rounded-md text-(--ink-soft) hover:bg-(--bg)">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
             ) : (
               <span className="flex shrink-0 items-center">
-                <button type="button" onClick={onStartRename} aria-label={`เปลี่ยนชื่อหมวด ${pack.name}`} className="flex h-7 w-7 items-center justify-center rounded-md text-(--ink-soft) hover:bg-(--bg)">
+                <button type="button" onClick={onStartRename} aria-label={tx("k179", { p0: String(pack.name) })} className="flex h-7 w-7 items-center justify-center rounded-md text-(--ink-soft) hover:bg-(--bg)">
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" onClick={() => setConfirm(true)} aria-label={`ลบหมวด ${pack.name}`} className="flex h-7 w-7 items-center justify-center rounded-md text-(--ink-soft) hover:bg-(--bg) hover:text-(--danger)">
+                <button type="button" onClick={() => setConfirm(true)} aria-label={tx("k180", { p0: String(pack.name) })} className="flex h-7 w-7 items-center justify-center rounded-md text-(--ink-soft) hover:bg-(--bg) hover:text-(--danger)">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </span>
@@ -497,6 +491,7 @@ function SortableSticker({
   picked: boolean | null;
   onOpen: () => void;
 }) {
+  const tx = useCommonTx();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: sticker.id,
     disabled: picked !== null,
@@ -511,8 +506,8 @@ function SortableSticker({
       title={sticker.name}
       aria-label={
         picked === null
-          ? `${sticker.name} — แตะเพื่อแก้ ลากเพื่อเรียง`
-          : `${sticker.name} — แตะเพื่อ${picked ? "เลิกเลือก" : "เลือก"}`
+          ? tx("k181", { p0: String(sticker.name) })
+          : tx("k184", { p0: String(sticker.name), p1: String(picked ? tx.raw("k182") : tx.raw("k183")) })
       }
       aria-pressed={picked ?? undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
@@ -541,6 +536,7 @@ function SortableSticker({
 }
 
 function StickerEditor({ sticker, packs, onClose }: { sticker: Sticker; packs: StickerPack[]; onClose: () => void }) {
+  const tx = useCommonTx();
   const [name, setName] = useState(sticker.name);
   const [keywords, setKeywords] = useState(sticker.keywords);
   const [packId, setPackId] = useState<string>(packKey(sticker.packId));
@@ -557,7 +553,7 @@ function StickerEditor({ sticker, packs, onClose }: { sticker: Sticker; packs: S
       if (Object.keys(patch).length > 0) await updateSticker(sticker.id, patch);
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k185"));
     } finally {
       setBusy(false);
     }
@@ -567,10 +563,10 @@ function StickerEditor({ sticker, packs, onClose }: { sticker: Sticker; packs: S
     setBusy(true);
     try {
       await removeSticker(sticker.id);
-      toast.success(`ลบ "${sticker.name}" แล้ว`);
+      toast.success(tx("k186", { p0: String(sticker.name) }));
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k187"));
       setBusy(false);
     }
   }
@@ -582,13 +578,13 @@ function StickerEditor({ sticker, packs, onClose }: { sticker: Sticker; packs: S
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="แก้สติกเกอร์"
+        aria-label={tx.raw("k188")}
         onClick={(e) => e.stopPropagation()}
         className="flex w-full flex-col gap-3 rounded-t-2xl bg-(--bg) p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-sm sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-(--ink)">แก้สติกเกอร์</p>
-          <button type="button" onClick={onClose} aria-label="ปิด" className="flex h-8 w-8 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft)">
+          <p className="text-sm font-semibold text-(--ink)">{tx.raw("k188")}</p>
+          <button type="button" onClick={onClose} aria-label={tx.raw("k28")} className="flex h-8 w-8 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft)">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -596,18 +592,12 @@ function StickerEditor({ sticker, packs, onClose }: { sticker: Sticker; packs: S
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={sticker.url} alt={sticker.name} className="h-28 w-28 object-contain" />
         </div>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          ชื่อ (ใช้ค้นหา)
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={field} />
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k189")}<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={field} />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          คำค้นเพิ่มเติม (ไม่ใส่ก็ได้)
-          <input value={keywords} onChange={(e) => setKeywords(e.target.value)} maxLength={200} placeholder="เช่น ok โอเค ได้เลย" className={field} />
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k190")}<input value={keywords} onChange={(e) => setKeywords(e.target.value)} maxLength={200} placeholder={tx.raw("k191")} className={field} />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          หมวด
-          <select value={packId} onChange={(e) => setPackId(e.target.value)} className={field}>
-            <option value={GENERAL}>ทั่วไป</option>
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k192")}<select value={packId} onChange={(e) => setPackId(e.target.value)} className={field}>
+            <option value={GENERAL}>{tx.raw("k150")}</option>
             {packs.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -617,13 +607,10 @@ function StickerEditor({ sticker, packs, onClose }: { sticker: Sticker; packs: S
         </label>
         <div className="flex items-center gap-2">
           {confirmDelete ? (
-            <button type="button" onClick={() => void remove()} disabled={busy} className="h-10 flex-1 rounded-lg bg-(--danger) text-sm font-semibold text-white disabled:opacity-60">
-              ยืนยันลบ
-            </button>
+            <button type="button" onClick={() => void remove()} disabled={busy} className="h-10 flex-1 rounded-lg bg-(--danger) text-sm font-semibold text-white disabled:opacity-60">{tx.raw("k170")}</button>
           ) : (
             <button type="button" onClick={() => setConfirmDelete(true)} className="flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-(--danger) hover:bg-(--bg-soft)">
-              <Trash2 className="h-4 w-4" /> ลบ
-            </button>
+              <Trash2 className="h-4 w-4" />{tx.raw("k174")}</button>
           )}
           <button
             type="button"
@@ -631,10 +618,10 @@ function StickerEditor({ sticker, packs, onClose }: { sticker: Sticker; packs: S
             disabled={busy || !name.trim()}
             className="h-10 flex-1 rounded-lg bg-(--chat-accent,var(--accent)) text-sm font-semibold text-white disabled:opacity-60"
           >
-            {busy ? "กำลังบันทึก…" : "บันทึก"}
+            {busy ? tx.raw("k55") : tx.raw("k77")}
           </button>
         </div>
-        <p className="text-[11px] text-(--ink-soft)">ลบแล้วสติกเกอร์หายจากชุด ข้อความที่เคยส่งไปแล้วยังแสดงอยู่</p>
+        <p className="text-[11px] text-(--ink-soft)">{tx.raw("k193")}</p>
       </div>
     </div>
   );
@@ -657,6 +644,7 @@ function closeStickerManager(): void {
 }
 
 export function StickerManagerHost() {
+  const tx = useCommonTx();
   const [, force] = useState(0);
   useEffect(() => {
     const l = () => force((n) => n + 1);
@@ -667,7 +655,7 @@ export function StickerManagerHost() {
   }, []);
   if (openPack === undefined) return null;
   return (
-    <ChatModal title="จัดการสติกเกอร์บริษัท" onClose={closeStickerManager} layer="top">
+    <ChatModal title={tx.raw("k194")} onClose={closeStickerManager} layer="top">
       <StickerManager initialPackId={openPack} />
     </ChatModal>
   );

@@ -8,6 +8,7 @@ import { Button } from "@/modules/report_task/components/ui/button";
 import { topicColors } from "@/modules/report_task/store/report-feed-store";
 import { cn } from "@/modules/report_task/lib/utils";
 import { Check } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * Name + color for a new curated tag — same one-field-plus-swatches shape as
@@ -25,6 +26,7 @@ export function TagFormDialog({
   onOpenChange: (open: boolean) => void;
   onSubmit: (name: string, color: string) => void;
 }) {
+  const tx = useReportFeedTx();
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>(topicColors[0]!);
 
@@ -51,10 +53,10 @@ export function TagFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>สร้างแท็กใหม่</DialogTitle>
+          <DialogTitle>{tx.raw("k479")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-1.5">
-          <Label htmlFor="tag-name">ชื่อแท็ก</Label>
+          <Label htmlFor="tag-name">{tx.raw("k480")}</Label>
           <Input
             id="tag-name"
             value={name}
@@ -65,19 +67,19 @@ export function TagFormDialog({
                 submit();
               }
             }}
-            placeholder="เช่น ด่วน, งานลูกค้า A, ต้องติดตาม"
+            placeholder={tx.raw("k481")}
             autoFocus
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs text-[var(--ink-soft)]">สี</Label>
+          <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k482")}</Label>
           <div className="flex items-center gap-2.5 flex-wrap">
             {topicColors.map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setColor(c)}
-                aria-label={`เลือกสี ${c}`}
+                aria-label={tx("k483", { p0: String(c) })}
                 className={cn(
                   "h-7 w-7 rounded-full flex items-center justify-center shrink-0 transition-transform",
                   color === c && "scale-110 ring-2 ring-offset-2 ring-[var(--line)]"
@@ -90,12 +92,8 @@ export function TagFormDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            ยกเลิก
-          </Button>
-          <Button onClick={submit} disabled={!name.trim()}>
-            สร้างแท็ก
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tx.raw("k63")}</Button>
+          <Button onClick={submit} disabled={!name.trim()}>{tx.raw("k484")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -15,6 +15,7 @@ import { metaForCategory, labelForCategory } from "@/modules/notifications/deriv
 import { matchesRange, RANGE_LABEL, type NotifRange } from "@/modules/notifications/date-range";
 import type { NotifCategory, NotifModule, UnifiedNotification } from "@/modules/notifications/types";
 import { TooManyNotificationsBanner } from "@/modules/notifications/too-many-banner";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 const SHOW_ALL_KEY = "sb.notif.showAll";
 
@@ -29,9 +30,10 @@ const MODULE_LABEL: Record<ModuleFilter, string> = {
 };
 
 function ActiveChip({ label, onClear }: { label: string; onClear: () => void }) {
+  const tx = useCommonTx();
   return (
     <button type="button" onClick={onClear} className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 font-medium text-(--ink)">
-      {label} <X className="h-3 w-3" aria-label="เอาตัวกรองนี้ออก" />
+      {label} <X className="h-3 w-3" aria-label={tx.raw("k1")} />
     </button>
   );
 }
@@ -50,6 +52,7 @@ function ActiveChip({ label, onClear }: { label: string; onClear: () => void }) 
  * room_post เข้ามาไหม ไม่ได้เลือกขอบเขต
  */
 export function NotificationsPageClient() {
+  const tx = useCommonTx();
   const router = useRouter();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const employees = useEmployeeStore((s) => s.employees);
@@ -161,7 +164,7 @@ export function NotificationsPageClient() {
       groupByDay(
         [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         (n) => n.createdAt
-      ),
+      , tx.en),
     [filtered]
   );
 
@@ -211,7 +214,7 @@ export function NotificationsPageClient() {
               className="text-[11px]"
               style={!n.read ? { color: "var(--brand-green-dark)", fontWeight: 600 } : { color: "var(--ink-soft)" }}
             >
-              {relativeTime(n.createdAt)}
+              {relativeTime(n.createdAt, tx.en)}
             </span>
           </div>
         </div>
@@ -234,7 +237,7 @@ export function NotificationsPageClient() {
   return (
     <div className="mx-auto">
       <header className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <h1 className="whitespace-nowrap text-xl font-semibold text-(--ink) max-sm:mr-auto sm:text-2xl">การแจ้งเตือน</h1>
+        <h1 className="whitespace-nowrap text-xl font-semibold text-(--ink) max-sm:mr-auto sm:text-2xl">{tx.raw("k2")}</h1>
         <div className="flex items-center gap-3 max-sm:contents">
           {manager && (
             <div className="inline-flex rounded-full border border-(--line) bg-(--bg) p-0.5 text-xs max-sm:order-last max-sm:w-full [&>button]:max-sm:flex-1 [&>button]:whitespace-nowrap">
@@ -242,29 +245,25 @@ export function NotificationsPageClient() {
                 type="button"
                 onClick={() => toggleShowAll(false)}
                 className={`rounded-full px-3 py-1 font-medium transition-colors ${!showAll ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
-              >
-                เฉพาะฉัน
-              </button>
+              >{tx.raw("k3")}</button>
               <button
                 type="button"
                 onClick={() => toggleShowAll(true)}
                 className={`rounded-full px-3 py-1 font-medium transition-colors ${showAll ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
               >
-                {owner ? "ภาพรวมทั้งบริษัท" : "ภาพรวมแผนกที่ดูแล"}
+                {owner ? tx.raw("k4") : tx.raw("k5")}
               </button>
             </div>
           )}
           {hasUnread && (
-            <button type="button" onClick={markAllRead} className="whitespace-nowrap text-xs font-medium text-(--brand-green-dark) hover:underline">
-              อ่านทั้งหมดแล้ว
-            </button>
+            <button type="button" onClick={markAllRead} className="whitespace-nowrap text-xs font-medium text-(--brand-green-dark) hover:underline">{tx.raw("k6")}</button>
           )}
           {/* หน้าตั้งค่าแจ้งเตือน — มือถือเข้าทางนี้ (แท็บ "แจ้งเตือน" ของแถบล่าง) */}
           <Link
             href="/notifications/settings"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
-            aria-label="ตั้งค่าการแจ้งเตือน"
-            title="ตั้งค่าการแจ้งเตือน"
+            aria-label={tx.raw("k7")}
+            title={tx.raw("k7")}
           >
             <Settings className="h-5 w-5" />
           </Link>
@@ -283,16 +282,12 @@ export function NotificationsPageClient() {
               type="button"
               onClick={() => setStatus("all")}
               className={`rounded-full px-3 py-1 font-medium transition-colors ${status === "all" ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
-            >
-              ทั้งหมด
-            </button>
+            >{tx.raw("k8")}</button>
             <button
               type="button"
               onClick={() => setStatus("unread")}
               className={`rounded-full px-3 py-1 font-medium transition-colors ${status === "unread" ? "bg-(--brand-navy) text-white" : "text-(--ink-soft)"}`}
-            >
-              ยังไม่อ่าน
-            </button>
+            >{tx.raw("k9")}</button>
           </div>
 
           <button
@@ -303,9 +298,7 @@ export function NotificationsPageClient() {
               panelFilterCount > 0 ? "border-(--brand-navy) bg-(--brand-navy) text-white" : "border-(--line) text-(--ink) hover:bg-(--bg-soft)"
             }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            ตัวกรอง
-            {panelFilterCount > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[11px] tabular-nums">{panelFilterCount}</span>}
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />{tx.raw("k10")}{panelFilterCount > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[11px] tabular-nums">{panelFilterCount}</span>}
             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${panelOpen ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
 
@@ -315,41 +308,35 @@ export function NotificationsPageClient() {
               onClick={clearFilters}
               className="ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
             >
-              <X className="h-3 w-3" />
-              ล้าง
-            </button>
+              <X className="h-3 w-3" />{tx.raw("k11")}</button>
           )}
         </div>
 
         {panelOpen && (
           <div className="absolute inset-x-4 top-full z-20 mt-1 grid grid-cols-2 gap-2.5 rounded-2xl border border-(--line) bg-(--bg) p-3 shadow-(--shadow-pop) sm:right-auto sm:w-[34rem] sm:grid-cols-4">
-            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
-              โมดูล
-              <Select value={moduleFilter} onValueChange={(v) => setModuleFilter((v ?? "all") as ModuleFilter)}>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">{tx.raw("k12")}<Select value={moduleFilter} onValueChange={(v) => setModuleFilter((v ?? "all") as ModuleFilter)}>
                 <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
-                  <SelectValue>{MODULE_LABEL[moduleFilter]}</SelectValue>
+                  <SelectValue>{tx.label(MODULE_LABEL[moduleFilter])}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {(["all", "report", "maintenance", "hr"] as const).map((m) => (
                     <SelectItem key={m} value={m}>
-                      {MODULE_LABEL[m]}
+                      {tx.label(MODULE_LABEL[m])}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </label>
 
-            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
-              ประเภท
-              <Select value={category} onValueChange={(v) => setCategory((v ?? "all") as NotifCategory | "all")}>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">{tx.raw("k13")}<Select value={category} onValueChange={(v) => setCategory((v ?? "all") as NotifCategory | "all")}>
                 <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
-                  <SelectValue>{category === "all" ? "ทุกประเภท" : labelForCategory(category)}</SelectValue>
+                  <SelectValue>{category === "all" ? tx.raw("k14") : tx.label(labelForCategory(category))}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">ทุกประเภท</SelectItem>
+                  <SelectItem value="all">{tx.raw("k14")}</SelectItem>
                   {availableCategories.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {labelForCategory(c)}
+                      {tx.label(labelForCategory(c))}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -357,14 +344,12 @@ export function NotificationsPageClient() {
             </label>
 
             {availableRooms.length > 0 && (
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
-                ห้อง
-                <Select value={room} onValueChange={(v) => setRoom(v ?? "all")}>
+              <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">{tx.raw("k15")}<Select value={room} onValueChange={(v) => setRoom(v ?? "all")}>
                   <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
-                    <SelectValue>{room === "all" ? "ทุกห้อง" : room}</SelectValue>
+                    <SelectValue>{room === "all" ? tx.raw("k16") : room}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">ทุกห้อง</SelectItem>
+                    <SelectItem value="all">{tx.raw("k16")}</SelectItem>
                     {availableRooms.map((r) => (
                       <SelectItem key={r} value={r}>
                         {r}
@@ -375,16 +360,14 @@ export function NotificationsPageClient() {
               </label>
             )}
 
-            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">
-              ช่วงเวลา
-              <Select value={range} onValueChange={(v) => setRange((v ?? "all") as NotifRange)}>
+            <label className="flex flex-col gap-1 text-[11px] font-semibold text-(--ink-soft)">{tx.raw("k17")}<Select value={range} onValueChange={(v) => setRange((v ?? "all") as NotifRange)}>
                 <SelectTrigger className="h-9 w-full text-xs font-normal text-(--ink)">
-                  <SelectValue>{RANGE_LABEL[range]}</SelectValue>
+                  <SelectValue>{tx.label(RANGE_LABEL[range])}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {(["today", "7d", "month", "all"] as const).map((r) => (
                     <SelectItem key={r} value={r}>
-                      {RANGE_LABEL[r]}
+                      {tx.label(RANGE_LABEL[r])}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -396,10 +379,10 @@ export function NotificationsPageClient() {
         {/* ตัวกรองที่ใช้อยู่ — เห็นตลอดแม้แผงปิด กดป้ายเพื่อเอาออกทีละอัน */}
         {!panelOpen && panelFilterCount > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-            {moduleFilter !== "all" && <ActiveChip label={MODULE_LABEL[moduleFilter]} onClear={() => setModuleFilter("all")} />}
-            {category !== "all" && <ActiveChip label={labelForCategory(category)} onClear={() => setCategory("all")} />}
+            {moduleFilter !== "all" && <ActiveChip label={tx.label(MODULE_LABEL[moduleFilter])} onClear={() => setModuleFilter("all")} />}
+            {category !== "all" && <ActiveChip label={tx.label(labelForCategory(category))} onClear={() => setCategory("all")} />}
             {room !== "all" && <ActiveChip label={room} onClear={() => setRoom("all")} />}
-            {range !== "all" && <ActiveChip label={RANGE_LABEL[range]} onClear={() => setRange("all")} />}
+            {range !== "all" && <ActiveChip label={tx.label(RANGE_LABEL[range])} onClear={() => setRange("all")} />}
           </div>
         )}
       </div>
@@ -407,10 +390,10 @@ export function NotificationsPageClient() {
       {filtered.length === 0 ? (
         <p className="py-10 text-center text-sm text-(--ink-soft)">
           {items.length === 0
-            ? "ไม่มีการแจ้งเตือน"
+            ? tx.raw("k18")
             : hasActiveFilters
-              ? "ไม่มีแจ้งเตือนที่ตรงกับตัวกรองนี้"
-              : "ไม่มีการแจ้งเตือนที่เกี่ยวกับคุณ"}
+              ? tx.raw("k19")
+              : tx.raw("k20")}
         </p>
       ) : (
         <div className="flex flex-col gap-4">

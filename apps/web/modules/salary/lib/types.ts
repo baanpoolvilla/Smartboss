@@ -183,15 +183,19 @@ export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const TH_MONTH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const TH_MONTH_FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 
-/** "2026-10" → "ต.ค. 2569" */
-export function periodLabel(period: string, full = false): string {
+const EN_MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2026-10" → "ต.ค. 2569" · en → "Oct 2026" */
+export function periodLabel(period: string, full = false, en = false): string {
   const [y, m] = period.split("-").map(Number) as [number, number];
+  if (en) return `${full ? EN_MONTH[m - 1] : EN_MONTH[m - 1]!.slice(0, 3)} ${y}`;
   return `${(full ? TH_MONTH_FULL : TH_MONTH)[m - 1]} ${y + 543}`;
 }
 
 /** "2026-10-31" → "31 ต.ค. 2569" */
-export function thaiDate(date: string, withYear = true): string {
+export function thaiDate(date: string, withYear = true, en = false): string {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  if (en) return `${d} ${EN_MONTH[m - 1]!.slice(0, 3)}${withYear ? ` ${y}` : ""}`;
   return `${d} ${TH_MONTH[m - 1]}${withYear ? ` ${y + 543}` : ""}`;
 }
 

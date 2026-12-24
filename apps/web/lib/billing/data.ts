@@ -44,6 +44,8 @@ export async function approvePayment(
       },
     });
     await issueReceipt(tx, orgId, id);
+    // จ่ายแล้ว = คำเตือนใกล้หมดช่วงใช้ฟรีหมดความหมาย
+    await tx.notification.deleteMany({ where: { orgId, type: "billing_trial" } });
     return true;
   });
 }

@@ -83,6 +83,12 @@ export async function syncUserToWorkforce(
     }
 
     const roleCodes = user.roles.map((r) => r.role.code);
+    // บริษัทที่สมัครเอง: เจ้าของตั้งสถานที่ทำงานเองได้แม้บทบาทเป็น Boss — ในระบบบุคคลสิทธิ์นั้นมากับบทบาท ADMIN เท่านั้น
+    // (23/12/2569 · บริษัทอื่นไม่เปลี่ยน) เลิกเป็นเจ้าของแล้ว sync รอบถัดไปถอนสิทธิ์ให้เอง
+    if (!roleCodes.includes("ADMIN")) {
+      const owned = await prisma.organization.count({ where: { id: user.orgId, signupSource: "self", ownerUserId: user.id } });
+      if (owned > 0) roleCodes.push("ADMIN");
+    }
     const fromRoles = user.roles.flatMap((r) => r.role.permissions.map((p) => p.permission.code)).filter((code) => !PAY_DATA_PERMS.has(code));
     const payData = (await userCanEditSalary(user.orgId, user.id)) ? ["hr.salary.view", "hr.salary.manage"] : [];
     await syncWorkforcePrincipal({

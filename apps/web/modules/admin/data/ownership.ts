@@ -2,6 +2,8 @@ import "server-only";
 import { prisma } from "@smartboss/database";
 import { audit, verifyPassword } from "@smartboss/auth";
 import { notifyUser } from "@/modules/maintenance/data/notify";
+import { mergeOnboarding, selfSignupState } from "@/lib/onboarding/state";
+import { syncUserToWorkforce } from "./user-guards";
 
 /**
  * เจ้าของบริษัทและการโอน (ผู้ใช้ 13/12/2569) — แบบ Slack / Zoho / Lark:
@@ -79,6 +81,14 @@ export async function decideOwnershipTransfer(orgId: string, userId: string, tra
   const moved = await prisma.organization.updateMany({ where: { id: orgId, ownerUserId: row.fromUserId }, data: { ownerUserId: userId } });
   if (moved.count === 0) throw new OwnershipError("เจ้าของบริษัทเปลี่ยนไปแล้ว คำขอนี้ใช้ไม่ได้");
   await prisma.ownershipTransfer.update({ where: { id: row.id }, data: { status: "accepted", decidedAt: new Date() } });
+  // บริษัทที่สมัครเอง: สิทธิ์ฝั่งระบบบุคคลตามเจ้าของคนใหม่ (ดู syncUserToWorkforce)
+  const self = await selfSignupState(orgId);
+  if (self) {
+    // เจ้าของเดิมยังไม่ได้ตอบว่าลงเวลาไหม = คงเป็นคนที่ไม่ต้องลงเวลา ไม่ใช่ถูกขึ้นทะเบียนให้เองเพราะโอนบริษัท
+    if (self.state.clock?.[row.fromUserId] === undefined) await mergeOnboarding(orgId, "clock", { [row.fromUserId]: false });
+    await syncUserToWorkforce(userId, orgId, userId);
+    await syncUserToWorkforce(row.fromUserId, orgId, userId);
+  }
   const me = await prisma.user.findFirst({ where: { orgId, id: userId }, select: { name: true } });
   await notifyUser(orgId, row.fromUserId, {
     title: `${me?.name ?? "ผู้รับ"} รับเป็นเจ้าของบริษัทแล้ว`,

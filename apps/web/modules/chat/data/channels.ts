@@ -1,7 +1,7 @@
 import "server-only";
 import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
 import { readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
-import { isWorkerUser } from "@/lib/worker-role";
+import { CAN_SIGN_IN, isWorkerUser } from "@/lib/worker-role";
 import { prisma } from "@smartboss/database";
 
 import { publishToOrg, publishToUsers } from "@/lib/realtime/server";
@@ -114,7 +114,7 @@ export async function broadcastToChannel(orgId: string, channelId: string, event
 
 async function activeOrgUserIds(orgId: string, ids: string[]): Promise<string[]> {
   if (ids.length === 0) return [];
-  const rows = await prisma.user.findMany({ where: { orgId, isActive: true, id: { in: ids } }, select: { id: true } });
+  const rows = await prisma.user.findMany({ where: { orgId, isActive: true, id: { in: ids }, ...CAN_SIGN_IN }, select: { id: true } });
   return rows.map((r) => r.id);
 }
 
@@ -143,6 +143,7 @@ const g = globalThis as unknown as { __chatDeptSyncAt?: Map<string, number> };
  * เรียกตอนโหลดรายการห้อง แต่ทำจริงไม่เกินนาทีละครั้งต่อบริษัทต่อโปรเซส
  */
 export async function syncDepartmentChannels(orgId: string, actorId: string, force = false): Promise<void> {
+  // คนงานที่หัวหน้าเพิ่มให้เห็นเฉพาะห้องทีมหน้างานกับห้องที่มีคนใส่ชื่อไว้ — ไม่เข้าห้องแผนกเอง (กรองที่ users ข้างล่าง)
   const cache = (g.__chatDeptSyncAt ??= new Map());
   const last = cache.get(orgId) ?? 0;
   if (!force && Date.now() - last < DEPT_SYNC_INTERVAL_MS) return;
@@ -151,7 +152,7 @@ export async function syncDepartmentChannels(orgId: string, actorId: string, for
   try {
     const [departments, users, heads, channels] = await Promise.all([
       prisma.department.findMany({ where: { orgId }, select: { id: true, name: true } }),
-      prisma.user.findMany({ where: { orgId, isActive: true, departmentId: { not: null } }, select: { id: true, departmentId: true } }),
+      prisma.user.findMany({ where: { orgId, isActive: true, departmentId: { not: null }, NOT: { workerAccess: { is: { managed: true } } } }, select: { id: true, departmentId: true } }),
       prisma.departmentHead.findMany({ where: { department: { orgId }, user: { orgId, isActive: true } }, select: { departmentId: true, userId: true } }),
       prisma.chatChannel.findMany({
         where: { orgId, departmentId: { not: null } },
@@ -266,7 +267,7 @@ export async function syncWorkerChannel(orgId: string, actorId: string, force = 
   try {
     const id = workerChannelId(orgId);
     const [users, channel, excluded] = await Promise.all([
-      prisma.user.findMany({ where: { orgId, isActive: true }, select: { id: true, roles: { select: { role: { select: { code: true } } } } } }),
+      prisma.user.findMany({ where: { orgId, isActive: true, ...CAN_SIGN_IN }, select: { id: true, roles: { select: { role: { select: { code: true } } } } } }),
       prisma.chatChannel.findFirst({ where: { id, orgId }, select: { id: true, name: true, archived: true, members: { select: { userId: true, role: true } } } }),
       readExcluded(orgId),
     ]);
@@ -780,7 +781,7 @@ export async function markChannelRead(actor: ChatActor, channelId: string): Prom
 /** รายชื่อพนักงานในบริษัท (พร้อมแผนก) สำหรับเริ่มแชท / เพิ่มสมาชิก / @แท็ก */
 export async function listOrgUsersForPicker(orgId: string) {
   const rows = await prisma.user.findMany({
-    where: { orgId, isActive: true },
+    where: { orgId, isActive: true, ...CAN_SIGN_IN },
     select: { id: true, name: true, avatarUrl: true, departmentId: true, department: { select: { name: true } } },
     orderBy: { name: "asc" },
   });

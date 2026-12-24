@@ -36,6 +36,7 @@ import { useRetroSubmitStore } from "@/modules/report_task/store/retro-submit-st
 import { useWorkerUi } from "@/modules/daily_worker/components/use-worker-ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 function roundMinutesOf(time: string): number {
   const [h, m] = time.split(":").map(Number) as [number, number];
   return h * 60 + m;
@@ -75,6 +76,7 @@ function loadDraft(topicId: string): StoredDraft | null {
 }
 
 export function ReportComposer({ topic }: { topic: ReportTopic }) {
+  const tx = useReportFeedTx();
   const ceo = useCeoTitle();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   // คนงาน: ข้อความบนฟอร์มตามภาษาที่เลือก (พม่า/ไทย/อังกฤษ) · คนอื่นไทยเหมือนเดิม
@@ -162,7 +164,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
     if (files.length === 0) return;
     const available = Math.max(0, maxImages - images.length);
     if (files.length > available) {
-      toast.error(`แนบได้สูงสุด ${maxImages} รูป/คลิปต่อโพสต์ — เลือกไว้เกิน ข้ามไป ${files.length - available} ไฟล์`);
+      toast.error(tx("k101", { p0: String(maxImages), p1: String(files.length - available) }));
     }
     setBusy(true);
     const next: ReportPostImage[] = [];
@@ -172,7 +174,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
         next.push({ id: `img-${uuid()}`, url: media.url, name: media.name, mime: media.mime, size: media.size, thumbUrl: media.thumbUrl ?? undefined });
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "แนบไฟล์ไม่สำเร็จบางไฟล์ — ลองใหม่อีกครั้ง");
+      toast.error(e instanceof Error ? e.message : tx.raw("k11"));
     } finally {
       // Keep whatever uploaded successfully before the failure — no reason
       // to throw away images that already finished just because a later one broke.
@@ -242,7 +244,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
         ...u,
         sent: earlyPostsForRound(allPosts, topic.id, viewingAsUserId, u.round, u.dueDay, earlySubmitDays).length > 0,
       }));
-  const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short" });
+  const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { weekday: "short", day: "numeric", month: "short" });
   const nowMinutes = now().getHours() * 60 + now().getMinutes();
   // Default pick: the nearest round not yet passed; once every round today
   // is overdue, default to the last one (someone opening the composer after
@@ -328,7 +330,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
         excludeFromSubmission: true,
         retroFor: { requestId: retro.id, day: retro.day, roundId: retro.roundId },
       });
-      toast.success("ส่งรีพอตย้อนหลังแล้ว — ระบบคืนคะแนนให้ภายในไม่กี่นาที");
+      toast.success(tx.raw("k110"));
       reset();
       return;
     }
@@ -357,9 +359,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
   if (!canPost) {
     return (
       <div className="shrink-0 border-t border-[var(--line)]/60 bg-[var(--bg-soft)]/60 px-5 py-3.5 flex items-center gap-2 text-sm text-[var(--ink-soft)]">
-        <Lock className="h-4 w-4 shrink-0" />
-        เฉพาะผู้ดูแลโพสต์ในหัวข้อนี้ได้
-      </div>
+        <Lock className="h-4 w-4 shrink-0" />{tx.raw("k111")}</div>
     );
   }
 
@@ -421,7 +421,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
             <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
               <Clock className="h-3 w-3" />
               {activeRoundEarlyDue
-                ? `ส่งล่วงหน้า "${activeRound.label}" (ครบกำหนด ${activeRoundEarlyDue})`
+                ? tx("k112", { p0: String(activeRound.label), p1: String(activeRoundEarlyDue) })
                 : <>{wt("currentRound")} &quot;{activeRound.label}&quot; ({activeRound.time})</>}
               {minImagesRequired > 0 && ` · ${wt("minPhotos", { n: minImagesRequired })}`}
             </span>
@@ -443,23 +443,21 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
           >
             {h.sent ? (
               <>
-                <b>ส่งก่อนแล้ว ✓</b> {h.round.label} · ครบกำหนด {shortDay(h.dueDay)} · ไม่ต้องส่งซ้ำ
-              </>
+                <b>{tx.raw("k113")}</b> {h.round.label}{tx.raw("k38")}{shortDay(h.dueDay)}{tx.raw("k114")}</>
             ) : h.canEarly ? (
               <>
-                <b>ส่งก่อนได้เลย</b> {h.round.label} ครบกำหนด <b>{shortDay(h.dueDay)}</b> · ส่งตอนนี้นับเป็นตรงเวลา ไม่ต้องส่งซ้ำ
-                {/* ให้เห็นชัดว่าโพสต์นี้ถูกนับเป็นรีพอตรอบนี้หรือไม่ — ห้องที่มีรอบเดียวระบบเลือกให้เอง (ผู้ใช้ 15/12/2569 "จะรู้ได้ไงว่าเราเลือก") */}
+                <b>{tx.raw("k115")}</b> {h.round.label}{tx.raw("k116")}<b>{shortDay(h.dueDay)}</b>{tx.raw("k117")}{/* ให้เห็นชัดว่าโพสต์นี้ถูกนับเป็นรีพอตรอบนี้หรือไม่ — ห้องที่มีรอบเดียวระบบเลือกให้เอง (ผู้ใช้ 15/12/2569 "จะรู้ได้ไงว่าเราเลือก") */}
                 {activeRound?.id === h.round.id && (
                   excludeFromSubmission ? (
-                    <b data-testid="early-state" className="ml-1 text-[var(--ink-soft)]"> · ✕ โพสต์นี้ไม่นับเป็นรีพอต</b>
+                    <b data-testid="early-state" className="ml-1 text-[var(--ink-soft)]">{tx.raw("k118")}</b>
                   ) : (
-                    <b data-testid="early-state" className="ml-1"> · ✓ โพสต์นี้จะนับเป็นรีพอตรอบนี้</b>
+                    <b data-testid="early-state" className="ml-1">{tx.raw("k119")}</b>
                   )
                 )}
               </>
             ) : (
               <>
-                {h.round.label} ครบกำหนด <b>{shortDay(h.dueDay)}</b> · ส่งก่อนได้ตั้งแต่ <b>{shortDay(h.startDay)}</b>
+                {h.round.label}{tx.raw("k116")}<b>{shortDay(h.dueDay)}</b>{tx.raw("k120")}<b>{shortDay(h.startDay)}</b>
               </>
             )}
           </div>
@@ -472,19 +470,15 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
             just badges late instead of blocking the post. */}
         {retro && (
           <div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-xs text-violet-900">
-            <span className="min-w-0 flex-1">
-              กำลังส่งรีพอต<b>ย้อนหลัง</b>ของวันที่ {retro.day}
-              {retroRound ? ` รอบ "${retroRound.label}" (${retroRound.time})` : ""} · {ceo} อนุมัติแล้ว · ไม่นับเป็นรีพอตของวันนี้
-              {minImagesRequired > 0 && ` · ต้องแนบรูปอย่างน้อย ${minImagesRequired} รูป`}
-              {retroExpired && <b className="text-[var(--chart-red)]"> · เลยกำหนดส่งย้อนหลังแล้ว</b>}
+            <span className="min-w-0 flex-1">{tx.raw("k121")}<b>{tx.raw("k122")}</b>{tx.raw("k123")}{retro.day}
+              {retroRound ? tx("k124", { p0: String(retroRound.label), p1: String(retroRound.time) }) : ""} · {ceo}{tx.raw("k125")}{minImagesRequired > 0 && tx("k126", { p0: String(minImagesRequired) })}
+              {retroExpired && <b className="text-[var(--chart-red)]">{tx.raw("k127")}</b>}
             </span>
             <button
               type="button"
               onClick={() => setRetroTarget(null)}
               className="rounded-full border border-violet-300 bg-white px-2 py-0.5 font-semibold text-violet-900 hover:bg-violet-100"
-            >
-              ไม่ส่งย้อนหลัง
-            </button>
+            >{tx.raw("k128")}</button>
           </div>
         )}
 
@@ -508,7 +502,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
                   // + สีแดง/ไอคอน ไม่งั้นชิปยาวเกินจนกินพื้นที่แนวตั้งมากบนจอมือถือ
                   // ถึงจะ wrap ไม่ล้นจอก็ตาม
                   aria-pressed={selected}
-                  title={late ? `${r.label} เลยเวลาปิดรอบแล้ว (${r.time}) — เลือกได้ แต่จะนับว่าส่งย้อนหลัง = สาย` : undefined}
+                  title={late ? tx("k129", { p0: String(r.label), p1: String(r.time) }) : undefined}
                   className={cn(
                     "inline-flex pointer-coarse:min-h-11 items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors",
                     // เลือกอยู่ = พื้นทึบสีเข้ม + ตัวหนังสือขาว + ติ๊กถูก ต่างจาก
@@ -525,7 +519,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
                   )}
                 >
                   {selected ? <Check className="h-3 w-3 shrink-0" strokeWidth={3} /> : late && <TriangleAlert className="h-3 w-3 shrink-0" />}
-                  {earlyDue ? `${r.label} · ส่งล่วงหน้า (ครบ ${earlyDue})` : `${r.label} (${r.time})`}
+                  {earlyDue ? tx("k130", { p0: String(r.label), p1: String(earlyDue) }) : `${r.label} (${r.time})`}
                   {late && <b className="font-semibold">&nbsp;· {wt("late")}</b>}
                 </button>
               );
@@ -539,26 +533,21 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
             {missedEarlierRounds.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  ยังไม่ได้ส่ง <b>&quot;{r.label}&quot;</b> ({r.time}) — ถ้าโพสต์นี้เป็นรายงานของรอบนั้น
-                </span>
+                <span>{tx.raw("k131")}<b>&quot;{r.label}&quot;</b> ({r.time}{tx.raw("k132")}</span>
                 <button
                   type="button"
                   onClick={() => setSelectedRoundId(r.id)}
                   className="pointer-coarse:min-h-11 rounded-full border border-amber-400 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100"
-                >
-                  เลือก &quot;{r.label}&quot;
+                >{tx.raw("k133")}{r.label}&quot;
                 </button>
-                <span className="text-amber-800/80">(จะนับเป็นส่งสาย)</span>
+                <span className="text-amber-800/80">{tx.raw("k134")}</span>
               </div>
             ))}
             {activeRoundLate && (
               <div className="flex items-center gap-1.5">
                 <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
                 {lang === "th" ? (
-                  <span>
-                    โพสต์นี้จะนับเป็น<b>ส่งสาย</b>ของ &quot;{activeRound.label}&quot; — เลยเวลา {activeRound.time} แล้ว
-                  </span>
+                  <span>{tx.raw("k135")}<b>{tx.raw("k136")}</b>{tx.raw("k137")}{activeRound.label}{tx.raw("k138")}{activeRound.time}{tx.raw("k139")}</span>
                 ) : (
                   <span>{wt("lateRoundWarn", { round: activeRound.label, time: activeRound.time })}</span>
                 )}
@@ -588,9 +577,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
               {wt("notTodayReport")}
             </label>
             {excludeFromSubmission && (
-              <p className="mt-1 pl-5 text-[10.5px] text-[var(--chart-red)]">
-                จะถูกนับว่า &quot;ยังไม่ส่งรีพอตวันนี้&quot; ในแดชบอร์ด แม้โพสต์นี้จะมีเนื้อหาก็ตาม
-              </p>
+              <p className="mt-1 pl-5 text-[10.5px] text-[var(--chart-red)]">{tx.raw("k108")}</p>
             )}
           </div>
         )}
@@ -598,19 +585,15 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
         {formatTopics.length > 0 && (
           <div data-testid="report-format-check" className={cn("mb-2 rounded-lg border px-3 py-2", formatBlocked ? "border-[var(--chart-red)]/50 bg-[var(--chart-red)]/5" : "border-[var(--line)] bg-[var(--bg-soft)]/60")}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="text-xs font-semibold text-[var(--ink)]">
-                รูปแบบของรอบ &quot;{formatRound?.label}&quot; — {formatCheck.items.filter((i) => i.found && i.hasContent && (!formatNeedsColor || i.section || i.color)).length}/{formatCheck.items.length} หัวข้อ
-              </p>
+              <p className="text-xs font-semibold text-[var(--ink)]">{tx.raw("k140")}{formatRound?.label}&quot; — {formatCheck.items.filter((i) => i.found && i.hasContent && (!formatNeedsColor || i.section || i.color)).length}/{formatCheck.items.length}{tx.raw("k141")}</p>
               {formatCheck.missing.length > 0 && (
-                <button type="button" onClick={insertFormatTopics} className="rounded-full border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)]">
-                  + ใส่หัวข้อที่ขาดให้
-                </button>
+                <button type="button" onClick={insertFormatTopics} className="rounded-full border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)]">{tx.raw("k106")}</button>
               )}
             </div>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {formatCheck.items.map((i) => {
                 const done = i.found && i.hasContent && (!formatNeedsColor || i.section || !!i.color);
-                const why = !i.found ? "ยังไม่มีหัวข้อนี้" : formatNeedsColor && !i.section && !i.color ? "ยังไม่ได้ใส่สี 🔴🟡🟢" : !i.hasContent ? "ยังไม่มีรายละเอียด" : "ครบ";
+                const why = !i.found ? tx.raw("k142") : formatNeedsColor && !i.section && !i.color ? tx.raw("k143") : !i.hasContent ? tx.raw("k144") : tx.raw("k145");
                 return (
                   <li key={i.topic} title={why} className={cn("inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px]", done ? "border-[var(--line)] bg-white text-[var(--ink)]" : "border-[var(--chart-red)]/50 bg-white text-[var(--chart-red)]")}>
                     {done ? <Check className="h-3 w-3 shrink-0" /> : <TriangleAlert className="h-3 w-3 shrink-0" />}
@@ -623,9 +606,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
               })}
             </ul>
             {/* คำอธิบายเต็มแสดงตอนยังไม่มีหัวข้อเลยเท่านั้น — พอเริ่มมีหัวข้อแล้วชิปบอกเองว่าขาดอะไร ไม่กินที่ช่องพิมพ์บนมือถือ */}
-            <p className={cn("mt-1.5 text-[10.5px] text-[var(--ink-soft)]", formatCheck.items.some((i) => i.found) && "hidden")}>
-              พิมพ์หรือวางรายงานตามปกติ ให้มีบรรทัดหัวข้อครบ{formatNeedsColor ? " ใส่สี 🟢🟡🔴 หน้าหัวข้อ" : ""} และมีรายละเอียดใต้ทุกหัวข้อ (ไม่มีอะไรให้พิมพ์ว่า ไม่มี) — ครบแล้วจึงโพสต์ได้
-            </p>
+            <p className={cn("mt-1.5 text-[10.5px] text-[var(--ink-soft)]", formatCheck.items.some((i) => i.found) && "hidden")}>{tx.raw("k146")}{formatNeedsColor ? tx.raw("k147") : ""}{tx.raw("k148")}</p>
           </div>
         )}
 
@@ -654,8 +635,8 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
           type="button"
           onClick={() => setTall((v) => !v)}
           aria-pressed={tall}
-          aria-label={tall ? "ย่อฟอร์ม" : "ขยายฟอร์มเต็มจอ"}
-          title={tall ? "ย่อฟอร์ม" : "ขยายฟอร์มเต็มจอ — เห็นข้อความได้มากขึ้น"}
+          aria-label={tall ? tx.raw("k149") : tx.raw("k150")}
+          title={tall ? tx.raw("k149") : tx.raw("k151")}
           className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
         >
           {tall ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -685,7 +666,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
           onClick={handleSubmit}
           title={
             submissionLocked
-              ? `ปิดรับรายงานของวันนี้แล้ว (หลัง ${hardCutoff} น.)`
+              ? tx("k152", { p0: String(hardCutoff) })
               : !title.trim()
                 ? wt("needTitle")
                 : missingRequiredImage

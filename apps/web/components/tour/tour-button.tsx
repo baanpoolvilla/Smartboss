@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { createContext, useContext } from "react";
 import { CircleHelp } from "lucide-react";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 export const TOUR_MENU_EVENT = "sb-tour-menu";
 
@@ -18,13 +19,14 @@ export const TourAvailableProvider = TourAvailable.Provider;
  * กดแล้ว GuidedTour เปิดเมนูเลือกเรื่องใต้แถบ
  */
 export function TourButton() {
+  const tx = useShellTx();
   if (!useContext(TourAvailable).icon) return null;
   return (
     <button
       type="button"
       data-testid="tour-help"
-      aria-label="สอนการใช้งาน"
-      title="สอนการใช้งาน"
+      aria-label={tx.raw("k134")}
+      title={tx.raw("k134")}
       onClick={() => window.dispatchEvent(new CustomEvent(TOUR_MENU_EVENT))}
       className="relative rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
     >

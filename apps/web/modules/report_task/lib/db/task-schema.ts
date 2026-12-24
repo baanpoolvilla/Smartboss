@@ -62,6 +62,8 @@ const checklistItemSchema = z.object({
   done: z.boolean(),
   ownerId: z.string().optional(),
   shared: z.boolean().optional(),
+  sourceItemId: z.string().optional(),
+  doneBy: z.string().optional(),
 });
 
 const taskReactionSchema = z.object({
@@ -139,6 +141,7 @@ export const taskSchema = z.object({
   // เห็นบนจอได้จนรีเฟรช แล้วหาย: เวลาส่ง · อีโมจิ · คนติดตาม · งานทำซ้ำ · โปรเจกต์
   dueTime: z.string().optional(),
   parentId: z.string().optional(),
+  delegation: z.object({ fromUserId: z.string() }).optional(),
   emojiReactions: z.record(z.string(), z.array(z.string())).optional(),
   watcherIds: z.array(z.string()).optional(),
   // ก้อนซ้อน (กติกาทำซ้ำ/แม่แบบรอบ, วิธีรอ) ใช้ looseObject — มีฟิลด์ย่อยเพิ่มทีหลังจะได้ไม่ถูกตัดซ้ำรอยเดิม

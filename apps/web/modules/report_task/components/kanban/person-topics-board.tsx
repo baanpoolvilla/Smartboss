@@ -23,10 +23,12 @@ import { taskDepartmentIdsForBoard, OTHER_DEPARTMENT_ID } from "@/modules/report
 import { chartColors } from "@/modules/report_task/lib/chart-colors";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Task } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 const UNSORTED_KEY = "__none__";
 
-function buildTopicColumns(tasks: Task[], topics: { id: string; name: string }[]): TopicColumn[] {
+function buildTopicColumns(tx: AreaTx, tasks: Task[], topics: { id: string; name: string }[]): TopicColumn[] {
   const byTopic = new Map<string, Task[]>();
   for (const t of tasks) {
     const key = t.projectTopicId ?? UNSORTED_KEY;
@@ -39,7 +41,7 @@ function buildTopicColumns(tasks: Task[], topics: { id: string; name: string }[]
     .map((topic) => ({ id: topic.id, name: topic.name, tasks: sortTasksForDisplay(byTopic.get(topic.id)!) }));
   const unsorted = byTopic.get(UNSORTED_KEY);
   return unsorted
-    ? [...named, { id: UNSORTED_KEY, name: "อื่นๆ", tasks: sortTasksForDisplay(unsorted) }]
+    ? [...named, { id: UNSORTED_KEY, name: tx.raw("k26"), tasks: sortTasksForDisplay(unsorted) }]
     : named;
 }
 
@@ -80,12 +82,13 @@ export function PersonTopicsBoard({
   onBack: () => void;
   onOpenTask: (taskId: string) => void;
 }) {
+  const tx = useBoardTx();
   const allTasks = useTaskStore((s) => s.tasks);
   const topics = useProjectTopicStore((s) => s.topics);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const person = getUser(personId);
   const isOtherDept = departmentId === OTHER_DEPARTMENT_ID;
-  const deptName = departmentId == null ? null : isOtherDept ? "อื่นๆ" : (getDepartment(departmentId)?.name ?? "—");
+  const deptName = departmentId == null ? null : isOtherDept ? tx.raw("k26") : (getDepartment(departmentId)?.name ?? "—");
 
   const mine = useMemo(
     () =>
@@ -102,7 +105,7 @@ export function PersonTopicsBoard({
     [personId, departmentId, isOtherDept, allTasks, topics, viewingAsUserId]
   );
 
-  const columns = useMemo(() => buildTopicColumns(mine, topics), [mine, topics]);
+  const columns = useMemo(() => buildTopicColumns(tx, mine, topics), [mine, topics]);
 
   // Flat mode only — this person's departments, each with its own slice of
   // topic columns, so the whole "department → project" picture reads at a
@@ -115,13 +118,13 @@ export function PersonTopicsBoard({
     const real = departments
       .map((d) => {
         const deptTasks = mine.filter((t) => taskDepartmentIdsForBoard(t, topics).includes(d.id));
-        return { id: d.id, name: d.name, color: d.color, tasks: deptTasks, columns: buildTopicColumns(deptTasks, topics) };
+        return { id: d.id, name: d.name, color: d.color, tasks: deptTasks, columns: buildTopicColumns(tx, deptTasks, topics) };
       })
       .filter((s) => s.tasks.length > 0);
     const otherTasks = mine.filter((t) => taskDepartmentIdsForBoard(t, topics).length === 0);
     const other =
       otherTasks.length > 0
-        ? [{ id: OTHER_DEPARTMENT_ID, name: "อื่นๆ", color: chartColors.gray, tasks: otherTasks, columns: buildTopicColumns(otherTasks, topics) }]
+        ? [{ id: OTHER_DEPARTMENT_ID, name: tx.raw("k26"), color: chartColors.gray, tasks: otherTasks, columns: buildTopicColumns(tx, otherTasks, topics) }]
         : [];
     return [...real, ...other];
   }, [departmentId, mine, topics]);
@@ -233,8 +236,8 @@ export function PersonTopicsBoard({
           type="button"
           onClick={onBack}
           className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] transition-colors shrink-0"
-          aria-label="กลับไปบอร์ด"
-          title="กลับไปบอร์ด"
+          aria-label={tx.raw("k28")}
+          title={tx.raw("k28")}
         >
           <ArrowLeft className="h-4.5 w-4.5" />
         </button>
@@ -242,18 +245,16 @@ export function PersonTopicsBoard({
           <AvatarImage src={person?.avatarUrl ?? undefined} alt={person?.name} />
           <AvatarFallback className="text-[10px]">{person?.avatar}</AvatarFallback>
         </Avatar>
-        <h2 className="text-sm font-semibold truncate min-w-0 shrink">
-          งานของ {person?.name ?? "—"} {deptName ? `แผนก${deptName} ` : ""}แยกตามหมวดงาน
-        </h2>
+        <h2 className="text-sm font-semibold truncate min-w-0 shrink">{tx.raw("k217")}{person?.name ?? "—"} {deptName ? tx("k218", { p0: String(deptName) }) : ""}{tx.raw("k219")}</h2>
 
         {columns.length > 1 && (
           <Select value={topicFilter} onValueChange={(v) => v && setTopicFilter(v)}>
             <SelectTrigger className={filterFieldTriggerClass(topicFilter !== "all", "min-w-[150px] ml-2 shrink-0")}>
               <FolderKanban className="h-3.5 w-3.5 shrink-0" />
-              <SelectValue>{topicFilter === "all" ? "ทุกหมวดงาน" : columns.find((c) => c.id === topicFilter)?.name ?? "ทุกหมวดงาน"}</SelectValue>
+              <SelectValue>{topicFilter === "all" ? tx.raw("k220") : columns.find((c) => c.id === topicFilter)?.name ?? tx.raw("k220")}</SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              <SelectItem value="all">ทุกหมวดงาน</SelectItem>
+              <SelectItem value="all">{tx.raw("k220")}</SelectItem>
               {columns.map((c) => (
                 <SelectItem key={c.id} value={c.id}>{c.name} ({c.tasks.length})</SelectItem>
               ))}
@@ -265,24 +266,23 @@ export function PersonTopicsBoard({
             onClick={() => setTopicFilter("all")}
             className="flex items-center gap-1 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)] shrink-0"
           >
-            <X className="h-3.5 w-3.5" /> ล้างตัวกรอง
-          </button>
+            <X className="h-3.5 w-3.5" />{tx.raw("k221")}</button>
         )}
 
-        <span className="ml-auto text-xs text-[var(--ink-soft)] shrink-0">{total} งาน</span>
+        <span className="ml-auto text-xs text-[var(--ink-soft)] shrink-0">{total}{tx.raw("k31")}</span>
       </div>
 
       {columns.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="ไม่มีงานที่มอบหมายอยู่"
-          description={`${person?.name ?? "คนนี้"} ยังไม่มีงานที่รับผิดชอบตอนนี้`}
+          title={tx.raw("k222")}
+          description={tx("k224", { p0: String(person?.name ?? tx.raw("k223")) })}
         />
       ) : total === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="ไม่พบงานในหัวข้อนี้"
-          description="ลองเลือกหมวดงานอื่น หรือกดล้างตัวกรองเพื่อดูทุกหัวข้อ"
+          title={tx.raw("k225")}
+          description={tx.raw("k226")}
         />
       ) : (
         <div className="relative min-h-0 flex-1">
@@ -292,7 +292,7 @@ export function PersonTopicsBoard({
           <button
             type="button"
             onClick={() => scrollBoard(-1)}
-            aria-label="เลื่อนไปทางซ้าย"
+            aria-label={tx.raw("k36")}
             tabIndex={canScrollLeft ? 0 : -1}
             className={cn(
               "sm:hidden absolute left-1 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[var(--ink-soft)] shadow-[0_4px_14px_rgba(0,0,0,0.18)] transition-opacity duration-300",
@@ -304,7 +304,7 @@ export function PersonTopicsBoard({
           <button
             type="button"
             onClick={() => scrollBoard(1)}
-            aria-label="เลื่อนไปทางขวา"
+            aria-label={tx.raw("k37")}
             tabIndex={canScrollRight ? 0 : -1}
             className={cn(
               "sm:hidden absolute right-1 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[var(--ink-soft)] shadow-[0_4px_14px_rgba(0,0,0,0.18)] transition-opacity duration-300",
@@ -318,7 +318,7 @@ export function PersonTopicsBoard({
               <div className="pointer-events-none absolute top-0 left-0 z-10 h-24 w-10 bg-gradient-to-r from-[var(--bg)] to-transparent" />
               <button
                 onClick={() => scrollBoard(-1)}
-                aria-label="เลื่อนไปทางซ้าย"
+                aria-label={tx.raw("k36")}
                 className="absolute left-1 top-10 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--ink-soft)] shadow-md hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -330,7 +330,7 @@ export function PersonTopicsBoard({
               <div className="pointer-events-none absolute top-0 right-0 z-10 h-24 w-10 bg-gradient-to-l from-[var(--bg)] to-transparent" />
               <button
                 onClick={() => scrollBoard(1)}
-                aria-label="เลื่อนไปทางขวา"
+                aria-label={tx.raw("k37")}
                 className="absolute right-1 top-10 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--ink-soft)] shadow-md hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
               >
                 <ChevronRight className="h-4 w-4" />

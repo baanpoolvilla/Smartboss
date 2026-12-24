@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { PenaltyEvidence } from "@/modules/report_task/lib/penalty-evidence";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 interface PenaltyRequestItem {
   id: string;
@@ -31,14 +33,14 @@ interface PenaltyRequestItem {
 const fmtShort = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** สถานะหลังตัดสิน — ขอส่งย้อนหลังที่อนุมัติแล้วแยก "รอส่ง" / "ส่งแล้ว" */
-function decidedLabel(item: PenaltyRequestItem): { text: string; color: string } {
-  if (item.status !== "approved") return { text: "✕ ไม่อนุมัติ", color: "#B42318" };
-  if (!item.awaitingPost) return { text: "✓ อนุมัติแล้ว", color: "#15803D" };
-  if (item.fulfilledAt) return { text: `✓ ส่งย้อนหลังแล้ว ${fmtShort.format(new Date(item.fulfilledAt))} · คืนคะแนน`, color: "#15803D" };
+function decidedLabel(tx: AreaTx, item: PenaltyRequestItem): { text: string; color: string } {
+  if (item.status !== "approved") return { text: tx.raw("k81"), color: "#B42318" };
+  if (!item.awaitingPost) return { text: tx.raw("k82"), color: "#15803D" };
+  if (item.fulfilledAt) return { text: tx("k83", { p0: String(fmtShort.format(new Date(item.fulfilledAt))) }), color: "#15803D" };
   const deadline = item.retroDeadline ? new Date(item.retroDeadline) : null;
-  if (deadline && new Date() >= deadline) return { text: "✕ ไม่ส่งภายในกำหนด · ยังโดนหัก", color: "#B42318" };
+  if (deadline && new Date() >= deadline) return { text: tx.raw("k84"), color: "#B42318" };
   return {
-    text: `⏳ อนุมัติแล้ว · รอส่งรีพอต${deadline ? ` (ถึง ${fmtShort.format(new Date(deadline.getTime() - 60_000))})` : ""}`,
+    text: tx("k86", { p0: String(deadline ? tx("k85", { p0: String(fmtShort.format(new Date(deadline.getTime() - 60_000))) }) : "") }),
     color: "#B54708",
   };
 }
@@ -57,6 +59,7 @@ const CATEGORY_LABEL: Record<PenaltyRequestItem["category"], string> = {
  * ตรง ๆ (ไม่ใช่ ServerStoreSync — ข้อมูลนี้มีการตรวจสิทธิ์เฉพาะ ต้องผ่าน route
  * ที่เขียนไว้เท่านั้น ดู lib/db/report-penalty-requests.ts) */
 export function PenaltyRequestsQueue() {
+  const tx = useHrUiTx();
   const [items, setItems] = useState<PenaltyRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [decidingId, setDecidingId] = useState<string | null>(null);
@@ -70,7 +73,7 @@ export function PenaltyRequestsQueue() {
       setItems(data.items ?? []);
       setError(null);
     } catch {
-      setError("โหลดรายการไม่สำเร็จ ลองเปิดหน้านี้ใหม่");
+      setError(tx.raw("k87"));
     } finally {
       setLoading(false);
     }
@@ -89,16 +92,16 @@ export function PenaltyRequestsQueue() {
         body: JSON.stringify({ decision }),
       });
       if (res.ok) await load();
-      else setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      else setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? tx.raw("k88"));
     } catch {
-      setError("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      setError(tx.raw("k88"));
     } finally {
       setDecidingId(null);
     }
   }
 
   if (loading) {
-    return <div className="rounded-2xl border border-[var(--line)] bg-white p-6 text-sm text-[var(--ink-soft)]">กำลังโหลด...</div>;
+    return <div className="rounded-2xl border border-[var(--line)] bg-white p-6 text-sm text-[var(--ink-soft)]">{tx.raw("k89")}</div>;
   }
 
   const pending = items.filter((i) => i.status === "pending");
@@ -107,20 +110,17 @@ export function PenaltyRequestsQueue() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-semibold text-[var(--ink)]">รอดำเนินการ</div>
+        <div className="text-sm font-semibold text-[var(--ink)]">{tx.raw("k90")}</div>
         {pending.length > 0 && (
           <span className="rounded-full bg-[#FEF0E1] px-3 py-1 text-xs font-semibold text-[#B45309]">
-            {pending.length} รายการ
-          </span>
+            {pending.length}{tx.raw("k54")}</span>
         )}
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p>}
 
       {pending.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--line)] bg-white p-6 text-sm text-[var(--ink-soft)]">
-          ไม่มีคำร้องรอดำเนินการ
-        </div>
+        <div className="rounded-2xl border border-[var(--line)] bg-white p-6 text-sm text-[var(--ink-soft)]">{tx.raw("k91")}</div>
       ) : (
         <div className="flex flex-col gap-3">
           {pending.map((item) => (
@@ -128,58 +128,53 @@ export function PenaltyRequestsQueue() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-sm font-semibold text-[var(--ink)]">{item.userName}</div>
-                  <div className="text-xs text-[var(--ink-soft)]">
-                    ยื่นเมื่อ {new Date(item.createdAt).toLocaleString("th-TH")} · วันที่ {item.day}
+                  <div className="text-xs text-[var(--ink-soft)]">{tx.raw("k92")}{new Date(item.createdAt).toLocaleString(tx.en ? "en-GB" : "th-TH")}{tx.raw("k93")}{item.day}
                   </div>
                 </div>
                 <span className="rounded-full bg-[#FEE4E2] px-2.5 py-1 text-[11px] font-semibold text-[#B42318] whitespace-nowrap">
-                  {CATEGORY_LABEL[item.category]} {item.points}
+                  {tx.label(CATEGORY_LABEL[item.category])} {item.points}
                 </span>
               </div>
               {item.evidence && (
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-lg border border-[var(--line)] px-3 py-2 text-[13px]">
-                  <dt className="text-[var(--ink-soft)]">ห้อง · รอบ</dt>
+                  <dt className="text-[var(--ink-soft)]">{tx.raw("k94")}</dt>
                   <dd className="min-w-0">
                     {item.evidence.roomName}
                     {item.evidence.roundLabel ? ` · ${item.evidence.roundLabel}` : ""}
-                    {item.evidence.dueText ? ` · กำหนด ${item.evidence.dueText}` : ""}
+                    {item.evidence.dueText ? tx("k95", { p0: String(item.evidence.dueText) }) : ""}
                   </dd>
-                  <dt className="text-[var(--ink-soft)]">โพสต์จริง</dt>
+                  <dt className="text-[var(--ink-soft)]">{tx.raw("k96")}</dt>
                   <dd className="min-w-0">
                     {item.evidence.post ? (
                       <>
                         <b>{item.evidence.post.text}</b>
-                        {item.evidence.post.lateText ? ` · ช้า ${item.evidence.post.lateText}` : ""}
+                        {item.evidence.post.lateText ? tx("k97", { p0: String(item.evidence.post.lateText) }) : ""}
                         {" · "}
-                        <Link href={item.evidence.post.href} className="font-medium text-[var(--brand-navy)] underline">
-                          เปิดโพสต์
-                        </Link>
+                        <Link href={item.evidence.post.href} className="font-medium text-[var(--brand-navy)] underline">{tx.raw("k98")}</Link>
                       </>
                     ) : (
-                      "ไม่พบโพสต์ของรอบนี้ในห้องนี้"
+                      tx.raw("k99")
                     )}
                   </dd>
                 </dl>
               )}
               <div className="rounded-lg bg-[var(--bg-soft)] p-3 text-sm text-[var(--ink)]">{item.reason}</div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-[var(--ink-soft)]">{TYPE_LABEL[item.type]}</span>
+                <span className="text-xs text-[var(--ink-soft)]">{tx.label(TYPE_LABEL[item.type])}</span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={decidingId === item.id}
                     onClick={() => decide(item.id, "rejected")}
                     className="pointer-coarse:min-h-11 rounded-lg border border-[var(--line)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] disabled:opacity-50"
-                  >
-                    ไม่อนุมัติ
-                  </button>
+                  >{tx.raw("k65")}</button>
                   <button
                     type="button"
                     disabled={decidingId === item.id}
                     onClick={() => decide(item.id, "approved")}
                     className="pointer-coarse:min-h-11 rounded-lg bg-[#16A34A] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#15803D] disabled:opacity-50"
                   >
-                    {item.type === "retroactive" && item.category !== "report_late" ? "อนุมัติ — ให้ส่งย้อนหลัง" : "อนุมัติ — คืนคะแนน"}
+                    {item.type === "retroactive" && item.category !== "report_late" ? tx.raw("k100") : tx.raw("k101")}
                   </button>
                 </div>
               </div>
@@ -190,21 +185,21 @@ export function PenaltyRequestsQueue() {
 
       {decided.length > 0 && (
         <>
-          <div className="mt-2 text-sm font-semibold text-[var(--ink)]">ตัดสินไปแล้ว</div>
+          <div className="mt-2 text-sm font-semibold text-[var(--ink)]">{tx.raw("k102")}</div>
           <div className="flex flex-col gap-2">
             {decided.map((item) => (
               <div key={item.id} className="rounded-xl border border-[var(--line)] bg-white p-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-[var(--ink)] truncate">{item.userName}</div>
                   <div className="text-xs text-[var(--ink-soft)] truncate">
-                    {CATEGORY_LABEL[item.category]} {item.points} · {item.reason}
+                    {tx.label(CATEGORY_LABEL[item.category])} {item.points} · {item.reason}
                   </div>
                 </div>
                 <span
                   className="text-xs font-semibold whitespace-nowrap"
-                  style={{ color: decidedLabel(item).color }}
+                  style={{ color: decidedLabel(tx, item).color }}
                 >
-                  {decidedLabel(item).text}
+                  {decidedLabel(tx, item).text}
                 </span>
               </div>
             ))}

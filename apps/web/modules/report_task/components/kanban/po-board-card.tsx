@@ -8,13 +8,15 @@ import { DueBadge } from "@/modules/maintenance/components/wo-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { getUser } from "@/modules/report_task/lib/directory";
 import type { MaintenanceBoardItem } from "@/modules/report_task/lib/maintenance-board";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /** ค้างนานเท่าไหร่ถึงเริ่มเตือน — เหลือง 3 วัน · แดง 7 วัน (ไว้ตามงานค้าง) */
 export function poWaitTone(days: number): "ok" | "warn" | "late" {
   return days >= 7 ? "late" : days >= 3 ? "warn" : "ok";
 }
 
-export function poWaitLabel(days: number): string {
+export function poWaitLabel(days: number, en = false): string {
+  if (en) return days <= 0 ? "Today" : `Waiting ${days} day${days === 1 ? "" : "s"}`;
   return days <= 0 ? "วันนี้" : `ค้างมา ${days} วัน`;
 }
 
@@ -36,6 +38,7 @@ export function PoBoardCard({
   /** ที่ว่างให้ปุ่มสติกเกอร์ที่วางทับ (ข้างรูปคน) */
   footerSlot?: React.ReactNode;
 }) {
+  const tx = useBoardTx();
   const po = item.po;
   if (!po) return null;
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
@@ -59,10 +62,10 @@ export function PoBoardCard({
       {red && (
         <div
           className="-mx-3 -mt-3 mb-2 flex items-center gap-1 bg-[#fde3e3] px-3 py-1 text-[11px] font-bold leading-4 text-[#b91c1c] sm:-mx-4 sm:-mt-3 sm:mb-2.5 sm:px-4"
-          title="มีคนขอเลื่อนกำหนดส่ง · เปิดใบแล้วกด อนุมัติ / ไม่อนุมัติ"
+          title={tx.raw("k227")}
           data-testid="po-due-wait"
         >
-          <span className="truncate">⏰ {dueTo ? `ขอเลื่อนกำหนดส่งเป็น ${dueTo}` : "ขอเลื่อนกำหนดส่ง"} · รอคุณอนุมัติ</span>
+          <span className="truncate">⏰ {dueTo ? tx("k228", { p0: String(dueTo) }) : tx.raw("k229")}{tx.raw("k230")}</span>
         </div>
       )}
       <div className="flex items-start gap-2">
@@ -79,12 +82,12 @@ export function PoBoardCard({
                 {item.place}
               </span>
             )}
-            <span>{po.itemCount} รายการ{po.total > 0 ? ` · ฿${po.total.toLocaleString("th-TH")}` : ""}</span>
+            <span>{po.itemCount}{tx.raw("k231")}{po.total > 0 ? ` · ฿${po.total.toLocaleString("th-TH")}` : ""}</span>
           </div>
         </div>
       </div>
       {/* แถบความคืบหน้าแบบเช็กลิสต์ของงาน — ขั้นที่ถึงแล้วจาก 4 ขั้น (แทนป้ายชื่อขั้น · ผู้ใช้ 13/12/2569) */}
-      <div className="mt-1.5 flex items-center gap-2 sm:mt-2" data-testid="po-stage-bar" title={`ขั้น${item.statusLabel} (${stageNo}/4: ${PO_STEPS.join(" → ")})`}>
+      <div className="mt-1.5 flex items-center gap-2 sm:mt-2" data-testid="po-stage-bar" title={tx("k232", { p0: String(tx.label(item.statusLabel)), p1: String(stageNo), p2: String(PO_STEPS.map((s) => tx.label(s)).join(" → ")) })}>
         <Progress value={(stageNo / 4) * 100} className="flex-1" />
         <span className="shrink-0 text-[11px] font-medium tabular-nums text-[var(--ink)]">
           {stageNo}/4
@@ -95,13 +98,13 @@ export function PoBoardCard({
         <span
           className="mr-auto shrink-0 whitespace-nowrap text-[10px] font-semibold leading-none"
           style={{ color: `color-mix(in srgb, ${prio.accentColor} var(--pill-ink-mix, 62%), var(--mix-ink, black))` }}
-          title={`ความสำคัญ: ${prio.label}`}
+          title={tx("k233", { p0: String(tx.label(prio.label)) })}
         >
-          {prio.label}
+          {tx.label(prio.label)}
         </span>
         {stickers}
         {(item.commentCount ?? 0) > 0 && (
-          <span className="flex items-center gap-0.5 text-[10px] font-medium text-[var(--chart-gray)]" title="ความคิดเห็น">
+          <span className="flex items-center gap-0.5 text-[10px] font-medium text-[var(--chart-gray)]" title={tx.raw("k234")}>
             <MessageSquare className="h-2.5 w-2.5" /> {item.commentCount}
           </span>
         )}
@@ -114,18 +117,17 @@ export function PoBoardCard({
             </span>
           )}
           {po.dueRequested && !red && (
-            <span data-testid="po-due-requested" className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md bg-(--danger) px-1.5 text-[10px] font-bold text-white" title="มีคำขอเลื่อนกำหนดส่งรออนุมัติ">
-              <Clock className="h-2.5 w-2.5" /> {dueTo ? `ขอเลื่อน ${dueTo}` : "ขอเลื่อน"} · รออนุมัติ
-            </span>
+            <span data-testid="po-due-requested" className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-md bg-(--danger) px-1.5 text-[10px] font-bold text-white" title={tx.raw("k235")}>
+              <Clock className="h-2.5 w-2.5" /> {dueTo ? tx("k236", { p0: String(dueTo) }) : tx.raw("k237")}{tx.raw("k238")}</span>
           )}
           {!po.dueRequested && po.dueExtended && (
-            <span className="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 text-[10px] font-medium text-[var(--ink-soft)]">เลื่อนแล้ว</span>
+            <span className="inline-flex h-5 items-center whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 text-[10px] font-medium text-[var(--ink-soft)]">{tx.raw("k239")}</span>
           )}
         </div>
         <span className="flex shrink-0 items-center gap-1.5">
           {footerSlot}
           {receiver && (
-            <Avatar className="h-5 w-5 opacity-70" title={`ผู้รับของ: ${receiver.name}`}>
+            <Avatar className="h-5 w-5 opacity-70" title={tx("k240", { p0: String(receiver.name) })}>
               <AvatarImage src={receiver.avatarUrl ?? undefined} alt={receiver.name} />
               <AvatarFallback className="text-[8px] bg-[var(--bg-soft)]">{receiver.avatar}</AvatarFallback>
             </Avatar>

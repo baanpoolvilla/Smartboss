@@ -31,6 +31,7 @@ import { MB, fileTooLargeMessage } from "@/lib/file-limits";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { StickerManager } from "@/components/sticker-manager";
 import { useStickers } from "@/lib/stickers-client";
+import { useChatTx } from "@/lib/area-tx/chat";
 const SOUNDS: { id: ChatSound; label: string }[] = [
   { id: "ding", label: "ติ๊ง" },
   { id: "pop", label: "ป๊อป" },
@@ -113,13 +114,14 @@ export function ChatSettings({
   onClose: () => void;
   scope?: "chat" | "system";
 }) {
+  const tx = useChatTx();
   const prefs = useChatPrefs();
   const soundInput = useRef<HTMLInputElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
 
   // ไฟล์ส่วนตัวเก็บในเครื่องนี้เท่านั้น (local-media.ts) — ไม่ขึ้นเซิร์ฟเวอร์ คนอื่นไม่เห็น
   async function onSoundFile(file: File) {
-    if (!file.type.startsWith("audio/")) return toast.error("เลือกไฟล์เสียง (mp3, wav, m4a)");
+    if (!file.type.startsWith("audio/")) return toast.error(tx.raw("k169"));
     if (file.size > MB) return toast.error(fileTooLargeMessage(file, MB));
     try {
       await saveLocalMedia("sound", file);
@@ -127,22 +129,22 @@ export function ChatSettings({
       unlockChatAudio();
       preloadCustomSound();
       setTimeout(() => playChatSound("custom"), 250);
-      toast.success("ใช้เสียงของคุณแล้ว (เฉพาะเครื่องนี้)");
+      toast.success(tx.raw("k170"));
     } catch {
-      toast.error("บันทึกไฟล์เสียงไม่สำเร็จ");
+      toast.error(tx.raw("k171"));
     }
   }
 
   async function onImageFile(file: File) {
-    if (!file.type.startsWith("image/")) return toast.error("เลือกไฟล์รูปภาพ");
+    if (!file.type.startsWith("image/")) return toast.error(tx.raw("k172"));
     try {
       const { full } = await compressImage(file);
       if (full.size > 5 * MB) return toast.error(fileTooLargeMessage({ name: file.name, size: full.size }, 5 * MB));
       await saveLocalMedia("background", full);
       setChatPrefs({ background: "custom-image", mediaVersion: prefs.mediaVersion + 1 });
-      toast.success("ตั้งรูปพื้นหลังแล้ว (เฉพาะเครื่องนี้)");
+      toast.success(tx.raw("k173"));
     } catch {
-      toast.error("ตั้งรูปพื้นหลังไม่สำเร็จ");
+      toast.error(tx.raw("k174"));
     }
   }
   const [support, setSupport] = useState<PushSupport | null>(null);
@@ -160,26 +162,26 @@ export function ChatSettings({
 
   const pushLabel =
     support === "granted"
-      ? "เปิดอยู่ — เด้งแม้ปิดเว็บหรือย่อเบราว์เซอร์"
+      ? tx.raw("k175")
       : support === "denied"
-        ? "ถูกปิดไว้ในเบราว์เซอร์ — เปิดที่ไอคอนแม่กุญแจข้างช่องที่อยู่เว็บ"
+        ? tx.raw("k176")
         : support === "ios-needs-install"
-          ? "iPhone: กดแชร์ → เพิ่มไปยังหน้าจอโฮม แล้วเปิดจากไอคอนก่อน"
+          ? tx.raw("k177")
           : support === "unsupported"
-            ? "เบราว์เซอร์นี้ไม่รองรับ"
-            : "ยังไม่ได้เปิด";
+            ? tx.raw("k178")
+            : tx.raw("k179");
 
   return (
     <ChatModal
-      title={scope === "system" ? "ตั้งค่าเสียงแจ้งเตือน" : "ตั้งค่าแชท"}
+      title={scope === "system" ? tx.raw("k180") : tx.raw("k125")}
       onClose={onClose}
     >
-      <PasteDropFiles label="ปล่อยเพื่อเปลี่ยนรูปห้อง / เสียงแจ้งเตือน">
-      <Section title="การแจ้งเตือน">
+      <PasteDropFiles label={tx.raw("k181")}>
+      <Section title={tx.raw("k182")}>
         <div className="flex items-start gap-3">
           <Bell className="mt-0.5 h-5 w-5 shrink-0 text-(--chat-accent-strong)" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-(--ink)">แจ้งเตือนเด้งบนเครื่อง</p>
+            <p className="text-sm text-(--ink)">{tx.raw("k183")}</p>
             <p className="text-[12px] text-(--ink-soft)">{pushLabel}</p>
           </div>
           {support === "default" && (
@@ -190,36 +192,36 @@ export function ChatSettings({
                 setBusy(true);
                 const r = await enablePush().catch((err: unknown) => ({
                   ok: false,
-                  reason: `เปิดแจ้งเตือนไม่สำเร็จ (${(err as Error)?.message ?? String(err)})`,
+                  reason: tx("k184", { p0: String((err as Error)?.message ?? String(err)) }),
                 }));
                 setBusy(false);
                 setSupport(pushSupport());
-                if (r.ok) toast.success("เปิดแจ้งเตือนแล้ว");
-                else toast.error(r.reason ?? "เปิดแจ้งเตือนไม่สำเร็จ");
+                if (r.ok) toast.success(tx.raw("k185"));
+                else toast.error(r.reason ?? tx.raw("k186"));
               }}
               className="shrink-0 rounded-full bg-(--chat-accent) px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
             >
-              {busy ? "กำลังเปิด…" : "เปิด"}
+              {busy ? tx.raw("k187") : tx.raw("k188")}
             </button>
           )}
           {support === "granted" && (
             <Check
               className="h-5 w-5 shrink-0 text-(--chat-accent)"
-              aria-label="เปิดอยู่"
+              aria-label={tx.raw("k189")}
             />
           )}
         </div>
 
         <Toggle
           id="chat-pref-toast"
-          label="เด้งกล่องแจ้งเตือนบนหน้าเว็บ"
-          hint="ข้อความแชท งาน รายงาน งานซ่อม HR — ตอนเปิดเว็บอยู่"
+          label={tx.raw("k190")}
+          hint={tx.raw("k191")}
           checked={prefs.toast}
           onChange={(v) => setChatPrefs({ toast: v })}
         />
       </Section>
 
-      <Section title="เสียงแจ้งเตือน (ตอนเปิดเว็บอยู่ — ใช้ทั้งแชทและทุกระบบ)">
+      <Section title={tx.raw("k192")}>
         <input
           ref={soundInput}
           type="file"
@@ -251,7 +253,7 @@ export function ChatSettings({
               )}
             >
               {s.id !== "none" && <Play className="h-3.5 w-3.5" />}
-              {s.label}
+              {tx.label(s.label)}
             </button>
           ))}
           <button
@@ -273,16 +275,12 @@ export function ChatSettings({
                 : "border-dashed border-(--line) text-(--ink-soft)",
             )}
           >
-            <Music className="h-3.5 w-3.5" />
-            ของฉัน
-          </button>
+            <Music className="h-3.5 w-3.5" />{tx.raw("k193")}</button>
         </div>
         {prefs.customSoundName && (
           <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-(--ink-soft)">
-            <span className="truncate">เสียงของฉัน: {prefs.customSoundName}</span>
-            <button type="button" onClick={() => soundInput.current?.click()} className="font-medium text-(--chat-accent-strong) hover:underline">
-              เปลี่ยนไฟล์
-            </button>
+            <span className="truncate">{tx.raw("k194")}{prefs.customSoundName}</span>
+            <button type="button" onClick={() => soundInput.current?.click()} className="font-medium text-(--chat-accent-strong) hover:underline">{tx.raw("k195")}</button>
             <button
               type="button"
               onClick={() => {
@@ -290,18 +288,14 @@ export function ChatSettings({
                 setChatPrefs({ customSoundName: null, sound: prefs.sound === "custom" ? "ding" : prefs.sound });
               }}
               className="text-(--danger) hover:underline"
-            >
-              ลบ
-            </button>
+            >{tx.raw("k47")}</button>
           </p>
         )}
         {prefs.sound !== "none" && (
           <label
             htmlFor="chat-pref-volume"
             className="flex items-center gap-3 text-sm text-(--ink)"
-          >
-            ความดัง
-            <input
+          >{tx.raw("k196")}<input
               id="chat-pref-volume"
               type="range"
               min={0.1}
@@ -317,16 +311,13 @@ export function ChatSettings({
             />
           </label>
         )}
-        <p className="text-[12px] leading-relaxed text-(--ink-soft)">
-          ตอนปิดเว็บหรือย่อเบราว์เซอร์ จะใช้เสียงแจ้งเตือนของเครื่อง
-          เปลี่ยนได้ที่ตั้งค่าการแจ้งเตือนของมือถือ/คอม
-        </p>
+        <p className="text-[12px] leading-relaxed text-(--ink-soft)">{tx.raw("k197")}</p>
       </Section>
 
       {scope === "chat" && (
-        <Section title="หน้าตา">
+        <Section title={tx.raw("k198")}>
           <div>
-            <p className="mb-2 text-sm text-(--ink)">ขนาดตัวอักษรในแชท</p>
+            <p className="mb-2 text-sm text-(--ink)">{tx.raw("k199")}</p>
             <div className="grid grid-cols-3 gap-2">
               {(Object.keys(CHAT_TEXT_SIZES) as ChatTextSize[]).map((k) => (
                 <button
@@ -342,13 +333,13 @@ export function ChatSettings({
                   )}
                   style={{ fontSize: CHAT_TEXT_SIZES[k].px }}
                 >
-                  {CHAT_TEXT_SIZES[k].label}
+                  {tx.label(CHAT_TEXT_SIZES[k].label)}
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <p className="mb-2 text-sm text-(--ink)">พื้นหลังห้องแชท</p>
+            <p className="mb-2 text-sm text-(--ink)">{tx.raw("k200")}</p>
             <input
               ref={imageInput}
               type="file"
@@ -382,7 +373,7 @@ export function ChatSettings({
                       <Check className="h-4 w-4 text-(--chat-accent-strong)" />
                     )}
                   </span>
-                  {CHAT_BACKGROUNDS[k].label}
+                  {tx.label(CHAT_BACKGROUNDS[k].label)}
                 </button>
               ))}
               {/* สีที่เลือกเอง */}
@@ -404,11 +395,9 @@ export function ChatSettings({
                     value={prefs.bgColor}
                     onChange={(e) => setChatPrefs({ background: "custom-color", bgColor: e.target.value })}
                     className="absolute inset-0 cursor-pointer opacity-0"
-                    aria-label="เลือกสีพื้นหลังเอง"
+                    aria-label={tx.raw("k201")}
                   />
-                </span>
-                เลือกสี
-              </label>
+                </span>{tx.raw("k202")}</label>
               {/* รูปจากเครื่อง */}
               <button
                 type="button"
@@ -428,7 +417,7 @@ export function ChatSettings({
                     <ImagePlus className="h-4 w-4" />
                   )}
                 </span>
-                {prefs.background === "custom-image" ? "เปลี่ยนรูป" : "ใส่รูป"}
+                {prefs.background === "custom-image" ? tx.raw("k203") : tx.raw("k204")}
               </button>
             </div>
             {prefs.background === "custom-image" && (
@@ -439,13 +428,11 @@ export function ChatSettings({
                   setChatPrefs({ background: "blue" });
                 }}
                 className="mt-2 text-[12px] text-(--danger) hover:underline"
-              >
-                ลบรูปพื้นหลัง
-              </button>
+              >{tx.raw("k205")}</button>
             )}
           </div>
           <div className="flex items-center gap-3">
-            <p className="flex-1 text-sm text-(--ink)">สีฟองข้อความของฉัน</p>
+            <p className="flex-1 text-sm text-(--ink)">{tx.raw("k206")}</p>
             <label
               className="relative h-8 w-14 cursor-pointer overflow-hidden rounded-full border border-(--line)"
               style={{ backgroundColor: prefs.bubbleColor ?? "#c9f2b1" }}
@@ -455,23 +442,21 @@ export function ChatSettings({
                 value={prefs.bubbleColor ?? "#c9f2b1"}
                 onChange={(e) => setChatPrefs({ bubbleColor: e.target.value })}
                 className="absolute inset-0 cursor-pointer opacity-0"
-                aria-label="เลือกสีฟองข้อความของฉัน"
+                aria-label={tx.raw("k207")}
               />
             </label>
             {prefs.bubbleColor && (
-              <button type="button" onClick={() => setChatPrefs({ bubbleColor: null })} className="text-[12px] text-(--ink-soft) hover:underline">
-                ค่าเริ่มต้น
-              </button>
+              <button type="button" onClick={() => setChatPrefs({ bubbleColor: null })} className="text-[12px] text-(--ink-soft) hover:underline">{tx.raw("k208")}</button>
             )}
           </div>
-          <p className="text-[12px] text-(--ink-soft)">เสียงและรูปที่เลือกเองเก็บไว้ในเครื่องนี้เท่านั้น คนอื่นไม่เห็น</p>
+          <p className="text-[12px] text-(--ink-soft)">{tx.raw("k209")}</p>
           <Toggle
             id="chat-pref-enter"
-            label="กด Enter เพื่อส่ง (คอม)"
+            label={tx.raw("k210")}
             hint={
               prefs.enterToSend
-                ? "Shift+Enter = ขึ้นบรรทัดใหม่"
-                : "Enter = ขึ้นบรรทัดใหม่ · Ctrl+Enter = ส่ง"
+                ? tx.raw("k211")
+                : tx.raw("k212")
             }
             checked={prefs.enterToSend}
             onChange={(v) => setChatPrefs({ enterToSend: v })}
@@ -480,18 +465,15 @@ export function ChatSettings({
       )}
 
       {scope === "chat" && stickerSet.canManage && (
-        <Section title="สติกเกอร์บริษัท">
+        <Section title={tx.raw("k213")}>
           <button
             type="button"
             onClick={() => setStickersOpen(true)}
             className="flex w-full items-center gap-3 rounded-xl border border-(--line) px-3 py-2.5 text-left hover:bg-(--bg-soft)"
           >
             <StickerIcon className="h-5 w-5 text-(--chat-accent-strong)" />
-            <span className="flex-1 text-sm text-(--ink)">
-              จัดการสติกเกอร์
-              <span className="block text-xs text-(--ink-soft)">
-                {stickerSet.stickers.length} ตัว · {stickerSet.packs.length} หมวด — เพิ่มรูป จัดหมวด เรียงลำดับ ลบ
-              </span>
+            <span className="flex-1 text-sm text-(--ink)">{tx.raw("k214")}<span className="block text-xs text-(--ink-soft)">
+                {stickerSet.stickers.length}{tx.raw("k215")}{stickerSet.packs.length}{tx.raw("k216")}</span>
             </span>
             <ChevronRight className="h-4 w-4 text-(--ink-soft)" />
           </button>
@@ -499,22 +481,20 @@ export function ChatSettings({
       )}
 
       {canInstall && (
-        <Section title="แอป">
+        <Section title={tx.raw("k217")}>
           <button
             type="button"
             onClick={() => void promptInstall()}
             className="flex w-full items-center gap-3 rounded-xl border border-(--line) px-3 py-2.5 text-left hover:bg-(--bg-soft)"
           >
             <Download className="h-5 w-5 text-(--chat-accent-strong)" />
-            <span className="flex-1 text-sm text-(--ink)">
-              ติดตั้ง SmartBoss ลงเครื่อง
-            </span>
+            <span className="flex-1 text-sm text-(--ink)">{tx.raw("k218")}</span>
           </button>
         </Section>
       )}
       </PasteDropFiles>
       {stickersOpen && (
-        <ChatModal title="จัดการสติกเกอร์บริษัท" onClose={() => setStickersOpen(false)} layer="top">
+        <ChatModal title={tx.raw("k219")} onClose={() => setStickersOpen(false)} layer="top">
           <StickerManager />
         </ChatModal>
       )}

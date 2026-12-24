@@ -8,6 +8,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { decideScoreRequestAction } from "@/app/(shell)/hr/my-score/score-request-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 /**
  * คิวคำขอแก้คะแนน งาน/ใบงาน/PM เลยกำหนด (lib/score-requests.ts)
  * เจ้าของเรื่องเห็นเฉพาะใบที่ตัวเองอนุมัติ · CEO เห็นทุกใบ (อนุมัติแทนได้) — ใบที่ใกล้ตัดรอบขึ้นก่อน
@@ -38,31 +39,32 @@ export interface ScoreQueueItem {
 }
 
 export function ScoreRequestsQueue({ pending, decided, isCeo }: { pending: ScoreQueueItem[]; decided: ScoreQueueItem[]; isCeo: boolean }) {
+  const tx = useHrUiTx();
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h2 className="text-sm font-semibold text-(--ink)">คำขอแก้คะแนน · งาน / ใบงาน / PM เลยกำหนด</h2>
+        <h2 className="text-sm font-semibold text-(--ink)">{tx.raw("k103")}</h2>
         <p className="text-xs text-(--ink-soft)">
           {isCeo
-            ? "เห็นทุกใบของบริษัท — ใบที่มีเจ้าของเรื่องอนุมัติได้ คุณอนุมัติแทนได้ แต่จะไม่มีแจ้งเตือนเด้ง"
-            : "ใบที่คุณเป็นคนสั่งงาน / คนเปิดใบงาน / คนสร้างแผน PM"}
-          {" · ต้องตัดสินภายใน 23:59 วันตัดรอบ หลังจากนั้นอนุมัติไปก็ไม่มีผลกับคะแนน"}
+            ? tx.raw("k104")
+            : tx.raw("k105")}
+          {tx.raw("k106")}
         </p>
       </div>
       {pending.length === 0 ? (
-        <div className="rounded-2xl border border-(--line) bg-white p-6 text-center text-sm text-(--ink-soft)">ไม่มีคำขอรอพิจารณา</div>
+        <div className="rounded-2xl border border-(--line) bg-white p-6 text-center text-sm text-(--ink-soft)">{tx.raw("k107")}</div>
       ) : (
         pending.map((item) => <ScoreRequestCard key={item.id} item={item} />)
       )}
       {decided.length > 0 && (
         <details className="rounded-2xl border border-(--line) bg-white">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-(--ink)">ตัดสินแล้วล่าสุด ({decided.length})</summary>
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-(--ink)">{tx.raw("k108")}{decided.length})</summary>
           <ul className="divide-y divide-(--line) border-t border-(--line)">
             {decided.map((item) => (
               <li key={item.id} className="px-4 py-2.5 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-(--ink)">
-                    <b>{item.userName}</b> · {item.label} {item.dayText} · {item.title}
+                    <b>{item.userName}</b> · {tx.label(item.label)} {item.dayText} · {item.title}
                   </span>
                   <span className="text-xs font-semibold" style={{ color: item.status === "approved" ? "var(--tone-ok)" : item.status === "rejected" ? "var(--danger)" : "var(--ink-soft)" }}>
                     {item.statusText}
@@ -79,6 +81,7 @@ export function ScoreRequestsQueue({ pending, decided, isCeo }: { pending: Score
 
 /** การ์ดคำขอรอพิจารณา + ปุ่มอนุมัติ/ไม่อนุมัติ — ใช้ทั้งหน้าคิวและหน้าใบงาน */
 export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
+  const tx = useHrUiTx();
   const ceo = useCeoTitle();
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "reject" | "approve">("idle");
@@ -104,11 +107,11 @@ export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
         <div className="min-w-0">
           <div className="text-sm text-(--ink)">
             <b>{item.userName}</b>
-            {item.submitterName && <span className="text-(--ink-soft)"> · ยื่นโดย {item.submitterName}</span>}
-            <span className="text-(--ink-soft)"> · ยื่น {item.createdText}</span>
+            {item.submitterName && <span className="text-(--ink-soft)">{tx.raw("k109")}{item.submitterName}</span>}
+            <span className="text-(--ink-soft)">{tx.raw("k110")}{item.createdText}</span>
           </div>
           <div className="mt-0.5 text-sm text-(--ink)">
-            {item.label} {item.dayText} ·{" "}
+            {tx.label(item.label)} {item.dayText} ·{" "}
             {item.href ? (
               <Link href={item.href} className="font-medium hover:underline">
                 {item.title}
@@ -126,16 +129,15 @@ export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
             !item.open ? "bg-slate-100 text-slate-600 ring-slate-200" : item.urgent ? "bg-red-50 text-red-700 ring-red-200" : "bg-amber-50 text-amber-800 ring-amber-200"
           }`}
         >
-          {!item.open ? "ปิดรอบแล้ว · ไม่มีผลกับคะแนน" : item.urgent ? "ต้องตัดสินวันนี้" : item.deadlineText}
+          {!item.open ? tx.raw("k111") : item.urgent ? tx.raw("k112") : item.deadlineText}
         </span>
       </div>
       <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
         <span className="font-semibold">{item.reasonTag}</span> — {item.reason}
       </div>
       {!item.primary && (
-        <p className="text-xs text-(--ink-soft)">
-          คนอนุมัติหลัก: {item.approverText}
-          {item.notifiesCeo ? ` · ไม่มีคนอื่นอนุมัติได้ จึงแจ้ง ${ceo}` : ` · ใบนี้ไม่ได้แจ้งเตือน ${ceo} — อนุมัติแทนได้ถ้าต้องการ`}
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k113")}{item.approverText}
+          {item.notifiesCeo ? tx("k114", { p0: String(ceo) }) : tx("k115", { p0: String(ceo) })}
         </p>
       )}
       {mode !== "idle" && (
@@ -145,7 +147,7 @@ export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
           rows={2}
           maxLength={300}
           autoFocus
-          placeholder={mode === "reject" ? "เหตุผลที่ไม่อนุมัติ (จำเป็น)" : "หมายเหตุ (ไม่บังคับ) เช่น ยืนยันว่าร้านส่งของช้าจริง"}
+          placeholder={mode === "reject" ? tx.raw("k116") : tx.raw("k117")}
           className="rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm"
         />
       )}
@@ -154,32 +156,26 @@ export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
           <p className="text-sm" style={{ color: "var(--danger)" }}>
             {error}
           </p>
-          <button type="button" onClick={() => router.refresh()} className="text-xs font-semibold text-(--brand-navy) underline">
-            โหลดใหม่
-          </button>
+          <button type="button" onClick={() => router.refresh()} className="text-xs font-semibold text-(--brand-navy) underline">{tx.raw("k118")}</button>
         </div>
       )}
       <div className="flex gap-2">
         {mode === "idle" ? (
           <>
-            <Button variant="outline" className="flex-1" disabled={busy} onClick={() => setMode("reject")}>
-              ไม่อนุมัติ
-            </Button>
+            <Button variant="outline" className="flex-1" disabled={busy} onClick={() => setMode("reject")}>{tx.raw("k65")}</Button>
             <Button className="flex-1" disabled={busy || !item.open} onClick={() => setMode("approve")}>
-              {item.primary ? "อนุมัติ · คืนคะแนน" : "อนุมัติแทน · คืนคะแนน"}
+              {item.primary ? tx.raw("k119") : tx.raw("k120")}
             </Button>
           </>
         ) : (
           <>
-            <Button variant="outline" className="flex-1" disabled={busy} onClick={() => setMode("idle")}>
-              ย้อนกลับ
-            </Button>
+            <Button variant="outline" className="flex-1" disabled={busy} onClick={() => setMode("idle")}>{tx.raw("k121")}</Button>
             <Button
               className="flex-1"
               disabled={busy || (mode === "reject" && note.trim().length < 2)}
               onClick={() => decide(mode === "reject" ? "rejected" : "approved")}
             >
-              {busy ? "กำลังบันทึก..." : mode === "reject" ? "ยืนยันไม่อนุมัติ" : `ยืนยันคืน +${Math.abs(item.points)} คะแนน`}
+              {busy ? tx.raw("k122") : mode === "reject" ? tx.raw("k80") : tx("k123", { p0: String(Math.abs(item.points)) })}
             </Button>
           </>
         )}

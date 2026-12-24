@@ -1,6 +1,6 @@
 import "server-only";
-import { cache } from "react";
 import { prisma } from "@smartboss/database";
+import { requestCache } from "@/lib/request-cache";
 
 import { withRequestsTenant } from "./db";
 
@@ -9,7 +9,7 @@ import { withRequestsTenant } from "./db";
  * ติ๊กแล้วได้ครบ: การ์ดของตัวเอง + เมนูเงินสดย่อย + ทะเบียนช่าง/ร้านภายนอก + จ่ายใบเบิกจากเงินสดย่อยของตัวเอง
  * (ผู้ใช้ 31/10/2569 "ติ๊กอันนี้แบบจบ")
  */
-export const pettyHolderIds = cache(async (orgId: string): Promise<string[]> => {
+export const pettyHolderIds = requestCache(async (orgId: string): Promise<string[]> => {
   const rows = await withRequestsTenant(orgId, (tx) =>
     tx.moneyPettyHolder.findMany({ where: { orgId, removedAt: null }, select: { userId: true } }),
   ).catch((error: unknown) => {

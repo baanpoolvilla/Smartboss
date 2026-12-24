@@ -43,6 +43,7 @@ import { channelTitle } from "../lib/format";
 import { ChannelAvatar } from "./channel-list";
 import { ChatModal } from "./new-chat-dialog";
 import { Lightbox, downloadUrl } from "./lightbox";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 const TABS = [
   { id: "all", label: "ทั้งหมด" },
@@ -90,6 +91,7 @@ export function KeepLibrary({
   /** "ไปที่ข้อความต้นฉบับ" — ปิด Keep แล้วเปิดห้องนั้น เลื่อนไปที่ข้อความ */
   onJumpToSource?: (channelId: string, messageId: string) => void;
 }) {
+  const tx = useChatTx();
   useBackToClose(true, onClose);
   const users = useChatStore((s) => s.users);
   const meId = useChatStore((s) => s.meId);
@@ -124,7 +126,7 @@ export function KeepLibrary({
         if (!cancelled) setData(d);
       })
       .catch((err) => {
-        if (!cancelled) toast.error(err instanceof Error ? err.message : "โหลด Keep ไม่สำเร็จ");
+        if (!cancelled) toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k264"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -142,7 +144,7 @@ export function KeepLibrary({
       const more = await fetchKeep({ tab, q, collection: collection ?? undefined, before: last?.createdAt });
       setData({ ...more, items: [...data.items, ...more.items] });
     } catch {
-      toast.error("โหลดเพิ่มไม่สำเร็จ");
+      toast.error(tx.raw("k265"));
     } finally {
       setLoadingMore(false);
     }
@@ -156,18 +158,18 @@ export function KeepLibrary({
     setData((d) => (d ? { ...d, items: d.items.filter((i) => i.id !== item.id), usedBytes: Math.max(0, d.usedBytes - item.size) } : d));
     try {
       await deleteKeepItem(item.id);
-      toast.success("ลบออกจาก Keep แล้ว");
+      toast.success(tx.raw("k266"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ลบไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k36"));
       load();
     }
   };
 
   const sourceText = (item: ChatKeepItemDTO): string => {
     if (!item.source || item.source.fromKeepMemo) return "Keep Memo";
-    const who = item.source.authorId ? (item.source.authorId === meId ? "คุณ" : (users[item.source.authorId]?.name ?? "")) : "";
-    const room = item.source.label ?? "แชท";
-    return who ? `จาก ${room} · ${who}` : `จาก ${room}`;
+    const who = item.source.authorId ? (item.source.authorId === meId ? tx.raw("k59") : (users[item.source.authorId]?.name ?? "")) : "";
+    const room = item.source.label ?? tx.raw("k122");
+    return who ? tx("k267", { p0: String(room), p1: String(who) }) : tx("k268", { p0: String(room) });
   };
 
   const jump = onJumpToSource
@@ -191,7 +193,7 @@ export function KeepLibrary({
         aria-label="Keep"
       >
         <header className="flex items-center gap-2 border-b border-(--line) px-2 py-2 sm:px-3">
-          <button type="button" onClick={onClose} className="rounded-full p-2 text-(--ink) hover:bg-(--bg-soft)" aria-label="ปิด Keep">
+          <button type="button" onClick={onClose} className="rounded-full p-2 text-(--ink) hover:bg-(--bg-soft)" aria-label={tx.raw("k269")}>
             <ArrowLeft className="h-5 w-5" />
           </button>
           <Bookmark className="h-5 w-5 text-[#1fa463]" />
@@ -200,15 +202,14 @@ export function KeepLibrary({
             type="button"
             onClick={onOpenMemo}
             className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#1fa463] hover:bg-(--bg-soft)"
-            title="เปิดห้อง Keep Memo (แชทกับตัวเอง)"
+            title={tx.raw("k270")}
           >
             Keep Memo
           </button>
         </header>
 
         <div className="flex flex-col gap-1 px-4 pt-2.5 text-[11.5px] text-(--ink-soft)">
-          <span>
-            ใช้ไป {bytes(used)} / {bytes(quota)}
+          <span>{tx.raw("k271")}{bytes(used)} / {bytes(quota)}
           </span>
           <div className="h-1.5 overflow-hidden rounded-full bg-(--bg-soft)">
             <div className="h-full rounded-full bg-[#1fa463]" style={{ width: `${Math.min(100, (used / quota) * 100)}%` }} />
@@ -222,11 +223,11 @@ export function KeepLibrary({
               id="keep-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาใน Keep"
+              placeholder={tx.raw("k272")}
               className="min-w-0 flex-1 bg-transparent text-base text-(--ink) placeholder:text-(--ink-soft) focus:outline-none sm:text-sm"
             />
             {query && (
-              <button type="button" onClick={() => setQuery("")} aria-label="ล้างคำค้นหา" className="text-(--ink-soft)">
+              <button type="button" onClick={() => setQuery("")} aria-label={tx.raw("k273")} className="text-(--ink-soft)">
                 <X className="h-4 w-4" />
               </button>
             )}
@@ -244,7 +245,7 @@ export function KeepLibrary({
                 tab === t.id ? "bg-[#1fa463] font-semibold text-white" : "bg-(--bg-soft) text-(--ink-soft) hover:text-(--ink)"
               )}
             >
-              {t.label}
+              {tx.label(t.label)}
             </button>
           ))}
         </div>
@@ -255,8 +256,7 @@ export function KeepLibrary({
             onClick={() => setNewCollection("")}
             className="flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-(--line) px-2.5 py-1.5 text-[12px] text-(--ink-soft) hover:text-(--ink)"
           >
-            <FolderPlus className="h-3.5 w-3.5" /> คอลเลกชัน
-          </button>
+            <FolderPlus className="h-3.5 w-3.5" />{tx.raw("k274")}</button>
           {collections.map((c) => (
             <span key={c.id} className="flex shrink-0 items-center">
               <button
@@ -270,7 +270,7 @@ export function KeepLibrary({
                 {c.name} <span className="text-(--ink-soft)">{c.count}</span>
               </button>
               {collection === c.id && (
-                <button type="button" onClick={() => setEditCollection(c)} className="ml-0.5 rounded p-1 text-(--ink-soft) hover:text-(--ink)" aria-label="แก้คอลเลกชัน">
+                <button type="button" onClick={() => setEditCollection(c)} className="ml-0.5 rounded p-1 text-(--ink-soft) hover:text-(--ink)" aria-label={tx.raw("k275")}>
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
               )}
@@ -287,11 +287,11 @@ export function KeepLibrary({
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center text-sm text-(--ink-soft)">
               <Bookmark className="h-10 w-10 opacity-40" />
               {q || collection || tab !== "all" ? (
-                <p>ไม่พบรายการ</p>
+                <p>{tx.raw("k276")}</p>
               ) : (
                 <>
-                  <p className="font-medium text-(--ink)">ยังไม่มีอะไรใน Keep</p>
-                  <p>ส่งข้อความ รูป หรือไฟล์เข้าห้อง Keep Memo หรือกดค้างที่ข้อความในห้องไหนก็ได้แล้วเลือก &quot;Keep&quot;</p>
+                  <p className="font-medium text-(--ink)">{tx.raw("k277")}</p>
+                  <p>{tx.raw("k278")}</p>
                 </>
               )}
             </div>
@@ -323,7 +323,7 @@ export function KeepLibrary({
                       setMenuFor(item);
                     }}
                     className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/50 text-white"
-                    aria-label="ตัวเลือก"
+                    aria-label={tx.raw("k279")}
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </span>
@@ -347,7 +347,7 @@ export function KeepLibrary({
                         ` · ${item.collectionIds.map((id) => collections.find((c) => c.id === id)?.name).filter(Boolean).join(", ")}`}
                     </p>
                   </div>
-                  <button type="button" onClick={() => setMenuFor(item)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="ตัวเลือก">
+                  <button type="button" onClick={() => setMenuFor(item)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k279")}>
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
                 </li>
@@ -357,7 +357,7 @@ export function KeepLibrary({
           {data?.hasMore && (
             <div className="flex justify-center py-4">
               <button type="button" onClick={() => void loadMore()} className="rounded-full border border-(--line) px-4 py-1.5 text-sm text-(--ink)">
-                {loadingMore ? "กำลังโหลด…" : "ดูเพิ่ม"}
+                {loadingMore ? tx.raw("k12") : tx.raw("k280")}
               </button>
             </div>
           )}
@@ -401,7 +401,7 @@ export function KeepLibrary({
 
       {newCollection !== null && (
         <NameDialog
-          title="คอลเลกชันใหม่"
+          title={tx.raw("k281")}
           initial=""
           onClose={() => setNewCollection(null)}
           onSave={async (name) => {
@@ -414,7 +414,7 @@ export function KeepLibrary({
 
       {editCollection && (
         <NameDialog
-          title="แก้คอลเลกชัน"
+          title={tx.raw("k275")}
           initial={editCollection.name}
           onClose={() => setEditCollection(null)}
           onSave={async (name) => {
@@ -426,7 +426,7 @@ export function KeepLibrary({
             await deleteKeepCollection(editCollection.id);
             setEditCollection(null);
             setCollection(null);
-            toast.success("ลบคอลเลกชันแล้ว (ของข้างในยังอยู่ใน Keep)");
+            toast.success(tx.raw("k282"));
           }}
         />
       )}
@@ -440,10 +440,11 @@ export function KeepLibrary({
 }
 
 function ItemThumb({ item, onOpen }: { item: ChatKeepItemDTO; onOpen: () => void }) {
+  const tx = useChatTx();
   const box = "flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg";
   if ((item.kind === "image" || item.kind === "video") && item.attachment) {
     return (
-      <button type="button" onClick={onOpen} className={cn(box, "relative bg-(--bg-soft)")} aria-label="ดูเต็มจอ">
+      <button type="button" onClick={onOpen} className={cn(box, "relative bg-(--bg-soft)")} aria-label={tx.raw("k283")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={item.attachment.thumbUrl ?? item.attachment.url} alt="" className="h-full w-full object-cover" loading="lazy" />
         {item.kind === "video" && <Play className="absolute h-5 w-5 fill-white text-white drop-shadow" />}
@@ -457,6 +458,7 @@ function ItemThumb({ item, onOpen }: { item: ChatKeepItemDTO; onOpen: () => void
 }
 
 function ItemMain({ item, onOpenMedia, onRead }: { item: ChatKeepItemDTO; onOpenMedia: () => void; onRead: () => void }) {
+  const tx = useChatTx();
   if (item.attachment && (item.kind === "file" || item.kind === "audio")) {
     return (
       <a href={downloadUrl(item.attachment)} className="block truncate text-sm font-medium text-(--ink) hover:underline">
@@ -469,7 +471,7 @@ function ItemMain({ item, onOpenMedia, onRead }: { item: ChatKeepItemDTO; onOpen
   if (item.kind === "image" || item.kind === "video") {
     return (
       <button type="button" onClick={onOpenMedia} className="block w-full truncate text-left text-sm font-medium text-(--ink) hover:underline">
-        {item.kind === "image" ? "รูปภาพ" : "วิดีโอ"}
+        {item.kind === "image" ? tx.raw("k284") : tx.raw("k285")}
       </button>
     );
   }
@@ -491,6 +493,7 @@ function ItemMain({ item, onOpenMedia, onRead }: { item: ChatKeepItemDTO; onOpen
 
 /** อ่านข้อความที่เก็บไว้แบบเต็ม (แถวในรายการตัดเหลือ 3 บรรทัด) */
 function ItemReader({ item, source, onClose, onJump }: { item: ChatKeepItemDTO; source: string; onClose: () => void; onJump?: () => void }) {
+  const tx = useChatTx();
   useBackToClose(true, onClose);
   return createPortal(
     <div className="chat-ui fixed inset-0 z-[75] flex items-end justify-center bg-black/30 sm:items-center sm:p-4" onClick={onClose}>
@@ -498,13 +501,13 @@ function ItemReader({ item, source, onClose, onJump }: { item: ChatKeepItemDTO; 
         className="flex max-h-[85dvh] w-full flex-col rounded-t-2xl bg-(--bg) pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="ข้อความที่เก็บไว้"
+        aria-label={tx.raw("k286")}
       >
         <div className="flex items-center gap-2 border-b border-(--line) px-4 py-3">
           <p className="min-w-0 flex-1 truncate text-[12.5px] text-(--ink-soft)">
             {source} · {when(item.createdAt)}
           </p>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="ปิด">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k287")}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -514,14 +517,13 @@ function ItemReader({ item, source, onClose, onJump }: { item: ChatKeepItemDTO; 
             type="button"
             onClick={() =>
               navigator.clipboard?.writeText(item.body ?? "").then(
-                () => toast.success("คัดลอกแล้ว"),
-                () => toast.error("คัดลอกไม่สำเร็จ")
+                () => toast.success(tx.raw("k288")),
+                () => toast.error(tx.raw("k289"))
               )
             }
             className="inline-flex items-center gap-1.5 rounded-full border border-(--line) px-3 py-1.5 text-sm text-(--ink) hover:bg-(--bg-soft)"
           >
-            <Copy className="h-4 w-4 text-(--ink-soft)" /> คัดลอก
-          </button>
+            <Copy className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k290")}</button>
           {onJump && (
             <button
               type="button"
@@ -531,8 +533,7 @@ function ItemReader({ item, source, onClose, onJump }: { item: ChatKeepItemDTO; 
               }}
               className="inline-flex items-center gap-1.5 rounded-full border border-(--line) px-3 py-1.5 text-sm text-(--ink) hover:bg-(--bg-soft)"
             >
-              <CornerUpLeft className="h-4 w-4 text-(--ink-soft)" /> ไปที่ข้อความต้นฉบับ
-            </button>
+              <CornerUpLeft className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k291")}</button>
           )}
         </div>
       </div>
@@ -556,6 +557,7 @@ function ItemMenu({
   onDelete: () => void;
   onJump?: () => void;
 }) {
+  const tx = useChatTx();
   const [confirm, setConfirm] = useState(false);
   useBackToClose(true, onClose);
   const row = "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-(--ink) hover:bg-(--bg-soft)";
@@ -565,52 +567,43 @@ function ItemMenu({
       <div className="w-full rounded-t-2xl bg-(--bg) p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-xs sm:rounded-2xl" onClick={(e) => e.stopPropagation()} role="menu">
         {onJump && (
           <button type="button" className={row} onClick={() => { onClose(); onJump(); }}>
-            <CornerUpLeft className="h-4 w-4 text-(--ink-soft)" /> ไปที่ข้อความต้นฉบับ
-          </button>
+            <CornerUpLeft className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k291")}</button>
         )}
         <button type="button" className={row} onClick={() => { onClose(); onForward(); }}>
-          <Send className="h-4 w-4 text-(--ink-soft)" /> ส่งต่อไปที่แชท
-        </button>
+          <Send className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k292")}</button>
         <button type="button" className={row} onClick={() => { onClose(); onCollect(); }}>
-          <FolderPlus className="h-4 w-4 text-(--ink-soft)" /> เพิ่มลงคอลเลกชัน
-        </button>
+          <FolderPlus className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k293")}</button>
         {item.body && (
           <button
             type="button"
             className={row}
             onClick={() => {
               navigator.clipboard?.writeText(item.body ?? "").then(
-                () => toast.success("คัดลอกแล้ว"),
-                () => toast.error("คัดลอกไม่สำเร็จ")
+                () => toast.success(tx.raw("k288")),
+                () => toast.error(tx.raw("k289"))
               );
               onClose();
             }}
           >
-            <Copy className="h-4 w-4 text-(--ink-soft)" /> คัดลอก
-          </button>
+            <Copy className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k290")}</button>
         )}
         {url && (
           <a href={url} target="_blank" rel="noreferrer" className={row} onClick={onClose}>
-            <ExternalLink className="h-4 w-4 text-(--ink-soft)" /> เปิดลิงก์
-          </a>
+            <ExternalLink className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k294")}</a>
         )}
         {item.attachment && (
           <a href={downloadUrl(item.attachment)} className={row} onClick={onClose}>
-            <Download className="h-4 w-4 text-(--ink-soft)" /> บันทึกลงเครื่อง
-          </a>
+            <Download className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k295")}</a>
         )}
         {confirm ? (
           <button type="button" className={cn(row, "font-medium text-(--danger)")} onClick={() => { onClose(); onDelete(); }}>
-            <Trash2 className="h-4 w-4" /> กดอีกครั้งเพื่อยืนยันลบ
-          </button>
+            <Trash2 className="h-4 w-4" />{tx.raw("k296")}</button>
         ) : (
           <button type="button" className={cn(row, "text-(--danger)")} onClick={() => setConfirm(true)}>
-            <Trash2 className="h-4 w-4" /> ลบออกจาก Keep
-          </button>
+            <Trash2 className="h-4 w-4" />{tx.raw("k297")}</button>
         )}
         <button type="button" className={cn(row, "justify-center sm:hidden")} onClick={onClose}>
-          <X className="h-4 w-4 text-(--ink-soft)" /> ปิด
-        </button>
+          <X className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k298")}</button>
       </div>
     </div>,
     document.body
@@ -629,10 +622,11 @@ function ForwardPicker({
   users: Record<string, import("../types").ChatUser>;
   onClose: () => void;
 }) {
+  const tx = useChatTx();
   const channels = useChatStore((s) => s.channels);
   const [query, setQuery] = useState("");
   const [sending, setSending] = useState<string | null>(null);
-  const list = channels.filter((c) => !isKeepChannelId(c.id) && channelTitle(c, meId, users).toLowerCase().includes(query.trim().toLowerCase()));
+  const list = channels.filter((c) => !isKeepChannelId(c.id) && channelTitle(c, meId, users, tx.en).toLowerCase().includes(query.trim().toLowerCase()));
   const forward = async (channelId: string) => {
     setSending(channelId);
     try {
@@ -641,22 +635,22 @@ function ForwardPicker({
         attachments: item.attachment ? [item.attachment] : undefined,
         clientId: `keep-${crypto.randomUUID()}`,
       });
-      toast.success("ส่งแล้ว");
+      toast.success(tx.raw("k299"));
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ส่งไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k300"));
     } finally {
       setSending(null);
     }
   };
   return (
-    <ChatModal title="ส่งต่อไปที่" onClose={onClose} layer="top">
+    <ChatModal title={tx.raw("k301")} onClose={onClose} layer="top">
       <div className="px-3 pt-3">
         <input
           id="keep-forward-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ค้นหาห้อง"
+          placeholder={tx.raw("k302")}
           className="w-full rounded-xl bg-(--bg-soft) px-3 py-2 text-base text-(--ink) focus:outline-none sm:text-sm"
         />
       </div>
@@ -670,7 +664,7 @@ function ForwardPicker({
             className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-(--bg-soft) disabled:opacity-50"
           >
             <ChannelAvatar channel={c} meId={meId} users={users} size="h-10 w-10" />
-            <span className="min-w-0 flex-1 truncate text-sm text-(--ink)">{channelTitle(c, meId, users)}</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-(--ink)">{channelTitle(c, meId, users, tx.en)}</span>
             {sending === c.id && <Loader2 className="h-4 w-4 animate-spin text-(--ink-soft)" />}
           </button>
         ))}
@@ -690,6 +684,7 @@ function CollectionPicker({
   onClose: () => void;
   onSaved: (ids: string[]) => void;
 }) {
+  const tx = useChatTx();
   const [picked, setPicked] = useState<Set<string>>(new Set(item.collectionIds));
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
@@ -700,24 +695,24 @@ function CollectionPicker({
       const { collectionIds } = await setKeepItemCollections(item.id, [...picked]);
       onSaved(collectionIds);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k6"));
     } finally {
       setSaving(false);
     }
   };
   return (
     <ChatModal
-      title="เพิ่มลงคอลเลกชัน"
+      title={tx.raw("k303")}
       onClose={onClose}
       layer="top"
       footer={
         <button type="button" disabled={saving} onClick={() => void save()} className="w-full rounded-xl bg-[#1fa463] py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-          {saving ? "กำลังบันทึก…" : "บันทึก"}
+          {saving ? tx.raw("k304") : tx.raw("k31")}
         </button>
       }
     >
       <div className="min-h-0 flex-1 overflow-y-auto py-2">
-        {list.length === 0 && <p className="px-4 py-3 text-sm text-(--ink-soft)">ยังไม่มีคอลเลกชัน สร้างใหม่ด้านล่างได้เลย</p>}
+        {list.length === 0 && <p className="px-4 py-3 text-sm text-(--ink-soft)">{tx.raw("k305")}</p>}
         {list.map((c) => {
           const on = picked.has(c.id);
           return (
@@ -753,7 +748,7 @@ function CollectionPicker({
               setPicked((s) => new Set(s).add(c.id));
               setName("");
             } catch (err) {
-              toast.error(err instanceof Error ? err.message : "สร้างไม่สำเร็จ");
+              toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k306"));
             }
           }}
         >
@@ -762,12 +757,10 @@ function CollectionPicker({
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={50}
-            placeholder="ชื่อคอลเลกชันใหม่"
+            placeholder={tx.raw("k307")}
             className="min-w-0 flex-1 rounded-lg bg-(--bg-soft) px-3 py-2 text-base text-(--ink) focus:outline-none sm:text-sm"
           />
-          <button type="submit" className="rounded-lg border border-(--line) px-3 text-sm text-(--ink)">
-            สร้าง
-          </button>
+          <button type="submit" className="rounded-lg border border-(--line) px-3 text-sm text-(--ink)">{tx.raw("k17")}</button>
         </form>
       </div>
     </ChatModal>
@@ -787,6 +780,7 @@ function NameDialog({
   onSave: (name: string) => Promise<void>;
   onDelete?: () => Promise<void>;
 }) {
+  const tx = useChatTx();
   const [name, setName] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -795,7 +789,7 @@ function NameDialog({
     try {
       await fn();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k6"));
     } finally {
       setBusy(false);
     }
@@ -814,7 +808,7 @@ function NameDialog({
               onClick={() => (confirmDelete ? void run(onDelete) : setConfirmDelete(true))}
               className="rounded-xl border border-(--line) px-3 py-2.5 text-sm text-(--danger)"
             >
-              {confirmDelete ? "กดอีกครั้งเพื่อลบ" : "ลบคอลเลกชัน"}
+              {confirmDelete ? tx.raw("k308") : tx.raw("k309")}
             </button>
           )}
           <button
@@ -822,9 +816,7 @@ function NameDialog({
             disabled={busy || !name.trim()}
             onClick={() => void run(() => onSave(name.trim()))}
             className="flex-1 rounded-xl bg-[#1fa463] py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            บันทึก
-          </button>
+          >{tx.raw("k31")}</button>
         </div>
       }
     >
@@ -835,7 +827,7 @@ function NameDialog({
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={50}
-          placeholder="เช่น บ้าน A1, ใบเสนอราคา"
+          placeholder={tx.raw("k310")}
           className="w-full rounded-xl bg-(--bg-soft) px-3 py-2.5 text-base text-(--ink) focus:outline-none sm:text-sm"
         />
       </div>

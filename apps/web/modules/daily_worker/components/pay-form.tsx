@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { recordPaymentAction, voidPaymentAction } from "../actions";
 import { baht } from "../lib/types";
+import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 
 /**
  * ปุ่มจ่ายเงินของคนงานหนึ่งคน (บัญชีค้างจ่าย) — ค่าเริ่มต้น = ยอดค้างทั้งหมด
@@ -25,6 +26,7 @@ export function PayForm({
   earnedToday: number;
   canAdvance: boolean;
 }) {
+  const tx = usePayUiTx();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(owed > 0 ? String(owed) : "");
@@ -41,30 +43,26 @@ export function PayForm({
         onClick={() => setOpen(true)}
         className={owed > 0 ? "rounded-full bg-(--ink) px-3 py-1 text-xs font-semibold text-(--bg)" : "rounded-full border border-(--line) px-3 py-1 text-xs font-semibold"}
       >
-        {owed > 0 ? `จ่าย ${baht(owed)}` : canAdvance ? "ให้เบิก…" : "จ่าย…"}
+        {owed > 0 ? tx("k158", { p0: String(baht(owed)) }) : canAdvance ? tx.raw("k159") : tx.raw("k160")}
       </button>
     );
   }
 
   return (
     <div className="flex w-full min-w-[260px] flex-col gap-2 rounded-xl border border-(--line) bg-(--bg-soft) p-2.5 text-left text-sm">
-      <b className="text-[13px]">จ่ายเงิน · {name}</b>
+      <b className="text-[13px]">{tx.raw("k161")}{name}</b>
       <div className="flex flex-wrap gap-1.5">
         {owed > 0 && (
-          <button type="button" onClick={() => setAmount(String(owed))} className="rounded-full border border-(--line) bg-(--bg) px-2 py-0.5 text-xs">
-            ทั้งหมดที่ค้าง {baht(owed)}
+          <button type="button" onClick={() => setAmount(String(owed))} className="rounded-full border border-(--line) bg-(--bg) px-2 py-0.5 text-xs">{tx.raw("k162")}{baht(owed)}
           </button>
         )}
         {earnedToday > 0 && earnedToday !== owed && (
-          <button type="button" onClick={() => setAmount(String(earnedToday))} className="rounded-full border border-(--line) bg-(--bg) px-2 py-0.5 text-xs">
-            เฉพาะวันนี้ {baht(earnedToday)}
+          <button type="button" onClick={() => setAmount(String(earnedToday))} className="rounded-full border border-(--line) bg-(--bg) px-2 py-0.5 text-xs">{tx.raw("k163")}{baht(earnedToday)}
           </button>
         )}
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          จำนวน (บาท)
-          <input
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k164")}<input
             id={`dw-pay-${employmentId}`}
             type="number"
             min={0}
@@ -78,16 +76,16 @@ export function PayForm({
           id={`dw-pay-note-${employmentId}`}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder={over ? "หมายเหตุ (ต้องใส่ เช่น ค่าเทอมลูก)" : "หมายเหตุ (ไม่บังคับ)"}
+          placeholder={over ? tx.raw("k165") : tx.raw("k166")}
           className="min-w-0 flex-1 rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm"
-          aria-label="หมายเหตุการจ่าย"
+          aria-label={tx.raw("k167")}
         />
       </div>
       {over && (
         <p className={`text-xs ${canAdvance ? "text-(--tone-warn)" : "text-(--tone-danger)"}`}>
           {canAdvance
-            ? `เกินยอดค้าง ${baht(Math.round((n - owed) * 100) / 100)} บาท = เบิกล่วงหน้า จะหักจากค่าแรงวันถัดไปเอง`
-            : `จ่ายได้ไม่เกินยอดค้าง ${baht(owed)} บาท — ถ้าจะให้เบิกล่วงหน้า ให้ HR เป็นคนบันทึก`}
+            ? tx("k168", { p0: String(baht(Math.round((n - owed) * 100) / 100)) })
+            : tx("k169", { p0: String(baht(owed)) })}
         </p>
       )}
       <div className="flex gap-2">
@@ -106,12 +104,8 @@ export function PayForm({
             })
           }
           className="rounded-full bg-(--ink) px-3 py-1.5 text-xs font-semibold text-(--bg) disabled:opacity-40"
-        >
-          บันทึกจ่าย
-        </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-(--line) px-3 py-1.5 text-xs">
-          ยกเลิก
-        </button>
+        >{tx.raw("k170")}</button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-(--line) px-3 py-1.5 text-xs">{tx.raw("k171")}</button>
       </div>
       {error && <p className="text-xs text-(--tone-danger)">{error}</p>}
     </div>
@@ -120,6 +114,7 @@ export function PayForm({
 
 /** ยกเลิกรายการจ่ายที่กดผิด — ต้องใส่เหตุผล (ไม่ลบทิ้ง เก็บประวัติไว้) */
 export function VoidPayment({ id }: { id: string }) {
+  const tx = usePayUiTx();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -127,9 +122,7 @@ export function VoidPayment({ id }: { id: string }) {
   const [pending, startTransition] = useTransition();
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-xs text-(--ink-soft) underline">
-        ยกเลิกรายการนี้
-      </button>
+      <button type="button" onClick={() => setOpen(true)} className="text-xs text-(--ink-soft) underline">{tx.raw("k172")}</button>
     );
   }
   return (
@@ -138,9 +131,9 @@ export function VoidPayment({ id }: { id: string }) {
         id={`dw-void-${id}`}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="เหตุผลที่ยกเลิก"
+        placeholder={tx.raw("k173")}
         className="rounded-lg border border-(--line) bg-(--bg) px-2 py-0.5 text-xs"
-        aria-label="เหตุผลที่ยกเลิกรายการจ่าย"
+        aria-label={tx.raw("k174")}
       />
       <button
         type="button"
@@ -153,9 +146,7 @@ export function VoidPayment({ id }: { id: string }) {
           })
         }
         className="rounded-full border border-(--tone-danger) px-2 py-0.5 text-xs text-(--tone-danger) disabled:opacity-40"
-      >
-        ยืนยันยกเลิก
-      </button>
+      >{tx.raw("k175")}</button>
       {error && <span className="text-xs text-(--tone-danger)">{error}</span>}
     </span>
   );

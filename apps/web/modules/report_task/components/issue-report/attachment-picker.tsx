@@ -8,6 +8,7 @@ import type { IssueAttachment } from "@/modules/report_task/types/issue";
 import { cn } from "@/modules/report_task/lib/utils";
 import { AttachMenu } from "@/modules/report_task/components/shared/attach-menu";
 import { fileForEditing, hasClipboardText, openAnnotator, rememberOriginal } from "@/lib/annotate/annotate";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 const MAX_FILES = 10;
 
@@ -27,6 +28,7 @@ export function AttachmentPicker({
   uploadedBy: string;
   disabled?: boolean;
 }) {
+  const tx = useReportSharedTx();
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(0);
 
@@ -34,7 +36,7 @@ export function AttachmentPicker({
     const list = Array.from(files);
     if (list.length === 0) return;
     if (attachments.length + list.length > MAX_FILES) {
-      toast.error(`แนบได้สูงสุด ${MAX_FILES} ไฟล์ต่อตั๋ว`);
+      toast.error(tx("k89", { p0: String(MAX_FILES) }));
       return;
     }
     setUploading((n) => n + list.length);
@@ -47,7 +49,7 @@ export function AttachmentPicker({
             rememberOriginal(up.url, file);
             return up;
           } catch (err) {
-            toast.error(err instanceof Error ? err.message : "อัปโหลดไฟล์ไม่สำเร็จ");
+            toast.error(err instanceof Error ? err.message : tx.raw("k90"));
             return null;
           }
         })
@@ -76,7 +78,7 @@ export function AttachmentPicker({
         setUploading((n) => n - 1);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "แก้ไขรูปนี้ไม่ได้");
+      toast.error(err instanceof Error ? err.message : tx.raw("k91"));
     }
   }
 
@@ -101,7 +103,7 @@ export function AttachmentPicker({
         const files = Array.from(e.clipboardData?.files ?? []);
         if (files.length) {
           void addFiles(files);
-          toast.success(`แนบ ${files.length} ไฟล์แล้ว`, { id: "attach-ok" });
+          toast.success(tx("k92", { p0: String(files.length) }), { id: "attach-ok" });
         }
       }}
       tabIndex={-1}
@@ -110,7 +112,7 @@ export function AttachmentPicker({
         <AttachMenu
           onFiles={(files) => void addFiles(files)}
           disabled={disabled}
-          label="แนบรูป/ไฟล์ — ลากวาง หรือวางจากคลิปบอร์ด (Ctrl+V) ได้"
+          label={tx.raw("k93")}
         />
       </div>
 
@@ -135,8 +137,8 @@ export function AttachmentPicker({
                 <button
                   type="button"
                   onClick={() => void annotate(a)}
-                  title="วง/เขียนบนรูป"
-                  aria-label={`วง/เขียนบนรูป ${a.name}`}
+                  title={tx.raw("k94")}
+                  aria-label={tx("k95", { p0: String(a.name) })}
                   className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--brand-navy)] text-white shadow ring-2 ring-white"
                 >
                   <Pencil className="h-3 w-3" />
@@ -148,7 +150,7 @@ export function AttachmentPicker({
                   onClick={() => onChange(attachments.filter((x) => x.id !== a.id))}
                   // จอสัมผัสไม่มี hover — ปุ่มลบโผล่ตลอด
                   className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)] text-white opacity-0 group-hover:opacity-100 [@media(pointer:coarse)]:opacity-100 transition-opacity"
-                  aria-label={`ลบไฟล์ ${a.name}`}
+                  aria-label={tx("k96", { p0: String(a.name) })}
                 >
                   <X className="h-3 w-3" />
                 </button>

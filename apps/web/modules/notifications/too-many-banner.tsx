@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { isCustom } from "./prefs";
 import { useNotifPrefs } from "./use-notification-prefs";
 import type { UnifiedNotification } from "./types";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /** แจ้งเตือนวันนี้ถึงเท่านี้ถึงชวน */
 const THRESHOLD = 20;
@@ -29,6 +30,7 @@ export function TooManyNotificationsBanner({
   items: UnifiedNotification[];
   onGoToSettings: () => void;
 }) {
+  const tx = useHrUiTx();
   const prefs = useNotifPrefs((s) => s.prefs);
   const loaded = useNotifPrefs((s) => s.loaded);
   const save = useNotifPrefs((s) => s.save);
@@ -42,21 +44,19 @@ export function TooManyNotificationsBanner({
 
   return (
     <div className="relative mx-3 my-2 rounded-xl border border-(--brand-green)/30 bg-(--brand-green)/8 px-3 py-2.5 pr-9 text-sm">
-      <p className="font-semibold text-(--ink)">แจ้งเตือนวันนี้ {today} อัน เยอะไปไหม?</p>
-      <p className="mt-0.5 text-xs text-(--ink-soft)">ลองไปตั้งค่าดูว่าจะให้เตือนเรื่องอะไรบ้าง</p>
+      <p className="font-semibold text-(--ink)">{tx.raw("k332")}{today}{tx.raw("k333")}</p>
+      <p className="mt-0.5 text-xs text-(--ink-soft)">{tx.raw("k334")}</p>
       <button
         type="button"
         onClick={onGoToSettings}
         className="mt-2 inline-flex h-8 items-center rounded-lg bg-(--brand-green-dark) px-3 text-xs font-semibold text-white hover:brightness-110"
-      >
-        ไปที่ตั้งค่า ›
-      </button>
+      >{tx.raw("k335")}</button>
       <button
         type="button"
         onClick={() => void save({ ...prefs, bannerDismissedAt: new Date().toISOString() })}
         className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
-        aria-label="ปิด ไม่ต้องถามอีก"
-        title="ปิด ไม่ต้องถามอีก"
+        aria-label={tx.raw("k336")}
+        title={tx.raw("k336")}
       >
         <X className="h-3.5 w-3.5" />
       </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * โครงหน้าแบบ Facebook / IG / LINE ระหว่างเปลี่ยนหน้า — กดแล้วพื้นที่เนื้อหากลายเป็นแท่งเทาวิบวับทันที
@@ -32,6 +33,7 @@ const SHOW_AFTER_MS = 120;
 const FADE_MS = 200;
 
 export function NavSkeleton({ variant }: { variant: "module" | "launcher" }) {
+  const tx = useShellTx();
   const isPending = useSyncExternalStore(subscribe, () => pending, () => false);
   const [phase, setPhase] = useState<"hidden" | "shown" | "fading">("hidden");
 
@@ -50,7 +52,7 @@ export function NavSkeleton({ variant }: { variant: "module" | "launcher" }) {
   return (
     <div
       aria-busy="true"
-      aria-label="กำลังโหลด"
+      aria-label={tx.raw("k107")}
       // เว้นแถบล่างบนมือถือ (68px) และราง/หัวที่อยู่นอกพื้นที่เนื้อหา — ยังกดเมนูอื่นได้ระหว่างรอ
       className={`fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-20 overflow-hidden bg-(--bg-soft) lg:bottom-0 ${
         variant === "module" ? "top-0 lg:left-[200px]" : "top-[60px]"

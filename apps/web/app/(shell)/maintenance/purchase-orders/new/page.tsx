@@ -20,11 +20,10 @@ export default async function NewPoPage({
 }) {
   const tx = await getTx("maint");
   const en = tx.raw("lang") === "en";
-  const ceo = await ceoTitle();
   const session = await requireOrg();
 
   const { workOrderId, from } = await searchParams;
-  const fromTasks = from === "tasks";  const _data = await readData("maintenance.poNew", { workOrderId });
+  const fromTasks = from === "tasks";  const [ceo, _data] = await Promise.all([ceoTitle(), readData("maintenance.poNew", { workOrderId })]);
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { properties, users, linkable, woProperty } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 

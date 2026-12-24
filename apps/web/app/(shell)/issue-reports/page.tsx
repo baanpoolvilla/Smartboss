@@ -36,6 +36,7 @@ import { CLOSED_STATUSES, type IssueTicket } from "@/modules/report_task/types/i
 import { getUser, isDepartmentHead } from "@/modules/report_task/lib/directory";
 import { relativeTime } from "@/modules/report_task/lib/format";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 function hasUnread(
   ticket: IssueTicket,
@@ -69,6 +70,7 @@ const AGENT_TAB_LABEL: Record<AgentTab, string> = {
 const REPORTER_TABS: ("all" | ReporterStatusGroup)[] = ["all", "awaiting", "in_progress", "needs_you", "done", "closed"];
 
 export default function IssueReportsPage() {
+  const tx = useHrUiTx();
   const router = useRouter();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const tickets = useIssueReportStore((s) => s.tickets);
@@ -154,15 +156,13 @@ export default function IssueReportsPage() {
           whoever they delegated the issueDesk section to). */}
       {canOversee && (
         <p className="text-xs text-[var(--ink-soft)] flex items-center gap-1.5">
-          <Megaphone className="h-3.5 w-3.5 shrink-0" />
-          คุณเห็นทุกเรื่องที่บริษัทนี้แจ้งไว้ (สิทธิ์ดูภาพรวม) — ตอบ/ปิดเรื่องยังต้องทำโดยทีม Smartboss
-        </p>
+          <Megaphone className="h-3.5 w-3.5 shrink-0" />{tx.raw("k265")}</p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--ink)]">ตั๋วของฉัน</h1>
+          <h1 className="text-xl font-bold tracking-tight text-[var(--ink)]">{tx.raw("k266")}</h1>
           <p className="mt-1 text-sm text-[var(--ink-soft)]">
-            {canOversee ? "ตั๋วที่บริษัทแจ้งไว้ — ติดตามสถานะได้จากที่นี่" : "ตั๋วที่คุณแจ้งไว้ — ตอบกลับและติดตามสถานะได้จากที่นี่"}
+            {canOversee ? tx.raw("k267") : tx.raw("k268")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -171,15 +171,13 @@ export default function IssueReportsPage() {
                 href="/settings?tab=issueDesk"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white hover:bg-[var(--bg-soft)] px-2.5 py-2 text-sm font-medium transition-colors"
               >
-                <Settings2 className="h-4 w-4" /> ตั้งค่า
-              </Link>
+                <Settings2 className="h-4 w-4" />{tx.raw("k269")}</Link>
             )}
             <Button
               className="h-11 rounded-full bg-[#dc2626] px-5 text-white hover:bg-[#b91c1c]"
               onClick={() => setNewOpen(true)}
             >
-              <Send className="h-4 w-4" /> แจ้งปัญหาใหม่
-            </Button>
+              <Send className="h-4 w-4" />{tx.raw("k270")}</Button>
         </div>
       </div>
 
@@ -194,14 +192,14 @@ export default function IssueReportsPage() {
             <div className="flex items-center gap-1 flex-wrap">
               {isDeskView
                 ? AGENT_TABS.map((key) => (
-                    <TabChip key={key} active={agentTab === key} onClick={() => setAgentTab(key)} label={AGENT_TAB_LABEL[key]} />
+                    <TabChip key={key} active={agentTab === key} onClick={() => setAgentTab(key)} label={tx.label(AGENT_TAB_LABEL[key])} />
                   ))
                 : REPORTER_TABS.map((key) => (
                     <TabChip
                       key={key}
                       active={reporterTab === key}
                       onClick={() => setReporterTab(key)}
-                      label={key === "all" ? "ทั้งหมด" : reporterStatusGroupMeta[key].label}
+                      label={key === "all" ? tx.raw("k271") : tx.label(reporterStatusGroupMeta[key].label)}
                     />
                   ))}
             </div>
@@ -218,10 +216,10 @@ export default function IssueReportsPage() {
 
       {isDeskView && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatPill label="ยังไม่รับ" value={stats.unclaimed} colorVar="var(--chart-red)" />
-          <StatPill label="ด่วน (เปิดอยู่)" value={stats.urgentOpen} colorVar="var(--chart-orange)" />
-          <StatPill label="อยู่ที่ผู้พัฒนา" value={stats.withVendor} colorVar="var(--chart-blue)" />
-          <StatPill label="ปิดสัปดาห์นี้" value={stats.closedThisWeek} colorVar="var(--brand-green-dark)" />
+          <StatPill label={tx.raw("k272")} value={stats.unclaimed} colorVar="var(--chart-red)" />
+          <StatPill label={tx.raw("k273")} value={stats.urgentOpen} colorVar="var(--chart-orange)" />
+          <StatPill label={tx.raw("k274")} value={stats.withVendor} colorVar="var(--chart-blue)" />
+          <StatPill label={tx.raw("k275")} value={stats.closedThisWeek} colorVar="var(--brand-green-dark)" />
         </div>
       )}
 
@@ -236,12 +234,12 @@ export default function IssueReportsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>#</TableHead>
-                  <TableHead>เรื่อง</TableHead>
-                  <TableHead>ประเภท</TableHead>
-                  <TableHead>สำคัญ</TableHead>
-                  <TableHead>ผู้รับผิดชอบ</TableHead>
-                  <TableHead>สถานะ</TableHead>
-                  <TableHead>อายุ</TableHead>
+                  <TableHead>{tx.raw("k276")}</TableHead>
+                  <TableHead>{tx.raw("k256")}</TableHead>
+                  <TableHead>{tx.raw("k277")}</TableHead>
+                  <TableHead>{tx.raw("k254")}</TableHead>
+                  <TableHead>{tx.raw("k244")}</TableHead>
+                  <TableHead>{tx.raw("k278")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -277,13 +275,12 @@ export default function IssueReportsPage() {
  * See ISSUE_DESK_AUDIT_2026-08-08.md §C3.
  */
 function TeamTicketsPanel({ tickets }: { tickets: IssueTicket[] }) {
+  const tx = useHrUiTx();
   const sorted = [...tickets].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   return (
     <div className="rounded-2xl border border-[var(--line)] bg-white p-4">
-      <p className="text-sm font-medium">ของทีมฉัน</p>
-      <p className="text-xs text-[var(--ink-soft)] mt-0.5 mb-3">
-        เห็นแค่หัวข้อ+สถานะของเรื่องที่ลูกทีมแจ้งและเลือกให้คุณเห็น — ไม่เห็นเนื้อหาในตั๋ว
-      </p>
+      <p className="text-sm font-medium">{tx.raw("k279")}</p>
+      <p className="text-xs text-[var(--ink-soft)] mt-0.5 mb-3">{tx.raw("k280")}</p>
       <div className="flex flex-col gap-1.5">
         {sorted.map((t) => {
           const reporter = getUser(t.reporterId);
@@ -294,9 +291,9 @@ function TeamTicketsPanel({ tickets }: { tickets: IssueTicket[] }) {
               <span className="text-xs text-[var(--ink-soft)] shrink-0">{reporter?.name}</span>
               <span className="text-sm truncate flex-1">{t.title}</span>
               <Badge variant="outline" className={cn("text-[10px] gap-1 shrink-0", groupMeta.className)}>
-                <span className={cn("h-1.5 w-1.5 rounded-full", groupMeta.dot)} /> {groupMeta.label}
+                <span className={cn("h-1.5 w-1.5 rounded-full", groupMeta.dot)} /> {tx.label(groupMeta.label)}
               </Badge>
-              <span className="text-[11px] text-[var(--ink-soft)] shrink-0">{relativeTime(t.createdAt)}</span>
+              <span className="text-[11px] text-[var(--ink-soft)] shrink-0">{relativeTime(t.createdAt, tx.en)}</span>
             </div>
           );
         })}
@@ -329,10 +326,11 @@ function TabChip({ active, onClick, label }: { active: boolean; onClick: () => v
 }
 
 function TicketMeta({ ticket }: { ticket: IssueTicket }) {
+  const tx = useHrUiTx();
   const CategoryIcon = issueCategoryMeta[ticket.category].icon;
   return (
     <span className="inline-flex items-center gap-1 text-[var(--ink-soft)]">
-      <CategoryIcon className="h-3.5 w-3.5" /> {issueCategoryMeta[ticket.category].label}
+      <CategoryIcon className="h-3.5 w-3.5" /> {tx.label(issueCategoryMeta[ticket.category].label)}
     </span>
   );
 }
@@ -350,6 +348,7 @@ function TicketRow({
   canOversee: boolean;
   onClick: () => void;
 }) {
+  const tx = useHrUiTx();
   const reporter = getUser(ticket.reporterId);
   const assignee = ticket.assigneeId ? getUser(ticket.assigneeId) : null;
   const unread = hasUnread(ticket, viewingAsUserId, config, canOversee);
@@ -376,7 +375,7 @@ function TicketRow({
       <TableCell><TicketMeta ticket={ticket} /></TableCell>
       <TableCell>
         <span className="text-xs font-medium" style={{ color: issuePriorityMeta[ticket.priority].colorVar }}>
-          {issuePriorityMeta[ticket.priority].label}
+          {tx.label(issuePriorityMeta[ticket.priority].label)}
         </span>
       </TableCell>
       <TableCell>
@@ -390,9 +389,9 @@ function TicketRow({
         )}
       </TableCell>
       <TableCell>
-        <Badge variant="outline" className="text-[10px]">{issueStatusMeta[ticket.status].label}</Badge>
+        <Badge variant="outline" className="text-[10px]">{tx.label(issueStatusMeta[ticket.status].label)}</Badge>
       </TableCell>
-      <TableCell className="text-xs text-[var(--ink-soft)]">{relativeTime(ticket.createdAt)}</TableCell>
+      <TableCell className="text-xs text-[var(--ink-soft)]">{relativeTime(ticket.createdAt, tx.en)}</TableCell>
     </TableRow>
   );
 }
@@ -410,6 +409,7 @@ function TicketCard({
   canOversee: boolean;
   onClick: () => void;
 }) {
+  const tx = useHrUiTx();
   const reporter = getUser(ticket.reporterId);
   const group = reporterStatusGroup(ticket.status);
   const groupMeta = reporterStatusGroupMeta[group];
@@ -431,15 +431,15 @@ function TicketCard({
           <span className="font-mono text-[11px] text-[var(--ink-soft)]">{ticket.code}</span>
           <p className="text-sm font-medium truncate">{ticket.title}</p>
           <Badge variant="outline" className={cn("text-[10px] gap-1", groupMeta.className)}>
-            <span className={cn("h-1.5 w-1.5 rounded-full", groupMeta.dot)} /> {groupMeta.label}
+            <span className={cn("h-1.5 w-1.5 rounded-full", groupMeta.dot)} /> {tx.label(groupMeta.label)}
           </Badge>
         </div>
-        <p className="text-xs text-[var(--ink-soft)] mt-1 line-clamp-1">{ticket.description || "ไม่มีรายละเอียดเพิ่มเติม"}</p>
+        <p className="text-xs text-[var(--ink-soft)] mt-1 line-clamp-1">{ticket.description || tx.raw("k281")}</p>
         <div className="flex items-center gap-2 mt-2 text-[11px] text-[var(--ink-soft)]">
           <Avatar className="h-4 w-4"><AvatarFallback className="text-[8px] bg-[var(--accent)]">{reporter?.avatar}</AvatarFallback></Avatar>
-          {reporter?.name} · {relativeTime(ticket.createdAt)}
+          {reporter?.name} · {relativeTime(ticket.createdAt, tx.en)}
           {ticket.attachments.length > 0 && <span className="inline-flex items-center gap-0.5"><Paperclip className="h-3 w-3" />{ticket.attachments.length}</span>}
-          {ticket.messages.length > 0 && <span>· {ticket.messages.length} ข้อความ</span>}
+          {ticket.messages.length > 0 && <span>· {ticket.messages.length}{tx.raw("k282")}</span>}
           <AcceptanceChip ticket={ticket} />
         </div>
       </div>
@@ -449,6 +449,7 @@ function TicketCard({
 
 /** "มีคนรับเรื่องแล้ว" / "ยังไม่มีคนรับเรื่อง" — เห็นได้จากหน้ารายการเลย */
 function AcceptanceChip({ ticket }: { ticket: IssueTicket }) {
+  const tx = useHrUiTx();
   const a = ticketAcceptance(ticket);
   const Icon = a.accepted ? UserCheck : Clock;
   return (
@@ -458,7 +459,7 @@ function AcceptanceChip({ ticket }: { ticket: IssueTicket }) {
         a.accepted ? "bg-teal-50 text-teal-700" : "bg-amber-50 text-amber-700"
       )}
     >
-      <Icon className="h-3 w-3" /> {a.label}
+      <Icon className="h-3 w-3" /> {tx.label(a.label)}
     </span>
   );
 }
@@ -474,29 +475,29 @@ function EmptyState({
   hasAnyTickets: boolean;
   onCreate: () => void;
 }) {
+  const tx = useHrUiTx();
   if (hasAnyTickets) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--line)] bg-white p-10 text-center">
-        <p className="text-sm text-[var(--ink-soft)]">ไม่มีตั๋วตรงกับตัวกรองนี้</p>
+        <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k283")}</p>
       </div>
     );
   }
   return (
     <div className="rounded-2xl border border-dashed border-[var(--line)] bg-white p-10 text-center">
       <p className="text-sm font-medium mb-1">
-        {isDeskView ? "ยังไม่มีตั๋วเข้ามา" : canOversee ? "ยังไม่มีใครในบริษัทนี้แจ้งปัญหาเลย" : "คุณยังไม่เคยแจ้งปัญหาอะไรเลย"}
+        {isDeskView ? tx.raw("k284") : canOversee ? tx.raw("k285") : tx.raw("k286")}
       </p>
       {!isDeskView && !canOversee && (
         <div className="text-xs text-[var(--ink-soft)] max-w-sm mx-auto mt-2 space-y-1 text-left">
-          <p className="font-medium text-[var(--ink)]">แจ้งปัญหาให้ทีมช่วยได้เร็วขึ้น:</p>
-          <p>• บอกว่าทำอะไรอยู่ตอนเจอปัญหา และคาดว่าควรเป็นยังไง</p>
-          <p>• แนบภาพหน้าจอ — วาง Ctrl+V ได้เลยหลังกด PrintScreen</p>
-          <p>• เลือก &ldquo;ตอนนี้คุณ…&rdquo; ให้ตรง จะช่วยให้ทีมจัดคิวถูก</p>
+          <p className="font-medium text-[var(--ink)]">{tx.raw("k287")}</p>
+          <p>{tx.raw("k288")}</p>
+          <p>{tx.raw("k289")}</p>
+          <p>{tx.raw("k290")}</p>
         </div>
       )}
       <Button onClick={onCreate} className="mt-4 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white">
-        <Send className="h-4 w-4" /> แจ้งปัญหาใหม่
-      </Button>
+        <Send className="h-4 w-4" />{tx.raw("k270")}</Button>
     </div>
   );
 }

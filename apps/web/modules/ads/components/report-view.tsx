@@ -5,6 +5,7 @@ import { formatPeriod } from "../lib/periods";
 import type { AiReportView } from "../data/ai";
 import { ActionStatusSelect, AskAi } from "./ai-controls";
 import { AdGroupTable, CampaignTable, FindingList, KpiCard, Section } from "./ui";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 
 const SECTION_LABEL: Record<string, string> = {
   executive_summary: "บทสรุปผู้บริหาร",
@@ -19,13 +20,14 @@ const SECTION_LABEL: Record<string, string> = {
  * interactive = false ใช้กับหน้าพิมพ์ PDF (ไม่มีช่องถาม AI และตัวเลือกสถานะ)
  */
 export function ReportView({ report, interactive }: { report: AiReportView; interactive: boolean }) {
+  const tx = useAdsUiTx();
   const { input, output } = report;
   const cur = input.account.currency;
   const t = input.account_totals;
 
   const campaignName = (id: string) => input.campaigns.find((c) => String(c.id) === id)?.name ?? null;
   const entityName = (type: string | null, id: string | number | null): string => {
-    if (id == null || type === "account") return "ทั้งบัญชี";
+    if (id == null || type === "account") return tx.raw("k147");
     const sid = String(id);
     if (type === "campaign") return campaignName(sid) ?? sid;
     if (type === "ad_group") return input.ad_groups.find((a) => String(a.id) === sid)?.name ?? sid;
@@ -37,21 +39,21 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
   return (
     <div className="flex flex-col gap-4">
       <div className="text-xs text-(--ink-soft)">
-        {input.account.name} · {formatPeriod(report.period)}
-        {report.compare ? ` เทียบ ${formatPeriod(report.compare)}` : ""} · วิเคราะห์เมื่อ {fmtDateTime(report.createdAt)}
-        {report.createdBy === "schedule" ? " (ตามตารางเวลา)" : ""} · {report.model} · prompt v{report.promptVersion}
-        {output.usage ? ` · โทเคน ${fmtNum(output.usage.input_tokens)} เข้า / ${fmtNum(output.usage.output_tokens)} ออก` : ""}
+        {input.account.name} · {formatPeriod(report.period, tx.en)}
+        {report.compare ? tx("k148", { p0: String(formatPeriod(report.compare, tx.en)) }) : ""}{tx.raw("k149")}{fmtDateTime(report.createdAt, tx.en)}
+        {report.createdBy === "schedule" ? tx.raw("k150") : ""} · {report.model} · prompt v{report.promptVersion}
+        {output.usage ? tx("k151", { p0: String(fmtNum(output.usage.input_tokens)), p1: String(fmtNum(output.usage.output_tokens)) }) : ""}
       </div>
 
       {hidden.length > 0 && (
         <div className="flex gap-2 rounded-(--radius) border border-[#F8CFCB] bg-[#FEF4F3] p-3 text-sm text-[#8F1414]">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
-            <div className="font-semibold">ซ่อนบางส่วนของรายงาน เพราะคำตอบ AI ไม่ผ่านการตรวจแม้ให้แก้แล้ว 1 รอบ</div>
+            <div className="font-semibold">{tx.raw("k152")}</div>
             <ul className="mt-1 list-disc pl-5 text-xs">
               {hidden.map((h, i) => (
                 <li key={i}>
-                  {SECTION_LABEL[h.section] ?? h.section}: {h.reason}
+                  {tx.label(SECTION_LABEL[h.section] ?? h.section)}: {h.reason}
                 </li>
               ))}
             </ul>
@@ -59,16 +61,16 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
         </div>
       )}
 
-      <Section title="บทสรุปผู้บริหาร">
+      <Section title={tx.raw("k153")}>
         {output.executive_summary ? (
           <p className="text-sm leading-7 text-(--ink)">{output.executive_summary}</p>
         ) : (
-          <p className="text-sm text-(--ink-soft)">ส่วนนี้ถูกซ่อน (ดูเหตุผลด้านบน)</p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k154")}</p>
         )}
       </Section>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiCard label="ค่าใช้จ่าย" metric="cost" value={t.cost} change={t.cost_change_pct} currency={cur} />
+        <KpiCard label={tx.raw("k81")} metric="cost" value={t.cost} change={t.cost_change_pct} currency={cur} />
         <KpiCard label="Conversions" metric="conversions" value={t.conversions} change={t.conversions_change_pct} />
         <KpiCard label="CPA" metric="cpa" value={t.cpa} status={t.cpa_status} change={t.cpa_change_pct} currency={cur} />
         <KpiCard label="CTR" metric="ctr" value={t.ctr} status={t.ctr_status} change={t.ctr_change_pct} />
@@ -79,13 +81,13 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
         {t.roas != null && t.roas > 0 && <KpiCard label="ROAS" metric="roas" value={t.roas} change={t.roas_change_pct} />}
       </div>
 
-      <Section title="แคมเปญ">
+      <Section title={tx.raw("k109")}>
         <CampaignTable rows={input.campaigns} currency={cur} />
       </Section>
 
       {(output.top_performers.length > 0 || output.underperformers.length > 0) && (
         <div className="grid gap-4 md:grid-cols-2">
-          <Section title="ผลงานดี">
+          <Section title={tx.raw("k155")}>
             <ul className="flex flex-col gap-2 text-sm">
               {output.top_performers.map((p, i) => (
                 <li key={i}>
@@ -95,7 +97,7 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
               ))}
             </ul>
           </Section>
-          <Section title="ต้องปรับปรุง">
+          <Section title={tx.raw("k156")}>
             <ul className="flex flex-col gap-2 text-sm">
               {output.underperformers.map((u, i) => (
                 <li key={i}>
@@ -109,16 +111,16 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
         </div>
       )}
 
-      <Section title="กลุ่มโฆษณา" description={input.ad_groups.length >= 50 ? "แสดง 50 กลุ่มที่ใช้เงินมากที่สุด" : undefined}>
+      <Section title={tx.raw("k110")} description={input.ad_groups.length >= 50 ? tx.raw("k157") : undefined}>
         <AdGroupTable rows={input.ad_groups} campaignName={campaignName} currency={cur} />
       </Section>
 
-      <Section title="ข้อสังเกตจากระบบ" description="คำนวณจากกฎตรวจสอบก่อนส่งให้ AI">
+      <Section title={tx.raw("k158")} description={tx.raw("k159")}>
         <FindingList findings={input.rule_findings} entityName={(type, id) => entityName(type, id)} />
       </Section>
 
       {output.previous_actions_review.length > 0 && (
-        <Section title="ผลของสิ่งที่ทำไปแล้ว">
+        <Section title={tx.raw("k160")}>
           <ul className="flex flex-col gap-2 text-sm">
             {output.previous_actions_review.map((p, i) => (
               <li key={i}>
@@ -130,9 +132,9 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
         </Section>
       )}
 
-      <Section title="แผนปฏิบัติการ">
+      <Section title={tx.raw("k161")}>
         {report.actions.length === 0 ? (
-          <p className="text-sm text-(--ink-soft)">ไม่มี</p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k162")}</p>
         ) : (
           <ol className="flex flex-col gap-3">
             {report.actions.map((a) => (
@@ -143,8 +145,8 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
                   </div>
                   <div className="text-sm text-(--ink-soft)">{a.rationale}</div>
                   <div className="mt-1 flex flex-wrap gap-2 text-[11px]">
-                    <span className="rounded bg-(--bg-soft) px-1.5 py-0.5">{URGENCY_LABEL[a.urgency ?? ""] ?? a.urgency}</span>
-                    <span className="rounded bg-(--bg-soft) px-1.5 py-0.5">{IMPACT_LABEL[a.impact ?? ""] ?? a.impact}</span>
+                    <span className="rounded bg-(--bg-soft) px-1.5 py-0.5">{tx.label(URGENCY_LABEL[a.urgency ?? ""] ?? a.urgency)}</span>
+                    <span className="rounded bg-(--bg-soft) px-1.5 py-0.5">{tx.label(IMPACT_LABEL[a.impact ?? ""] ?? a.impact)}</span>
                     <span className="rounded bg-(--bg-soft) px-1.5 py-0.5">{entityName(a.entityType, a.entityId)}</span>
                   </div>
                 </div>
@@ -152,7 +154,7 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
                   {interactive ? (
                     <ActionStatusSelect actionId={a.id} status={a.status} />
                   ) : (
-                    <span className="text-xs text-(--ink-soft)">{ACTION_STATUS_LABEL[a.status] ?? a.status}</span>
+                    <span className="text-xs text-(--ink-soft)">{tx.label(ACTION_STATUS_LABEL[a.status] ?? a.status)}</span>
                   )}
                 </div>
               </li>
@@ -162,7 +164,7 @@ export function ReportView({ report, interactive }: { report: AiReportView; inte
       </Section>
 
       {interactive && (
-        <Section title="ถาม AI เกี่ยวกับรายงานนี้" description="AI ตอบจากข้อมูลในรายงานนี้เท่านั้น ไม่เข้าถึงฐานข้อมูลโดยตรง">
+        <Section title={tx.raw("k163")} description={tx.raw("k164")}>
           <AskAi reportId={report.id} />
         </Section>
       )}

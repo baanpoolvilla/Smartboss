@@ -6,6 +6,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { Pill } from "@/modules/admin/components/ui";
 import { iconByName } from "@/lib/icons";
 import { moduleRegistry } from "@/module-registry";
+import { WORKERS_MENU_CODE } from "@/modules/daily_worker/permissions";
 import { toggleModuleAction } from "../actions";
 
 export default async function AdminModulesPage() {
@@ -44,6 +45,15 @@ export default async function AdminModulesPage() {
                       : "ปิดอยู่"
                     : "ยังไม่พร้อมใช้งาน (อยู่ระหว่างพัฒนา)"}
                 </p>
+                {m.code === WORKERS_MENU_CODE && (
+                  <p className="mt-0.5 text-xs text-(--ink-soft)">
+                    {m.activeWorkers > 0
+                      ? `ยังมีคนงานอยู่ ${m.activeWorkers} คน จึงปิดไม่ได้ ถ้าไม่ได้จ้างแล้ว กดปุ่ม "เลิกจ้าง" ที่หน้าของคนงานแต่ละคนก่อน`
+                      : m.enabled
+                        ? "เมนูนี้อยู่ในระบบบุคคล ถ้าบริษัทไม่มีคนงาน ปิดได้เลย เมนูอื่นและข้อมูลเดิมยังอยู่ครบ"
+                        : "เมนูนี้อยู่ในระบบบุคคล เปิดเมื่อไหร่ก็ใช้ต่อได้ทันที ข้อมูลเดิมยังอยู่ครบ"}
+                  </p>
+                )}
               </div>
 
               {!m.installed ? (
@@ -62,7 +72,7 @@ export default async function AdminModulesPage() {
                       name="enable"
                       value={m.enabled ? "0" : "1"}
                     />
-                    <Button type="submit" size="sm" variant="outline">
+                    <Button type="submit" size="sm" variant="outline" disabled={m.enabled && m.activeWorkers > 0}>
                       {m.enabled ? "ปิดใช้งาน" : "เปิดใช้งาน"}
                     </Button>
                   </form>

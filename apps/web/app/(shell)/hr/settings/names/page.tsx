@@ -14,6 +14,7 @@ import { wfFetch, wfTry, type Company, type Paged, type Person } from "@/modules
 import { NotProvisioned, SectionCard } from "@/modules/hr/components/ui";
 import { setDisplayNameFormatAction } from "../../actions";
 import { getTx } from "@/lib/i18n-server";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /**
  * ตัวอย่างที่ใช้ตอนไม่มีพนักงานสักคนให้ยกมาโชว์ — ชื่อสมมติ ไม่ใช่ค่าตั้งต้นของระบบ
@@ -31,6 +32,7 @@ const SAMPLE = {
  * (ไม่เขียนสูตรซ้ำ) — ที่เห็นในตัวอย่างคือสิ่งที่จะได้จริงหลังกดบันทึก
  */
 export default async function DisplayNameSettingsPage() {
+  const txa = await getAreaTx("hr-page");
   const tx = await getTx("people.page");
   return (
     <HrPage
@@ -90,7 +92,7 @@ export default async function DisplayNameSettingsPage() {
                           className="h-4 w-4 shrink-0 accent-(--app,var(--brand-green))"
                         />
                         <span className="min-w-0 flex-1 text-sm text-(--ink-soft)">
-                          {DISPLAY_NAME_FORMAT_LABELS[format]}
+                          {txa.label(DISPLAY_NAME_FORMAT_LABELS[format])}
                         </span>
                         <span className="shrink-0 text-sm font-medium text-(--ink)">
                           {composeDisplayName(parts, format)}

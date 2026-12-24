@@ -35,6 +35,7 @@ import {
   Plus,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 /** dd/mm/yyyy, local calendar day — `connectedAt` is a real timestamp (not a
  * date-only UTC-midnight field), so this reads local getters like the rest
@@ -61,11 +62,12 @@ export function AddCalendarDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
+  const tx = useCalendarTx();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg p-0 max-h-[85dvh] sm:max-h-[600px] overflow-hidden flex flex-col" showCloseButton>
         <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-0">
-          <DialogTitle>คนในองค์กร</DialogTitle>
+          <DialogTitle>{tx.raw("k1")}</DialogTitle>
         </DialogHeader>
         {/* alwaysExpanded — this box already has its own fixed max-height +
             overflow-y-auto (above), so the "ดูเพิ่มเติม (N คน)" collapse-at-8
@@ -83,6 +85,7 @@ export function AddCalendarDialog({
 }
 
 export function GoogleCalendarPane() {
+  const tx = useCalendarTx();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const linksByUser = useGoogleCalendarStore((s) => s.linksByUser);
   const lastSyncedAt = useGoogleCalendarStore((s) => s.lastSyncedAt);
@@ -126,9 +129,9 @@ export function GoogleCalendarPane() {
       await fetch(`/api/report-task/google-calendar/link?userId=${viewingAsUserId}&linkId=${linkId}`, { method: "DELETE" });
       removeLink(viewingAsUserId, linkId);
       requestResync();
-      toast.success("ยกเลิกการเชื่อมต่อแล้ว");
+      toast.success(tx.raw("k2"));
     } catch {
-      toast.error("ยกเลิกการเชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง");
+      toast.error(tx.raw("k3"));
     } finally {
       setRemovingId(null);
     }
@@ -148,15 +151,15 @@ export function GoogleCalendarPane() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data?.error ?? "เชื่อมต่อไม่สำเร็จ");
+        toast.error(data?.error ?? tx.raw("k4"));
         return;
       }
       setLinks(viewingAsUserId, [...links, data.link]);
       setIcsUrl("");
       requestResync();
-      toast.success(`เชื่อมต่อ ${data.link.label} แล้ว`);
+      toast.success(tx("k5", { p0: String(data.link.label) }));
     } catch {
-      toast.error("เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง");
+      toast.error(tx.raw("k6"));
     } finally {
       setSaving(false);
     }
@@ -177,19 +180,16 @@ export function GoogleCalendarPane() {
       // Roll the optimistic flip back — otherwise the toggle stays on the
       // new value locally while the server still has the old one.
       if (previous !== undefined) setLinkVisible(viewingAsUserId, linkId, previous);
-      toast.error("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+      toast.error(tx.raw("k7"));
     }
   }
 
   return (
     <div className="max-w-md">
-      <h3 className="text-base font-semibold">ปฏิทินภายนอก</h3>
-      <p className="text-xs text-[var(--ink-soft)] mt-1 mb-4">
-        เชื่อมปฏิทิน <strong>ของตัวเอง</strong> จาก Google, Outlook หรือ Apple/iCloud ได้อิสระ — เชื่อมได้{" "}
-        <strong>มากกว่า 1 ปฏิทิน</strong> พร้อมกัน แต่ละอันเลือกได้ว่าจะ <strong>&quot;เฉพาะฉัน&quot;</strong> หรือ{" "}
-        <strong>&quot;แชร์ให้ทีม&quot;</strong> (เหมือนวันลาปกติ ทุกคนเห็นและซ่อนเองได้ที่แท็บ &quot;คนในองค์กร&quot;) เห็นอย่างเดียว
-        แก้ไข/ลบจากในนี้ไม่ได้ ระบบดึงข้อมูลใหม่เป็นระยะขณะเปิดหน้าปฏิทินอยู่
-      </p>
+      <h3 className="text-base font-semibold">{tx.raw("k8")}</h3>
+      <p className="text-xs text-[var(--ink-soft)] mt-1 mb-4">{tx.raw("k9")}<strong>{tx.raw("k10")}</strong>{tx.raw("k11")}{" "}
+        <strong>{tx.raw("k12")}</strong>{tx.raw("k13")}<strong>{tx.raw("k14")}</strong>{tx.raw("k15")}{" "}
+        <strong>{tx.raw("k16")}</strong>{tx.raw("k17")}</p>
 
       {links.length > 0 && (
         <div className="space-y-2 mb-4">
@@ -202,15 +202,14 @@ export function GoogleCalendarPane() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium truncate">{link.label}</p>
-                    <p className="text-[11px] text-[var(--ink-soft)]">
-                      ตั้งแต่ {formatLocalDMY(new Date(link.connectedAt))}
-                      {lastSyncedAt && ` · ซิงค์ล่าสุด ${new Date(lastSyncedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}`}
+                    <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k18")}{formatLocalDMY(new Date(link.connectedAt))}
+                      {lastSyncedAt && tx("k19", { p0: String(new Date(lastSyncedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })) })}
                     </p>
                   </div>
                   <button
                     onClick={() => setRemoveTarget(link)}
                     disabled={removingId === link.id}
-                    title="ยกเลิกการเชื่อมต่อ"
+                    title={tx.raw("k20")}
                     className="text-[var(--chart-red)] hover:opacity-70 disabled:opacity-40 shrink-0"
                   >
                     {removingId === link.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Unlink className="h-3.5 w-3.5" />}
@@ -218,7 +217,7 @@ export function GoogleCalendarPane() {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-11">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-[var(--ink-soft)]">ให้ใครเห็น:</span>
+                    <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k21")}</span>
                     <ShareToggle value={link.visible} onChange={(v) => handleChangeVisible(link.id, v)} />
                   </div>
                 </div>
@@ -231,22 +230,18 @@ export function GoogleCalendarPane() {
       <AlertDialog open={!!removeTarget} onOpenChange={(v) => !v && setRemoveTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ยกเลิกการเชื่อมต่อ &quot;{removeTarget?.label}&quot;?</AlertDialogTitle>
-            <AlertDialogDescription>
-              ปฏิทินนี้จะไม่ถูกดึงข้อมูลเข้ามาอีก ถ้าต้องการดูใหม่ต้องเชื่อมต่อลิงก์นี้ซ้ำ
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k22")}{removeTarget?.label}&quot;?</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k23")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k24")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
                 if (removeTarget) handleRemove(removeTarget.id);
                 setRemoveTarget(null);
               }}
-            >
-              ยกเลิกการเชื่อมต่อ
-            </AlertDialogAction>
+            >{tx.raw("k20")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -254,22 +249,18 @@ export function GoogleCalendarPane() {
       <div className="rounded-xl border border-dashed border-[var(--line)] p-5 flex flex-col items-start gap-3">
         <p className="flex items-center gap-1.5 text-sm font-medium">
           <Plus className="h-4 w-4 text-[var(--brand-green-dark)]" />
-          {links.length > 0 ? "เพิ่มอีกปฏิทิน" : "เพิ่มปฏิทินภายนอก"}
+          {links.length > 0 ? tx.raw("k25") : tx.raw("k26")}
         </p>
-        <p className="text-sm text-[var(--ink-soft)]">
-          วางลิงก์ iCal (<strong>&quot;Secret address in iCal format&quot;</strong> ของ Google, หรือลิงก์ปฏิทินแบบเผยแพร่ของ
-          Outlook/Apple) ด้านล่าง
-        </p>
+        <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k27")}<strong>&quot;Secret address in iCal format&quot;</strong>{tx.raw("k28")}</p>
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
           className="flex items-center gap-1.5 text-xs font-medium text-[var(--brand-green-dark)] hover:underline"
         >
-          <HelpCircle className="h-3.5 w-3.5" /> ไม่รู้จะหาลิงก์นี้ยังไง? ดูวิธีการแบบละเอียด
-        </button>
+          <HelpCircle className="h-3.5 w-3.5" />{tx.raw("k29")}</button>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-[var(--ink-soft)]">ให้ใครเห็น:</span>
+            <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k21")}</span>
             <ShareToggle value={newShared} onChange={setNewShared} />
           </div>
         </div>
@@ -278,7 +269,7 @@ export function GoogleCalendarPane() {
             value={icsUrl}
             onChange={(e) => setIcsUrl(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSaveLink()}
-            placeholder="https://calendar.google.com/calendar/ical/... หรือลิงก์ .ics อื่น"
+            placeholder={tx.raw("k30")}
             className="text-xs"
           />
           <Button
@@ -286,9 +277,7 @@ export function GoogleCalendarPane() {
             disabled={saving || !icsUrl.trim()}
             className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white shrink-0"
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck2 className="h-4 w-4" />}
-            เชื่อมต่อ
-          </Button>
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CalendarCheck2 className="h-4 w-4" />}{tx.raw("k31")}</Button>
         </div>
       </div>
 
@@ -298,9 +287,10 @@ export function GoogleCalendarPane() {
 }
 
 function ShareToggle({ value, onChange }: { value: boolean; onChange: (shared: boolean) => void }) {
+  const tx = useCalendarTx();
   const options: { key: string; shared: boolean; label: string }[] = [
-    { key: "private", shared: false, label: "เฉพาะฉัน" },
-    { key: "team", shared: true, label: "แชร์ให้ทีม" },
+    { key: "private", shared: false, label: tx.raw("k32") },
+    { key: "team", shared: true, label: tx.raw("k33") },
   ];
   return (
     <div className="inline-flex rounded-md bg-[var(--bg-soft)] p-0.5 text-[11px]">
@@ -314,7 +304,7 @@ function ShareToggle({ value, onChange }: { value: boolean; onChange: (shared: b
             value === o.shared ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
           )}
         >
-          {o.label}
+          {tx.label(o.label)}
         </button>
       ))}
     </div>
@@ -330,13 +320,14 @@ const guideProviders: { key: GuideProvider; label: string }[] = [
 ];
 
 function ProviderGuideDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const tx = useCalendarTx();
   const [provider, setProvider] = useState<GuideProvider>("google");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
-          <DialogTitle>วิธีหาลิงก์ iCal</DialogTitle>
+          <DialogTitle>{tx.raw("k34")}</DialogTitle>
         </DialogHeader>
         <div className="flex gap-1.5 rounded-lg bg-[var(--bg-soft)] p-1">
           {guideProviders.map((p) => (
@@ -348,34 +339,28 @@ function ProviderGuideDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 provider === p.key ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
               )}
             >
-              {p.label}
+              {tx.label(p.label)}
             </button>
           ))}
         </div>
         {provider === "google" && <GoogleGuideSteps />}
         {provider === "outlook" && <OutlookGuideSteps />}
         {provider === "other" && <OtherGuideSteps />}
-        <Button onClick={() => onOpenChange(false)} className="w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white">
-          เข้าใจแล้ว
-        </Button>
+        <Button onClick={() => onOpenChange(false)} className="w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white">{tx.raw("k35")}</Button>
       </DialogContent>
     </Dialog>
   );
 }
 
 function GoogleGuideSteps() {
+  const tx = useCalendarTx();
   return (
     <ol className="space-y-4">
-      <GuideStep icon={Globe} n={1} title="เปิด Google Calendar">
-        เข้า{" "}
+      <GuideStep icon={Globe} n={1} title={tx.raw("k36")}>{tx.raw("k37")}{" "}
         <a href="https://calendar.google.com" target="_blank" rel="noreferrer" className="text-[var(--brand-green-dark)] hover:underline font-medium">
           calendar.google.com
-        </a>{" "}
-        แล้วล็อกอินด้วยบัญชีที่ต้องการดึงกำหนดการมา
-      </GuideStep>
-      <GuideStep icon={Settings} n={2} title="คลิกไอคอนเฟือง แล้วเลือก Settings">
-        มุมขวาบนของหน้าจอ คลิกไอคอนรูปเฟือง <strong>⚙️</strong> จะมีเมนูเด้งลงมา (Settings, Trash, Appearance, Print, Get
-        add-ons) — คลิกบรรทัดบนสุด <strong>&quot;Settings&quot;</strong>
+        </a>{" "}{tx.raw("k38")}</GuideStep>
+      <GuideStep icon={Settings} n={2} title={tx.raw("k39")}>{tx.raw("k40")}<strong>⚙️</strong>{tx.raw("k41")}<strong>&quot;Settings&quot;</strong>
         <GuideShot>
           <div className="flex items-center justify-end gap-3 pb-1.5 border-b border-white/10">
             <Search className="h-3 w-3 text-white/30" />
@@ -391,22 +376,14 @@ function GoogleGuideSteps() {
           </div>
         </GuideShot>
       </GuideStep>
-      <GuideStep icon={MousePointerClick} n={3} title="ในเมนูซ้าย คลิกชื่อปฏิทินของคุณ">
-        เลื่อนลงมาหาหัวข้อ <strong>&quot;Settings for my calendars&quot;</strong> ทางซ้ายมือ แล้วคลิก
-        <strong>ชื่อ/อีเมลปฏิทินของคุณเอง</strong> (ไม่ใช่ &quot;General&quot; ที่เปิดมาแต่แรก) — จะมีเมนูย่อยเด้งออกมาใต้ชื่อนั้น
-        <GuideShot>
+      <GuideStep icon={MousePointerClick} n={3} title={tx.raw("k42")}>{tx.raw("k43")}<strong>&quot;Settings for my calendars&quot;</strong>{tx.raw("k44")}<strong>{tx.raw("k45")}</strong>{tx.raw("k46")}<GuideShot>
           <div className="text-white/40 mb-1">Settings for my calendars</div>
-          <div className="rounded px-1.5 py-1 text-white ring-1 ring-[var(--brand-green)] bg-[var(--brand-green)]/25 w-fit">parguy2544 (ปฏิทินของคุณ)</div>
+          <div className="rounded px-1.5 py-1 text-white ring-1 ring-[var(--brand-green)] bg-[var(--brand-green)]/25 w-fit">{tx.raw("k47")}</div>
           <div className="px-1.5 py-1 text-white/40">Birthdays</div>
         </GuideShot>
       </GuideStep>
-      <GuideStep icon={Copy} n={4} title='คลิก "Integrate calendar" แล้วคัดลอกลิงก์ลับ'>
-        ในเมนูย่อยที่เด้งออกมา คลิก <strong>&quot;Integrate calendar&quot;</strong> จากนั้นเลื่อนหาแถว{" "}
-        <strong>&quot;Secret address in iCal format&quot;</strong> — คลิกไอคอนรูปตา 👁 เพื่อเปิดดูก่อน แล้วคลิกไอคอนคัดลอก 📋 ข้าง ๆ
-        <p className="text-[11px] text-[var(--ink-soft)] mt-1">
-          ใช้อันที่เขียนว่า <strong>&quot;Secret&quot;</strong> เท่านั้น — อย่าใช้ &quot;Public address&quot; (ใช้ได้ก็ต่อเมื่อเปิดปฏิทินเป็นสาธารณะ)
-          ลิงก์ที่ถูกต้องจะขึ้นต้นด้วย https://calendar.google.com/calendar/ical/ และลงท้ายด้วย .ics
-        </p>
+      <GuideStep icon={Copy} n={4} title={tx.raw("k48")}>{tx.raw("k49")}<strong>&quot;Integrate calendar&quot;</strong>{tx.raw("k50")}{" "}
+        <strong>&quot;Secret address in iCal format&quot;</strong>{tx.raw("k51")}<p className="text-[11px] text-[var(--ink-soft)] mt-1">{tx.raw("k52")}<strong>&quot;Secret&quot;</strong>{tx.raw("k53")}</p>
         <GuideShot>
           <div className="pl-2 border-l border-white/10 space-y-0.5 mb-1.5">
             <div className="text-white/40 px-1 py-0.5">Calendar settings</div>
@@ -428,30 +405,23 @@ function GoogleGuideSteps() {
           </div>
         </GuideShot>
       </GuideStep>
-      <GuideStep icon={ClipboardPaste} n={5} title="วางกลับมาที่นี่">
-        กลับมาหน้านี้ วางลิงก์ในช่องด้านล่าง แล้วกด <strong>&quot;เชื่อมต่อ&quot;</strong> — เสร็จแล้ว!
-      </GuideStep>
+      <GuideStep icon={ClipboardPaste} n={5} title={tx.raw("k54")}>{tx.raw("k55")}<strong>{tx.raw("k56")}</strong>{tx.raw("k57")}</GuideStep>
     </ol>
   );
 }
 
 function OutlookGuideSteps() {
+  const tx = useCalendarTx();
   return (
     <ol className="space-y-4">
-      <GuideStep icon={Globe} n={1} title="เปิด Outlook Calendar">
-        เข้า{" "}
+      <GuideStep icon={Globe} n={1} title={tx.raw("k58")}>{tx.raw("k37")}{" "}
         <a href="https://outlook.office.com/calendar" target="_blank" rel="noreferrer" className="text-[var(--brand-green-dark)] hover:underline font-medium">
           outlook.office.com/calendar
-        </a>{" "}
-        (บัญชีองค์กร/Office 365) หรือ{" "}
+        </a>{" "}{tx.raw("k59")}{" "}
         <a href="https://outlook.live.com/calendar" target="_blank" rel="noreferrer" className="text-[var(--brand-green-dark)] hover:underline font-medium">
           outlook.live.com/calendar
-        </a>{" "}
-        (บัญชีส่วนตัว) แล้วล็อกอิน
-      </GuideStep>
-      <GuideStep icon={Settings} n={2} title="คลิกไอคอนเฟืองมุมขวาบน">
-        คลิกไอคอนรูปเฟือง <strong>⚙️</strong> มุมขวาบนของหน้าจอ (ข้าง ๆ รูปโปรไฟล์) — จะเปิดหน้าต่าง <strong>&quot;Settings&quot;</strong> ขึ้นมาทันที
-        <GuideShot>
+        </a>{" "}{tx.raw("k60")}</GuideStep>
+      <GuideStep icon={Settings} n={2} title={tx.raw("k61")}>{tx.raw("k62")}<strong>⚙️</strong>{tx.raw("k63")}<strong>&quot;Settings&quot;</strong>{tx.raw("k64")}<GuideShot>
           <div className="flex items-center justify-end gap-2 pb-1">
             <span className="h-3.5 w-3.5 rounded-full bg-white/10" />
             <span className="relative flex items-center justify-center h-4 w-4 rounded-full ring-2 ring-[var(--brand-green)]">
@@ -461,9 +431,7 @@ function OutlookGuideSteps() {
           </div>
         </GuideShot>
       </GuideStep>
-      <GuideStep icon={MousePointerClick} n={3} title='เลือก "Calendar" ทางซ้าย แล้วคลิก "Shared calendars"'>
-        ในหน้าต่าง Settings ที่เปิดขึ้นมา คลิกหัวข้อ <strong>&quot;Calendar&quot;</strong> ในเมนูซ้ายมือ (แถวบน) จากนั้นในเมนูย่อยที่โผล่ออกมา
-        คลิก <strong>&quot;Shared calendars&quot;</strong>
+      <GuideStep icon={MousePointerClick} n={3} title={tx.raw("k65")}>{tx.raw("k66")}<strong>&quot;Calendar&quot;</strong>{tx.raw("k67")}<strong>&quot;Shared calendars&quot;</strong>
         <GuideShot>
           <div className="flex gap-2">
             <div className="space-y-0.5 shrink-0">
@@ -482,10 +450,9 @@ function OutlookGuideSteps() {
           </div>
         </GuideShot>
       </GuideStep>
-      <GuideStep icon={ToggleRight} n={4} title='เลื่อนลงหา "Publish a calendar" ตั้งสิทธิ์แล้วกด Publish'>
-        ในหน้า Shared calendars เลื่อนลงมาหาหัวข้อ <strong>&quot;Publish a calendar&quot;</strong> เลือกปฏิทินที่ต้องการจาก{" "}
-        <strong>&quot;Select a calendar&quot;</strong> ตั้งสิทธิ์เป็น <strong>&quot;Can view all details&quot;</strong> ใน{" "}
-        <strong>&quot;Select permissions&quot;</strong> แล้วกด <strong>&quot;Publish&quot;</strong>
+      <GuideStep icon={ToggleRight} n={4} title={tx.raw("k68")}>{tx.raw("k69")}<strong>&quot;Publish a calendar&quot;</strong>{tx.raw("k70")}{" "}
+        <strong>&quot;Select a calendar&quot;</strong>{tx.raw("k71")}<strong>&quot;Can view all details&quot;</strong>{tx.raw("k72")}{" "}
+        <strong>&quot;Select permissions&quot;</strong>{tx.raw("k73")}<strong>&quot;Publish&quot;</strong>
         <GuideShot>
           <div className="rounded bg-[#2d2e30] p-1.5 space-y-1">
             <div className="text-white/30 text-[9px]">Publish a calendar</div>
@@ -497,9 +464,8 @@ function OutlookGuideSteps() {
           </div>
         </GuideShot>
       </GuideStep>
-      <GuideStep icon={Copy} n={5} title="คัดลอกลิงก์ที่ขึ้นต้นด้วย ICS">
-        หลังกด Publish จะมีลิงก์ 2 บรรทัดโผล่ขึ้นมาใต้ปุ่ม — <strong>&quot;HTML:&quot;</strong> กับ <strong>&quot;ICS:&quot;</strong> — คัดลอกเฉพาะบรรทัด{" "}
-        <strong>&quot;ICS&quot;</strong> (ลากเลือกลิงก์ทั้งหมดแล้วคัดลอก) แล้วกลับมาวางในช่องด้านล่าง กด <strong>&quot;เชื่อมต่อ&quot;</strong>
+      <GuideStep icon={Copy} n={5} title={tx.raw("k74")}>{tx.raw("k75")}<strong>&quot;HTML:&quot;</strong>{tx.raw("k76")}<strong>&quot;ICS:&quot;</strong>{tx.raw("k77")}{" "}
+        <strong>&quot;ICS&quot;</strong>{tx.raw("k78")}<strong>{tx.raw("k56")}</strong>
         <GuideShot>
           <div className="rounded bg-[#2d2e30] p-1.5 space-y-1 text-[9px]">
             <div className="text-white/50">HTML: https://outlook.office365.com/owa/calendar/.../calendar.html</div>
@@ -514,20 +480,16 @@ function OutlookGuideSteps() {
 }
 
 function OtherGuideSteps() {
+  const tx = useCalendarTx();
   return (
     <ol className="space-y-4">
-      <GuideStep icon={Search} n={1} title="หาคำว่า Public / Share / Publish Calendar ในแอปนั้น ๆ">
-        ปฏิทินเกือบทุกแอป (Apple/iCloud, Yahoo, Notion Calendar, Proton ฯลฯ) มีฟีเจอร์แชร์ลิงก์แบบเดียวกัน — ไปหาในหน้าตั้งค่าของปฏิทินนั้น ๆ
-        คำที่มักใช้คือ <strong>&quot;Public Calendar&quot;</strong>, <strong>&quot;Share Calendar&quot;</strong>,{" "}
-        <strong>&quot;Publish Calendar&quot;</strong> หรือ <strong>&quot;Subscribe / iCal / ICS link&quot;</strong>
+      <GuideStep icon={Search} n={1} title={tx.raw("k79")}>{tx.raw("k80")}<strong>&quot;Public Calendar&quot;</strong>, <strong>&quot;Share Calendar&quot;</strong>,{" "}
+        <strong>&quot;Publish Calendar&quot;</strong>{tx.raw("k81")}<strong>&quot;Subscribe / iCal / ICS link&quot;</strong>
       </GuideStep>
-      <GuideStep icon={MousePointerClick} n={2} title="ตัวอย่าง: Apple/iCloud">
-        เข้า{" "}
+      <GuideStep icon={MousePointerClick} n={2} title={tx.raw("k82")}>{tx.raw("k37")}{" "}
         <a href="https://www.icloud.com/calendar" target="_blank" rel="noreferrer" className="text-[var(--brand-green-dark)] hover:underline font-medium">
           icloud.com/calendar
-        </a>{" "}
-        → ชี้เมาส์ที่ปฏิทิน → คลิก (•••) → เปิด <strong>&quot;Public Calendar&quot;</strong> → คัดลอกลิงก์ที่ได้
-        <GuideShot>
+        </a>{" "}{tx.raw("k83")}<strong>&quot;Public Calendar&quot;</strong>{tx.raw("k84")}<GuideShot>
           <div className="space-y-0.5">
             <div className="flex items-center justify-between rounded px-1.5 py-1 text-white ring-1 ring-[var(--brand-green)] bg-[var(--brand-green)]/25">
               <span>parguy2544</span>
@@ -537,16 +499,11 @@ function OtherGuideSteps() {
           </div>
         </GuideShot>
       </GuideStep>
-      <GuideStep icon={Copy} n={3} title='ถ้าลิงก์ขึ้นต้นด้วย "webcal://" ให้เปลี่ยนเป็น "https://"'>
-        เนื้อลิงก์ส่วนที่เหลือเหมือนเดิมทุกตัวอักษร แก้แค่ช่วงแรกก่อนวาง
-        <p className="text-[11px] text-[var(--ink-soft)] mt-1">
-          เช่น <code className="text-[10px]">webcal://p01-calendars.icloud.com/...</code> →{" "}
+      <GuideStep icon={Copy} n={3} title={tx.raw("k85")}>{tx.raw("k86")}<p className="text-[11px] text-[var(--ink-soft)] mt-1">{tx.raw("k87")}<code className="text-[10px]">webcal://p01-calendars.icloud.com/...</code> →{" "}
           <code className="text-[10px]">https://p01-calendars.icloud.com/...</code>
         </p>
       </GuideStep>
-      <GuideStep icon={ClipboardPaste} n={4} title="วางกลับมาที่นี่">
-        ได้ลิงก์แล้ว กลับมาวางในช่องด้านล่าง แล้วกด <strong>&quot;เชื่อมต่อ&quot;</strong> ได้เลย
-      </GuideStep>
+      <GuideStep icon={ClipboardPaste} n={4} title={tx.raw("k54")}>{tx.raw("k88")}<strong>{tx.raw("k56")}</strong>{tx.raw("k89")}</GuideStep>
     </ol>
   );
 }

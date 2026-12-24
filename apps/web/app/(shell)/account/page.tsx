@@ -1,3 +1,4 @@
+import { emailLabel } from "@/lib/no-email";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { createTranslator } from "next-intl";
@@ -55,7 +56,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <SectionCard title={t("info")}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-(--ink-soft)">{t("email")}</dt>
-          <dd className="text-(--ink)">{user.email}</dd>
+          <dd className="text-(--ink)">{emailLabel(user.email)}</dd>
           <dt className="text-(--ink-soft)">{t("company")}</dt>
           <dd className="text-(--ink)">{user.organization?.name ?? "—"}</dd>
           <dt className="text-(--ink-soft)">{t("role")}</dt>

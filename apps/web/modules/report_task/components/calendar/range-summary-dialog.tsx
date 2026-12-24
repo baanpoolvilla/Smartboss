@@ -27,6 +27,7 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { Users, CalendarOff, ListChecks, ListTodo, CalendarPlus, Check, X, Trash2 } from "lucide-react";
 import type { CalendarEvent, TodoItem } from "@/modules/report_task/types";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 export type SummaryRange = { start: string; end: string }; // end exclusive (YYYY-MM-DD)
 
@@ -84,6 +85,7 @@ export function RangeSummaryDialog({
    *  the only way to add anything (task/meeting/to-do) from this dialog. */
   onAddTodo?: (date: string) => void;
 }) {
+  const tx = useCalendarTx();
   const tasks = useTaskStore((s) => s.tasks);
   const meetings = useMeetingStore((s) => s.meetings);
   const todos = useTodoStore((s) => s.todos);
@@ -172,11 +174,10 @@ export function RangeSummaryDialog({
           <span className="sr-only">Close</span>
         </DialogClose>
         <DialogHeader>
-          <DialogTitle>{isSingleDay ? formatDate(range.start) : "สรุปช่วงที่เลือก"}</DialogTitle>
+          <DialogTitle>{isSingleDay ? formatDate(range.start) : tx.raw("k406")}</DialogTitle>
           {!isSingleDay && (
             <DialogDescription>
-              {formatDate(range.start)} – {formatDate(lastDay.toISOString())} · {days} วัน
-            </DialogDescription>
+              {formatDate(range.start)} – {formatDate(lastDay.toISOString())} · {days}{tx.raw("k110")}</DialogDescription>
           )}
         </DialogHeader>
 
@@ -195,11 +196,11 @@ export function RangeSummaryDialog({
                 className="rounded-lg px-3 py-2.5"
                 style={{ borderLeft: "4px solid hsl(270 60% 50%)", backgroundColor: "hsl(270 80% 95%)", color: "hsl(270 55% 25%)" }}
               >
-                <p className="text-sm font-bold">วันหยุดพิเศษบริษัท: {o.name}</p>
+                <p className="text-sm font-bold">{tx.raw("k407")}{o.name}</p>
                 <p className="mt-0.5 text-[12.5px]">
                   {o.mine
-                    ? "วันนี้คุณได้หยุด ได้ค่าจ้างตามปกติ ไม่ต้องยื่นลา ไม่ต้องลงเวลา และไม่ต้องส่งรายงานประจำวัน"
-                    : "วันนี้คุณไม่ได้อยู่ในกลุ่มที่หยุด ทำงานตามปกติ"}
+                    ? tx.raw("k408")
+                    : tx.raw("k409")}
                 </p>
                 {!isSingleDay && (
                   <p className="mt-0.5 text-[11px] opacity-80">
@@ -210,22 +211,22 @@ export function RangeSummaryDialog({
               </div>
             ))}
             <div className={cn("grid grid-cols-2 gap-2", showTodos ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
-              <Stat label="งานครบกำหนด" value={data.tasks.length} />
-              <Stat label="เสร็จสิ้น" value={data.done} tone="good" />
-              <Stat label="เลยกำหนด" value={data.overdue} tone="bad" />
-              <Stat label="ประชุม" value={data.meetings.length} />
-              {showTodos && <Stat label="สิ่งที่ต้องทำ" value={data.todos.length} />}
+              <Stat label={tx.raw("k410")} value={data.tasks.length} />
+              <Stat label={tx.raw("k411")} value={data.done} tone="good" />
+              <Stat label={tx.raw("k412")} value={data.overdue} tone="bad" />
+              <Stat label={tx.raw("k413")} value={data.meetings.length} />
+              {showTodos && <Stat label={tx.raw("k414")} value={data.todos.length} />}
             </div>
 
             <div className="max-h-72 overflow-y-auto space-y-3 mt-1">
               {data.tasks.length === 0 && data.meetings.length === 0 && (!showTodos || data.todos.length === 0) && data.schedule.length === 0 && data.special.length === 0 && (
-                <p className="text-sm text-[var(--ink-soft)] text-center py-4">{scheduleEvents ? "ไม่มีงาน/ประชุม/วันหยุดในช่วงนี้" : "ไม่มีงาน/ประชุมในช่วงนี้"}</p>
+                <p className="text-sm text-[var(--ink-soft)] text-center py-4">{scheduleEvents ? tx.raw("k415") : tx.raw("k416")}</p>
               )}
 
               {data.tasks.length > 0 && (
                 <div className="space-y-1">
                   <p className="text-[11px] font-medium text-[var(--ink-soft)] px-2 flex items-center gap-1">
-                    <ListChecks className="h-3 w-3" /> งาน ({data.tasks.length})
+                    <ListChecks className="h-3 w-3" />{tx.raw("k417")}{data.tasks.length})
                   </p>
                   {data.tasks.map((t) => {
                     const urgency = dueUrgency(t);
@@ -239,7 +240,7 @@ export function RangeSummaryDialog({
                           className="h-2 w-2 rounded-full shrink-0"
                           style={{ backgroundColor: priorityMeta[t.priority].accentColor }}
                           role="img"
-                          aria-label={`ความสำคัญ: ${priorityMeta[t.priority].label}`}
+                          aria-label={tx("k418", { p0: String(tx.label(priorityMeta[t.priority].label)) })}
                         />
                         <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
                         <span
@@ -252,7 +253,7 @@ export function RangeSummaryDialog({
                                 : "bg-[var(--bg-soft)] text-[var(--ink-soft)]"
                           )}
                         >
-                          {t.status !== "done" && urgency === "overdue" ? "เลยกำหนด" : statusMeta[t.status].label}
+                          {t.status !== "done" && urgency === "overdue" ? tx.raw("k412") : tx.label(statusMeta[t.status].label)}
                         </span>
                         <span className="text-[11px] text-[var(--ink-soft)] shrink-0 whitespace-nowrap">{formatDate(t.dueDate)}</span>
                       </button>
@@ -264,7 +265,7 @@ export function RangeSummaryDialog({
               {data.meetings.length > 0 && (
                 <div className="space-y-1">
                   <p className="text-[11px] font-medium text-[var(--ink-soft)] px-2 flex items-center gap-1">
-                    <Users className="h-3 w-3" /> ประชุม ({data.meetings.length})
+                    <Users className="h-3 w-3" />{tx.raw("k419")}{data.meetings.length})
                   </p>
                   {data.meetings.map((m) => {
                     const isPast = new Date(m.end || m.start).getTime() < nowMs();
@@ -279,13 +280,12 @@ export function RangeSummaryDialog({
                           className="h-2 w-2 rounded-full shrink-0"
                           style={{ backgroundColor: meetingColor }}
                           role="img"
-                          aria-label="ประชุม"
+                          aria-label={tx.raw("k413")}
                         />
                         <span className="min-w-0 flex-1 truncate">{m.title}</span>
                         {isPast && (
                           <span className="flex items-center gap-0.5 text-[10px] rounded px-1.5 py-0.5 shrink-0 bg-[var(--bg-soft)] text-[var(--ink-soft)]">
-                            <Check className="h-2.5 w-2.5" /> ผ่านไปแล้ว
-                          </span>
+                            <Check className="h-2.5 w-2.5" />{tx.raw("k420")}</span>
                         )}
                         <span className="text-[11px] text-[var(--ink-soft)] shrink-0 whitespace-nowrap">
                           {m.allDay ? formatDate(m.start) : formatDateTime(m.start).replace(":", ".")}
@@ -299,7 +299,7 @@ export function RangeSummaryDialog({
               {showTodos && data.todos.length > 0 && (
                 <div className="space-y-1">
                   <p className="text-[11px] font-medium text-[var(--ink-soft)] px-2 flex items-center gap-1">
-                    <ListTodo className="h-3 w-3" /> สิ่งที่ต้องทำ ({data.todos.length})
+                    <ListTodo className="h-3 w-3" />{tx.raw("k421")}{data.todos.length})
                   </p>
                   {data.todos.map((t) => {
                     const mine = t.userId === viewingAsUserId;
@@ -309,7 +309,7 @@ export function RangeSummaryDialog({
                         <button
                           onClick={() => mine && onToggleTodo?.(t.id)}
                           disabled={!mine}
-                          aria-label={t.done ? "ทำเครื่องหมายว่ายังไม่เสร็จ" : "ทำเครื่องหมายว่าเสร็จแล้ว"}
+                          aria-label={t.done ? tx.raw("k216") : tx.raw("k217")}
                           className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border border-[var(--chart-amber)] disabled:opacity-50 disabled:cursor-default"
                           style={t.done ? { backgroundColor: "var(--chart-amber)" } : undefined}
                         >
@@ -331,8 +331,8 @@ export function RangeSummaryDialog({
                         {mine && (
                           <button
                             onClick={() => onRemoveTodo?.(t.id)}
-                            title="ลบ"
-                            aria-label={`ลบ "${t.title}"`}
+                            title={tx.raw("k200")}
+                            aria-label={tx("k422", { p0: String(t.title) })}
                             className="shrink-0 text-[var(--ink-faint)] opacity-0 group-hover:opacity-100 hover:text-[var(--chart-red)] transition-opacity"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -347,7 +347,7 @@ export function RangeSummaryDialog({
               {data.schedule.length > 0 && (
                 <div className="space-y-1">
                   <p className="text-[11px] font-medium text-[var(--ink-soft)] px-2 flex items-center gap-1">
-                    <CalendarOff className="h-3 w-3" /> วันหยุด · ลา ({data.schedule.length})
+                    <CalendarOff className="h-3 w-3" />{tx.raw("k423")}{data.schedule.length})
                   </p>
                   {data.schedule.map((e) => (
                     <div
@@ -368,21 +368,17 @@ export function RangeSummaryDialog({
           <div className="flex flex-wrap gap-2">
             {onAddTodo && (
               <Button variant="outline" className="flex-1" onClick={() => onAddTodo(range.start)}>
-                <CalendarPlus className="h-4 w-4" /> เพิ่มสิ่งที่ต้องทำ / สร้างประชุม
-              </Button>
+                <CalendarPlus className="h-4 w-4" />{tx.raw("k424")}</Button>
             )}
             {scheduleEvents && onSubmitLeave && !data?.special.some((o) => o.mine) && (
               <Button variant="outline" className="flex-1" onClick={() => onSubmitLeave(range.start)}>
-                <CalendarPlus className="h-4 w-4" /> ยื่นวันลา
-              </Button>
+                <CalendarPlus className="h-4 w-4" />{tx.raw("k425")}</Button>
             )}
           </div>
         )}
 
         <p className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)] pt-1">
-          <ListChecks className="h-3 w-3" />
-          ลากคลุมหลายวันบนปฏิทินเพื่อดูสรุปช่วงเวลา
-        </p>
+          <ListChecks className="h-3 w-3" />{tx.raw("k426")}</p>
       </DialogContent>
     </Dialog>
   );

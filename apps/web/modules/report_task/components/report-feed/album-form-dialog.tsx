@@ -15,6 +15,7 @@ import {
 import { Input } from "@/modules/report_task/components/ui/input";
 import { Label } from "@/modules/report_task/components/ui/label";
 import { Button } from "@/modules/report_task/components/ui/button";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * One name field, styled to match the rest of the app — used for both
@@ -34,6 +35,7 @@ export function AlbumFormDialog({
   initialName?: string;
   onSubmit: (name: string) => void;
 }) {
+  const tx = useReportFeedTx();
   const [name, setName] = useState(initialName);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const isDirty = name.trim() !== "" && name.trim() !== initialName.trim();
@@ -70,7 +72,7 @@ export function AlbumFormDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <div className="space-y-1.5">
-          <Label htmlFor="album-name">ชื่ออัลบั้ม</Label>
+          <Label htmlFor="album-name">{tx.raw("k503")}</Label>
           <Input
             id="album-name"
             value={name}
@@ -81,37 +83,31 @@ export function AlbumFormDialog({
                 submit();
               }
             }}
-            placeholder="เช่น ทริปดูงาน ส.ค. 2026"
+            placeholder={tx.raw("k504")}
             autoFocus
           />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => requestClose(false)}>
-            ยกเลิก
-          </Button>
-          <Button onClick={submit} disabled={!name.trim()}>
-            บันทึก
-          </Button>
+          <Button variant="outline" onClick={() => requestClose(false)}>{tx.raw("k63")}</Button>
+          <Button onClick={submit} disabled={!name.trim()}>{tx.raw("k269")}</Button>
         </DialogFooter>
       </DialogContent>
 
       <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ทิ้งชื่อที่พิมพ์ไว้?</AlertDialogTitle>
-            <AlertDialogDescription>ยังไม่ได้บันทึก ถ้าปิดตอนนี้ชื่อที่พิมพ์ไว้จะหายไป</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k505")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k506")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>กรอกต่อ</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k507")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
                 setConfirmDiscardOpen(false);
                 onOpenChange(false);
               }}
-            >
-              ทิ้งข้อมูล
-            </AlertDialogAction>
+            >{tx.raw("k508")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

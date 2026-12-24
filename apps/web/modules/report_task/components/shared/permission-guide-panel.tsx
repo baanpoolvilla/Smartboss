@@ -1,5 +1,6 @@
 import { Check, Minus, ShieldCheck } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useReportPagesTx } from "@/lib/area-tx/report-pages";
 
 /**
  * Plain-language reference for "who can see/do what" in this module —
@@ -21,6 +22,7 @@ const LEVEL_META: Record<Level, { label: string; className: string }> = {
 };
 
 function LevelCell({ level }: { level: Level }) {
+  const tx = useReportPagesTx();
   const meta = LEVEL_META[level];
   if (level === "none") {
     return (
@@ -33,7 +35,7 @@ function LevelCell({ level }: { level: Level }) {
     <div className="flex items-center justify-center py-2">
       <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap", meta.className)}>
         <Check className="h-2.5 w-2.5 shrink-0" />
-        {meta.label}
+        {tx.label(meta.label)}
       </span>
     </div>
   );
@@ -100,19 +102,15 @@ const GROUPS: Group[] = [
 ];
 
 export function PermissionGuidePanel() {
+  const tx = useReportPagesTx();
   return (
     <div className="rounded-lg border border-[var(--line)] overflow-hidden">
       <div className="p-4 pb-3.5 border-b border-[var(--line)] bg-[var(--bg-soft)]/60">
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--brand-green-dark)] shrink-0">
             <ShieldCheck className="h-4 w-4" />
-          </span>
-          ใครเห็น/ทำอะไรได้บ้าง
-        </h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-1">
-          สรุปสิทธิ์การใช้งานของโมดูล &quot;รายงานและงาน&quot; ตามบทบาท 3 แบบหลัก — ตำแหน่ง (หัวหน้าแผนก) มาจากการตั้งค่าที่ &quot;จัดการแผนก&quot;,
-          ส่วนสิทธิ์ตั้งค่าบางหมวดมอบให้เป็นรายคนได้จาก &quot;สิทธิ์การตั้งค่า&quot; โดยไม่ต้องเลื่อนตำแหน่ง
-        </p>
+          </span>{tx.raw("k84")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-1">{tx.raw("k96")}</p>
       </div>
 
       <div className="p-4 space-y-6">
@@ -120,29 +118,29 @@ export function PermissionGuidePanel() {
             ไม่ใช่สิ่งเดียวกับตำแหน่งในองค์กร แต่เป็นค่าที่ตั้งแยกในระบบนี้ */}
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-[var(--line)] p-3">
-            <p className="text-sm font-semibold text-[var(--brand-green-dark)]">เจ้าของบริษัท</p>
-            <p className="text-xs text-[var(--ink-soft)] mt-1">ตั้งค่าที่โปรไฟล์พนักงานคนนั้น (isOwner) — เห็น/แก้ไขได้ทุกอย่างในทุกแผนก ไม่มีข้อยกเว้น</p>
+            <p className="text-sm font-semibold text-[var(--brand-green-dark)]">{tx.raw("k97")}</p>
+            <p className="text-xs text-[var(--ink-soft)] mt-1">{tx.raw("k98")}</p>
           </div>
           <div className="rounded-lg border border-[var(--line)] p-3">
-            <p className="text-sm font-semibold text-[var(--chart-amber)]">หัวหน้าแผนก</p>
-            <p className="text-xs text-[var(--ink-soft)] mt-1">ตั้งได้ที่ ตั้งค่า → สิทธิ์การเข้าถึง → จัดการแผนก (เลือกหัวหน้าแผนกได้ทีละแผนก) — สิทธิ์ครอบคลุมเฉพาะแผนกที่ตนเป็นหัวหน้าเท่านั้น ไม่เห็นแผนกอื่น</p>
+            <p className="text-sm font-semibold text-[var(--chart-amber)]">{tx.raw("k99")}</p>
+            <p className="text-xs text-[var(--ink-soft)] mt-1">{tx.raw("k100")}</p>
           </div>
           <div className="rounded-lg border border-[var(--line)] p-3">
-            <p className="text-sm font-semibold">พนักงานทั่วไป</p>
-            <p className="text-xs text-[var(--ink-soft)] mt-1">ค่าเริ่มต้นของทุกคน — เห็น/แก้ไขได้เฉพาะงานที่ตัวเองเกี่ยวข้อง (เป็นผู้รับผิดชอบหรือผู้สร้าง)</p>
+            <p className="text-sm font-semibold">{tx.raw("k101")}</p>
+            <p className="text-xs text-[var(--ink-soft)] mt-1">{tx.raw("k102")}</p>
           </div>
         </div>
 
         {GROUPS.map((group) => (
           <div key={group.title}>
-            <h3 className="text-sm font-semibold text-[var(--ink)] mb-2">{group.title}</h3>
+            <h3 className="text-sm font-semibold text-[var(--ink)] mb-2">{tx.label(group.title)}</h3>
             <div className="overflow-x-auto rounded-lg border border-[var(--line)]">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-[var(--bg-soft)]/60 text-[11px] text-[var(--ink-soft)]">
-                    <th className="text-left font-medium px-3 py-2 min-w-[220px]">สิ่งที่ทำได้</th>
+                    <th className="text-left font-medium px-3 py-2 min-w-[220px]">{tx.raw("k103")}</th>
                     {ROLE_COLUMNS.map((r) => (
-                      <th key={r} className="font-medium px-2 py-2 min-w-[140px] text-center">{r}</th>
+                      <th key={r} className="font-medium px-2 py-2 min-w-[140px] text-center">{tx.label(r)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -150,8 +148,8 @@ export function PermissionGuidePanel() {
                   {group.rows.map((row) => (
                     <tr key={row.action} className="border-t border-[var(--line)]">
                       <td className="px-3 py-2 align-top">
-                        <p className="text-[13px] text-[var(--ink)]">{row.action}</p>
-                        {row.note && <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">{row.note}</p>}
+                        <p className="text-[13px] text-[var(--ink)]">{tx.label(row.action)}</p>
+                        {row.note && <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">{tx.label(row.note)}</p>}
                       </td>
                       <td className="px-2"><LevelCell level={row.owner} /></td>
                       <td className="px-2"><LevelCell level={row.head} /></td>
@@ -165,11 +163,7 @@ export function PermissionGuidePanel() {
         ))}
 
         <div className="rounded-lg bg-[var(--bg-soft)]/60 border border-[var(--line)] p-3">
-          <p className="text-xs text-[var(--ink-soft)]">
-            หมายเหตุ: &quot;หัวหน้าฝ่ายรับเรื่องแจ้งปัญหา&quot; กับ &quot;ผู้ได้รับมอบสิทธิ์ตั้งค่าบางหมวด&quot; เป็นสิทธิ์แยกจากตารางนี้ — ไม่ผูกกับตำแหน่งหัวหน้าแผนก
-            ตั้งได้ที่ ตั้งค่า → แจ้งปัญหา (เพิ่ม Agent) และ ตั้งค่า → สิทธิ์การเข้าถึง → สิทธิ์การตั้งค่า ตามลำดับ คนคนเดียวรับได้หลายบทบาทพร้อมกัน
-            เช่น เป็นพนักงานทั่วไปแต่ได้รับมอบสิทธิ์ดูแลสติกเกอร์&คะแนนได้
-          </p>
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k104")}</p>
         </div>
       </div>
     </div>

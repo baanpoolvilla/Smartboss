@@ -4,7 +4,7 @@
  * CEO = view + pay (ดูยอดเงิน + ตั้งค่าแรง ไม่ทำงานหน้างาน — ผู้ใช้ตกลง 19/10/2569) · ADMIN ติ๊กเพิ่มเองที่ /admin/roles
  * ติ๊ก manage/override/pay แล้วได้ view ให้อัตโนมัติ (setRolePermissionsAction)
  *
- * แคตตาล็อกอยู่ใต้โมดูล hr (ไม่มีแถว Module ของตัวเอง — manifest ใช้ requiresModule: "hr")
+ * แคตตาล็อกอยู่ใต้โมดูล hr (แถว Module "daily_worker" เป็นแค่สวิตช์เปิด/ปิดเมนู ไม่มีสิทธิ์ผูกอยู่)
  * รหัสตรงกับ DAILY_WORKER_PERMS ใน packages/database/defaults.ts
  */
 export const DW_PERMS = {
@@ -21,10 +21,13 @@ export const ALL_DW_PERMS: string[] = Object.values(DW_PERMS);
 
 export const DW_PERM_LABELS: Record<string, string> = {
   [DW_PERMS.view]: "คนงานรายวัน: ดูตารางและสรุป",
-  [DW_PERMS.manage]: "คนงานรายวัน: จัดการวันหยุด/OT/กะ",
+  [DW_PERMS.manage]: "คนงานรายวัน: เพิ่มคนงาน/จัดการวันหยุด/OT/กะ",
   [DW_PERMS.override]: "คนงานรายวัน: แก้เวลาเข้า-ออก",
   [DW_PERMS.pay]: "คนงานรายวัน: ตั้งค่าแรง/% OT",
 };
 
 /** บทบาทของคนงาน — ไม่คิดคะแนน ใช้กติกาลงเวลาของคนงาน */
 export const WORKER_ROLE_CODE = "WORKER";
+
+/** Module.code ของสวิตช์เปิด/ปิดเมนู "คนงาน" ในระบบบุคคล (/admin/modules) */
+export const WORKERS_MENU_CODE = "daily_worker";

@@ -25,6 +25,7 @@ import { remindProjectStatusUpdates } from "@/modules/report_task/lib/server/pro
 import { remindRequests } from "@/modules/requests/lib/cron";
 import { runCutoffReminders } from "@/lib/score-requests";
 import { runBossBriefAllOrgs } from "@/modules/report_task/lib/boss-brief/server";
+import { runTrialReminders } from "@/lib/billing/trial-remind";
 import { forEachOrg } from "@/lib/cron-orgs";
 
 export const runtime = "nodejs";
@@ -158,6 +159,9 @@ export async function GET(req: NextRequest) {
   }
   if (task === "late-alerts" || task === "all") {
     Object.assign(result, { lateAlerts: await notifyLateArrivals() });
+  }
+  if (task === "trial-remind") {
+    Object.assign(result, { trialRemind: await runTrialReminders() });
   }
   if (task === "swap-forfeit") {
     Object.assign(result, { swapForfeit: await settleUnapprovedSwaps() });

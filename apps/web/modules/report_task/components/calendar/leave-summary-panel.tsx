@@ -9,6 +9,7 @@ import { leaveIconOf } from "@/modules/report_task/lib/leave-icons";
 import { now } from "@/modules/report_task/lib/now";
 import { cn } from "@/modules/report_task/lib/utils";
 import { CalendarDays } from "lucide-react";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 type Period = "month" | "year" | "all";
 
@@ -30,6 +31,7 @@ function leaveDays(start: string, end: string): number {
  * tab) alongside the other owner-only company-wide views.
  */
 export function LeaveSummaryPanel() {
+  const tx = useCalendarTx();
   const leaves = useLeaveStore((s) => s.leaves);
   const leaveTypes = useLeaveTypeStore((s) => s.types);
   const [period, setPeriod] = useState<Period>("month");
@@ -81,10 +83,8 @@ export function LeaveSummaryPanel() {
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--brand-green-dark)] shrink-0">
             <CalendarDays className="h-4 w-4" />
-          </span>
-          สรุปวันลาพนักงาน
-        </h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-1">ใครหยุดไปกี่วัน แยกตามประเภทการลา — รายบุคคล</p>
+          </span>{tx.raw("k342")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-1">{tx.raw("k343")}</p>
       </div>
 
       <div className="p-4 space-y-3">
@@ -100,13 +100,11 @@ export function LeaveSummaryPanel() {
                   period === p.key ? "bg-white shadow-sm text-[var(--ink)]" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                 )}
               >
-                {p.label}
+                {tx.label(p.label)}
               </button>
             ))}
           </div>
-          <p className="text-xs text-[var(--ink-soft)] shrink-0">
-            รวมทั้งบริษัท <span className="font-semibold text-[var(--ink)] tabular-nums">{totalDays}</span> วัน
-          </p>
+          <p className="text-xs text-[var(--ink-soft)] shrink-0">{tx.raw("k344")}<span className="font-semibold text-[var(--ink)] tabular-nums">{totalDays}</span>{tx.raw("k110")}</p>
         </div>
 
         <div className="max-h-[28rem] overflow-y-auto space-y-1">
@@ -124,7 +122,7 @@ export function LeaveSummaryPanel() {
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0 max-w-[55%]">
                   {byType.size === 0 ? (
-                    <span className="text-[11px] text-[var(--ink-soft)]">ไม่มีวันลา</span>
+                    <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k345")}</span>
                   ) : (
                     [...byType.entries()].map(([typeId, days]) => {
                       const lt = leaveTypes.find((t) => t.id === typeId);
@@ -136,7 +134,7 @@ export function LeaveSummaryPanel() {
                           style={{ backgroundColor: `color-mix(in srgb, ${lt?.color ?? "var(--ink-soft)"} 14%, var(--mix-paper, white))`, color: lt?.color ?? "var(--ink-soft)" }}
                         >
                           <Icon className="h-3 w-3" />
-                          {lt?.label ?? (typeId === "other" ? "อื่นๆ" : typeId)} {days}
+                          {lt?.label ?? (typeId === "other" ? tx.raw("k346") : typeId)} {days}
                         </span>
                       );
                     })

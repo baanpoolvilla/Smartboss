@@ -19,9 +19,8 @@ export default async function NewPmPage({
 }) {
   const tx = await getTx("maint");
   const en = tx.raw("lang") === "en";
-  const ceo = await ceoTitle();
 
-  const sp = await searchParams;  const _data = await readData("maintenance.pmNew", {  });
+  const sp = await searchParams;  const [ceo, _data] = await Promise.all([ceoTitle(), readData("maintenance.pmNew", {  })]);
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { properties, assets, users, perf, propNames } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 

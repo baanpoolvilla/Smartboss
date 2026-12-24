@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FileText, Loader2, Search } from "lucide-react";
 
 import { previewApi } from "@/lib/doc-preview";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * Excel / ods / Numbers เป็นตารางจริง (SheetJS อ่านในหน้าเว็บ — โหลดเฉพาะตอนเปิดไฟล์ตาราง)
@@ -23,6 +24,7 @@ function colName(i: number): string {
 }
 
 export function SheetView({ url, onFail, onPages }: { url: string; onFail: () => void; onPages: () => void }) {
+  const tx = useCommonTx();
   const [sheets, setSheets] = useState<Sheet[] | null>(null);
   const [active, setActive] = useState(0);
   const [q, setQ] = useState("");
@@ -68,7 +70,7 @@ export function SheetView({ url, onFail, onPages }: { url: string; onFail: () =>
     return (
       <div className="flex h-full flex-col items-center justify-center text-white">
         <Loader2 className="h-7 w-7 animate-spin" />
-        <p className="mt-3 text-sm">กำลังเปิดตาราง…</p>
+        <p className="mt-3 text-sm">{tx.raw("k135")}</p>
       </div>
     );
   }
@@ -81,20 +83,19 @@ export function SheetView({ url, onFail, onPages }: { url: string; onFail: () =>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="ค้นหาในชีตนี้"
+            placeholder={tx.raw("k136")}
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-white/50"
             data-testid="sheet-search"
           />
         </label>
-        {term && <span className="text-xs text-white/70" data-testid="sheet-found">เจอ {shown.length.toLocaleString()} แถว</span>}
+        {term && <span className="text-xs text-white/70" data-testid="sheet-found">{tx.raw("k137")}{shown.length.toLocaleString()}{tx.raw("k138")}</span>}
         <button type="button" onClick={onPages} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm text-white hover:bg-white/15" data-testid="sheet-as-pages">
-          <FileText className="h-4 w-4" /> ดูแบบหน้ากระดาษ
-        </button>
+          <FileText className="h-4 w-4" />{tx.raw("k139")}</button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto bg-white">
         {sheet && sheet.rows.length === 0 ? (
-          <p className="p-6 text-center text-sm text-neutral-500">ชีตนี้ว่าง</p>
+          <p className="p-6 text-center text-sm text-neutral-500">{tx.raw("k140")}</p>
         ) : (
           <table className="border-collapse text-[13px] text-neutral-900" data-testid="sheet-table">
             <thead className="sticky top-0 z-10">
@@ -125,7 +126,7 @@ export function SheetView({ url, onFail, onPages }: { url: string; onFail: () =>
           </table>
         )}
         {sheet && sheet.totalRows > sheet.rows.length && (
-          <p className="p-3 text-center text-xs text-neutral-500">แสดง {sheet.rows.length.toLocaleString()} แถวแรกจาก {sheet.totalRows.toLocaleString()} แถว — ดาวน์โหลดเพื่อดูทั้งหมด</p>
+          <p className="p-3 text-center text-xs text-neutral-500">{tx.raw("k113")}{sheet.rows.length.toLocaleString()}{tx.raw("k141")}{sheet.totalRows.toLocaleString()}{tx.raw("k142")}</p>
         )}
       </div>
 
@@ -138,7 +139,7 @@ export function SheetView({ url, onFail, onPages }: { url: string; onFail: () =>
               onClick={() => setActive(i)}
               className={`shrink-0 rounded px-3 py-1.5 text-sm ${i === active ? "bg-white font-semibold text-neutral-900" : "text-white/80 hover:bg-white/10"}`}
             >
-              {s.name}
+              {tx.label(s.name)}
             </button>
           ))}
         </div>

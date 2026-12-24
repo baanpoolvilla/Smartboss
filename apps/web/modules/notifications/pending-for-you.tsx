@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { maintenanceCategoryFor } from "./derive";
 import type { NotifCategory } from "./types";
 import { useMaintenanceNotifStore, type MaintenanceNotif } from "./use-maintenance-notifications";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /**
  * "🔔 รอคุณ" — บอกว่าเลขแดงที่เมนู (NotifCountBadge) คือเรื่องอะไร (ผู้ใช้ขอ 18/10/2569
@@ -67,15 +68,16 @@ export function useUnreadCommentCounts(categories: NotifCategory[]): Map<string,
  */
 /** soft = พื้นแดงอ่อน ตัวแดง (บอร์ดงาน — ผู้ใช้ 20/10/2569 "สีขอบมันเข้มเกินไป") · ไม่ใส่ = แดงทึบเดิม */
 export function PendingBand({ notifs, className, soft }: { notifs: MaintenanceNotif[]; className?: string; soft?: boolean }) {
+  const tx = useHrUiTx();
   if (notifs.length === 0) return null;
   const { kind } = splitNotifTitle(notifs[0]!.title);
   return (
     <div
       className={`flex items-center gap-1 px-3 py-1 text-[11px] font-bold leading-4 ${soft ? "bg-[#fde3e3] text-[#b91c1c]" : "bg-[#dc2626] text-white"} ${className ?? ""}`}
-      title={`ยังไม่ได้อ่าน — เปิดดูแล้วการ์ดจะกลับเป็นสีปกติ\n${notifs.map((n) => n.title).join("\n")}`}
+      title={tx("k330", { p0: String(notifs.map((n) => n.title).join("\n")) })}
     >
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${soft ? "bg-[#dc2626]" : "bg-white"}`} aria-hidden />
-      <span className="shrink-0">ยังไม่ได้อ่าน ·</span>
+      <span className="shrink-0">{tx.raw("k331")}</span>
       <span className="truncate">{kind}</span>
       {notifs.length > 1 && <span className="shrink-0">+{notifs.length - 1}</span>}
     </div>

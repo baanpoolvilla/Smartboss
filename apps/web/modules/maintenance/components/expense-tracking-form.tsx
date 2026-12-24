@@ -6,6 +6,8 @@ import { saveExpenseTrackingAction } from "@/app/(shell)/maintenance/settings/ac
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
  * ตั้งค่า "เตือนลงบิลค่าใช้จ่าย" แบบอ่านง่าย (ผู้ใช้ 18/11/2569 "งง ทำไมใช้ยากจัง" · mockup Bj91zJ7eiZCxXbW6dnUDat)
@@ -24,8 +26,8 @@ export interface RecorderOption {
 const DAY_CHOICES = [7, 14, 30];
 const NO_DEPT = "ไม่ระบุแผนก";
 
-function thDate(ymd: string): string {
-  return new Date(`${ymd}T00:00:00+07:00`).toLocaleDateString("th-TH", {
+function thDate(txa: AreaTx, ymd: string): string {
+  return new Date(`${ymd}T00:00:00+07:00`).toLocaleDateString(txa.en ? "en-GB" : "th-TH", {
     timeZone: "Asia/Bangkok",
     day: "numeric",
     month: "short",
@@ -63,6 +65,7 @@ export function ExpenseTrackingForm({
   pendingCount: number;
   today: string;
 }) {
+  const txa = useHrUiTx();
   const tx = useTranslations("maint");
   const en = tx.raw("lang") === "en";
   const [on, setOn] = useState(initialFrom !== null);
@@ -98,7 +101,7 @@ export function ExpenseTrackingForm({
   const status =
     initialFrom === null
       ? tx.raw("m1023")
-      : tx("m1024", { p0: String(thDate(initialFrom)), p1: String(initialRecorderIds.length), p2: String(initialDays) });
+      : tx("m1024", { p0: String(thDate(txa, initialFrom)), p1: String(initialRecorderIds.length), p2: String(initialDays) });
 
   const save = () => {
     setError(null);
@@ -111,7 +114,7 @@ export function ExpenseTrackingForm({
     start(async () => {
       try {
         await saveExpenseTrackingAction(fd);
-        setSaved(on ? tx("m1025", { p0: String(thDate(from!)) }) : tx.raw("m1026"));
+        setSaved(on ? tx("m1025", { p0: String(thDate(txa, from!)) }) : tx.raw("m1026"));
       } catch (e) {
         setError(e instanceof Error ? e.message : tx.raw("m1027"));
       }
@@ -296,11 +299,11 @@ export function ExpenseTrackingForm({
             {initialFrom === null ? (
               <Row
                 icon="📦"
-                title={tx("m1059", { p0: String(pendingCount), p1: String(thDate(backlogDue)) })}
+                title={tx("m1059", { p0: String(pendingCount), p1: String(thDate(txa, backlogDue)) })}
                 sub={tx.raw("m1060")}
               />
             ) : (
-              <Row icon="📦" title={tx("m1061", { p0: String(pendingCount) })} sub={tx("m1062", { p0: String(thDate(initialFrom)) })} />
+              <Row icon="📦" title={tx("m1061", { p0: String(pendingCount) })} sub={tx("m1062", { p0: String(thDate(txa, initialFrom)) })} />
             )}
             <Row
               icon="⏱"

@@ -11,7 +11,7 @@ import { eventSourceIcon, eventSourceLabel, formatTime } from "../lib/labels";
 import type { TimeEvent } from "../lib/api";
 import { useTranslations } from "next-intl";
 
-export type RosterCategory = "ok" | "late" | "absent" | "off" | "noshift";
+export type RosterCategory = "ok" | "late" | "absent" | "off" | "noshift" | "starting";
 
 export interface RosterRow {
   employmentId: string;
@@ -33,6 +33,7 @@ const CATEGORY_DEFS: { key: RosterCategory; label: string; tone: string }[] = [
   { key: "absent", label: "ขาด", tone: "var(--tone-danger)" },
   { key: "off", label: "หยุด/ลา", tone: "var(--tone-info)" },
   { key: "noshift", label: "ยังไม่ผูกกะ", tone: "var(--tone-muted)" },
+  { key: "starting", label: "ยังไม่เริ่มนับเวลา", tone: "var(--tone-info)" },
 ];
 
 /** 480 → "08:00" — เวลาเข้ากะเก็บเป็นนาทีจากเที่ยงคืน */
@@ -65,7 +66,7 @@ export function AttendanceRoster({
   const [originFor, setOriginFor] = useState<RosterRow | null>(null);
 
   const counts = useMemo(() => {
-    const out: Record<RosterCategory, number> = { ok: 0, late: 0, absent: 0, off: 0, noshift: 0 };
+    const out: Record<RosterCategory, number> = { ok: 0, late: 0, absent: 0, off: 0, noshift: 0, starting: 0 };
     for (const row of rows) out[row.category]++;
     return out;
   }, [rows]);
@@ -140,7 +141,7 @@ export function AttendanceRoster({
                       style={{ color: def.tone, backgroundColor: `color-mix(in srgb, ${def.tone} 14%, transparent)` }}
                     >{tx.raw("k250")}</span>
                   )}
-                  {row.category === "off" && (
+                  {(row.category === "off" || row.category === "starting") && (
                     <span
                       className="rounded-full px-2 py-px text-[10px] font-medium"
                       style={{ color: def.tone, backgroundColor: `color-mix(in srgb, ${def.tone} 14%, transparent)` }}

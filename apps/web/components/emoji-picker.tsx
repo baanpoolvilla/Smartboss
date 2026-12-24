@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MoreHorizontal, Search } from "lucide-react";
 import { cn } from "@smartboss/ui/cn";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * ตัวเลือกอิโมจิกลางของทั้งแอป — ชุดมาตรฐาน Unicode ครบทุกหมวด ค้นหาได้ทั้งคำไทยและอังกฤษ
@@ -143,6 +144,7 @@ export function EmojiPicker({
   autoFocusSearch?: boolean;
   className?: string;
 }) {
+  const tx = useCommonTx();
   const [data, setData] = useState<EmojiData | null>(cache);
   const [query, setQuery] = useState("");
   // ตัวเลือกนี้ถูกสร้างตอนผู้ใช้กดเปิดเท่านั้น (ฝั่งเบราว์เซอร์) — อ่าน "ใช้ล่าสุด" ได้ตั้งแต่ค่าเริ่มต้น
@@ -183,7 +185,7 @@ export function EmojiPicker({
     onPick(emoji);
   };
 
-  const heading = q ? `ผลการค้นหา "${query.trim()}"` : category === "recent" ? "ใช้ล่าสุด" : CATEGORIES.find((c) => c.id === category)?.label;
+  const heading = q ? tx("k78", { p0: String(query.trim()) }) : category === "recent" ? tx.raw("k79") : CATEGORIES.find((c) => c.id === category)?.label;
 
   /** ลูกศรเลื่อนในตาราง · ขึ้นจากแถวบนสุด = กลับไปช่องค้นหา */
   const onGridKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -217,23 +219,23 @@ export function EmojiPicker({
               pick(shown[0]);
             }
           }}
-          placeholder="ค้นหาอิโมจิ เช่น ยิ้ม, หัวใจ, ok"
-          aria-label="ค้นหาอิโมจิ"
+          placeholder={tx.raw("k80")}
+          aria-label={tx.raw("k81")}
           // 16px บนจอสัมผัส — เล็กกว่านี้ iPhone ซูมหน้าเข้าเองตอนแตะ
           className="min-w-0 flex-1 bg-transparent text-sm text-(--ink) outline-none placeholder:text-(--ink-soft) [@media(pointer:coarse)]:text-base"
         />
       </label>
 
       {!q && (
-        <div role="tablist" aria-label="หมวดอิโมจิ" className="flex items-center justify-between gap-0.5">
-          {[{ id: "recent", icon: "🕘", label: "ใช้ล่าสุด" }, ...CATEGORIES].map((c) => (
+        <div role="tablist" aria-label={tx.raw("k82")} className="flex items-center justify-between gap-0.5">
+          {[{ id: "recent", icon: "🕘", label: tx.raw("k79") }, ...CATEGORIES].map((c) => (
             <button
               key={c.id}
               type="button"
               role="tab"
               aria-selected={category === c.id}
-              aria-label={c.label}
-              title={c.label}
+              aria-label={tx.label(c.label)}
+              title={tx.label(c.label)}
               // ไม่ดึงโฟกัส/เคอร์เซอร์ออกจากช่องที่กำลังพิมพ์อยู่
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
@@ -256,7 +258,7 @@ export function EmojiPicker({
       <div
         ref={gridRef}
         role="grid"
-        aria-label="เลือกอิโมจิ"
+        aria-label={tx.raw("k83")}
         onKeyDown={onGridKeyDown}
         className="grid h-56 content-start gap-0.5 overflow-y-auto overscroll-contain"
         style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
@@ -268,7 +270,7 @@ export function EmojiPicker({
             data-emoji
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => pick(emoji)}
-            aria-label={`ใส่ ${emoji}`}
+            aria-label={tx("k84", { p0: String(emoji) })}
             className="flex aspect-square items-center justify-center rounded-lg text-2xl leading-none hover:bg-(--bg-soft) focus-visible:bg-(--bg-soft) focus-visible:outline-none"
           >
             {emoji}
@@ -276,12 +278,12 @@ export function EmojiPicker({
         ))}
         {shown.length === 0 && (
           <p className="col-span-full px-1 py-6 text-center text-xs text-(--ink-soft)">
-            {!data ? "กำลังโหลดอิโมจิ…" : q ? `ไม่พบอิโมจิที่ตรงกับ "${query.trim()}"` : "ยังไม่มีอิโมจิที่ใช้ล่าสุด — เลือกจากหมวดด้านบน"}
+            {!data ? tx.raw("k85") : q ? tx("k86", { p0: String(query.trim()) }) : tx.raw("k87")}
           </p>
         )}
       </div>
 
-      <p className="hidden px-0.5 text-[11px] text-(--ink-soft) [@media(hover:hover)]:block">พิมพ์เพื่อค้นหา · ↓ เข้าตาราง · Enter ใส่ · Esc ปิด</p>
+      <p className="hidden px-0.5 text-[11px] text-(--ink-soft) [@media(hover:hover)]:block">{tx.raw("k88")}</p>
     </div>
   );
 }
@@ -316,6 +318,7 @@ export function ReactionPicker({
   buttonClassName?: string;
   activeClassName?: string;
 }) {
+  const tx = useCommonTx();
   const [open, setOpen] = useState(false);
   // อ่านครั้งเดียวตอนเปิดแถว — กดแล้วแถวไม่ขยับใต้นิ้ว (ครั้งหน้าที่เปิดค่อยเห็นลำดับใหม่)
   const [recent] = useState<string[]>(readRecent);
@@ -337,7 +340,7 @@ export function ReactionPicker({
             key={emoji}
             type="button"
             onClick={() => pick(emoji)}
-            aria-label={`กด ${emoji}`}
+            aria-label={tx("k89", { p0: String(emoji) })}
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-md text-2xl leading-none transition-transform hover:scale-110 hover:bg-(--bg-soft)",
               buttonClassName,
@@ -351,8 +354,8 @@ export function ReactionPicker({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          aria-label={open ? "ซ่อนอิโมจิทั้งหมด" : "เลือกอิโมจิอื่น"}
-          title={open ? "ซ่อน" : "อิโมจิทั้งหมด"}
+          aria-label={open ? tx.raw("k90") : tx.raw("k91")}
+          title={open ? tx.raw("k92") : tx.raw("k93")}
           className={cn(
             "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-(--ink-soft) hover:bg-(--bg-soft)",
             open && "bg-(--bg-soft) text-(--ink)"

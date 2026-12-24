@@ -1,3 +1,4 @@
+import { emailLabel } from "@/lib/no-email";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -99,7 +100,7 @@ export default async function AdminUsersPage({
                         </span>
                       )}
                     </p>
-                    <p className="truncate text-xs text-(--ink-soft)">{u.email}</p>
+                    <p className="truncate text-xs text-(--ink-soft)">{emailLabel(u.email)}</p>
                     {/* โชว์บริษัทเฉพาะตอนดูข้ามบริษัท ไม่งั้นซ้ำซ้อนเพราะมีบริษัทเดียว */}
                     {superAdmin && !activeFilter && (
                       <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-(--ink-soft)">

@@ -11,6 +11,7 @@ import {
   formatTime,
 } from "../lib/labels";
 import type { TimeEvent } from "../lib/api";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /**
  * Timeline การลงเวลา — เห็นทุกครั้งที่มีคนตอกบัตร เรียงจากล่าสุดลงไป
@@ -76,6 +77,7 @@ function fromMinutes(m: number): string {
 }
 
 export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
+  const tx = useHrUiTx();
   // ว่าง = ไม่กรอง (เห็นทุกอย่าง) — ตรงกับที่คนคาดหวังตอนเพิ่งเปิดหน้า
   const [active, setActive] = useState<Set<string>>(new Set());
 
@@ -142,7 +144,7 @@ export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
                   {counts[bucket.key] ?? 0}
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-(--ink-soft)">
-                  {bucket.label}
+                  {tx.label(bucket.label)}
                 </span>
               </span>
 
@@ -175,9 +177,7 @@ export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
             type="button"
             onClick={() => setActive(new Set())}
             className="mt-1 text-xs text-(--ink-soft) underline-offset-2 hover:underline"
-          >
-            ล้างตัวกรอง
-          </button>
+          >{tx.raw("k291")}</button>
         )}
       </div>
 
@@ -186,8 +186,8 @@ export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
         {visible.length === 0 ? (
           <div className="rounded-(--radius) border border-(--line) bg-(--bg) p-10 text-center text-sm text-(--ink-soft)">
             {events.length === 0
-              ? "วันนี้ยังไม่มีใครลงเวลา"
-              : "ไม่มีรายการที่ตรงกับตัวกรองที่เลือก"}
+              ? tx.raw("k292")
+              : tx.raw("k293")}
           </div>
         ) : (
           visible.map((event) => {
@@ -215,9 +215,7 @@ export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
                           backgroundColor:
                             "color-mix(in srgb, var(--tone-warn) 14%, transparent)",
                         }}
-                      >
-                        สาย {event.late_minutes} นาที
-                      </span>
+                      >{tx.raw("k294")}{event.late_minutes}{tx.raw("k295")}</span>
                     )}
                   </div>
                   <p className="truncate text-sm font-medium text-(--ink)">
@@ -226,9 +224,9 @@ export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
                   <p className="truncate text-[11px] text-(--ink-soft)">
                     {event.employee_code}
                     {event.scheduled_start_minutes !== null && (
-                      <> · เข้ากะ {fromMinutes(event.scheduled_start_minutes)}</>
+                      <>{tx.raw("k296")}{fromMinutes(event.scheduled_start_minutes)}</>
                     )}
-                    {event.is_rest_day && <> · วันหยุดตามกะ</>}
+                    {event.is_rest_day && <>{tx.raw("k297")}</>}
                   </p>
                 </div>
 

@@ -7,6 +7,9 @@ import { sendMail } from "@/lib/onboarding/mailer";
 import { loadSecuritySettings } from "@/lib/security-settings";
 import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 import { tidyThaiMarks } from "@/modules/shared-text/tidy-thai";
+import { mergeOnboarding, selfSignupState } from "@/lib/onboarding/state";
+import { ensureRegistered } from "@/lib/onboarding/team-register";
+import { hiredOnError } from "@/lib/onboarding/work-rules";
 
 /**
  * เชิญคนเข้าบริษัท (ผู้ใช้ 13/12/2569) — แทนการที่ผู้ดูแลต้องพิมพ์อีเมล+ตั้งรหัสผ่านให้ทีละคน
@@ -139,6 +142,11 @@ export interface InviteLookup {
   departmentName: string | null;
   email: string | null;
   inviterName: string | null;
+  /**
+   * บริษัทที่สมัครเอง (23/12/2569): ฟอร์มถามชื่อ-นามสกุลแยกช่อง แผนก และวันเริ่มงาน เพื่อขึ้นทะเบียนพนักงานให้เลย
+   * departments ว่าง = ลิงก์กำหนดแผนกไว้แล้ว · null = บริษัทเดิม หรือเชิญเป็น Boss — ฟอร์มเดิมทุกช่อง
+   */
+  team: { departments: { id: string; name: string }[] } | null;
 }
 
 /** เปิดลิงก์เชิญ (ยังไม่ล็อกอิน) — token ไม่ซ้ำทั้งระบบ จึงหาข้ามบริษัทได้ */
@@ -154,15 +162,44 @@ export async function lookupInvite(token: string): Promise<InviteLookup | { ok: 
     prisma.user.findFirst({ where: { orgId: row.orgId, id: row.invitedBy }, select: { name: true } }),
   ]);
   if (!org?.isActive || !role) return { ok: false, error: "บริษัทนี้ปิดการใช้งานแล้ว" };
-  return { ok: true, orgId: row.orgId, orgName: org.name, roleName: role.name, departmentName: dept?.name ?? null, email: row.email, inviterName: inviter?.name ?? null };
+  const team =
+    row.roleCode !== "CEO" && (await selfSignupState(row.orgId))
+      ? { departments: dept ? [] : await prisma.department.findMany({ where: { orgId: row.orgId }, select: { id: true, name: true }, orderBy: { name: "asc" } }) }
+      : null;
+  return { ok: true, orgId: row.orgId, orgName: org.name, roleName: role.name, departmentName: dept?.name ?? null, email: row.email, inviterName: inviter?.name ?? null, team };
+}
+
+export interface AcceptInput {
+  name: string;
+  email: string;
+  password: string;
+  /** เฉพาะฟอร์มของบริษัทที่สมัครเอง (InviteLookup.team) — บริษัทอื่นส่งมาก็ไม่ใช้ */
+  firstName?: string;
+  lastName?: string;
+  departmentId?: string;
+  hiredOn?: string;
 }
 
 /** รับคำเชิญ: สร้างบัญชีในบริษัทตามบทบาท/แผนกที่เชิญ — คืน userId ให้เข้าระบบต่อ */
-export async function acceptInvite(token: string, input: { name: string; email: string; password: string }, ip?: string): Promise<string> {
+export async function acceptInvite(token: string, input: AcceptInput, ip?: string): Promise<string> {
   const row = await crossOrg("auth:lookup-by-globally-unique-external-id", () => prisma.orgInvitation.findUnique({ where: { tokenHash: sha256(token) } }));
   const check = await lookupInvite(token);
   if (!row || !check.ok) throw new InviteError(check.ok ? "ลิงก์เชิญใช้ไม่ได้" : check.error);
-  const name = tidyThaiMarks(input.name.trim());
+  const detail = check.team
+    ? { firstName: tidyThaiMarks((input.firstName ?? "").trim()).slice(0, 100), lastName: tidyThaiMarks((input.lastName ?? "").trim()).slice(0, 100), hiredOn: input.hiredOn ?? "" }
+    : null;
+  let departmentId = row.departmentId;
+  if (detail) {
+    if (!detail.firstName) throw new InviteError("กรอกชื่อ");
+    if (!detail.lastName) throw new InviteError("กรอกนามสกุล");
+    if (!departmentId && check.team!.departments.length > 0) {
+      if (!check.team!.departments.some((d) => d.id === input.departmentId)) throw new InviteError("เลือกแผนกของคุณ");
+      departmentId = input.departmentId!;
+    }
+    const badDate = hiredOnError(detail.hiredOn);
+    if (badDate) throw new InviteError(badDate);
+  }
+  const name = detail ? `${detail.firstName} ${detail.lastName}` : tidyThaiMarks(input.name.trim());
   const email = (row.kind === "email" ? row.email! : input.email).trim().toLowerCase();
   if (name.length < 2) throw new InviteError("กรอกชื่อ-นามสกุล");
   if (!EMAIL_RE.test(email)) throw new InviteError("อีเมลไม่ถูกต้อง");
@@ -182,11 +219,15 @@ export async function acceptInvite(token: string, input: { name: string; email: 
       name,
       passwordHash: await hashPassword(input.password),
       orgId: row.orgId,
-      departmentId: row.departmentId,
+      departmentId,
       roles: { create: { roleId: role.id } },
     },
   });
   await syncUserToWorkforce(user.id, row.orgId, row.invitedBy);
+  if (detail) {
+    await mergeOnboarding(row.orgId, "joins", { [user.id]: detail });
+    await ensureRegistered(row.orgId, user.id);
+  }
   await audit({ userId: user.id, action: "INVITE_ACCEPTED", targetId: row.id, ip, detail: { orgId: row.orgId, roleCode: row.roleCode } });
   return user.id;
 }

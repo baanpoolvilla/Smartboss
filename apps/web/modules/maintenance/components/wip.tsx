@@ -1,4 +1,5 @@
 import { Card } from "@smartboss/ui/components/card";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /** Placeholder ระหว่างที่ยัง port ฟีเจอร์ในเฟสถัดไป */
 export function Wip({
@@ -10,6 +11,7 @@ export function Wip({
   description?: string;
   phase: string;
 }) {
+  const tx = useHrUiTx();
   return (
     <div className="mx-auto">
       <header className="mb-6">
@@ -19,12 +21,9 @@ export function Wip({
         )}
       </header>
       <Card className="p-10 text-center">
-        <p className="text-sm font-medium text-(--ink)">
-          อยู่ระหว่างพัฒนา ({phase})
+        <p className="text-sm font-medium text-(--ink)">{tx.raw("k429")}{phase})
         </p>
-        <p className="mt-1 text-xs text-(--ink-soft)">
-          กำลัง port ฟีเจอร์นี้จากระบบเดิม (ChangYai) ให้เข้ากับ Smartboss
-        </p>
+        <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k430")}</p>
       </Card>
     </div>
   );

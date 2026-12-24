@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { inputClass } from "@/modules/hr/components/ui";
 import { reviewCheckinAction } from "./actions";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /**
  * ปุ่มจัดการรายการลงเวลาผิดปกติหนึ่งแถว
@@ -28,6 +29,7 @@ export function ReviewButtons({
   at: string;
   mode: "counted" | "pending";
 }) {
+  const tx = useHrUiTx();
   const [busy, start] = useTransition();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -50,25 +52,20 @@ export function ReviewButtons({
   if (rejecting) {
     return (
       <div className="flex w-full flex-col gap-2 rounded-(--radius) border border-(--danger)/40 bg-(--danger)/5 p-3 sm:w-80">
-        <p className="text-xs font-semibold text-(--danger)">ไม่นับการลงเวลาครั้งนี้?</p>
-        <p className="text-xs text-(--ink-soft)">
-          เหมือนไม่เคยลงเวลาครั้งนี้ — วันนั้นอาจกลายเป็น <b>สาย / ลืมลงเวลา / ขาดงาน</b> และ
-          <b> หักคะแนนผลงาน</b>ในรอบเช้าถัดไป · กดแล้วย้อนกลับไม่ได้ (แก้คืนได้ด้วยการยื่นขอแก้เวลา)
-        </p>
+        <p className="text-xs font-semibold text-(--danger)">{tx.raw("k1")}</p>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k2")}<b>{tx.raw("k3")}</b>{tx.raw("k4")}<b>{tx.raw("k5")}</b>{tx.raw("k6")}</p>
         <input
           autoFocus
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           maxLength={500}
-          placeholder="เหตุผล เช่น ถามแล้ว ฝากเพื่อนกดแทน"
+          placeholder={tx.raw("k7")}
           className={`${inputClass} h-9 text-xs`}
         />
         <div className="flex justify-end gap-2">
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(false)}>
-            ยกเลิก
-          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(false)}>{tx.raw("k8")}</Button>
           <Button size="sm" variant="danger" disabled={busy || reason.trim() === ""} onClick={() => submit("REJECTED")}>
-            {busy ? "กำลังบันทึก…" : "ยืนยัน ไม่นับ"}
+            {busy ? tx.raw("k9") : tx.raw("k10")}
           </Button>
         </div>
         {error && <p className="text-xs text-(--danger)">{error}</p>}
@@ -79,11 +76,9 @@ export function ReviewButtons({
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex gap-2">
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(true)}>
-          ไม่นับรายการนี้
-        </Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => setRejecting(true)}>{tx.raw("k11")}</Button>
         <Button size="sm" disabled={busy} onClick={() => submit("APPROVED")}>
-          {busy ? "กำลังบันทึก…" : mode === "counted" ? "ปกติ (ถามแล้ว)" : "อนุมัติ นับเวลา"}
+          {busy ? tx.raw("k9") : mode === "counted" ? tx.raw("k12") : tx.raw("k13")}
         </Button>
       </div>
       {error && <p className="text-xs text-(--danger)">{error}</p>}

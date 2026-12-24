@@ -15,6 +15,8 @@ import type { ScoreWatch, ScoreWatchDockRow, ScoreWatchGroup, ScoreWatchRow } fr
 import { loadScoreWatchDocksAction, loadScoreWatchRowsAction } from "@/app/(shell)/maintenance/score-watch-actions";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 const SEARCH_FROM = 9;
 type Open = ScoreWatchGroup | "docks";
@@ -50,20 +52,21 @@ const INFO: Record<ScoreWatchGroup, { label: string; color: string; desc: string
   none: { label: "ไม่ได้ตั้งวันครบกำหนด", color: "#94A3B8", desc: "ใบเหล่านี้ไม่มีวันส่ง ระบบจึงไม่เตือนตามวันและไม่หักคะแนน", empty: "ไม่มีใบงานในกลุ่มนี้แล้ว" },
 };
 
-function dueChip(days: number | null): { text: string; bg: string; fg: string } {
-  if (days === null) return { text: "ไม่มีวันส่ง", bg: "#F1F5F9", fg: "#475569" };
-  if (days < 0) return { text: `เลย ${-days} วัน`, bg: "#FEF2F2", fg: "#DC2626" };
+function dueChip(txa: AreaTx, days: number | null): { text: string; bg: string; fg: string } {
+  if (days === null) return { text: txa.raw("k321"), bg: "#F1F5F9", fg: "#475569" };
+  if (days < 0) return { text: txa("k322", { p0: String(-days) }), bg: "#FEF2F2", fg: "#DC2626" };
   const soon = { bg: "#FFF7E6", fg: "#B45309" };
-  if (days === 0) return { text: "วันนี้", ...soon };
-  if (days === 1) return { text: "พรุ่งนี้", ...soon };
-  if (days === 2) return { text: "อีก 2 วัน", ...soon };
-  return { text: `อีก ${days} วัน`, bg: "#ECFDF3", fg: "#15803D" };
+  if (days === 0) return { text: txa.raw("k323"), ...soon };
+  if (days === 1) return { text: txa.raw("k324"), ...soon };
+  if (days === 2) return { text: txa.raw("k325"), ...soon };
+  return { text: txa("k326", { p0: String(days) }), bg: "#ECFDF3", fg: "#15803D" };
 }
 
 function OrderRow({ r, onOpen }: { r: ScoreWatchRow; onOpen: () => void }) {
+  const txa = useHrUiTx();
   const tx = useTranslations("maint");
   const en = tx.raw("lang") === "en";
-  const chip = dueChip(r.days);
+  const chip = dueChip(txa, r.days);
   const meta = [r.place, r.who ? `${r.who}${r.extra > 0 ? ` +${r.extra}` : ""}` : null, r.dueText ? tx("m835", { p0: String(r.dueText) }) : null].filter(Boolean).join(" · ");
   return (
     <Link href={`/maintenance/work-orders/${r.id}`} onClick={onOpen} data-testid="watch-row" className="flex items-center gap-2.5 border-b border-(--line) px-1 py-2.5 last:border-0 hover:bg-(--bg-soft)">
@@ -96,13 +99,14 @@ function OrderRow({ r, onOpen }: { r: ScoreWatchRow; onOpen: () => void }) {
 }
 
 function DockRow({ r, onOpen }: { r: ScoreWatchDockRow; onOpen: () => void }) {
+  const en = useTranslations("maint").raw("lang") === "en";
   const tx = useTranslations("maint");
   const body = (
     <>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-(--ink) break-words">{r.who}</span>
         <span className="mt-0.5 block text-xs text-(--ink-soft) break-words">
-          {r.note ? `${r.note} · ` : ""}{tx.raw("m840")}{fmtThaiDate(new Date(r.when))}
+          {r.note ? `${r.note} · ` : ""}{tx.raw("m840")}{fmtThaiDate(new Date(r.when), en)}
         </span>
       </span>
       <span className="shrink-0 text-sm font-bold tabular-nums text-[#DC2626]">−{Math.abs(r.points)}</span>

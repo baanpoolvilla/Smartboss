@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, PlugZap } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { statusLabel, statusTone } from "../lib/labels";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 export const inputClass =
   "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) pointer-coarse:text-base focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/30";
@@ -145,6 +146,7 @@ export function EmptyState({
  * บอกวิธีแก้ตรง ๆ ดีกว่าปล่อยหน้าเปล่าให้เดาเอง
  */
 export function ApiUnavailable({ base }: { base: string }) {
+  const tx = useHrUiTx();
   return (
     <Card className="p-6">
       <div className="flex items-start gap-3">
@@ -152,25 +154,21 @@ export function ApiUnavailable({ base }: { base: string }) {
           <PlugZap className="h-5 w-5 text-(--danger)" />
         </span>
         <div className="min-w-0">
-          <h2 className="text-sm font-bold text-(--ink)">
-            เชื่อมต่อระบบบุคคลไม่ได้
-          </h2>
-          <p className="mt-1 text-sm text-(--ink-soft)">
-            หน้าจอนี้ดึงข้อมูลจาก workforce API ซึ่งรันเป็นโปรเซสแยก
-            ตอนนี้เรียกไม่สำเร็จที่{" "}
+          <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k354")}</h2>
+          <p className="mt-1 text-sm text-(--ink-soft)">{tx.raw("k355")}{" "}
             <code className="rounded bg-(--bg-soft) px-1 py-0.5 font-mono text-xs">
               {base}
             </code>
           </p>
           <div className="mt-3 rounded-(--radius) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">
-            <p className="mb-1 font-medium text-(--ink)">วิธีเริ่มใช้งาน</p>
+            <p className="mb-1 font-medium text-(--ink)">{tx.raw("k356")}</p>
             <ol className="ml-4 list-decimal space-y-0.5">
-              <li>ตั้ง env ของ workforce (ดู docs/workforce_integration.md)</li>
+              <li>{tx.raw("k357")}</li>
               <li>
-                <code className="font-mono">pnpm wf:migrate</code> แล้ว{" "}
+                <code className="font-mono">pnpm wf:migrate</code>{tx.raw("k358")}{" "}
                 <code className="font-mono">pnpm wf:sync</code>
               </li>
-              <li>สตาร์ต API แล้วตั้ง <code className="font-mono">WORKFORCE_API_BASE</code></li>
+              <li>{tx.raw("k359")}<code className="font-mono">WORKFORCE_API_BASE</code></li>
             </ol>
           </div>
         </div>
@@ -190,24 +188,18 @@ export function NoPermission({
   what: string;
   required?: string[];
 }) {
+  const tx = useHrUiTx();
   return (
     <Card className="p-5">
       <div className="flex items-start gap-3">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-(--tone-warn)" />
         <div className="min-w-0">
-          <p className="text-sm font-medium text-(--ink)">
-            คุณไม่มีสิทธิ์ดู{what}
+          <p className="text-sm font-medium text-(--ink)">{tx.raw("k360")}{what}
           </p>
-          <p className="mt-1 text-sm text-(--ink-soft)">
-            สิทธิ์ของระบบบุคคลมาจากบทบาทที่กำหนดใน{" "}
-            <Link href="/admin/roles" className="text-(--app-strong) hover:underline">
-              หลังบ้าน → บทบาท &amp; สิทธิ์
-            </Link>{" "}
-            แล้ว sync เข้า workforce
-          </p>
+          <p className="mt-1 text-sm text-(--ink-soft)">{tx.raw("k361")}{" "}
+            <Link href="/admin/roles" className="text-(--app-strong) hover:underline">{tx.raw("k362")}</Link>{" "}{tx.raw("k363")}</p>
           {required && required.length > 0 && (
-            <p className="mt-2 font-mono text-xs text-(--ink-soft)">
-              ต้องมี: {required.join(", ")}
+            <p className="mt-2 font-mono text-xs text-(--ink-soft)">{tx.raw("k364")}{required.join(", ")}
             </p>
           )}
         </div>
@@ -251,12 +243,13 @@ export function ApiProblem({
  * การซ่อนทำให้ผู้ใช้เห็นหน้าเปล่าแล้วคิดว่าระบบพัง โดยไม่มีอะไรบอกว่าต้องทำอะไรต่อ
  */
 export function NotProvisioned({ what }: { what?: string }) {
+  const tx = useHrUiTx();
   return (
     <ApiProblem
-      heading="ระบบบุคคลของบริษัทนี้ยังตั้งต้นไม่เสร็จ"
+      heading={tx.raw("k365")}
       detail={
-        `ยังไม่มีนิติบุคคลผูกกับบริษัทนี้ จึงยัง${what ?? "ใช้งานส่วนนี้"}ไม่ได้\n` +
-        "แจ้งผู้ดูแลระบบสูงสุดให้กด \u201cเปิดใช้โมดูลบุคคล\u201d ที่หน้าจัดการบริษัท (/admin/organizations) — กดครั้งเดียวจบ"
+        tx("k367", { p0: String(tx.label(what) ?? tx.raw("k366")) }) +
+        tx.raw("k368")
       }
     />
   );

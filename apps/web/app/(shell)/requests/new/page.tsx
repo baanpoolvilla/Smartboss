@@ -29,10 +29,9 @@ const roleLabel = (roles: string[], en = false) => roles.map((r) => (en ? ROLE_E
 export default async function NewRequestPage({ searchParams }: { searchParams: Promise<{ kind?: string; from?: string; who?: string }> }) {
   const tx = await getTx("req");
   const en = tx.raw("lang") === "en";
-  const ceo = await ceoTitle();
   const session = await requireOrg();
   const sp = await searchParams;
-  const data = await readData("requests.new", { from: sp.from, who: sp.who });
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("requests.new", { from: sp.from, who: sp.who })]);
   if ("redirect" in data) redirect(data.redirect);
   const { viewer, source, kinds, people, properties, workOrders, vendors, settings, me, advance, workerOnly, today } = data;
   const repeat: EditInitial | undefined = source

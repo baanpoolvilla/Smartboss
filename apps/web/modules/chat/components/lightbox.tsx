@@ -14,6 +14,7 @@ import { useBlackSystemBars } from "@/lib/black-system-bars";
 import { ChatAvatar } from "./chat-avatar";
 import { slideStyle, useSwipePager } from "@/lib/swipe-pager";
 import { MAX_ZOOM, MIN_ZOOM, useImageZoom } from "@/lib/use-image-zoom";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /** รูปในหน้าดูเต็มจอ — messageId มีเมื่อเปิดจากแชท (ใช้ตอนบันทึกลงอัลบั้ม) */
 export type LightboxItem = ChatAttachment & { messageId?: string };
@@ -54,6 +55,7 @@ export function Lightbox({
   /** ดินสอ: วาด/เขียนบนรูปนี้ แล้วส่งไฟล์ใหม่ให้ผู้เรียกแนบเข้าช่องพิมพ์ (รูปเดิมไม่เปลี่ยน) */
   onEditImage?: (file: File) => void;
 }) {
+  const tx = useChatTx();
   const [i, setI] = useState(index);
   useBackToClose(true, onClose);
   const item = items[i];
@@ -100,9 +102,9 @@ export function Lightbox({
       if (!edited) return;
       onClose();
       onEditImage(edited);
-      toast.success("แนบรูปที่วาดแล้วในช่องพิมพ์ — กดส่งได้เลย");
+      toast.success(tx.raw("k311"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "วาดบนรูปนี้ไม่ได้");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k224"));
     } finally {
       setEditing(false);
     }
@@ -134,7 +136,7 @@ export function Lightbox({
       className={`group fixed inset-0 ${onTop ? "z-[110]" : "z-[80]"} flex flex-col bg-black text-white`}
       role="dialog"
       aria-modal="true"
-      aria-label="ดูรูปภาพ"
+      aria-label={tx.raw("k312")}
     >
       {/* หน้าตาเดียวกันทุกตัวดูรูป (แชท/ซ่อมบำรุง = ไฟล์นี้, รายงาน/งาน = report-image-lightbox.tsx):
           ซ้ายบน = ใครส่ง เมื่อไร · ขวาบน = ปุ่ม (✕ ขวาสุด) · ล่างกลาง = ลำดับ + รูปย่อ — ทุกอย่างลอยทับรูป
@@ -154,7 +156,7 @@ export function Lightbox({
               {info?.text && <p className="truncate text-xs text-white/85">{info.text}</p>}
               {item.expiresAt && (
                 <p className="truncate text-[11px] text-white/60">
-                  {daysUntilExpiry(item.expiresAt) === 0 ? "หมดอายุวันนี้" : `หมดอายุใน ${daysUntilExpiry(item.expiresAt)} วัน`}
+                  {daysUntilExpiry(item.expiresAt) === 0 ? tx.raw("k313") : tx("k314", { p0: String(daysUntilExpiry(item.expiresAt)) })}
                 </p>
               )}
             </div>
@@ -166,34 +168,34 @@ export function Lightbox({
         <div className="hidden shrink-0 items-center gap-2 sm:flex">
           {item.kind === "image" && (
             <div className="flex items-center gap-0.5 rounded-full bg-black/65 p-0.5 ring-1 ring-white/25 backdrop-blur-sm">
-              <button type="button" onClick={() => zoom.zoomBy(-0.75)} disabled={zoom.scale <= MIN_ZOOM} className="flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="ย่อรูป">
+              <button type="button" onClick={() => zoom.zoomBy(-0.75)} disabled={zoom.scale <= MIN_ZOOM} className="flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent" aria-label={tx.raw("k315")}>
                 <Minus className="h-4 w-4" />
               </button>
-              <button type="button" onClick={zoom.reset} title="พอดีจอ" className="w-11 select-none text-center text-xs tabular-nums text-white/80">
+              <button type="button" onClick={zoom.reset} title={tx.raw("k316")} className="w-11 select-none text-center text-xs tabular-nums text-white/80">
                 {Math.round(zoom.scale * 100)}%
               </button>
-              <button type="button" onClick={() => zoom.zoomBy(0.75)} disabled={zoom.scale >= MAX_ZOOM} className="flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent" aria-label="ขยายรูป">
+              <button type="button" onClick={() => zoom.zoomBy(0.75)} disabled={zoom.scale >= MAX_ZOOM} className="flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent" aria-label={tx.raw("k317")}>
                 <Plus className="h-4 w-4" />
               </button>
             </div>
           )}
           {onSaveToAlbum && (
-            <button type="button" onClick={() => onSaveToAlbum(item)} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" title="บันทึกลงอัลบั้ม — ไม่หมดอายุ" aria-label="บันทึกลงอัลบั้ม">
+            <button type="button" onClick={() => onSaveToAlbum(item)} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" title={tx.raw("k318")} aria-label={tx.raw("k319")}>
               <BookImage className="h-5 w-5" />
             </button>
           )}
-          <a href={downloadUrl(item)} onClick={saveToPhotosOnClick(item)} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" aria-label="ดาวน์โหลด" title="ดาวน์โหลด">
+          <a href={downloadUrl(item)} onClick={saveToPhotosOnClick(item)} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" aria-label={tx.raw("k320")} title={tx.raw("k320")}>
             <Download className="h-5 w-5" />
           </a>
         </div>
         {/* ดินสอแสดงตลอดทั้งคอมและมือถือ — แก้รูปง่าย ๆ เป็นงานที่ใช้บ่อย ไม่ซ่อนใน "⋯" */}
         {onEditImage && item.kind === "image" && (
-          <button type="button" onClick={() => void editImage()} disabled={editing} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" title="วาด/เขียนบนรูปนี้ แล้วแนบส่ง" aria-label="วาดบนรูป">
+          <button type="button" onClick={() => void editImage()} disabled={editing} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" title={tx.raw("k321")} aria-label={tx.raw("k322")}>
             {editing ? <Loader2 className="h-5 w-5 animate-spin" /> : <Pencil className="h-5 w-5" />}
           </button>
         )}
         <div className="relative shrink-0 sm:hidden">
-          <button type="button" onClick={() => setMoreOpen((v) => !v)} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" aria-label="ตัวเลือกเพิ่มเติม" aria-expanded={moreOpen}>
+          <button type="button" onClick={() => setMoreOpen((v) => !v)} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" aria-label={tx.raw("k323")} aria-expanded={moreOpen}>
             <MoreHorizontal className="h-6 w-6" />
           </button>
           {moreOpen && (
@@ -208,19 +210,17 @@ export function Lightbox({
                     onSaveToAlbum(item);
                   }}
                 >
-                  <BookImage className="h-5 w-5 shrink-0" /> บันทึกลงอัลบั้ม
-                </button>
+                  <BookImage className="h-5 w-5 shrink-0" />{tx.raw("k324")}</button>
               )}
               <a role="menuitem" href={downloadUrl(item)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] active:bg-white/10 disabled:opacity-50" onClick={(e) => {
                   setMoreOpen(false);
                   saveToPhotosOnClick(item)(e);
                 }}>
-                <Download className="h-5 w-5 shrink-0" /> ดาวน์โหลด
-              </a>
+                <Download className="h-5 w-5 shrink-0" />{tx.raw("k325")}</a>
             </div>
           )}
         </div>
-        <button type="button" onClick={onClose} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" aria-label="ปิด">
+        <button type="button" onClick={onClose} className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-black/65 px-2.5 text-sm text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 disabled:opacity-50" aria-label={tx.raw("k287")}>
           <X className="h-6 w-6" />
         </button>
       </div>
@@ -243,7 +243,7 @@ export function Lightbox({
                 type="button"
                 onClick={() => setI(k)}
                 className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-md bg-white/10 transition-opacity ${k === i ? "ring-2 ring-white" : "opacity-50 hover:opacity-80"}`}
-                aria-label={`ไปที่รูปที่ ${k + 1}`}
+                aria-label={tx("k326", { p0: String(k + 1) })}
               >
                 {it.kind === "video" && !it.thumbUrl ? (
                   <Play className="absolute inset-0 m-auto h-4 w-4 text-white" fill="currentColor" />
@@ -322,7 +322,7 @@ export function Lightbox({
               go(-1);
             }}
             className="absolute left-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 sm:flex transition-opacity duration-200 group-data-[dismissing]:opacity-0 group-data-[chrome-hidden]:opacity-0 group-data-[chrome-hidden]:pointer-events-none"
-            aria-label="รูปก่อนหน้า"
+            aria-label={tx.raw("k327")}
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -335,7 +335,7 @@ export function Lightbox({
               go(1);
             }}
             className="absolute right-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/75 sm:flex transition-opacity duration-200 group-data-[dismissing]:opacity-0 group-data-[chrome-hidden]:opacity-0 group-data-[chrome-hidden]:pointer-events-none"
-            aria-label="รูปถัดไป"
+            aria-label={tx.raw("k328")}
           >
             <ChevronRight className="h-6 w-6" />
           </button>

@@ -3,6 +3,8 @@ import type { ModuleManifest } from "@/module-registry";
 
 import { CHAT_PAGE_PATH } from "@/modules/chat/constants";
 import { CHAT_PERMS } from "@/modules/chat/permissions";
+import { LINE_INBOX_CODE, LINE_INBOX_PATH } from "@/modules/line_inbox/constants";
+import { LINE_INBOX_PERMS } from "@/modules/line_inbox/permissions";
 import { ChatNavBadge } from "@/modules/chat/components/chat-nav-badge";
 import { CHAT_REPORT_BASE, CHAT_REPORT_CODE, REPORT_FEED_PATH, REPORT_TASK_CODE } from "./constants";
 import { REPORT_TASK_PERMS } from "./permissions";
@@ -33,6 +35,14 @@ export const chatReportManifest: ModuleManifest = {
       badge: createElement(ChatNavBadge),
     },
     {
+      label: "แชทพาร์ทเนอร์ LINE",
+      shortLabel: "พาร์ทเนอร์",
+      path: LINE_INBOX_PATH,
+      permission: LINE_INBOX_PERMS.access,
+      icon: "MessageCircle",
+      requiresModule: LINE_INBOX_CODE,
+    },
+    {
       label: "รายงาน",
       path: REPORT_FEED_PATH,
       permission: REPORT_TASK_PERMS.reportView,
@@ -40,5 +50,5 @@ export const chatReportManifest: ModuleManifest = {
       badge: createElement(ReportActivityNavBadge),
     },
   ],
-  permissions: [CHAT_PERMS.access, REPORT_TASK_PERMS.reportView],
+  permissions: [CHAT_PERMS.access, REPORT_TASK_PERMS.reportView, LINE_INBOX_PERMS.access],
 };

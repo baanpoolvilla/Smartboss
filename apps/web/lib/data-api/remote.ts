@@ -44,6 +44,7 @@ export const listOutings = (_orgId: string): R<"outings"> => callData("outings")
 export const outingTableReady = (_orgId: string): R<"outingTableReady"> => callData("outingTableReady");
 export const outingsInRange = (_orgId: string, from: string, to: string): R<"outingsInRange"> => callData("outingsInRange", from, to);
 export const loadLeaveHistory = (_orgId: string, from: string, to: string): R<"leaveHistory"> => callData("leaveHistory", from, to);
+export const loadLeaveScope = (_session: unknown): R<"leaveScope"> => callData("leaveScope");
 export const loadLeaveUsage = (history: Parameters<M["leaveUsage"]>[1]): R<"leaveUsage"> => callData("leaveUsage", history);
 export const loadOtMarks = async (_orgId: string, from: string, to: string, nameOf: (employmentId: string, fallback: string) => string): R<"otMarks"> => {
   const marks = await callData("otMarks", from, to);

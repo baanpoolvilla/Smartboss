@@ -17,6 +17,8 @@ import { ChatReportTileBadge } from "@/modules/report_task/components/shared/cha
 import { PROJECTS_CODE } from "@/modules/report_task/constants";
 import { NotifCountBadge } from "@/modules/notifications/notif-count-badge";
 import { OnboardingHomeCard } from "@/components/shell/onboarding-home-card";
+import { Suspense } from "react";
+import { ApprovalsHomeLink } from "@/modules/approvals/components/home-link";
 import { callData } from "@/lib/data-api/call";
 import { configuredSupportOrg, isSupportOrg } from "@/modules/admin/support-org";
 
@@ -200,7 +202,12 @@ export default async function HomePage() {
       </header>
 
       {/* เริ่มต้นใช้งาน / วันแรกของคุณ (13/12/2569) */}
-      {session?.orgId && <OnboardingHomeCard session={{ ...session, orgId: session.orgId }} />}
+      {session?.orgId && (
+        <Suspense fallback={null}>
+          <ApprovalsHomeLink />
+        </Suspense>
+      )}
+      {session?.orgId && <OnboardingHomeCard self={homeOrg?.signupSource === "self"} session={{ ...session, orgId: session.orgId }} />}
 
       {/* จอเล็กเรียงบนล่าง (เส้นคั่นเป็นขีดแนวนอน) — md ขึ้นไปแยกซ้าย-ขวา */}
       <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-0">

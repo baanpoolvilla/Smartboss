@@ -26,8 +26,10 @@ import { useBackToClose } from "@/lib/back-to-close";
 import { startCall, useCallStore } from "../lib/call-controller";
 import { GroupOtherRoomsBar, GroupRoomPicker } from "./group-room-picker";
 import { rememberGroupRoom } from "../lib/project-group-rooms";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 function SearchBar({ channelId, onClose }: { channelId: string; onClose: () => void }) {
+  const tx = useChatTx();
   const users = useChatStore((s) => s.users);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ term: string; messages: ChatMessageDTO[] } | null>(null);
@@ -51,15 +53,15 @@ function SearchBar({ channelId, onClose }: { channelId: string; onClose: () => v
     <div className="relative border-b border-(--line) bg-(--bg) px-3 py-2">
       <div className="flex items-center gap-2 rounded-xl bg-(--bg-soft) px-3 py-1.5">
         <Search className="h-4 w-4 text-(--ink-soft)" />
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาข้อความในห้องนี้" className="min-w-0 flex-1 bg-transparent text-base focus:outline-none sm:text-sm" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx.raw("k139")} className="min-w-0 flex-1 bg-transparent text-base focus:outline-none sm:text-sm" />
         {loading && <Loader2 className="h-4 w-4 animate-spin text-(--ink-soft)" />}
-        <button type="button" onClick={onClose} className="rounded-full p-0.5 text-(--ink-soft) hover:bg-(--line)" aria-label="ปิดการค้นหา">
+        <button type="button" onClick={onClose} className="rounded-full p-0.5 text-(--ink-soft) hover:bg-(--line)" aria-label={tx.raw("k140")}>
           <X className="h-4 w-4" />
         </button>
       </div>
       {results && (
         <div className="absolute inset-x-3 top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-xl border border-(--line) bg-(--bg) py-1 shadow-xl">
-          {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-(--ink-soft)">ไม่พบข้อความ</p>}
+          {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-(--ink-soft)">{tx.raw("k141")}</p>}
           {results.map((m) => (
             <button
               key={m.id}
@@ -73,9 +75,9 @@ function SearchBar({ channelId, onClose }: { channelId: string; onClose: () => v
               <ChatAvatar name={users[m.authorId]?.name ?? "?"} src={users[m.authorId]?.avatarUrl} colorKey={m.authorId} className="h-8 w-8" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline gap-2">
-                  <span className="truncate text-[13px] font-medium text-(--ink)">{users[m.authorId]?.name ?? "สมาชิก"}</span>
+                  <span className="truncate text-[13px] font-medium text-(--ink)">{users[m.authorId]?.name ?? tx.raw("k142")}</span>
                   <span className="shrink-0 text-[11px] text-(--ink-soft)">
-                    {formatDayLabel(m.createdAt)} {formatClock(m.createdAt)}
+                    {formatDayLabel(m.createdAt, tx.en)} {formatClock(m.createdAt)}
                   </span>
                 </span>
                 <span className="line-clamp-2 text-[12.5px] text-(--ink-soft)">{m.body}</span>
@@ -89,6 +91,7 @@ function SearchBar({ channelId, onClose }: { channelId: string; onClose: () => v
 }
 
 function AnnouncementBar({ channelId, canManage, channelType }: { channelId: string; canManage: boolean; channelType: string }) {
+  const tx = useChatTx();
   const announcement = useChatStore((s) => s.details[channelId]?.announcement);
   const users = useChatStore((s) => s.users);
   const [expanded, setExpanded] = useState(false);
@@ -98,21 +101,21 @@ function AnnouncementBar({ channelId, canManage, channelType }: { channelId: str
     <div className="flex items-start gap-2.5 border-b border-(--line) bg-(--bg) px-3 py-2">
       <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-(--chat-accent)" />
       <button type="button" onClick={() => void jumpToMessage(channelId, announcement.id)} className="min-w-0 flex-1 text-left">
-        <p className="text-[11px] font-semibold text-(--chat-accent-strong)">ประกาศ · {users[announcement.authorId]?.name ?? "สมาชิก"}</p>
+        <p className="text-[11px] font-semibold text-(--chat-accent-strong)">{tx.raw("k143")}{users[announcement.authorId]?.name ?? tx.raw("k142")}</p>
         <p className={cn("text-[13px] text-(--ink)", expanded ? "whitespace-pre-wrap" : "truncate")}>
-          {announcement.body || attachmentLabel(announcement.attachments[0]?.kind ?? null)}
+          {announcement.body || attachmentLabel(announcement.attachments[0]?.kind ?? null, tx.en)}
         </p>
       </button>
-      <button type="button" onClick={() => setExpanded((v) => !v)} className="rounded-full p-1 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={expanded ? "ย่อ" : "ขยาย"}>
+      <button type="button" onClick={() => setExpanded((v) => !v)} className="rounded-full p-1 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={expanded ? tx.raw("k144") : tx.raw("k145")}>
         {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
       </button>
       {canUnpin && (
         <button
           type="button"
-          onClick={() => api.updateChannel(channelId, { announcementId: null }).catch(() => toast.error("เอาประกาศออกไม่สำเร็จ"))}
+          onClick={() => api.updateChannel(channelId, { announcementId: null }).catch(() => toast.error(tx.raw("k146")))}
           className="rounded-full p-1 text-(--ink-soft) hover:bg-(--bg-soft)"
-          aria-label="เอาประกาศออก"
-          title="เอาประกาศออก"
+          aria-label={tx.raw("k147")}
+          title={tx.raw("k147")}
         >
           <X className="h-4 w-4" />
         </button>
@@ -136,6 +139,7 @@ export function ChatRoom({
   /** ห้องในหัวข้อโปรเจกต์: สลับไปห้องอื่นของหัวข้อเดียวกัน (dropdown ใต้ชื่อหัวข้อ) */
   onSwitchRoom?: (id: string) => void;
 }) {
+  const tx = useChatTx();
   const users = useChatStore((s) => s.users);
   const onlineIds = useChatStore((s) => s.onlineIds);
   const meId = useChatStore((s) => s.meId);
@@ -171,7 +175,7 @@ export function ChatRoom({
   useEffect(() => {
     if (channel.projectGroup) rememberGroupRoom(channel.projectGroup.id, channel.id);
   }, [channel.projectGroup, channel.id]);
-  const title = group ? group.name : channelTitle(channel, meId, users);
+  const title = group ? group.name : channelTitle(channel, meId, users, tx.en);
   const otherId = channel.type === "dm" ? channel.memberIds.find((id) => id !== meId) : undefined;
   const callsEnabled = useCallStore((s) => s.enabled);
   const callBusy = useCallStore((s) => s.phase !== "idle" && s.phase !== "ended");
@@ -179,15 +183,15 @@ export function ChatRoom({
   const subtitle =
     channel.type === "dm"
       ? typingCount > 0
-        ? "กำลังพิมพ์…"
+        ? tx.raw("k148")
         : otherId && onlineIds[otherId]
-          ? "ออนไลน์"
+          ? tx.raw("k108")
           : (users[otherId ?? ""]?.departmentName ?? "")
       : channel.type === "org"
-        ? `ทุกคนในบริษัท · ${Object.keys(users).length} คน`
+        ? tx("k149", { p0: String(Object.keys(users).length) })
         : isKeepChannelId(channel.id)
-          ? "เห็นคนเดียว · ส่งอะไรมาก็เก็บลง Keep ให้"
-          : `${channel.memberIds.length} คน${channel.departmentId ? " · กลุ่มแผนก" : ""}`;
+          ? tx.raw("k150")
+          : tx("k152", { p0: String(channel.memberIds.length), p1: String(channel.departmentId ? tx.raw("k151") : "") });
 
   const mentionable = useMemo(() => {
     if (channel.type === "org") return Object.values(users);
@@ -239,7 +243,7 @@ export function ChatRoom({
         }}
       >
         <header className="relative flex items-center gap-2 border-b border-(--line) bg-(--bg) px-2 py-2 sm:px-3">
-          <button type="button" onClick={onBack} className="rounded-full p-2 text-(--ink) hover:bg-(--bg-soft) md:hidden" aria-label="กลับไปรายการแชท">
+          <button type="button" onClick={onBack} className="rounded-full p-2 text-(--ink) hover:bg-(--bg-soft) md:hidden" aria-label={tx.raw("k153")}>
             <ArrowLeft className="h-5 w-5" />
           </button>
           {group ? (
@@ -249,7 +253,7 @@ export function ChatRoom({
                 type="button"
                 onClick={() => setInfoOpen(true)}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E0E7FF] text-[1.25em] leading-none"
-                aria-label="ข้อมูลห้อง"
+                aria-label={tx.raw("k154")}
               >
                 <span aria-hidden>{group.icon || "📁"}</span>
               </button>
@@ -259,7 +263,7 @@ export function ChatRoom({
                 </button>
                 <span className="flex min-w-0 items-center gap-2">
                   <GroupRoomPicker channel={channel} onSwitch={onSwitchRoom!} />
-                  <span className="shrink-0 text-[12px] text-(--ink-soft)">{channel.memberIds.length} คน</span>
+                  <span className="shrink-0 text-[12px] text-(--ink-soft)">{channel.memberIds.length}{tx.raw("k155")}</span>
                 </span>
               </span>
             </div>
@@ -268,7 +272,7 @@ export function ChatRoom({
             <ChannelAvatar channel={channel} meId={meId} users={users} online={Boolean(otherId && onlineIds[otherId])} size="h-10 w-10" />
             <span className="min-w-0">
               <span className="block truncate text-[15px] font-semibold text-(--ink)">{title}</span>
-              <span className={cn("block truncate text-[12px]", subtitle === "ออนไลน์" || subtitle === "กำลังพิมพ์…" ? "text-(--chat-accent-strong)" : "text-(--ink-soft)")}>
+              <span className={cn("block truncate text-[12px]", subtitle === tx.raw("k108") || subtitle === tx.raw("k148") ? "text-(--chat-accent-strong)" : "text-(--ink-soft)")}>
                 {subtitle}
               </span>
             </span>
@@ -280,21 +284,21 @@ export function ChatRoom({
               onClick={() => void startCall(channel.id, { id: otherId, name: title })}
               disabled={callBusy}
               className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft) disabled:opacity-40"
-              aria-label="โทรด้วยเสียง"
-              title="โทรด้วยเสียง"
+              aria-label={tx.raw("k156")}
+              title={tx.raw("k156")}
             >
               <Phone className="h-5 w-5" />
             </button>
           )}
           {onOpenKeep && isKeepChannelId(channel.id) && (
-            <button type="button" onClick={onOpenKeep} className="rounded-full p-2 text-[#1fa463] hover:bg-(--bg-soft)" aria-label="เปิดคลัง Keep" title="คลัง Keep">
+            <button type="button" onClick={onOpenKeep} className="rounded-full p-2 text-[#1fa463] hover:bg-(--bg-soft)" aria-label={tx.raw("k157")} title={tx.raw("k158")}>
               <Bookmark className="h-5 w-5" />
             </button>
           )}
-          <button type="button" onClick={() => setSearching((v) => !v)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="ค้นหาข้อความ" title="ค้นหาข้อความ">
+          <button type="button" onClick={() => setSearching((v) => !v)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k159")} title={tx.raw("k159")}>
             <Search className="h-5 w-5" />
           </button>
-          <button type="button" onClick={() => setInfoOpen((v) => !v)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label="ข้อมูลห้อง" title="ข้อมูลห้อง">
+          <button type="button" onClick={() => setInfoOpen((v) => !v)} className="rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k154")} title={tx.raw("k154")}>
             <Info className="h-5 w-5" />
           </button>
         </header>
@@ -318,7 +322,7 @@ export function ChatRoom({
           <ClosedRoomBar channelId={channel.id} canReopen={detail.canClose ?? false} />
         ) : isApproveChannelId(channel.id) ? (
           // ห้อง "คำขออนุมัติ" — ข้อความจากระบบ ตอบกลับไม่ได้ (กดปุ่มบนการ์ดแทน)
-          <div className="border-t border-(--line) px-4 py-3 text-center text-xs text-(--ink-soft)">ข้อความจากระบบ · กดอนุมัติ / ตรวจงานบนการ์ดได้เลย</div>
+          <div className="border-t border-(--line) px-4 py-3 text-center text-xs text-(--ink-soft)">{tx.raw("k160")}</div>
         ) : (
           <Composer
             ref={composerRef}
@@ -338,7 +342,7 @@ export function ChatRoom({
         {dragging && (
           <div className="pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-(--chat-accent) bg-(--chat-accent-soft)/90 text-(--chat-accent-strong)">
             <Upload className="h-8 w-8" />
-            <p className="text-sm font-semibold">วางไฟล์เพื่อส่งในห้องนี้</p>
+            <p className="text-sm font-semibold">{tx.raw("k161")}</p>
           </div>
         )}
       </div>
@@ -383,10 +387,10 @@ export function ChatRoom({
             if (!m) return null;
             const author = users[m.authorId];
             return {
-              name: author?.name ?? "สมาชิก",
+              name: author?.name ?? tx.raw("k142"),
               avatarUrl: author?.avatarUrl,
               colorKey: m.authorId,
-              when: formatMessageTime(m.createdAt),
+              when: formatMessageTime(m.createdAt, tx.en),
               text: m.body,
             };
           }}
@@ -410,22 +414,22 @@ export function ChatRoom({
       )}
 
       {readers && (
-        <ChatModal title="ผู้ที่อ่านแล้ว" onClose={() => setReaders(null)}>
+        <ChatModal title={tx.raw("k162")} onClose={() => setReaders(null)}>
           <div className="py-2">
-            <p className="px-4 pb-1 pt-2 text-[12px] font-semibold text-(--ink-soft)">อ่านแล้ว {readerList.read.length}</p>
+            <p className="px-4 pb-1 pt-2 text-[12px] font-semibold text-(--ink-soft)">{tx.raw("k163")}{readerList.read.length}</p>
             {readerList.read.map((id) => (
               <div key={id} className="flex items-center gap-3 px-4 py-1.5">
                 <ChatAvatar name={users[id]?.name ?? "?"} src={users[id]?.avatarUrl} colorKey={id} className="h-8 w-8" />
-                <span className="text-sm text-(--ink)">{users[id]?.name ?? "สมาชิก"}</span>
+                <span className="text-sm text-(--ink)">{users[id]?.name ?? tx.raw("k142")}</span>
               </div>
             ))}
             {readerList.unread.length > 0 && channel.type !== "org" && (
               <>
-                <p className="px-4 pb-1 pt-3 text-[12px] font-semibold text-(--ink-soft)">ยังไม่อ่าน {readerList.unread.length}</p>
+                <p className="px-4 pb-1 pt-3 text-[12px] font-semibold text-(--ink-soft)">{tx.raw("k164")}{readerList.unread.length}</p>
                 {readerList.unread.map((id) => (
                   <div key={id} className="flex items-center gap-3 px-4 py-1.5 opacity-60">
                     <ChatAvatar name={users[id]?.name ?? "?"} src={users[id]?.avatarUrl} colorKey={id} className="h-8 w-8" />
-                    <span className="text-sm text-(--ink)">{users[id]?.name ?? "สมาชิก"}</span>
+                    <span className="text-sm text-(--ink)">{users[id]?.name ?? tx.raw("k142")}</span>
                   </div>
                 ))}
               </>
@@ -439,11 +443,12 @@ export function ChatRoom({
 
 /** แทนช่องพิมพ์ในห้องที่ปิดแล้ว — คนที่ปิดได้ (ผู้ดูแลโปรเจกต์/แอดมินห้อง) เปิดกลับได้ทันที */
 export function ClosedRoomBar({ channelId, canReopen }: { channelId: string; canReopen: boolean }) {
+  const tx = useChatTx();
   const [busy, setBusy] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-(--line) bg-(--bg-soft) px-4 py-3 text-sm text-(--ink-soft)">
       <Lock className="h-4 w-4 shrink-0" />
-      <span className="min-w-0 flex-1">ห้องนี้ปิดแล้ว · อ่านย้อนหลังได้ แต่ส่งข้อความใหม่ไม่ได้</span>
+      <span className="min-w-0 flex-1">{tx.raw("k165")}</span>
       {canReopen && (
         <button
           type="button"
@@ -452,19 +457,17 @@ export function ClosedRoomBar({ channelId, canReopen }: { channelId: string; can
             setBusy(true);
             try {
               await api.updateChannel(channelId, { closed: false });
-              toast.success("เปิดห้องอีกครั้งแล้ว");
+              toast.success(tx.raw("k166"));
               void loadDetail(channelId);
               void loadChannels();
             } catch (err) {
-              toast.error(err instanceof Error ? err.message : "เปิดห้องไม่สำเร็จ");
+              toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k167"));
             } finally {
               setBusy(false);
             }
           }}
           className="shrink-0 cursor-pointer rounded-lg border border-(--line) bg-(--bg) px-3 py-1.5 text-xs font-semibold text-(--ink) hover:bg-(--bg-soft) disabled:opacity-50"
-        >
-          เปิดห้องอีกครั้ง
-        </button>
+        >{tx.raw("k168")}</button>
       )}
     </div>
   );

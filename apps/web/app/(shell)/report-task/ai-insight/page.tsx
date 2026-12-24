@@ -24,8 +24,10 @@ import {
   TONE_ICON,
   SEVERITY_CLASS,
 } from "@/modules/report_task/components/dashboard/ai-insight-shared";
+import { useReportPagesTx } from "@/lib/area-tx/report-pages";
 
 export default function AiInsightDetailPage() {
+  const tx = useReportPagesTx();
   const router = useRouter();
   const { enabled, autoMode, setAutoMode, status, analyzing, error, runAnalysis } = useAiInsight();
   const [showKpis, setShowKpis] = useState(true);
@@ -36,8 +38,7 @@ export default function AiInsightDetailPage() {
       onClick={() => router.push(REPORT_TASK_BASE)}
       className="inline-flex items-center gap-1 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)] self-start"
     >
-      <ArrowLeft className="h-3.5 w-3.5" /> กลับไปแดชบอร์ด
-    </button>
+      <ArrowLeft className="h-3.5 w-3.5" />{tx.raw("k18")}</button>
   );
 
   if (!status || !status.unlocked || !enabled) {
@@ -45,7 +46,7 @@ export default function AiInsightDetailPage() {
       <div className="flex flex-col gap-4 pt-4 lg:pt-6">
         {backButton}
         <div className="flex items-center justify-center py-24 text-[var(--ink-soft)]">
-          {!status ? <Loader2 className="h-5 w-5 animate-spin" /> : <p className="text-sm">AI Insight ยังไม่พร้อมใช้งาน — กลับไปเปิดใช้งานที่แดชบอร์ด</p>}
+          {!status ? <Loader2 className="h-5 w-5 animate-spin" /> : <p className="text-sm">{tx.raw("k19")}</p>}
         </div>
       </div>
     );
@@ -89,27 +90,27 @@ export default function AiInsightDetailPage() {
                 </p>
               ) : (
                 <p className="text-[12.5px] text-[var(--ink-soft)]">
-                  {analyzing ? "กำลังวิเคราะห์ข้อมูลทั้งหมด..." : "ยังไม่เคยวิเคราะห์ — กด \"วิเคราะห์ใหม่\" เพื่อเริ่ม"}
+                  {analyzing ? tx.raw("k20") : tx.raw("k21")}
                 </p>
               )}
               {result && (
                 <p className="text-[11.5px] mt-1 flex items-center gap-1.5 flex-wrap">
-                  <span className="font-bold tabular-nums text-[var(--ink)]">{status.state.combinedSuccessRate}% สำเร็จรวม</span>
+                  <span className="font-bold tabular-nums text-[var(--ink)]">{status.state.combinedSuccessRate}{tx.raw("k22")}</span>
                   <span className={cn("text-[10px] font-semibold rounded-full px-1.5 py-0.5", successRateStatus(status.state.combinedSuccessRate).className)}>
-                    {successRateStatus(status.state.combinedSuccessRate).label}
+                    {tx.label(successRateStatus(status.state.combinedSuccessRate).label)}
                   </span>
                   {status.state.companyTrend ? (
                     <>
                       <TrendBadge trend={status.state.companyTrend} goodDir="up" suffix="%" />
-                      <span className="text-[var(--ink-faint)]">จากช่วงก่อนหน้า</span>
+                      <span className="text-[var(--ink-faint)]">{tx.raw("k23")}</span>
                     </>
                   ) : (
-                    <span className="text-[var(--ink-faint)]">ยังไม่มีข้อมูลพอเทียบเทรนด์ (ต้องวิเคราะห์อีก 1-2 รอบ)</span>
+                    <span className="text-[var(--ink-faint)]">{tx.raw("k24")}</span>
                   )}
                 </p>
               )}
               {status.state.generatedAt && (
-                <p className="text-[10.5px] text-[var(--ink-faint)] mt-0.5">อัปเดตล่าสุด {formatGeneratedAt(status.state.generatedAt)}</p>
+                <p className="text-[10.5px] text-[var(--ink-faint)] mt-0.5">{tx.raw("k25")}{formatGeneratedAt(status.state.generatedAt)}</p>
               )}
             </div>
           </div>
@@ -126,7 +127,7 @@ export default function AiInsightDetailPage() {
                 className="flex items-center gap-1 self-start text-[11.5px] font-semibold text-[var(--chart-violet)] hover:underline"
               >
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showKpis && "rotate-180")} />
-                {showKpis ? "ซ่อน KPI" : "แสดง KPI"}
+                {showKpis ? tx.raw("k26") : tx.raw("k27")}
               </button>
               {showKpis && (
                 <div className="overflow-visible rounded-2xl border border-[var(--line)] p-2">
@@ -141,14 +142,12 @@ export default function AiInsightDetailPage() {
                               <Icon className="h-3 w-3" />
                             </span>
                           </div>
-                          <div className="mt-1.5 text-[10.5px] leading-tight text-[var(--ink-soft)]">{s.label}</div>
+                          <div className="mt-1.5 text-[10.5px] leading-tight text-[var(--ink-soft)]">{tx.label(s.label)}</div>
                           <button
                             type="button"
                             onClick={() => setTab("company")}
                             className="mt-2 w-full rounded-lg border border-[var(--line)] py-1 text-[10.5px] font-semibold text-[var(--ink-soft)] transition-colors hover:border-[var(--chart-violet)] hover:text-[var(--chart-violet)]"
-                          >
-                            ดูรายละเอียด
-                          </button>
+                          >{tx.raw("k28")}</button>
                         </div>
                       );
                     })}
@@ -162,10 +161,10 @@ export default function AiInsightDetailPage() {
             <div className="flex items-center gap-1 border-b border-[var(--line)]">
               {(
                 [
-                  ["company", "ภาพรวมบริษัท", null],
-                  ["dept", "รายแผนก", status.state.departments.length],
-                  ["person", "รายคน", status.state.people.length],
-                  ["reco", "ผลของคำแนะนำ", status.state.ledger.length],
+                  ["company", tx.raw("k29"), null],
+                  ["dept", tx.raw("k30"), status.state.departments.length],
+                  ["person", tx.raw("k31"), status.state.people.length],
+                  ["reco", tx.raw("k32"), status.state.ledger.length],
                 ] as const
               ).map(([key, label, count]) => (
                 <button
@@ -187,7 +186,7 @@ export default function AiInsightDetailPage() {
           {result && tab === "dept" && (
             <div className="flex flex-col gap-2">
               {status.state.departments.length === 0 ? (
-                <p className="text-[12px] text-[var(--ink-faint)] text-center py-6">ไม่มีแผนกที่มีปัญหาค้างอยู่ในรอบนี้</p>
+                <p className="text-[12px] text-[var(--ink-faint)] text-center py-6">{tx.raw("k33")}</p>
               ) : (
                 <CollapsibleList
                   items={status.state.departments}
@@ -200,10 +199,10 @@ export default function AiInsightDetailPage() {
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <div className="flex items-center gap-1.5">
                             <span className="text-[12.5px] font-semibold text-[var(--ink)]">{d.name}</span>
-                            <span className="text-[10px] text-[var(--ink-faint)]">{d.headcount} คน</span>
+                            <span className="text-[10px] text-[var(--ink-faint)]">{d.headcount}{tx.raw("k34")}</span>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <span className={cn("text-[10px] font-semibold rounded-full px-2 py-0.5", status_.className)}>{status_.label}</span>
+                            <span className={cn("text-[10px] font-semibold rounded-full px-2 py-0.5", status_.className)}>{tx.label(status_.label)}</span>
                             <span className="text-[13px] font-bold tabular-nums text-[var(--ink)]">{d.successRate}%</span>
                             <TrendBadge trend={d.trend} goodDir="up" suffix="pp" />
                           </div>
@@ -244,7 +243,7 @@ export default function AiInsightDetailPage() {
           {result && tab === "person" && (
             <div className="flex flex-col gap-2">
               {status.state.people.length === 0 ? (
-                <p className="text-[12px] text-[var(--ink-faint)] text-center py-6">ไม่มีใครมีปัญหาค้างอยู่ในรอบนี้</p>
+                <p className="text-[12px] text-[var(--ink-faint)] text-center py-6">{tx.raw("k35")}</p>
               ) : (
                 <CollapsibleList
                   items={status.state.people}
@@ -256,8 +255,8 @@ export default function AiInsightDetailPage() {
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                           <span className="text-[12.5px] font-semibold text-[var(--ink)]">{p.name}</span>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[12px] font-bold tabular-nums text-[var(--ink)]">{p.total} รายการ</span>
-                            {p.trend ? <TrendBadge trend={p.trend} goodDir="down" suffix="%" /> : <span className="text-[10px] text-[var(--ink-faint)]">รอบแรก</span>}
+                            <span className="text-[12px] font-bold tabular-nums text-[var(--ink)]">{p.total}{tx.raw("k2")}</span>
+                            {p.trend ? <TrendBadge trend={p.trend} goodDir="down" suffix="%" /> : <span className="text-[10px] text-[var(--ink-faint)]">{tx.raw("k36")}</span>}
                           </div>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
@@ -295,11 +294,11 @@ export default function AiInsightDetailPage() {
             <div className="flex flex-col gap-2.5 rounded-xl border border-[var(--line)] p-2.5">
               {status.state.rootCauses.length > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">สาเหตุที่พบ</p>
+                  <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k37")}</p>
                   {status.state.rootCauses.map((c, i) => (
                     <div key={i} className="flex items-start gap-2">
                       <span className={cn("text-[10px] font-semibold rounded-full px-2 py-0.5 shrink-0 mt-0.5", c.severity === "high" ? SEVERITY_CLASS.high : SEVERITY_CLASS.mid)}>
-                        {ROOT_CAUSE_LABEL[c.kind]}
+                        {tx.label(ROOT_CAUSE_LABEL[c.kind])}
                       </span>
                       <span className="text-[12px] text-[var(--ink)] flex-1">{c.headline}</span>
                     </div>
@@ -311,12 +310,12 @@ export default function AiInsightDetailPage() {
 
               {result.actions.length > 0 && (
                 <div className="flex flex-col gap-1.5">
-                  <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">ควรทำอะไรต่อ</p>
+                  <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k38")}</p>
                   {result.actions.map((a, i) => (
                     <div key={i}>
                       <div className="flex items-start gap-2">
                         <span className={cn("text-[10px] font-semibold rounded-full px-2 py-0.5 shrink-0 mt-0.5", SEVERITY_CLASS[a.severity])}>
-                          {a.subjectName} · {METRIC_LABEL[a.metricKey]}
+                          {a.subjectName} · {tx.label(METRIC_LABEL[a.metricKey])}
                         </span>
                         <span className="text-[12px] text-[var(--ink)] flex-1">{a.detail}</span>
                       </div>
@@ -330,22 +329,19 @@ export default function AiInsightDetailPage() {
 
           {result && tab === "company" && status.state.forecast && (
             <div className="rounded-lg border border-[var(--line)] px-2.5 py-2 text-[11.5px] text-[var(--ink)]">
-              <span className="font-semibold text-[var(--chart-violet)]">พยากรณ์: </span>
-              ถ้าไม่แก้อะไรเลย อีก 2 สัปดาห์อัตราสำเร็จจะอยู่ที่ราว <b className="tabular-nums">{status.state.forecast.doNothingRate}%</b>, ถ้าแก้ปัญหาอันดับ 1 ได้จะขึ้นเป็น{" "}
+              <span className="font-semibold text-[var(--chart-violet)]">{tx.raw("k39")}</span>{tx.raw("k40")}<b className="tabular-nums">{status.state.forecast.doNothingRate}%</b>{tx.raw("k41")}{" "}
               <b className="tabular-nums">{status.state.forecast.ifPlanRate}%</b>
               {status.state.forecast.clearByDays != null && (
                 <>
-                  {" "}
-                  · เคลียร์งานค้างหมดใน ~<b className="tabular-nums">{status.state.forecast.clearByDays}</b> วันถ้าอัตราเท่าเดิม
-                </>
+                  {" "}{tx.raw("k42")}<b className="tabular-nums">{status.state.forecast.clearByDays}</b>{tx.raw("k43")}</>
               )}
-              {status.state.forecast.confidence === "low" && <span className="text-[var(--ink-faint)]"> (ข้อมูลย้อนหลังยังน้อย ความเชื่อมั่นต่ำ)</span>}
+              {status.state.forecast.confidence === "low" && <span className="text-[var(--ink-faint)]">{tx.raw("k44")}</span>}
             </div>
           )}
 
           {result && tab === "company" && status.state.risks.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">ใกล้เลยกำหนดใน 48 ชม.</p>
+              <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k45")}</p>
               <CollapsibleList
                 items={status.state.risks}
                 keyOf={(r) => `${r.kind}-${r.name}`}
@@ -355,8 +351,7 @@ export default function AiInsightDetailPage() {
                       {r.kind === "task" ? "📋" : "📝"} {r.name}
                     </span>
                     <span className="shrink-0 text-[10.5px] text-[var(--ink-faint)] tabular-nums">
-                      {r.count > 1 ? `${r.count} รายการ · ` : ""}เหลือ {r.dueInDays} วัน
-                    </span>
+                      {r.count > 1 ? tx("k46", { p0: String(r.count) }) : ""}{tx.raw("k47")}{r.dueInDays}{tx.raw("k48")}</span>
                   </div>
                 )}
               />
@@ -366,14 +361,12 @@ export default function AiInsightDetailPage() {
           {result && tab === "reco" && (
             <div className="flex flex-col gap-3">
               {status.state.ledger.length === 0 ? (
-                <p className="text-[12px] text-[var(--ink-faint)] text-center py-6">
-                  ยังไม่มีคำแนะนำที่ติดตามผล — จะเริ่มเก็บหลังวิเคราะห์รอบถัดไปที่ AI ให้คำแนะนำ
-                </p>
+                <p className="text-[12px] text-[var(--ink-faint)] text-center py-6">{tx.raw("k49")}</p>
               ) : (
                 <>
                   {status.state.ledger.filter((r) => r.status !== "resolved").length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">กำลังติดตาม</p>
+                      <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k50")}</p>
                       <CollapsibleList
                         items={status.state.ledger.filter((r) => r.status !== "resolved")}
                         keyOf={(r) => r.id}
@@ -383,7 +376,7 @@ export default function AiInsightDetailPage() {
                   )}
                   {status.state.ledger.filter((r) => r.status === "resolved").length > 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">แก้สำเร็จแล้ว</p>
+                      <p className="text-[10.5px] font-bold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k51")}</p>
                       <CollapsibleList
                         items={status.state.ledger.filter((r) => r.status === "resolved")}
                         keyOf={(r) => r.id}
@@ -407,24 +400,18 @@ export default function AiInsightDetailPage() {
                   }}
                 />
               </div>
-              <span className="text-[11px] text-[var(--ink-faint)]">
-                ใช้ไปแล้ว {status.usage.count}/{status.monthlyLimit} ครั้งเดือนนี้
-              </span>
+              <span className="text-[11px] text-[var(--ink-faint)]">{tx.raw("k52")}{status.usage.count}/{status.monthlyLimit}{tx.raw("k53")}</span>
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <button type="button" className="text-[var(--ink-faint)] hover:text-[var(--ink-soft)]" aria-label="วิเคราะห์แบบไหนเปลืองโควตายังไง">
+                    <button type="button" className="text-[var(--ink-faint)] hover:text-[var(--ink-soft)]" aria-label={tx.raw("k54")}>
                       <Info className="h-3 w-3" />
                     </button>
                   }
                 />
                 <TooltipContent className="max-w-[260px]">
-                  <b>ออโต้</b> — วิเคราะห์ใหม่เองเมื่อผลเก่าเกิน 20 ชม. แล้วมีคนเปิดหน้านี้ (ยังไม่ใช่ตั้งเวลาแม่นยำระดับนาทีทุกวัน) กินโควตาเหมือนกดเอง 1 ครั้งต่อรอบ
-                  <br />
-                  <b>ทำเอง</b> — ไม่มีการวิเคราะห์อัตโนมัติเลย ต้องกด &quot;วิเคราะห์ใหม่&quot; ทุกครั้งที่ต้องการผลใหม่
-                  <br />
-                  แพ็กเกจ <b>{status.plan}</b> ของบริษัทนี้วิเคราะห์ได้ {status.monthlyLimit} ครั้ง/เดือน ไม่ว่าจะเป็นออโต้หรือกดเอง
-                </TooltipContent>
+                  <b>{tx.raw("k55")}</b>{tx.raw("k56")}<br />
+                  <b>{tx.raw("k57")}</b>{tx.raw("k58")}<br />{tx.raw("k59")}<b>{status.plan}</b>{tx.raw("k60")}{status.monthlyLimit}{tx.raw("k61")}</TooltipContent>
               </Tooltip>
             </div>
             <div className="flex items-center gap-1.5">
@@ -436,9 +423,7 @@ export default function AiInsightDetailPage() {
                     "rounded-md px-2 py-1 transition-colors",
                     autoMode === "auto" ? "bg-[var(--chart-violet)] text-white" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                   )}
-                >
-                  ออโต้
-                </button>
+                >{tx.raw("k55")}</button>
                 <button
                   type="button"
                   onClick={() => setAutoMode("manual")}
@@ -446,12 +431,10 @@ export default function AiInsightDetailPage() {
                     "rounded-md px-2 py-1 transition-colors",
                     autoMode === "manual" ? "bg-[var(--chart-violet)] text-white" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                   )}
-                >
-                  ทำเอง
-                </button>
+                >{tx.raw("k57")}</button>
               </div>
               <Button size="sm" variant="outline" disabled={analyzing || status.quotaRemaining <= 0} onClick={() => void runAnalysis()} className="h-7 text-xs">
-                {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : status.quotaRemaining <= 0 ? "ใช้ครบโควตาแล้ว" : "วิเคราะห์ใหม่"}
+                {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : status.quotaRemaining <= 0 ? tx.raw("k62") : tx.raw("k63")}
               </Button>
             </div>
           </div>

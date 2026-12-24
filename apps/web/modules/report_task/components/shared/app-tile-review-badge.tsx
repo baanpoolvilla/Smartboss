@@ -11,6 +11,7 @@ import type { TaskReviewSettings } from "@/modules/report_task/store/task-review
 import type { Task } from "@/modules/report_task/types";
 import type { User, Department } from "@/modules/report_task/types";
 import { fetchEmployeeDirectory } from "@/modules/report_task/lib/employee-directory-fetch";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
  * ของที่สอง tile (รายงานและงาน / Chat & Report) ต้องใช้ร่วมกัน — ดึงครั้งเดียวแล้วใช้ด้วยกัน และจำไว้
@@ -58,6 +59,7 @@ export function AppTileReviewBadge({
   /** นับเพิ่มจากที่อื่น (tile Chat & Report ส่งจำนวนแชทยังไม่อ่านมา) */
   extra?: number;
 } = {}) {
+  const tx = useReportSharedTx();
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -116,8 +118,8 @@ export function AppTileReviewBadge({
   return (
     <span
       className="absolute -right-1 -top-1 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-(--danger) px-1 text-[10px] font-bold text-white ring-2 ring-(--bg)"
-      aria-label={`มีเรื่องรอคุณ ${total} รายการ`}
-      title={`มีเรื่องรอคุณ ${total} รายการ`}
+      aria-label={tx("k140", { p0: String(total) })}
+      title={tx("k140", { p0: String(total) })}
     >
       {total > 9 ? "9+" : total}
     </span>

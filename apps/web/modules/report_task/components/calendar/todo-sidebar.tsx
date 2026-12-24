@@ -12,6 +12,7 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { Check, Plus, Trash2 } from "lucide-react";
 import type { TodoItem } from "@/modules/report_task/types";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 /** Right rail for the To Do calendar tab — same visible range as the grid.
  *  "mine" shows just the viewer's own card. "all" splits into two cards
@@ -40,6 +41,7 @@ export function TodoSidebar({
    *  list twice in two different places. */
   hideMine?: boolean;
 }) {
+  const tx = useCalendarTx();
   const todos = useTodoStore((s) => s.todos);
   const toggleTodo = useTodoStore((s) => s.toggleTodo);
   const removeTodo = useTodoStore((s) => s.removeTodo);
@@ -54,7 +56,7 @@ export function TodoSidebar({
     .filter((t) => t.userId !== viewingAsUserId && !hiddenUserIds.includes(t.userId))
     .sort(sortByDone);
 
-  const period = range.viewType === "timeGridDay" ? "วันนี้" : range.viewType === "timeGridWeek" ? "สัปดาห์นี้" : "เดือนนี้";
+  const period = range.viewType === "timeGridDay" ? tx.raw("k474") : range.viewType === "timeGridWeek" ? tx.raw("k475") : tx.raw("k476");
 
   function row(t: TodoItem, showOwner: boolean) {
     const mine = t.userId === viewingAsUserId;
@@ -64,7 +66,7 @@ export function TodoSidebar({
         <button
           onClick={() => mine && toggleTodo(t.id)}
           disabled={!mine}
-          aria-label={t.done ? "ทำเครื่องหมายว่ายังไม่เสร็จ" : "ทำเครื่องหมายว่าเสร็จแล้ว"}
+          aria-label={t.done ? tx.raw("k216") : tx.raw("k217")}
           className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-[var(--chart-amber)] disabled:opacity-50 disabled:cursor-default"
           style={t.done ? { backgroundColor: "var(--chart-amber)" } : undefined}
         >
@@ -91,8 +93,8 @@ export function TodoSidebar({
         {mine && (
           <button
             onClick={() => removeTodo(t.id)}
-            title="ลบ"
-            aria-label={`ลบ "${t.title}"`}
+            title={tx.raw("k200")}
+            aria-label={tx("k422", { p0: String(t.title) })}
             className="shrink-0 text-[var(--ink-faint)] opacity-0 group-hover:opacity-100 hover:text-[var(--chart-red)] transition-opacity"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -117,11 +119,10 @@ export function TodoSidebar({
             </span>
             {showAdd && onAdd && (
               <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs" onClick={onAdd}>
-                <Plus className="h-3.5 w-3.5" /> เพิ่ม
-              </Button>
+                <Plus className="h-3.5 w-3.5" />{tx.raw("k477")}</Button>
             )}
           </CardTitle>
-          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range)} · คลิกกล่องเพื่อติ๊กเสร็จ · คลิกชื่อเพื่อแก้ไข</p>
+          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range, tx.en)}{tx.raw("k478")}</p>
         </CardHeader>
         <CardContent className="space-y-1.5 max-h-96 overflow-y-auto">
           {items.length === 0 && <p className="text-sm text-[var(--ink-soft)]">{emptyLabel}</p>}
@@ -132,13 +133,13 @@ export function TodoSidebar({
   }
 
   if (scope === "mine") {
-    return hideMine ? null : card(`สิ่งที่ต้องทำของฉัน${period}`, myTodos, "ยังไม่มีสิ่งที่ต้องทำของฉันในช่วงนี้", false, true);
+    return hideMine ? null : card(tx("k479", { p0: String(period) }), myTodos, tx.raw("k480"), false, true);
   }
 
   return (
     <>
-      {!hideMine && card(`สิ่งที่ต้องทำของฉัน${period}`, myTodos, "ยังไม่มีสิ่งที่ต้องทำของฉันในช่วงนี้", false, true)}
-      {card(`สิ่งที่ต้องทำของคนอื่น${period}`, otherTodos, "ยังไม่มีสิ่งที่ต้องทำของใครในช่วงนี้", true, false)}
+      {!hideMine && card(tx("k479", { p0: String(period) }), myTodos, tx.raw("k480"), false, true)}
+      {card(tx("k481", { p0: String(period) }), otherTodos, tx.raw("k482"), true, false)}
     </>
   );
 }

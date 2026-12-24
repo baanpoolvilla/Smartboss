@@ -53,13 +53,13 @@ export function setAccessCookie(store: CookieSetter, token: string): void {
   });
 }
 
-export function setRefreshCookie(store: CookieSetter, token: string): void {
+export function setRefreshCookie(store: CookieSetter, token: string, ttlSeconds: number = ttlToSeconds(REFRESH_TOKEN_TTL)): void {
   store.set({
     ...baseCookie,
     name: COOKIE_REFRESH,
     value: token,
     path: REFRESH_COOKIE_PATH,
-    maxAge: ttlToSeconds(REFRESH_TOKEN_TTL),
+    maxAge: ttlSeconds,
   });
 }
 

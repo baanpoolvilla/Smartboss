@@ -1,5 +1,5 @@
 import { callData } from "@/lib/data-api/call";
-import { loadDayOffOverrides, loadWeeklyDayOff, loadOtMarks, outingsInRange, loadLeaveHistory, loadLeaveUsage } from "@/lib/data-api/remote";
+import { loadDayOffOverrides, loadWeeklyDayOff, loadOtMarks, outingsInRange, loadLeaveHistory, loadLeaveUsage, loadLeaveScope } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requireOrg, hasPermission } from "@smartboss/auth";
@@ -170,12 +170,15 @@ export async function renderCalendarTab(
   // ต้องมีทั้งบทบาทอนุมัติลาในระบบบุคคล และติ๊ก "อนุมัติใบลา/วันหยุด" ที่บทบาทในหลังบ้าน (ผู้ใช้ 8/11/2569)
   const canApprove = me.permissions.includes("workforce.leave.approve") && hasPermission(session, HR_PERMS.leaveApprove);
   const canManageTypes = me.permissions.includes("workforce.scheduling.manage");
+  // หัวหน้าแผนกเห็นใบรออนุมัติ/ปุ่มจัดการ/ประวัติเฉพาะคนในแผนกตัวเอง · ปฏิทินรวมยังเห็นทุกคนเหมือนเดิม
+  const scope = canApprove ? await loadLeaveScope(session) : null;
+  const inScope = (employmentId: string) => scope === null || scope.all || scope.employmentIds.includes(employmentId);
   // ประวัติใครลง/ยกเลิก/สลับ — เห็นเฉพาะคนอนุมัติการลา (อ่านไม่ได้ = ไม่โชว์ ไม่ทำให้ทั้งหน้าพัง)
   const history = canApprove
     ? await loadLeaveHistory(session.orgId, from, to).catch((error: unknown) => {
         console.error("[hr] leave history failed", error);
         return null;
-      })
+      }).then((rows) => rows?.filter((h) => inScope(h.employmentId)) ?? null)
     : null;
 
   // ใบของตัวเองที่ "ยังมีผล" (ไม่ใช่ REJECTED/CANCELLED) — ใช้ starts_on
@@ -193,7 +196,7 @@ export async function renderCalendarTab(
   const canCancelFor = canApprove;
   const requestIdByPersonDate = new Map<string, string>();
   if (canCancelFor) {
-    for (const r of everyone?.items ?? []) {
+    for (const r of (everyone?.items ?? []).filter((x) => inScope(x.employment_id))) {
       if (r.status !== "SUBMITTED" && r.status !== "APPROVED") continue;
       for (const d of datesBetween(r.starts_on, r.ends_on)) requestIdByPersonDate.set(`${r.employment_id}:${d}`, r.id);
     }
@@ -201,7 +204,7 @@ export async function renderCalendarTab(
 
   const forfeitTypeIds = new Set((types?.items ?? []).filter((t) => t.forfeit_swap_since).map((t) => t.id));
   const myForfeited = (mine?.items ?? []).filter((r) => r.status === "FORFEITED");
-  const teamForfeited = canApprove ? (everyone?.items ?? []).filter((r) => r.status === "FORFEITED") : [];
+  const teamForfeited = canApprove ? (everyone?.items ?? []).filter((r) => r.status === "FORFEITED" && inScope(r.employment_id)) : [];
 
   // คำขอสลับวันหยุดที่ยังรออนุมัติยังไม่มีผล — ไม่ขึ้นที่วันใหม่ (วันเดิมยังเป็นวันหยุดอยู่
   // จนกว่าจะอนุมัติ) แต่ผูกไว้กับวันเดิมแทน คีย์ "employment:วันเดิม"
@@ -265,7 +268,7 @@ export async function renderCalendarTab(
     }
   }
 
-  const pending = requests?.items ?? [];
+  const pending = (requests?.items ?? []).filter((r) => inScope(r.employment_id));
   const typeNameOf = new Map((types?.items ?? []).map((t) => [t.id, t.name]));
   // ประเภทที่ปกติอนุมัติทันที (Day-Off) — ใบที่ยังรออยู่และไม่ใช่คำขอสลับ = ลงกระชั้นชิด (approval_notice_days)
   const autoApproveTypeIds = new Set((types?.items ?? []).filter((t) => t.auto_approve).map((t) => t.id));
@@ -396,6 +399,14 @@ export async function renderCalendarTab(
         </SectionCard>
       )}
 
+      {canApprove && scope && !scope.all && (
+        <p className="rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink-soft)" data-testid="leave-scope-note">
+          {scope.employmentIds.length > 0
+            ? en ? "You see requests from the departments you head only." : "คุณเห็นและอนุมัติเฉพาะคนในแผนกที่คุณเป็นหัวหน้า"
+            : en ? "No team in your scope yet — ask an admin to set you as head of a department." : "ยังไม่มีคนในแผนกที่คุณเป็นหัวหน้า จึงไม่มีใบให้อนุมัติ — ให้ผู้ดูแลตั้งหัวหน้าแผนกที่ หลังบ้าน › แผนก"}
+        </p>
+      )}
+
       {canApprove && (
         <SectionCard
           title={tx("k177", { p0: pending.length })}
@@ -483,7 +494,7 @@ export async function renderCalendarTab(
                         <form action={decideLeaveAction} className="max-sm:flex-1">
                           <input type="hidden" name="requestId" value={r.id} />
                           <input type="hidden" name="outcome" value="APPROVED" />
-                          <Button type="submit" size="sm" className="max-sm:h-10 max-sm:w-full">{tx.raw("k204")}</Button>
+                          <Button type="submit" size="sm" className="max-sm:h-11 pointer-coarse:h-11 max-sm:w-full">{tx.raw("k204")}</Button>
                         </form>
                       )}
                       <div className="max-sm:flex-1">

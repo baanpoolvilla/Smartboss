@@ -29,6 +29,9 @@ export const HR_PERMS = {
    * ตอนนี้ต้องติ๊กสิทธิ์นี้ด้วย — migration ให้ทุกบทบาทที่อนุมัติได้อยู่แล้ว แต่ละบริษัทเอาออกเองที่ หลังบ้าน › บทบาท
    */
   leaveApprove: "hr.leave.approve",
+
+  /** อนุมัติได้ทุกแผนก — ไม่มีสิทธิ์นี้ = อนุมัติได้เฉพาะแผนกที่ตั้งเป็นหัวหน้า (modules/hr/lib/leave-scope.ts) */
+  leaveApproveAll: "hr.leave.approve_all",
 } as const;
 
 export const ALL_HR_PERMS: string[] = Object.values(HR_PERMS);
@@ -45,4 +48,5 @@ export const HR_PERM_LABELS: Record<string, string> = {
   [HR_PERMS.payrollApprove]: "อนุมัติและปิดรอบจ่าย",
   [HR_PERMS.settingManage]: "ตั้งค่าการคำนวณเงินเดือน",
   [HR_PERMS.leaveApprove]: "อนุมัติใบลา/วันหยุด (ได้แจ้งเตือนคำขอลา)",
+  [HR_PERMS.leaveApproveAll]: "อนุมัติใบลาได้ทุกแผนก (ไม่ติ๊ก = เฉพาะแผนกที่เป็นหัวหน้า)",
 };

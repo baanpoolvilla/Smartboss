@@ -5,6 +5,7 @@ import { CalendarDays } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/modules/report_task/components/ui/card";
 import { formatDate } from "@/modules/report_task/lib/format";
 import type { CalendarEvent } from "@/modules/report_task/types";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 /**
  * บริษัทใช้ "วันหยุดแบบสะสม" ไหม (มีประเภทลาที่ได้สิทธิ์จากวันหยุดบริษัท — ระบบบุคคล accrues_from_holidays)
@@ -43,6 +44,7 @@ function ymd(d: Date): string {
  * สูงคงที่ วันเยอะก็เลื่อนในการ์ด
  */
 export function CalendarHolidaysCard({ events, range }: { events: CalendarEvent[]; range: { start: Date; end: Date } }) {
+  const tx = useCalendarTx();
   const accrual = useHolidayAccrual();
   // มุมมองเดือน: ช่วงของปฏิทินกินเผื่อสัปดาห์ของเดือนข้างเคียง — เอาเฉพาะเดือนที่ดูอยู่ (เหมือนตารางทีม)
   const span = (range.end.getTime() - range.start.getTime()) / 86_400_000;
@@ -58,13 +60,12 @@ export function CalendarHolidaysCard({ events, range }: { events: CalendarEvent[
     <Card className="border-[var(--line)] shadow-none">
       <CardHeader className="pb-0">
         <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-          <CalendarDays className="h-3.5 w-3.5 text-[var(--ink-soft)]" /> วันหยุดตามปฏิทิน
-          <span className="rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-xs font-normal text-[var(--ink-soft)]">{holidays.length} วัน</span>
+          <CalendarDays className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k109")}<span className="rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-xs font-normal text-[var(--ink-soft)]">{holidays.length}{tx.raw("k110")}</span>
         </CardTitle>
         {accrual === true && (
-          <p className="text-xs text-[var(--ink-soft)]">แสดงให้รู้เท่านั้น — วันนี้ยังทำงานปกติ และได้สิทธิ์ Holiday ไว้เลือกหยุดวันอื่น</p>
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k111")}</p>
         )}
-        {accrual === false && <p className="text-xs text-[var(--ink-soft)]">วันหยุดบริษัท — ทุกคนหยุดวันนี้ ไม่ต้องลงเอง</p>}
+        {accrual === false && <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k112")}</p>}
       </CardHeader>
       <CardContent className="max-h-36 space-y-1 overflow-y-auto">
         {holidays.map((e) => (

@@ -19,7 +19,7 @@ import { useTaskStore } from "@/modules/report_task/store/task-store";
 import type { Task } from "@/modules/report_task/types";
 
 /** เปิดงานอื่นในแผ่นรายละเอียด — หน้าที่ใช้ ?task= อยู่แล้วสลับในที่เดิม · หน้าอื่นไปเปิดบนบอร์ดงาน */
-function useOpenTask() {
+export function useOpenTask() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -56,6 +56,17 @@ export function SubtasksSection({ task }: { task: Task }) {
   if (task.parentId) {
     const parent = tasks.find((t) => t.id === task.parentId);
     if (!parent) return null;
+    // การ์ดมอบต่อ: บอกแค่ว่าใครมอบและเรื่องอะไร — ไม่มีทางกดเข้างานหลัก
+    if (task.delegation) {
+      return (
+        <>
+          <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px] text-[var(--ink-soft)]" data-testid="delegated-from">
+            ↳ มอบต่อจาก <b className="text-[var(--ink)]">{getUser(task.delegation.fromUserId)?.name ?? "?"}</b> · {parent.title}
+          </div>
+          <Separator />
+        </>
+      );
+    }
     return (
       <>
       <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px]">
@@ -69,7 +80,8 @@ export function SubtasksSection({ task }: { task: Task }) {
     );
   }
 
-  const subs = subtasksOf(tasks, task.id);
+  // การ์ดมอบต่อแสดงใต้ข้อในเช็คลิสต์อยู่แล้ว ไม่ซ้ำในรายการงานย่อย
+  const subs = subtasksOf(tasks, task.id).filter((t) => !t.delegation);
   // เพิ่มได้: คนมอบหมาย/หัวหน้า/CEO (แก้งานได้) + คนที่รับงานหลัก (แตกงานของตัวเองเป็นชิ้น ๆ)
   const canAdd = canEditRecord(task.assignedById, task.departmentIds, me) || task.assigneeIds.includes(me);
   if (!subs.length && !canAdd) return null;
@@ -170,7 +182,7 @@ export function SubtaskCountChip({ taskId }: { taskId: string }) {
   // คืนค่าเป็นข้อความ (ค่าเดิม = ไม่ render ใหม่) ไม่ใช่ array ที่สร้างใหม่ทุกครั้ง
   const label = useTaskStore((s) => {
     let n = 0, d = 0;
-    for (const t of s.tasks) if (t.parentId === taskId) { n++; if (t.status === "done") d++; }
+    for (const t of s.tasks) if (t.parentId === taskId && !t.delegation) { n++; if (t.status === "done") d++; }
     return n ? `${d}/${n}` : "";
   });
   if (!label) return null;
@@ -182,9 +194,10 @@ export function SubtaskCountChip({ taskId }: { taskId: string }) {
 }
 
 /** ลิงก์ไปงานหลัก (ใช้บนการ์ด) */
-export function ParentTaskLink({ parentId }: { parentId: string }) {
+export function ParentTaskLink({ parentId, delegatedFrom }: { parentId: string; delegatedFrom?: string }) {
   const parent = useTaskStore((s) => s.tasks.find((t) => t.id === parentId));
   if (!parent) return null;
+  if (delegatedFrom) return <span className="truncate text-[10.5px] text-[var(--ink-soft)]">↳ มอบต่อจาก {getUser(delegatedFrom)?.name ?? "?"}</span>;
   return (
     <Link href={`/report-task/tasks?task=${encodeURIComponent(parent.id)}`} onClick={(e) => e.stopPropagation()}
       className="truncate text-[10.5px] text-[var(--ink-soft)] hover:underline">

@@ -5,11 +5,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/c
 import { Input } from "@/modules/report_task/components/ui/input";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { Link2 } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /** Toolbar "แนบลิงก์" button — a small Popover+Input instead of `window.prompt()`
  * (C13), so it matches the rest of the design system instead of a jarring
  * native browser dialog. */
 export function LinkInsertPopover({ onInsert, className }: { onInsert: (url: string) => void; className?: string }) {
+  const tx = useReportFeedTx();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
 
@@ -28,8 +30,8 @@ export function LinkInsertPopover({ onInsert, className }: { onInsert: (url: str
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
-            aria-label="แนบลิงก์"
-            title="แนบลิงก์"
+            aria-label={tx.raw("k489")}
+            title={tx.raw("k489")}
             className={className}
           >
             <Link2 className="h-3.5 w-3.5" />
@@ -42,7 +44,7 @@ export function LinkInsertPopover({ onInsert, className }: { onInsert: (url: str
             autoFocus
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="วางลิงก์ เช่น example.com"
+            placeholder={tx.raw("k490")}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -51,9 +53,7 @@ export function LinkInsertPopover({ onInsert, className }: { onInsert: (url: str
             }}
             className="h-8 text-xs flex-1"
           />
-          <Button size="sm" className="h-8 shrink-0" onClick={submit} disabled={!value.trim()}>
-            แทรก
-          </Button>
+          <Button size="sm" className="h-8 shrink-0" onClick={submit} disabled={!value.trim()}>{tx.raw("k491")}</Button>
         </div>
       </PopoverContent>
     </Popover>

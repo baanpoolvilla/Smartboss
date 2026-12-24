@@ -144,8 +144,10 @@ export function earliestAfter(pre: Pick<TimelineItem, "kind" | "start" | "end">,
 }
 
 /** คำอธิบายสั้น ๆ ของวิธีรอ — "" = แบบปกติ (เริ่มหลังเสร็จ) */
-export function depRuleLabel(rule?: ProjectDepRule): string {
+export function depRuleLabel(rule?: ProjectDepRule, en = false): string {
   const lag = Math.max(0, Math.round(rule?.lag ?? 0));
+  if (en && rule?.type === "ss") return lag ? `starts ${lag} days after this task starts` : "can start together";
+  if (en) return lag ? `waits ${lag} days after it is done` : "";
   if (rule?.type === "ss") return lag ? `เริ่มหลังงานนี้เริ่ม ${lag} วัน` : "เริ่มพร้อมกันได้";
   return lag ? `รอ ${lag} วันหลังเสร็จ` : "";
 }

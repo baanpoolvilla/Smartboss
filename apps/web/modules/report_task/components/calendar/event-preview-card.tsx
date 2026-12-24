@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from "@/modules/report_task/lib/format";
 import { eventTypeLabels } from "@/modules/report_task/lib/calendar-colors";
 import { Calendar, MapPin, ArrowUpRight, Users as UsersIcon } from "lucide-react";
 import type { CalendarEvent } from "@/modules/report_task/types";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 /**
  * Google-Calendar-style quick look: a small floating card near the clicked
@@ -28,6 +29,7 @@ export function EventPreviewCard({
   onClose: () => void;
   onOpenFull: () => void;
 }) {
+  const tx = useCalendarTx();
   // No SSR-mount guard needed: this only ever renders in response to a
   // client-side click on the calendar grid, never during the initial render.
   const ref = useRef<HTMLDivElement>(null);
@@ -74,7 +76,7 @@ export function EventPreviewCard({
         <span className="h-2.5 w-2.5 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: color }} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-snug break-words">{event.title}</p>
-          <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">{eventTypeLabels[event.type]}</p>
+          <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">{tx.label(eventTypeLabels[event.type])}</p>
         </div>
       </div>
 
@@ -114,8 +116,7 @@ export function EventPreviewCard({
         ) : null}
       </div>
 
-      <Button size="sm" variant="outline" className="w-full mt-3" onClick={onOpenFull}>
-        ดูรายละเอียด <ArrowUpRight className="h-3.5 w-3.5" />
+      <Button size="sm" variant="outline" className="w-full mt-3" onClick={onOpenFull}>{tx.raw("k215")}<ArrowUpRight className="h-3.5 w-3.5" />
       </Button>
     </div>,
     document.body

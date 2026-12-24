@@ -8,19 +8,21 @@ import { StatusChip } from "@/modules/requests/components/ui";
 import { baht, thaiDate } from "@/modules/requests/lib/types";
 import type { OtListRow } from "../lib/ot-list";
 import { hoursLabel } from "../lib/types";
+import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 
 const money = (n: number | null) => (n === null ? "—" : baht(n));
 
 /** รายการ OT ของเดือน — กดที่แถวดูรายละเอียดได้ในหน้านี้เลย ไม่ต้องมีสิทธิ์เบิกจ่าย */
 export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; month: string; canOpen: boolean }) {
+  const tx = usePayUiTx();
   const [open, setOpen] = useState<OtListRow | null>(null);
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-base font-semibold">รายการ OT · ทั้งเดือน{rows?.length ? ` (${rows.length} รายการ)` : ""}</h2>
+      <h2 className="text-base font-semibold">{tx.raw("k131")}{rows?.length ? tx("k132", { p0: String(rows.length) }) : ""}</h2>
       {!rows ? (
-        <p className="text-sm text-(--tone-danger)">โหลดรายการ OT ไม่ได้ ลองรีเฟรชอีกครั้ง</p>
+        <p className="text-sm text-(--tone-danger)">{tx.raw("k133")}</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-(--ink-soft)">เดือนนี้ยังไม่มี OT</p>
+        <p className="text-sm text-(--ink-soft)">{tx.raw("k134")}</p>
       ) : (
         <>
         <ul className="flex flex-col gap-2 md:hidden">
@@ -35,12 +37,12 @@ export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; mon
                   <span className="shrink-0 text-base font-bold tabular-nums">{money(r.amount)}</span>
                 </span>
                 <span className="text-sm text-(--ink-soft) tabular-nums">
-                  {thaiDate(r.date)} · {r.start}–{r.end} ({hoursLabel(r.minutes)})
+                  {thaiDate(r.date, tx.en)} · {r.start}–{r.end} ({hoursLabel(r.minutes, tx.en)})
                 </span>
                 {r.work && <span className="line-clamp-2 break-words text-sm">{r.work}</span>}
                 <span className="flex items-center justify-between gap-2">
                   <StatusChip info={r.status} />
-                  <span className="text-xs font-semibold text-(--ink-soft)">{r.files.length ? `${r.files.length} ไฟล์ · ` : ""}ดูรายละเอียด ›</span>
+                  <span className="text-xs font-semibold text-(--ink-soft)">{r.files.length ? tx("k135", { p0: String(r.files.length) }) : ""}{tx.raw("k136")}</span>
                 </span>
               </button>
             </li>
@@ -50,29 +52,28 @@ export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; mon
           <table className="w-full min-w-[820px] text-sm">
             <thead className="bg-(--bg-soft) text-xs text-(--ink-soft)">
               <tr>
-                {["วันที่", "ชื่อ", "เวลา", "ทำอะไร", "ลงโดย"].map((h) => (
+                {[tx.raw("k137"), tx.raw("k138"), tx.raw("k139"), tx.raw("k140"), tx.raw("k141")].map((h) => (
                   <th key={h} className="px-3 py-2 text-left font-semibold">{h}</th>
                 ))}
-                <th className="px-3 py-2 text-right font-semibold">เงิน OT</th>
-                <th className="px-3 py-2 text-left font-semibold">สถานะ</th>
+                <th className="px-3 py-2 text-right font-semibold">{tx.raw("k142")}</th>
+                <th className="px-3 py-2 text-left font-semibold">{tx.raw("k143")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.key} onClick={() => setOpen(r)} className="cursor-pointer border-t border-(--line) align-top hover:bg-(--bg-soft)">
-                  <td className="whitespace-nowrap px-3 py-2">{thaiDate(r.date)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{thaiDate(r.date, tx.en)}</td>
                   <td className="px-3 py-2 font-medium">
                     {r.name}
                     {r.unlinked && <Unlinked />}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums">
                     {r.start}–{r.end}
-                    <span className="ml-1.5 text-(--ink-soft)">({hoursLabel(r.minutes)})</span>
+                    <span className="ml-1.5 text-(--ink-soft)">({hoursLabel(r.minutes, tx.en)})</span>
                   </td>
                   <td className="max-w-md px-3 py-2">
-                    <div className="line-clamp-2 break-words">{r.work || <span className="text-(--ink-soft)">ไม่ได้ระบุ</span>}</div>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r); }} className="text-xs font-semibold underline">
-                      ดูรายละเอียด{r.files.length ? ` · ${r.files.length} ไฟล์` : ""}
+                    <div className="line-clamp-2 break-words">{r.work || <span className="text-(--ink-soft)">{tx.raw("k144")}</span>}</div>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(r); }} className="text-xs font-semibold underline">{tx.raw("k145")}{r.files.length ? tx("k146", { p0: String(r.files.length) }) : ""}
                     </button>
                   </td>
                   <td className="px-3 py-2 text-(--ink-soft)">{r.byName}</td>
@@ -91,10 +92,12 @@ export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; mon
 }
 
 function Unlinked() {
-  return <span className="ml-1.5 whitespace-nowrap rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">ยังไม่มีในระบบ</span>;
+  const tx = usePayUiTx();
+  return <span className="ml-1.5 whitespace-nowrap rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900">{tx.raw("k147")}</span>;
 }
 
 function Detail({ row: r, month, canOpen, onClose }: { row: OtListRow; month: string; canOpen: boolean; onClose: () => void }) {
+  const tx = usePayUiTx();
   // ไม่ใช้ <dialog> — จะบังหน้าดูไฟล์ (z-200) ตอนกดรูปหลักฐาน
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector('[data-testid="file-preview"]') && onClose();
@@ -111,12 +114,11 @@ function Detail({ row: r, month, canOpen, onClose }: { row: OtListRow; month: st
               {r.name}
               {r.unlinked && <Unlinked />}
             </h3>
-            <span className="flex flex-wrap items-center gap-2 text-sm text-(--ink-soft)">
-              OT วันที่ {thaiDate(r.date)}
+            <span className="flex flex-wrap items-center gap-2 text-sm text-(--ink-soft)">{tx.raw("k148")}{thaiDate(r.date, tx.en)}
               <StatusChip info={r.status} />
             </span>
           </div>
-          <button type="button" onClick={onClose} aria-label="ปิด" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-(--bg-soft)">
+          <button type="button" onClick={onClose} aria-label={tx.raw("k149")} className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-(--bg-soft)">
             <X className="h-5 w-5" />
           </button>
         </header>
@@ -124,32 +126,32 @@ function Detail({ row: r, month, canOpen, onClose }: { row: OtListRow; month: st
         <div className="flex flex-col gap-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <div className="flex flex-col gap-3 rounded-2xl bg-(--bg-soft) p-4">
             <div>
-              <div className="text-xs text-(--ink-soft)">เงิน OT</div>
+              <div className="text-xs text-(--ink-soft)">{tx.raw("k142")}</div>
               <div className="text-3xl font-bold leading-tight tabular-nums">{money(r.amount)}</div>
               {formula && <div className="mt-0.5 text-xs text-(--ink-soft)">{formula}</div>}
               {rate.length > 0 && <div className="text-xs text-(--ink-soft)">{rate.join(" · ")}</div>}
             </div>
             <div className="grid grid-cols-2 gap-3 border-t border-(--line) pt-3">
               <div>
-                <div className="text-xs text-(--ink-soft)">เวลา OT · {hoursLabel(r.minutes)}</div>
+                <div className="text-xs text-(--ink-soft)">{tx.raw("k150")}{hoursLabel(r.minutes, tx.en)}</div>
                 <div className="font-semibold tabular-nums">{r.start}–{r.end}</div>
               </div>
               {r.clock && (
                 <div>
-                  <div className="text-xs text-(--ink-soft)">ลงเวลาวันนั้น</div>
+                  <div className="text-xs text-(--ink-soft)">{tx.raw("k151")}</div>
                   <div className="text-sm font-medium tabular-nums">{r.clock}</div>
                 </div>
               )}
             </div>
           </div>
 
-          <Block title="ทำอะไร">
-            <p className="whitespace-pre-line break-words text-base font-semibold">{r.work || "ไม่ได้ระบุ"}</p>
+          <Block title={tx.raw("k140")}>
+            <p className="whitespace-pre-line break-words text-base font-semibold">{r.work || tx.raw("k144")}</p>
             {r.detail && <p className="whitespace-pre-line break-words text-sm leading-relaxed text-(--ink-soft)">{r.detail}</p>}
           </Block>
 
           {r.files.length > 0 && (
-            <Block title={`หลักฐาน (${r.files.length})`}>
+            <Block title={tx("k152", { p0: String(r.files.length) })}>
               <div className="flex flex-wrap gap-2">
                 {r.files.map((f) => (
                   <a key={f.url} href={`${f.url}?name=${encodeURIComponent(f.name)}`} target="_blank" rel="noreferrer" title={f.name} className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-(--line) bg-(--bg-soft)">
@@ -165,16 +167,14 @@ function Detail({ row: r, month, canOpen, onClose }: { row: OtListRow; month: st
             </Block>
           )}
 
-          <Block title="ประวัติ">
-            <Step label="ลง OT โดย" value={`${r.byName} · ${r.filedAt}`} />
-            {r.decided && <Step label="อนุมัติโดย" value={r.decided} />}
-            {r.code && <Step label="เลขที่ใบ" value={r.code} />}
+          <Block title={tx.raw("k153")}>
+            <Step label={tx.raw("k154")} value={`${r.byName} · ${r.filedAt}`} />
+            {r.decided && <Step label={tx.raw("k155")} value={r.decided} />}
+            {r.code && <Step label={tx.raw("k156")} value={r.code} />}
           </Block>
 
           {r.requestId && canOpen && (
-            <Link href={`/daily-workers/pay/ot?month=${month}&id=${r.requestId}`} className="flex h-11 items-center justify-center rounded-full border border-(--line) text-sm font-semibold hover:bg-(--bg-soft)">
-              เปิดใบ OT
-            </Link>
+            <Link href={`/daily-workers/pay/ot?month=${month}&id=${r.requestId}`} className="flex h-11 items-center justify-center rounded-full border border-(--line) text-sm font-semibold hover:bg-(--bg-soft)">{tx.raw("k157")}</Link>
           )}
         </div>
       </div>

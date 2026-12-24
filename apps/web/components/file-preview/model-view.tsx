@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
 
 import { extOfName, previewApi } from "@/lib/doc-preview";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * ดูไฟล์ 3D ในหน้าดูไฟล์ — three.js โหลดเฉพาะตอนเปิดไฟล์ 3D (ไม่เพิ่มขนาดแอปหน้าอื่น)
@@ -13,6 +14,7 @@ import { extOfName, previewApi } from "@/lib/doc-preview";
 type State = { s: "loading" } | { s: "ok" } | { s: "fail" };
 
 export function ModelView({ url, onFail }: { url: string; onFail: () => void }) {
+  const tx = useCommonTx();
   const box = useRef<HTMLDivElement>(null);
   const resetRef = useRef<() => void>(() => {});
   const [state, setState] = useState<State>({ s: "loading" });
@@ -188,21 +190,18 @@ export function ModelView({ url, onFail }: { url: string; onFail: () => void }) 
       {state.s === "loading" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center text-white">
           <Loader2 className="h-7 w-7 animate-spin" />
-          <p className="mt-3 text-sm">กำลังโหลดโมเดล 3D…</p>
+          <p className="mt-3 text-sm">{tx.raw("k132")}</p>
         </div>
       )}
       {state.s === "ok" && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <p className="rounded-full bg-black/55 px-3 py-1.5 text-xs text-white" data-testid="file-preview-model-ready">
-            ลากเพื่อหมุน · ซูมด้วยล้อเมาส์หรือสองนิ้ว
-          </p>
+          <p className="rounded-full bg-black/55 px-3 py-1.5 text-xs text-white" data-testid="file-preview-model-ready">{tx.raw("k133")}</p>
           <button
             type="button"
             onClick={() => resetRef.current()}
             className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-neutral-900"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> มุมเริ่มต้น
-          </button>
+            <RotateCcw className="h-3.5 w-3.5" />{tx.raw("k134")}</button>
         </div>
       )}
     </div>

@@ -14,6 +14,8 @@ import type { Task, TaskRecurrence, TaskRecurrenceRule, TaskRecurrenceTemplate }
 const MAX_SCAN = 5000;
 
 export const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const EN_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const TH_WEEKDAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 export const TH_WEEKDAYS_SHORT = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 
@@ -168,14 +170,16 @@ export function validateRule(rule: TaskRecurrenceRule): string | null {
   return null;
 }
 
-export function formatThaiDate(s: string, withYear = true): string {
+export function formatThaiDate(s: string, withYear = true, en = false): string {
   const [y, m, d] = parts(s);
+  if (en) return `${d} ${EN_MONTHS[m]}${withYear ? ` ${y}` : ""}`;
   return `${d} ${TH_MONTHS[m]}${withYear ? ` ${y + 543}` : ""}`;
 }
 
 /** "ทุกเดือน วันที่ 25" — สรุปสั้นของตาราง */
-export function describeRule(rule: TaskRecurrenceRule): string {
+export function describeRule(rule: TaskRecurrenceRule, en = false): string {
   const n = Math.max(1, Math.floor(rule.interval) || 1);
+  if (en) return describeRuleEn(rule, n);
   if (rule.freq === "daily") return (n === 1 ? "ทุกวัน" : `ทุก ${n} วัน`) + (rule.skipWeekends ? " (เว้นเสาร์-อาทิตย์)" : "");
   if (rule.freq === "weekly") {
     const days = [...(rule.weekdays ?? [])].sort((a, b) => a - b).map((d) => TH_WEEKDAYS_SHORT[d]).join(", ");
@@ -193,15 +197,34 @@ export function describeRule(rule: TaskRecurrenceRule): string {
   return `${n === 1 ? "ทุกปี" : `ทุก ${n} ปี`} วันที่ ${rule.monthDay ?? 1} ${TH_MONTHS[rule.yearMonth ?? 0]}`;
 }
 
+function describeRuleEn(rule: TaskRecurrenceRule, n: number): string {
+  const every = (unit: string) => (n === 1 ? `Every ${unit}` : `Every ${n} ${unit}s`);
+  if (rule.freq === "daily") return every("day") + (rule.skipWeekends ? " (not Sat-Sun)" : "");
+  if (rule.freq === "weekly") {
+    const days = [...(rule.weekdays ?? [])].sort((a, b) => a - b).map((d) => EN_WEEKDAYS[d]!.slice(0, 3)).join(", ");
+    return `${every("week")} on ${days || "—"}`;
+  }
+  if (rule.freq === "monthly") {
+    if (rule.monthlyMode === "last") return `${every("month")} on the last day`;
+    if (rule.monthlyMode === "nth") {
+      const which = rule.nth === -1 ? "last" : (["1st", "2nd", "3rd", "4th"][(rule.nth ?? 1) - 1] ?? String(rule.nth));
+      return `${every("month")} on the ${which} ${EN_WEEKDAYS[rule.nthWeekday ?? 1]}`;
+    }
+    return `${every("month")} on day ${rule.monthDay ?? 1}`;
+  }
+  return `${every("year")} on ${rule.monthDay ?? 1} ${EN_MONTHS[rule.yearMonth ?? 0]}`;
+}
+
 /** "รายเดือน" — ป้ายสั้นบนการ์ด */
 export function freqLabel(rule: TaskRecurrenceRule): string {
   return { daily: "รายวัน", weekly: "รายสัปดาห์", monthly: "รายเดือน", yearly: "รายปี" }[rule.freq];
 }
 
-export function describeEnd(rule: TaskRecurrenceRule): string {
-  if (rule.end.mode === "never") return "ไม่มีวันสิ้นสุด";
+export function describeEnd(rule: TaskRecurrenceRule, en = false): string {
+  if (rule.end.mode === "never") return en ? "No end date" : "ไม่มีวันสิ้นสุด";
   const total = totalOccurrences(rule) ?? 0;
   const last = total > 0 ? occurrenceDate(rule, total) : null;
+  if (en) return `After ${total} times${last ? ` (until ${formatThaiDate(last, true, true)})` : ""}`;
   return `ครบ ${total} ครั้ง${last ? ` (ถึง ${formatThaiDate(last)})` : ""}`;
 }
 

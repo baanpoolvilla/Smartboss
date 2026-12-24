@@ -7,15 +7,17 @@ import { checkinFlagLabel } from "@/modules/hr/lib/checkin-flags";
 import { ReviewButtons } from "./review-row";
 
 import { DUPLICATE_MINUTES, type RiskAssessment } from "@/modules/hr/data/checkin-review";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 const INTENT_TH: Record<string, string> = { CLOCK_IN: "เข้างาน", CLOCK_OUT: "ออกงาน", AUTO: "สแกน" };
 
-function hms(iso: string): string {
-  return new Date(iso).toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+function hms(tx: AreaTx, iso: string): string {
+  return new Date(iso).toLocaleTimeString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString("th-TH", {
+function when(tx: AreaTx, iso: string): string {
+  return new Date(iso).toLocaleString(tx.en ? "en-GB" : "th-TH", {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -35,9 +37,10 @@ function when(iso: string): string {
  * รายการพวกนั้นยังไม่นับเวลาจนกว่าจะกด (นโยบายที่สร้างใหม่ไม่มีแบบนี้แล้ว)
  */
 export default async function CheckinReviewPage() {
+  const tx = await getAreaTx("hr-page");
   return (
     <HrPage
-      title="ลงเวลาผิดปกติ"
+      title={tx.raw("k1")}
       permission={HR_PERMS.employeeManage}
       width="max-w-none"
       load={async () => {
@@ -69,7 +72,7 @@ export default async function CheckinReviewPage() {
               return [null, null, null] as const;
             })
           : [warnedApi, openApi, pendingApi];
-        if (warned === null && pending === null) return <NoPermission what="รายการลงเวลาผิดปกติ" />;
+        if (warned === null && pending === null) return <NoPermission what={tx.raw("k2")} />;
 
         const nameOf = new Map((employments?.items ?? []).map((e) => [e.id, `${e.full_name} · ${e.employee_code}`]));
         const allWarn = (warned?.items ?? []).filter((a) => a.raw_time_event_id !== null);
@@ -91,11 +94,10 @@ export default async function CheckinReviewPage() {
               className="flex flex-wrap items-start justify-between gap-3 rounded-(--radius) border border-(--line) bg-(--bg) p-3"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-(--ink)">{nameOf.get(a.employment_id) ?? "พนักงาน"}</p>
-                <p className="text-xs text-(--ink-soft)">
-                  ลงเวลา {when(a.created_at)}
-                  {distance !== null && ` · ห่างจุดที่ตั้ง ${distance} ม.`}
-                  {accuracy !== null && ` · GPS คลาด ±${accuracy} ม.`}
+                <p className="text-sm font-medium text-(--ink)">{nameOf.get(a.employment_id) ?? tx.raw("k3")}</p>
+                <p className="text-xs text-(--ink-soft)">{tx.raw("k4")}{when(tx, a.created_at)}
+                  {distance !== null && tx("k5", { p0: String(distance) })}
+                  {accuracy !== null && tx("k6", { p0: String(accuracy) })}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {a.risk_flags.map((f) => (
@@ -114,14 +116,14 @@ export default async function CheckinReviewPage() {
           <div className="flex flex-col gap-4">
             {dupDays.length > 0 && (
               <SectionCard
-                title={`กดซ้ำติดกัน ${dupDays.length} วัน (7 วันล่าสุด)`}
-                description={`เข้า/ออกจากมือถือห่างกันไม่ถึง ${DUPLICATE_MINUTES} นาที — มักเป็นคนกดรัวเพราะคิดว่าไม่ติด · แสดงทุกครั้งที่กดในวันนั้น กด "ไม่นับรายการนี้" ที่อันที่กดซ้ำ ให้เหลือเวลาจริง (ส่วนใหญ่เก็บเข้างานครั้งแรกไว้) · อันที่เก็บไว้กด "ปกติ" แล้ววันนั้นจะหายจากรายการ`}
+                title={tx("k7", { p0: String(dupDays.length) })}
+                description={tx("k8", { p0: String(DUPLICATE_MINUTES) })}
               >
                 <div className="flex flex-col gap-3">
                   {dupDays.map((g) => (
                     <div key={`${g.employmentId}-${g.day}`} className="flex flex-col gap-2 rounded-(--radius) border border-(--line) bg-(--bg) p-3">
                       <p className="text-sm font-medium text-(--ink)">
-                        {nameOf.get(g.employmentId) ?? "พนักงาน"} · {new Date(`${g.day}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short" })}
+                        {nameOf.get(g.employmentId) ?? tx.raw("k3")} · {new Date(`${g.day}T00:00:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short" })}
                       </p>
                       {g.punches.map((p) => (
                         <div
@@ -129,9 +131,9 @@ export default async function CheckinReviewPage() {
                           className={`flex flex-wrap items-center justify-between gap-2 border-t border-(--line) pt-2 ${p.reviewOutcome === "REJECTED" ? "opacity-50" : ""}`}
                         >
                           <span className="text-sm tabular-nums">
-                            {hms(p.at)} · {INTENT_TH[p.intent] ?? p.intent}
-                            {p.reviewOutcome === "REJECTED" && <span className="ml-2 text-xs text-(--danger)">ไม่นับแล้ว</span>}
-                            {p.reviewOutcome === "APPROVED" && <span className="ml-2 text-xs text-(--ink-soft)">ตรวจแล้ว ปกติ</span>}
+                            {hms(tx, p.at)} · {tx.label(INTENT_TH[p.intent] ?? p.intent)}
+                            {p.reviewOutcome === "REJECTED" && <span className="ml-2 text-xs text-(--danger)">{tx.raw("k9")}</span>}
+                            {p.reviewOutcome === "APPROVED" && <span className="ml-2 text-xs text-(--ink-soft)">{tx.raw("k10")}</span>}
                           </span>
                           {p.reviewOutcome === null && <ReviewButtons id={p.assessmentId} employmentId={p.employmentId} at={p.at} mode="counted" />}
                         </div>
@@ -143,17 +145,16 @@ export default async function CheckinReviewPage() {
             )}
 
             <SectionCard
-              title="ใครเจอบ่อย"
-              description="นับเวลาให้ไปแล้ว — ถ้าคนไหนเจอบ่อย ลองไปถามดู (นับจาก 100 รายการล่าสุด รวมที่จัดการแล้ว)"
+              title={tx.raw("k11")}
+              description={tx.raw("k12")}
             >
               {ranking.length === 0 ? (
-                <EmptyState>ไม่มีการลงเวลาที่ผิดปกติ</EmptyState>
+                <EmptyState>{tx.raw("k13")}</EmptyState>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {ranking.map(([employmentId, count]) => (
                     <Pill key={employmentId} tone={count >= 3 ? "var(--danger)" : "var(--tone-warn)"}>
-                      {nameOf.get(employmentId) ?? "พนักงาน"} · {count} ครั้ง
-                    </Pill>
+                      {nameOf.get(employmentId) ?? tx.raw("k3")} · {count}{tx.raw("k14")}</Pill>
                   ))}
                 </div>
               )}
@@ -161,8 +162,8 @@ export default async function CheckinReviewPage() {
 
             {warnItems.length > 0 && (
               <SectionCard
-                title={`ยังไม่ได้จัดการ ${warnItems.length} รายการ`}
-                description="นับเวลาไปแล้ว · ถามแล้วปกติ กด 'ปกติ' · ผิดจริง (เช่น ฝากกดแทน) กด 'ไม่นับรายการนี้' — กระทบคะแนนผลงาน และพนักงานได้แจ้งเตือนพร้อมเหตุผล"
+                title={tx("k15", { p0: String(warnItems.length) })}
+                description={tx.raw("k16")}
               >
                 <div className="flex flex-col gap-2">{warnItems.map((a) => row(a, "counted"))}</div>
               </SectionCard>
@@ -170,8 +171,8 @@ export default async function CheckinReviewPage() {
 
             {pendingItems.length > 0 && (
               <SectionCard
-                title={`ค้างรออนุมัติ ${pendingItems.length} รายการ`}
-                description="มาจากนโยบายลงเวลาแบบเก่าที่ยังตั้ง 'ส่งให้ HR ตรวจ' — ยังไม่นับเวลาจนกว่าจะกด · ย้ายคนไปกลุ่มนโยบายใหม่แล้วจะไม่เกิดอีก"
+                title={tx("k17", { p0: String(pendingItems.length) })}
+                description={tx.raw("k18")}
               >
                 <div className="flex flex-col gap-2">{pendingItems.map((a) => row(a, "pending"))}</div>
               </SectionCard>

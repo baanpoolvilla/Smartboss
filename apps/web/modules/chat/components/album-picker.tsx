@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import * as api from "../lib/api";
 import type { ChatAlbumDTO } from "../types";
 import { ChatModal } from "./new-chat-dialog";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * เลือกอัลบั้มที่จะบันทึกรูปลงไป (หรือสร้างใหม่) — เปิดจากปุ่ม "บันทึกลงอัลบั้ม" ตอนดูรูปเต็มจอ
@@ -21,6 +22,7 @@ export function AlbumPicker({
   items: api.AlbumItemInput[];
   onClose: () => void;
 }) {
+  const tx = useChatTx();
   const [albums, setAlbums] = useState<ChatAlbumDTO[] | null>(null);
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,10 +42,10 @@ export function AlbumPicker({
     setBusy(true);
     try {
       await api.addAlbumItems(albumId, items);
-      toast.success(`บันทึกลงอัลบั้ม "${albumName}" แล้ว — ไม่หมดอายุ`);
+      toast.success(tx("k5", { p0: String(albumName) }));
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "บันทึกไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k6"));
       setBusy(false);
     }
   }
@@ -56,13 +58,13 @@ export function AlbumPicker({
       const { id } = await api.createAlbum(channelId, name);
       await saveTo(id, name);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "สร้างอัลบั้มไม่สำเร็จ");
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k7"));
       setBusy(false);
     }
   }
 
   return (
-    <ChatModal title={`บันทึก ${items.length > 1 ? `${items.length} รายการ` : ""}ลงอัลบั้ม`} onClose={onClose} layer="top">
+    <ChatModal title={tx("k9", { p0: String(items.length > 1 ? tx("k8", { p0: String(items.length) }) : "") })} onClose={onClose} layer="top">
       <div className="p-3">
         <form
           className="flex gap-2"
@@ -76,7 +78,7 @@ export function AlbumPicker({
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={100}
-            placeholder="ชื่ออัลบั้มใหม่ เช่น หน้างาน BS-M1 ต.ค."
+            placeholder={tx.raw("k10")}
             className="min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink) focus-visible:border-(--chat-accent) focus-visible:outline-none"
           />
           <button
@@ -84,13 +86,12 @@ export function AlbumPicker({
             disabled={busy || !newName.trim()}
             className="flex shrink-0 items-center gap-1 rounded-xl bg-(--chat-accent) px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
           >
-            <Plus className="h-4 w-4" /> สร้าง
-          </button>
+            <Plus className="h-4 w-4" />{tx.raw("k11")}</button>
         </form>
       </div>
       <div className="border-t border-(--line) py-1">
-        {!albums && <p className="py-8 text-center text-sm text-(--ink-soft)">กำลังโหลด…</p>}
-        {albums?.length === 0 && <p className="py-8 text-center text-sm text-(--ink-soft)">ห้องนี้ยังไม่มีอัลบั้ม — ตั้งชื่อด้านบนเพื่อสร้าง</p>}
+        {!albums && <p className="py-8 text-center text-sm text-(--ink-soft)">{tx.raw("k12")}</p>}
+        {albums?.length === 0 && <p className="py-8 text-center text-sm text-(--ink-soft)">{tx.raw("k13")}</p>}
         {albums?.map((a) => (
           <button
             key={a.id}
@@ -109,7 +110,7 @@ export function AlbumPicker({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium text-(--ink)">{a.name}</span>
-              <span className="text-[11.5px] text-(--ink-soft)">{a.itemCount} รายการ</span>
+              <span className="text-[11.5px] text-(--ink-soft)">{a.itemCount}{tx.raw("k14")}</span>
             </span>
           </button>
         ))}

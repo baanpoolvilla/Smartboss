@@ -1,10 +1,11 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { CAN_SIGN_IN } from "@/lib/worker-role";
 
 /** ผู้ใช้ทั้งหมดในบริษัท (ไว้ทำ dropdown มอบหมาย/ผู้ดูแล) */
 export async function listOrgUsers(orgId: string) {
   const users = await prisma.user.findMany({
-    where: { orgId, isActive: true },
+    where: { orgId, isActive: true, ...CAN_SIGN_IN },
     select: {
       id: true,
       name: true,

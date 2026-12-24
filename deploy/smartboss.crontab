@@ -27,6 +27,10 @@ SHELL=/bin/bash
 # บริษัทที่ไม่ได้เปิดที่ ตั้งค่า > ประเภทการลา ไม่มีผลอะไร · ไม่หักคะแนน
 10 6 * * * bash /opt/smartboss/deploy/cron-run.sh swap-forfeit 2>&1 | systemd-cat -t smartboss-cron
 
+# เตือนใกล้หมดช่วงใช้ฟรี (เหลือ 7 / 3 / 1 วัน และวันหมด) เฉพาะคนที่จ่ายได้ของบริษัทที่สมัครเอง — 09:00
+# ยังไม่เปิดเก็บเงิน (BILLING_ENFORCE) = ไม่ส่งอะไรเลย · ขั้นเดิมไม่ส่งซ้ำ
+0 9 * * * bash /opt/smartboss/deploy/cron-run.sh trial-remind 2>&1 | systemd-cat -t smartboss-cron
+
 # Google Ads Report — ไม่มีงานตั้งเวลา (16/12/2569): ดึงข้อมูลและให้ AI วิเคราะห์ด้วยการกดในหน้าเว็บเอง
 
 # ── รอบถัดไป: ยังไม่เปิด (3/11/2569 คุยกันก่อน) — ลบ # หน้าบรรทัดแล้ว deploy เพื่อเปิด ──

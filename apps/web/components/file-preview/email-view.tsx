@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Download, Loader2, Paperclip } from "lucide-react";
 
 import { extOfName, previewApi } from "@/lib/doc-preview";
+import { useCommonTx } from "@/lib/area-tx/common";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
  * อีเมลที่ส่งต่อมาเป็นไฟล์ — .eml (postal-mime) และ .msg ของ Outlook (msgreader) อ่านในหน้าเว็บ
@@ -24,10 +26,10 @@ type Mail = {
 const addr = (a?: { name?: string; address?: string; email?: string } | null) =>
   !a ? "" : a.name && (a.address || a.email) ? `${a.name} <${a.address || a.email}>` : a.name || a.address || a.email || "";
 
-function fmtDate(s?: string): string {
+function fmtDate(tx: AreaTx, s?: string): string {
   if (!s) return "";
   const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? s : d.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(d.getTime()) ? s : d.toLocaleString(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "short" });
 }
 
 function fmtSize(n: number): string {
@@ -47,7 +49,7 @@ async function dataUrl(bytes: Uint8Array, type: string): Promise<string> {
   });
 }
 
-async function readEml(buf: ArrayBuffer): Promise<Mail> {
+async function readEml(tx: AreaTx, buf: ArrayBuffer): Promise<Mail> {
   const { default: PostalMime } = await import("postal-mime");
   const m = await PostalMime.parse(buf);
   let html = m.html ?? null;
@@ -59,21 +61,21 @@ async function readEml(buf: ArrayBuffer): Promise<Mail> {
       html = html.split(`cid:${cid}`).join(await dataUrl(bytes, a.mimeType));
       continue;
     }
-    files.push({ name: a.filename || "ไฟล์แนบ", size: bytes.byteLength, blob: new Blob([bytes as BlobPart], { type: a.mimeType }) });
+    files.push({ name: a.filename || tx.raw("k96"), size: bytes.byteLength, blob: new Blob([bytes as BlobPart], { type: a.mimeType }) });
   }
   return {
     subject: m.subject ?? "",
     from: addr(m.from),
     to: (m.to ?? []).map(addr).join(", "),
     cc: (m.cc ?? []).map(addr).join(", "),
-    date: fmtDate(m.date),
+    date: fmtDate(tx, m.date),
     html,
     text: m.text ?? "",
     files,
   };
 }
 
-async function readMsg(buf: ArrayBuffer): Promise<Mail> {
+async function readMsg(tx: AreaTx, buf: ArrayBuffer): Promise<Mail> {
   // แพ็กเกจเป็น CommonJS — บางตัว bundle ห่อ default มาอีกชั้น
   const mod = (await import("@kenjiuno/msgreader")) as unknown as { default: { default?: unknown } };
   const MsgReader = (mod.default.default ?? mod.default) as typeof import("@kenjiuno/msgreader").default;
@@ -91,7 +93,7 @@ async function readMsg(buf: ArrayBuffer): Promise<Mail> {
       html = html.split(`cid:${cid}`).join(await dataUrl(bytes, type));
       continue;
     }
-    files.push({ name: a.fileName || "ไฟล์แนบ", size: bytes.byteLength, blob: new Blob([bytes as BlobPart], { type }) });
+    files.push({ name: a.fileName || tx.raw("k96"), size: bytes.byteLength, blob: new Blob([bytes as BlobPart], { type }) });
   }
   const rec = (t: "to" | "cc") => (d.recipients ?? []).filter((x) => (x.recipType ?? "to") === t).map(addr).join(", ");
   return {
@@ -99,7 +101,7 @@ async function readMsg(buf: ArrayBuffer): Promise<Mail> {
     from: addr({ name: d.senderName, email: d.senderSmtpAddress || d.senderEmail }),
     to: rec("to"),
     cc: rec("cc"),
-    date: fmtDate(d.clientSubmitTime || d.messageDeliveryTime),
+    date: fmtDate(tx, d.clientSubmitTime || d.messageDeliveryTime),
     html,
     text: d.body ?? "",
     files,
@@ -115,6 +117,7 @@ function safeDoc(html: string): string {
 }
 
 export function EmailView({ url, onFail }: { url: string; onFail: () => void }) {
+  const tx = useCommonTx();
   const [mail, setMail] = useState<Mail | null>(null);
   const [links, setLinks] = useState<string[]>([]);
 
@@ -126,7 +129,7 @@ export function EmailView({ url, onFail }: { url: string; onFail: () => void }) 
         const res = await fetch(previewApi(url, "raw"));
         if (!res.ok) throw new Error(String(res.status));
         const buf = await res.arrayBuffer();
-        const m = extOfName(url.split(/[?#]/)[0] ?? "") === "msg" ? await readMsg(buf) : await readEml(buf);
+        const m = extOfName(url.split(/[?#]/)[0] ?? "") === "msg" ? await readMsg(tx, buf) : await readEml(tx, buf);
         if (!live) return;
         m.files.forEach((f) => made.push(URL.createObjectURL(f.blob)));
         setLinks(made);
@@ -154,10 +157,10 @@ export function EmailView({ url, onFail }: { url: string; onFail: () => void }) 
   return (
     <div className="mx-auto flex h-full max-w-[980px] flex-col px-0 sm:px-6 sm:pb-6" data-testid="file-preview-email">
       <div className="shrink-0 space-y-1 bg-white px-4 py-3 text-sm text-neutral-800 sm:rounded-t">
-        <h2 className="text-lg font-semibold text-neutral-900" data-testid="email-subject">{mail.subject || "(ไม่มีหัวเรื่อง)"}</h2>
-        {mail.from && <p><span className="text-neutral-500">จาก </span>{mail.from}</p>}
-        {mail.to && <p><span className="text-neutral-500">ถึง </span>{mail.to}</p>}
-        {mail.cc && <p><span className="text-neutral-500">สำเนา </span>{mail.cc}</p>}
+        <h2 className="text-lg font-semibold text-neutral-900" data-testid="email-subject">{mail.subject || tx.raw("k97")}</h2>
+        {mail.from && <p><span className="text-neutral-500">{tx.raw("k98")}</span>{mail.from}</p>}
+        {mail.to && <p><span className="text-neutral-500">{tx.raw("k99")}</span>{mail.to}</p>}
+        {mail.cc && <p><span className="text-neutral-500">{tx.raw("k100")}</span>{mail.cc}</p>}
         {mail.date && <p className="text-neutral-500">{mail.date}</p>}
         {mail.files.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-2" data-testid="email-files">

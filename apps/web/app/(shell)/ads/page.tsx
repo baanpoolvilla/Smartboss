@@ -12,6 +12,7 @@ import { AdsPage, NoAccounts } from "@/modules/ads/components/page-shell";
 import { PullButton } from "@/modules/ads/components/pull-button";
 import { AgentStatusBar, ProposalGrid, SummaryPanel } from "@/modules/ads/components/agent-panels";
 import { CampaignTable, FindingList, KpiCard, Section, WastedTermsTable } from "@/modules/ads/components/ui";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function AdsDashboardPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getAreaTx("ads-page");
   const session = await requireOrg();
   const spRaw = await searchParams;
   const sp = recordParams(spRaw);
@@ -76,31 +78,29 @@ export default async function AdsDashboardPage({
 
       {(hasAgent || openProposals.length > 0) && (
       <Section
-        title="คำขอปรับจาก AI"
-        description="รออนุมัติ / อนุมัติแล้วรอ n8n ปรับ — กดในการ์ดได้เลย หรือกดในแชท 🤖 Ads Agent"
+        title={tx.raw("k6")}
+        description={tx.raw("k7")}
         action={
-          <a href="/ads/proposals" className="text-sm text-[#1A73E8] underline">
-            ดูทั้งหมด
-          </a>
+          <a href="/ads/proposals" className="text-sm text-[#1A73E8] underline">{tx.raw("k8")}</a>
         }
       >
-        <ProposalGrid proposals={openProposals} empty="ไม่มีคำขอที่ค้างอยู่" />
+        <ProposalGrid proposals={openProposals} empty={tx.raw("k9")} />
       </Section>
       )}
 
       {summary && (
-        <Section title="สรุปจาก AI (n8n)">
+        <Section title={tx.raw("k10")}>
           <SummaryPanel summary={summary} />
         </Section>
       )}
 
       <FilterBar accounts={accounts} customerId={account.customerId} from={period.from} to={period.to} compare={compareParam} />
       <div className="text-xs text-(--ink-soft)">
-        {formatPeriod(period)} ({r.period.days} วัน){compare ? ` เทียบ ${formatPeriod(compare)}` : ""}
+        {formatPeriod(period, tx.en)} ({r.period.days}{tx.raw("k11")}{compare ? tx("k12", { p0: String(formatPeriod(compare, tx.en)) }) : ""}
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiCard label="ค่าใช้จ่าย" metric="cost" value={t.cost} change={t.change.cost} currency={cur} />
+        <KpiCard label={tx.raw("k13")} metric="cost" value={t.cost} change={t.change.cost} currency={cur} />
         <KpiCard label="Conversions" metric="conversions" value={t.conversions} change={t.change.conversions} />
         <KpiCard label="CPA" metric="cpa" value={t.cpa} status={t.cpa_status} change={t.change.cpa} currency={cur} />
         <KpiCard label="CTR" metric="ctr" value={t.ctr} status={t.ctr_status} change={t.change.ctr} />
@@ -112,36 +112,36 @@ export default async function AdsDashboardPage({
         {t.roas != null && t.roas > 0 && <KpiCard label="ROAS" metric="roas" value={t.roas} change={t.change.roas} />}
       </div>
 
-      <Section title="แคมเปญ">
+      <Section title={tx.raw("k14")}>
         <CampaignTable rows={r.campaigns} currency={cur} />
       </Section>
 
-      <Section title="ผลรายวัน">
+      <Section title={tx.raw("k15")}>
         <DailyCharts data={r.daily} currency={cur} />
       </Section>
 
       <Section
-        title="สรุปจาก AI"
-        description={latest ? `รายงานล่าสุด ${formatPeriod(latest.period)} · ${fmtDateTime(latest.createdAt)}` : undefined}
+        title={tx.raw("k16")}
+        description={latest ? tx("k17", { p0: String(formatPeriod(latest.period, tx.en)), p1: String(fmtDateTime(latest.createdAt, tx.en)) }) : undefined}
         action={
           <Link
             href={`/ads/analysis?customer_id=${account.customerId}&from=${period.from}&to=${period.to}&compare=${compareParam}${latest ? `&report=${latest.id}` : ""}`}
             className="text-sm text-[#1A73E8] underline"
           >
-            {latest ? "เปิดรายงานเต็ม" : "ให้ AI วิเคราะห์"}
+            {latest ? tx.raw("k18") : tx.raw("k19")}
           </Link>
         }
       >
         {latest ? (
           <p className="text-sm leading-7 text-(--ink)">
-            {latest.output.executive_summary || "บทสรุปถูกซ่อนเพราะไม่ผ่านการตรวจ — เปิดรายงานเต็มเพื่อดูส่วนอื่น"}
+            {latest.output.executive_summary || tx.raw("k20")}
           </p>
         ) : (
-          <p className="text-sm text-(--ink-soft)">ยังไม่มีรายงาน AI ของบัญชีนี้</p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k21")}</p>
         )}
       </Section>
 
-      <Section title="การแจ้งเตือน" description="ข้อสังเกตจากกฎตรวจสอบ ตามช่วงเวลาที่เลือก">
+      <Section title={tx.raw("k22")} description={tx.raw("k23")}>
         <FindingList
           findings={r.findings}
           entityName={(type, id) => (type === "campaign" ? campaignName.get(id) : adGroupName.get(id)) ?? null}
@@ -149,8 +149,8 @@ export default async function AdsDashboardPage({
       </Section>
 
       <Section
-        title="คำค้นหาที่เสียเงิน"
-        description={`คลิกตั้งแต่ ${r.settings.wastedTermMinClicks} ครั้งขึ้นไปแต่ไม่มี conversion — เสนอเป็น Negative keyword`}
+        title={tx.raw("k24")}
+        description={tx("k25", { p0: String(r.settings.wastedTermMinClicks) })}
       >
         <WastedTermsTable rows={r.wastedTerms} adGroupName={(id) => adGroupName.get(id) ?? null} currency={cur} />
       </Section>

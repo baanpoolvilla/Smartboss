@@ -24,6 +24,7 @@ import { KeepLibrary } from "./keep-library";
 import { whenHistorySettled } from "@/lib/back-to-close";
 import { CHAT_BACKGROUNDS, CHAT_TEXT_SIZES, useChatPrefs, type ChatPrefs } from "../lib/prefs";
 import { loadLocalMedia } from "../lib/local-media";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /** สีตัวอักษรที่อ่านออกบนสีฟองที่ผู้ใช้เลือก (สีเข้ม → ตัวขาว) */
 function inkFor(hex: string): string {
@@ -113,6 +114,7 @@ function useIsMobile(): boolean {
  * ของมือถือพากลับมารายการห้อง
  */
 export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?: Promise<ChatFirstRows | null> }) {
+  const tx = useChatTx();
   useChatSync(currentUser.id);
   const router = useRouter();
   const pathname = usePathname();
@@ -208,7 +210,7 @@ export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?:
           await loadChannels();
           navigateTo(channelId);
         } catch (err) {
-          toast.error(err instanceof Error ? err.message : "เริ่มแชทไม่สำเร็จ");
+          toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k133"));
         }
         return;
       }
@@ -249,7 +251,7 @@ export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?:
             .getState()
             .channels.some((c) => c.id === activeChannelId)
         ) {
-          toast.message("คุณไม่ได้อยู่ในห้องนี้แล้ว");
+          toast.message(tx.raw("k134"));
           navigateTo(null);
         }
       }, 1500);
@@ -306,8 +308,8 @@ export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?:
               <MessagesSquare className="h-12 w-12 opacity-40" />
               <p className="text-sm">
                 {urlChannel && !loaded
-                  ? "กำลังโหลด…"
-                  : "เลือกห้องแชททางซ้าย หรือเริ่มแชทใหม่"}
+                  ? tx.raw("k12")
+                  : tx.raw("k135")}
               </p>
             </div>
           )}
@@ -324,7 +326,7 @@ export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?:
           onJumpToSource={(channelId, messageId) => {
             // ห้องที่ออกไปแล้ว/ถูกลบ — ไม่มีในรายการห้องของเรา เข้าไปดูไม่ได้
             if (!useChatStore.getState().channels.some((c) => c.id === channelId)) {
-              toast.message("คุณไม่ได้อยู่ในห้องนี้แล้ว");
+              toast.message(tx.raw("k134"));
               return;
             }
             setKeepOpen(false);
@@ -368,7 +370,7 @@ export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?:
               navigateTo(channelId);
             } catch (err) {
               toast.error(
-                err instanceof Error ? err.message : "สร้างกลุ่มไม่สำเร็จ",
+                err instanceof Error ? tx.label(err.message) : tx.raw("k136"),
               );
             }
           }}

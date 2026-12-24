@@ -21,6 +21,7 @@ import { canSeeTask, canSeeTaskOnCalendar, canSeeMeetingOnCalendar } from "@/mod
 import { cn } from "@/modules/report_task/lib/utils";
 import { User, Check, Plus, CalendarOff } from "lucide-react";
 import type { CalendarEvent, Task, TodoItem } from "@/modules/report_task/types";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 /** Right rail for the work calendar: the visible range's tasks (by due date) + meetings. */
 export function WorkSidebar({
@@ -52,6 +53,7 @@ export function WorkSidebar({
   onEditTodo: (t: TodoItem) => void;
   onAddTodo: () => void;
 }) {
+  const tx = useCalendarTx();
   const tasks = useTaskStore((s) => s.tasks);
   const meetings = useMeetingStore((s) => s.meetings);
   const todos = useTodoStore((s) => s.todos);
@@ -138,10 +140,10 @@ export function WorkSidebar({
     ...myMeetings.map((m): PersonalItem => ({ kind: "meeting", date: m.start, meeting: m })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
-  const period = range.viewType === "timeGridDay" ? "วันนี้" : range.viewType === "timeGridWeek" ? "สัปดาห์นี้" : "เดือนนี้";
-  const myHeading = range.viewType === "timeGridDay" ? "งานที่ฉันได้รับวันนี้" : range.viewType === "timeGridWeek" ? "งานที่ฉันได้รับสัปดาห์นี้" : "งานที่ฉันได้รับเดือนนี้";
-  const emptyTasksLabel = range.viewType === "timeGridDay" ? "ไม่มีงานครบกำหนดวันนี้" : range.viewType === "timeGridWeek" ? "ไม่มีงานครบกำหนดสัปดาห์นี้" : "ไม่มีงานครบกำหนดในเดือนนี้";
-  const emptyMyTasksLabel = range.viewType === "timeGridDay" ? "ไม่มีงาน ประชุม หรือสิ่งที่ต้องทำวันนี้" : range.viewType === "timeGridWeek" ? "ไม่มีงาน ประชุม หรือสิ่งที่ต้องทำสัปดาห์นี้" : "ไม่มีงาน ประชุม หรือสิ่งที่ต้องทำเดือนนี้";
+  const period = range.viewType === "timeGridDay" ? tx.raw("k474") : range.viewType === "timeGridWeek" ? tx.raw("k475") : tx.raw("k476");
+  const myHeading = range.viewType === "timeGridDay" ? tx.raw("k483") : range.viewType === "timeGridWeek" ? tx.raw("k484") : tx.raw("k485");
+  const emptyTasksLabel = range.viewType === "timeGridDay" ? tx.raw("k486") : range.viewType === "timeGridWeek" ? tx.raw("k487") : tx.raw("k488");
+  const emptyMyTasksLabel = range.viewType === "timeGridDay" ? tx.raw("k489") : range.viewType === "timeGridWeek" ? tx.raw("k490") : tx.raw("k491");
 
   // Dot color now follows type (งาน/ประชุม/สิ่งที่ต้องทำ) instead of urgency —
   // asked for explicitly: "สี จุดข้างหน้าตามรูปแบบเลย งาน ประชุม สิ่งที่
@@ -156,13 +158,13 @@ export function WorkSidebar({
         onClick={() => onOpenTask(t.id)}
         className="w-full flex items-center gap-2.5 text-left rounded-lg -mx-1 px-1 py-1 hover:bg-[var(--bg-soft)] transition-colors"
       >
-        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colors.task }} role="img" aria-label="งาน" />
+        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colors.task }} role="img" aria-label={tx.raw("k492")} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium truncate">{t.title}</p>
           <p className="text-xs text-[var(--ink-soft)] flex items-center gap-1">
             {formatDate(t.dueDate)}
-            {urgency === "overdue" && <span className="text-[var(--chart-red)] font-medium">· เลยกำหนด</span>}
-            {urgency === "soon" && <span className="text-[var(--chart-amber)] font-medium">· ใกล้ถึงกำหนด</span>}
+            {urgency === "overdue" && <span className="text-[var(--chart-red)] font-medium">{tx.raw("k493")}</span>}
+            {urgency === "soon" && <span className="text-[var(--chart-amber)] font-medium">{tx.raw("k494")}</span>}
           </p>
         </div>
       </button>
@@ -178,7 +180,7 @@ export function WorkSidebar({
       <div key={t.id} className="w-full flex items-center gap-2.5 rounded-lg -mx-1 px-1 py-1 hover:bg-[var(--bg-soft)] transition-colors">
         <button
           onClick={() => onToggleTodo(t.id)}
-          aria-label={t.done ? "ทำเครื่องหมายว่ายังไม่เสร็จ" : "ทำเครื่องหมายว่าเสร็จแล้ว"}
+          aria-label={t.done ? tx.raw("k216") : tx.raw("k217")}
           className="flex h-2 w-2 shrink-0 items-center justify-center rounded-full"
           style={{ backgroundColor: colors.todo }}
         >
@@ -211,7 +213,7 @@ export function WorkSidebar({
         }}
         className="flex cursor-pointer items-start gap-2.5 rounded-lg -mx-1 px-1 py-1 hover:bg-[var(--bg-soft)]"
       >
-        <span className="h-2 w-2 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: colors.meeting }} role="img" aria-label="ประชุม" />
+        <span className="h-2 w-2 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: colors.meeting }} role="img" aria-label={tx.raw("k413")} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <span className="text-sm font-medium truncate" title={m.title}>{m.title}</span>
@@ -256,7 +258,7 @@ export function WorkSidebar({
         onClick={() => onOpenTask(t.id)}
         className="w-full flex items-center gap-2.5 text-left rounded-lg -mx-1 px-1 py-1 hover:bg-[var(--bg-soft)] transition-colors"
       >
-        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colors.task }} role="img" aria-label="งาน" />
+        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colors.task }} role="img" aria-label={tx.raw("k492")} />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium truncate">{t.title}</p>
           <p className="text-xs text-[var(--ink-soft)]">{formatDate(t.dueDate)}</p>
@@ -275,7 +277,7 @@ export function WorkSidebar({
     const owner = getUser(t.userId);
     return (
       <div key={t.id} className="w-full flex items-center gap-2.5 rounded-lg -mx-1 px-1 py-1">
-        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colors.todo }} role="img" aria-label="สิ่งที่ต้องทำ" />
+        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: colors.todo }} role="img" aria-label={tx.raw("k414")} />
         <div className="min-w-0 flex-1">
           <p className={cn("text-sm font-medium truncate", t.done && "line-through text-[var(--ink-soft)]")}>{t.title}</p>
           <p className="text-xs text-[var(--ink-soft)]">
@@ -315,7 +317,7 @@ export function WorkSidebar({
   // วันหยุดบริษัทตามปฏิทินไม่นับรวมกับวันหยุด/ลาที่ลงเอง — รวมกันแล้วงง ("ลงไว้แค่ 8 แต่ขึ้น 10")
   // มีการ์ดของตัวเองใต้ "วันหยุดของฉัน" (calendar-holidays-card.tsx)
   const periodLeave = periodSchedule.filter((e) => e.type !== "holiday");
-  const scheduleHeading = `${scheduleSeeAll ? "วันหยุด · ลาของทีม" : "วันหยุด · ลาของฉัน"}${period}`;
+  const scheduleHeading = `${scheduleSeeAll ? tx.raw("k495") : tx.raw("k496")}${period}`;
 
   return (
     <>
@@ -330,15 +332,13 @@ export function WorkSidebar({
               <User className="h-3.5 w-3.5 text-[var(--ink-soft)]" /> {myHeading}
               {myItems.length > 0 && (
                 <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
-                  {myItems.length} รายการ
-                </span>
+                  {myItems.length}{tx.raw("k310")}</span>
               )}
             </span>
             <Button size="sm" variant="ghost" className="h-7 gap-1 px-2 text-xs" onClick={onAddTodo}>
-              <Plus className="h-3.5 w-3.5" /> เพิ่ม
-            </Button>
+              <Plus className="h-3.5 w-3.5" />{tx.raw("k477")}</Button>
           </CardTitle>
-          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range)}</p>
+          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range, tx.en)}</p>
         </CardHeader>
         <CardContent className="space-y-2.5 max-h-80 overflow-y-auto">
           {myItems.length === 0 && <p className="text-sm text-[var(--ink-soft)]">{emptyMyTasksLabel}</p>}
@@ -358,15 +358,14 @@ export function WorkSidebar({
                 <CalendarOff className="h-3.5 w-3.5 text-[var(--ink-soft)]" /> {scheduleHeading}
                 {periodLeave.length > 0 && (
                   <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
-                    {periodLeave.length} รายการ
-                  </span>
+                    {periodLeave.length}{tx.raw("k310")}</span>
                 )}
               </span>
             </CardTitle>
-            <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range)}</p>
+            <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range, tx.en)}</p>
           </CardHeader>
           <CardContent className="space-y-1.5 max-h-80 overflow-y-auto">
-            {periodLeave.length === 0 && <p className="text-sm text-[var(--ink-soft)]">ไม่มีวันหยุดหรือวันลา{period}</p>}
+            {periodLeave.length === 0 && <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k497")}{period}</p>}
             {periodLeave.map((e) => {
               const owner = scheduleSeeAll && e.userId ? getUser(e.userId) : undefined;
               return (
@@ -401,14 +400,13 @@ export function WorkSidebar({
       <Card className="border-[var(--line)] shadow-none">
         <CardHeader>
           <CardTitle className="text-base font-semibold flex items-center justify-between gap-2">
-            <span>{`งานทั้งหมด${period}`}</span>
+            <span>{tx("k498", { p0: String(period) })}</span>
             {crowdItems.length > 0 && (
               <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
-                {crowdItems.length} รายการ
-              </span>
+                {crowdItems.length}{tx.raw("k310")}</span>
             )}
           </CardTitle>
-          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range)}</p>
+          <p className="text-xs text-[var(--ink-soft)]">{rangeLabel(range, tx.en)}</p>
         </CardHeader>
         <CardContent className="space-y-2.5 max-h-64 overflow-y-auto">
           {crowdItems.length === 0 && <p className="text-sm text-[var(--ink-soft)]">{emptyTasksLabel}</p>}

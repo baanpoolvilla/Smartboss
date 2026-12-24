@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HelpCircle } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /*
  * ส่วนนี้แยกไฟล์จาก design-kit.tsx เพราะทุกคอมโพเนนต์ในนี้ผูก onClick ของ
@@ -23,6 +24,7 @@ export function HelpPopover({
   children: React.ReactNode;
   label?: string;
 }) {
+  const tx = useHrUiTx();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -47,7 +49,7 @@ export function HelpPopover({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={label}
+        aria-label={tx.label(label)}
         aria-expanded={open}
         className="flex h-5 w-5 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:bg-(--bg-soft) hover:text-(--ink)"
       >
@@ -145,6 +147,7 @@ export function StepWizard({
   nextDisabled?: boolean;
   backLabel?: string;
 }) {
+  const tx = useHrUiTx();
   const step = steps[currentIndex];
   if (!step) return null;
 
@@ -190,10 +193,10 @@ export function StepWizard({
           onClick={onBack}
           disabled={!onBack || currentIndex === 0}
         >
-          {backLabel}
+          {tx.label(backLabel)}
         </Button>
         <Button type="button" onClick={onNext} disabled={nextDisabled || !onNext}>
-          {nextLabel}
+          {tx.label(nextLabel)}
         </Button>
       </div>
     </div>

@@ -20,6 +20,7 @@ import type { NotifCategory } from "@/modules/notifications/types";
 import { groupByPriority } from "@/modules/maintenance/lib/priority";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 
 export interface BoardOrder {
@@ -276,6 +277,7 @@ function OrderCard({
   /** ใบกลุ่ม: จำนวนคนที่เหลือ */
   assigneeMore?: number;
 }) {
+  const txa = useHrUiTx();
   const tx = useTranslations("maint");
   // การ์ดแบบการ์ดงาน ตัวเดียวกับบอร์ดงาน (ผู้ใช้ 3/11/2569) — wo-card.tsx
   const settled = wo.hasExpense || !wo.requiresExpense;
@@ -333,8 +335,8 @@ function OrderCard({
       place={propertyName || null}
       tags={[
         ...(wo.isPm ? [{ label: "PM", bg: "#7c3aed" }] : []),
-        ...(wo.autoCreated ? [{ label: "อัตโนมัติ", bg: "#475569" }] : []),
-        ...(wo.isPrivate ? [{ label: "ส่วนตัว", bg: "#1b2537" }] : []),
+        ...(wo.autoCreated ? [{ label: txa.raw("k327"), bg: "#475569" }] : []),
+        ...(wo.isPrivate ? [{ label: txa.raw("k328"), bg: "#1b2537" }] : []),
       ]}
       priority={wo.priority}
       autoCreated={wo.autoCreated}

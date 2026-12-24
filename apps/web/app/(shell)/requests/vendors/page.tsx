@@ -19,9 +19,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function VendorsPage() {
   const tx = await getTx("req");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
-  const data = await readData("requests.vendors");
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("requests.vendors")]);
   if ("redirect" in data) redirect(data.redirect);
   const orgId = session.orgId;
   const year = bangkokToday().slice(0, 4);

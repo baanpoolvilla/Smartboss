@@ -39,7 +39,14 @@ const fetchData = cache(async (name: string, query: string, isPublic: boolean): 
     const res = await fetch(`${base}/api/data/${name}${long ? "" : `?${query}`}`, {
       method: long ? "POST" : "GET",
       body: long ? new URLSearchParams(query) : undefined,
-      headers: { ...forwarded, cookie: isPublic ? "" : (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
+      headers: {
+        ...forwarded,
+        cookie: isPublic ? "" : (await cookies()).toString(),
+        [INTERNAL_HEADER]: internalKey(),
+        // เรียกตัวเองในเครื่องเดียวกันไม่ต้องบีบอัด — ปกติ fetch ขอ gzip แล้ว Next บีบให้ เสีย CPU ทั้งบีบและคลายในโปรเซสเดียวกัน
+        // ตั้ง DATA_API_URL (API อยู่คนละเครื่อง) ยังบีบอัดตามเดิม
+        ...(process.env.DATA_API_URL ? {} : { "accept-encoding": "identity" }),
+      },
       cache: "no-store",
       // ห้ามตามการเปลี่ยนเส้นทาง (เช่น บัตรหมดอายุกลางคำขอ → หน้าต่ออายุ) ไม่งั้นได้ HTML แทน JSON
       redirect: "manual",

@@ -1,5 +1,6 @@
 "use server";
 
+import { STANDARD_LEAVE_TYPES } from "@/modules/hr/lib/standard-leave-types";
 import { RateSaveError, saveCompensationRate } from "@/modules/salary/lib/rate-save";
 import { actorOf } from "@/modules/salary/lib/page";
 import { revalidatePath } from "next/cache";
@@ -7,6 +8,7 @@ import { redirect } from "next/navigation";
 import { audit, requireOrg, hasPermission } from "@smartboss/auth";
 import { prisma as corePrisma } from "@smartboss/database";
 import { HR_PERMS } from "@/modules/hr/permissions";
+import { canActOnLeave, LEAVE_OUT_OF_SCOPE } from "@/modules/hr/lib/leave-scope";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { canSeeYearlyEntitlements } from "@/modules/hr/lib/yearly-entitlement-access";
 import {
@@ -51,6 +53,7 @@ import { employeeCodeAllocator, type CodeAllocator } from "@/modules/hr/lib/empl
 
 import { ceoTitle } from "@/lib/ceo-title";
 import { accountOfEmployment, bangkokDay, offboardAccount } from "@/lib/offboarding";
+import { markWorkerLeaving, needsFingerConsent, recordFingerConsent, workerOfEmployment } from "@/modules/daily_worker/lib/worker-account";
 /**
  * อนุมัติลา / แก้เวลาแล้ว → คำนวณผลลงเวลาใหม่และคืนคะแนนที่หักไปแล้วทันที ไม่ต้องรอ cron 08:00/17:00
  * (เจอจริง: อนุมัติ WFH ย้อนหลังแล้วหน้าคะแนนยังขึ้น "ขาดงาน" อยู่จนรอบถัดไป)
@@ -647,7 +650,12 @@ export async function terminateEmploymentAction(formData: FormData) {
   }
 
   // พ้นสภาพสำเร็จแล้ว — ขั้นต่อจากนี้พลาดต้องไม่ทำให้ฟอร์มขึ้นว่าไม่สำเร็จ (หน้าพนักงานแสดงสถานะที่ค้างให้เห็นเอง)
-  if (formData.get("disable_account") === "on") {
+  // คนงานที่หัวหน้าเพิ่มให้ (ไม่มีอีเมล): เลิกจ้างครั้งเดียวปิดทั้งแชทและลายนิ้วมือเสมอ ไม่ขึ้นกับช่องติ๊ก (23/12/2569)
+  // คนงานที่มีอีเมลและพนักงานประจำ: ตามช่องติ๊กเหมือนเดิม
+  const worker = await workerOfEmployment(session.orgId, employmentId).catch(() => null);
+  const closing = !!worker?.user.workerAccess?.managed || formData.get("disable_account") === "on";
+  if (worker && closing) await markWorkerLeaving(session.orgId, worker.user.id, terminatedOn).catch((err) => console.error("[offboarding] worker", err));
+  if (closing) {
     await offboardAccount(session.orgId, employmentId, terminatedOn, session.userId).catch((err) =>
       console.error("[offboarding] ปิดบัญชีไม่สำเร็จ:", err instanceof Error ? err.message : err),
     );
@@ -1530,6 +1538,7 @@ export async function restoreForfeitedDayAction(requestId: string, reason: strin
   const session = await requireOrg();
   if (!hasPermission(session, HR_PERMS.leaveApprove)) return { error: "ไม่มีสิทธิ์อนุมัติใบลา" };
   if (!requestId || !reason.trim()) return { error: "ใส่เหตุผลก่อน" };
+  if (!(await canActOnLeave(session, requestId))) return { error: LEAVE_OUT_OF_SCOPE };
   let restored: { starts_on: string };
   try {
     restored = await wfFetch<{ starts_on: string }>(`/leave-requests/${requestId}/restore-forfeited`, {
@@ -1559,9 +1568,11 @@ export async function restoreForfeitedDayAction(requestId: string, reason: strin
  * cancelRequest — เพิ่งเพิ่มการตรวจความเป็นเจ้าของ เดิมไม่มีเลย)
  */
 export async function cancelLeaveAction(formData: FormData) {
-  await requireOrg();
+  const session = await requireOrg();
   const id = String(formData.get("requestId") ?? "");
   if (!id) throw new Error("ไม่พบคำขอ");
+  // workforce ให้คนที่อนุมัติได้ยกเลิกใบคนอื่นผ่านเส้นทางนี้ด้วย — หัวหน้าแผนกต้องอยู่ในขอบเขตเหมือนกัน
+  if (hasPermission(session, HR_PERMS.leaveApprove) && !(await canActOnLeave(session, id))) throw new Error(LEAVE_OUT_OF_SCOPE);
 
   let res: { cancelled_swap_ids?: string[] } | null = null;
   try {
@@ -1589,6 +1600,7 @@ export async function cancelLeaveForAction(requestId: string, reason: string): P
     return { error: "ยกเลิกวันหยุดของคนอื่นไม่ได้ — ต้องมีสิทธิ์ “อนุมัติใบลา/วันหยุด”" };
   }
   if (!requestId) return { error: "ไม่พบใบนี้" };
+  if (!(await canActOnLeave(session, requestId))) return { error: LEAVE_OUT_OF_SCOPE };
   let res: { cancelled_swap_ids?: string[] } | null = null;
   try {
     res = await wfFetch<{ cancelled_swap_ids?: string[] }>(`/leave-requests/${requestId}/cancel-for`, {
@@ -1690,8 +1702,9 @@ export async function relabelLeaveAction(input: {
   requestId: string;
   displayLabel: string;
 }): Promise<RelabelLeaveState> {
-  await requireOrg();
+  const session = await requireOrg();
   if (!input.requestId) return { error: "ไม่พบคำขอ" };
+  if (hasPermission(session, HR_PERMS.leaveApprove) && !(await canActOnLeave(session, input.requestId))) return { error: LEAVE_OUT_OF_SCOPE };
 
   try {
     await wfFetch(`/leave-requests/${input.requestId}/relabel`, {
@@ -1724,6 +1737,7 @@ export async function decideLeaveAction(formData: FormData) {
   const outcome = String(formData.get("outcome") ?? "");
   if (!id) throw new Error("ไม่พบคำขอ");
   if (outcome !== "APPROVED" && outcome !== "REJECTED") throw new Error("ผลไม่ถูกต้อง");
+  if (!(await canActOnLeave(session, id))) throw new Error(LEAVE_OUT_OF_SCOPE);
 
   const reason = String(formData.get("reason") ?? "").trim();
   try {
@@ -2076,19 +2090,6 @@ export async function setMonthAllowanceAction(formData: FormData) {
  *
  * ข้ามอันที่มีชื่อซ้ำอยู่แล้ว กดซ้ำได้ไม่สร้างของซ้ำ
  */
-const STANDARD_LEAVE_TYPES = [
-  /*
-   * วันหยุดประจำเดือนเป็น "สิทธิ์" ไม่ใช่คำขอ — เลือกวันเองแล้วมีผลทันที
-   * 6 วันเป็นค่าตั้งต้นที่เจ้าของกำหนด ไม่ใช่ค่าฝังในโค้ด: เก็บลง
-   * monthly_quota_days ของประเภทนั้น แก้เป็นเลขอื่นได้ที่หน้าจอ
-   */
-  { name: "วันหยุดประจำเดือน", paid: true, autoApprove: true, monthlyDays: 6 },
-  { name: "ลาป่วย", paid: true, autoApprove: false, monthlyDays: 0 },
-  { name: "ลากิจ", paid: true, autoApprove: false, monthlyDays: 0 },
-  { name: "ลาพักร้อน", paid: true, autoApprove: false, monthlyDays: 0 },
-  { name: "ลาไม่รับค่าจ้าง", paid: false, autoApprove: false, monthlyDays: 0 },
-] as const;
-
 export async function seedLeaveTypesAction(formData: FormData) {
   await guard(HR_PERMS.settingManage);
   const companyId = String(formData.get("company_id") ?? "");
@@ -2741,6 +2742,8 @@ export interface EnrollState {
   ok?: boolean;
   slot?: number;
   error?: string;
+  /** คนงานที่ยังไม่ได้ยินยอมให้เก็บลายนิ้วมือ — หน้าจอแสดงช่องยืนยัน */
+  needConsent?: string;
 }
 
 export async function requestEnrollmentAction(
@@ -2758,6 +2761,15 @@ export async function requestEnrollmentAction(
 
   if (!employmentId) return { error: "กรุณาเลือกพนักงาน" };
   if (!deviceId) return { error: "กรุณาเลือกเครื่องสแกน" };
+
+  // คนงานรายวันต้องยินยอมก่อนลงนิ้วครั้งแรก (23/12/2569) · พนักงานประจำขั้นตอนเดิม
+  const { orgId, userId } = await requireOrg();
+  if (await needsFingerConsent(orgId, employmentId)) {
+    if (formData.get("consent_for") !== employmentId) {
+      return { needConsent: employmentId, error: "คนนี้เป็นคนงานรายวัน อธิบายให้คนงานฟังแล้วติ๊กยืนยันการยินยอมก่อน" };
+    }
+    await recordFingerConsent(orgId, userId, employmentId);
+  }
 
   /*
    * slot ถูกจัดโดย server (ตามความจุจริงที่เซนเซอร์รายงาน + slot ที่ถูกจองทุกสถานะ)

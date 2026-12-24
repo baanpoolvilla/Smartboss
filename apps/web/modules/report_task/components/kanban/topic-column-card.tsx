@@ -9,6 +9,7 @@ import { dueUrgency } from "@/modules/report_task/lib/task-flags";
 import { statusMeta } from "@/modules/report_task/lib/task-meta";
 import { chartColors, statusColors as statusAccent } from "@/modules/report_task/lib/chart-colors";
 import type { Task } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 // เดียวกับที่ KanbanColumn ใช้ (คอลัมน์ปกติของบอร์ดหลัก) — จำกัดจำนวนการ์ดที่
 // โชว์ก่อน แล้วกด "แสดงเพิ่มเติม" ทีละหน้า แทนที่จะปล่อยให้คอลัมน์ยาวเลื่อน
@@ -60,6 +61,7 @@ export function TopicColumnCard({
   deptLabel?: string;
   deptColor?: string;
 }) {
+  const tx = useBoardTx();
   const counts = statusBuckets.map((b) => ({
     ...b,
     count: column.tasks.filter((t) => bucketOf(t) === b.key).length,
@@ -73,7 +75,7 @@ export function TopicColumnCard({
         {deptLabel && (
           <div className="flex items-center gap-1.5 mb-1.5 min-w-0">
             <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: deptColor }} />
-            <span className="text-[10px] font-medium text-[var(--ink-soft)] truncate">{deptLabel}</span>
+            <span className="text-[10px] font-medium text-[var(--ink-soft)] truncate">{tx.label(deptLabel)}</span>
           </div>
         )}
         <div className="flex items-center gap-2.5">
@@ -96,7 +98,7 @@ export function TopicColumnCard({
                   key={b.key}
                   className="h-full"
                   style={{ width: `${(b.count / column.tasks.length) * 100}%`, backgroundColor: b.color }}
-                  title={`${b.label} ${b.count}`}
+                  title={`${tx.label(b.label)} ${b.count}`}
                 />
               ) : null
             )}
@@ -107,7 +109,7 @@ export function TopicColumnCard({
               .map((b) => (
                 <span key={b.key} className="flex items-center gap-1 text-[10px] text-[var(--ink-soft)]">
                   <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
-                  {b.label} {b.count}
+                  {tx.label(b.label)} {b.count}
                 </span>
               ))}
           </div>

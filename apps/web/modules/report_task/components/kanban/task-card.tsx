@@ -558,7 +558,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           )}
           <DueDateBadge task={task} compact />
           {task.project && !hideProjectChip && <ProjectChip projectId={task.project.projectId} sectionId={task.project.sectionId} />}
-          {task.parentId ? <ParentTaskLink parentId={task.parentId} /> : <SubtaskCountChip taskId={task.id} />}
+          {task.parentId ? <ParentTaskLink parentId={task.parentId} delegatedFrom={task.delegation?.fromUserId} /> : <SubtaskCountChip taskId={task.id} />}
           {task.recurrence && (
             <span
               className="inline-flex items-center gap-0.5 h-5 rounded-md px-1.5 text-[10px] font-semibold bg-violet-100 text-violet-700 whitespace-nowrap dark:bg-violet-950/60 dark:text-violet-300"

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { removeOverrideAction, removeTimeEditAction, setTimeEditAction } from "../actions";
 import type { DayCell } from "../lib/types";
+import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 
 const REASONS = ["ไปหน้างานมา สแกนไม่ทัน", "ลืมสแกนออก", "เครื่องสแกนมีปัญหา", "หัวหน้าอนุญาต"];
 
@@ -30,6 +31,7 @@ export function TimeEditFix({
   shiftEnd: string | null;
   cell: DayCell | null;
 }) {
+  const tx = usePayUiTx();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [vin, setVin] = useState(inAt ?? "");
@@ -53,42 +55,31 @@ export function TimeEditFix({
     <div className="flex w-full flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
         {cell?.edit && (
-          <button type="button" disabled={pending} onClick={() => run(() => removeTimeEditAction({ employmentId, date }))} className="text-xs text-(--ink-soft) underline disabled:opacity-40">
-            ยกเลิกการแก้เวลา
-          </button>
+          <button type="button" disabled={pending} onClick={() => run(() => removeTimeEditAction({ employmentId, date }))} className="text-xs text-(--ink-soft) underline disabled:opacity-40">{tx.raw("k228")}</button>
         )}
         {cell?.override && (
-          <button type="button" disabled={pending} onClick={() => run(() => removeOverrideAction({ employmentId, date }))} className="text-xs text-(--ink-soft) underline disabled:opacity-40">
-            ยกเลิก &quot;แก้เป็นมา&quot; แบบเดิม
-          </button>
+          <button type="button" disabled={pending} onClick={() => run(() => removeOverrideAction({ employmentId, date }))} className="text-xs text-(--ink-soft) underline disabled:opacity-40">{tx.raw("k229")}</button>
         )}
         {!open && (
-          <button type="button" onClick={() => setOpen(true)} className="rounded-full border border-(--line) px-2.5 py-1 text-xs font-semibold hover:bg-(--bg-soft)">
-            แก้เวลา
-          </button>
+          <button type="button" onClick={() => setOpen(true)} className="rounded-full border border-(--line) px-2.5 py-1 text-xs font-semibold hover:bg-(--bg-soft)">{tx.raw("k230")}</button>
         )}
       </div>
       {open && (
         <div className="flex w-full flex-col gap-2 rounded-xl border border-(--line) bg-(--bg-soft) p-2.5">
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              เวลาเข้า
-              <input id={`dw-in-${employmentId}`} type="time" value={vin} onChange={(e) => setVin(e.target.value)} className="rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)" />
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k231")}<input id={`dw-in-${employmentId}`} type="time" value={vin} onChange={(e) => setVin(e.target.value)} className="rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)" />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              เวลาออก
-              <input id={`dw-out-${employmentId}`} type="time" value={vout} onChange={(e) => setVout(e.target.value)} className="rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)" />
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k232")}<input id={`dw-out-${employmentId}`} type="time" value={vout} onChange={(e) => setVout(e.target.value)} className="rounded-lg border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)" />
             </label>
             {shiftStart && shiftEnd && (
-              <button type="button" onClick={() => { setVin(shiftStart); setVout(shiftEnd); }} className="rounded-full border border-(--line) bg-(--bg) px-2 py-1 text-xs hover:bg-(--bg-soft)">
-                เต็มกะ {shiftStart}–{shiftEnd}
+              <button type="button" onClick={() => { setVin(shiftStart); setVout(shiftEnd); }} className="rounded-full border border-(--line) bg-(--bg) px-2 py-1 text-xs hover:bg-(--bg-soft)">{tx.raw("k233")}{shiftStart}–{shiftEnd}
               </button>
             )}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {REASONS.map((r) => (
               <button key={r} type="button" onClick={() => setReason(r)} className="rounded-full border border-(--line) bg-(--bg) px-2 py-0.5 text-xs hover:bg-(--bg-soft)">
-                {r}
+                {tx.label(r)}
               </button>
             ))}
           </div>
@@ -97,23 +88,19 @@ export function TimeEditFix({
               id={`dw-edit-reason-${employmentId}`}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="เหตุผลที่แก้ (ต้องใส่)"
+              placeholder={tx.raw("k234")}
               className="min-w-0 flex-1 rounded-lg border border-(--line) bg-(--bg) px-2.5 py-1.5 text-sm"
-              aria-label="เหตุผลที่แก้เวลา"
+              aria-label={tx.raw("k235")}
             />
             <button
               type="button"
               disabled={pending || !reason.trim() || !vin}
               onClick={() => run(() => setTimeEditAction({ employmentId, date, inAt: vin, outAt: vout, reason }))}
               className="rounded-full bg-(--ink) px-3 py-1.5 text-xs font-semibold text-(--bg) disabled:opacity-40"
-            >
-              บันทึก
-            </button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-(--line) px-3 py-1.5 text-xs">
-              ยกเลิก
-            </button>
+            >{tx.raw("k236")}</button>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-(--line) px-3 py-1.5 text-xs">{tx.raw("k171")}</button>
           </div>
-          <p className="text-[11px] text-(--ink-soft)">ต้องมีเวลาเข้าเสมอ · เวลาที่แก้ใช้คิดสาย/ขาด/ค่าแรงแทนเวลาที่สแกน · เวลาที่สแกนจริงยังเก็บไว้ให้ดูย้อนหลัง</p>
+          <p className="text-[11px] text-(--ink-soft)">{tx.raw("k237")}</p>
         </div>
       )}
       {error && <p className="text-xs text-(--tone-danger)">{error}</p>}

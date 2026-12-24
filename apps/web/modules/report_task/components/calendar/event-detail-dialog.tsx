@@ -47,6 +47,7 @@ import { fileUrlWithName } from "@/lib/doc-thumb";
 import { DocAttachmentCard } from "@/modules/report_task/components/report-feed/doc-attachment-card";
 import { attachmentKind, mimeFromLegacyTaskLabel } from "@/modules/report_task/lib/report-attachment-kind";
 import { toast } from "sonner";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 export function EventDetailDialog({
   event,
@@ -55,6 +56,7 @@ export function EventDetailDialog({
   event: CalendarEvent | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useCalendarTx();
   const colors = useEventColorStore((s) => s.colors);
   const updateMeeting = useMeetingStore((s) => s.updateMeeting);
   const removeMeeting = useMeetingStore((s) => s.removeMeeting);
@@ -114,7 +116,7 @@ export function EventDetailDialog({
       undefined,
       "/report-task/calendar"
     );
-    toast.success("ลบรายการแล้ว");
+    toast.success(tx.raw("k176"));
     close(false);
   }
 
@@ -152,7 +154,7 @@ export function EventDetailDialog({
         );
       }
     }
-    toast.success("บันทึกการแก้ไขแล้ว");
+    toast.success(tx.raw("k177"));
     setEditing(false);
   }
 
@@ -161,10 +163,10 @@ export function EventDetailDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <Badge variant="outline" className="w-fit text-[10px] mb-1" style={{ borderColor: color, color }}>
-            {eventTypeLabels[event.type]}
+            {tx.label(eventTypeLabels[event.type])}
             {event.leaveType ? ` · ${leaveTypes.find((t) => t.id === event.leaveType)?.label ?? event.leaveType}` : ""}
           </Badge>
-          <DialogTitle>{editing ? "แก้ไขรายการ" : event.title}</DialogTitle>
+          <DialogTitle>{editing ? tx.raw("k178") : event.title}</DialogTitle>
           {!editing && (
             <DialogDescription className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" />
@@ -220,7 +222,7 @@ export function EventDetailDialog({
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       <User className="h-4 w-4 text-[var(--ink-soft)] shrink-0" />
-                      <span className="text-[var(--ink-soft)]">ผู้เข้าร่วม {attendees.length} คน</span>
+                      <span className="text-[var(--ink-soft)]">{tx.raw("k179")}{attendees.length}{tx.raw("k180")}</span>
                     </div>
                     <div className="flex items-center gap-2 pl-6">
                       <AvatarGroup>
@@ -243,7 +245,7 @@ export function EventDetailDialog({
                         onClick={() => setAttendeesExpanded((v) => !v)}
                         className="text-xs font-medium text-[var(--brand-green-dark)] hover:underline"
                       >
-                        {attendeesExpanded ? "ซ่อนรายชื่อ" : "ดูรายชื่อทั้งหมด"}
+                        {attendeesExpanded ? tx.raw("k181") : tx.raw("k182")}
                       </button>
                     </div>
                     {attendeesExpanded && (
@@ -263,17 +265,15 @@ export function EventDetailDialog({
                 if (!creator) return null;
                 return (
                   <div className="flex items-center gap-2 text-[var(--ink-soft)]">
-                    <User className="h-4 w-4 shrink-0" />
-                    ผู้สร้าง:{" "}
+                    <User className="h-4 w-4 shrink-0" />{tx.raw("k183")}{" "}
                     <span className="font-medium text-[var(--ink)]">{creator.name}</span>
                   </div>
                 );
               })()}
               {event.type === "meeting" && (event.departmentIds?.length ?? 0) > 0 && (
                 <div className="flex items-center gap-2 text-[var(--ink-soft)]">
-                  <Building2 className="h-4 w-4" />
-                  แผนก:{" "}
-                  <span className="font-medium text-[var(--ink)]">{departmentsLabel(event.departmentIds!)}</span>
+                  <Building2 className="h-4 w-4" />{tx.raw("k184")}{" "}
+                  <span className="font-medium text-[var(--ink)]">{departmentsLabel(event.departmentIds!, tx.en)}</span>
                 </div>
               )}
               {!event.allDay && (
@@ -292,7 +292,7 @@ export function EventDetailDialog({
               {event.attachments && event.attachments.length > 0 && (
                 <div className="space-y-1.5">
                   <p className="flex items-center gap-1.5 text-xs text-[var(--ink-soft)]">
-                    <Paperclip className="h-3.5 w-3.5" /> ไฟล์แนบ ({event.attachments.length})
+                    <Paperclip className="h-3.5 w-3.5" />{tx.raw("k185")}{event.attachments.length})
                   </p>
                   <div className="grid grid-cols-3 gap-2">
                     {event.attachments.map((a) =>
@@ -306,7 +306,7 @@ export function EventDetailDialog({
                           download={a.name}
                           target="_blank"
                           rel="noreferrer"
-                          title={`${a.name} · ${a.size} · คลิกเพื่อดู/ดาวน์โหลด`}
+                          title={tx("k186", { p0: String(a.name), p1: String(a.size) })}
                           className="block"
                         >
                           {attachmentKind(a.mime ?? mimeFromLegacyTaskLabel(a.type)) === "doc" ? (
@@ -331,7 +331,7 @@ export function EventDetailDialog({
                           key={a.id}
                           type="button"
                           title={a.name}
-                          onClick={() => toast.info(`"${a.name}" เป็นข้อมูลไฟล์แนบที่บันทึกไว้ ยังไม่มีระบบเก็บไฟล์จริงให้เปิด/ดาวน์โหลด`)}
+                          onClick={() => toast.info(tx("k187", { p0: String(a.name) }))}
                           className="h-20 flex flex-col items-center justify-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-1 text-center hover:border-[var(--brand-green)] transition-colors"
                         >
                           <FileText className="h-4 w-4 text-[var(--ink-soft)]" />
@@ -345,25 +345,15 @@ export function EventDetailDialog({
               {!editable && (
                 <p className="text-xs text-[var(--ink-soft)]">
                   {event.type === "leave" ? (
-                    <>
-                      วันลามาจากโมดูลบุคคล — แก้ไข/ยกเลิกได้ที่{" "}
-                      <a href="/hr?tab=calendar" className="underline hover:text-[var(--ink)]">
-                        ปฏิทินทีม (ฝ่ายบุคคล)
-                      </a>{" "}
-                      เพื่อให้ผ่านสายอนุมัติและตรงกับที่ใช้คิดเงินเดือน
-                    </>
+                    <>{tx.raw("k188")}{" "}
+                      <a href="/hr?tab=calendar" className="underline hover:text-[var(--ink)]">{tx.raw("k189")}</a>{" "}{tx.raw("k190")}</>
                   ) : event.type === "holiday" ? (
-                    <>
-                      วันหยุดบริษัทตั้งค่าที่{" "}
-                      <a href="/hr/settings/holidays" className="underline hover:text-[var(--ink)]">
-                        โมดูลบุคคล
-                      </a>{" "}
-                      — ปฏิทินนี้แสดงผลอย่างเดียว
-                    </>
+                    <>{tx.raw("k191")}{" "}
+                      <a href="/hr/settings/holidays" className="underline hover:text-[var(--ink)]">{tx.raw("k192")}</a>{" "}{tx.raw("k193")}</>
                   ) : event.type === "google" ? (
-                    "นำเข้าจากปฏิทินภายนอก — ดูอย่างเดียว แก้ไข/ลบจากในนี้ไม่ได้"
+                    tx.raw("k194")
                   ) : (
-                    "แก้ไขได้เฉพาะผู้สร้างรายการนี้"
+                    tx.raw("k195")
                   )}
                 </p>
               )}
@@ -372,11 +362,9 @@ export function EventDetailDialog({
             {editable && (
               <DialogFooter className="sm:justify-between">
                 <Button variant="outline" className="text-[var(--chart-red)] border-red-200 hover:bg-red-50" onClick={() => setConfirmDeleteOpen(true)}>
-                  <Trash2 className="h-4 w-4" /> ลบ
-                </Button>
+                  <Trash2 className="h-4 w-4" />{tx.raw("k107")}</Button>
                 <Button className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={() => setEditing(true)}>
-                  <Pencil className="h-4 w-4" /> แก้ไข
-                </Button>
+                  <Pencil className="h-4 w-4" />{tx.raw("k196")}</Button>
               </DialogFooter>
             )}
           </>
@@ -386,19 +374,15 @@ export function EventDetailDialog({
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบรายการนี้?</AlertDialogTitle>
-            <AlertDialogDescription>
-              ลบ &quot;{event.title}&quot; ออกจากปฏิทิน — ย้อนกลับไม่ได้
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k197")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k198")}{event.title}{tx.raw("k199")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k24")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={confirmDelete}
-            >
-              ลบ
-            </AlertDialogAction>
+            >{tx.raw("k200")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -416,6 +400,7 @@ function EventEditForm({
   onSave: (patch: Partial<CalendarEvent>) => void;
   onCancel: () => void;
 }) {
+  const tx = useCalendarTx();
   const isLeave = event.type === "leave";
   const isHoliday = event.type === "holiday";
   const isMeeting = event.type === "meeting";
@@ -434,12 +419,12 @@ function EventEditForm({
 
   function save() {
     if (!title.trim()) {
-      toast.error("กรุณากรอกหัวข้อ");
+      toast.error(tx.raw("k201"));
       return;
     }
     if (isLeave) {
       if (endDate < startDate) {
-        toast.error("วันสิ้นสุดต้องไม่ก่อนวันเริ่ม");
+        toast.error(tx.raw("k202"));
         return;
       }
       onSave({ title: title.trim(), start: startDate, end: addDays(endDate, 1), allDay: true });
@@ -451,7 +436,7 @@ function EventEditForm({
     }
     // meeting
     if (!allDay && endTime <= startTime) {
-      toast.error("เวลาสิ้นสุดต้องหลังเวลาเริ่ม");
+      toast.error(tx.raw("k203"));
       return;
     }
     const attendeeDeptIds = departmentIdsOf(attendeeIds);
@@ -477,68 +462,66 @@ function EventEditForm({
     <>
       <div className="space-y-3">
         <div className="space-y-1.5">
-          <Label className="text-xs text-[var(--ink-soft)]">หัวข้อ</Label>
+          <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k204")}</Label>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
 
         {isMeeting && (
           <div className="space-y-1.5">
-            <Label className="text-xs text-[var(--ink-soft)]">ผู้เข้าร่วม ({attendeeIds.length} คน)</Label>
+            <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k205")}{attendeeIds.length}{tx.raw("k206")}</Label>
             <AttendeePicker value={attendeeIds} onChange={setAttendeeIds} />
             <p className="text-[11px] text-[var(--ink-soft)] flex items-center gap-1 pt-0.5 flex-wrap">
-              <Building2 className="h-3 w-3" /> แผนก:{" "}
-              <span className="font-medium text-[var(--ink)]">{departmentsLabel(departmentIdsOf(attendeeIds))}</span>{" "}
-              (ตามผู้เข้าร่วม)
-            </p>
+              <Building2 className="h-3 w-3" />{tx.raw("k207")}{" "}
+              <span className="font-medium text-[var(--ink)]">{departmentsLabel(departmentIdsOf(attendeeIds), tx.en)}</span>{" "}{tx.raw("k208")}</p>
           </div>
         )}
 
         {isMeeting && (
           <div className="space-y-1.5">
-            <Label className="text-xs text-[var(--ink-soft)]">สถานที่</Label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="สถานที่ประชุม…" data-testid="edit-meeting-location" />
+            <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k209")}</Label>
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={tx.raw("k103")} data-testid="edit-meeting-location" />
           </div>
         )}
 
         {isLeave ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">วันเริ่ม</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k210")}</Label>
               <DatePickerField value={startDate} onChange={(v) => { setStartDate(v); if (endDate < v) setEndDate(v); }} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">วันสิ้นสุด</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k211")}</Label>
               <DatePickerField value={endDate} onChange={setEndDate} />
             </div>
           </div>
         ) : isHoliday ? (
           <div className="space-y-1.5">
-            <Label className="text-xs text-[var(--ink-soft)]">วันที่</Label>
+            <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k168")}</Label>
             <DatePickerField value={startDate} onChange={setStartDate} />
           </div>
         ) : (
           <>
             <div className="flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
-              <span className="text-sm">ทั้งวัน</span>
+              <span className="text-sm">{tx.raw("k212")}</span>
               <Switch checked={allDay} onCheckedChange={setAllDay} />
             </div>
             {allDay ? (
               <div className="space-y-1.5">
-                <Label className="text-xs text-[var(--ink-soft)]">วันที่</Label>
+                <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k168")}</Label>
                 <DatePickerField value={startDate} onChange={setStartDate} />
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5 col-span-1">
-                  <Label className="text-xs text-[var(--ink-soft)]">วันที่</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k168")}</Label>
                   <DatePickerField value={startDate} onChange={setStartDate} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-[var(--ink-soft)]">เริ่ม</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k213")}</Label>
                   <TimePickerField value={startTime} onChange={setStartTime} className="w-full" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-[var(--ink-soft)]">สิ้นสุด</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k214")}</Label>
                   <TimePickerField value={endTime} onChange={setEndTime} className="w-full" />
                 </div>
               </div>
@@ -548,10 +531,8 @@ function EventEditForm({
       </div>
 
       <DialogFooter>
-        <Button variant="outline" onClick={onCancel}>ยกเลิก</Button>
-        <Button className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={save}>
-          บันทึก
-        </Button>
+        <Button variant="outline" onClick={onCancel}>{tx.raw("k24")}</Button>
+        <Button className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={save}>{tx.raw("k108")}</Button>
       </DialogFooter>
     </>
   );

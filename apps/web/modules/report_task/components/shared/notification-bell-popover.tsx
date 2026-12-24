@@ -16,6 +16,7 @@ import { metaForCategory, stripeColorFor, stripeLabelFor } from "@/modules/notif
 import { useUnifiedNotifications } from "@/modules/notifications/use-unified-notifications";
 import type { UnifiedNotification } from "@/modules/notifications/types";
 import { TooManyNotificationsBanner } from "@/modules/notifications/too-many-banner";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /** Same key notifications-page-client.tsx's own "เฉพาะฉัน/ภาพรวมทั้งหมด"
  * toggle uses — deliberately shared, so switching it here or on the full
@@ -38,6 +39,7 @@ const SHOW_ALL_KEY = "sb.notif.showAll";
 const MAX_ITEMS = 10;
 
 export function NotificationBellPopover() {
+  const tx = useReportSharedTx();
   const [open, setOpen] = useState(false);
   useBackToClose(open, () => setOpen(false));
   const router = useRouter();
@@ -137,7 +139,7 @@ export function NotificationBellPopover() {
       }}
     >
       <PopoverTrigger
-        aria-label="การแจ้งเตือน"
+        aria-label={tx.raw("k192")}
         className="relative rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
       >
         <Bell className="h-5 w-5" />
@@ -151,20 +153,18 @@ export function NotificationBellPopover() {
       <PopoverContent align="end" sideOffset={8} className="w-[22rem] gap-0 p-0" finalFocus={() => !pickedRef.current}>
         <div className="border-b border-(--line) px-4 py-3">
           <div className="flex items-center justify-between">
-            <span className="text-base font-semibold text-(--ink)">การแจ้งเตือน</span>
+            <span className="text-base font-semibold text-(--ink)">{tx.raw("k192")}</span>
             <span className="flex items-center gap-2">
               {unreadCount > 0 && (
-                <button type="button" onClick={markAllRead} className="text-xs font-medium text-(--brand-green-dark) hover:underline">
-                  อ่านทั้งหมด
-                </button>
+                <button type="button" onClick={markAllRead} className="text-xs font-medium text-(--brand-green-dark) hover:underline">{tx.raw("k193")}</button>
               )}
               {/* หน้าตั้งค่าแจ้งเตือน — เลือกระดับ / เปิด-ปิดรายโมดูลและหัวข้อ + เสียง (เดิมปุ่มนี้ตั้งได้แค่เสียง) */}
               <button
                 type="button"
                 onClick={goToSettings}
                 className="rounded-full p-1 text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
-                aria-label="ตั้งค่าการแจ้งเตือน"
-                title="ตั้งค่าการแจ้งเตือน"
+                aria-label={tx.raw("k194")}
+                title={tx.raw("k194")}
               >
                 <Settings className="h-4 w-4" />
               </button>
@@ -179,16 +179,14 @@ export function NotificationBellPopover() {
                 onClick={() => toggleShowAll(false)}
                 className="rounded-full px-2.5 py-1 font-medium transition-colors"
                 style={!showAll ? { backgroundColor: "var(--brand-green-dark)", color: "#fff" } : { color: "var(--ink-soft)" }}
-              >
-                เฉพาะฉัน
-              </button>
+              >{tx.raw("k195")}</button>
               <button
                 type="button"
                 onClick={() => toggleShowAll(true)}
                 className="rounded-full px-2.5 py-1 font-medium transition-colors"
                 style={showAll ? { backgroundColor: "var(--brand-green-dark)", color: "#fff" } : { color: "var(--ink-soft)" }}
               >
-                {owner ? "ทั้งบริษัท" : "แผนกที่ดูแล"}
+                {owner ? tx.raw("k196") : tx.raw("k197")}
               </button>
             </div>
           )}
@@ -197,7 +195,7 @@ export function NotificationBellPopover() {
         <TooManyNotificationsBanner items={items} onGoToSettings={goToSettings} />
 
         {recent.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-(--ink-soft)">ยังไม่มีการแจ้งเตือน</p>
+          <p className="px-4 py-10 text-center text-sm text-(--ink-soft)">{tx.raw("k198")}</p>
         ) : (
           <div className="max-h-[24rem] overflow-y-auto py-1">
             {recent.map((n) => {
@@ -253,9 +251,7 @@ export function NotificationBellPopover() {
                           เอง — ป้ายนี้กันสับสนว่าทำไมกด "อ่านทั้งหมด" ไม่ทำให้
                           แถวนี้จางลง (ดู UnifiedNotification.scope's doc) */}
                       {n.scope === "org" && (
-                        <span className="max-w-[8rem] truncate rounded-full bg-(--bg-soft) px-1.5 py-0.5 text-[10px] font-medium text-(--ink-soft)">
-                          ทั้งบริษัท
-                        </span>
+                        <span className="max-w-[8rem] truncate rounded-full bg-(--bg-soft) px-1.5 py-0.5 text-[10px] font-medium text-(--ink-soft)">{tx.raw("k196")}</span>
                       )}
                       {n.roomName && (
                         <span className="max-w-[8rem] truncate rounded-full bg-(--bg-soft) px-1.5 py-0.5 text-[10px] font-medium text-(--ink-soft)">
@@ -286,9 +282,7 @@ export function NotificationBellPopover() {
           href="/notifications"
           onClick={() => setOpen(false)}
           className="block border-t border-(--line) px-4 py-3 text-center text-sm font-medium text-(--brand-green-dark) hover:bg-(--bg-soft)"
-        >
-          ดูทั้งหมด
-        </Link>
+        >{tx.raw("k199")}</Link>
       </PopoverContent>
     </Popover>
   );

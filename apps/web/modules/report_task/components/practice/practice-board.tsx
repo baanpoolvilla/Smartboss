@@ -8,6 +8,7 @@ import { statusMeta } from "@/modules/report_task/lib/task-meta";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { TaskStatus } from "@/modules/report_task/types";
 import { Plus } from "lucide-react";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 const columns: TaskStatus[] = ["todo", "in_progress", "done"];
 
@@ -21,6 +22,7 @@ export function PracticeBoard({
   /** Which mission is currently asking for attention — "drag-card" glows every card, everything else stays plain (those missions live inside the task dialog instead). */
   highlightTarget: string | null;
 }) {
+  const tx = useReportSharedTx();
   const tasks = usePracticeStore((s) => s.tasks);
   const moveTask = usePracticeStore((s) => s.moveTask);
   const completeMission = usePracticeMissionStore((s) => s.complete);
@@ -62,7 +64,7 @@ export function PracticeBoard({
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-1.5">
                 <span className={cn("h-2 w-2 rounded-full", meta.dot)} />
-                <span className="text-xs font-semibold">{meta.label}</span>
+                <span className="text-xs font-semibold">{tx.label(meta.label)}</span>
               </div>
               <span className="text-[11px] text-[var(--ink-soft)] tabular-nums">{columnTasks.length}</span>
             </div>
@@ -89,8 +91,7 @@ export function PracticeBoard({
                   highlightTarget === "create-task" ? "border-[var(--brand-green)] text-[var(--brand-green-dark)] animate-[practice-pulse_1.6s_ease-in-out_infinite]" : "border-[var(--line)]"
                 )}
               >
-                <Plus className="h-3.5 w-3.5" /> สร้างงาน
-              </button>
+                <Plus className="h-3.5 w-3.5" />{tx.raw("k123")}</button>
             )}
           </div>
         );

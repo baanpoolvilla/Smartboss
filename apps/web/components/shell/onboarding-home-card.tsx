@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Gift, Rocket } from "lucide-react";
 import { hasPermission, type OrgSession } from "@smartboss/auth";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
+import { NextStepCard } from "./next-step-card";
 import { setOnboardingDismissedAction } from "@/app/(shell)/start/actions";
 
 async function hideOnboarding() {
@@ -16,16 +17,19 @@ async function hideOnboarding() {
  *  - คนจัดการบริษัท: "เริ่มต้นใช้งาน ทำแล้ว x จาก y" + ทดลองใช้เหลือกี่วัน — หายเมื่อทำครบ หรือกดซ่อน
  *  - คนอื่นที่เพิ่งเข้ามา (ไม่เกิน 7 วัน): "วันแรกของคุณ" พาไปคู่มือตามบทบาท
  */
-export async function OnboardingHomeCard({ session }: { session: OrgSession }) {
+export async function OnboardingHomeCard({ session, self = false }: { session: OrgSession; self?: boolean }) {
+  // บริษัทที่สมัครเอง (23/12/2569): การ์ดเดียว "ขั้นต่อไป" ตามตำแหน่งและสิ่งที่ทำไปแล้วจริง · บริษัทอื่นเหมือนเดิม
+  if (self) {
+    const d = await callData("homeStep");
+    if (d?.step) return <NextStepCard step={d.step} hide={d.step.dismiss === "hide" ? hideOnboarding : undefined} />;
+    if (d && d.trialDaysLeft !== null) return <TrialPill days={d.trialDaysLeft} />;
+    return d?.firstWeek ? <FirstDayPill /> : null;
+  }
   if (hasPermission(session, ADMIN_PERMS.orgManage)) {
     const p = await loadOnboarding(session.orgId);
     if (p.dismissed || p.done >= p.total) {
       if (p.trialDaysLeft === null) return null;
-      return (
-        <p className="mx-auto mb-6 flex w-fit items-center gap-2 rounded-full bg-(--bg-soft) px-4 py-1.5 text-sm text-(--ink)" data-testid="home-trial">
-          <Gift className="h-4 w-4 text-(--brand-navy)" /> ทดลองใช้ฟรี เหลืออีก {p.trialDaysLeft} วัน
-        </p>
-      );
+      return <TrialPill days={p.trialDaysLeft} />;
     }
     // แถบเล็กใต้วันที่ (ผู้ใช้ 14/12/2569 "อันใหญ่มากมันดันลงมา") — กด "ซ่อน" ได้
     return (
@@ -47,6 +51,18 @@ export async function OnboardingHomeCard({ session }: { session: OrgSession }) {
   }
   const createdAt = await callData("myCreatedAt");
   if (!createdAt || Date.now() - createdAt.getTime() > 7 * 86_400_000) return null;
+  return <FirstDayPill />;
+}
+
+function TrialPill({ days }: { days: number }) {
+  return (
+    <p className="mx-auto mb-6 flex w-fit items-center gap-2 rounded-full bg-(--bg-soft) px-4 py-1.5 text-sm text-(--ink)" data-testid="home-trial">
+      <Gift className="h-4 w-4 text-(--brand-navy)" /> ทดลองใช้ฟรี เหลืออีก {days} วัน
+    </p>
+  );
+}
+
+function FirstDayPill() {
   return (
     <Link href="/welcome" data-testid="home-welcome" className="mx-auto -mt-4 mb-6 flex min-h-9 w-fit max-w-full items-center gap-2 rounded-full border border-(--line) bg-(--bg) px-4 py-1.5 text-sm text-(--ink) hover:bg-(--bg-soft)">
       <Rocket className="h-4 w-4 text-(--brand-navy)" />

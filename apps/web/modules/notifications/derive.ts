@@ -247,6 +247,8 @@ export function maintenanceHrefFor(type: string, referenceId: string | null): st
   if (type === "multipost") return "/sales-marketing/app/multipost";
   // สลิปค่าบริการรอทีมแพลตฟอร์มตรวจ (app/(shell)/billing/actions.ts)
   if (type === "billing_slip") return "/billing/review";
+  // ใกล้หมด/หมดช่วงใช้ฟรี (lib/billing/trial-remind.ts) — ส่งถึงคนที่จ่ายได้เท่านั้น
+  if (type === "billing_trial") return "/billing";
   // แจ้งวิธีปิดงานแบบใหม่ (maintenance/settings/actions.ts) ไม่ได้ผูกใบไหน
   if (type === "work_order" && referenceId === "close-howto") return "/maintenance/work-orders";
   if (type === "work_order" && referenceId) return `/maintenance/work-orders/${referenceId}`;

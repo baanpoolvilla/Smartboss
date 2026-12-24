@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { SyncStamp } from "./ui";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 
 /** โครงหน้ามาตรฐานของโมดูล — ชื่อหน้า + เวลาซิงค์ล่าสุดทุกหน้า */
 export function AdsPage({
@@ -29,19 +30,14 @@ export function AdsPage({
 }
 
 export function NoAccounts({ canConfigure }: { canConfigure: boolean }) {
+  const tx = useAdsUiTx();
   return (
-    <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-10 text-center text-sm text-(--ink-soft)">
-      ยังไม่มีบัญชีโฆษณา
-      {canConfigure ? (
+    <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-10 text-center text-sm text-(--ink-soft)">{tx.raw("k95")}{canConfigure ? (
         <>
           {" · "}
-          <Link href="/ads/settings/connection" className="text-[#1A73E8] underline">
-            ไปที่หน้าการเชื่อมต่อ
-          </Link>{" "}
-          เพื่อดึงรายชื่อบัญชีใต้ MCC
-        </>
+          <Link href="/ads/settings/connection" className="text-[#1A73E8] underline">{tx.raw("k96")}</Link>{" "}{tx.raw("k97")}</>
       ) : (
-        " · ติดต่อผู้ดูแลระบบให้เชื่อมต่อ Google Ads"
+        tx.raw("k98")
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { BellRing, Download, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { enablePush, onInstallAvailable, promptInstall, pushSupport, refreshPushSubscription, type PushSupport } from "@/lib/push-client";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 const DISMISS_KEY = "chat-push-banner-dismissed";
 
@@ -13,6 +14,7 @@ const DISMISS_KEY = "chat-push-banner-dismissed";
  * และผู้ใช้ยังไม่ได้กดซ่อน iPhone ที่ยังไม่ได้ "เพิ่มลงหน้าจอหลัก" จะเห็นวิธีทำแทนปุ่ม
  */
 export function PushBanner() {
+  const tx = useChatTx();
   const [support, setSupport] = useState<PushSupport | null>(null);
   const [dismissed, setDismissed] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -38,16 +40,14 @@ export function PushBanner() {
     <div className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-(--line) px-3 py-2">
       <Download className="h-5 w-5 shrink-0 text-(--chat-accent-strong)" />
       <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-(--ink)">
-        <b>ติดตั้ง SmartBoss ลงเครื่อง</b>
-        <span className="block text-(--ink-soft)">เปิดจากไอคอนได้เลย เต็มจอเหมือนแอป</span>
+        <b>{tx.raw("k218")}</b>
+        <span className="block text-(--ink-soft)">{tx.raw("k424")}</span>
       </p>
       <button
         type="button"
         onClick={() => void promptInstall()}
         className="shrink-0 rounded-full bg-(--chat-accent) px-3 py-1 text-[12px] font-semibold text-white"
-      >
-        ติดตั้ง
-      </button>
+      >{tx.raw("k425")}</button>
     </div>
   );
 
@@ -70,18 +70,18 @@ export function PushBanner() {
       <div className="min-w-0 flex-1 text-[12.5px] leading-snug text-(--ink)">
         {support === "ios-needs-install" ? (
           <>
-            <b>รับแจ้งเตือนบน iPhone</b>
-            <p className="text-(--ink-soft)">กดปุ่มแชร์ของ Safari → “เพิ่มไปยังหน้าจอโฮม” แล้วเปิด SmartBoss จากไอคอนนั้น</p>
+            <b>{tx.raw("k426")}</b>
+            <p className="text-(--ink-soft)">{tx.raw("k427")}</p>
           </>
         ) : support === "denied" ? (
           <>
-            <b>การแจ้งเตือนถูกปิดอยู่</b>
-            <p className="text-(--ink-soft)">เปิดได้ที่ไอคอนแม่กุญแจข้างช่องที่อยู่เว็บ → การแจ้งเตือน → อนุญาต</p>
+            <b>{tx.raw("k428")}</b>
+            <p className="text-(--ink-soft)">{tx.raw("k429")}</p>
           </>
         ) : (
           <>
-            <b>เปิดแจ้งเตือนข้อความใหม่</b>
-            <p className="text-(--ink-soft)">ได้รับข้อความทันทีแม้ปิดหน้าเว็บอยู่</p>
+            <b>{tx.raw("k430")}</b>
+            <p className="text-(--ink-soft)">{tx.raw("k431")}</p>
             <button
               type="button"
               disabled={busy}
@@ -89,21 +89,21 @@ export function PushBanner() {
                 setBusy(true);
                 const r = await enablePush().catch((err: unknown) => ({
                   ok: false,
-                  reason: `เปิดแจ้งเตือนไม่สำเร็จ (${(err as Error)?.message ?? String(err)})`,
+                  reason: tx("k184", { p0: String((err as Error)?.message ?? String(err)) }),
                 }));
                 setBusy(false);
                 setSupport(pushSupport());
-                if (r.ok) toast.success("เปิดแจ้งเตือนแล้ว");
-                else toast.error(r.reason ?? "เปิดแจ้งเตือนไม่สำเร็จ");
+                if (r.ok) toast.success(tx.raw("k185"));
+                else toast.error(r.reason ?? tx.raw("k186"));
               }}
               className="mt-1.5 rounded-full bg-(--chat-accent) px-3 py-1 text-[12px] font-semibold text-white disabled:opacity-60"
             >
-              {busy ? "กำลังเปิด…" : "เปิดแจ้งเตือน"}
+              {busy ? tx.raw("k187") : tx.raw("k432")}
             </button>
           </>
         )}
       </div>
-      <button type="button" onClick={dismiss} className="rounded-full p-1 text-(--ink-soft) hover:bg-black/5" aria-label="ซ่อน">
+      <button type="button" onClick={dismiss} className="rounded-full p-1 text-(--ink-soft) hover:bg-black/5" aria-label={tx.raw("k433")}>
         <X className="h-4 w-4" />
       </button>
     </div>

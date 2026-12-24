@@ -26,6 +26,7 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { Plus, Trash2, Check, Loader2, ChevronLeft, ChevronRight, Save, Info } from "lucide-react";
 import { toast } from "sonner";
 import { uuid } from "@/modules/report_task/lib/uuid";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 interface Country {
   countryCode: string;
@@ -40,16 +41,17 @@ function shiftMonthKey(monthKey: string, delta: number): string {
   const d = new Date(y, m - 1 + delta, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
-function monthKeyLabel(monthKey: string): string {
-  return new Date(`${monthKey}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", { month: "long", year: "numeric" });
+function monthKeyLabel(monthKey: string, en: boolean): string {
+  return new Date(`${monthKey}-01T00:00:00`).toLocaleDateString(en ? "en-GB" : "th-TH-u-ca-gregory", { month: "long", year: "numeric" });
 }
 
 function IconPicker({ value, onChange, color }: { value: string; onChange: (v: string) => void; color: string }) {
+  const tx = useCalendarTx();
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title="เลือกไอคอน" aria-label="เลือกไอคอน">
+          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title={tx.raw("k347")} aria-label={tx.raw("k347")}>
             {createElement(leaveIconOf(value), { className: "h-4 w-4", style: { color } })}
           </button>
         }
@@ -61,7 +63,7 @@ function IconPicker({ value, onChange, color }: { value: string; onChange: (v: s
               key={name}
               onClick={() => onChange(name)}
               className={cn("h-8 w-8 rounded-md flex items-center justify-center hover:bg-[var(--bg-soft)]", value === name && "ring-2 ring-[var(--brand-green)]")}
-              aria-label={`เลือกไอคอน ${name}`}
+              aria-label={tx("k348", { p0: String(name) })}
             >
               {createElement(leaveIconOf(name), { className: "h-4 w-4 text-[var(--ink)]" })}
             </button>
@@ -73,11 +75,12 @@ function IconPicker({ value, onChange, color }: { value: string; onChange: (v: s
 }
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const tx = useCalendarTx();
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title="เลือกสี" aria-label="เลือกสี">
+          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title={tx.raw("k349")} aria-label={tx.raw("k349")}>
             <span className="h-4 w-4 rounded-full" style={{ backgroundColor: value }} />
           </button>
         }
@@ -103,6 +106,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
 }
 
 function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (id: string, patch: Partial<Omit<LeaveTypeDef, "id">>) => void }) {
+  const tx = useCalendarTx();
   const holidays = useHolidayStore((s) => s.holidays);
   const [countries, setCountries] = useState<Country[]>([]);
   const [importing, setImporting] = useState(false);
@@ -147,37 +151,33 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
   return (
     <div className="rounded-lg bg-[var(--bg-soft)]/70 p-2.5 space-y-2.5">
       <div className={rowCls}>
-        <span className={cn(labelCls, "flex items-center gap-1")}>
-          วิธีให้วันลา
-          <Tooltip>
+        <span className={cn(labelCls, "flex items-center gap-1")}>{tx.raw("k350")}<Tooltip>
             <TooltipTrigger
               render={
-                <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label="ความหมายของวิธีให้วันลา">
+                <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label={tx.raw("k351")}>
                   <Info className="h-3 w-3" />
                 </button>
               }
             />
             <TooltipContent className="max-w-[260px]">
-              <b>กำหนดจำนวนวันเอง</b> = พิมพ์จำนวนวันที่ให้ต่อเดือนตายตัวเอง
-              <br />
-              <b>อิงวันหยุดราชการของประเทศ</b> = ระบบนับจำนวนวันหยุดราชการของประเทศที่เลือกในเดือนนั้นๆ แล้วให้เท่ากับจำนวนวันหยุดนั้นโดยอัตโนมัติ (แก้ไขเฉพาะเดือนได้ถ้าต้องการ)
-            </TooltipContent>
+              <b>{tx.raw("k352")}</b>{tx.raw("k353")}<br />
+              <b>{tx.raw("k354")}</b>{tx.raw("k355")}</TooltipContent>
           </Tooltip>
         </span>
         <Select value={source} onValueChange={(v) => v && updateType(t.id, { monthlySource: v as "fixed" | "country" })}>
           <SelectTrigger className="w-full">
-            <SelectValue>{source === "country" ? "อิงวันหยุดราชการของประเทศ" : "กำหนดจำนวนวันเอง"}</SelectValue>
+            <SelectValue>{source === "country" ? tx.raw("k354") : tx.raw("k352")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="fixed">กำหนดจำนวนวันเอง</SelectItem>
-            <SelectItem value="country">อิงวันหยุดราชการของประเทศ</SelectItem>
+            <SelectItem value="fixed">{tx.raw("k352")}</SelectItem>
+            <SelectItem value="country">{tx.raw("k354")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {source === "fixed" && (
         <div className={rowCls}>
-          <span className={labelCls}>ให้ต่อเดือน</span>
+          <span className={labelCls}>{tx.raw("k356")}</span>
           <div className="flex items-center gap-1.5">
             <Input
               type="number"
@@ -189,7 +189,7 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
               placeholder="0"
               className="w-16 text-center"
             />
-            <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">วัน ทุกเดือน</span>
+            <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">{tx.raw("k357")}</span>
           </div>
         </div>
       )}
@@ -197,13 +197,13 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
       {source === "country" && (
         <>
           <div className={rowCls}>
-            <span className={labelCls}>ประเทศ</span>
+            <span className={labelCls}>{tx.raw("k358")}</span>
             <Select value={countryCode} onValueChange={(v) => v && selectCountry(v)}>
               <SelectTrigger className="w-full">
-                <SelectValue>{countryCode === THAI_SOURCE ? THAILAND.name : (countries.find((c) => c.countryCode === countryCode)?.name ?? countryCode)}</SelectValue>
+                <SelectValue>{countryCode === THAI_SOURCE ? tx.label(THAILAND.name) : (countries.find((c) => c.countryCode === countryCode)?.name ?? countryCode)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={THAI_SOURCE}>{THAILAND.name}</SelectItem>
+                <SelectItem value={THAI_SOURCE}>{tx.label(THAILAND.name)}</SelectItem>
                 {countries.map((c) => (
                   <SelectItem key={c.countryCode} value={c.countryCode}>{c.name}</SelectItem>
                 ))}
@@ -212,24 +212,24 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
           </div>
 
           <div className={rowCls}>
-            <span className={labelCls}>แต่ละเดือนได้</span>
+            <span className={labelCls}>{tx.raw("k359")}</span>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1 mb-1">
                 <button
                   type="button"
                   onClick={() => setMonthKey((k) => shiftMonthKey(k, -1))}
-                  title="เดือนก่อนหน้า"
-                  aria-label="เดือนก่อนหน้า"
+                  title={tx.raw("k328")}
+                  aria-label={tx.raw("k328")}
                   className="flex items-center justify-center h-5 w-5 rounded text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors shrink-0"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
-                <span className="text-xs font-medium">{monthKeyLabel(monthKey)}</span>
+                <span className="text-xs font-medium">{monthKeyLabel(monthKey, tx.en)}</span>
                 <button
                   type="button"
                   onClick={() => setMonthKey((k) => shiftMonthKey(k, 1))}
-                  title="เดือนถัดไป"
-                  aria-label="เดือนถัดไป"
+                  title={tx.raw("k329")}
+                  aria-label={tx.raw("k329")}
                   className="flex items-center justify-center h-5 w-5 rounded text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors shrink-0"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
@@ -237,12 +237,11 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
               </div>
               {importing ? (
                 <span className="flex items-center gap-1.5 text-xs text-[var(--ink-soft)] h-9">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังดึงวันหยุด...
-                </span>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />{tx.raw("k360")}</span>
               ) : (
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-sm font-medium">{previewGrant} วัน</span>
-                  <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">(นับจากวันหยุดราชการ)</span>
+                  <span className="text-sm font-medium">{previewGrant}{tx.raw("k110")}</span>
+                  <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">{tx.raw("k361")}</span>
                 </div>
               )}
               <div className="flex items-start gap-1.5 mt-1">
@@ -254,9 +253,7 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
                   placeholder={String(previewGrant ?? 0)}
                   className="w-16 text-center shrink-0"
                 />
-                <span className="text-xs text-[var(--ink-soft)] leading-snug">
-                  แก้ไขเฉพาะเดือน{monthKeyLabel(monthKey)} — เดือนอื่นไม่ถูกกระทบ
-                </span>
+                <span className="text-xs text-[var(--ink-soft)] leading-snug">{tx.raw("k362")}{monthKeyLabel(monthKey, tx.en)}{tx.raw("k363")}</span>
               </div>
             </div>
           </div>
@@ -264,10 +261,10 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
       )}
 
       <div className={rowCls}>
-        <span className={labelCls}>วันหมดอายุ</span>
+        <span className={labelCls}>{tx.raw("k364")}</span>
         <div className="flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">วันที่ไม่ได้ใช้จะหมดอายุใน</span>
+            <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">{tx.raw("k365")}</span>
             <Input
               type="number"
               min={0}
@@ -278,9 +275,9 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
               placeholder="∞"
               className="w-16 text-center"
             />
-            <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">เดือน</span>
+            <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">{tx.raw("k366")}</span>
           </div>
-          <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">เว้นว่าง = สะสมได้เรื่อยๆ ไม่มีวันหมดอายุ</p>
+          <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">{tx.raw("k367")}</p>
         </div>
       </div>
     </div>
@@ -289,6 +286,7 @@ function MonthlyQuotaFields({ t, updateType }: { t: LeaveTypeDef; updateType: (i
 
 /** Manage leave types — company-wide config, lives on the settings page (src/app/settings/page.tsx). */
 export function LeaveTypeSettingsPanel() {
+  const tx = useCalendarTx();
   const storedTypes = useLeaveTypeStore((s) => s.types);
   const setTypes = useLeaveTypeStore((s) => s.setTypes);
   const [draft, setDraft] = useState<LeaveTypeDef[]>(storedTypes);
@@ -312,22 +310,20 @@ export function LeaveTypeSettingsPanel() {
 
   function save() {
     setTypes(draft);
-    toast.success("บันทึกการตั้งค่าประเภทการลาแล้ว");
+    toast.success(tx.raw("k368"));
   }
 
   const quotaModeLabel: Record<LeaveQuotaMode, string> = {
-    none: "ไม่จำกัด",
-    annual: "โควตาต่อปี",
-    monthly: "สะสมรายเดือน",
+    none: tx.raw("k369"),
+    annual: tx.raw("k370"),
+    monthly: tx.raw("k371"),
   };
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold">จัดการประเภทการลา</h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-0.5">
-          เพิ่ม แก้ไข หรือลบประเภทการลาได้เอง (ชื่อ · สี · ไอคอน) พร้อมเลือกรูปแบบโควตา: ไม่จำกัด, โควตาต่อปี หรือสะสมรายเดือน (กำหนดจำนวนวันที่ให้ต่อเดือนและวันที่ไม่ใช้จะหมดอายุกี่เดือน) — กด บันทึก เพื่อยืนยันการเปลี่ยนแปลง
-        </p>
+        <h2 className="text-base font-semibold">{tx.raw("k372")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k373")}</p>
       </div>
 
       <div className="space-y-2">
@@ -342,8 +338,8 @@ export function LeaveTypeSettingsPanel() {
                   size="icon"
                   onClick={() => setRemoveTarget(t)}
                   disabled={draft.length <= 1}
-                  title={draft.length <= 1 ? "ต้องมีอย่างน้อย 1 ประเภท" : "ลบ"}
-                  aria-label={`ลบประเภทการลา ${t.label}`}
+                  title={draft.length <= 1 ? tx.raw("k374") : tx.raw("k200")}
+                  aria-label={tx("k375", { p0: String(t.label) })}
                 >
                   <Trash2 className="h-4 w-4 text-[var(--ink-soft)]" />
                 </Button>
@@ -367,18 +363,15 @@ export function LeaveTypeSettingsPanel() {
                 <Tooltip>
                   <TooltipTrigger
                     render={
-                      <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)] shrink-0" aria-label="ความหมายของแต่ละประเภทโควตา">
+                      <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)] shrink-0" aria-label={tx.raw("k376")}>
                         <Info className="h-3.5 w-3.5" />
                       </button>
                     }
                   />
                   <TooltipContent className="max-w-[260px]">
-                    <b>ไม่จำกัด</b> = ลาได้ไม่มีเพดาน ไม่มีการนับโควตา
-                    <br />
-                    <b>โควตาต่อปี</b> = ให้จำนวนวันครั้งเดียวตอนต้นปี ใช้หมดแล้วลาเพิ่มไม่ได้จนขึ้นปีใหม่
-                    <br />
-                    <b>สะสมรายเดือน</b> = ให้วันลาใหม่ทุกเดือนอัตโนมัติ วันที่ไม่ได้ใช้จะสะสมต่อไปจนกว่าจะหมดอายุ (ถ้าตั้งไว้)
-                  </TooltipContent>
+                    <b>{tx.raw("k369")}</b>{tx.raw("k377")}<br />
+                    <b>{tx.raw("k370")}</b>{tx.raw("k378")}<br />
+                    <b>{tx.raw("k371")}</b>{tx.raw("k379")}</TooltipContent>
                 </Tooltip>
 
                 {t.quotaMode === "annual" && (
@@ -389,12 +382,12 @@ export function LeaveTypeSettingsPanel() {
                     onChange={(e) =>
                       updateDraft(t.id, { annualQuota: e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)) })
                     }
-                    placeholder="จำนวนวัน"
-                    title="โควตาต่อปี (วัน)"
+                    placeholder={tx.raw("k380")}
+                    title={tx.raw("k381")}
                     className="w-24 text-center"
                   />
                 )}
-                {t.quotaMode === "annual" && <span className="text-xs text-[var(--ink-soft)]">วัน/ปี</span>}
+                {t.quotaMode === "annual" && <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k382")}</span>}
 
               </div>
 
@@ -412,37 +405,32 @@ export function LeaveTypeSettingsPanel() {
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}
-            placeholder="ชื่อประเภทลาใหม่ เช่น ลาคลอด"
+            placeholder={tx.raw("k383")}
             className="flex-1"
           />
-          <Button variant="outline" size="icon" onClick={add} aria-label="เพิ่มประเภทการลา">
+          <Button variant="outline" size="icon" onClick={add} aria-label={tx.raw("k384")}>
             <Plus className="h-4 w-4" />
           </Button>
         </div>
 
       <Button onClick={save}>
-        <Save className="h-4 w-4" /> บันทึก
-      </Button>
+        <Save className="h-4 w-4" />{tx.raw("k385")}</Button>
 
       <AlertDialog open={!!removeTarget} onOpenChange={(v) => !v && setRemoveTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบประเภทการลา &quot;{removeTarget?.label}&quot;?</AlertDialogTitle>
-            <AlertDialogDescription>
-              ยังไม่มีผลจนกว่าจะกด &quot;บันทึก&quot; แต่จะหายจากรายการด้านบนทันที
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k386")}{removeTarget?.label}&quot;?</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k387")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k24")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
                 if (removeTarget) removeDraft(removeTarget.id);
                 setRemoveTarget(null);
               }}
-            >
-              ลบ
-            </AlertDialogAction>
+            >{tx.raw("k200")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

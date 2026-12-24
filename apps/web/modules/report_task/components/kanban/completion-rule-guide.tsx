@@ -5,6 +5,7 @@ import { Info } from "lucide-react";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/modules/report_task/components/ui/dialog";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /**
  * ปุ่ม (i) → ป๊อปอัปสั้น ๆ อธิบาย ครบทุกคน / คนใดคนหนึ่ง / ข้อช่วยกันทำ
@@ -40,17 +41,18 @@ const RULES: { v: Rule; name: string; tagline: string; lines: [string, string][]
 
 /** ข้อ "ช่วยกันทำ" — ใช้ทั้งในป๊อปอัปปิดงานเมื่อ และป๊อปอัปของข้อนั้นเอง */
 function SharedLines() {
+  const tx = useBoardTx();
   return (
     <dl className="mt-1 space-y-1">
       {[
-        ["ทำ", "ใครในงานติ๊กข้อนี้ก็ได้ (ข้อที่มีชื่อคนอื่น ติ๊กแทนไม่ได้)"],
-        ["ปิดงาน", "ต้องเสร็จก่อน ทุกคนถึงจะครบส่วนของตัวเอง"],
-        ["หักคะแนน", "ทุกข้อเป็นช่วยกันทำ แล้วเลยกำหนด หักทุกคน"],
-        ["เช่น", "เตรียมอุปกรณ์ เก็บขยะ ล็อกบ้าน"],
+        [tx.raw("k11"), tx.raw("k12")],
+        [tx.raw("k13"), tx.raw("k14")],
+        [tx.raw("k15"), tx.raw("k16")],
+        [tx.raw("k17"), tx.raw("k18")],
       ].map(([k, v]) => (
         <div key={k} className="flex gap-2">
-          <dt className="w-16 shrink-0 text-xs leading-5 font-medium text-[var(--ink-soft)]">{k}</dt>
-          <dd className="min-w-0">{v}</dd>
+          <dt className="w-16 shrink-0 text-xs leading-5 font-medium text-[var(--ink-soft)]">{tx.label(k)}</dt>
+          <dd className="min-w-0">{tx.label(v)}</dd>
         </div>
       ))}
     </dl>
@@ -75,15 +77,16 @@ function InfoTrigger({ label, onClick, testId }: { label: string; onClick: () =>
 
 /** (i) ข้าง "ปิดงานเมื่อ" */
 export function CompletionRuleInfo({ selected }: { selected: Rule }) {
+  const tx = useBoardTx();
   const [open, setOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   return (
     <>
-      <InfoTrigger label="ครบทุกคน กับ คนใดคนหนึ่ง ต่างกันยังไง" onClick={() => setOpen(true)} testId="completion-rule-info" />
+      <InfoTrigger label={tx.raw("k19")} onClick={() => setOpen(true)} testId="completion-rule-info" />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="gap-3 sm:max-w-2xl" data-testid="completion-rule-guide" initialFocus={topRef}>
           <DialogHeader ref={topRef} tabIndex={-1} className="outline-none">
-            <DialogTitle>ปิดงานเมื่อ — ต่างกันยังไง</DialogTitle>
+            <DialogTitle>{tx.raw("k20")}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {RULES.map((r) => (
@@ -95,14 +98,14 @@ export function CompletionRuleInfo({ selected }: { selected: Rule }) {
                 )}
               >
                 <h3 className="text-sm font-semibold">
-                  {r.name} <span className="font-normal text-[var(--ink-soft)]">· {r.tagline}</span>
+                  {tx.label(r.name)} <span className="font-normal text-[var(--ink-soft)]">· {tx.label(r.tagline)}</span>
                 </h3>
-                {selected === r.v && <p className="text-[11px] text-[var(--ink-soft)]">เลือกอยู่</p>}
+                {selected === r.v && <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k21")}</p>}
                 <dl className="mt-1.5 space-y-1 text-sm">
                   {r.lines.map(([k, v]) => (
                     <div key={k} className="flex gap-2">
-                      <dt className="w-16 shrink-0 text-xs leading-5 font-medium text-[var(--ink-soft)]">{k}</dt>
-                      <dd className="min-w-0">{v}</dd>
+                      <dt className="w-16 shrink-0 text-xs leading-5 font-medium text-[var(--ink-soft)]">{tx.label(k)}</dt>
+                      <dd className="min-w-0">{tx.label(v)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -110,15 +113,12 @@ export function CompletionRuleInfo({ selected }: { selected: Rule }) {
             ))}
           </div>
           <section className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-sm">
-            <h3 className="font-semibold">
-              ช่วยกันทำ <span className="font-normal text-[var(--ink-soft)]">· ตั้งที่เช็คลิสต์แต่ละข้อ</span>
+            <h3 className="font-semibold">{tx.raw("k22")}<span className="font-normal text-[var(--ink-soft)]">{tx.raw("k23")}</span>
             </h3>
             <SharedLines />
           </section>
           <DialogFooter>
-            <Button type="button" onClick={() => setOpen(false)} className="w-full sm:w-auto">
-              เข้าใจแล้ว
-            </Button>
+            <Button type="button" onClick={() => setOpen(false)} className="w-full sm:w-auto">{tx.raw("k24")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -128,23 +128,22 @@ export function CompletionRuleInfo({ selected }: { selected: Rule }) {
 
 /** (i) ข้างข้อ/ป้าย "ช่วยกันทำ" */
 export function SharedItemInfo() {
+  const tx = useBoardTx();
   const [open, setOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   return (
     <>
-      <InfoTrigger label="ช่วยกันทำ คืออะไร" onClick={() => setOpen(true)} testId="shared-item-info" />
+      <InfoTrigger label={tx.raw("k25")} onClick={() => setOpen(true)} testId="shared-item-info" />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="gap-3 sm:max-w-[30rem]" data-testid="shared-item-guide" initialFocus={topRef}>
           <DialogHeader ref={topRef} tabIndex={-1} className="outline-none">
-            <DialogTitle>ช่วยกันทำ คืออะไร</DialogTitle>
+            <DialogTitle>{tx.raw("k25")}</DialogTitle>
           </DialogHeader>
           <div className="text-sm">
             <SharedLines />
           </div>
           <DialogFooter>
-            <Button type="button" onClick={() => setOpen(false)} className="w-full sm:w-auto">
-              เข้าใจแล้ว
-            </Button>
+            <Button type="button" onClick={() => setOpen(false)} className="w-full sm:w-auto">{tx.raw("k24")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

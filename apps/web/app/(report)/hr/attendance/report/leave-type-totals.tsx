@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { leaveColor } from "./leave-colors";
+import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 
 export interface LeaveTypeGroup {
   name: string;
@@ -15,17 +16,18 @@ export interface LeaveTypeGroup {
  */
 export function LeaveTypeTotals({
   groups,
-  dateLabel = "วันที่ลา",
-  emptyText = "ไม่มีวันลาในเดือนนี้",
+  dateLabel: dateLabelTh = "วันที่ลา",
+  emptyText: emptyTextTh = "ไม่มีวันลาในเดือนนี้",
 }: {
   groups: LeaveTypeGroup[];
   dateLabel?: string;
   emptyText?: string;
 }) {
+  const tx = usePayUiTx();
   const [picked, setPicked] = useState<string | null>(null);
   const open = groups.find((g) => g.name === picked) ?? null;
 
-  if (groups.length === 0) return <p className="text-xs text-(--ink-soft)">{emptyText}</p>;
+  if (groups.length === 0) return <p className="text-xs text-(--ink-soft)">{tx.label(emptyTextTh)}</p>;
 
   return (
     <>
@@ -47,11 +49,9 @@ export function LeaveTypeTotals({
               }`}
             >
               <span aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: c.dot }} />
-              <span className="font-medium">{g.name}</span>
+              <span className="font-medium">{tx.label(g.name)}</span>
               <b className="tabular-nums">{g.days}</b>
-              <span className="text-(--ink-soft)">
-                วัน · {g.people.length} คน
-              </span>
+              <span className="text-(--ink-soft)">{tx.raw("k238")}{g.people.length}{tx.raw("k239")}</span>
             </button>
           );
         })}
@@ -60,12 +60,11 @@ export function LeaveTypeTotals({
         <div className="mt-3 overflow-hidden rounded-md border-2 border-(--brand-navy,#1b2537) print:hidden" data-testid="leave-type-people">
           <div className="flex items-center justify-between bg-(--bg-soft) px-3 py-2">
             <p className="text-sm font-semibold">
-              {open.name} — {open.people.length} คน รวม {open.days} วัน
-            </p>
+              {tx.label(open.name)} — {open.people.length}{tx.raw("k240")}{open.days}{tx.raw("k241")}</p>
             <button
               type="button"
               onClick={() => setPicked(null)}
-              aria-label="ปิด"
+              aria-label={tx.raw("k149")}
               className="min-h-9 min-w-9 rounded text-(--ink-soft) hover:text-(--ink)"
             >
               ✕
@@ -74,9 +73,9 @@ export function LeaveTypeTotals({
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="text-left text-[11px] text-(--ink-soft)">
-                <th className="border-b border-(--line) px-3 py-1.5 font-semibold">พนักงาน</th>
-                <th className="border-b border-(--line) px-3 py-1.5 font-semibold">{dateLabel}</th>
-                <th className="border-b border-(--line) px-3 py-1.5 text-right font-semibold">จำนวน</th>
+                <th className="border-b border-(--line) px-3 py-1.5 font-semibold">{tx.raw("k242")}</th>
+                <th className="border-b border-(--line) px-3 py-1.5 font-semibold">{tx.label(dateLabelTh)}</th>
+                <th className="border-b border-(--line) px-3 py-1.5 text-right font-semibold">{tx.raw("k243")}</th>
               </tr>
             </thead>
             <tbody>
@@ -89,7 +88,7 @@ export function LeaveTypeTotals({
                     <span className="ml-1.5 font-mono text-[10px] text-(--ink-soft)">{p.code}</span>
                   </td>
                   <td className="border-b border-(--line) px-3 py-1.5">{p.dates.join(", ")}</td>
-                  <td className="border-b border-(--line) px-3 py-1.5 text-right font-semibold tabular-nums">{p.dates.length} วัน</td>
+                  <td className="border-b border-(--line) px-3 py-1.5 text-right font-semibold tabular-nums">{p.dates.length}{tx.raw("k241")}</td>
                 </tr>
               ))}
             </tbody>

@@ -89,8 +89,7 @@ export default async function MaintenanceDashboardPage({
   const tx = await getTx("maint");
   const sp = (await searchParams) ?? {};
   const recentLimit = Math.min(RECENT_MAX, Math.max(RECENT_STEP, Number.parseInt(sp.recent ?? "", 10) || RECENT_STEP));
-  const ceo = await ceoTitle();
-  const _data = await readData("maintenance.dashboard", { recent: sp.recent });
+  const [ceo, _data] = await Promise.all([ceoTitle(), readData("maintenance.dashboard", { recent: sp.recent })]);
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { stats, noExpense, scoreWatch, pileups, recent, recentHasMore, propNames, categories } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 

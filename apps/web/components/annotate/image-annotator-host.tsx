@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Download, Hand, Minus, Pencil, Plus, Redo2, Trash2, Type, Undo2, X } from "lucide-react";
 import { closeAnnotator, useAnnotatorStore } from "@/lib/annotate/annotate";
 import { useBackToClose } from "@/lib/back-to-close";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * หน้าต่างวาด/เขียนบนรูปก่อนส่ง — วางไว้ครั้งเดียวที่ Shell เปิดด้วย openAnnotator(file)
@@ -73,6 +74,7 @@ export function ImageAnnotatorHost() {
 }
 
 function Annotator({ file }: { file: File }) {
+  const tx = useCommonTx();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   // ประวัติแบบภาพรวมทั้งชุด — ย้อน/ทำซ้ำได้ทุกอย่าง (วาด เขียน ย้ายข้อความ ล้าง)
@@ -406,7 +408,7 @@ function Annotator({ file }: { file: File }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[1000] flex select-none flex-col bg-neutral-950 text-white" role="dialog" aria-modal="true" aria-label="วาด/เขียนบนรูป">
+    <div className="fixed inset-0 z-[1000] flex select-none flex-col bg-neutral-950 text-white" role="dialog" aria-modal="true" aria-label={tx.raw("k44")}>
       {/* แถบบน: ย้อน/ทำซ้ำ · (ซูม) · บันทึกลงเครื่อง · เสร็จ · ปิด — ปุ่มปิดอยู่ขวาบนสุดเหมือนทุกหน้าดูรูป
           ("ย้ายปุ่มไปอยู่ที่มันสะดวก คือขวามือ") เดิมอยู่ซ้ายบนแบบหน้า Markup ของ iPhone */}
       <div className="flex items-center gap-2 px-3 pb-2" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
@@ -415,8 +417,8 @@ function Annotator({ file }: { file: File }) {
             type="button"
             {...tap(undo)}
             disabled={hist.past.length === 0}
-            aria-label="ย้อน"
-            title="ย้อน (Ctrl+Z)"
+            aria-label={tx.raw("k45")}
+            title={tx.raw("k46")}
             className="flex h-11 w-12 items-center justify-center rounded-l-full disabled:opacity-35"
           >
             <Undo2 className="h-5 w-5" />
@@ -425,20 +427,20 @@ function Annotator({ file }: { file: File }) {
             type="button"
             {...tap(redoLast)}
             disabled={hist.redo.length === 0}
-            aria-label="ทำซ้ำ"
-            title="ทำซ้ำ (Ctrl+Y)"
+            aria-label={tx.raw("k47")}
+            title={tx.raw("k48")}
             className="flex h-11 w-12 items-center justify-center rounded-r-full disabled:opacity-35"
           >
             <Redo2 className="h-5 w-5" />
           </button>
         </div>
         {/* ซูม: มือถือถ่าง 2 นิ้ว — โชว์ % เฉพาะตอนซูมอยู่ (แตะ = พอดีจอ), คอมมีปุ่ม +/- */}
-        <div className="mx-auto flex items-center rounded-full bg-white/10" role="group" aria-label="ซูม">
+        <div className="mx-auto flex items-center rounded-full bg-white/10" role="group" aria-label={tx.raw("k49")}>
           <button
             type="button"
             {...tap(() => zoomBy(1 / 1.25))}
             disabled={view.z <= 1}
-            aria-label="ซูมออก"
+            aria-label={tx.raw("k50")}
             className="hidden h-11 w-10 items-center justify-center rounded-l-full disabled:opacity-35 sm:flex"
           >
             <Minus className="h-4 w-4" />
@@ -446,7 +448,7 @@ function Annotator({ file }: { file: File }) {
           <button
             type="button"
             {...tap(() => setView({ z: 1, x: 0, y: 0 }))}
-            title="พอดีจอ"
+            title={tx.raw("k51")}
             className={`h-11 min-w-14 px-2 text-xs tabular-nums ${view.z === 1 ? "max-sm:hidden" : ""}`}
           >
             {Math.round(view.z * 100)}%
@@ -455,27 +457,27 @@ function Annotator({ file }: { file: File }) {
             type="button"
             {...tap(() => zoomBy(1.25))}
             disabled={view.z >= MAX_ZOOM}
-            aria-label="ซูมเข้า"
+            aria-label={tx.raw("k52")}
             className="hidden h-11 w-10 items-center justify-center rounded-r-full disabled:opacity-35 sm:flex"
           >
             <Plus className="h-4 w-4" />
           </button>
         </div>
-        <RoundButton label="บันทึกลงเครื่อง" onTap={() => void download()} disabled={!img}>
+        <RoundButton label={tx.raw("k53")} onTap={() => void download()} disabled={!img}>
           <Download className="h-5 w-5" />
         </RoundButton>
         <button
           type="button"
           {...tap(() => void save())}
           disabled={!img || saving}
-          aria-label="เสร็จ"
-          title="เสร็จ"
+          aria-label={tx.raw("k54")}
+          title={tx.raw("k54")}
           className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-3 font-semibold text-neutral-900 disabled:opacity-50"
         >
           <Check className="h-5 w-5" strokeWidth={2.5} />
-          <span className="text-sm max-sm:sr-only">{saving ? "กำลังบันทึก…" : "เสร็จ"}</span>
+          <span className="text-sm max-sm:sr-only">{saving ? tx.raw("k55") : tx.raw("k54")}</span>
         </button>
-        <RoundButton label="ยกเลิก" onTap={() => closeAnnotator(null)}>
+        <RoundButton label={tx.raw("k56")} onTap={() => closeAnnotator(null)}>
           <X className="h-5 w-5" />
         </RoundButton>
       </div>
@@ -492,9 +494,9 @@ function Annotator({ file }: { file: File }) {
         onLostPointerCapture={onPointerUp}
       >
         {failed ? (
-          <p className="text-sm text-white">เปิดรูปนี้ไม่ได้</p>
+          <p className="text-sm text-white">{tx.raw("k57")}</p>
         ) : !img ? (
-          <p className="text-sm text-white/70">กำลังเปิดรูป…</p>
+          <p className="text-sm text-white/70">{tx.raw("k58")}</p>
         ) : (
           <div className="relative">
             <canvas
@@ -521,7 +523,7 @@ function Annotator({ file }: { file: File }) {
                   if (e.key === "Escape") setTextAt(null);
                 }}
                 onBlur={commitText}
-                placeholder="พิมพ์ข้อความ แล้วกด Enter"
+                placeholder={tx.raw("k59")}
                 className="fixed z-10 min-w-40 rounded border-2 bg-white/90 px-1.5 py-0.5 text-sm outline-none"
                 style={{ left: textAt.left, top: textAt.top - 14, borderColor: color, color: color === "#ffffff" ? "#111827" : color }}
               />
@@ -533,25 +535,24 @@ function Annotator({ file }: { file: File }) {
       {/* แถบเครื่องมือล่าง — การ์ดโค้งมนแบบ iPhone: เครื่องมือ / ขนาด / สี */}
       <div className="px-3 pt-2" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <p className="mb-1.5 hidden text-center text-xs text-white/50 sm:block">
-          {tool === "pen" ? "ลากเพื่อวาด/วง" : tool === "text" ? "คลิกบนรูปตรงที่จะเขียนข้อความ" : "ลากเพื่อเลื่อนรูป"} · ซูม: ลูกกลิ้ง · Ctrl+Z ย้อน · Ctrl+Y ทำซ้ำ
-        </p>
+          {tool === "pen" ? tx.raw("k60") : tool === "text" ? tx.raw("k61") : tx.raw("k62")}{tx.raw("k63")}</p>
         <div className="mx-auto flex max-w-xl flex-col gap-2.5 rounded-[1.75rem] bg-white/10 p-2.5 sm:p-3">
           <div className="flex items-end justify-around">
-            <ToolButton active={tool === "pen"} onTap={() => setTool("pen")} label="ปากกา" icon={<Pencil className="h-6 w-6" />} />
-            <ToolButton active={tool === "text"} onTap={() => setTool("text")} label="ข้อความ" icon={<Type className="h-6 w-6" />} />
-            <ToolButton active={tool === "hand"} onTap={() => setTool("hand")} label="เลื่อน" icon={<Hand className="h-6 w-6" />} />
-            <ToolButton active={false} disabled={ops.length === 0} onTap={() => setOps([])} label="ล้าง" icon={<Trash2 className="h-6 w-6" />} />
+            <ToolButton active={tool === "pen"} onTap={() => setTool("pen")} label={tx.raw("k64")} icon={<Pencil className="h-6 w-6" />} />
+            <ToolButton active={tool === "text"} onTap={() => setTool("text")} label={tx.raw("k65")} icon={<Type className="h-6 w-6" />} />
+            <ToolButton active={tool === "hand"} onTap={() => setTool("hand")} label={tx.raw("k66")} icon={<Hand className="h-6 w-6" />} />
+            <ToolButton active={false} disabled={ops.length === 0} onTap={() => setOps([])} label={tx.raw("k11")} icon={<Trash2 className="h-6 w-6" />} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t border-white/10 pt-2.5 max-[359px]:justify-center">
-            <div className="flex items-center" role="radiogroup" aria-label="ขนาด">
+            <div className="flex items-center" role="radiogroup" aria-label={tx.raw("k67")}>
               {SIZES.map((s, i) => (
                 <button
                   key={s.label}
                   type="button"
                   role="radio"
                   aria-checked={sizeIdx === i}
-                  aria-label={`ขนาด${s.label}`}
-                  title={s.label}
+                  aria-label={tx("k68", { p0: String(tx.label(s.label)) })}
+                  title={tx.label(s.label)}
                   {...tap(() => setSizeIdx(i))}
                   className={`flex h-8 w-8 items-center justify-center rounded-full sm:h-9 sm:w-9 ${sizeIdx === i ? "bg-white/20" : ""}`}
                 >
@@ -559,14 +560,14 @@ function Annotator({ file }: { file: File }) {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-0.5 sm:gap-2" role="radiogroup" aria-label="สี">
+            <div className="flex items-center gap-0.5 sm:gap-2" role="radiogroup" aria-label={tx.raw("k69")}>
               {COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   role="radio"
                   aria-checked={color === c}
-                  aria-label={`สี ${c}`}
+                  aria-label={tx("k70", { p0: String(c) })}
                   {...tap(() => setColor(c))}
                   className="flex h-8 w-8 items-center justify-center rounded-full"
                   style={{ boxShadow: color === c ? "inset 0 0 0 2px #fff" : undefined }}

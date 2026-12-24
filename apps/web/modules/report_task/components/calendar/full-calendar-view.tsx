@@ -6,8 +6,9 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
+import enGbLocale from "@fullcalendar/core/locales/en-gb";
 import thLocale from "@fullcalendar/core/locales/th";
-import { th as thDateFns } from "date-fns/locale";
+import { enGB as enDateFns, th as thDateFns } from "date-fns/locale";
 import type { DateClickArg } from "@fullcalendar/interaction";
 import type { DateSelectArg, DatesSetArg, EventClickArg, EventContentArg, EventDropArg, EventInput, DayCellMountArg, DayCellContentArg } from "@fullcalendar/core";
 import { Button } from "@/modules/report_task/components/ui/button";
@@ -21,6 +22,7 @@ import type { CalendarEvent, CalendarEventType } from "@/modules/report_task/typ
 import { useEventColorStore } from "@/modules/report_task/store/event-color-store";
 import { now, todayIso, localDateStr } from "@/modules/report_task/lib/now";
 import { buildDayIndex, monthGridRange } from "./day-index";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 export type ViewKey = "dayGridMonth" | "timeGridWeek" | "timeGridDay" | "listMonth";
 
@@ -38,7 +40,7 @@ const PICKER_START = new Date(2026, 0, 1);
 const PICKER_END = new Date(2036, 11, 31);
 
 const INITIAL_DATE = now();
-const initialTitle = INITIAL_DATE.toLocaleDateString("th-TH-u-ca-gregory", { month: "long", year: "numeric" });
+const initialTitle = (en: boolean) => INITIAL_DATE.toLocaleDateString(en ? "en-GB" : "th-TH-u-ca-gregory", { month: "long", year: "numeric" });
 
 /** Imperative handle so a parent (e.g. the mobile filter sheet's "วันที่"
  * quick-jump list) can navigate the calendar from outside — the view/date
@@ -107,13 +109,14 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
   addHint = "คลิกวันเพื่อเพิ่มรายการ",
   rail,
 }, ref) {
+  const tx = useCalendarTx();
   const calendarRef = useRef<FullCalendar | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const hintRef = useRef<HTMLParagraphElement | null>(null);
   const [view, setView] = useState<ViewKey>("dayGridMonth");
-  const [title, setTitle] = useState(initialTitle);
+  const [title, setTitle] = useState(() => initialTitle(tx.en));
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date(INITIAL_DATE.getFullYear(), INITIAL_DATE.getMonth(), 1));
   // How many week-rows the month grid is actually showing right now — 5 or 6
   // depending on the month (fixedWeekCount stays false) — feeds the equal
@@ -540,7 +543,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           ))}
         {/* ป้าย "วันนี้" — คอมเท่านั้น (มือถือช่องแคบ ใช้กรอบ + วงกลมใน theme.css พอ) · วันหยุดมีชื่อวันหยุดอยู่แล้วไม่ใส่ซ้อน */}
         {arg.isToday && view === "dayGridMonth" && !holiday && !isNarrowViewport && (
-          <span className="ebw-today-label shrink-0 self-center">วันนี้</span>
+          <span className="ebw-today-label shrink-0 self-center">{tx.raw("k169")}</span>
         )}
         <a className="fc-daygrid-day-number shrink-0">{arg.dayNumberText}</a>
       </div>
@@ -666,7 +669,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           <span
             role="checkbox"
             aria-checked={done}
-            aria-label={done ? "ทำเครื่องหมายว่ายังไม่เสร็จ" : "ทำเครื่องหมายว่าเสร็จแล้ว"}
+            aria-label={done ? tx.raw("k216") : tx.raw("k217")}
             // Filled round dot, same size AND same plain-fill styling as
             // every other type's leading dot (h-1.5 w-1.5, no border) — at
             // 6px a same-color border added around the fill just blurred the
@@ -828,7 +831,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
             variant="outline"
             size="icon-sm"
             onClick={() => preserveScroll(() => calendarRef.current?.getApi().prev())}
-            aria-label="ช่วงก่อนหน้า"
+            aria-label={tx.raw("k218")}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -836,13 +839,11 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
             variant="outline"
             size="icon-sm"
             onClick={() => preserveScroll(() => calendarRef.current?.getApi().next())}
-            aria-label="ช่วงถัดไป"
+            aria-label={tx.raw("k219")}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => preserveScroll(() => calendarRef.current?.getApi().today())}>
-            วันนี้
-          </Button>
+          <Button variant="outline" size="sm" onClick={() => preserveScroll(() => calendarRef.current?.getApi().today())}>{tx.raw("k169")}</Button>
         </div>
 
         {/* Month title + a calendar icon after it to jump to any month/year */}
@@ -859,7 +860,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           <PopoverContent align="start" className="w-auto p-0">
             <Calendar
               mode="single"
-              locale={thDateFns}
+              locale={tx.en ? enDateFns : thDateFns}
               weekStartsOn={0}
               captionLayout="dropdown"
               startMonth={PICKER_START}
@@ -884,7 +885,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
                   : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-white/60"
               )}
             >
-              {opt.label}
+              {tx.label(opt.label)}
             </button>
           ))}
         </div>
@@ -918,7 +919,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
           initialView="dayGridMonth"
           headerToolbar={false}
-          locale={thGregorianLocale}
+          locale={tx.en ? enGbLocale : thGregorianLocale}
           // Fixed height (computed above from the actual viewport) on wide
           // screens so busy vs empty months stay the same size and the page
           // can't bounce the scroll on navigation. Narrow month view: "auto"
@@ -995,7 +996,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           // calendar reference exactly (asked for explicitly, pointing at
           // /maintenance/pm's own "+15 รายการ" overflow badge) instead of
           // spelling it out as "อีก N รายการ" on wide screens.
-          moreLinkText={(n) => `+${n} รายการ`}
+          moreLinkText={(n) => tx("k220", { p0: String(n) })}
           firstDay={0}
           initialDate={todayIso()}
           datesSet={handleDatesSet}
@@ -1010,14 +1011,13 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           the full line unchanged. */}
       <p ref={hintRef} className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--ink-soft)] mt-3 pt-3 lg:mt-2 lg:pt-2 lg:shrink-0 border-t border-[var(--line)]">
         <MousePointerClick className="h-3.5 w-3.5" />
-        {addHint} · คีย์ลัด: <kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">C</kbd> สร้าง ·{" "}
-        <kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">T</kbd> วันนี้ ·{" "}
-        <kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">←→</kbd> เลื่อน ·{" "}
-        <kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">1–4</kbd> มุมมอง
-      </p>
+        {tx.label(addHint)}{tx.raw("k221")}<kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">C</kbd>{tx.raw("k222")}{" "}
+        <kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">T</kbd>{tx.raw("k223")}{" "}
+        <kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">←→</kbd>{tx.raw("k224")}{" "}
+        <kbd className="rounded border border-[var(--line)] bg-[var(--bg-soft)] px-1">1–4</kbd>{tx.raw("k225")}</p>
       <p className="flex sm:hidden items-center gap-1.5 text-[11px] text-[var(--ink-soft)] mt-2 pt-2 border-t border-[var(--line)]">
         <MousePointerClick className="h-3 w-3 shrink-0" />
-        {addHint}
+        {tx.label(addHint)}
       </p>
     </div>
   );

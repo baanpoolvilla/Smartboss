@@ -18,10 +18,9 @@ export const dynamic = "force-dynamic";
 /** รายงานรายเดือน — แยกประเภท · รายคน · รายบ้าน + ตารางทุกใบ (ส่งออก Excel / พิมพ์ PDF) */
 export default async function RequestsReportPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const tx = await getTx("req");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
   const sp = await searchParams;
-  const data = await readData("requests.report", { month: sp.month });
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("requests.report", { month: sp.month })]);
   if ("redirect" in data) redirect(data.redirect);
   const { viewer, month, rows, out } = data;
   const hiddenCount = rows.filter((r) => r.payHidden).length;

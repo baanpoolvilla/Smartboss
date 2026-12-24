@@ -4,6 +4,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { ArrowDown, ArrowUp } from "lucide-react";
 
 import { cn } from "@smartboss/ui/cn";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * กล่องเลื่อนของรายการห้อง + ปุ่ม "NEW MENTIONS" แบบ Discord — ห้องที่มีคนแท็กเรา (แถวที่ติด
@@ -14,6 +15,7 @@ export const NewMentionsScroll = forwardRef<HTMLDivElement, { className?: string
   { className, children },
   ref
 ) {
+  const tx = useShellTx();
   const scrollRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => scrollRef.current!, []);
   const [hidden, setHidden] = useState<{ above: boolean; below: boolean }>({ above: false, below: false });
@@ -77,7 +79,7 @@ export const NewMentionsScroll = forwardRef<HTMLDivElement, { className?: string
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {hidden.above && (
-        <button type="button" onClick={() => jump("above")} className={cn(pill, "top-1.5")} aria-label="มีห้องที่แท็กคุณอยู่ด้านบน">
+        <button type="button" onClick={() => jump("above")} className={cn(pill, "top-1.5")} aria-label={tx.raw("k16")}>
           <ArrowUp className="h-3.5 w-3.5" /> New mentions
         </button>
       )}
@@ -85,7 +87,7 @@ export const NewMentionsScroll = forwardRef<HTMLDivElement, { className?: string
         {children}
       </div>
       {hidden.below && (
-        <button type="button" onClick={() => jump("below")} className={cn(pill, "bottom-1.5")} aria-label="มีห้องที่แท็กคุณอยู่ด้านล่าง">
+        <button type="button" onClick={() => jump("below")} className={cn(pill, "bottom-1.5")} aria-label={tx.raw("k17")}>
           <ArrowDown className="h-3.5 w-3.5" /> New mentions
         </button>
       )}

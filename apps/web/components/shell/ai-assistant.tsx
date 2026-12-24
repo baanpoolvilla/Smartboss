@@ -7,6 +7,9 @@ import { Send, Settings2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { AiText } from "@/modules/report_task/components/report-feed/ai-text";
 import { SOURCE_LABEL, type BriefQa } from "@/modules/report_task/lib/boss-brief/types";
+import { useShellTx } from "@/lib/area-tx/shell";
+import type { DraftView } from "@/modules/report_task/lib/boss-brief/draft-store";
+import { AiDraftCard, AiThumbs } from "./ai-answer-extras";
 
 /**
  * น้อง SmartBoss — ผู้ช่วย AI ลอยมุมซ้ายล่างทุกหน้า เฉพาะ Boss (13/11/2569)
@@ -29,13 +32,32 @@ const TIP_KEY = "sb-ai-drag-tip";
 type Pos = { side: "left" | "right"; bottom: number };
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-type View = { allowed: boolean; messages: BriefQa[]; usage: { thb: number; capThb: number } };
+type View = { allowed: boolean; messages: BriefQa[]; usage: { thb: number; capThb: number }; staff?: boolean; quota?: { used: number; max: number }; drafts?: DraftView[]; extras?: boolean };
+type StreamEvent = { t: "delta" | "reset" | "done" | "error"; v?: string; messages?: BriefQa[]; drafts?: DraftView[] };
+const STAFF_SUGGEST = ["งานของฉันที่เลยกำหนดมีอะไรบ้าง", "ใบงานของฉันที่ยังไม่เสร็จ", "ฉันลาหรือหยุดวันไหนไว้บ้าง"];
+
+/** อ่านคำตอบแบบทีละบรรทัด JSON จากเซิร์ฟเวอร์ */
+async function readEvents(res: Response, on: (e: StreamEvent) => void): Promise<void> {
+  const reader = res.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = done ? "" : lines.pop()!;
+    for (const line of lines) if (line.trim()) on(JSON.parse(line) as StreamEvent);
+    if (done) return;
+  }
+}
 
 export function AiAssistant() {
+  const tx = useShellTx();
   const [view, setView] = useState<View | null>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
+  const [partial, setPartial] = useState("");
   const [hover, setHover] = useState(false);
   const [greet, setGreet] = useState(false);
   const path = usePathname();
@@ -101,7 +123,7 @@ export function AiAssistant() {
   }, [view?.allowed]);
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ block: "end" });
-  }, [open, view?.messages.length, asking]);
+  }, [open, view?.messages.length, asking, partial]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -117,23 +139,46 @@ export function AiAssistant() {
     if (!question || asking) return;
     setAsking(question);
     setQ("");
+    setPartial("");
     try {
-      const r = await fetch("/api/ai-assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ask", question, path }) });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error ?? "ไม่สำเร็จ");
-      setView((v) => (v ? { ...v, messages: j.messages } : v));
+      const r = await fetch("/api/ai-assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ask", question, path, ...(view?.extras ? { stream: true } : {}) }) });
+      if (!view?.extras) {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error ?? tx.raw("k20"));
+        setView((v) => (v ? { ...v, messages: j.messages } : v));
+        void load();
+        return;
+      }
+      if (!r.ok || !r.body) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j.error ?? tx.raw("k20"));
+      }
+      let finished = false;
+      await readEvents(r, (e) => {
+        if (e.t === "delta") setPartial((p) => p + (e.v ?? ""));
+        else if (e.t === "reset") setPartial("");
+        else if (e.t === "error") throw new Error(e.v ?? tx.raw("k20"));
+        else {
+          finished = true;
+          setView((v) => (v ? { ...v, messages: e.messages ?? v.messages, drafts: e.drafts } : v));
+        }
+      });
+      if (!finished) throw new Error(tx.raw("k20"));
       void load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : tx.raw("k20"));
       setQ(question);
     } finally {
       setAsking(null);
+      setPartial("");
     }
   }
   async function clear() {
     await fetch("/api/ai-assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "clear" }) });
-    setView((v) => (v ? { ...v, messages: [] } : v));
+    setView((v) => (v ? { ...v, messages: [], drafts: [] } : v));
   }
+  const updateDraft = (d: DraftView) => setView((v) => (v ? { ...v, drafts: v.drafts?.map((x) => (x.id === d.id ? d : x)) } : v));
+  const setRating = (at: string, rating: 1 | -1 | undefined) => setView((v) => (v ? { ...v, messages: v.messages.map((m) => (m.at === at ? { ...m, rating } : m)) } : v));
   // กดลิงก์บนมือถือ = ปิดแชทให้เห็นหน้าที่พาไป · จอคอมฯ เปิดค้างไว้คุยต่อได้
   const onNavigate = () => {
     if (window.matchMedia("(max-width: 1023px)").matches) setOpen(false);
@@ -214,7 +259,7 @@ export function AiAssistant() {
               key={tip ? "tip" : greet ? "greet" : "hover"}
               className={`sb-bubble pointer-events-none absolute bottom-[46px] ${tip ? "w-[220px] whitespace-normal leading-snug" : "whitespace-nowrap"} rounded-2xl bg-white px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink)] shadow-lg ring-1 ring-[var(--line)] lg:bottom-[64px] ${right ? "right-1 rounded-br-md" : "left-1 rounded-bl-md"}`}
             >
-              {tip ? "ลากผมไปไว้ไหนก็ได้นะครับ · ลากชนขอบจอเพื่อซ่อน แตะเพื่อเรียกกลับ" : greet ? "สวัสดีครับ มีอะไรให้ช่วยไหม 👋" : "คุยกับ AI ไหมครับ? (ลากชนขอบจอเพื่อซ่อน)"}
+              {tip ? tx.raw("k21") : greet ? tx.raw("k22") : tx.raw("k23")}
             </div>
           )}
           <button
@@ -233,7 +278,7 @@ export function AiAssistant() {
             onPointerCancel={onPointerEnd}
             onMouseEnter={() => setHover(true)}
             onMouseLeave={() => setHover(false)}
-            aria-label={tucked ? "แสดงผู้ช่วย AI" : "คุยกับผู้ช่วย AI (ลากเพื่อย้าย · ลากชนขอบจอเพื่อซ่อน)"}
+            aria-label={tucked ? tx.raw("k24") : tx.raw("k25")}
             data-testid="ai-assistant-open"
             className={`sb-mascot-btn relative grid h-10 w-10 touch-none select-none place-items-center rounded-full bg-white shadow-lg ring-1 ring-[var(--line)] transition-shadow hover:shadow-xl lg:h-[60px] lg:w-[60px] ${drag ? "cursor-grabbing shadow-2xl" : "cursor-pointer"} ${tip ? "animate-bounce" : ""}`}
           >
@@ -247,25 +292,27 @@ export function AiAssistant() {
       {open && (
         <div
           role="dialog"
-          aria-label="ผู้ช่วย AI"
+          aria-label={tx.raw("k26")}
           data-testid="ai-assistant"
           className="fixed inset-0 z-[70] flex flex-col bg-[var(--bg-soft)] pt-[env(safe-area-inset-top)] lg:inset-auto lg:bottom-4 lg:left-4 lg:h-[min(640px,calc(100vh-32px))] lg:w-[400px] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[var(--line)] lg:pt-0 lg:shadow-2xl"
         >
           <header className="flex items-center gap-2.5 border-b border-[var(--line)] bg-white px-3 py-2">
             <img src={MASCOT} alt="" aria-hidden="true" width={36} height={36} className="h-9 w-9 rounded-full" />
             <div className="min-w-0 flex-1">
-              <b className="block text-[14px] leading-tight text-[var(--ink)]">ผู้ช่วย SmartBoss</b>
-              <span className="block truncate text-[11.5px] text-[var(--ink-soft)]">รู้ข้อมูลบริษัทของคุณ · หา คำนวณ พาไป ช่วยคิดแผน</span>
+              <b className="block text-[14px] leading-tight text-[var(--ink)]">{tx.raw("k27")}</b>
+              <span className="block truncate text-[11.5px] text-[var(--ink-soft)]">{view.staff ? "ถามเรื่องงานของคุณได้" : tx.raw("k28")}</span>
             </div>
             {view.messages.length > 0 && (
-              <button type="button" onClick={clear} aria-label="ล้างแชท" title="ล้างแชท" className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]">
+              <button type="button" onClick={clear} aria-label={tx.raw("k29")} title={tx.raw("k29")} className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]">
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
-            <Link href="/ai-settings" onClick={() => setOpen(false)} aria-label="ตั้งค่า AI" title="ตั้งค่า AI" className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]">
-              <Settings2 className="h-4 w-4" />
-            </Link>
-            <button type="button" onClick={() => setOpen(false)} aria-label="ปิด" className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]">
+            {!view.staff && (
+              <Link href="/ai-settings" onClick={() => setOpen(false)} aria-label={tx.raw("k30")} title={tx.raw("k30")} className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]">
+                <Settings2 className="h-4 w-4" />
+              </Link>
+            )}
+            <button type="button" onClick={() => setOpen(false)} aria-label={tx.raw("k31")} className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]">
               <X className="h-5 w-5" />
             </button>
           </header>
@@ -274,19 +321,19 @@ export function AiAssistant() {
             {view.messages.length === 0 && !asking && (
               <div className="flex flex-col items-center gap-2 py-4 text-center">
                 <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={110} height={110} className="h-[110px] w-[110px]" />
-                <p className="text-[15px] font-semibold text-[var(--ink)]">สวัสดีครับ ให้ช่วยอะไรดี</p>
-                <p className="max-w-[30ch] text-[12.5px] text-[var(--ink-soft)]">ถามได้ทุกเรื่องในบริษัท ทั้งรายงาน งาน ใบซ่อม สั่งซื้อ คำขอเงิน ลงเวลา ลา เงินเดือน</p>
+                <p className="text-[15px] font-semibold text-[var(--ink)]">{tx.raw("k32")}</p>
+                <p className="max-w-[30ch] text-[12.5px] text-[var(--ink-soft)]">{view.staff ? "ถามเรื่องงาน ใบงาน วันลา และคะแนนของคุณเอง" : tx.raw("k33")}</p>
                 <div className="mt-1 flex w-full flex-col gap-1.5">
-                  {SUGGEST.map((s) => (
+                  {(view.staff ? STAFF_SUGGEST : SUGGEST).map((s) => (
                     <button key={s} type="button" onClick={() => send(s)} className="rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-left text-[13px] text-[var(--ink)] hover:border-[var(--brand-navy)]">
-                      {s}
+                      {tx.label(s)}
                     </button>
                   ))}
                 </div>
               </div>
             )}
-            {view.messages.map((m, i) => (
-              <div key={i} className="flex flex-col gap-1.5">
+            {view.messages.map((m) => (
+              <div key={m.at} className="flex flex-col gap-1.5">
                 <div className="flex justify-end">
                   <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-[var(--brand-navy)] px-3 py-2 text-white">{m.q}</p>
                 </div>
@@ -295,10 +342,12 @@ export function AiAssistant() {
                   <div className="min-w-0 max-w-[88%] rounded-2xl rounded-tl-md border border-[var(--line)] bg-white px-3 py-2">
                     <AiText text={m.a} onNavigate={onNavigate} />
                     {(m.sources?.length ?? 0) > 0 && (
-                      <p className="mt-1.5 border-t border-[var(--line)] pt-1 text-[11px] text-[var(--ink-soft)]">ค้นจาก: {m.sources!.map((x) => SOURCE_LABEL[x] ?? x).join(" · ")}</p>
+                      <p className="mt-1.5 border-t border-[var(--line)] pt-1 text-[11px] text-[var(--ink-soft)]">{tx.raw("k34")}{m.sources!.map((x) => SOURCE_LABEL[x] ?? x).join(" · ")}</p>
                     )}
                   </div>
                 </div>
+                {view.drafts?.filter((d) => m.draftIds?.includes(d.id)).map((d) => <AiDraftCard key={d.id} draft={d} onChange={updateDraft} onNavigate={onNavigate} />)}
+                {view.extras && <AiThumbs at={m.at} rating={m.rating} onChange={(v) => setRating(m.at, v)} />}
               </div>
             ))}
             {asking && (
@@ -306,10 +355,17 @@ export function AiAssistant() {
                 <div className="flex justify-end">
                   <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-[var(--brand-navy)] px-3 py-2 text-white opacity-80">{asking}</p>
                 </div>
-                <div className="flex items-center gap-2 text-[12.5px] text-[var(--ink-soft)]">
-                  <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={40} height={40} className="sb-think h-10 w-10 shrink-0" />
-                  กำลังค้นข้อมูลและคิด ~10 วินาที
-                </div>
+                {partial ? (
+                  <div className="flex items-start gap-2" aria-live="polite">
+                    <img src={MASCOT} alt="" aria-hidden="true" width={28} height={28} className="mt-0.5 h-7 w-7 shrink-0 rounded-full bg-white ring-1 ring-[var(--line)]" />
+                    <div className="min-w-0 max-w-[88%] rounded-2xl rounded-tl-md border border-[var(--line)] bg-white px-3 py-2">
+                      <AiText text={partial} onNavigate={onNavigate} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-[12.5px] text-[var(--ink-soft)]">
+                    <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={40} height={40} className="sb-think h-10 w-10 shrink-0" />{tx.raw("k35")}</div>
+                )}
               </div>
             )}
             <div ref={endRef} />
@@ -334,16 +390,18 @@ export function AiAssistant() {
                   void send(q);
                 }
               }}
-              placeholder="พิมพ์คำถาม เช่น เดือนนี้ใครลาเยอะสุด"
+              placeholder={tx.raw("k36")}
               className="max-h-28 min-h-[40px] min-w-0 flex-1 resize-none rounded-2xl border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2 text-sm outline-none focus:border-[var(--brand-navy)] [@media(pointer:coarse)]:text-base"
             />
-            <button type="submit" disabled={!!asking || !q.trim()} aria-label="ส่ง" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--brand-navy)] text-white disabled:opacity-40">
+            <button type="submit" disabled={!!asking || !q.trim()} aria-label={tx.raw("k37")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--brand-navy)] text-white disabled:opacity-40">
               <Send className="h-4 w-4" />
             </button>
           </form>
-          <p className="bg-white px-3 pb-1.5 text-[10.5px] text-[var(--ink-soft)]">
-            ใช้ไปเดือนนี้ ฿{baht(view.usage.thb)} / ฿{view.usage.capThb.toLocaleString("th-TH")} · ไม่อ่านแชทส่วนตัว
-          </p>
+          {view.staff ? (
+            <p className="bg-white px-3 pb-1.5 text-[10.5px] text-[var(--ink-soft)]">วันนี้ถามแล้ว {view.quota?.used ?? 0} จาก {view.quota?.max ?? 0} คำถาม · AI อาจตอบผิดได้ ตรวจที่หน้าจริงก่อนใช้</p>
+          ) : (
+            <p className="bg-white px-3 pb-1.5 text-[10.5px] text-[var(--ink-soft)]">{tx.raw("k38")}{baht(view.usage.thb)} / ฿{view.usage.capThb.toLocaleString("th-TH")}{tx.raw("k39")}</p>
+          )}
         </div>
       )}
     </>

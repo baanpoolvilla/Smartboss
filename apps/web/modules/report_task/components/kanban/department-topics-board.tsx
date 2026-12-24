@@ -13,6 +13,7 @@ import { canSeeTask } from "@/modules/report_task/lib/permissions";
 import { getDepartment } from "@/modules/report_task/lib/directory";
 import { taskDepartmentIdsForBoard, OTHER_DEPARTMENT_ID } from "@/modules/report_task/lib/task-department";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 const UNSORTED_KEY = "__none__";
 
@@ -42,12 +43,13 @@ export function DepartmentTopicsBoard({
   onBack: () => void;
   onOpenTask: (taskId: string) => void;
 }) {
+  const tx = useBoardTx();
   const allTasks = useTaskStore((s) => s.tasks);
   const topics = useProjectTopicStore((s) => s.topics);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const isOther = departmentId === OTHER_DEPARTMENT_ID;
   const department = isOther ? undefined : getDepartment(departmentId);
-  const deptName = isOther ? "อื่นๆ" : (department?.name ?? "—");
+  const deptName = isOther ? tx.raw("k26") : (department?.name ?? "—");
   const deptColor = isOther ? "var(--ink-soft)" : (department?.color ?? "var(--ink-soft)");
 
   // ไม่รวมงานโปรเจกต์ — อยู่หน้าโปรเจกต์อย่างเดียว (เหมือนบอร์ดหลัก)
@@ -75,7 +77,7 @@ export function DepartmentTopicsBoard({
       .filter((topic) => counts.has(topic.id))
       .map((topic) => ({ id: topic.id, name: topic.name, count: counts.get(topic.id)! }));
     // ลำดับในรายการ (มากไปน้อย, "ไม่มีโปรเจค" ท้ายสุด) ProjectPicker จัดเอง
-    return counts.has(UNSORTED_KEY) ? [...named, { id: UNSORTED_KEY, name: "ไม่มีหมวดงาน", count: counts.get(UNSORTED_KEY)! }] : named;
+    return counts.has(UNSORTED_KEY) ? [...named, { id: UNSORTED_KEY, name: tx.raw("k27"), count: counts.get(UNSORTED_KEY)! }] : named;
   }, [inDept, topics]);
 
   // เปลี่ยนแผนก (กลับไปบอร์ดแล้วเลือกใหม่) = เริ่มที่ "ทุกโปรเจค" ใหม่
@@ -155,13 +157,13 @@ export function DepartmentTopicsBoard({
           type="button"
           onClick={onBack}
           className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] transition-colors shrink-0"
-          aria-label="กลับไปบอร์ด"
-          title="กลับไปบอร์ด"
+          aria-label={tx.raw("k28")}
+          title={tx.raw("k28")}
         >
           <ArrowLeft className="h-4.5 w-4.5" />
         </button>
         <span className="h-7 w-7 rounded-lg shrink-0" style={{ backgroundColor: deptColor }} aria-hidden="true" />
-        <h2 className="text-base font-semibold truncate min-w-0">{isOther ? "งานที่ยังไม่มีหมวดงาน" : `แผนก${deptName}`}</h2>
+        <h2 className="text-base font-semibold truncate min-w-0">{isOther ? tx.raw("k29") : tx("k30", { p0: String(deptName) })}</h2>
         {/* แผนกเดียวมีโปรเจคเดียว (หรือไม่มีเลย) = ไม่มีอะไรให้เลือก ไม่ต้องโชว์ปุ่ม */}
         {projectOptions.length > 1 && (
           <ProjectPicker
@@ -173,14 +175,14 @@ export function DepartmentTopicsBoard({
           />
         )}
 
-        <span className="ml-auto text-xs text-[var(--ink-soft)] shrink-0">{total} งาน</span>
+        <span className="ml-auto text-xs text-[var(--ink-soft)] shrink-0">{total}{tx.raw("k31")}</span>
       </div>
 
       {inDept.length === 0 ? (
         <EmptyState
           icon={SearchX}
-          title={isOther ? "ไม่มีงานที่ยังไม่มีหมวดงาน" : "ไม่มีงานในแผนกนี้"}
-          description={isOther ? "งานทุกอันมีหมวดงานกำหนดแผนกไว้แล้วตอนนี้" : `แผนก${deptName}ยังไม่มีงานอยู่ตอนนี้`}
+          title={isOther ? tx.raw("k32") : tx.raw("k33")}
+          description={isOther ? tx.raw("k34") : tx("k35", { p0: String(deptName) })}
         />
       ) : (
         <div className="relative min-h-0 flex-1">
@@ -189,7 +191,7 @@ export function DepartmentTopicsBoard({
               <div className="pointer-events-none absolute top-0 left-0 z-10 h-24 w-10 bg-gradient-to-r from-[var(--bg)] to-transparent" />
               <button
                 onClick={() => scrollBoard(-1)}
-                aria-label="เลื่อนไปทางซ้าย"
+                aria-label={tx.raw("k36")}
                 className="absolute left-1 top-10 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--ink-soft)] shadow-md hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -201,7 +203,7 @@ export function DepartmentTopicsBoard({
               <div className="pointer-events-none absolute top-0 right-0 z-10 h-24 w-10 bg-gradient-to-l from-[var(--bg)] to-transparent" />
               <button
                 onClick={() => scrollBoard(1)}
-                aria-label="เลื่อนไปทางขวา"
+                aria-label={tx.raw("k37")}
                 className="absolute right-1 top-10 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--ink-soft)] shadow-md hover:text-[var(--ink)] hover:bg-[var(--bg-soft)] transition-colors"
               >
                 <ChevronRight className="h-4 w-4" />

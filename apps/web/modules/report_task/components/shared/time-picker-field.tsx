@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { Clock } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
 const MINUTES = Array.from({ length: 60 }, (_, m) => String(m).padStart(2, "0"));
@@ -44,6 +45,7 @@ export function TimePickerField({
   "aria-label"?: string;
   title?: string;
 }) {
+  const tx = useBoardTx();
   const [open, setOpen] = useState(false);
   const [hour, minute] = useMemo(() => {
     const m = /^(\d{2}):(\d{2})$/.exec(value);
@@ -69,7 +71,7 @@ export function TimePickerField({
             )}
           >
             <Clock className="h-3.5 w-3.5 text-[var(--ink-soft)] shrink-0" />
-            <span className={cn("truncate", !value && "text-[var(--ink-soft)]")}>{value || "เวลา"}</span>
+            <span className={cn("truncate", !value && "text-[var(--ink-soft)]")}>{value || tx.raw("k529")}</span>
           </button>
         }
       />
@@ -87,9 +89,7 @@ export function TimePickerField({
               setOpen(false);
             }}
             className="mt-1.5 w-full rounded-md py-1 text-center text-xs text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
-          >
-            ล้างเวลา
-          </button>
+          >{tx.raw("k530")}</button>
         )}
       </PopoverContent>
     </Popover>

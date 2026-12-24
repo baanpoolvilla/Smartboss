@@ -1,0 +1,100 @@
+/// แชทกลุ่ม LINE ของพาร์ทเนอร์ (TOR แถว 20, 44) — หนึ่งแถวต่อ (บริษัท, กลุ่ม LINE)
+model LineGroup {
+  id             String    @id @default(uuid())
+  orgId          String    @map("org_id")
+  lineGroupId    String    @map("line_group_id")
+  /// = lineGroupId เฉพาะตอนเชื่อมอยู่ (ว่างเมื่อเลิกเชื่อม) — กลุ่มหนึ่งเชื่อมได้บริษัทเดียว
+  activeGroupId  String?   @unique @map("active_group_id")
+  name           String    @default("")
+  memberCount    Int       @default(0) @map("member_count")
+  partnerName    String    @default("") @map("partner_name")
+  partnerContact String    @default("") @map("partner_contact")
+  partnerNote    String    @default("") @map("partner_note")
+  /// open = รอตอบ · replied = ตอบแล้ว · closed = ปิดเรื่อง
+  status         String    @default("open")
+  assigneeId     String?   @map("assignee_id")
+  claimedBy      String    @map("claimed_by")
+  claimedAt      DateTime  @map("claimed_at")
+  releasedAt     DateTime? @map("released_at")
+  replyToken     String?   @map("reply_token")
+  replyTokenAt   DateTime? @map("reply_token_at")
+  lastMessageAt  DateTime  @default(now()) @map("last_message_at")
+  lastPreview    String    @default("") @map("last_preview")
+
+  messages LineGroupMessage[]
+
+  @@unique([orgId, id])
+  @@unique([orgId, lineGroupId])
+  @@index([orgId, status, lastMessageAt])
+  @@map("line_groups")
+  @@schema("chat")
+}
+
+model LineGroupMessage {
+  id               String    @id @default(uuid())
+  orgId            String    @map("org_id")
+  groupId          String    @map("group_id")
+  /// in = จาก LINE · out = ตอบจากเว็บ
+  direction        String
+  lineMessageId    String?   @unique @map("line_message_id")
+  /// กันกดส่งซ้ำ และใช้เป็น X-Line-Retry-Key
+  clientKey        String?   @unique @map("client_key")
+  senderLineId     String?   @map("sender_line_id")
+  senderName       String    @default("") @map("sender_name")
+  userId           String?   @map("user_id")
+  /// text | image | file | sticker | other
+  kind             String
+  text             String    @default("")
+  fileUrl          String?   @map("file_url")
+  previewUrl       String?   @map("preview_url")
+  fileName         String?   @map("file_name")
+  fileSize         Int?      @map("file_size")
+  /// ของขาเข้า: pending = รอโหลด · too_big · failed
+  fileStatus       String?   @map("file_status")
+  stickerPackageId String?   @map("sticker_package_id")
+  stickerId        String?   @map("sticker_id")
+  /// ของขาออก: sending | sent | failed
+  sendStatus       String?   @map("send_status")
+  sendError        String?   @map("send_error")
+  sentVia          String?   @map("sent_via")
+  /// จำนวนข้อความที่นับกับโควตา LINE (push = จำนวนคนในกลุ่ม)
+  billed           Int       @default(0)
+  unsentAt         DateTime? @map("unsent_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  group LineGroup @relation(fields: [orgId, groupId], references: [orgId, id], onDelete: Cascade, map: "line_group_messages_group_fkey")
+
+  @@index([orgId, groupId, createdAt])
+  @@map("line_group_messages")
+  @@schema("chat")
+}
+
+/// รหัสครั้งเดียวสำหรับเชื่อมกลุ่ม — เก็บเฉพาะแฮช
+model LineClaimCode {
+  id          String    @id @default(uuid())
+  orgId       String    @map("org_id")
+  codeHash    String    @unique @map("code_hash")
+  partnerName String    @default("") @map("partner_name")
+  expiresAt   DateTime  @map("expires_at")
+  usedAt      DateTime? @map("used_at")
+  usedGroupId String?   @map("used_group_id")
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([orgId])
+  @@map("line_claim_codes")
+  @@schema("chat")
+}
+
+model LineQuickReply {
+  id        String   @id @default(uuid())
+  orgId     String   @map("org_id")
+  title     String
+  text      String
+  createdBy String   @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([orgId])
+  @@map("line_quick_replies")
+  @@schema("chat")
+}

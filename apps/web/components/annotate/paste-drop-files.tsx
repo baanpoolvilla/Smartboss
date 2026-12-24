@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { toast } from "sonner";
 import { filesFromDataTransfer, hasClipboardText } from "@/lib/annotate/annotate";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * ครอบส่วนไหนก็ได้ที่มี <input type="file"> อยู่ข้างใน — วางรูปที่แคป (Ctrl+V) หรือลากไฟล์มาวาง
@@ -27,6 +28,7 @@ export function PasteDropFiles({
   label?: string;
   disabled?: boolean;
 }) {
+  const tx = useCommonTx();
   const ref = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const depth = useRef(0);
@@ -41,14 +43,14 @@ export function PasteDropFiles({
     const fitsAll = (i: HTMLInputElement) => files.every((f) => accepts(i.accept, f));
     const target = inputs.find((i) => !i.hasAttribute("capture") && fitsAll(i)) ?? inputs.find(fitsAll);
     if (!target) {
-      toast.error("ไฟล์ชนิดนี้แนบตรงนี้ไม่ได้");
+      toast.error(tx.raw("k71"));
       return true;
     }
     let dt: DataTransfer;
     try {
       dt = new DataTransfer();
     } catch {
-      toast.error("เบราว์เซอร์นี้วาง/ลากไฟล์ไม่ได้ — กดเลือกไฟล์แทน");
+      toast.error(tx.raw("k72"));
       return true;
     }
     if (target.multiple && target.name) for (const f of Array.from(target.files ?? [])) dt.items.add(f);
@@ -57,7 +59,7 @@ export function PasteDropFiles({
     target.dispatchEvent(new Event("input", { bubbles: true }));
     target.dispatchEvent(new Event("change", { bubbles: true }));
     // บอกให้รู้ว่าวาง/ลากสำเร็จ — บางฟอร์มรูปที่แนบถูกพับอยู่ในตัวเลือกขั้นสูง มองไม่เห็นเลยว่าติดไหม (15/12/2569)
-    toast.success(`แนบ ${target.multiple ? files.length : 1} ไฟล์แล้ว`, { id: "attach-ok" });
+    toast.success(tx("k43", { p0: String(target.multiple ? files.length : 1) }), { id: "attach-ok" });
     return true;
   }
 
@@ -111,7 +113,7 @@ export function PasteDropFiles({
       {over && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-[var(--brand-green)] bg-[var(--brand-green)]/10 backdrop-blur-[1px]">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-[var(--brand-green)] shadow">
-            <Upload className="h-4 w-4" /> {label}
+            <Upload className="h-4 w-4" /> {tx.label(label)}
           </span>
         </div>
       )}

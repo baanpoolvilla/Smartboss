@@ -14,6 +14,7 @@ import {
 } from "@/modules/report_task/components/ui/alert-dialog";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Sticker } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 export interface StickerTarget {
   id: string;
@@ -91,6 +92,7 @@ function StickerConfirmBody({
   pickPeople?: { defaultIds: string[] };
   onConfirm: (targetUserIds?: string[]) => void;
 }) {
+  const tx = useBoardTx();
   const hasChoice = (targets?.length ?? 0) > 1;
   const [mode, setMode] = useState<"all" | "one" | null>(pickPeople ? "one" : null);
   const [personIds, setPersonIds] = useState<string[]>(pickPeople?.defaultIds ?? []);
@@ -98,8 +100,8 @@ function StickerConfirmBody({
   const picked = (targets ?? []).filter((t) => personIds.includes(t.id));
   // 1 คน = ชื่อ, 2-3 คน = ชื่อคั่นด้วยจุลภาค, มากกว่านั้น = ย่อ "และอีก N คน"
   const pickedLabel =
-    picked.length <= 3 ? picked.map((p) => p.name).join(", ") : `${picked.slice(0, 2).map((p) => p.name).join(", ")} และอีก ${picked.length - 2} คน`;
-  const recipient = !hasChoice ? recipientName : mode === "all" ? "ทั้งกลุ่ม" : mode === "one" && picked.length > 0 ? pickedLabel : "…";
+    picked.length <= 3 ? picked.map((p) => p.name).join(", ") : tx("k493", { p0: String(picked.slice(0, 2).map((p) => p.name).join(", ")), p1: String(picked.length - 2) });
+  const recipient = !hasChoice ? recipientName : mode === "all" ? tx.raw("k494") : mode === "one" && picked.length > 0 ? pickedLabel : "…";
   const canConfirm = !hasChoice || mode === "all" || (mode === "one" && picked.length > 0);
   const togglePerson = (id: string) => setPersonIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
@@ -107,24 +109,20 @@ function StickerConfirmBody({
     <>
       <AlertDialogHeader>
         <AlertDialogTitle className="flex items-center gap-2">
-          <span className="text-xl">{sticker?.emoji}</span> ส่งสติกเกอร์
-        </AlertDialogTitle>
-        <AlertDialogDescription>
-          ส่ง &ldquo;{sticker?.emoji} {sticker?.label}&rdquo; ให้ <span className="font-medium text-[var(--ink)]">{recipient}</span> สำหรับ{itemLabel === "PR/PO" ? " PR/PO " : itemLabel}
+          <span className="text-xl">{sticker?.emoji}</span>{tx.raw("k495")}</AlertDialogTitle>
+        <AlertDialogDescription>{tx.raw("k496")}{sticker?.emoji} {sticker?.label}{tx.raw("k497")}<span className="font-medium text-[var(--ink)]">{recipient}</span>{tx.raw("k498")}{itemLabel === "PR/PO" ? " PR/PO " : tx.label(itemLabel)}
           &ldquo;{taskTitle}&rdquo;?
           {!!sticker && sticker.points !== 0 && (
-            <span className="block mt-2 text-[var(--chart-red-dark)]">
-              สติกเกอร์นี้จะบันทึกลงประวัติงาน และ
-              {sticker.points < 0 ? `หักคะแนน ${Math.abs(sticker.points)} แต้ม` : `ให้คะแนน +${sticker.points} แต้ม`}
+            <span className="block mt-2 text-[var(--chart-red-dark)]">{tx.raw("k499")}{sticker.points < 0 ? tx("k500", { p0: String(Math.abs(sticker.points)) }) : tx("k501", { p0: String(sticker.points) })}
               {hasChoice
                 ? mode === "one" && picked.length > 0
                   ? picked.length > 1
-                    ? ` ให้แต่ละคน: ${pickedLabel}`
-                    : `ของ ${pickedLabel}`
+                    ? tx("k502", { p0: String(pickedLabel) })
+                    : tx("k503", { p0: String(pickedLabel) })
                   : mode === "all"
-                    ? "ของทุกคนในกลุ่ม"
-                    : "ของผู้ที่เลือก"
-                : "ของผู้รับผิดชอบ"}
+                    ? tx.raw("k504")
+                    : tx.raw("k505")
+                : tx.raw("k506")}
             </span>
           )}
         </AlertDialogDescription>
@@ -133,7 +131,7 @@ function StickerConfirmBody({
       {hasChoice && (
         <div className="space-y-2">
           <p className="text-xs font-medium text-[var(--ink-soft)]">
-            {pickPeople ? "ส่งให้ใคร? (เลือกได้หลายคน)" : "งานกลุ่ม — ส่งให้ใคร?"}
+            {pickPeople ? tx.raw("k507") : tx.raw("k508")}
           </p>
           {!pickPeople && (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -144,20 +142,20 @@ function StickerConfirmBody({
                 setPersonIds([]);
               }}
               icon={<Users className="h-4 w-4" />}
-              title="ทั้งกลุ่ม"
-              sub={`ทุกคน ${targets!.length} คน`}
+              title={tx.raw("k509")}
+              sub={tx("k510", { p0: String(targets!.length) })}
             />
             <ChoiceButton
               selected={mode === "one"}
               onClick={() => setMode("one")}
               icon={<User className="h-4 w-4" />}
-              title="รายคน"
-              sub={mode === "one" && picked.length > 0 ? `เลือกแล้ว ${picked.length} คน` : "เลือกได้หลายคน"}
+              title={tx.raw("k511")}
+              sub={mode === "one" && picked.length > 0 ? tx("k512", { p0: String(picked.length) }) : tx.raw("k513")}
             />
           </div>
           )}
           {mode === "one" && (
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="เลือกคน (เลือกได้หลายคน)">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx.raw("k514")}>
               {targets!.map((t) => {
                 const on = personIds.includes(t.id);
                 return (
@@ -184,10 +182,8 @@ function StickerConfirmBody({
       )}
 
       <AlertDialogFooter>
-        <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-        <AlertDialogAction disabled={!canConfirm} onClick={() => onConfirm(mode === "one" ? picked.map((p) => p.id) : undefined)}>
-          ยืนยันส่ง
-        </AlertDialogAction>
+        <AlertDialogCancel>{tx.raw("k209")}</AlertDialogCancel>
+        <AlertDialogAction disabled={!canConfirm} onClick={() => onConfirm(mode === "one" ? picked.map((p) => p.id) : undefined)}>{tx.raw("k515")}</AlertDialogAction>
       </AlertDialogFooter>
     </>
   );
@@ -237,33 +233,30 @@ export interface StickerUndo {
  * เจอจริง: กดป้ายเพื่อดูว่าให้คะแนนหรือยัง แล้วสติกเกอร์หายไป
  */
 export function StickerUndoDialog({ target, onClose }: { target: StickerUndo | null; onClose: () => void }) {
+  const tx = useBoardTx();
   const points = target?.sticker?.points ?? 0;
   return (
     <AlertDialog open={!!target} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
-            <span className="text-xl">{target?.sticker?.emoji}</span> ยกเลิกสติกเกอร์ใช่ไหม
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            ถอด &ldquo;{target?.sticker?.label ?? "สติกเกอร์"}&rdquo; ของ <span className="font-medium text-[var(--ink)]">{target?.name}</span>
+            <span className="text-xl">{target?.sticker?.emoji}</span>{tx.raw("k516")}</AlertDialogTitle>
+          <AlertDialogDescription>{tx.raw("k517")}{target?.sticker?.label ?? tx.raw("k518")}{tx.raw("k519")}<span className="font-medium text-[var(--ink)]">{target?.name}</span>
             {points !== 0 && (
               <span className="block mt-2">
-                {points < 0 ? `คะแนนที่หัก ${Math.abs(points)} แต้มจะคืนให้` : `คะแนนที่ให้ +${points} แต้มจะถูกเอาคืน`}
+                {points < 0 ? tx("k520", { p0: String(Math.abs(points)) }) : tx("k521", { p0: String(points) })}
               </span>
             )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>ไม่ยกเลิก</AlertDialogCancel>
+          <AlertDialogCancel>{tx.raw("k522")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               target?.run();
               onClose();
             }}
-          >
-            ยืนยันยกเลิก
-          </AlertDialogAction>
+          >{tx.raw("k523")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

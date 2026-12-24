@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { editMessageBody } from "../lib/chat-actions";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 export { formatEditWhen } from "@/components/edited-badge";
 
@@ -23,6 +24,7 @@ export function MessageEditBox({
   hasFiles: boolean;
   onDone: () => void;
 }) {
+  const tx = useChatTx();
   const [text, setText] = useState(initial);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -58,7 +60,7 @@ export function MessageEditBox({
         value={text}
         rows={1}
         maxLength={5000}
-        aria-label="แก้ไขข้อความ"
+        aria-label={tx.raw("k362")}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
@@ -72,17 +74,15 @@ export function MessageEditBox({
         className="w-full resize-none rounded-lg border border-(--line) bg-white px-2.5 py-2 text-[length:var(--chat-text-size,14.5px)] leading-relaxed text-(--ink) outline-none focus:border-(--chat-accent)"
       />
       <div className="flex items-center justify-end gap-1.5">
-        <span className="mr-auto text-[11px] opacity-70">Esc ยกเลิก · Enter บันทึก</span>
-        <button type="button" onClick={onDone} disabled={busy} className="h-8 rounded-lg px-3 text-xs font-medium hover:bg-black/10">
-          ยกเลิก
-        </button>
+        <span className="mr-auto text-[11px] opacity-70">{tx.raw("k363")}</span>
+        <button type="button" onClick={onDone} disabled={busy} className="h-8 rounded-lg px-3 text-xs font-medium hover:bg-black/10">{tx.raw("k18")}</button>
         <button
           type="button"
           onClick={() => void save()}
           disabled={!canSave}
           className="h-8 rounded-lg bg-(--chat-accent-strong) px-3 text-xs font-semibold text-white disabled:opacity-40"
         >
-          {busy ? "กำลังบันทึก…" : "บันทึก"}
+          {busy ? tx.raw("k304") : tx.raw("k31")}
         </button>
       </div>
     </div>

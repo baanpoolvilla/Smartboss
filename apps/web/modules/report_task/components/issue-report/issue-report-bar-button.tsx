@@ -14,6 +14,7 @@ import type { User } from "@/modules/report_task/types";
 import { fetchEmployeeDirectory } from "@/modules/report_task/lib/employee-directory-fetch";
 
 import { usesReportTaskScaffold } from "@/modules/report_task/constants";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 /**
  * App-wide "แจ้งปัญหา" entry point — an icon button in the shared AppBar,
  * right next to the notification bell (see app-bar-actions.tsx). Reachable
@@ -29,6 +30,7 @@ import { usesReportTaskScaffold } from "@/modules/report_task/constants";
  * mobile especially ("ดูสวยกว่า"), so this replaces both.
  */
 export function IssueReportBarButton() {
+  const tx = useReportSharedTx();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -94,8 +96,8 @@ export function IssueReportBarButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="แจ้งปัญหาระบบ (Ctrl/⌘+Shift+I)"
-        aria-label="แจ้งปัญหาระบบ"
+        title={tx.raw("k102")}
+        aria-label={tx.raw("k103")}
         className="relative rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
       >
         <Bug className="h-5 w-5" />

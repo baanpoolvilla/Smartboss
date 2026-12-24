@@ -6,6 +6,9 @@ import { loadOnboarding } from "@/lib/onboarding/progress";
 import { listOpenInvites } from "@/modules/admin/data/invites";
 import { ceoTitle } from "@/lib/ceo-title";
 import { redirect } from "next/navigation";
+import { selfSignupState } from "@/lib/onboarding/state";
+import { myRights, rightsByRole } from "@/lib/onboarding/role-rights";
+import { needsClock } from "@/lib/onboarding/team-register";
 import { CHAT_PERMS } from "@/modules/chat/permissions";
 import { chatFirstRows } from "@/modules/chat/data/first-rows";
 
@@ -59,7 +62,12 @@ async function acc_welcome(session: OrgSession, params: Params) {
     prisma.user.findFirst({ where: { orgId: session.orgId, id: session.userId }, select: { name: true } }),
     ceoTitle(session.orgId),
   ]);
-  return { org, me, boss };
+  // บริษัทที่สมัครเอง: ปุ่มลงเวลาอยู่บนสุดของวันแรก (23/12/2569) · ที่ทำงานยังไม่ได้ปักหมุด = บอกตรง ๆ ว่ายังลงไม่ได้
+  const self = await selfSignupState(session.orgId);
+  const clock = !self || !needsClock(self.state, self.ownerUserId, session.userId, session.roles) ? null : self.state.work?.done ? ("ready" as const) : ("waiting" as const);
+  // ใครทำอะไรได้ — คนจัดการบริษัทเปิดดูของตำแหน่งอื่นได้ด้วย
+  const rights = !self ? null : { mine: await myRights(session, boss), byRole: hasPermission(session, ADMIN_PERMS.orgManage) ? await rightsByRole(session.orgId, ["CEO", "ADMIN", "MANAGER", "HR_OFFICER", "STAFF"], boss) : {} };
+  return { org, me, boss, clock, self: !!self, rights };
 }
 
 export const welcomeLoaders = {

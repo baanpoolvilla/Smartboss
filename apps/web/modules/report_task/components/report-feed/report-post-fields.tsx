@@ -46,6 +46,7 @@ import { uuid } from "@/modules/report_task/lib/uuid";
 import { isCoarsePointer } from "@/modules/report_task/lib/device";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 interface MentionItem {
   type: MentionType;
   id: string;
@@ -127,6 +128,7 @@ export function ReportPostFields({
    * เฉพาะคอม — มือถือไม่มี Shift บนแป้น Enter ยังขึ้นบรรทัดใหม่ตามเดิม · ไม่ส่ง (ฟอร์มแก้ไขโพสต์) = Enter ขึ้นบรรทัด */
   onEnterSubmit?: () => void;
 }) {
+  const tx = useReportFeedTx();
   const ceo = useCeoTitle();
   // คนงาน: placeholder/ปุ่มตามภาษาที่เลือก · คนอื่นไทยเหมือนเดิม
   const { t: wt } = useWorkerUi();
@@ -168,21 +170,21 @@ export function ReportPostFields({
       // *this* room (resolved dynamically at notify-time, not a fixed list
       // of ids captured here), never the whole company regardless of which
       // room the post is in ("แสดงให้คนที่เห็นในห้องนั้นๆเท่านั้น").
-      { type: "everyone", id: EVERYONE_MENTION_ID, label: "ทุกคนในห้องนี้", sublabel: "แจ้งทุกคนที่เห็นห้องนี้" },
+      { type: "everyone", id: EVERYONE_MENTION_ID, label: "ทุกคนในห้องนี้", sublabel: tx.raw("k1") },
       // @CEO — แจ้งเฉพาะคนที่ถือ role CEO และเห็นห้องนี้ (ไม่ต้องจำว่า CEO ชื่ออะไร) · ขึ้นเฉพาะเมื่อมี CEO ที่เห็นห้องนี้
       ...(users.some((u) => u.isCeo && canSeeReportTopic(targetTopicVisibility, u.id))
-        ? [{ type: "role", id: CEO_MENTION_ID, label: ceo, sublabel: `แจ้งเฉพาะ ${ceo}` } as MentionItem]
+        ? [{ type: "role", id: CEO_MENTION_ID, label: ceo, sublabel: tx("k2", { p0: String(ceo) }) } as MentionItem]
         : []),
       ...users
         .filter((u) => canSeeReportTopic(targetTopicVisibility, u.id))
         .map((u): MentionItem => ({ type: "user", id: u.id, label: u.name, sublabel: u.role })),
-      ...departments.map((d): MentionItem => ({ type: "dept", id: d.id, label: d.name, sublabel: "แผนก" })),
+      ...departments.map((d): MentionItem => ({ type: "dept", id: d.id, label: d.name, sublabel: tx.raw("k3") })),
     ],
-    [targetTopicVisibility]
+    [targetTopicVisibility, tx]
   );
   const topicMentionCandidates = useMemo<MentionItem[]>(
-    () => topics.map((t): MentionItem => ({ type: "topic", id: t.id, label: t.name, sublabel: "ห้อง Report" })),
-    [topics]
+    () => topics.map((t): MentionItem => ({ type: "topic", id: t.id, label: t.name, sublabel: tx.raw("k153") })),
+    [topics, tx]
   );
   const [mentionMenu, setMentionMenu] = useState<{ sectionId: string; symbol: "@" | "#"; query: string; rect: DOMRect; containerTop: number; containerBottom: number; index: number } | null>(null);
 
@@ -436,14 +438,14 @@ export function ReportPostFields({
     const file = item.getAsFile();
     if (!file) return;
     if (images.length >= maxImages) {
-      toast.error(`แนบได้สูงสุด ${maxImages} รูป/คลิปต่อโพสต์`);
+      toast.error(tx("k172", { p0: String(maxImages) }));
       return;
     }
     try {
       const media = await uploadReportMedia(file);
       onImagesChange([...images, { id: `img-${uuid()}`, url: media.url, name: file.name || "pasted-image.png", mime: media.mime, thumbUrl: media.thumbUrl ?? undefined }]);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "แนบรูปที่วางไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k13"));
     }
   }
 
@@ -510,7 +512,7 @@ export function ReportPostFields({
     el.focus();
     const sel = window.getSelection();
     const selectedText = sel?.toString();
-    document.execCommand("insertHTML", false, `<code>${selectedText || "ข้อความ"}</code>`);
+    document.execCommand("insertHTML", false, `<code>${selectedText || tx.raw("k173")}</code>`);
     syncFromEditor(sectionId, el);
   }
 
@@ -758,16 +760,16 @@ export function ReportPostFields({
             <div key={s.id} className="rounded-lg border border-[var(--line)] p-2.5 space-y-2">
               {/* sticky — โพสต์ยาวเลื่อนลงไปแก้ท้ายๆ แถบจัดรูปแบบยังตามมาอยู่บนสุด ไม่ต้องเลื่อนกลับขึ้นไป */}
               <div className="sticky top-[var(--sticky-top,0px)] z-10 -mx-2.5 -mt-2.5 flex flex-wrap items-center gap-0.5 rounded-t-lg bg-white px-2.5 pt-2.5 pb-1.5">
-                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "bold")} className={toolbarBtn(fmt.bold)} aria-label="ตัวหนา" title="ตัวหนา">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "bold")} className={toolbarBtn(fmt.bold)} aria-label={tx.raw("k76")} title={tx.raw("k76")}>
                   <Bold className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "italic")} className={toolbarBtn(fmt.italic)} aria-label="ตัวเอียง" title="ตัวเอียง">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "italic")} className={toolbarBtn(fmt.italic)} aria-label={tx.raw("k77")} title={tx.raw("k77")}>
                   <Italic className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "underline")} className={toolbarBtn(fmt.underline)} aria-label="ขีดเส้นใต้" title="ขีดเส้นใต้">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "underline")} className={toolbarBtn(fmt.underline)} aria-label={tx.raw("k78")} title={tx.raw("k78")}>
                   <Underline className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "strikeThrough")} className={toolbarBtn(fmt.strike)} aria-label="ขีดฆ่า" title="ขีดฆ่า">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "strikeThrough")} className={toolbarBtn(fmt.strike)} aria-label={tx.raw("k79")} title={tx.raw("k79")}>
                   <Strikethrough className="h-3 w-3" />
                 </button>
                 <TextColorButtons
@@ -786,8 +788,8 @@ export function ReportPostFields({
                   onMouseDown={preserveSelection}
                   onClick={() => insertSnippet(s.id, BULLET_MARKER)}
                   className={toolbarBtn(fmt.list === "bullet")}
-                  aria-label="สัญลักษณ์หัวข้อย่อย"
-                  title="สัญลักษณ์หัวข้อย่อย"
+                  aria-label={tx.raw("k174")}
+                  title={tx.raw("k174")}
                 >
                   <List className="h-3 w-3" />
                 </button>
@@ -796,8 +798,8 @@ export function ReportPostFields({
                   onMouseDown={preserveSelection}
                   onClick={() => insertNumberedLine(s.id)}
                   className={toolbarBtn(fmt.list === "number")}
-                  aria-label="ลำดับเลข"
-                  title="ลำดับเลข"
+                  aria-label={tx.raw("k175")}
+                  title={tx.raw("k175")}
                 >
                   <ListOrdered className="h-3 w-3" />
                 </button>
@@ -806,22 +808,22 @@ export function ReportPostFields({
                   onMouseDown={preserveSelection}
                   onClick={() => insertSnippet(s.id, CHECKLIST_UNCHECKED)}
                   className={toolbarBtn(fmt.list === "checklist")}
-                  aria-label="เช็คลิสต์"
-                  title="เช็คลิสต์"
+                  aria-label={tx.raw("k176")}
+                  title={tx.raw("k176")}
                 >
                   <Square className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => withEditor(s.id, (el) => applyIndent(el, "out"))} className={toolbarBtn(false)} aria-label="ลดการเยื้อง" title="ลดการเยื้อง">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => withEditor(s.id, (el) => applyIndent(el, "out"))} className={toolbarBtn(false)} aria-label={tx.raw("k177")} title={tx.raw("k177")}>
                   <ListIndentDecrease className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => withEditor(s.id, (el) => applyIndent(el, "in"))} className={toolbarBtn(false)} aria-label="เพิ่มการเยื้อง" title="เพิ่มการเยื้อง">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => withEditor(s.id, (el) => applyIndent(el, "in"))} className={toolbarBtn(false)} aria-label={tx.raw("k178")} title={tx.raw("k178")}>
                   <ListIndentIncrease className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => insertSnippet(s.id, QUOTE_MARKER)} className={toolbarBtn(false)} aria-label="ข้อความอ้างอิง" title="ข้อความอ้างอิง">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => insertSnippet(s.id, QUOTE_MARKER)} className={toolbarBtn(false)} aria-label={tx.raw("k179")} title={tx.raw("k179")}>
                   <TextQuote className="h-3 w-3" />
                 </button>
                 <span className="w-px h-4 bg-[var(--line)] mx-0.5" />
-                <button type="button" onMouseDown={preserveSelection} onClick={() => toggleCode(s.id)} className={toolbarBtn(fmt.code)} aria-label="โค้ด" title="โค้ด">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => toggleCode(s.id)} className={toolbarBtn(fmt.code)} aria-label={tx.raw("k180")} title={tx.raw("k180")}>
                   <Code className="h-3 w-3" />
                 </button>
                 <button
@@ -829,30 +831,30 @@ export function ReportPostFields({
                   onMouseDown={preserveSelection}
                   onClick={() => insertSnippet(s.id, HORIZONTAL_RULE_LINE)}
                   className={toolbarBtn(false)}
-                  aria-label="เส้นคั่น"
-                  title="เส้นคั่น"
+                  aria-label={tx.raw("k181")}
+                  title={tx.raw("k181")}
                 >
                   <Minus className="h-3 w-3" />
                 </button>
                 <button
                   type="button"
                   onMouseDown={preserveSelection}
-                  onClick={() => insertSnippet(s.id, "| หัวข้อ 1 | หัวข้อ 2 |\n| แถวที่ 1 | แถวที่ 2 |")}
+                  onClick={() => insertSnippet(s.id, tx.raw("k182"))}
                   className={toolbarBtn(false)}
-                  aria-label="แทรกตาราง"
-                  title="แทรกตาราง"
+                  aria-label={tx.raw("k183")}
+                  title={tx.raw("k183")}
                 >
                   <Table className="h-3 w-3" />
                 </button>
                 <LinkInsertPopover onInsert={(url) => insertLink(s.id, url)} className={toolbarBtn(false)} />
                 <span className="w-px h-4 bg-[var(--line)] mx-0.5" />
-                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "removeFormat")} className={toolbarBtn(false)} aria-label="ล้างรูปแบบ" title="ล้างรูปแบบ (ตัวหนา สี ขนาด ฯลฯ)">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "removeFormat")} className={toolbarBtn(false)} aria-label={tx.raw("k184")} title={tx.raw("k185")}>
                   <RemoveFormatting className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "undo")} className={toolbarBtn(false)} aria-label="เลิกทำ" title="เลิกทำ (Ctrl+Z)">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "undo")} className={toolbarBtn(false)} aria-label={tx.raw("k186")} title={tx.raw("k187")}>
                   <Undo2 className="h-3 w-3" />
                 </button>
-                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "redo")} className={toolbarBtn(false)} aria-label="ทำซ้ำ" title="ทำซ้ำ (Ctrl+Y)">
+                <button type="button" onMouseDown={preserveSelection} onClick={() => exec(s.id, "redo")} className={toolbarBtn(false)} aria-label={tx.raw("k188")} title={tx.raw("k189")}>
                   <Redo2 className="h-3 w-3" />
                 </button>
               </div>
@@ -869,7 +871,7 @@ export function ReportPostFields({
                 suppressContentEditableWarning
                 role="textbox"
                 aria-multiline="true"
-                aria-label={s.heading ? `เนื้อหา: ${s.heading}` : "เนื้อหารายงาน"}
+                aria-label={s.heading ? tx("k190", { p0: String(s.heading) }) : tx.raw("k191")}
                 data-placeholder={wt("reportBodyPh")}
                 onInput={(e) => syncFromEditor(s.id, e.currentTarget)}
                 onKeyDown={(e) => handleEditorKeyDown(s.id, e)}
@@ -913,7 +915,7 @@ export function ReportPostFields({
                       className="z-50 rounded-lg border border-[var(--line)] bg-white shadow-lg py-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]"
                   >
                     {matches.length === 0 ? (
-                      <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">ไม่พบที่ตรงกับ &quot;{mentionMenu.query}&quot;</p>
+                      <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">{tx.raw("k75")}{mentionMenu.query}&quot;</p>
                     ) : (
                       matches.map((item, i) => {
                         const Icon = item.type === "user" ? User : item.type === "topic" ? Hash : item.type === "everyone" ? Users : item.type === "role" ? Crown : Building2;
@@ -951,7 +953,7 @@ export function ReportPostFields({
               <button
                 onClick={() => onImagesChange(images.filter((x) => x.id !== img.id))}
                 className="absolute top-1 right-1 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
-                aria-label={`ลบรูป ${img.name}`}
+                aria-label={tx("k71", { p0: String(img.name) })}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -962,13 +964,12 @@ export function ReportPostFields({
 
       {images.length < minImages && (
         <p className="flex items-center gap-1.5 text-xs font-medium text-[var(--chart-red)] bg-[var(--chart-red)]/10 rounded-md px-2.5 py-1.5">
-          <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
-          ช่วงเวลานี้ต้องแนบรูปอย่างน้อย {minImages} รูปก่อนโพสต์ (แนบแล้ว {images.length})
+          <TriangleAlert className="h-3.5 w-3.5 shrink-0" />{tx.raw("k192")}{minImages}{tx.raw("k193")}{images.length})
         </p>
       )}
 
       <div className="flex items-center gap-2 flex-wrap">
-        <span title={`รูป, คลิป .mp4/.webm (จำกัด ${maxVideoMB}MB ต่อคลิป) หรือเอกสาร PDF/Word/Excel/PowerPoint/CSV`}>
+        <span title={tx("k194", { p0: String(maxVideoMB) })}>
           <AttachMenu
             onFiles={onFilesSelected}
             disabled={busy || images.length >= maxImages}
@@ -984,7 +985,7 @@ export function ReportPostFields({
         {images.length > 0 && (
           <AlbumPickerButton
             topicId={topicId}
-            imageName="ทุกรูปในโพสต์นี้"
+            imageName={tx.raw("k195")}
             albumId={images.every((img) => img.albumId === images[0]!.albumId) ? images[0]!.albumId : undefined}
             onChange={(albumId) => onImagesChange(images.map((img) => ({ ...img, albumId })))}
             variant="inline"

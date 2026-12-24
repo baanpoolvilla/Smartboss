@@ -26,6 +26,7 @@ import { useProjectStore } from "@/modules/report_task/store/project-store";
 import { isPersonalTask } from "@/modules/report_task/lib/personal-task";
 import { applyCommentEdit } from "@/modules/report_task/lib/comment-edit";
 import { finishedTaskOnTime, penaltyDueDate } from "@/modules/report_task/lib/task-penalty-sweep";
+import { assignItem, beyondDelegationLimit, cardOfItem, exceedsParentDue, isDelegatedCard, lockedForMove, syncDelegations, takeBackItem, type DelegationChange } from "@/modules/report_task/lib/delegation";
 
 /**
  * Single choke point for the audit trail — every meaningful task action logs
@@ -63,11 +64,11 @@ function priorityLabel(p: TaskPriority): string {
  * กดแจ้งเตือนแล้วเปิดงานนั้นเลย (?task=) · อยู่ที่นี่ที่เดียว ทุกทางที่ทำให้งานเสร็จ
  * (ลาก, เลือกสถานะ, ติ๊กเช็คลิสต์ครบ) เลยแจ้งเหมือนกันหมด
  */
-function notifyReviewReady(task: Task) {
+function notifyReviewReady(task: Task, byUserId?: string) {
   // งานส่วนตัว (เปิดให้ตัวเอง) ไม่มีใครต้องตรวจ — และชื่องานห้ามหลุดไปหา CEO/หัวหน้า (personal-task.ts)
   if (isPersonalTask(task)) return;
   const days = daysUntil(task.dueDate);
-  const actorId = useIdentityStore.getState().viewingAsUserId;
+  const actorId = byUserId ?? useIdentityStore.getState().viewingAsUserId;
   const actorName = getUser(actorId)?.name ?? "มีคน";
   const settings = useTaskReviewSettingsStore.getState().settings;
   const heads = settings.headsCanReview
@@ -290,7 +291,7 @@ function applyChecklistDerivedCompletion(
       completedAt: now,
       updatedAt: now,
     };
-    notifyReviewReady(updated);
+    notifyReviewReady(updated, actorUserId);
     return updated;
   }
   if (!allDone && t.status === "done") {
@@ -383,6 +384,9 @@ interface TaskStore {
    */
   /** requester = คนขอเลื่อน (อนุมัติคำขอ) — คนนั้นได้แจ้ง "อนุมัติให้เลื่อน" แล้ว ไม่ต้องได้ "ปรับกำหนดส่ง" ซ้ำ */
   reviseDueDate: (taskId: string, newDate: string, reason: string, revisedBy: string, sendBack?: boolean, requestedAt?: string, requester?: string) => void;
+  /** มอบ/เปลี่ยนคน ข้อเช็คลิสต์ (lib/delegation.ts) — คืนข้อความเมื่อทำไม่ได้ */
+  delegateItem: (taskId: string, itemId: string, to: string[], due: string) => string | null;
+  takeBackDelegation: (taskId: string, itemId: string) => string | null;
   /**
    * Adjusts one assignee's own due-date override on a group task (see
    * `assigneeDueDates`) — logged into `assigneeDueDateRevisions` (first date
@@ -534,7 +538,37 @@ const defaultFilters: TaskFilters = {
   projectId: "all",
 };
 
-export const useTaskStore = create<TaskStore>((set, get) => ({
+/** ข้อในงานหลักตามการ์ดมอบต่อ แล้วคิดใหม่ว่างานหลักเสร็จหรือยัง (ในนามคนมอบ) */
+function settleParent(parent: Task, checklist: ChecklistItem[], fromUserId: string): Task {
+  return applyChecklistDerivedCompletion(parent, checklist, fromUserId);
+}
+
+/** แจ้งคนรับเดิมว่าข้อถูกเอาออก · การ์ดว่างถูกลบ = ล้างแจ้งเตือนของการ์ดด้วย */
+function noticeRemoved(change: DelegationChange, before: string[], itemText: string, title: string, actorId: string, keep: string[] = []) {
+  if (!change.removed) return;
+  const { card, deleted } = change.removed;
+  const notices = useNotificationStore.getState();
+  if (deleted) notices.removeTaskNotifications(card.id);
+  notices.notifyMany(
+    before.filter((id) => !keep.includes(id)),
+    actorId,
+    `${getUser(actorId)?.name ?? "มีคน"} เอาข้อ "${itemText}" ของงาน "${title}" ออกจากคุณแล้ว`,
+    undefined,
+    deleted ? undefined : `/report-task/tasks?task=${card.id}`,
+    undefined,
+    undefined,
+    deleted ? undefined : card.id
+  );
+}
+
+export const useTaskStore = create<TaskStore>((rawSet, get) => {
+  // ทุกการกระทำของผู้ใช้ผ่านตรงนี้ — การโหลดจากเซิร์ฟเวอร์ใช้ setState โดยตรง ไม่ผ่าน
+  const set: typeof rawSet = (partial) =>
+    rawSet((s) => {
+      const patch = typeof partial === "function" ? partial(s) : partial;
+      return patch.tasks ? { ...patch, tasks: syncDelegations(s.tasks, patch.tasks, settleParent) } : patch;
+    });
+  return {
   tasks: [],
   loaded: false,
   filters: defaultFilters,
@@ -605,6 +639,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set((s) => ({
       tasks: s.tasks.map((t) => {
         if (t.id !== taskId || t.status !== "done" || t.reviewedBy) return t;
+        if ([newDate, ...Object.values(assigneeDates ?? {})].some((d) => beyondDelegationLimit(s.tasks, t, d, bangkokToday()))) return t;
         if (t.taskMode === "group") return rejectGroupReview(t, newDate, reason, actorId, assigneeDates);
         if (isEarlierDay(newDate, t.dueDate)) return t;
         const previousDate = t.dueDate;
@@ -661,6 +696,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set((s) => ({
       tasks: s.tasks.map((t) => {
         if (t.id !== taskId) return t;
+        if (exceedsParentDue(s.tasks, t, newDate)) return t;
         // กำหนดส่งย้อนไปก่อนวันเดิมไม่ได้ (ทั้งหัวหน้าแก้ตรงและอนุมัติคำขอ) — เคยพิมพ์ผิด
         // 30/09 → 04/09 แล้วกำหนดส่งไปอยู่ในอดีต ⇒ โดนหักคะแนนทันที
         if (isEarlierDay(newDate, t.dueDate)) return t;
@@ -793,11 +829,13 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     if (!task || !request || request.status !== "pending") return;
     // คำขอที่ย้อนวันกลับ (สร้างก่อนมีตัวกันในหน้าจอ) อนุมัติไม่ได้ — ปฏิเสธได้อย่างเดียว
     if (approve && !isLaterDay(request.newDate, request.previousDate)) return;
+    // การ์ดมอบต่อ: เลื่อนเกินกำหนดงานหลักไม่ได้ ต้องเลื่อนงานหลักก่อน
+    if (approve && exceedsParentDue(useTaskStore.getState().tasks, task, request.newDate)) return;
     const now = new Date().toISOString();
     const cleanNote = note?.trim() || undefined;
     // งานกลุ่ม: คนที่จะเลื่อนจริง — ที่คนอนุมัติเลือก > ที่ขอมา > เฉพาะคนขอ (คำขอรุ่นเก่า)
     const targets =
-      task.taskMode === "group"
+      task.taskMode === "group" && !isDelegatedCard(task)
         ? (applyTo?.length ? applyTo : request.forUserIds?.length ? request.forUserIds : [request.requestedBy]).filter((id) => task.assigneeIds.includes(id))
         : undefined;
     set((s) => ({
@@ -839,7 +877,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     if (approve) {
       // เปลี่ยนวันจริงด้วยทางเดิมของการแก้กำหนดส่ง — ประวัติ/บันทึกกิจกรรม/แจ้งผู้รับผิดชอบเหมือนแก้ตรง
       // sendBack = false: แค่เลื่อนวัน ไม่ดึงงานที่ส่งแล้วกลับไปแก้
-      if (task.taskMode === "group") {
+      if (task.taskMode === "group" && !isDelegatedCard(task)) {
         // คนขอได้แจ้ง "อนุมัติให้เลื่อน" อยู่แล้ว · คนอื่นในกลุ่มได้แจ้ง "ปรับกำหนดส่งของคุณ" จาก reviseAssigneeDueDate
         for (const uid of targets ?? [request.requestedBy]) {
           useTaskStore.getState().reviseAssigneeDueDate(
@@ -884,6 +922,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set((s) => ({
       tasks: s.tasks.map((t) => {
         if (t.id !== taskId) return t;
+        if (exceedsParentDue(s.tasks, t, newDate)) return t;
         const previousEffective = t.assigneeDueDates?.[assigneeId] ?? t.dueDate;
         if (isEarlierDay(newDate, previousEffective)) return t;
         // ส่งกลับให้แก้ไขได้แม้วันไม่เปลี่ยน — ตัวเลือกนี้ไม่ใช่แค่เรื่องวัน
@@ -993,6 +1032,67 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       }),
     })),
   selectTask: (id) => set({ selectedTaskId: id }),
+  delegateItem: (taskId, itemId, to, due) => {
+    const actorId = useIdentityStore.getState().viewingAsUserId;
+    const tasks = get().tasks;
+    const parent = tasks.find((t) => t.id === taskId);
+    const item = parent?.checklist.find((c) => c.id === itemId);
+    const previous = cardOfItem(tasks, taskId, itemId);
+    const receivers = to.filter((id) => id !== actorId);
+    const now = new Date().toISOString();
+    const result = assignItem(tasks, {
+      parentId: taskId,
+      itemId,
+      from: actorId,
+      to: receivers,
+      due,
+      today: bangkokToday(),
+      nowIso: now,
+      ids: { taskId: `task-${uuid()}`, checklistId: `task-chk-${uuid()}` },
+      departmentIds: departmentIdsOf(receivers),
+    });
+    if ("error" in result) return result.error;
+    if (result.tasks === tasks || !parent || !item) return null;
+    set({ tasks: result.tasks });
+
+    const card = result.created ?? result.appended!;
+    const actorName = getUser(actorId)?.name ?? "มีคน";
+    const dueText = formatShortDate(card.dueDate);
+    noticeRemoved(result, previous?.assigneeIds ?? [], item.text, parent.title, actorId, receivers);
+    useNotificationStore
+      .getState()
+      .notifyMany(
+        card.assigneeIds,
+        actorId,
+        result.created
+          ? `${actorName} มอบต่อ "${item.text}" ของงาน "${parent.title}" ให้คุณ · ส่ง ${dueText}`
+          : `${actorName} มอบเพิ่ม "${item.text}" ในงาน "${parent.title}" (รวม ${card.checklist.length} ข้อ · ส่ง ${dueText})`,
+        undefined,
+        `/report-task/tasks?task=${card.id}`,
+        undefined,
+        "task_assigned",
+        card.id
+      );
+    logActivity(actorId, "มอบต่อ", parent.title, parent.id, `"${item.text}" → ${card.assigneeIds.map((id) => getUser(id)?.name ?? "?").join(", ")} · ส่ง ${dueText}`);
+    return null;
+  },
+  takeBackDelegation: (taskId, itemId) => {
+    const actorId = useIdentityStore.getState().viewingAsUserId;
+    const tasks = get().tasks;
+    const parent = tasks.find((t) => t.id === taskId);
+    const item = parent?.checklist.find((c) => c.id === itemId);
+    const card = cardOfItem(tasks, taskId, itemId);
+    if (!parent || !item || !card) return null;
+    if (card.delegation!.fromUserId !== actorId) return "ดึงกลับได้เฉพาะคนที่มอบ";
+    if (item.done) return "ข้อที่เสร็จแล้วดึงกลับไม่ได้";
+    if (card.checklist.some((c) => c.sourceItemId === itemId && c.done)) return "คนรับทำข้อนี้แล้ว — ตรวจผ่าน หรือกดให้แก้ก่อนจึงดึงกลับได้";
+    if (lockedForMove(card, bangkokToday())) return "การ์ดเลยกำหนดแล้ว รอระบบบันทึกคะแนนก่อนจึงดึงกลับได้";
+    const result = takeBackItem(tasks, taskId, itemId, new Date().toISOString());
+    set({ tasks: result.tasks });
+    noticeRemoved(result, card.assigneeIds, item.text, parent.title, actorId);
+    logActivity(actorId, "ดึงงานกลับ", parent.title, parent.id, `"${item.text}"`);
+    return null;
+  },
   addTask: (task, opts) => {
     const assigneeNames = task.assigneeIds.map((id) => getUser(id)?.name).filter(Boolean).join(", ");
     logActivity(task.assignedById, "สร้างงาน", task.title, task.id, assigneeNames ? `มอบให้ ${assigneeNames}` : "ยังไม่มีผู้รับผิดชอบ", task);
@@ -1112,6 +1212,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
       if (!t) return {};
       const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
       const newDue = dueDate.slice(0, 10) < today && t.dueDate.slice(0, 10) >= today ? `${today}T00:00:00.000Z` : dueDate;
+      if (newDue.slice(0, 10) > t.dueDate.slice(0, 10) && exceedsParentDue(s.tasks, t, newDue)) return {};
       const dueChanged = newDue.slice(0, 10) !== t.dueDate.slice(0, 10);
       const startChanged = startDate.slice(0, 10) !== t.startDate.slice(0, 10);
       if (!dueChanged && !startChanged) return {};
@@ -1492,7 +1593,7 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         tasks: s.tasks.map((t) => {
           if (t.id !== taskId) return t;
           const item = t.checklist.find((c) => c.id === itemId);
-          const nextChecklist = t.checklist.map((c) => (c.id === itemId ? { ...c, done: !c.done } : c));
+          const nextChecklist = t.checklist.map((c) => (c.id === itemId ? { ...c, done: !c.done, ...(isDelegatedCard(t) ? { doneBy: c.done ? undefined : actorId } : {}) } : c));
           const updated = applyChecklistDerivedCompletion(t, nextChecklist, actorId);
           // Checking one item off is worth a quick nod to whoever opened the
           // task — they shouldn't have to keep the board open just to see
@@ -1530,7 +1631,10 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
     set((s) => ({
       tasks: s.tasks.map((t) => {
         if (t.id !== taskId) return t;
-        const mine = t.checklist.filter((c) => c.ownerId === userId);
+        const owned = t.checklist.filter((c) => c.ownerId === userId);
+        // ข้อที่มอบต่อแล้ว คนรับเป็นคนติ๊ก — ติ๊กรวบไม่แตะ
+        const mine = owned.filter((c) => !cardOfItem(s.tasks, t.id, c.id));
+        if (owned.length > 0 && mine.length === 0) return t;
         if (mine.length === 0) {
           // No items of their own to tick (a group task where only others got
           // checklist items) — flip their part done/undone by hand instead.
@@ -1540,7 +1644,8 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
           return applyChecklistDerivedCompletion(t, t.checklist, userId, manual);
         }
         const allMineDone = mine.every((c) => c.done);
-        const nextChecklist = t.checklist.map((c) => (c.ownerId === userId ? { ...c, done: !allMineDone } : c));
+        const ids = new Set(mine.map((c) => c.id));
+        const nextChecklist = t.checklist.map((c) => (ids.has(c.id) ? { ...c, done: !allMineDone } : c));
         return applyChecklistDerivedCompletion(t, nextChecklist, userId);
       }),
     })),
@@ -1727,4 +1832,5 @@ export const useTaskStore = create<TaskStore>((set, get) => ({
         }),
       };
     }),
-}));
+};
+});

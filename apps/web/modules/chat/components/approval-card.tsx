@@ -17,6 +17,7 @@ import { useProjectStore } from "@/modules/report_task/store/project-store";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
 import { daysBetween } from "../lib/approval";
 import type { ChatApprovalInfo, ChatTaskCard } from "../types";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * การ์ดคำขอเลื่อนในห้อง "คำขออนุมัติ" (ผู้ใช้ 18/11/2569) — กดอนุมัติ/ไม่อนุมัติในแชทได้เลย
@@ -25,6 +26,7 @@ import type { ChatApprovalInfo, ChatTaskCard } from "../types";
  * ไม่อนุมัติ: งานไม่บังคับเหตุผล · ใบแจ้งซ่อม/ค่าใช้จ่ายบังคับ (กติกาเดิมฝั่ง server)
  */
 export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatApprovalInfo } }) {
+  const tx = useChatTx();
   const a = card.approval;
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const task = useTaskStore((s) => (a.source === "task" ? s.tasks.find((t) => t.id === card.taskId) : undefined));
@@ -48,55 +50,55 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
     (a.source !== "task" || (!!task && canDecideTaskDueRequest(task, me, projectOwnerId)));
   const isGroup = (a.forNames?.length ?? 0) > 1;
   const days = daysBetween(a.previousDate, a.newDate);
-  const kindLabel = a.source === "expense" ? "ขอเลื่อนบันทึกค่าใช้จ่าย" : "ขอเลื่อนกำหนดส่ง";
-  const who = a.requesterName ?? getUser(a.requesterId)?.name ?? "มีคน";
+  const kindLabel = a.source === "expense" ? tx.raw("k52") : tx.raw("k53");
+  const who = a.requesterName ?? getUser(a.requesterId)?.name ?? tx.raw("k54");
 
   function decide(approve: boolean) {
     if (!me) return;
     const memo = note.trim();
     if (!approve && noteRequired && !memo) {
-      toast.error("ใส่เหตุผลที่ไม่อนุมัติ");
+      toast.error(tx.raw("k55"));
       return;
     }
     if (a.source === "task") {
       const fresh = useTaskStore.getState().tasks.find((t) => t.id === card.taskId)?.dueDateRequests?.find((r) => r.id === a.requestId);
       if (!fresh || fresh.status !== "pending") {
-        toast.error("คำขอนี้ถูกตัดสินไปแล้ว");
+        toast.error(tx.raw("k56"));
         return;
       }
       useTaskStore.getState().decideDueDateRequest(card.taskId, a.requestId, me, approve, memo || undefined);
       setLocal({ status: approve ? "approved" : "rejected", decidedBy: me, decidedAt: new Date().toISOString(), ...(memo ? { decisionNote: memo } : {}) });
       setRejecting(false);
-      toast.success(approve ? "อนุมัติแล้ว — กำหนดส่งเปลี่ยนเป็นวันใหม่" : "ไม่อนุมัติแล้ว — คงกำหนดเดิม");
+      toast.success(approve ? tx.raw("k57") : tx.raw("k58"));
       return;
     }
     startTransition(async () => {
       const res =
         a.source === "purchase_order"
-          ? await decidePoDueAction({ id: card.taskId, approve, note: memo, at: a.requestId.slice(card.taskId.length + 1) }).then((r) => (r.ok ? {} : { error: r.error ?? "บันทึกไม่สำเร็จ" }))
+          ? await decidePoDueAction({ id: card.taskId, approve, note: memo, at: a.requestId.slice(card.taskId.length + 1) }).then((r) => (r.ok ? {} : { error: r.error ?? tx.raw("k6") }))
           : a.source === "expense"
             ? await decideExpenseExtensionAction(a.requestId, approve, memo)
             : await decideDueRequestAction(a.requestId, approve, memo);
       if (res.error) {
-        toast.error(res.error);
+        toast.error(tx.label(res.error));
         // คนอื่นกดไปก่อน — ปิดปุ่ม (สถานะจริงขึ้นตอนโหลดห้องใหม่)
         if (res.error.includes("ตัดสินไปแล้ว")) setLocal({ status: "cancelled" });
         return;
       }
       setLocal({ status: approve ? "approved" : "rejected", decidedBy: me, decidedAt: new Date().toISOString(), ...(memo ? { decisionNote: memo } : {}) });
       setRejecting(false);
-      toast.success(approve ? "อนุมัติแล้ว — กำหนดส่งเปลี่ยนเป็นวันใหม่" : "ไม่อนุมัติแล้ว — คงกำหนดเดิม");
+      toast.success(approve ? tx.raw("k57") : tx.raw("k58"));
     });
   }
 
   const open = state.status === "pending";
   const decidedLine =
     state.status === "approved"
-      ? `อนุมัติแล้ว${state.decidedBy ? ` · ${state.decidedBy === me ? "คุณ" : (getUser(state.decidedBy)?.name ?? "")}` : ""}${state.decidedAt ? ` ${formatShortDate(state.decidedAt)}` : ""}`
+      ? tx("k60", { p0: String(state.decidedBy ? ` · ${state.decidedBy === me ? tx.raw("k59") : (getUser(state.decidedBy)?.name ?? "")}` : ""), p1: String(state.decidedAt ? ` ${formatShortDate(state.decidedAt)}` : "") })
       : state.status === "rejected"
-        ? `ไม่อนุมัติ${state.decidedBy ? ` · ${state.decidedBy === me ? "คุณ" : (getUser(state.decidedBy)?.name ?? "")}` : ""}${state.decidedAt ? ` ${formatShortDate(state.decidedAt)}` : ""}`
+        ? tx("k61", { p0: String(state.decidedBy ? ` · ${state.decidedBy === me ? tx.raw("k59") : (getUser(state.decidedBy)?.name ?? "")}` : ""), p1: String(state.decidedAt ? ` ${formatShortDate(state.decidedAt)}` : "") })
         : state.status === "cancelled"
-          ? "ยกเลิกแล้ว"
+          ? tx.raw("k62")
           : null;
 
   return (
@@ -116,28 +118,27 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
         )}
         <span className="min-w-0 truncate">
           {kindLabel}
-          {open && canDecide ? " · รอคุณอนุมัติ" : ""}
+          {open && canDecide ? tx.raw("k63") : ""}
         </span>
-        <span className="ml-auto shrink-0 rounded border border-current px-1 text-[10px] leading-4">{a.source === "purchase_order" ? "PR/PO" : isWo ? "ใบแจ้งซ่อม" : "Task"}</span>
+        <span className="ml-auto shrink-0 rounded border border-current px-1 text-[10px] leading-4">{a.source === "purchase_order" ? "PR/PO" : isWo ? tx.raw("k64") : "Task"}</span>
       </div>
 
       <div className="flex flex-col gap-2 px-3 py-2.5">
         <div className="line-clamp-2 text-[15px] font-semibold text-(--ink)">{card.title}</div>
         {card.code && <div className="-mt-1.5 text-xs text-(--ink-soft)">{card.code}</div>}
         <div className="text-xs text-(--ink-soft)">
-          <b className="text-(--ink)">{who}</b> ขอเลื่อน
-          {isGroup ? (a.memberCount && a.forNames!.length === a.memberCount ? ` ให้ทั้งกลุ่ม ${a.memberCount} คน` : ` ให้ ${a.forNames!.join(", ")}`) : ""}
+          <b className="text-(--ink)">{who}</b>{tx.raw("k65")}{isGroup ? (a.memberCount && a.forNames!.length === a.memberCount ? tx("k66", { p0: String(a.memberCount) }) : tx("k67", { p0: String(a.forNames!.join(", ")) })) : ""}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-sm">
           <CalendarClock className="h-4 w-4 text-(--ink-soft)" aria-hidden="true" />
           {a.previousDate && <span className="rounded-md bg-(--bg-soft) px-1.5 text-(--ink-soft) line-through">{formatShortDate(a.previousDate)}</span>}
           <ArrowRight className="h-3.5 w-3.5 text-(--ink-soft)" aria-hidden="true" />
           <span className="rounded-md bg-[#e9eef8] px-1.5 font-semibold text-(--brand-navy,#1e3a6e)">{formatShortDate(a.newDate)}</span>
-          {days !== null && days > 0 && <span className="text-xs text-(--ink-soft)">เลื่อน {days} วัน</span>}
+          {days !== null && days > 0 && <span className="text-xs text-(--ink-soft)">{tx.raw("k68")}{days}{tx.raw("k69")}</span>}
         </div>
         {a.reason && (
           <div className="rounded-lg bg-(--bg-soft) px-2.5 py-1.5 text-[13px] text-(--ink)">
-            <span className="text-(--ink-soft)">เหตุผล: </span>
+            <span className="text-(--ink-soft)">{tx.raw("k70")}</span>
             {a.reason}
           </div>
         )}
@@ -148,12 +149,12 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
             {decidedLine}
           </div>
         )}
-        {state.decisionNote && state.status !== "cancelled" && <div className="text-xs text-(--ink-soft)">หมายเหตุ: {state.decisionNote}</div>}
+        {state.decisionNote && state.status !== "cancelled" && <div className="text-xs text-(--ink-soft)">{tx.raw("k71")}{state.decisionNote}</div>}
 
         {canDecide && rejecting && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor={`rej-${a.requestId}`} className="text-xs font-semibold text-(--ink)">
-              {noteRequired ? "เหตุผลที่ไม่อนุมัติ (ต้องใส่)" : "หมายเหตุ (ไม่ใส่ก็ได้)"}
+              {noteRequired ? tx.raw("k72") : tx.raw("k73")}
             </label>
             <textarea
               id={`rej-${a.requestId}`}
@@ -163,12 +164,8 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
               className="resize-none rounded-lg border border-(--line) bg-(--bg) px-2 py-1.5 text-sm pointer-coarse:text-base text-(--ink)"
             />
             <div className="flex gap-2">
-              <button type="button" onClick={() => setRejecting(false)} disabled={pending} className="h-10 pointer-coarse:h-11 flex-1 rounded-lg border border-(--line) text-sm font-semibold text-(--ink)">
-                กลับ
-              </button>
-              <button type="button" onClick={() => decide(false)} disabled={pending} className="h-10 pointer-coarse:h-11 flex-1 rounded-lg bg-[#b42318] text-sm font-semibold text-white disabled:opacity-60">
-                ยืนยันไม่อนุมัติ
-              </button>
+              <button type="button" onClick={() => setRejecting(false)} disabled={pending} className="h-10 pointer-coarse:h-11 flex-1 rounded-lg border border-(--line) text-sm font-semibold text-(--ink)">{tx.raw("k29")}</button>
+              <button type="button" onClick={() => decide(false)} disabled={pending} className="h-10 pointer-coarse:h-11 flex-1 rounded-lg bg-[#b42318] text-sm font-semibold text-white disabled:opacity-60">{tx.raw("k74")}</button>
             </div>
           </div>
         )}
@@ -181,22 +178,20 @@ export function ApprovalCard({ card }: { card: ChatTaskCard & { approval: ChatAp
               disabled={pending}
               className="h-10 pointer-coarse:h-11 flex-1 rounded-lg bg-(--brand-navy,#1e3a6e) text-sm font-semibold text-white disabled:opacity-60"
             >
-              {isGroup ? `อนุมัติ ${a.forNames!.length} คน` : "อนุมัติ"}
+              {isGroup ? tx("k75", { p0: String(a.forNames!.length) }) : tx.raw("k76")}
             </button>
             <button
               type="button"
               onClick={() => setRejecting(true)}
               disabled={pending}
               className="h-10 pointer-coarse:h-11 flex-1 rounded-lg border border-[#e3a59f] text-sm font-semibold text-[#b42318] disabled:opacity-60"
-            >
-              ไม่อนุมัติ
-            </button>
+            >{tx.raw("k77")}</button>
           </div>
         )}
       </div>
 
       <Link href={card.link} className="flex items-center justify-between border-t border-(--line) px-3 py-2 text-sm font-semibold text-(--brand-navy,#1e3a6e) hover:bg-(--bg-soft)">
-        {canDecide && isGroup ? "เลือกบางคน / ดูรายละเอียด" : "ดูรายละเอียด"}
+        {canDecide && isGroup ? tx.raw("k78") : tx.raw("k79")}
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
     </div>

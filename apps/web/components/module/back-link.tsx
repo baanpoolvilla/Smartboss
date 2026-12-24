@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { whenHistorySettled } from "@/lib/back-to-close";
 import { takeBackTarget } from "@/lib/nav-stack";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * ลิงก์ย้อนกลับ — กลับไปหน้าที่เพิ่งมาจริง
@@ -22,12 +23,13 @@ export function BackLink({
   label?: string;
   children: ReactNode;
 }) {
+  const tx = useShellTx();
   const router = useRouter();
   return (
     <Link
       href={href}
       prefetch={false}
-      aria-label={label}
+      aria-label={tx.label(label)}
       className={className}
       onClick={(e) => {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { ReportTag } from "@/modules/report_task/store/report-tag-store";
 import { Check, Search } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /** Past this many curated tags, a bare scrolling checklist stops being
  * scannable — the search box earns its screen space here, not before. */
@@ -23,8 +24,8 @@ export function TagMultiSelectList({
   tags,
   selectedIds,
   onToggle,
-  emptyLabel = "ยังไม่มีแท็ก",
-  noMatchPrefix = "ไม่พบแท็กที่ตรงกับ",
+  emptyLabel: emptyLabelProp,
+  noMatchPrefix: noMatchPrefixProp,
   footer,
 }: {
   tags: ReportTag[];
@@ -36,6 +37,9 @@ export function TagMultiSelectList({
   /** e.g. TagPickerButton's "สร้างแท็กใหม่..." — the filter dropdown has none. */
   footer?: ReactNode;
 }) {
+  const tx = useReportFeedTx();
+  const emptyLabel = emptyLabelProp ?? tx.raw("m6");
+  const noMatchPrefix = noMatchPrefixProp ?? tx.raw("m7");
   const [query, setQuery] = useState("");
   // Re-seeding on every render when the caller's popover closes/reopens is
   // handled by the caller unmounting this (Popover content), not by an
@@ -65,7 +69,7 @@ export function TagMultiSelectList({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาแท็ก..."
+            placeholder={tx.raw("k478")}
             className="w-full rounded-md border border-[var(--line)] bg-transparent py-1.5 pl-7 pr-2 text-xs outline-none focus-visible:border-[var(--brand-green)]/50"
           />
         </div>

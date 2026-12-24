@@ -12,6 +12,7 @@ import { formatFileSize, fileIconKind } from "@/modules/company-files/lib/file-m
 import { DocThumbMini } from "@/modules/report_task/components/report-feed/doc-attachment-card";
 import type { CompanyFile, CompanyFolder } from "@prisma/client";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { useFilesTx } from "@/lib/area-tx/files";
 
 /**
  * Folder browser for "ไฟล์บริษัท" — plain URL-driven navigation (`?folder=id`,
@@ -39,6 +40,7 @@ export function FileBrowser({
   /** userId → ชื่อ (คนแก้ล่าสุด/คนอัปโหลด) สำหรับคอลัมน์ "แก้โดย" — ส่งจาก page ฝั่ง server */
   uploaderNames?: Record<string, string>;
 }) {
+  const tx = useFilesTx();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function FileBrowser({
   });
 
   function handleCreateFolder() {
-    const name = window.prompt("ตั้งชื่อโฟลเดอร์:");
+    const name = window.prompt(tx.raw("k1"));
     if (!name?.trim()) return;
     setError(null);
     startTransition(async () => {
@@ -60,7 +62,7 @@ export function FileBrowser({
         await createFolder(currentFolderId, name.trim());
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "สร้างโฟลเดอร์ไม่สำเร็จ");
+        setError(e instanceof Error ? e.message : tx.raw("k2"));
       }
     });
   }
@@ -81,7 +83,7 @@ export function FileBrowser({
         }
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "อัปโหลดไม่สำเร็จ");
+        setError(e instanceof Error ? e.message : tx.raw("k3"));
       } finally {
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
@@ -89,13 +91,12 @@ export function FileBrowser({
   }
 
   return (
-    <PasteDropFiles label="ปล่อยเพื่ออัปโหลดไฟล์">
+    <PasteDropFiles label={tx.raw("k4")}>
     <div className="flex flex-col gap-4">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1 text-sm text-(--ink-soft) flex-wrap">
         <Link href="/company-files" className="flex items-center gap-1 hover:text-(--ink)">
-          <Home className="h-3.5 w-3.5" /> ไฟล์บริษัท
-        </Link>
+          <Home className="h-3.5 w-3.5" />{tx.raw("k5")}</Link>
         {path.map((p) => (
           <span key={p.id} className="flex items-center gap-1">
             <ChevronRight className="h-3.5 w-3.5" />
@@ -109,11 +110,9 @@ export function FileBrowser({
       {/* flex-wrap: มือถือ 4 ปุ่มไม่พอบรรทัดเดียว — เดิมดันทั้งหน้าให้กว้างเกินจอ (ผู้ใช้แจ้ง 19/10/2569) */}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" disabled={isPending} onClick={handleCreateFolder}>
-          <FolderPlus className="h-4 w-4" /> สร้างโฟลเดอร์
-        </Button>
+          <FolderPlus className="h-4 w-4" />{tx.raw("k6")}</Button>
         <Button size="sm" disabled={isPending} onClick={handleUploadClick}>
-          <Upload className="h-4 w-4" /> อัปโหลดไฟล์
-        </Button>
+          <Upload className="h-4 w-4" />{tx.raw("k7")}</Button>
         <input
           ref={fileInputRef}
           type="file"
@@ -121,23 +120,22 @@ export function FileBrowser({
           className="hidden"
           onChange={(e) => handleFilesSelected(e.target.files)}
         />
-        {isPending && <span className="text-xs text-(--ink-soft)">กำลังทำงาน...</span>}
+        {isPending && <span className="text-xs text-(--ink-soft)">{tx.raw("k8")}</span>}
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as "name" | "modified" | "size")}
           className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm sm:ml-auto"
-          aria-label="เรียงไฟล์ตาม"
+          aria-label={tx.raw("k9")}
         >
-          <option value="name">เรียงตามชื่อ</option>
-          <option value="modified">แก้ล่าสุดก่อน</option>
-          <option value="size">ขนาดใหญ่ก่อน</option>
+          <option value="name">{tx.raw("k10")}</option>
+          <option value="modified">{tx.raw("k11")}</option>
+          <option value="size">{tx.raw("k12")}</option>
         </select>
         <Link
           href="/company-files/trash"
           className="inline-flex items-center gap-1.5 h-9 rounded-(--radius) border border-(--line) px-3 text-sm text-(--ink-soft) hover:text-(--ink) hover:bg-(--bg-soft)"
         >
-          <Trash2 className="h-4 w-4" /> ถังขยะ
-        </Link>
+          <Trash2 className="h-4 w-4" />{tx.raw("k13")}</Link>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -145,8 +143,7 @@ export function FileBrowser({
       {roomFolders.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <p className="text-xs font-medium text-(--ink-soft) flex items-center gap-1.5">
-            <MessagesSquare className="h-3.5 w-3.5" /> ห้องรายงาน
-          </p>
+            <MessagesSquare className="h-3.5 w-3.5" />{tx.raw("k14")}</p>
           {roomFolders.map((f) => (
             <Link key={f.id} href={`/company-files?folder=${f.id}`} className="block min-w-0">
               <Card className="p-3 flex items-center gap-3 hover:bg-(--bg-soft) transition-colors">
@@ -154,7 +151,7 @@ export function FileBrowser({
                   <MessagesSquare className="h-4.5 w-4.5 text-(--accent-dark,#0177ac)" />
                 </span>
                 <span className="text-sm font-medium truncate">{f.name}</span>
-                <span className="ml-auto hidden shrink-0 text-[11px] text-(--ink-soft) sm:inline">เห็นเฉพาะสมาชิกห้องนี้</span>
+                <span className="ml-auto hidden shrink-0 text-[11px] text-(--ink-soft) sm:inline">{tx.raw("k15")}</span>
               </Card>
             </Link>
           ))}
@@ -162,7 +159,7 @@ export function FileBrowser({
       )}
 
       {folders.length === 0 && files.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">โฟลเดอร์นี้ยังไม่มีอะไรเลย</Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("k16")}</Card>
       ) : (
         <div className="flex flex-col gap-1.5">
           {folders.map((f) => (
@@ -190,12 +187,11 @@ export function FileBrowser({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium truncate">{f.name}</p>
                   <p className="truncate text-[11px] text-(--ink-soft)">
-                    {formatFileSize(f.size)} · {fileIconKind(f.mimeType)} · v{f.currentVersion}
+                    {formatFileSize(f.size)} · {tx.label(fileIconKind(f.mimeType))} · v{f.currentVersion}
                   </p>
-                  <p className="truncate text-[11px] text-(--ink-faint,#7f93a6)">
-                    แก้ล่าสุด {new Date(f.updatedAt).toLocaleDateString("th-TH")}
+                  <p className="truncate text-[11px] text-(--ink-faint,#7f93a6)">{tx.raw("k17")}{new Date(f.updatedAt).toLocaleDateString(tx.en ? "en-GB" : "th-TH")}
                     {(uploaderNames[f.updatedBy ?? ""] ?? uploaderNames[f.createdBy]) && (
-                      <> · โดย {uploaderNames[f.updatedBy ?? ""] ?? uploaderNames[f.createdBy]}</>
+                      <>{tx.raw("k18")}{uploaderNames[f.updatedBy ?? ""] ?? uploaderNames[f.createdBy]}</>
                     )}
                   </p>
                 </div>

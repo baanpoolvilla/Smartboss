@@ -10,6 +10,7 @@ import { WO_TYPES, WO_TYPE_TAG_BG, woTypesOf, type MaintenanceBoardItem } from "
 import { WoCard } from "@/modules/maintenance/components/wo-card";
 import { PoBoardCard } from "./po-board-card";
 import { STICKER_OVERLAY_CLASS, STICKER_SLOT, useCardStickers } from "./card-stickers";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /** ความสำคัญบนบอร์ดงาน (critical/high/medium/low) → ชุดสีของใบงาน */
 const WO_PRIORITY_BACK: Record<string, string> = { critical: "urgent" };
@@ -34,6 +35,7 @@ export function MaintenanceCard({ item }: { item: MaintenanceBoardItem }) {
 
 /** สติกเกอร์บนการ์ดบนบอร์ดงาน — ใบงาน: คะแนนเข้าผู้รับผิดชอบ · PR/PO: เข้าผู้รับผิดชอบใบในขั้นนั้น (13/12/2569) */
 function useBoardStickers(item: MaintenanceBoardItem, recipientId: string | null | undefined) {
+  const tx = useBoardTx();
   const stickers = useStickerStore((s) => s.stickers);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const react = useMaintenanceBoardStore((s) => s.react);
@@ -46,7 +48,7 @@ function useBoardStickers(item: MaintenanceBoardItem, recipientId: string | null
     stickers,
     viewerId: viewingAsUserId,
     recipientName: recipient?.name ?? null,
-    noRecipientText: isPo ? "ใบนี้ยังไม่มีผู้รับผิดชอบ" : "ใบงานนี้ยังไม่มีผู้รับผิดชอบ — มอบหมายในแจ้งซ่อมก่อนถึงจะให้คะแนนได้",
+    noRecipientText: isPo ? tx.raw("k64") : tx.raw("k65"),
     title: `${item.code} ${item.title}`,
     itemLabel: isPo ? "PR/PO" : "ใบงาน",
     onReact: (stickerId) => react(item.id, stickerId, item.kind),
@@ -83,6 +85,7 @@ function PoBoardCardWithStickers({ item }: { item: MaintenanceBoardItem }) {
 }
 
 function WoBoardCard({ item }: { item: MaintenanceBoardItem }) {
+  const tx = useBoardTx();
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
   // คะแนนสติกเกอร์เข้าผู้รับผิดชอบจริงเท่านั้น (รูปบนการ์ดอาจเป็นคนเปิดใบ ถ้ายังไม่มอบหมาย)
   const done = item.column === "done";
@@ -100,11 +103,11 @@ function WoBoardCard({ item }: { item: MaintenanceBoardItem }) {
         title={item.title}
         place={item.place}
         tags={WO_TYPES.filter((t) => t.tag && woTypesOf(item).includes(t.id)).map((t) => ({ label: t.tag!, bg: WO_TYPE_TAG_BG[t.id] }))
-          .concat(item.isPrivate ? [{ label: "ส่วนตัว", bg: "#1b2537" }] : [])}
+          .concat(item.isPrivate ? [{ label: tx.raw("k67"), bg: "#1b2537" }] : [])}
         priority={WO_PRIORITY_BACK[item.priority] ?? item.priority}
         autoCreated={!!item.autoCreated}
         status={status}
-        doneLabel={done ? item.statusLabel : undefined}
+        doneLabel={done ? tx.label(item.statusLabel) : undefined}
         dueDate={item.dueDate}
         expenseDeadline={item.expensePending ? item.dueDate : undefined}
         expenseRecorded={item.expenseRecordedTotal}

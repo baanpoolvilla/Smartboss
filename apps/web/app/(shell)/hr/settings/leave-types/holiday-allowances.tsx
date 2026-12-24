@@ -5,6 +5,7 @@ import { DataTable, Pill, SectionCard, Td, inputClass } from "@/modules/hr/compo
 import { formatBuddhistYear, formatDate } from "@/modules/hr/lib/labels";
 import type { MonthAllowance } from "@/modules/hr/lib/api";
 import { importThaiHolidaysAction, setMonthAllowanceAction } from "../../actions";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 const MONTH_NAMES = [
   "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
@@ -17,7 +18,7 @@ const MONTH_NAMES = [
  * ค่าเริ่มต้นของแต่ละเดือน = จำนวนวันหยุดบริษัทในเดือนนั้น (แก้วันหยุดได้ที่หน้า "วันหยุดบริษัท")
  * บางเดือนบริษัทให้ไม่ตรงกับปฏิทิน ⇒ HR ใส่จำนวนทับได้ทีละเดือน · แก้ย้อนหลังแล้วยอดของทุกคนคิดใหม่เอง
  */
-export function HolidayAllowances({
+export async function HolidayAllowances({
   companyId,
   leaveTypeId,
   leaveTypeName,
@@ -35,12 +36,13 @@ export function HolidayAllowances({
   validMonths?: number;
   yearCarryMonths?: number | null;
 }) {
-  const yearRule = yearCarryRuleText(yearCarryMonths, year + 543);
+  const tx = await getAreaTx("hr-page");
+  const yearRule = yearCarryRuleText(yearCarryMonths, year + 543, tx.en);
   const total = months.reduce((sum, m) => sum + m.days, 0);
   return (
     <SectionCard
-      title={`สิทธิ์ ${leaveTypeName} รายเดือน · ปี ${formatBuddhistYear(year)}`}
-      description={`แต่ละเดือนได้สิทธิ์เท่าจำนวนวันหยุดบริษัทของเดือนนั้น แก้จำนวนทับได้ถ้าบริษัทให้ไม่ตรง · สิทธิ์ของแต่ละเดือน${holidayValidityText(validMonths)} เกินนั้นตัดทิ้ง${yearRule ? ` · ${yearRule}` : ""} · รวมทั้งปี ${total} วัน`}
+      title={tx("k139", { p0: String(leaveTypeName), p1: String(tx.en ? year : formatBuddhistYear(year)) })}
+      description={tx("k140", { p0: String(holidayValidityText(validMonths, tx.en)), p1: String(yearRule ? ` · ${yearRule}` : ""), p2: String(total) })}
       action={
         <div className="flex flex-wrap justify-end gap-1">
           <form action={importThaiHolidaysAction}>
@@ -50,39 +52,37 @@ export function HolidayAllowances({
               type="submit"
               size="sm"
               variant="outline"
-              title="เพิ่มวันหยุดราชการไทยของปีนี้เป็นวันหยุดบริษัท — วันที่มีอยู่แล้วไม่ซ้ำ"
-            >
-              นำเข้าวันหยุดราชการไทย
-            </Button>
+              title={tx.raw("k141")}
+            >{tx.raw("k142")}</Button>
           </form>
           <Link href={`/hr/settings/leave-types?year=${year - 1}`}>
-            <Button size="sm" variant="outline">ปีก่อน</Button>
+            <Button size="sm" variant="outline">{tx.raw("k143")}</Button>
           </Link>
           <Link href={`/hr/settings/leave-types?year=${year + 1}`}>
-            <Button size="sm" variant="outline">ปีถัดไป</Button>
+            <Button size="sm" variant="outline">{tx.raw("k144")}</Button>
           </Link>
         </div>
       }
     >
-      <DataTable head={["เดือน", "วันหยุดบริษัท", "ให้สิทธิ์ (วัน)", "แก้จำนวน"]}>
+      <DataTable head={[tx.raw("k145"), tx.raw("k146"), tx.raw("k147"), tx.raw("k148")]}>
         {months.map((m) => (
           <tr key={m.month} className="border-b border-(--line) last:border-b-0">
-            <Td className="whitespace-nowrap font-medium">{MONTH_NAMES[Number(m.month.slice(5, 7)) - 1]}</Td>
+            <Td className="whitespace-nowrap font-medium">{tx.label(MONTH_NAMES[Number(m.month.slice(5, 7)) - 1])}</Td>
             <Td>
               {m.holiday_count === 0 ? (
-                <span className="text-(--ink-soft)">ไม่มี</span>
+                <span className="text-(--ink-soft)">{tx.raw("k149")}</span>
               ) : (
                 <span>
-                  {m.holiday_count} วัน{" "}
+                  {m.holiday_count}{tx.raw("k150")}{" "}
                   <span className="text-xs text-(--ink-soft)">
-                    ({m.holidays.map((h) => `${formatDate(h.date)} ${h.name}`).join(" · ")})
+                    ({m.holidays.map((h) => `${formatDate(h.date, tx.en)} ${h.name}`).join(" · ")})
                   </span>
                 </span>
               )}
             </Td>
             <Td className="whitespace-nowrap">
               <span className="font-semibold">{m.days}</span>{" "}
-              {m.override_days !== null && <Pill tone="var(--tone-warn)">แก้เอง</Pill>}
+              {m.override_days !== null && <Pill tone="var(--tone-warn)">{tx.raw("k151")}</Pill>}
             </Td>
             <Td>
               <form action={setMonthAllowanceAction} className="flex items-center gap-1">
@@ -96,11 +96,9 @@ export function HolidayAllowances({
                   required
                   defaultValue={m.days}
                   className={`${inputClass} h-7 w-16 text-xs`}
-                  aria-label={`จำนวนวัน ${leaveTypeName} ของ${MONTH_NAMES[Number(m.month.slice(5, 7)) - 1]}`}
+                  aria-label={tx("k152", { p0: String(leaveTypeName), p1: String(tx.label(MONTH_NAMES[Number(m.month.slice(5, 7)) - 1])) })}
                 />
-                <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
-                  บันทึก
-                </Button>
+                <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">{tx.raw("k153")}</Button>
                 {m.override_days !== null && (
                   <Button
                     type="submit"
@@ -110,23 +108,16 @@ export function HolidayAllowances({
                     size="sm"
                     variant="outline"
                     className="h-7 px-2 text-xs"
-                    title={`กลับไปใช้จำนวนวันหยุดบริษัท (${m.holiday_count} วัน)`}
-                  >
-                    ใช้ตามปฏิทิน
-                  </Button>
+                    title={tx("k154", { p0: String(m.holiday_count) })}
+                  >{tx.raw("k155")}</Button>
                 )}
               </form>
             </Td>
           </tr>
         ))}
       </DataTable>
-      <p className="mt-3 text-xs text-(--ink-soft)">
-        เพิ่ม/ลบวันหยุดบริษัทได้ที่{" "}
-        <Link href="/hr/settings/holidays" className="underline">
-          ตั้งค่า › วันหยุดบริษัท
-        </Link>{" "}
-        — เดือนที่ไม่ได้แก้เองจะเปลี่ยนตามทันที
-      </p>
+      <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k156")}{" "}
+        <Link href="/hr/settings/holidays" className="underline">{tx.raw("k157")}</Link>{" "}{tx.raw("k158")}</p>
     </SectionCard>
   );
 }

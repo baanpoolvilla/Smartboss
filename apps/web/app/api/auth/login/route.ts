@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
+import { hasNoEmail } from "@/lib/no-email";
 import { prisma } from "@smartboss/database";
 import {
   loginSchema,
@@ -51,7 +52,8 @@ export async function POST(req: NextRequest) {
 
   // 2) หา user — ไม่พบ ตอบ 401 กลาง ๆ
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !user.isActive) {
+  // คนงานที่ไม่มีอีเมลเข้าได้ด้วย QR เท่านั้น — ต่อให้มีคนตั้งรหัสผ่านให้
+  if (!user || !user.isActive || hasNoEmail(email)) {
     await audit({ action: "LOGIN_FAILED", ip, userAgent: ua, detail: { email } });
     return jsonError(GENERIC_INVALID, 401);
   }

@@ -9,6 +9,7 @@ import { useChatStore } from "../store/chat-store";
 import type { ChatCallDTO } from "../types";
 import { ChatAvatar } from "./chat-avatar";
 import { answer, attachVideo, canShareScreen, changeVolume, decline, enableAudio, flipCamera, hangUp, onIncoming, onUpdate, resumeFromServer, toggleCamera, toggleMute, toggleScreenShare, useCallStore } from "../lib/call-controller";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * จอโทร (ทุกหน้า ทุกโมดูล — วางไว้ใน Shell คู่กับ ChatNotifyListener)
@@ -17,6 +18,7 @@ import { answer, attachVideo, canShareScreen, changeVolume, decline, enableAudio
  * - ระหว่างคุยย่อเป็นแถบเล็กด้านบนได้ แชทต่อได้
  */
 export function CallManager() {
+  const tx = useChatTx();
   const {
     phase, call, muted, needsAudioTap, endedLabel, minimized, meId, volume, volumeAdjustable,
     cameraOn, remoteVideo, facing, noMic, sharingScreen, remoteIsScreen, reconnecting, peerAway,
@@ -56,7 +58,7 @@ export function CallManager() {
   if (phase === "idle" || !call) return null;
 
   const peerId = call.callerId === meId ? call.calleeId : call.callerId;
-  const peerName = (call.callerId === meId ? call.calleeName : call.callerName) || "เพื่อนร่วมงาน";
+  const peerName = (call.callerId === meId ? call.calleeName : call.callerName) || tx.raw("k80");
 
   if (minimized && phase === "active") {
     return (
@@ -65,7 +67,7 @@ export function CallManager() {
         onClick={() => useCallStore.setState({ minimized: false })}
         className="fixed inset-x-0 top-0 z-[90] flex items-center justify-center gap-2 bg-[#06c755] px-4 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-sm font-medium text-white shadow"
       >
-        <Phone className="h-4 w-4" /> {peerName} · {reconnecting ? "กำลังต่อสายใหม่…" : peerAway ? "รอปลายสาย…" : <CallTimer since={call.answeredAt} />}
+        <Phone className="h-4 w-4" /> {peerName} · {reconnecting ? tx.raw("k81") : peerAway ? tx.raw("k82") : <CallTimer since={call.answeredAt} />}
         {muted && <MicOff className="h-4 w-4" />}
         {cameraOn && <Video className="h-4 w-4" />}
       </button>
@@ -74,17 +76,17 @@ export function CallManager() {
 
   const status =
     phase === "outgoing"
-      ? "กำลังโทร…"
+      ? tx.raw("k83")
       : phase === "incoming"
-        ? "สายเข้า · โทรด้วยเสียง"
+        ? tx.raw("k84")
         : phase === "connecting"
-          ? "กำลังเชื่อมต่อ…"
+          ? tx.raw("k85")
           : phase === "ended"
-            ? endedLabel
+            ? tx.label(endedLabel)
             : reconnecting
-              ? "สัญญาณหลุด กำลังต่อสายใหม่…"
+              ? tx.raw("k86")
               : peerAway
-                ? "ปลายสายสัญญาณหลุด รอสักครู่…"
+                ? tx.raw("k87")
                 : null;
 
   return (
@@ -104,8 +106,8 @@ export function CallManager() {
             type="button"
             onClick={() => void flipCamera()}
             className="absolute bottom-1.5 right-1.5 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70 sm:hidden"
-            aria-label="สลับกล้องหน้า/หลัง"
-            title="สลับกล้องหน้า/หลัง"
+            aria-label={tx.raw("k88")}
+            title={tx.raw("k88")}
           >
             <SwitchCamera className="h-4 w-4" />
           </button>
@@ -113,7 +115,7 @@ export function CallManager() {
       )}
       <div className="relative flex w-full max-w-md justify-start">
         {phase === "active" && (
-          <button type="button" onClick={() => useCallStore.setState({ minimized: true })} className="rounded-full p-2 text-white/80 hover:bg-white/10" aria-label="ย่อจอโทร" title="ย่อ — แชทต่อได้ระหว่างคุย">
+          <button type="button" onClick={() => useCallStore.setState({ minimized: true })} className="rounded-full p-2 text-white/80 hover:bg-white/10" aria-label={tx.raw("k89")} title={tx.raw("k90")}>
             <ChevronDown className="h-6 w-6" />
           </button>
         )}
@@ -131,18 +133,15 @@ export function CallManager() {
         </div>
         {noMic && phase !== "ended" && (
           <div className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-white/80">
-            <MicOff className="h-3.5 w-3.5" /> เครื่องนี้ไม่มีไมค์ — ฟังได้อย่างเดียว
-          </div>
+            <MicOff className="h-3.5 w-3.5" />{tx.raw("k91")}</div>
         )}
         {sharingScreen && phase === "active" && (
           <div className="flex items-center gap-1.5 rounded-full bg-[#06c755]/90 px-3 py-1 text-xs font-medium text-white">
-            <MonitorUp className="h-3.5 w-3.5" /> กำลังแชร์หน้าจอของคุณ
-          </div>
+            <MonitorUp className="h-3.5 w-3.5" />{tx.raw("k92")}</div>
         )}
         {needsAudioTap && phase === "active" && (
           <button type="button" onClick={() => void enableAudio()} className="mt-2 flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm hover:bg-white/25">
-            <Volume2 className="h-4 w-4" /> แตะเพื่อเปิดเสียง
-          </button>
+            <Volume2 className="h-4 w-4" />{tx.raw("k93")}</button>
         )}
       </div>
 
@@ -152,10 +151,10 @@ export function CallManager() {
       */}
       {phase === "incoming" ? (
         <div className="mt-auto flex w-full max-w-xs items-end justify-around">
-          <RoundButton label="ปฏิเสธ" className="bg-[#e5484d] hover:bg-[#d13b40]" onClick={() => void decline()}>
+          <RoundButton label={tx.raw("k94")} className="bg-[#e5484d] hover:bg-[#d13b40]" onClick={() => void decline()}>
             <PhoneOff className="h-7 w-7" />
           </RoundButton>
-          <RoundButton label="รับสาย" className="bg-[#06c755] hover:bg-[#05b34c]" onClick={() => void answer()}>
+          <RoundButton label={tx.raw("k95")} className="bg-[#06c755] hover:bg-[#05b34c]" onClick={() => void answer()}>
             <Phone className="h-7 w-7" />
           </RoundButton>
         </div>
@@ -163,9 +162,9 @@ export function CallManager() {
         <div className="relative mt-auto flex w-full max-w-sm flex-col items-center gap-8">
           {/* ระดับเสียงปลายสาย — iPhone ปรับจากเว็บไม่ได้ (ข้อจำกัดของ Safari) บอกให้ใช้ปุ่มข้างเครื่อง */}
           {volumeAdjustable === false ? (
-            <p className="text-center text-xs text-white/60">ปรับเสียงด้วยปุ่มเสียงข้างเครื่อง</p>
+            <p className="text-center text-xs text-white/60">{tx.raw("k96")}</p>
           ) : (
-            <div className="flex w-full max-w-[16rem] items-center gap-2" aria-label={`ระดับเสียง ${Math.round(volume * 100)}%`}>
+            <div className="flex w-full max-w-[16rem] items-center gap-2" aria-label={tx("k97", { p0: String(Math.round(volume * 100)) })}>
               <Volume1 className="h-4 w-4 shrink-0 text-white/60" />
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
                 <div className="h-full rounded-full bg-white transition-all" style={{ width: `${volume * 100}%` }} />
@@ -175,7 +174,7 @@ export function CallManager() {
           )}
           <div className="flex w-full items-end justify-around">
             <RoundButton
-              label="ลดเสียง"
+              label={tx.raw("k98")}
               className="bg-white/15 hover:bg-white/25"
               onClick={() => changeVolume(-0.1)}
               disabled={volumeAdjustable === false || volume <= 0.1}
@@ -183,7 +182,7 @@ export function CallManager() {
               <Volume1 className="h-7 w-7" />
             </RoundButton>
             <RoundButton
-              label={noMic ? "ไม่มีไมค์" : muted ? "เปิดไมค์" : "ปิดไมค์"}
+              label={noMic ? tx.raw("k99") : muted ? tx.raw("k100") : tx.raw("k101")}
               className={muted ? "bg-white text-[#1f2a37] hover:bg-white/90" : "bg-white/15 hover:bg-white/25"}
               onClick={() => void toggleMute()}
               disabled={phase === "connecting"}
@@ -191,7 +190,7 @@ export function CallManager() {
               {muted ? <MicOff className="h-7 w-7" /> : <Mic className="h-7 w-7" />}
             </RoundButton>
             <RoundButton
-              label={cameraOn ? "ปิดกล้อง" : "เปิดกล้อง"}
+              label={cameraOn ? tx.raw("k102") : tx.raw("k103")}
               className={cameraOn ? "bg-white text-[#1f2a37] hover:bg-white/90" : "bg-white/15 hover:bg-white/25"}
               onClick={() => void toggleCamera()}
               disabled={phase !== "active"}
@@ -200,7 +199,7 @@ export function CallManager() {
             </RoundButton>
             {canShareScreen() && (
               <RoundButton
-                label={sharingScreen ? "หยุดแชร์จอ" : "แชร์จอ"}
+                label={sharingScreen ? tx.raw("k104") : tx.raw("k105")}
                 className={sharingScreen ? "bg-[#06c755] hover:bg-[#05b34c]" : "bg-white/15 hover:bg-white/25"}
                 onClick={() => void toggleScreenShare()}
                 disabled={phase !== "active"}
@@ -209,7 +208,7 @@ export function CallManager() {
               </RoundButton>
             )}
             <RoundButton
-              label="เพิ่มเสียง"
+              label={tx.raw("k106")}
               className="bg-white/15 hover:bg-white/25"
               onClick={() => changeVolume(0.1)}
               disabled={volumeAdjustable === false || volume >= 1}
@@ -217,7 +216,7 @@ export function CallManager() {
               <Volume2 className="h-7 w-7" />
             </RoundButton>
           </div>
-          <RoundButton label="วางสาย" className="bg-[#e5484d] hover:bg-[#d13b40]" onClick={() => void hangUp()}>
+          <RoundButton label={tx.raw("k107")} className="bg-[#e5484d] hover:bg-[#d13b40]" onClick={() => void hangUp()}>
             <PhoneOff className="h-7 w-7" />
           </RoundButton>
         </div>

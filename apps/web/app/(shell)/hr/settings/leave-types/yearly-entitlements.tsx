@@ -8,6 +8,7 @@ import { fmtDays } from "@/modules/hr/lib/leave-type-choice";
 import { setYearlyEntitlementsAction } from "../../actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 export interface YearlyRow {
   employmentId: string;
   name: string;
@@ -34,6 +35,7 @@ export function YearlyEntitlements({
   year: number;
   rows: YearlyRow[];
 }) {
+  const tx = useHrUiTx();
   const ceo = useCeoTitle();
   const router = useRouter();
   const sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name, "th"));
@@ -79,7 +81,7 @@ export function YearlyEntitlements({
       // ที่บันทึกสำเร็จ ล้างช่องแก้ (ค่าใหม่มาจากเซิร์ฟเวอร์ตอน refresh) · ที่พลาดคงค่าที่พิมพ์ไว้ให้แก้ต่อ
       setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([id]) => !ok.has(id))));
       const failCount = Object.keys(failed).length;
-      setNotice(failCount > 0 ? `บันทึกแล้ว ${ok.size} คน · ไม่สำเร็จ ${failCount} คน (ดูข้อความใต้ช่อง)` : `บันทึกแล้ว ${ok.size} คน`);
+      setNotice(failCount > 0 ? tx("k201", { p0: String(ok.size), p1: String(failCount) }) : tx("k202", { p0: String(ok.size) }));
       router.refresh();
     });
   };
@@ -88,10 +90,9 @@ export function YearlyEntitlements({
     <section id={`yearly-${leaveTypeId}`} data-testid="yearly-entitlements" className="rounded-(--radius) border border-(--line) bg-(--bg) p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-(--ink)">สิทธิ์{leaveTypeName}รายคน · ปี {year + 543}</h2>
-          <p className="text-xs text-(--ink-soft)">
-            แก้จำนวนวันได้หลายคน แล้วกด &quot;บันทึกทั้งหมด&quot; ทีเดียว · นับ ม.ค.–ธ.ค. หมดปีแล้วทิ้ง · เห็นได้เฉพาะเจ้าตัว ฝ่ายบุคคล และ {ceo}
-            {unset > 0 ? ` · ยังไม่ได้กรอก ${unset} คน (คนกลุ่มนี้ลงประเภทนี้ไม่ได้)` : ""}
+          <h2 className="text-base font-semibold text-(--ink)">{tx.raw("k203")}{leaveTypeName}{tx.raw("k204")}{year + (tx.en ? 0 : 543)}</h2>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k205")}{ceo}
+            {unset > 0 ? tx("k206", { p0: String(unset) }) : ""}
           </p>
         </div>
         <div className="flex gap-1 text-xs">
@@ -100,7 +101,7 @@ export function YearlyEntitlements({
         </div>
       </div>
       {sorted.length === 0 ? (
-        <p className="text-sm text-(--ink-soft)">ยังไม่มีพนักงาน</p>
+        <p className="text-sm text-(--ink-soft)">{tx.raw("k207")}</p>
       ) : (
         <form
           onSubmit={(e) => {
@@ -112,11 +113,11 @@ export function YearlyEntitlements({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-(--line) text-left text-xs text-(--ink-soft)">
-                  <th className="py-2 pr-2 font-medium">พนักงาน</th>
-                  <th className="py-2 pr-2 font-medium">ได้ (วัน/ปี)</th>
-                  <th className="hidden py-2 pr-2 text-right font-medium sm:table-cell">อนุมัติแล้ว</th>
-                  <th className="hidden py-2 pr-2 text-right font-medium sm:table-cell">รออนุมัติ</th>
-                  <th className="hidden py-2 text-right font-medium sm:table-cell">เหลือ</th>
+                  <th className="py-2 pr-2 font-medium">{tx.raw("k208")}</th>
+                  <th className="py-2 pr-2 font-medium">{tx.raw("k209")}</th>
+                  <th className="hidden py-2 pr-2 text-right font-medium sm:table-cell">{tx.raw("k210")}</th>
+                  <th className="hidden py-2 pr-2 text-right font-medium sm:table-cell">{tx.raw("k211")}</th>
+                  <th className="hidden py-2 text-right font-medium sm:table-cell">{tx.raw("k212")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,10 +147,10 @@ export function YearlyEntitlements({
               <span className="mr-auto text-xs text-(--ink-soft)" aria-live="polite">
                 {dirtyRows.length > 0
                   ? blank > 0
-                    ? `แก้ไข ${dirtyRows.length} คน · มีช่องว่าง ${blank} ช่อง ใส่ตัวเลขก่อน (0 = ไม่ได้สิทธิ์)`
+                    ? tx("k213", { p0: String(dirtyRows.length), p1: String(blank) })
                     : fractional > 0
-                      ? `มี ${fractional} ช่องที่เป็นเศษวัน — ใส่เป็นจำนวนเต็ม เช่น 6 หรือ 7`
-                      : `แก้ไขแล้ว ${dirtyRows.length} คน ยังไม่ได้บันทึก`
+                      ? tx("k214", { p0: String(fractional) })
+                      : tx("k215", { p0: String(dirtyRows.length) })
                   : notice}
               </span>
               {dirtyRows.length > 0 && (
@@ -163,11 +164,9 @@ export function YearlyEntitlements({
                       setNotice(null);
                     }}
                     className="h-9 rounded-md border border-(--line) px-3 text-sm font-semibold text-(--ink) disabled:opacity-50"
-                  >
-                    ยกเลิกที่แก้
-                  </button>
+                  >{tx.raw("k216")}</button>
                   <button type="submit" disabled={pending || cannotSave} className="h-9 rounded-md bg-(--brand-navy) px-3 text-sm font-semibold text-white disabled:opacity-50">
-                    {pending ? "กำลังบันทึก…" : `บันทึกทั้งหมด (${dirtyRows.length} คน)`}
+                    {pending ? tx.raw("k9") : tx("k217", { p0: String(dirtyRows.length) })}
                   </button>
                 </>
               )}
@@ -192,14 +191,14 @@ function Row({
   error?: string;
   onChange: (v: string) => void;
 }) {
+  const tx = useHrUiTx();
   return (
     <tr className="border-b border-(--line) last:border-0" data-testid={`yearly-row-${row.employmentId}`}>
       <td className="py-2 pr-2 font-medium">
         {row.name}
         {row.code && <span className="ml-1 text-xs font-normal text-(--ink-soft)">{row.code}</span>}
         {/* มือถือไม่มีที่พอสำหรับ 3 ช่องตัวเลข — รวมไว้ใต้ชื่อ */}
-        <span className={`block text-xs font-normal sm:hidden ${row.available < 0 ? "text-(--danger)" : "text-(--ink-soft)"}`} data-testid="yearly-row-summary">
-          อนุมัติ {fmtDays(row.used)} · รอ {fmtDays(row.pending)} · เหลือ {fmtDays(row.available)}
+        <span className={`block text-xs font-normal sm:hidden ${row.available < 0 ? "text-(--danger)" : "text-(--ink-soft)"}`} data-testid="yearly-row-summary">{tx.raw("k218")}{fmtDays(row.used)}{tx.raw("k219")}{fmtDays(row.pending)}{tx.raw("k220")}{fmtDays(row.available)}
         </span>
       </td>
       <td className="py-2 pr-2">
@@ -212,10 +211,10 @@ function Row({
             inputMode="numeric"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            aria-label={`จำนวนวันของ ${row.name}`}
+            aria-label={tx("k221", { p0: String(row.name) })}
             className={`h-8 w-20 rounded-md border bg-(--bg) px-2 text-sm ${dirty ? "border-(--brand-navy) ring-1 ring-(--brand-navy)" : "border-(--line)"}`}
           />
-          {dirty && <span className="text-[11px] font-semibold text-(--brand-navy)">แก้แล้ว</span>}
+          {dirty && <span className="text-[11px] font-semibold text-(--brand-navy)">{tx.raw("k222")}</span>}
         </div>
         {error && <p className="mt-1 text-xs text-(--danger)">{error}</p>}
       </td>

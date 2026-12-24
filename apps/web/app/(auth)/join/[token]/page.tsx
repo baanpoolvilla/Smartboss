@@ -6,6 +6,7 @@ import { i18nEnabled, LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i1
 import { getSession } from "@smartboss/auth";
 import { Logo } from "@/components/logo";
 import { readData } from "@/lib/data-api/read";
+import { StepCoach } from "@/components/tour/step-coach";
 import { JoinForm } from "./join-form";
 
 /** เปิดลิงก์เชิญ (13/12/2569) — บอกว่าเข้าบริษัทไหน บทบาทอะไร แล้วตั้งชื่อ/รหัสผ่าน */
@@ -33,7 +34,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
           </div>
         ) : session ? (
           <div className="flex flex-col gap-4 text-center">
-            <p className="m-0 text-(--ink)">{t("already")}</p>
+            <p className="m-0 text-(--ink)">{invite.team && session.orgId === invite.orgId ? t("ownLink") : t("already")}</p>
             <Link href="/" className="text-sm font-semibold text-(--brand-navy) underline">
               {t("home")}
             </Link>
@@ -45,7 +46,8 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
               {t.rich(invite.inviterName ? "invitedBy" : "invited", { name: invite.inviterName ?? "", role: invite.roleName, b: (chunks) => <b className="text-(--ink)">{chunks}</b> })}
               {invite.departmentName ? t("department", { name: invite.departmentName }) : ""}
             </p>
-            <JoinForm token={token} fixedEmail={invite.email} minPassword={minPassword} />
+            <JoinForm token={token} fixedEmail={invite.email} minPassword={minPassword} team={invite.team} />
+            {invite.team && <StepCoach only="join" />}
             <p className="mt-5 text-center text-xs text-(--ink-soft)">
               {t("haveAccount")}{" "}
               <Link href="/login" className="font-semibold text-(--brand-navy) underline">

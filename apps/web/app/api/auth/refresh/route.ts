@@ -60,7 +60,7 @@ async function refreshSession(req: NextRequest): Promise<string | null> {
   });
 
   setAccessCookie(store, accessToken);
-  setRefreshCookie(store, result.raw);
+  setRefreshCookie(store, result.raw, result.ttlSeconds);
 
   await audit({ userId: authUser.id, action: "TOKEN_REFRESH", ip, userAgent: ua });
   return null;

@@ -253,6 +253,8 @@ export function GuidedTour({
       return;
     }
     const t = setTimeout(() => {
+      // หน้าที่บอกอยู่แล้วว่าต้องกดอะไรก่อน (บริษัทที่สมัครเอง) — กล่องสอนไม่ขึ้นเองมาบังปุ่ม เปิดจากปุ่มสอนได้
+      if (document.querySelector("[data-tour-hold]")) return;
       try {
         localStorage.setItem(key, "1");
       } catch {

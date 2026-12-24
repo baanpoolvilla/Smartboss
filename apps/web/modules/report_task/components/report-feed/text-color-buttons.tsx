@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ALargeSmall, Baseline, Highlighter, X } from "lucide-react";
 import { HIGHLIGHT_COLORS, TEXT_COLORS } from "@/modules/report_task/lib/report-feed-rich-text";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * ปุ่มสีตัวอักษร + ไฮไลต์ของแถบจัดรูปแบบ แบบ Microsoft Teams (ผู้ใช้ 31/10/2569)
@@ -22,6 +23,7 @@ export function TextColorButtons({
   buttonClassName: string;
   iconClassName?: string;
 }) {
+  const tx = useReportFeedTx();
   const [open, setOpen] = useState<"c" | "h" | null>(null);
   const [lastColor, setLastColor] = useState<string>(TEXT_COLORS.red.hex);
   const [lastHighlight, setLastHighlight] = useState<string>(HIGHLIGHT_COLORS.yellow.hex);
@@ -51,9 +53,9 @@ export function TextColorButtons({
         onMouseDown={keep}
         onClick={() => setOpen(open === "c" ? null : "c")}
         className={buttonClassName}
-        aria-label="สีตัวอักษร"
+        aria-label={tx.raw("k557")}
         aria-expanded={open === "c"}
-        title="สีตัวอักษร"
+        title={tx.raw("k557")}
       >
         <span className="flex flex-col items-center leading-none">
           <Baseline className={iconClassName} />
@@ -65,9 +67,9 @@ export function TextColorButtons({
         onMouseDown={keep}
         onClick={() => setOpen(open === "h" ? null : "h")}
         className={buttonClassName}
-        aria-label="ไฮไลต์ข้อความ"
+        aria-label={tx.raw("k558")}
         aria-expanded={open === "h"}
-        title="ไฮไลต์ข้อความ"
+        title={tx.raw("k558")}
       >
         <span className="flex flex-col items-center leading-none">
           <Highlighter className={iconClassName} />
@@ -77,7 +79,7 @@ export function TextColorButtons({
       {open && (
         <span
           role="menu"
-          aria-label={open === "c" ? "เลือกสีตัวอักษร" : "เลือกสีไฮไลต์"}
+          aria-label={open === "c" ? tx.raw("k559") : tx.raw("k560")}
           className="absolute left-0 top-full z-50 mt-1 flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] p-1.5 shadow-lg"
         >
           {Object.values(palette).map((c) => (
@@ -96,8 +98,8 @@ export function TextColorButtons({
                 }
                 setOpen(null);
               }}
-              aria-label={`${open === "c" ? "สี" : "ไฮไลต์"}${c.label}`}
-              title={c.label}
+              aria-label={`${open === "c" ? tx.raw("m8") : tx.raw("k561")}${tx.label(c.label)}`}
+              title={tx.label(c.label)}
               className={cn("h-6 w-6 rounded-full ring-1 ring-inset ring-black/10 transition-transform hover:scale-110", open === "c" && "flex items-center justify-center bg-[var(--bg)]")}
               style={open === "c" ? undefined : { backgroundColor: c.hex }}
             >
@@ -113,8 +115,8 @@ export function TextColorButtons({
               else onHighlight(null);
               setOpen(null);
             }}
-            aria-label={open === "c" ? "ล้างสีตัวอักษร" : "ล้างไฮไลต์"}
-            title={open === "c" ? "ล้างสี" : "ล้างไฮไลต์"}
+            aria-label={open === "c" ? tx.raw("k562") : tx.raw("k563")}
+            title={open === "c" ? tx.raw("k564") : tx.raw("k563")}
             className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
           >
             <X className="h-3 w-3" />
@@ -164,6 +166,7 @@ export function TextStyleMenu({
   buttonClassName: string;
   iconClassName?: string;
 }) {
+  const tx = useReportFeedTx();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -188,25 +191,25 @@ export function TextStyleMenu({
         onMouseDown={keep}
         onClick={() => setOpen((v) => !v)}
         className={buttonClassName}
-        aria-label="รูปแบบข้อความและขนาด"
+        aria-label={tx.raw("k565")}
         aria-expanded={open}
-        title="หัวข้อ / ขนาดตัวอักษร"
+        title={tx.raw("k566")}
       >
         <ALargeSmall className={iconClassName} />
       </button>
       {open && (
-        <span role="menu" aria-label="รูปแบบข้อความ" className="absolute left-0 top-full z-50 mt-1 flex w-48 flex-col rounded-lg border border-[var(--line)] bg-[var(--bg)] p-1 shadow-lg">
-          <span className="px-2.5 pb-0.5 pt-1 text-[11px] font-semibold text-[var(--ink-soft)]">รูปแบบ (ทั้งบรรทัด)</span>
+        <span role="menu" aria-label={tx.raw("k567")} className="absolute left-0 top-full z-50 mt-1 flex w-48 flex-col rounded-lg border border-[var(--line)] bg-[var(--bg)] p-1 shadow-lg">
+          <span className="px-2.5 pb-0.5 pt-1 text-[11px] font-semibold text-[var(--ink-soft)]">{tx.raw("k568")}</span>
           {STYLE_ITEMS.map((s) => (
             <button key={s.id} type="button" role="menuitem" onMouseDown={keep} onClick={() => { onStyle(s.id); setOpen(false); }} className={cn(item, s.className)}>
-              {s.label}
+              {tx.label(s.label)}
             </button>
           ))}
           <span className="my-1 h-px bg-[var(--line)]" />
-          <span className="px-2.5 pb-0.5 text-[11px] font-semibold text-[var(--ink-soft)]">ขนาดตัวอักษร (ที่เลือกไว้)</span>
+          <span className="px-2.5 pb-0.5 text-[11px] font-semibold text-[var(--ink-soft)]">{tx.raw("k569")}</span>
           {SIZE_ITEMS.map((s) => (
             <button key={s.id} type="button" role="menuitem" onMouseDown={keep} onClick={() => { onSize(s.id); setOpen(false); }} className={cn(item, s.className)}>
-              {s.label}
+              {tx.label(s.label)}
             </button>
           ))}
         </span>

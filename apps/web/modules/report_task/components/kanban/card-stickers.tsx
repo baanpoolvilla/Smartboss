@@ -8,6 +8,7 @@ import { StickerConfirmDialog, StickerUndoDialog, type StickerUndo } from "@/mod
 import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
 import type { WorkOrderReaction } from "@/modules/report_task/lib/maintenance-board";
 import type { Sticker } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /**
  * สติกเกอร์บนการ์ดใบงานซ่อม / PR-PO — ชิ้นเดียวใช้ทั้งบอร์ดงานและบอร์ดแจ้งซ่อม (ผู้ใช้ 13/12/2569)
@@ -41,6 +42,7 @@ export function useCardStickers({
   onUnreact: (reactionId: string) => Promise<string | null>;
   onGiven?: (sticker: Sticker) => void;
 }): { chips?: ReactNode; button?: ReactNode; dialog: ReactNode } {
+  const tx = useBoardTx();
   const [pending, setPending] = useState<Sticker | null>(null);
   const [undoing, setUndoing] = useState<StickerUndo | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +70,7 @@ export function useCardStickers({
     const err = await onUnreact(reactionId);
     setBusy(false);
     if (err) toast.error(err);
-    else toast.success("ยกเลิกสติกเกอร์แล้ว คืนคะแนนให้แล้ว");
+    else toast.success(tx.raw("k5"));
   }
 
   const chips =
@@ -101,8 +103,8 @@ export function useCardStickers({
             disabled={busy}
             data-testid="card-sticker-button"
             className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[var(--ink-soft)] ring-1 ring-inset ring-[var(--line)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--brand-green-dark)] hover:ring-[var(--brand-green)] disabled:opacity-50 data-[popup-open]:bg-[var(--accent)]"
-            title={recipientName ? `ติดสติกเกอร์ / ให้คะแนน ${recipientName}` : "ติดสติกเกอร์ / ให้คะแนน"}
-            aria-label="ติดสติกเกอร์ / ให้คะแนน"
+            title={recipientName ? tx("k6", { p0: String(recipientName) }) : tx.raw("k7")}
+            aria-label={tx.raw("k7")}
           >
             <SmilePlus className="h-3.5 w-3.5" />
           </button>
@@ -129,7 +131,7 @@ export function useCardStickers({
             {/* ยกเลิกของที่ตัวเองติดไว้ (กดผิด) — คืนคะแนนให้ */}
             {mine.length > 0 && (
               <div className="mt-1.5 flex flex-col gap-0.5 border-t border-[var(--line)] pt-1.5">
-                <span className="px-1 text-[10.5px] text-[var(--ink-soft)]">ที่คุณติดไว้</span>
+                <span className="px-1 text-[10.5px] text-[var(--ink-soft)]">{tx.raw("k8")}</span>
                 {mine.map((r) => {
                   const s = stickers.find((x) => x.id === r.stickerId);
                   return (
@@ -137,15 +139,14 @@ export function useCardStickers({
                       key={r.id}
                       type="button"
                       disabled={busy}
-                      onClick={() => setUndoing({ sticker: s, name: recipientName ?? "ผู้รับผิดชอบ", run: () => void undo(r.id) })}
+                      onClick={() => setUndoing({ sticker: s, name: recipientName ?? tx.raw("k9"), run: () => void undo(r.id) })}
                       className="flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-[var(--bg-soft)] disabled:opacity-50"
                     >
                       <span>
                         {s?.emoji} {s?.label ?? r.stickerId}
                       </span>
                       <span className="inline-flex items-center gap-0.5 text-[var(--chart-red)]">
-                        <X className="h-3 w-3" /> ยกเลิก
-                      </span>
+                        <X className="h-3 w-3" />{tx.raw("k10")}</span>
                     </button>
                   );
                 })}
@@ -164,7 +165,7 @@ export function useCardStickers({
       open={!!pending}
       onOpenChange={(open) => !open && setPending(null)}
       sticker={pending}
-      recipientName={recipientName ?? "ผู้รับผิดชอบ"}
+      recipientName={recipientName ?? tx.raw("k9")}
       taskTitle={title}
       itemLabel={itemLabel}
       onConfirm={() => void confirm()}

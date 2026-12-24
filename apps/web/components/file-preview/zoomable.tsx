@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Maximize, Minus, Plus } from "lucide-react";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * กรอบซูมของหน้าดูไฟล์ — หน้าเอกสาร / แบบแปลน / รูป
@@ -22,6 +23,7 @@ export function Zoomable({
   children: React.ReactNode;
   testId?: string;
 }) {
+  const tx = useCommonTx();
   const scroller = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(baseWidth);
   const [z, setZ] = useState(1);
@@ -112,14 +114,14 @@ export function Zoomable({
         </div>
       </div>
       <div className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/70 p-1 shadow-lg backdrop-blur">
-        <button type="button" className={btn} onClick={() => zoomAt(zRef.current / 1.25)} aria-label="ย่อ" data-testid="zoom-out">
+        <button type="button" className={btn} onClick={() => zoomAt(zRef.current / 1.25)} aria-label={tx.raw("k143")} data-testid="zoom-out">
           <Minus className="h-4 w-4" />
         </button>
         <span className="w-12 text-center text-xs tabular-nums text-white" data-testid="zoom-level">{Math.round(z * 100)}%</span>
-        <button type="button" className={btn} onClick={() => zoomAt(zRef.current * 1.25)} aria-label="ขยาย" data-testid="zoom-in">
+        <button type="button" className={btn} onClick={() => zoomAt(zRef.current * 1.25)} aria-label={tx.raw("k144")} data-testid="zoom-in">
           <Plus className="h-4 w-4" />
         </button>
-        <button type="button" className={btn} onClick={() => zoomAt(1)} aria-label="พอดีจอ" title="พอดีจอ">
+        <button type="button" className={btn} onClick={() => zoomAt(1)} aria-label={tx.raw("k51")} title={tx.raw("k51")}>
           <Maximize className="h-4 w-4" />
         </button>
       </div>

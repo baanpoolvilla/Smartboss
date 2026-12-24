@@ -13,6 +13,7 @@ import { useTaskReviewSettingsStore } from "@/modules/report_task/store/task-rev
 import { toast } from "sonner";
 import { ShieldCheck, Search, Save } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
  * Who's allowed to mark a done task "ผ่าน/ไม่ผ่าน" (see canReviewTask in
@@ -29,6 +30,7 @@ import { cn } from "@/modules/report_task/lib/utils";
  * SettingsAccessPanel).
  */
 export function TaskReviewSettingsPanel() {
+  const tx = useReportSharedTx();
   const settings = useTaskReviewSettingsStore((s) => s.settings);
   const setHeadsCanReview = useTaskReviewSettingsStore((s) => s.setHeadsCanReview);
   const setExtraReviewerIds = useTaskReviewSettingsStore((s) => s.setExtraReviewerIds);
@@ -55,27 +57,21 @@ export function TaskReviewSettingsPanel() {
     setHeadsCanReview(draftHeadsCanReview);
     setExtraReviewerIds(draftExtraIds);
     setDirty(false);
-    toast.success("บันทึกการตั้งค่าการตรวจงานแล้ว");
+    toast.success(tx.raw("k304"));
   }
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-base font-semibold flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[var(--ink-soft)]" />
-          การตรวจงาน
-        </h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-0.5">
-          กำหนดว่าใครกดปุ่ม &ldquo;ผ่าน/ไม่ผ่าน&rdquo; ให้งานที่เสร็จแล้วได้บ้าง — เจ้าของบริษัทกดได้เสมอ ไม่ว่าจะตั้งค่านี้อย่างไร
-        </p>
+          <ShieldCheck className="h-4 w-4 text-[var(--ink-soft)]" />{tx.raw("k305")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k306")}</p>
       </div>
 
       <div className="flex items-center gap-3 rounded-lg border border-[var(--line)] p-3">
         <div className="min-w-0 flex-1">
-          <Label className="text-sm font-medium">ให้หัวหน้าแผนกตรวจงานได้</Label>
-          <p className="text-xs text-[var(--ink-soft)]">
-            ปิดไว้เพื่อรวมศูนย์การตรวจไว้ที่เจ้าของบริษัทกับรายชื่อเพิ่มเติมด้านล่างเท่านั้น
-          </p>
+          <Label className="text-sm font-medium">{tx.raw("k307")}</Label>
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k308")}</p>
         </div>
         <Switch
           checked={draftHeadsCanReview}
@@ -88,10 +84,8 @@ export function TaskReviewSettingsPanel() {
 
       <div className="space-y-2">
         <div>
-          <Label className="text-sm font-medium">ผู้ตรวจงานเพิ่มเติม</Label>
-          <p className="text-xs text-[var(--ink-soft)]">
-            ให้สิทธิ์ตรวจงานเป็นรายคน โดยไม่ต้องเลื่อนเป็นหัวหน้าแผนก — ตรวจได้ทุกงานไม่จำกัดแผนก
-          </p>
+          <Label className="text-sm font-medium">{tx.raw("k309")}</Label>
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k310")}</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -100,16 +94,16 @@ export function TaskReviewSettingsPanel() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาชื่อพนักงาน..."
+              placeholder={tx.raw("k221")}
               className="pl-8 h-8"
             />
           </div>
           <Select value={departmentFilter} onValueChange={(v) => v && setDepartmentFilter(v)}>
             <SelectTrigger className="w-44 shrink-0 h-8">
-              <SelectValue>{departmentFilter === "all" ? "ทุกแผนก" : departments.find((d) => d.id === departmentFilter)?.name ?? "ทุกแผนก"}</SelectValue>
+              <SelectValue>{departmentFilter === "all" ? tx.raw("k222") : departments.find((d) => d.id === departmentFilter)?.name ?? tx.raw("k222")}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">ทุกแผนก</SelectItem>
+              <SelectItem value="all">{tx.raw("k222")}</SelectItem>
               {departments.map((d) => (
                 <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
               ))}
@@ -119,7 +113,7 @@ export function TaskReviewSettingsPanel() {
 
         <div className="max-h-80 overflow-y-auto rounded-lg border border-[var(--line)] divide-y divide-[var(--line)]">
           {filteredEmployees.length === 0 && (
-            <p className="text-sm text-[var(--ink-soft)] text-center py-4">ไม่พบพนักงานที่ค้นหา</p>
+            <p className="text-sm text-[var(--ink-soft)] text-center py-4">{tx.raw("k223")}</p>
           )}
           {filteredEmployees.map((u) => {
             const dept = getDepartment(u.departmentId);
@@ -148,8 +142,7 @@ export function TaskReviewSettingsPanel() {
       </div>
 
       <Button onClick={save} disabled={!dirty}>
-        <Save className="h-4 w-4" /> บันทึก
-      </Button>
+        <Save className="h-4 w-4" />{tx.raw("k144")}</Button>
     </div>
   );
 }

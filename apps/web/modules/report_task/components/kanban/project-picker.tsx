@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/modules/report_t
 import { filterFieldTriggerClass } from "@/modules/report_task/components/shared/filter-field";
 import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 export interface ProjectOption {
   id: string;
@@ -41,6 +42,7 @@ export function ProjectPicker({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const tx = useBoardTx();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const selected = value === "all" ? null : options.find((o) => o.id === value);
@@ -54,7 +56,7 @@ export function ProjectPicker({
   const label = (
     <>
       <FolderKanban className="h-3.5 w-3.5 shrink-0" />
-      <span className="max-w-[180px] truncate">{selected?.name ?? "ทุกหมวดงาน"}</span>
+      <span className="max-w-[180px] truncate">{selected?.name ?? tx.raw("k220")}</span>
       {!active && <ChevronDown className="h-3.5 w-3.5 shrink-0" />}
     </>
   );
@@ -65,13 +67,13 @@ export function ProjectPicker({
     <div className={filterFieldTriggerClass(active, cn("min-w-0 shrink", active && "pr-1.5"))}>
       {isMobile ? (
         <>
-          <button type="button" onClick={() => setOpen(true)} className={triggerClass} aria-label="เลือกหมวดงาน">
+          <button type="button" onClick={() => setOpen(true)} className={triggerClass} aria-label={tx.raw("k241")}>
             {label}
           </button>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetContent side="bottom" className="gap-2 rounded-t-2xl pb-4">
               <SheetHeader className="pb-0 pr-11">
-                <SheetTitle>เลือกหมวดงาน</SheetTitle>
+                <SheetTitle>{tx.raw("k241")}</SheetTitle>
               </SheetHeader>
               <div className="px-3">{list}</div>
             </SheetContent>
@@ -79,7 +81,7 @@ export function ProjectPicker({
         </>
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger className={triggerClass} aria-label="เลือกหมวดงาน">
+          <PopoverTrigger className={triggerClass} aria-label={tx.raw("k241")}>
             {label}
           </PopoverTrigger>
           <PopoverContent align="start" className="w-72 gap-0 p-1.5">
@@ -92,8 +94,8 @@ export function ProjectPicker({
           type="button"
           onClick={() => onChange("all")}
           className="ml-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-foreground)]/10 hover:bg-[var(--accent-foreground)]/20"
-          aria-label="ดูทุกหมวดงาน"
-          title="ดูทุกหมวดงาน"
+          aria-label={tx.raw("k242")}
+          title={tx.raw("k242")}
         >
           <X className="h-3 w-3" />
         </button>
@@ -115,6 +117,7 @@ function ProjectList({
   value: string;
   onPick: (id: string) => void;
 }) {
+  const tx = useBoardTx();
   const [query, setQuery] = useState("");
   const showSearch = options.length > SEARCH_FROM;
 
@@ -152,14 +155,14 @@ function ProjectList({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาหมวดงาน…"
+            placeholder={tx.raw("k243")}
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--ink-faint)]"
           />
         </label>
       )}
       {/* สูงคงที่ เลื่อนข้างใน — กล่องไม่ยืดตามจำนวนโปรเจค */}
       <div className="max-h-72 overflow-y-auto overscroll-contain">
-        {!query.trim() && row("all", "ทุกหมวดงาน", total)}
+        {!query.trim() && row("all", tx.raw("k220"), total)}
         {named.map((o) => row(o.id, o.name, o.count))}
         {unsorted && (
           <>
@@ -168,7 +171,7 @@ function ProjectList({
           </>
         )}
         {named.length === 0 && !unsorted && (
-          <p className="px-2.5 py-3 text-center text-sm text-[var(--ink-soft)]">ไม่พบหมวดงานที่ชื่อมี “{query.trim()}”</p>
+          <p className="px-2.5 py-3 text-center text-sm text-[var(--ink-soft)]">{tx.raw("k244")}{query.trim()}”</p>
         )}
       </div>
     </div>

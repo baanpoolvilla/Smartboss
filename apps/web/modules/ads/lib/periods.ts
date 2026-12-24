@@ -86,12 +86,12 @@ export function monthlyChunks(p: Period): Period[] {
   return out;
 }
 
-export function formatThaiDate(date: string): string {
-  return new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" }).format(
+export function formatThaiDate(date: string, en = false): string {
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" }).format(
     toDbDate(date)
   );
 }
 
-export function formatPeriod(p: Period): string {
-  return p.from === p.to ? formatThaiDate(p.from) : `${formatThaiDate(p.from)} – ${formatThaiDate(p.to)}`;
+export function formatPeriod(p: Period, en = false): string {
+  return p.from === p.to ? formatThaiDate(p.from, en) : `${formatThaiDate(p.from, en)} – ${formatThaiDate(p.to, en)}`;
 }

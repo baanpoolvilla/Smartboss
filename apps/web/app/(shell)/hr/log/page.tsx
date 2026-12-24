@@ -6,6 +6,8 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { filterChangeLog, type ChangeEntry } from "@/modules/hr/lib/change-log";
 import { CHANGE_CATEGORIES, type ChangeCategory } from "@/modules/hr/lib/change-log-text";
 import { canSeeHrLog, hrLogHref, parseHrLogParams } from "@/modules/hr/lib/change-log-params";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Log การบันทึกระบบบุคคล · Smartboss" };
@@ -36,15 +38,16 @@ function bkkDayKey(iso: string): string {
   return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
 }
 
-function dayHeading(ymd: string): string {
-  return new Date(`${ymd}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "short", year: "numeric" });
+function dayHeading(tx: AreaTx, ymd: string): string {
+  return new Date(`${ymd}T12:00:00+07:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "short", year: "numeric" });
 }
 
-function timeText(iso: string): string {
-  return new Date(iso).toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
+function timeText(tx: AreaTx, iso: string): string {
+  return new Date(iso).toLocaleTimeString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
 }
 
 export default async function HrLogPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const tx = await getAreaTx("hr-page");
   const session = await requireOrg();
   if (!canSeeHrLog(session)) redirect("/hr");
   const p = parseHrLogParams(await searchParams);
@@ -73,79 +76,60 @@ export default async function HrLogPage({ searchParams }: { searchParams: Promis
 
   return (
     <AppScaffold
-      title="Log การบันทึกระบบบุคคล"
+      title={tx.raw("k19")}
       width="max-w-6xl"
       actions={
         <a
           href={hrLogHref(p, {}, "/hr/log/export")}
-          title="ดาวน์โหลด Excel ตามตัวกรองที่เลือก"
+          title={tx.raw("k20")}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius) border border-(--line) bg-(--bg) px-2.5 py-1.5 text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)"
         >
-          <span className="hidden sm:inline">ดาวน์โหลด </span>Excel
+          <span className="hidden sm:inline">{tx.raw("k21")}</span>Excel
         </a>
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-(--ink-soft)">
-          ใครทำอะไร เมื่อไร กับข้อมูลของใคร และเปลี่ยนจากอะไรเป็นอะไร · รวมทุกเมนูของระบบบุคคล (ลงเวลา ลา OT พนักงาน เงินเดือน ค่าคอม เบิกจ่าย คนงานรายวัน ตั้งค่า) · แก้หรือลบประวัติไม่ได้
-        </p>
+        <p className="text-sm text-(--ink-soft)">{tx.raw("k22")}</p>
 
         <form method="get" className="flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              ตั้งแต่วันที่
-              <input type="date" name="from" defaultValue={p.fromYmd} className={inputCls} />
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k23")}<input type="date" name="from" defaultValue={p.fromYmd} className={inputCls} />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              ถึงวันที่
-              <input type="date" name="to" defaultValue={p.toYmd} className={inputCls} />
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k24")}<input type="date" name="to" defaultValue={p.toYmd} className={inputCls} />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              คนที่ทำ
-              <select name="actor" defaultValue={p.actor} className={inputCls}>
-                <option value="">ทุกคน</option>
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k25")}<select name="actor" defaultValue={p.actor} className={inputCls}>
+                <option value="">{tx.raw("k26")}</option>
                 {actors.map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              ข้อมูลของพนักงาน
-              <select name="emp" defaultValue={p.target} className={inputCls}>
-                <option value="">ทุกคน</option>
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k27")}<select name="emp" defaultValue={p.target} className={inputCls}>
+                <option value="">{tx.raw("k26")}</option>
                 {targets.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}{t.code ? ` (${t.code})` : ""}</option>
                 ))}
               </select>
             </label>
-            <label className="col-span-2 flex flex-col gap-1 text-xs text-(--ink-soft) lg:col-span-1">
-              ค้นหา
-              <input type="search" name="q" defaultValue={p.q} placeholder="เช่น เงินเดือน, ลาพักร้อน" className={inputCls} />
+            <label className="col-span-2 flex flex-col gap-1 text-xs text-(--ink-soft) lg:col-span-1">{tx.raw("k28")}<input type="search" name="q" defaultValue={p.q} placeholder={tx.raw("k29")} className={inputCls} />
             </label>
           </div>
           {p.category !== "all" && <input type="hidden" name="cat" value={p.category} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label className="flex items-center gap-2 text-sm text-(--ink)">
-              <input type="checkbox" name="checkins" value="1" defaultChecked={p.includeCheckins} className="h-4 w-4 accent-(--brand-navy)" />
-              แสดงการถ่ายรูปลงเวลาปกติด้วย (วันละหลายรายการ ไม่ใช่การแก้ไข)
-            </label>
+              <input type="checkbox" name="checkins" value="1" defaultChecked={p.includeCheckins} className="h-4 w-4 accent-(--brand-navy)" />{tx.raw("k30")}</label>
             <div className="flex gap-2">
-              <Link href="/hr/log" className="rounded-(--radius) border border-(--line) px-3 py-1.5 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">
-                ล้างตัวกรอง
-              </Link>
-              <button type="submit" className="rounded-(--radius) bg-(--brand-navy) px-4 py-1.5 text-sm font-semibold text-white">
-                ค้นหา
-              </button>
+              <Link href="/hr/log" className="rounded-(--radius) border border-(--line) px-3 py-1.5 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">{tx.raw("k31")}</Link>
+              <button type="submit" className="rounded-(--radius) bg-(--brand-navy) px-4 py-1.5 text-sm font-semibold text-white">{tx.raw("k28")}</button>
             </div>
           </div>
         </form>
 
-        <nav aria-label="หมวด" className="flex flex-wrap items-center gap-1.5">
+        <nav aria-label={tx.raw("k32")} className="flex flex-wrap items-center gap-1.5">
           <Link
             href={hrLogHref(p, { cat: "" })}
             className={`rounded-full px-3 py-1 text-[13px] font-semibold ${p.category === "all" ? "bg-(--brand-navy) text-white" : "border border-(--line) bg-(--bg) text-(--ink)"}`}
-          >
-            ทั้งหมด {forCounts.length.toLocaleString("th-TH")}
+          >{tx.raw("k33")}{forCounts.length.toLocaleString("th-TH")}
           </Link>
           {cats.map((c) => (
             <Link
@@ -159,26 +143,22 @@ export default async function HrLogPage({ searchParams }: { searchParams: Promis
         </nav>
 
         {failed.length > 0 && (
-          <p className="rounded-(--radius) border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            อ่านประวัติบางส่วนไม่ได้ตอนนี้: {failed.join(", ")} — รายการด้านล่างอาจไม่ครบ ลองโหลดใหม่อีกครั้ง
-          </p>
+          <p className="rounded-(--radius) border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{tx.raw("k34")}{failed.join(", ")}{tx.raw("k35")}</p>
         )}
 
         {shown.length === 0 ? (
-          <p className="rounded-(--radius-lg) border border-dashed border-(--line) px-4 py-12 text-center text-sm text-(--ink-soft)">
-            ไม่มีรายการในช่วงนี้ตามตัวกรองที่เลือก
-          </p>
+          <p className="rounded-(--radius-lg) border border-dashed border-(--line) px-4 py-12 text-center text-sm text-(--ink-soft)">{tx.raw("k36")}</p>
         ) : (
           <div className="overflow-hidden rounded-(--radius-lg) border border-(--line) bg-(--bg)">
             <div className="hidden grid-cols-[4.5rem_10rem_minmax(0,1fr)_11rem] gap-3 bg-(--bg-soft) px-4 py-2 text-xs font-semibold text-(--ink-soft) md:grid">
-              <span>เวลา</span>
-              <span>คนที่ทำ</span>
-              <span>ทำอะไร</span>
-              <span>ข้อมูลของ</span>
+              <span>{tx.raw("k37")}</span>
+              <span>{tx.raw("k25")}</span>
+              <span>{tx.raw("k38")}</span>
+              <span>{tx.raw("k39")}</span>
             </div>
             {groups.map((g) => (
               <section key={g.day}>
-                <h2 className="border-t border-(--line) bg-(--bg-soft)/60 px-4 py-1.5 text-xs font-bold text-(--ink-soft)">{dayHeading(g.day)}</h2>
+                <h2 className="border-t border-(--line) bg-(--bg-soft)/60 px-4 py-1.5 text-xs font-bold text-(--ink-soft)">{dayHeading(tx, g.day)}</h2>
                 {g.items.map((e) => (
                   <Row key={e.id} e={e} />
                 ))}
@@ -186,8 +166,7 @@ export default async function HrLogPage({ searchParams }: { searchParams: Promis
             ))}
             {rows.length > shown.length && (
               <div className="flex justify-center border-t border-(--line) p-3">
-                <Link href={hrLogHref(p, { n: String(p.limit + 100) })} scroll={false} className="rounded-full border border-(--line) px-4 py-1.5 text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">
-                  แสดงเพิ่มอีก {Math.min(100, rows.length - shown.length).toLocaleString("th-TH")} รายการ (เหลือ {(rows.length - shown.length).toLocaleString("th-TH")})
+                <Link href={hrLogHref(p, { n: String(p.limit + 100) })} scroll={false} className="rounded-full border border-(--line) px-4 py-1.5 text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">{tx.raw("k40")}{Math.min(100, rows.length - shown.length).toLocaleString("th-TH")}{tx.raw("k41")}{(rows.length - shown.length).toLocaleString("th-TH")})
                 </Link>
               </div>
             )}
@@ -198,16 +177,17 @@ export default async function HrLogPage({ searchParams }: { searchParams: Promis
   );
 }
 
-function Row({ e }: { e: ChangeEntry }) {
+async function Row({ e }: { e: ChangeEntry }) {
+  const tx = await getAreaTx("hr-page");
   const hasMore = e.details.length > 0 || !!e.reason || !!e.device;
   const head = (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 px-4 py-3 md:grid-cols-[4.5rem_10rem_minmax(0,1fr)_11rem]">
-      <span className="font-mono text-[13px] text-(--ink-soft) tabular-nums">{timeText(e.at)}</span>
+      <span className="font-mono text-[13px] text-(--ink-soft) tabular-nums">{timeText(tx, e.at)}</span>
       <span className="min-w-0 text-sm font-semibold text-(--ink) md:font-medium">{e.actor}</span>
       <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-(--ink) md:col-span-1">
         <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${CAT_TONE[e.category]}`}>{CHANGE_CATEGORIES[e.category]}</span>
         <span className="min-w-0 break-words">{e.text}</span>
-        {hasMore && <span className="text-xs text-(--ink-soft) group-open:hidden">ดูรายละเอียด ▾</span>}
+        {hasMore && <span className="text-xs text-(--ink-soft) group-open:hidden">{tx.raw("k42")}</span>}
       </span>
       <span className="col-span-2 min-w-0 text-sm md:col-span-1">
         {e.target ? (
@@ -229,7 +209,7 @@ function Row({ e }: { e: ChangeEntry }) {
         <div className="flex flex-col gap-1.5 rounded-(--radius) border border-(--line) bg-(--bg) p-3 text-[13px]">
           {e.details.map((d, i) => (
             <div key={`${d.label}-${i}`} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_1rem_minmax(0,1fr)]">
-              <span className="text-(--ink-soft)">{d.label}</span>
+              <span className="text-(--ink-soft)">{tx.label(d.label)}</span>
               {d.before !== null && d.after !== null ? (
                 <>
                   <span className="break-words text-red-700 line-through">{d.before}</span>
@@ -245,11 +225,11 @@ function Row({ e }: { e: ChangeEntry }) {
           ))}
           {e.reason && (
             <div className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
-              <span className="text-(--ink-soft)">เหตุผล</span>
+              <span className="text-(--ink-soft)">{tx.raw("k43")}</span>
               <span className="break-words">{e.reason}</span>
             </div>
           )}
-          {e.device && <div className="text-xs text-(--ink-soft)">จาก {e.device}</div>}
+          {e.device && <div className="text-xs text-(--ink-soft)">{tx.raw("k44")}{e.device}</div>}
         </div>
       </div>
     </details>

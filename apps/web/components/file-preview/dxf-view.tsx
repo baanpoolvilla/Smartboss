@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { previewApi } from "@/lib/doc-preview";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 /**
  * แบบ CAD .dxf — dxf-viewer (three.js) วาดเส้นแบบ ลากเลื่อน · ล้อเมาส์/สองนิ้วซูม
@@ -13,6 +14,7 @@ import { previewApi } from "@/lib/doc-preview";
 const FONTS = ["/fonts/dxf/sarabun-latin-400-normal.woff", "/fonts/dxf/sarabun-thai-400-normal.woff"];
 
 export function DxfView({ url, onFail }: { url: string; onFail: () => void }) {
+  const tx = useCommonTx();
   const box = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
 
@@ -47,13 +49,11 @@ export function DxfView({ url, onFail }: { url: string; onFail: () => void }) {
       {!ready && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-white">
           <Loader2 className="h-7 w-7 animate-spin" />
-          <p className="mt-3 text-sm">กำลังเปิดแบบ…</p>
+          <p className="mt-3 text-sm">{tx.raw("k94")}</p>
         </div>
       )}
       {ready && (
-        <p className="pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 rounded-full bg-black/55 px-3 py-1.5 text-xs text-white" data-testid="file-preview-dxf-ready">
-          ลากเพื่อเลื่อน · ซูมด้วยล้อเมาส์หรือสองนิ้ว
-        </p>
+        <p className="pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 rounded-full bg-black/55 px-3 py-1.5 text-xs text-white" data-testid="file-preview-dxf-ready">{tx.raw("k95")}</p>
       )}
     </div>
   );

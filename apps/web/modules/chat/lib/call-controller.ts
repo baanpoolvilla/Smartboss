@@ -5,6 +5,7 @@ import type { Room, Track as LkTrack } from "livekit-client";
 import { toast } from "sonner";
 
 import type { ChatCallDTO } from "../types";
+import { labelNow } from "@/lib/area-tx/core";
 
 /**
  * ตัวคุมสายโทรฝั่งเบราว์เซอร์ (มีได้สายเดียวต่อแท็บ) — สถานะเก็บใน store ให้จอโทร (call-manager.tsx)
@@ -490,9 +491,9 @@ export async function startCall(channelId: string, peer: { id: string; name: str
     for (const t of stream.getTracks()) t.stop();
   } catch (err) {
     if (isNoMic(err)) {
-      toast.info("เครื่องนี้ไม่มีไมโครโฟน — โทรได้ แต่อีกฝั่งจะไม่ได้ยินเสียงคุณ");
+      toast.info(labelNow("เครื่องนี้ไม่มีไมโครโฟน — โทรได้ แต่อีกฝั่งจะไม่ได้ยินเสียงคุณ"));
     } else {
-      toast.error(micError(err));
+      toast.error(labelNow(micError(err)));
       teardown("");
       return;
     }
@@ -501,7 +502,7 @@ export async function startCall(channelId: string, peer: { id: string; name: str
   try {
     joined = await post<Joined>("/api/chat/calls", { channelId });
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : "โทรไม่สำเร็จ");
+    toast.error(labelNow(err instanceof Error ? err.message : "โทรไม่สำเร็จ"));
     teardown("");
     return;
   }
@@ -518,7 +519,7 @@ export async function startCall(channelId: string, peer: { id: string; name: str
   try {
     await connectRoom(joined.url, joined.token);
   } catch (err) {
-    toast.error(micError(err));
+    toast.error(labelNow(micError(err)));
     void hangUp();
   }
 }
@@ -534,7 +535,7 @@ export async function answer() {
     await connectRoom(joined.url, joined.token);
     if (useCallStore.getState().phase === "connecting") useCallStore.setState({ phase: "active" });
   } catch (err) {
-    toast.error(micError(err));
+    toast.error(labelNow(micError(err)));
     // รับไม่สำเร็จหลังเซิร์ฟเวอร์นับว่ารับแล้ว (เช่น ไมค์ถูกปฏิเสธ) — วางให้ อีกฝั่งจะได้ไม่รอ
     void post(`/api/chat/calls/${call.id}/end`).catch(() => undefined);
     teardown("");
@@ -569,7 +570,7 @@ export async function toggleScreenShare() {
   } catch (err) {
     const name = err && typeof err === "object" && "name" in err ? String((err as { name: unknown }).name) : "";
     // กดยกเลิกในหน้าต่างเลือกจอ = ไม่ต้องเตือน
-    if (name !== "NotAllowedError" && name !== "AbortError") toast.error("แชร์หน้าจอไม่สำเร็จ");
+    if (name !== "NotAllowedError" && name !== "AbortError") toast.error(labelNow("แชร์หน้าจอไม่สำเร็จ"));
     useCallStore.setState({ sharingScreen: false });
   }
 }
@@ -577,7 +578,7 @@ export async function toggleScreenShare() {
 export async function toggleMute() {
   if (!room) return;
   if (useCallStore.getState().noMic) {
-    toast.info("เครื่องนี้ไม่มีไมโครโฟน — ต่อไมค์แล้วโทรใหม่");
+    toast.info(labelNow("เครื่องนี้ไม่มีไมโครโฟน — ต่อไมค์แล้วโทรใหม่"));
     return;
   }
   const muted = !useCallStore.getState().muted;
@@ -612,7 +613,7 @@ export async function toggleCamera() {
     await refreshLocalVideo();
     bumpVideo({ cameraOn: on });
   } catch (err) {
-    toast.error(cameraError(err));
+    toast.error(labelNow(cameraError(err)));
     bumpVideo({ cameraOn: false });
   }
 }
@@ -629,7 +630,7 @@ export async function flipCamera() {
     await refreshLocalVideo();
     bumpVideo({ facing });
   } catch (err) {
-    toast.error(cameraError(err));
+    toast.error(labelNow(cameraError(err)));
   }
 }
 
@@ -755,7 +756,7 @@ export async function resumeFromServer(opts: { callId?: string | null; autoAnswe
       await connectRoom(joined.url, joined.token);
       useCallStore.setState({ phase: "active", call: joined.call });
     } catch (err) {
-      toast.error(micError(err));
+      toast.error(labelNow(micError(err)));
       void hangUp();
     }
   }

@@ -8,6 +8,7 @@ import { useChatStore } from "../store/chat-store";
 import { channelPreview } from "../lib/format";
 import { groupRooms } from "../lib/project-group-rooms";
 import type { ChatChannelSummary } from "../types";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /*
  * หัวข้อโปรเจกต์ในห้องแชท (ผู้ใช้ 30/11/2569): ใต้ชื่อหัวข้อเป็น dropdown เลือกห้อง (ห้องรวม + ห้องละ 1 โปรเจกต์)
@@ -31,6 +32,7 @@ function Badge({ n, className }: { n: number; className?: string }) {
 }
 
 export function GroupRoomPicker({ channel, onSwitch }: { channel: ChatChannelSummary; onSwitch: (id: string) => void }) {
+  const tx = useChatTx();
   const channels = useChatStore((s) => s.channels);
   const users = useChatStore((s) => s.users);
   const meId = useChatStore((s) => s.meId);
@@ -74,7 +76,7 @@ export function GroupRoomPicker({ channel, onSwitch }: { channel: ChatChannelSum
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div className="absolute inset-x-2 top-full z-40 mt-1 flex max-h-[min(60vh,460px)] flex-col rounded-xl border border-(--line) bg-(--bg) p-1.5 shadow-xl sm:inset-x-auto sm:left-14 sm:w-[340px]">
-            <span className="shrink-0 px-2 pb-1 pt-0.5 text-[11.5px] text-(--ink-soft)">เลือกห้องที่จะคุย · {rooms.length} ห้อง</span>
+            <span className="shrink-0 px-2 pb-1 pt-0.5 text-[11.5px] text-(--ink-soft)">{tx.raw("k257")}{rooms.length}{tx.raw("k258")}</span>
             {rooms.length > 6 && (
               <label className="mb-1 flex h-9 shrink-0 items-center gap-2 rounded-lg border border-(--line) bg-(--bg-soft) px-2.5">
                 <Search className="h-4 w-4 text-(--ink-soft)" />
@@ -82,13 +84,13 @@ export function GroupRoomPicker({ channel, onSwitch }: { channel: ChatChannelSum
                   id="chat-group-room-search"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="ค้นหาห้อง…"
+                  placeholder={tx.raw("k259")}
                   className="min-w-0 flex-1 bg-transparent text-base text-(--ink) placeholder:text-(--ink-soft) focus:outline-none sm:text-[13px]"
                 />
               </label>
             )}
             <div className="grid min-h-0 gap-0.5 overflow-y-auto overscroll-contain">
-              {shown.length === 0 && <span className="px-2.5 py-3 text-[12.5px] text-(--ink-soft)">ไม่พบห้องที่ชื่อมีคำว่า &quot;{q}&quot;</span>}
+              {shown.length === 0 && <span className="px-2.5 py-3 text-[12.5px] text-(--ink-soft)">{tx.raw("k260")}{q}&quot;</span>}
               {shown.map((r) => {
                 const sel = r.id === channel.id;
                 const n = sel ? 0 : r.unreadCount;
@@ -109,8 +111,8 @@ export function GroupRoomPicker({ channel, onSwitch }: { channel: ChatChannelSum
                     <span className="min-w-0 flex-1">
                       <span className={cn("block truncate text-[13.5px] text-(--ink)", n > 0 ? "font-bold" : "font-semibold")}>{r.projectGroup?.room}</span>
                       <span className="block truncate text-[11.5px] text-(--ink-soft)">
-                        {r.projectGroup?.done ? "เสร็จแล้ว · " : ""}
-                        {r.lastMessage ? channelPreview(r, meId, users) : "ยังไม่มีข้อความ"}
+                        {r.projectGroup?.done ? tx.raw("k261") : ""}
+                        {r.lastMessage ? channelPreview(r, meId, users, tx.en) : tx.raw("k262")}
                       </span>
                     </span>
                     <Badge n={n} />
@@ -127,6 +129,7 @@ export function GroupRoomPicker({ channel, onSwitch }: { channel: ChatChannelSum
 
 /** แถบใต้หัวห้อง: ห้องอื่นในหัวข้อมีข้อความใหม่ — กดชื่อห้องไปได้เลย (บรรทัดเดียว ยาวเลื่อนข้าง) */
 export function GroupOtherRoomsBar({ channel, onSwitch }: { channel: ChatChannelSummary; onSwitch: (id: string) => void }) {
+  const tx = useChatTx();
   const channels = useChatStore((s) => s.channels);
   const groupId = channel.projectGroup!.id;
   const others = useMemo(() => groupRooms(channels, groupId).filter((r) => r.id !== channel.id && r.unreadCount > 0), [channels, groupId, channel.id]);
@@ -134,8 +137,7 @@ export function GroupOtherRoomsBar({ channel, onSwitch }: { channel: ChatChannel
   return (
     <div className="flex items-center gap-x-2.5 overflow-x-auto whitespace-nowrap border-b border-(--line) bg-(--chat-accent-soft) px-3 py-1.5 text-[12.5px]">
       <span className="flex shrink-0 items-center gap-1 text-(--chat-accent-strong)">
-        <BellRing className="h-3.5 w-3.5" /> ห้องอื่นมีข้อความใหม่:
-      </span>
+        <BellRing className="h-3.5 w-3.5" />{tx.raw("k263")}</span>
       {others.map((r) => (
         <button key={r.id} type="button" onClick={() => onSwitch(r.id)} className="shrink-0 font-semibold text-(--chat-accent-strong) underline-offset-2 hover:underline">
           {r.projectGroup?.room} ({r.unreadCount > 99 ? "99+" : r.unreadCount})

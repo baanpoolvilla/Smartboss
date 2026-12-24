@@ -14,6 +14,7 @@ import { groupByDay } from "@/modules/report_task/lib/format";
 import { LightPostRow, useFeedBodies } from "@/modules/report_task/components/shared/feed-window-sync";
 import type { ReportPost, ReportTopic } from "@/modules/report_task/store/report-feed-store";
 import { Rows3, SlidersHorizontal, ChevronRight } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /** ขนาดชุดที่กางต่อครั้ง — ตรงกับฟีดของห้องเดี่ยว (report-feed.tsx) ให้ความรู้สึกเหมือนกัน */
 const PAGE_SIZE = 25;
@@ -50,11 +51,11 @@ export function ReportAllPostsFeed({
   posts,
   onJumpToTopic,
   onOpenTask,
-  title = "ภาพรวมทั้งหมด",
-  description = "โพสต์จากทุกหัวข้อที่เห็นได้ เรียงตามเวลา ล่าสุดอยู่ล่างสุด",
+  title: titleProp,
+  description: descriptionProp,
   icon: Icon = Rows3,
-  emptyTitle = "ไม่มีโพสต์ในช่วงเวลานี้",
-  emptyDescription = "ลองปรับตัวกรองวันที่ด้านบน หรือเลือก \"ทั้งหมด\"",
+  emptyTitle: emptyTitleProp,
+  emptyDescription: emptyDescriptionProp,
   showFilters = true,
   headerRight,
 }: {
@@ -83,6 +84,11 @@ export function ReportAllPostsFeed({
    * เยอะเกินไป เอาจับมาอยู่ด้วยเลย"). */
   headerRight?: React.ReactNode;
 }) {
+  const tx = useReportFeedTx();
+  const title = titleProp ?? tx.raw("m2");
+  const description = descriptionProp ?? tx.raw("m3");
+  const emptyTitle = emptyTitleProp ?? tx.raw("m4");
+  const emptyDescription = emptyDescriptionProp ?? tx.raw("m5");
   const [preset, setPreset] = useState<Parameters<typeof presetRange>[0]>("all");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
@@ -259,14 +265,14 @@ export function ReportAllPostsFeed({
               render={
                 <button className={cn(filterFieldTriggerClass(activeFilterCount > 0), "shrink-0 !h-9 px-2.5 sm:px-3")}>
                   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden sm:inline">ตัวกรอง</span>
+                  <span className="hidden sm:inline">{tx.raw("k459")}</span>
                   {activeFilterCount > 0 && <span className="tabular-nums">({activeFilterCount})</span>}
                 </button>
               }
             />
             <PopoverContent align="end" className="w-[300px] max-h-[75vh] overflow-y-auto p-3">
               <div className="flex items-center justify-between px-0.5 pb-2">
-                <p className="text-sm font-semibold">ตัวกรอง</p>
+                <p className="text-sm font-semibold">{tx.raw("k459")}</p>
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
@@ -275,12 +281,10 @@ export function ReportAllPostsFeed({
                       setTopicFilter(new Set());
                     }}
                     className="text-xs font-medium text-[var(--brand-green-dark)] hover:underline"
-                  >
-                    ล้างตัวกรอง
-                  </button>
+                  >{tx.raw("k460")}</button>
                 )}
               </div>
-              <p className="mb-1.5 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">ช่วงเวลา</p>
+              <p className="mb-1.5 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k461")}</p>
               <DatePresetPicker
                 variant="inline"
                 hideClearButton
@@ -293,7 +297,7 @@ export function ReportAllPostsFeed({
                   setCustomTo(to);
                 }}
               />
-              <p className="mt-3 mb-1.5 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">หัวข้อ</p>
+              <p className="mt-3 mb-1.5 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k303")}</p>
               <div className="flex flex-col gap-1.5">
                 {topicGroups.map(({ parent, children }) => {
                   const collapsed = collapsedGroups.has(parent.id);
@@ -304,7 +308,7 @@ export function ReportAllPostsFeed({
                           <button
                             type="button"
                             onClick={() => toggleGroupCollapsed(parent.id)}
-                            aria-label={collapsed ? `ขยาย ${parent.name}` : `ย่อ ${parent.name}`}
+                            aria-label={collapsed ? tx("k273", { p0: String(parent.name) }) : tx("k274", { p0: String(parent.name) })}
                             className="flex h-7 w-7 shrink-0 items-center justify-center text-[var(--ink-soft)] hover:text-[var(--ink)]"
                           >
                             <ChevronRight className={cn("h-3.5 w-3.5 transition-transform", !collapsed && "rotate-90")} />
@@ -361,13 +365,11 @@ export function ReportAllPostsFeed({
               — each post is its own bordered card now, not a flat row. */}
           <div className="space-y-6 px-2 sm:px-3">
             {olderCount > 0 && (
-              <p className="py-2 text-center text-xs text-[var(--ink-soft)]">
-                เลื่อนขึ้นเพื่อดูโพสต์เก่ากว่านี้ · เหลืออีก {olderCount} โพสต์
-              </p>
+              <p className="py-2 text-center text-xs text-[var(--ink-soft)]">{tx.raw("k242")}{olderCount}{tx.raw("k434")}</p>
             )}
-            {groupByDay(visibleItems, (p) => p.createdAt).map((group) => (
+            {groupByDay(visibleItems, (p) => p.createdAt, tx.en).map((group) => (
               <div key={group.key} className="space-y-3">
-                <DaySeparator label={reportDayLabel(group.label)} />
+                <DaySeparator label={reportDayLabel(group.label, tx.en)} />
                 {group.items.map((p) => {
                   const topic = topicById.get(p.topicId)!;
                   if (p.light) return <LightPostRow key={p.id} />;

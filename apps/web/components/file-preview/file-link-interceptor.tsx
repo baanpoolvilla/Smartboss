@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { FilePreview, type PreviewFile } from "./file-preview";
+import { useCommonTx } from "@/lib/area-tx/common";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
  * ลิงก์ไฟล์ทุกที่ในระบบเปิดในหน้าดูไฟล์ (ผู้ใช้ 30/11/2569 "ทำให้ครบเลย") — ห้องรายงาน คลังไฟล์
@@ -13,7 +15,7 @@ import { FilePreview, type PreviewFile } from "./file-preview";
  * - Ctrl/⌘/Shift/Alt + คลิก หรือคลิกกลาง → เปิดแท็บใหม่ตามปกติของเบราว์เซอร์
  * - ที่จัดการคลิกเองแล้ว (preventDefault เช่น lightbox รูป) หรือใส่ data-no-preview
  */
-function fileFromLink(a: HTMLAnchorElement): PreviewFile | null {
+function fileFromLink(tx: AreaTx, a: HTMLAnchorElement): PreviewFile | null {
   if (a.hasAttribute("download") || a.closest("[data-no-preview]")) return null;
   let u: URL;
   try {
@@ -29,13 +31,14 @@ function fileFromLink(a: HTMLAnchorElement): PreviewFile | null {
     a.getAttribute("title")?.trim() ||
     (a.textContent ?? "").trim().split("\n")[0]!.trim() ||
     key.split("/").pop() ||
-    "ไฟล์";
+    tx.raw("k101");
   // ชื่อที่ได้จากข้อความลิงก์ต้องมีนามสกุล ไม่งั้นใช้ชื่อไฟล์จริงในที่เก็บ
   const finalName = /\.[a-z0-9]{1,8}$/i.test(name) ? name : `${name}${key.match(/\.[a-z0-9]{1,8}$/i)?.[0] ?? ""}`;
   return { url: u.pathname, name: finalName };
 }
 
 export function FileLinkInterceptor() {
+  const tx = useCommonTx();
   const [file, setFile] = useState<PreviewFile | null>(null);
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function FileLinkInterceptor() {
       if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a) return;
-      const f = fileFromLink(a);
+      const f = fileFromLink(tx, a);
       if (!f) return;
       e.preventDefault();
       setFile(f);

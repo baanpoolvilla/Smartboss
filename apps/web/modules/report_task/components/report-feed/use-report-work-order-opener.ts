@@ -16,6 +16,7 @@ import { buildReportTaskPrefill } from "@/modules/report_task/lib/report-task-pr
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import type { ReportPost, ReportPostReply, ReportTopic } from "@/modules/report_task/store/report-feed-store";
 import { useWorkOrderAccessStore } from "@/modules/report_task/store/work-order-access-store";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 const MAX_IMAGES = 10;
 
@@ -24,6 +25,7 @@ const MAX_IMAGES = 10;
  * พาไปหน้าสร้างใบงานเดิมของโมดูลแจ้งซ่อม พร้อมเติมหัวข้อ รายละเอียด และรูปให้ ผู้ใช้เลือกบ้านแล้วกดสร้างเอง
  */
 export function useReportWorkOrderOpener(topic: ReportTopic) {
+  const tx = useReportFeedTx();
   const router = useRouter();
   const canOpen = useWorkOrderAccessStore((s) => s.canOpen);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -51,7 +53,7 @@ export function useReportWorkOrderOpener(topic: ReportTopic) {
       try {
         sessionStorage.setItem(WORK_ORDER_PREFILL_KEY, JSON.stringify(prefill));
       } catch {
-        toast.error("เติมข้อมูลจากรีพอตไม่ได้ กรุณากรอกในหน้าสร้างใบงานเอง");
+        toast.error(tx.raw("k573"));
       }
       // เมนู ⋯ บนมือถือเพิ่งปิด ระบบปุ่มย้อนกลับกำลังถอยประวัติ 1 ช่อง — push ทันทีจะถูกถอยทิ้ง หน้าไม่เปลี่ยน
       setTimeout(() => whenHistorySettled(() => router.push("/maintenance/work-orders/new?fromReport=1")), 0);

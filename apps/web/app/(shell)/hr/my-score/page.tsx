@@ -145,9 +145,8 @@ export default async function MyScorePage({
         // ช่วงเดียวกับที่คิดคะแนนเดือนนี้ — จำนวนในแต่ละหมวดกับรายการข้างในจึงตรงกัน
         // ดึงเสมอ (ไม่ใช่แค่ตอนมีหมวดที่ติดลบ) — หมวดที่ได้คืนคะแนนหมดแล้วยังต้องเห็นว่า "คืนแล้ว"
         const events = withoutSupersededLateReports(await callData("myPeriodEvents", period, month));
-        const details = await buildMyEventDetails(session.orgId, events);
         // ปุ่ม "ขอแก้ไข"/สถานะคำขอใต้ทุกรายการที่โดนหัก — ทุกหมวดยื่นได้จากหน้านี้หน้าเดียว (ผู้ใช้ขอ 21/10/2569)
-        const specs = await buildRowActions(session.orgId, session.userId, events, period);
+        const [details, specs] = await Promise.all([buildMyEventDetails(session.orgId, events), buildRowActions(session.orgId, session.userId, events, period)]);
         const actions = new Map([...specs].map(([id, spec]) => [id, <ScoreRowAction key={id} spec={spec} />]));
 
         return (

@@ -1,6 +1,11 @@
 import { toast } from "sonner";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Sticker } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
+
+function ItemLabel({ text }: { text: string }) {
+  return <>{useBoardTx().label(text)}</>;
+}
 
 /** A loud, color-coded toast for sticker reactions — the default sonner toast
  * is too quiet for a penalty/praise action. `itemLabel` lets a report-feed
@@ -31,7 +36,7 @@ export function showStickerToast(sticker: Sticker, taskTitle: string, itemLabel:
         >
           {sticker.label}
         </p>
-        <p className="text-xs text-[var(--ink-soft)] truncate">{itemLabel} &quot;{taskTitle}&quot;</p>
+        <p className="text-xs text-[var(--ink-soft)] truncate"><ItemLabel text={itemLabel} /> &quot;{taskTitle}&quot;</p>
       </div>
       {sticker.points !== 0 && (
         <span

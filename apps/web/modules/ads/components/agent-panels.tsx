@@ -5,6 +5,7 @@ import { formatPeriod } from "../lib/periods";
 import type { ProposalView } from "../lib/proposal-types";
 import type { SummaryView } from "../data/summaries";
 import { AdsProposalCard } from "./proposal-card";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 
 /** แถบสถานะ n8n บนแดชบอร์ด — ออนไลน์ไหม · ส่งข้อมูลล่าสุดเมื่อไหร่ · คำขอที่รออยู่ */
 export function AgentStatusBar({
@@ -22,6 +23,7 @@ export function AgentStatusBar({
   waitingExecution: number;
   canConfigure: boolean;
 }) {
+  const tx = useAdsUiTx();
   const cell = "flex min-w-0 flex-col gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2";
   return (
     <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -29,26 +31,26 @@ export function AgentStatusBar({
         <span className="text-xs text-(--ink-soft)">n8n</span>
         <span className="flex items-center gap-1.5 text-sm font-semibold">
           <span className={cn("h-2.5 w-2.5 rounded-full", online ? "bg-[#1e8e3e]" : "bg-[#d93025]")} aria-hidden />
-          {online ? "ออนไลน์" : lastSeenAt ? "ออฟไลน์" : "ยังไม่เคยเชื่อมต่อ"}
+          {online ? tx.raw("k42") : lastSeenAt ? tx.raw("k43") : tx.raw("k44")}
         </span>
         <span className="truncate text-[11px] text-(--ink-soft)">
-          {lastSeenAt ? `ติดต่อล่าสุด ${fmtDateTime(lastSeenAt)}` : canConfigure ? <Link href="/ads/settings/connection" className="underline">ตั้งค่าการเชื่อมต่อ</Link> : "ติดต่อผู้ดูแลระบบ"}
+          {lastSeenAt ? tx("k45", { p0: String(fmtDateTime(lastSeenAt, tx.en)) }) : canConfigure ? <Link href="/ads/settings/connection" className="underline">{tx.raw("k46")}</Link> : tx.raw("k47")}
         </span>
       </div>
       <div className={cell}>
-        <span className="text-xs text-(--ink-soft)">ข้อมูลโฆษณาล่าสุด</span>
-        <span className="text-sm font-semibold">{lastSyncedAt ? fmtDateTime(lastSyncedAt) : "ยังไม่มี"}</span>
-        <span className="text-[11px] text-(--ink-soft)">n8n ดึงจาก Google Ads แล้วส่งเข้ามา</span>
+        <span className="text-xs text-(--ink-soft)">{tx.raw("k48")}</span>
+        <span className="text-sm font-semibold">{lastSyncedAt ? fmtDateTime(lastSyncedAt, tx.en) : tx.raw("k49")}</span>
+        <span className="text-[11px] text-(--ink-soft)">{tx.raw("k50")}</span>
       </div>
       <Link href="/ads/proposals" className={cn(cell, "hover:bg-(--bg-soft)")}>
-        <span className="text-xs text-(--ink-soft)">รออนุมัติ</span>
-        <span className={cn("text-sm font-semibold tabular-nums", pending > 0 && "text-[#8a5a00]")}>{pending} คำขอ</span>
-        <span className="text-[11px] text-(--ink-soft)">กดอนุมัติในแชท 🤖 Ads Agent ก็ได้</span>
+        <span className="text-xs text-(--ink-soft)">{tx.raw("k51")}</span>
+        <span className={cn("text-sm font-semibold tabular-nums", pending > 0 && "text-[#8a5a00]")}>{pending}{tx.raw("k52")}</span>
+        <span className="text-[11px] text-(--ink-soft)">{tx.raw("k53")}</span>
       </Link>
       <div className={cell}>
-        <span className="text-xs text-(--ink-soft)">อนุมัติแล้ว รอ n8n ปรับ</span>
-        <span className={cn("text-sm font-semibold tabular-nums", waitingExecution > 0 && !online && "text-[#B3261E]")}>{waitingExecution} คำขอ</span>
-        <span className="text-[11px] text-(--ink-soft)">{waitingExecution > 0 && !online ? "n8n ออฟไลน์ — จะปรับเมื่อกลับมา" : "ปกติปรับภายในไม่กี่วินาที"}</span>
+        <span className="text-xs text-(--ink-soft)">{tx.raw("k54")}</span>
+        <span className={cn("text-sm font-semibold tabular-nums", waitingExecution > 0 && !online && "text-[#B3261E]")}>{waitingExecution}{tx.raw("k52")}</span>
+        <span className="text-[11px] text-(--ink-soft)">{waitingExecution > 0 && !online ? tx.raw("k55") : tx.raw("k56")}</span>
       </div>
     </div>
   );
@@ -56,8 +58,9 @@ export function AgentStatusBar({
 
 /** บทสรุปล่าสุดที่ AI บน n8n ส่งเข้ามา */
 export function SummaryPanel({ summary }: { summary: SummaryView | null }) {
+  const tx = useAdsUiTx();
   if (!summary) {
-    return <p className="text-sm text-(--ink-soft)">ยังไม่มีบทสรุปจาก n8n — n8n ส่งเข้ามาได้ที่ POST /api/agent/ads/summaries</p>;
+    return <p className="text-sm text-(--ink-soft)">{tx.raw("k57")}</p>;
   }
   const tone = { good: "text-[#137333]", bad: "text-[#B3261E]", neutral: "text-(--ink)" } as const;
   return (
@@ -65,14 +68,14 @@ export function SummaryPanel({ summary }: { summary: SummaryView | null }) {
       <div>
         <div className="text-base font-semibold text-(--ink)">{summary.title}</div>
         <div className="text-xs text-(--ink-soft)">
-          {summary.period ? `${formatPeriod(summary.period)} · ` : ""}ส่งมาเมื่อ {fmtDateTime(summary.createdAt)}
+          {summary.period ? `${formatPeriod(summary.period, tx.en)} · ` : ""}{tx.raw("k58")}{fmtDateTime(summary.createdAt, tx.en)}
         </div>
       </div>
       {summary.highlights.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {summary.highlights.map((h) => (
             <div key={h.label} className="rounded-(--radius) border border-(--line) px-3 py-1.5">
-              <div className="text-[11px] text-(--ink-soft)">{h.label}</div>
+              <div className="text-[11px] text-(--ink-soft)">{tx.label(h.label)}</div>
               <div className={cn("text-sm font-semibold tabular-nums", tone[h.tone])}>{h.value}</div>
             </div>
           ))}

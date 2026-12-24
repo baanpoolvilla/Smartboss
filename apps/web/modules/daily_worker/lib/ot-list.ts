@@ -25,6 +25,9 @@ export interface OtListRow {
   status: StatusInfo;
   /** null = ลงตรงจากตาราง ไม่มีใบ */
   requestId: string | null;
+  employmentId: string | null;
+  /** ใบรออนุมัติ — ยังไม่เข้าค่าแรง */
+  pending: boolean;
   code: string;
   /** เวลาเข้า–ออกของวันนั้น */
   clock: string;
@@ -79,6 +82,8 @@ export async function loadOtList(orgId: string, data: MonthData): Promise<OtList
       amount: (entry && ledger(entry.id, entry.employmentId, entry.date)) ?? (r.netAmount > 0 ? r.netAmount : null),
       status: statusOf(r, ceo),
       requestId: r.id,
+      employmentId: r.employmentId,
+      pending: r.status === "pending",
       code: r.code,
       clock: clockOf(r.employmentId, r.workDate),
       formula: [
@@ -111,6 +116,8 @@ export async function loadOtList(orgId: string, data: MonthData): Promise<OtList
       amount: ledger(e.id, e.employmentId, e.date),
       status: { label: "ลงจากตาราง", tone: "ok", next: "" },
       requestId: null,
+      employmentId: e.employmentId,
+      pending: false,
       code: "",
       clock: clockOf(e.employmentId, e.date),
       formula: e.amountNote ?? "",

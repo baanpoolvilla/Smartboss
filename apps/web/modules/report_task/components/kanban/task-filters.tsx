@@ -34,6 +34,7 @@ import { NewTaskDialog } from "./new-task-dialog";
 import { groupByLabels, type GroupBy } from "./kanban-board";
 import { useMaintenanceBoardStore } from "@/modules/report_task/store/maintenance-board-store";
 import { WO_TYPES, WO_TYPE_TAG_BG, type BoardKind } from "@/modules/report_task/lib/maintenance-board";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /** ตัวเลือกจัดกลุ่มบนบอร์ด — "แผนก" ซ่อนไว้ก่อน จะทำเป็นมุมมองโปรเจค/แผนกแยกจากงาน
  * ("เอาแผนกออกก่อน เดี๋ยวงง") โค้ดบอร์ดแผนกใน kanban-board.tsx ยังอยู่ เปิดกลับได้ที่นี่ที่เดียว */
@@ -53,6 +54,7 @@ const BOARD_KINDS: { id: BoardKind; icon: string; label: string }[] = [
  * (ผู้ใช้ขอ 20/10/2569) · ติ๊กได้หลายอัน ออกหมดไม่ได้ · จำในเครื่องเหมือน "แสดงบนบอร์ด"
  */
 function WoTypeToggles({ className }: { className?: string }) {
+  const tx = useBoardTx();
   const showWo = useMaintenanceBoardStore((s) => s.kinds.wo);
   const woTypes = useMaintenanceBoardStore((s) => s.woTypes);
   const counts = useMaintenanceBoardStore((s) => s.woTypeCounts);
@@ -63,7 +65,7 @@ function WoTypeToggles({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-col gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg-soft)] p-2.5", className)}>
       <div className="flex items-center justify-between">
-        <span className="text-[11.5px] font-semibold text-[var(--ink-soft)]">🔧 ประเภทใบงานซ่อม</span>
+        <span className="text-[11.5px] font-semibold text-[var(--ink-soft)]">{tx.raw("k288")}</span>
         {!allOn && (
           <button
             type="button"
@@ -73,9 +75,7 @@ function WoTypeToggles({ className }: { className?: string }) {
               showAll();
             }}
             className="cursor-pointer rounded px-1 text-[11.5px] text-[var(--ink-soft)] hover:text-[var(--brand-navy)] hover:underline"
-          >
-            เลือกทั้งหมด
-          </button>
+          >{tx.raw("k289")}</button>
         )}
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -91,7 +91,7 @@ function WoTypeToggles({ className }: { className?: string }) {
                 e.stopPropagation();
                 toggle(t.id);
               }}
-              title={on ? `ซ่อนใบงาน${t.label}` : `แสดงใบงาน${t.label}`}
+              title={on ? tx("k290", { p0: String(tx.label(t.label)) }) : tx("k291", { p0: String(tx.label(t.label)) })}
               className={cn(
                 "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs transition-all duration-150",
                 on
@@ -104,13 +104,13 @@ function WoTypeToggles({ className }: { className?: string }) {
                   {t.tag}
                 </span>
               )}
-              {t.label}
+              {tx.label(t.label)}
               <span className="tabular-nums text-[var(--ink-soft)]">{counts[t.id]}</span>
             </button>
           );
         })}
       </div>
-      <p className="text-[10.5px] leading-snug text-[var(--ink-soft)]">ใบอัตโนมัติ = ระบบเปิดให้เองตามรอบ PM · มี PO = เปิดใบขอซื้อ/สั่งซื้อไว้</p>
+      <p className="text-[10.5px] leading-snug text-[var(--ink-soft)]">{tx.raw("k292")}</p>
     </div>
   );
 }
@@ -181,6 +181,7 @@ export function TaskFilters({
     onNewTaskOpenChange: (open: boolean) => void;
   };
 }) {
+  const tx = useBoardTx();
   const filters = useTaskStore((s) => s.filters);
   const setFilters = useTaskStore((s) => s.setFilters);
   const resetFilters = useTaskStore((s) => s.resetFilters);
@@ -229,7 +230,7 @@ export function TaskFilters({
       : quickTrackingActive && filters.assigneeId === "all"
         ? "tracking"
         : "all";
-  const personalViewLabel = personalView === "mine" ? "งานของฉัน" : personalView === "tracking" ? "งานที่กำลังติดตาม" : "ทั้งหมด";
+  const personalViewLabel = personalView === "mine" ? tx.raw("k293") : personalView === "tracking" ? tx.raw("k294") : tx.raw("k282");
   // เดิม "งานของฉัน"/"งานที่กำลังติดตาม" โชว์อยู่ในลิสต์ตลอดเวลาใต้หัวข้อ
   // "มุมมองของฉัน" — ส่วนใหญ่คนที่ใช้ (หัวหน้า) สนใจแค่นี้จริง ๆ ("อยากให้ดู
   // ง่ายๆ งานที่เค้าเร่งติดตามแค่นั้นละ") ตัวเลือก 4 อันของ "จัดกลุ่มตาม" ที่
@@ -245,7 +246,7 @@ export function TaskFilters({
   // ปุ่มธรรมดา (ไม่ใช่ SelectItem) — ติ๊กแล้วดรอปดาวน์ไม่ปิด เลือกได้หลายอย่างต่อกัน (แบบเดียวกับปุ่ม "มุมมองของฉัน")
   const kindToggles = (
     <SelectGroup>
-      <SelectLabel>แสดงบนบอร์ด</SelectLabel>
+      <SelectLabel>{tx.raw("k295")}</SelectLabel>
       {BOARD_KINDS.map((k) => {
         const on = boardKinds[k.id];
         return (
@@ -271,7 +272,7 @@ export function TaskFilters({
               {on ? "✓" : ""}
             </span>
             <span>{k.icon}</span>
-            <span className="flex-1 text-left">{k.label}</span>
+            <span className="flex-1 text-left">{tx.label(k.label)}</span>
             <span className="text-[11px] tabular-nums text-[var(--ink-soft)]">{boardKindCounts[k.id]}</span>
           </button>
         );
@@ -382,16 +383,16 @@ export function TaskFilters({
   const fieldsNode = (
     <>
       {availableDepartments.length > 1 ? (
-        <FilterField label="แผนก">
+        <FilterField label={tx.raw("k296")}>
           <Select value={filters.departmentId} onValueChange={(v) => v && setFilters({ departmentId: v })}>
             <SelectTrigger className={filterFieldTriggerClass(filters.departmentId !== "all", "min-w-[130px]")}>
               <Building2 className="h-4 w-4 shrink-0" />
-              <SelectValue placeholder="แผนก">
-                {filters.departmentId === "all" ? "ทั้งบริษัท" : (getDepartment(filters.departmentId)?.name ?? "แผนก")}
+              <SelectValue placeholder={tx.raw("k296")}>
+                {filters.departmentId === "all" ? tx.raw("k297") : (getDepartment(filters.departmentId)?.name ?? tx.raw("k296"))}
               </SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              <SelectItem value="all">ทั้งบริษัท</SelectItem>
+              <SelectItem value="all">{tx.raw("k297")}</SelectItem>
               {availableDepartments.map((d) => (
                 <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
               ))}
@@ -400,26 +401,26 @@ export function TaskFilters({
         </FilterField>
       ) : (
         // Nothing to actually pick between — just say which one, no dropdown.
-        <FilterField label="แผนก">
+        <FilterField label={tx.raw("k296")}>
           <span className={filterFieldTriggerClass(false, "min-w-[130px] cursor-default")}>
             <Building2 className="h-4 w-4 shrink-0" />
-            {availableDepartments[0]?.name ?? "ไม่มีแผนก"}
+            {availableDepartments[0]?.name ?? tx.raw("k298")}
           </span>
         </FilterField>
       )}
 
       {peopleInScope.length > 1 ? (
-        <FilterField label="พนักงาน">
+        <FilterField label={tx.raw("k299")}>
           <Select value={filters.assigneeId} onValueChange={(v) => v && setFilters({ assigneeId: v })}>
             <SelectTrigger className={filterFieldTriggerClass(filters.assigneeId !== "all", "min-w-[150px]")}>
               <Users className="h-4 w-4 shrink-0" />
-              <SelectValue placeholder="ผู้รับผิดชอบ">
-                {filters.assigneeId === "all" ? "ทุกคน" : (getUser(filters.assigneeId)?.name ?? "ผู้รับผิดชอบ")}
+              <SelectValue placeholder={tx.raw("k9")}>
+                {filters.assigneeId === "all" ? tx.raw("k300") : (getUser(filters.assigneeId)?.name ?? tx.raw("k9"))}
               </SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              <SelectItem value="all">ทุกคน</SelectItem>
-              {viewerInScope && <SelectItem value={viewingAsUserId}>ของฉัน</SelectItem>}
+              <SelectItem value="all">{tx.raw("k300")}</SelectItem>
+              {viewerInScope && <SelectItem value={viewingAsUserId}>{tx.raw("k301")}</SelectItem>}
               {restOfScope.map((u) => (
                 <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
               ))}
@@ -427,10 +428,10 @@ export function TaskFilters({
           </Select>
         </FilterField>
       ) : (
-        <FilterField label="พนักงาน">
+        <FilterField label={tx.raw("k299")}>
           <span className={filterFieldTriggerClass(false, "min-w-[130px] cursor-default")}>
             <Users className="h-4 w-4 shrink-0" />
-            {peopleInScope[0]?.id === viewingAsUserId ? "ตัวเอง" : (peopleInScope[0]?.name ?? "ไม่มีผู้รับผิดชอบ")}
+            {peopleInScope[0]?.id === viewingAsUserId ? tx.raw("k302") : (peopleInScope[0]?.name ?? tx.raw("k303"))}
           </span>
         </FilterField>
       )}
@@ -445,7 +446,7 @@ export function TaskFilters({
         // ตามเดิมทุกอย่าง) ส่วน 2 แถว "มุมมองของฉัน" ท้ายลิสต์มีเครื่องหมายถูก
         // ของตัวเอง (คุมด้วย personalView โดยตรง ไม่พึ่ง Radix) และป้ายบนปุ่ม
         // ต่อท้ายด้วยชื่อมุมมองถ้าเปิดอยู่ ให้เห็นสถานะทั้งสองอย่างพร้อมกันได้
-        <FilterField label="จัดกลุ่มตาม">
+        <FilterField label={tx.raw("k304")}>
           <Select
             value={groupBy}
             onOpenChange={(isOpen: boolean) => {
@@ -466,22 +467,22 @@ export function TaskFilters({
                 up green no matter what was picked ("เลือกแล้วทำไมไม่เขียว"). */}
             <SelectTrigger className={filterFieldTriggerClass(groupBy !== "status" || personalView !== "all" || kindsFiltered, "min-w-[170px]")}>
               <Group className="h-4 w-4 shrink-0" />
-              <SelectValue placeholder="จัดกลุ่มตาม">
-                {groupByLabels[groupBy]}
+              <SelectValue placeholder={tx.raw("k304")}>
+                {tx.label(groupByLabels[groupBy])}
                 {personalView !== "all" ? ` · ${personalViewLabel}` : ""}
-                {kindsFiltered ? ` · ${shownKindCount} ประเภท` : ""}
+                {kindsFiltered ? tx("k305", { p0: String(shownKindCount) }) : ""}
               </SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
               <SelectGroup>
-                <SelectLabel>จัดกลุ่มตาม</SelectLabel>
+                <SelectLabel>{tx.raw("k304")}</SelectLabel>
                 {(GROUP_BY_CHOICES).map((g) => {
                   const Icon = groupByIcon[g];
                   return (
                     <SelectItem key={g} value={g}>
                       <span className="flex items-center gap-1.5">
                         <Icon className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                        {groupByLabels[g]}
+                        {tx.label(groupByLabels[g])}
                       </span>
                     </SelectItem>
                   );
@@ -506,7 +507,7 @@ export function TaskFilters({
                   className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1.5 text-xs text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
                 >
                   <Eye className="h-3 w-3 shrink-0" />
-                  <span className="flex-1 text-left">มุมมองของฉัน</span>
+                  <span className="flex-1 text-left">{tx.raw("k306")}</span>
                   {personalView !== "all" && (
                     <span className="text-[var(--brand-green-dark)] font-medium">{personalViewLabel}</span>
                   )}
@@ -515,14 +516,14 @@ export function TaskFilters({
                 {personalViewOpen &&
                   (
                     [
-                      { v: "view-all", key: "all", label: "ทั้งหมด" },
-                      { v: "mine", key: "mine", label: "งานของฉัน" },
-                      { v: "tracking", key: "tracking", label: "งานที่กำลังติดตาม" },
+                      { v: "view-all", key: "all", label: tx.raw("k282") },
+                      { v: "mine", key: "mine", label: tx.raw("k293") },
+                      { v: "tracking", key: "tracking", label: tx.raw("k294") },
                     ] as const
                   ).map((opt) => (
                     <SelectItem key={opt.v} value={opt.v} className="pl-6">
                       <span className="flex items-center gap-1.5">
-                        {opt.label}
+                        {tx.label(opt.label)}
                         {personalView === opt.key && <Check className="h-3.5 w-3.5 text-[var(--brand-green-dark)] ml-auto" />}
                       </span>
                     </SelectItem>
@@ -534,7 +535,7 @@ export function TaskFilters({
       ) : (
         // ไม่มี "จัดกลุ่มตาม" ให้รวมด้วย (มุมมองตาราง/ภาระงาน) — คงดรอปดาวน์
         // แยกไว้ ไม่งั้นมุมมองของฉันจะหายไปจากหน้าพวกนี้เลย
-        <FilterField label="มุมมองของฉัน">
+        <FilterField label={tx.raw("k306")}>
           <Select
             value={personalView}
             onValueChange={(v) => {
@@ -546,15 +547,15 @@ export function TaskFilters({
           >
             <SelectTrigger className={filterFieldTriggerClass(personalView !== "all" || kindsFiltered, "min-w-[150px]")}>
               <Eye className="h-4 w-4 shrink-0" />
-              <SelectValue placeholder="มุมมองของฉัน">
+              <SelectValue placeholder={tx.raw("k306")}>
                 {personalViewLabel}
-                {kindsFiltered ? ` · ${shownKindCount} ประเภท` : ""}
+                {kindsFiltered ? tx("k305", { p0: String(shownKindCount) }) : ""}
               </SelectValue>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              <SelectItem value="all">ทั้งหมด</SelectItem>
-              <SelectItem value="mine">งานของฉัน</SelectItem>
-              <SelectItem value="tracking">งานที่กำลังติดตาม</SelectItem>
+              <SelectItem value="all">{tx.raw("k282")}</SelectItem>
+              <SelectItem value="mine">{tx.raw("k293")}</SelectItem>
+              <SelectItem value="tracking">{tx.raw("k294")}</SelectItem>
               {/* ติ๊กประเภทชุดเดียวกับบอร์ด — สลับไปตาราง/ภาระงานแล้วยังเห็นใบงานซ่อมเหมือนกัน */}
               <SelectSeparator />
               {kindToggles}
@@ -584,9 +585,7 @@ export function TaskFilters({
             filters.penalty === "overdue" && "bg-red-50 border-red-200 text-[var(--chart-red)] [&_svg]:text-[var(--chart-red)]"
           )}
         >
-          <AlertTriangle className="h-3.5 w-3.5" />
-          เลยกำหนดเท่านั้น
-        </button>
+          <AlertTriangle className="h-3.5 w-3.5" />{tx.raw("k307")}</button>
       </div>
     </>
   );
@@ -602,13 +601,13 @@ export function TaskFilters({
         <Select value={filters.departmentId} onValueChange={(v) => v && setFilters({ departmentId: v })}>
           <SelectTrigger className={mobileFieldRowTriggerClass(filters.departmentId !== "all")}>
             <MobileFieldIcon icon={Building2} active={filters.departmentId !== "all"} />
-            <span className="text-[13.5px] font-medium text-[var(--ink)]">แผนก</span>
+            <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k296")}</span>
             <MobileFieldValue active={filters.departmentId !== "all"}>
-              {filters.departmentId === "all" ? "ทุกแผนก" : (getDepartment(filters.departmentId)?.name ?? "แผนก")}
+              {filters.departmentId === "all" ? tx.raw("k308") : (getDepartment(filters.departmentId)?.name ?? tx.raw("k296"))}
             </MobileFieldValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
-            <SelectItem value="all">ทั้งบริษัท</SelectItem>
+            <SelectItem value="all">{tx.raw("k297")}</SelectItem>
             {availableDepartments.map((d) => (
               <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
             ))}
@@ -617,8 +616,8 @@ export function TaskFilters({
       ) : (
         <div className={cn(mobileFieldRowTriggerClass(false), "cursor-default")}>
           <MobileFieldIcon icon={Building2} active={false} />
-          <span className="text-[13.5px] font-medium text-[var(--ink)]">แผนก</span>
-          <MobileFieldValue active={false}>{availableDepartments[0]?.name ?? "ไม่มีแผนก"}</MobileFieldValue>
+          <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k296")}</span>
+          <MobileFieldValue active={false}>{availableDepartments[0]?.name ?? tx.raw("k298")}</MobileFieldValue>
         </div>
       )}
 
@@ -626,14 +625,14 @@ export function TaskFilters({
         <Select value={filters.assigneeId} onValueChange={(v) => v && setFilters({ assigneeId: v })}>
           <SelectTrigger className={mobileFieldRowTriggerClass(filters.assigneeId !== "all")}>
             <MobileFieldIcon icon={Users} active={filters.assigneeId !== "all"} />
-            <span className="text-[13.5px] font-medium text-[var(--ink)]">ผู้รับผิดชอบ</span>
+            <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k9")}</span>
             <MobileFieldValue active={filters.assigneeId !== "all"}>
-              {filters.assigneeId === "all" ? "ทุกคน" : (getUser(filters.assigneeId)?.name ?? "ผู้รับผิดชอบ")}
+              {filters.assigneeId === "all" ? tx.raw("k300") : (getUser(filters.assigneeId)?.name ?? tx.raw("k9"))}
             </MobileFieldValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
-            <SelectItem value="all">ทุกคน</SelectItem>
-            {viewerInScope && <SelectItem value={viewingAsUserId}>ของฉัน</SelectItem>}
+            <SelectItem value="all">{tx.raw("k300")}</SelectItem>
+            {viewerInScope && <SelectItem value={viewingAsUserId}>{tx.raw("k301")}</SelectItem>}
             {restOfScope.map((u) => (
               <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
             ))}
@@ -642,9 +641,9 @@ export function TaskFilters({
       ) : (
         <div className={cn(mobileFieldRowTriggerClass(false), "cursor-default")}>
           <MobileFieldIcon icon={Users} active={false} />
-          <span className="text-[13.5px] font-medium text-[var(--ink)]">ผู้รับผิดชอบ</span>
+          <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k9")}</span>
           <MobileFieldValue active={false}>
-            {peopleInScope[0]?.id === viewingAsUserId ? "ตัวเอง" : (peopleInScope[0]?.name ?? "ไม่มีผู้รับผิดชอบ")}
+            {peopleInScope[0]?.id === viewingAsUserId ? tx.raw("k302") : (peopleInScope[0]?.name ?? tx.raw("k303"))}
           </MobileFieldValue>
         </div>
       )}
@@ -653,10 +652,10 @@ export function TaskFilters({
         <Select value={groupBy} onValueChange={(v) => v && onGroupByChange(v as GroupBy)}>
           <SelectTrigger className={mobileFieldRowTriggerClass(groupBy !== "status" || kindsFiltered)}>
             <MobileFieldIcon icon={Group} active={groupBy !== "status" || kindsFiltered} />
-            <span className="text-[13.5px] font-medium text-[var(--ink)]">จัดกลุ่มตาม</span>
+            <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k304")}</span>
             <MobileFieldValue active={groupBy !== "status" || kindsFiltered}>
-              {groupByLabels[groupBy]}
-              {kindsFiltered ? ` · ${shownKindCount} ประเภท` : ""}
+              {tx.label(groupByLabels[groupBy])}
+              {kindsFiltered ? tx("k305", { p0: String(shownKindCount) }) : ""}
             </MobileFieldValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
@@ -666,7 +665,7 @@ export function TaskFilters({
                 <SelectItem key={g} value={g}>
                   <span className="flex items-center gap-1.5">
                     <Icon className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                    {groupByLabels[g]}
+                    {tx.label(groupByLabels[g])}
                   </span>
                 </SelectItem>
               );
@@ -682,9 +681,9 @@ export function TaskFilters({
         <Select value="kinds">
           <SelectTrigger className={mobileFieldRowTriggerClass(kindsFiltered)}>
             <MobileFieldIcon icon={Eye} active={kindsFiltered} />
-            <span className="text-[13.5px] font-medium text-[var(--ink)]">แสดง</span>
+            <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k309")}</span>
             <MobileFieldValue active={kindsFiltered}>
-              {kindsFiltered ? `${shownKindCount} ประเภท` : "ทุกประเภท"}
+              {kindsFiltered ? tx("k310", { p0: String(shownKindCount) }) : tx.raw("k311")}
             </MobileFieldValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>{kindToggles}</SelectContent>
@@ -701,7 +700,7 @@ export function TaskFilters({
         className={mobileFieldRowTriggerClass(filters.penalty === "overdue")}
       >
         <MobileFieldIcon icon={AlertTriangle} active={filters.penalty === "overdue"} />
-        <span className="text-[13.5px] font-medium text-[var(--ink)]">เลยกำหนดเท่านั้น</span>
+        <span className="text-[13.5px] font-medium text-[var(--ink)]">{tx.raw("k307")}</span>
         <span
           className={cn(
             "ml-auto flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors",
@@ -721,9 +720,9 @@ export function TaskFilters({
 
   const quickChips = (
     <div className="flex gap-2.5 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <QuickFilterChip icon={UserIcon} label="งานของฉัน" active={quickMineActive} onClick={() => setFilters({ assigneeId: quickMineActive ? "all" : viewingAsUserId })} />
-      <QuickFilterChip icon={Eye} label="กำลังติดตาม" active={quickTrackingActive} onClick={() => setFilters({ assignedById: quickTrackingActive ? "all" : viewingAsUserId })} />
-      <QuickFilterChip icon={AlertTriangle} label="เลยกำหนด" warn active={quickOverdueActive} onClick={() => setFilters({ penalty: quickOverdueActive ? "all" : "overdue" })} />
+      <QuickFilterChip icon={UserIcon} label={tx.raw("k293")} active={quickMineActive} onClick={() => setFilters({ assigneeId: quickMineActive ? "all" : viewingAsUserId })} />
+      <QuickFilterChip icon={Eye} label={tx.raw("k312")} active={quickTrackingActive} onClick={() => setFilters({ assignedById: quickTrackingActive ? "all" : viewingAsUserId })} />
+      <QuickFilterChip icon={AlertTriangle} label={tx.raw("k285")} warn active={quickOverdueActive} onClick={() => setFilters({ penalty: quickOverdueActive ? "all" : "overdue" })} />
     </div>
   );
 
@@ -734,19 +733,17 @@ export function TaskFilters({
             right-3, size-7), which otherwise sits right on top of
             "ล้างตัวกรอง" since both are right-aligned in this row. */}
         <SheetHeader className="flex-row items-center justify-between gap-2 pb-2 pr-11">
-          <SheetTitle>ตัวกรอง</SheetTitle>
+          <SheetTitle>{tx.raw("k313")}</SheetTitle>
           {isFiltered && (
             <button
               type="button"
               onClick={resetFilters}
               className="text-sm font-medium text-[var(--brand-green-dark)] underline-offset-2 hover:underline"
-            >
-              ล้างตัวกรอง
-            </button>
+            >{tx.raw("k50")}</button>
           )}
         </SheetHeader>
         <div className="px-4">
-          <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">ตัวกรองด่วน</p>
+          <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k314")}</p>
           {quickChips}
         </div>
 
@@ -756,7 +753,7 @@ export function TaskFilters({
             className="h-[46px] w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
             onClick={() => setMobileSheetOpen(false)}
           >
-            {resultCount === undefined ? "ใช้ตัวกรอง" : `แสดง ${resultCount} งาน`}
+            {resultCount === undefined ? tx.raw("k315") : tx("k316", { p0: String(resultCount) })}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -781,11 +778,9 @@ export function TaskFilters({
     const panel = (inSheet: boolean) => (
       <div className="flex flex-col">
         <div className={cn("flex items-center justify-between gap-2 px-4", inSheet ? "pt-1 pr-11" : "pt-3.5")}>
-          <p className={cn("font-semibold", inSheet ? "text-base" : "text-sm")}>ตัวกรอง</p>
+          <p className={cn("font-semibold", inSheet ? "text-base" : "text-sm")}>{tx.raw("k313")}</p>
           {isFiltered && (
-            <button type="button" onClick={resetFilters} className="text-[13px] font-medium text-[var(--brand-green-dark)] underline-offset-2 hover:underline">
-              ล้างทั้งหมด
-            </button>
+            <button type="button" onClick={resetFilters} className="text-[13px] font-medium text-[var(--brand-green-dark)] underline-offset-2 hover:underline">{tx.raw("k317")}</button>
           )}
         </div>
 
@@ -793,16 +788,16 @@ export function TaskFilters({
             แผนก/ช่องเลือกคน มีเฉพาะหัวหน้า/เจ้าของ (พนักงานทั่วไปเห็นแค่ของตัวเองอยู่แล้ว ไม่ต้องโชว์) */}
         {availableDepartments.length > 1 && (
           <div className="px-4 pt-3">
-            <p className={sectionLabel}>แผนก</p>
+            <p className={sectionLabel}>{tx.raw("k296")}</p>
             <Select value={filters.departmentId} onValueChange={(v) => v && setFilters({ departmentId: v })}>
               <SelectTrigger className={cn("h-9 w-full rounded-[10px] text-[13px]", filters.departmentId !== "all" && "border-[var(--brand-green-dark)]/40 bg-[var(--accent)]")}>
-                <span className="w-[84px] shrink-0 text-left text-[var(--ink-soft)]">แผนก</span>
+                <span className="w-[84px] shrink-0 text-left text-[var(--ink-soft)]">{tx.raw("k296")}</span>
                 <span className="flex-1 truncate text-left font-medium">
-                  {filters.departmentId === "all" ? "ทุกแผนก" : (getDepartment(filters.departmentId)?.name ?? "แผนก")}
+                  {filters.departmentId === "all" ? tx.raw("k308") : (getDepartment(filters.departmentId)?.name ?? tx.raw("k296"))}
                 </span>
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
-                <SelectItem value="all">ทุกแผนก</SelectItem>
+                <SelectItem value="all">{tx.raw("k308")}</SelectItem>
                 {availableDepartments.map((d) => (
                   <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                 ))}
@@ -812,19 +807,19 @@ export function TaskFilters({
         )}
 
         <div className="px-4 pt-3">
-          <p className={sectionLabel}>คน</p>
+          <p className={sectionLabel}>{tx.raw("k318")}</p>
           {peopleInScope.length > 1 && (
             <div className="mb-1.5">
               <Select value={filters.assigneeId} onValueChange={(v) => v && setFilters({ assigneeId: v, ...(v !== "all" ? { assignedById: "all" } : {}) })}>
                 <SelectTrigger className={cn("h-9 w-full rounded-[10px] text-[13px]", filters.assigneeId !== "all" && "border-[var(--brand-green-dark)]/40 bg-[var(--accent)]")}>
-                  <span className="w-[84px] shrink-0 text-left text-[var(--ink-soft)]">ผู้รับผิดชอบ</span>
+                  <span className="w-[84px] shrink-0 text-left text-[var(--ink-soft)]">{tx.raw("k9")}</span>
                   <span className="flex-1 truncate text-left font-medium">
-                    {filters.assigneeId === "all" ? "ทุกคน" : filters.assigneeId === viewingAsUserId ? "ของฉัน" : (getUser(filters.assigneeId)?.name ?? "ผู้รับผิดชอบ")}
+                    {filters.assigneeId === "all" ? tx.raw("k300") : filters.assigneeId === viewingAsUserId ? tx.raw("k301") : (getUser(filters.assigneeId)?.name ?? tx.raw("k9"))}
                   </span>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
-                  <SelectItem value="all">ทุกคน</SelectItem>
-                  {viewerInScope && <SelectItem value={viewingAsUserId}>ของฉัน</SelectItem>}
+                  <SelectItem value="all">{tx.raw("k300")}</SelectItem>
+                  {viewerInScope && <SelectItem value={viewingAsUserId}>{tx.raw("k301")}</SelectItem>}
                   {restOfScope.map((u) => (
                     <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
                   ))}
@@ -833,27 +828,21 @@ export function TaskFilters({
             </div>
           )}
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={whoAll} className={chip(whoAll)} onClick={() => setFilters({ assigneeId: "all", assignedById: "all" })}>
-              ทุกคน
-            </button>
+            <button type="button" aria-pressed={whoAll} className={chip(whoAll)} onClick={() => setFilters({ assigneeId: "all", assignedById: "all" })}>{tx.raw("k300")}</button>
             <button
               type="button"
               aria-pressed={quickMineActive}
               className={chip(quickMineActive)}
               onClick={() => setFilters({ assigneeId: quickMineActive ? "all" : viewingAsUserId, assignedById: "all" })}
             >
-              <UserIcon className="h-3.5 w-3.5" />
-              งานของฉัน
-            </button>
+              <UserIcon className="h-3.5 w-3.5" />{tx.raw("k293")}</button>
             <button
               type="button"
               aria-pressed={quickTrackingActive}
               className={chip(quickTrackingActive)}
               onClick={() => setFilters({ assignedById: quickTrackingActive ? "all" : viewingAsUserId, assigneeId: "all" })}
             >
-              <Eye className="h-3.5 w-3.5" />
-              ที่ฉันมอบหมาย
-            </button>
+              <Eye className="h-3.5 w-3.5" />{tx.raw("k319")}</button>
           </div>
         </div>
 
@@ -862,16 +851,14 @@ export function TaskFilters({
         {/* ตัวกรองความสำคัญตัดทิ้งแล้ว (ผู้ใช้ขอ 18/10/2569 "เอาออกตรง filter อย่างเดียว") — จัดกลุ่มตามความสำคัญด้านล่างยังอยู่ */}
 
         {!inSheet && resultCount !== undefined && (
-          <p className="px-4 pt-3 text-[12.5px] text-[var(--ink-soft)]">
-            ตรงเงื่อนไข <b className="tabular-nums text-[var(--ink)]">{resultCount}</b> งาน · บอร์ดเปลี่ยนทันทีที่กด
-          </p>
+          <p className="px-4 pt-3 text-[12.5px] text-[var(--ink-soft)]">{tx.raw("k320")}<b className="tabular-nums text-[var(--ink)]">{resultCount}</b>{tx.raw("k321")}</p>
         )}
 
         {/* การแสดงผล — ไม่ใช่ตัวกรอง แยกไว้ล่างสุด และไม่นับเป็น "ใช้ตัวกรองอยู่" */}
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--line)] px-4 py-3">
           {groupBy && onGroupByChange && (
             <>
-              <span className="text-[12.5px] text-[var(--ink-soft)]">จัดกลุ่มตาม</span>
+              <span className="text-[12.5px] text-[var(--ink-soft)]">{tx.raw("k304")}</span>
               <span className="inline-flex gap-0.5 rounded-[9px] bg-[var(--bg-soft)] p-[3px]">
                 {GROUP_BY_CHOICES.map((g) => (
                   <button
@@ -897,9 +884,7 @@ export function TaskFilters({
             className={cn(chip(quickOverdueActive, true), "h-7 px-2.5 text-xs")}
             onClick={() => setFilters({ penalty: quickOverdueActive ? "all" : "overdue", quickView: "all" })}
           >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            เลยกำหนด
-          </button>
+            <AlertTriangle className="h-3.5 w-3.5" />{tx.raw("k285")}</button>
           <span className="ml-auto flex flex-wrap justify-end gap-1">
             {BOARD_KINDS.map((k) => {
               const on = boardKinds[k.id];
@@ -909,14 +894,14 @@ export function TaskFilters({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleBoardKind(k.id)}
-                  title={on ? `ซ่อน${k.label}บนบอร์ด` : `แสดง${k.label}บนบอร์ด`}
+                  title={on ? tx("k322", { p0: String(tx.label(k.label)) }) : tx("k323", { p0: String(tx.label(k.label)) })}
                   className={cn(
                     "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-xs transition-colors",
                     on ? "border-[var(--line)] bg-white text-[var(--ink)]" : "border-dashed border-[var(--line)] bg-transparent text-[var(--ink-faint)] line-through"
                   )}
                 >
                   <span>{k.icon}</span>
-                  {k.label}
+                  {tx.label(k.label)}
                   <span className="tabular-nums text-[var(--ink-soft)]">{boardKindCounts[k.id]}</span>
                 </button>
               );
@@ -929,13 +914,13 @@ export function TaskFilters({
 
     // ป้ายตัวกรองที่ใช้อยู่ บนแถบบน (จอคอม) — กด ✕ เอาออกทีละอันได้โดยไม่ต้องเปิดป๊อปอัป
     const activeTags: { key: string; label: string; warn?: boolean; clear: Partial<typeof filters> }[] = [
-      ...(quickMineActive ? [{ key: "mine", label: "งานของฉัน", clear: { assigneeId: "all" } }] : []),
+      ...(quickMineActive ? [{ key: "mine", label: tx.raw("k293"), clear: { assigneeId: "all" } }] : []),
       ...(!quickMineActive && filters.assigneeId !== "all"
-        ? [{ key: "who", label: getUser(filters.assigneeId)?.name ?? "ผู้รับผิดชอบ", clear: { assigneeId: "all" } }]
+        ? [{ key: "who", label: getUser(filters.assigneeId)?.name ?? tx.raw("k9"), clear: { assigneeId: "all" } }]
         : []),
-      ...(quickTrackingActive ? [{ key: "track", label: "ที่ฉันมอบหมาย", clear: { assignedById: "all" } }] : []),
-      ...(quickOverdueActive ? [{ key: "late", label: "เลยกำหนด", warn: true, clear: { penalty: "all" } }] : []),
-      ...(filters.departmentId !== "all" ? [{ key: "dept", label: getDepartment(filters.departmentId)?.name ?? "แผนก", clear: { departmentId: "all" } }] : []),
+      ...(quickTrackingActive ? [{ key: "track", label: tx.raw("k319"), clear: { assignedById: "all" } }] : []),
+      ...(quickOverdueActive ? [{ key: "late", label: tx.raw("k285"), warn: true, clear: { penalty: "all" } }] : []),
+      ...(filters.departmentId !== "all" ? [{ key: "dept", label: getDepartment(filters.departmentId)?.name ?? tx.raw("k296"), clear: { departmentId: "all" } }] : []),
     ] as { key: string; label: string; warn?: boolean; clear: Partial<typeof filters> }[];
 
     return (
@@ -951,11 +936,11 @@ export function TaskFilters({
                   t.warn ? "border-red-200 bg-red-50 text-[var(--chart-red)]" : "border-[var(--line)] bg-[var(--bg-soft)] text-[var(--ink)]"
                 )}
               >
-                <span className="max-w-[120px] truncate">{t.label}</span>
+                <span className="max-w-[120px] truncate">{tx.label(t.label)}</span>
                 <button
                   type="button"
                   onClick={() => setFilters({ ...t.clear, quickView: "all" })}
-                  aria-label={`เอา ${t.label} ออก`}
+                  aria-label={tx("k324", { p0: String(tx.label(t.label)) })}
                   className="flex h-5 w-5 items-center justify-center rounded-full opacity-70 hover:bg-black/5 hover:opacity-100"
                 >
                   <X className="h-3 w-3" />
@@ -969,7 +954,7 @@ export function TaskFilters({
         <button
           type="button"
           onClick={() => setMobileSheetOpen(true)}
-          aria-label={activeFilterCount > 0 ? `ตัวกรอง ใช้อยู่ ${activeFilterCount} รายการ` : "ตัวกรอง"}
+          aria-label={activeFilterCount > 0 ? tx("k325", { p0: String(activeFilterCount) }) : tx.raw("k313")}
           className={cn(
             "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95 sm:hidden",
             activeFilterCount > 0
@@ -1004,9 +989,7 @@ export function TaskFilters({
                         "border-[#cfd6e2] bg-[#eaeef5] text-[var(--brand-navy)] hover:-translate-y-px hover:border-[var(--brand-navy)]/50 hover:bg-[#dde3ee] hover:shadow-[0_2px_8px_rgba(27,37,55,0.12)]"
                 )}
               >
-                <SlidersHorizontal className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110" />
-                ตัวกรอง
-                {activeFilterCount > 0 && (
+                <SlidersHorizontal className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110" />{tx.raw("k313")}{activeFilterCount > 0 && (
                   <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-[var(--brand-navy)] tabular-nums">
                     {activeFilterCount}
                   </span>
@@ -1023,7 +1006,7 @@ export function TaskFilters({
         <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
           <SheetContent side="bottom" className="max-h-[88vh] gap-0 overflow-y-auto rounded-t-2xl">
             <SheetHeader className="sr-only">
-              <SheetTitle>ตัวกรอง</SheetTitle>
+              <SheetTitle>{tx.raw("k313")}</SheetTitle>
             </SheetHeader>
             <div className="pt-3">{panel(true)}</div>
             <SheetFooter className="sticky bottom-0 border-t border-[var(--line)] bg-white">
@@ -1031,7 +1014,7 @@ export function TaskFilters({
                 className="h-[46px] w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
                 onClick={() => setMobileSheetOpen(false)}
               >
-                {resultCount === undefined ? "ใช้ตัวกรอง" : `แสดง ${resultCount} งาน`}
+                {resultCount === undefined ? tx.raw("k315") : tx("k316", { p0: String(resultCount) })}
               </Button>
             </SheetFooter>
           </SheetContent>
@@ -1048,17 +1031,13 @@ export function TaskFilters({
         {fieldsNode}
         <div className="ml-auto flex items-end gap-2">
           {isFiltered && (
-            <Button variant="ghost" size="sm" className="h-8 px-2 text-[var(--ink-soft)]" onClick={resetFilters} aria-label="ล้างตัวกรอง">
-              ✕ ล้างตัวกรอง
-            </Button>
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-[var(--ink-soft)]" onClick={resetFilters} aria-label={tx.raw("k50")}>{tx.raw("k326")}</Button>
           )}
           <Button
             className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
             onClick={() => setNewTaskOpen(true)}
           >
-            <Plus className="h-4 w-4" />
-            สร้างงานใหม่
-          </Button>
+            <Plus className="h-4 w-4" />{tx.raw("k327")}</Button>
         </div>
       </div>
 
@@ -1080,9 +1059,7 @@ export function TaskFilters({
               : "border-[var(--line)] bg-white text-[var(--ink)] hover:bg-[var(--bg-soft)]"
           )}
         >
-          <SlidersHorizontal className={cn("h-4 w-4 shrink-0", activeFilterCount > 0 ? "text-[var(--brand-green-dark)]" : "text-[var(--ink-soft)]")} />
-          ตัวกรอง
-          {activeFilterCount > 0 && (
+          <SlidersHorizontal className={cn("h-4 w-4 shrink-0", activeFilterCount > 0 ? "text-[var(--brand-green-dark)]" : "text-[var(--ink-soft)]")} />{tx.raw("k313")}{activeFilterCount > 0 && (
             <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--brand-green-dark)] px-1 text-[10.5px] font-semibold text-white tabular-nums">
               {activeFilterCount}
             </span>
@@ -1092,9 +1069,7 @@ export function TaskFilters({
           className="ml-auto h-[42px] rounded-2xl bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
           onClick={() => setNewTaskOpen(true)}
         >
-          <Plus className="h-4 w-4" />
-          สร้างงานใหม่
-        </Button>
+          <Plus className="h-4 w-4" />{tx.raw("k327")}</Button>
       </div>
 
       {sheet}

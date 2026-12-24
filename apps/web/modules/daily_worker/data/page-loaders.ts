@@ -1,3 +1,4 @@
+import { emailLabel } from "@/lib/no-email";
 import "server-only";
 import { prisma } from "@smartboss/database";
 import { isUnlinkedOt, listPeople, workerCompanyOtPercent, workerRateOn } from "@/modules/requests/lib/data";
@@ -21,6 +22,7 @@ import { loadMonth } from "@/modules/daily_worker/lib/data";
 import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 import { redirect } from "next/navigation";
 import { bangkokToday, loadMyMonth } from "@/modules/daily_worker/lib/data";
+import { scanners, workerPanel } from "@/modules/daily_worker/lib/worker-account";
 import { workerLangFor } from "@/modules/daily_worker/lang-server";
 
 /**
@@ -79,6 +81,7 @@ async function home(session: OrgSession, params: Params) {
     for (const userId of data.unlinkedUserIds) await syncUserToWorkforce(userId, session.orgId, session.userId);
     data = await load();
   }
+  const departments = canManage ? await prisma.department.findMany({ where: { orgId: session.orgId }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
   // โหลดพลาด = null ให้หน้าเว็บบอก ตารางยังใช้ได้ตามปกติ
   const otList = data
     ? await loadOtList(session.orgId, data).catch((error: unknown) => {
@@ -86,7 +89,7 @@ async function home(session: OrgSession, params: Params) {
         return null;
       })
     : null;
-  return { data, otList };
+  return { data, departments, otList };
 }
 
 async function payLog(session: OrgSession, params: Params) {
@@ -155,7 +158,9 @@ async function today(session: OrgSession, params: Params) {
     for (const userId of data.unlinkedUserIds) await syncUserToWorkforce(userId, session.orgId, session.userId);
     data = await load();
   }
-  return { data };
+  // ยังไม่มีเครื่องสแกน = หัวหน้าติ๊กคนที่มาแทนได้
+  const noScanner = await scanners(session.orgId).then((d) => d.length === 0, () => false);
+  return { data, noScanner };
 }
 
 async function worker(session: OrgSession, params: Params) {
@@ -173,7 +178,8 @@ async function worker(session: OrgSession, params: Params) {
     employmentId,
     limit: 300,
   }).catch(() => []);
-  return { res, m, audit };
+  const panel = await workerPanel(session.orgId, employmentId).catch(() => null);
+  return { res, m, audit, panel };
 }
 
 async function payOt(session: OrgSession, params: Params) {
@@ -216,7 +222,7 @@ async function payOt(session: OrgSession, params: Params) {
     const workers = canLink
       ? (await listPeople(session.orgId))
           .filter((p) => p.isWorker && p.userId !== r.createdBy)
-          .map((p) => ({ id: p.userId, name: p.name, badge: "คนงาน", sub: [p.departmentName, p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
+          .map((p) => ({ id: p.userId, name: p.name, badge: "คนงาน", sub: [p.departmentName, emailLabel(p.email ?? "")].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
       : [];
     const note = await otScanNote(session.orgId, r);
     detail = { rate, workers, note, companyOtPercent: unlinked ? await workerCompanyOtPercent(session.orgId) : 0 };

@@ -1,3 +1,4 @@
+import { emailLabel } from "@/lib/no-email";
 import { readData } from "@/lib/data-api/read";
 import { canAssignAnyRole } from "@/modules/admin/data/role-authority";
 import Link from "next/link";
@@ -70,7 +71,7 @@ export default async function AdminUserDetailPage({
         {/* ─── ข้อมูลพื้นฐาน ─── */}
         <SectionCard title="ข้อมูลผู้ใช้">
           <p className="mb-3 text-sm text-(--ink-soft)">
-            {user.email}
+            {emailLabel(user.email)}
             {!user.isActive && (
               <span className="ml-2">
                 <Pill color="#DC2626">ปิดใช้งาน</Pill>
@@ -302,6 +303,7 @@ export default async function AdminUserDetailPage({
         )}
 
         {canManage && <LineLinkCard userId={user.id} />}
+
         {canManage && (
           <>
             {/* ─── รหัสผ่าน ─── */}

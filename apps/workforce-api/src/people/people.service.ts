@@ -268,16 +268,25 @@ export class PeopleService {
     });
   }
 
-  /** แก้ประเภทการจ้าง — ไม่แตะอัตราค่าจ้าง (compensation มี pay_basis ของตัวเอง) */
-  async updateEmployment(id: string, input: { employment_type: string }): Promise<Employment> {
+  /** แก้ประเภทการจ้าง/วันเริ่มงาน — ไม่แตะอัตราค่าจ้าง (compensation มี pay_basis ของตัวเอง) */
+  async updateEmployment(
+    id: string,
+    input: { employment_type?: string | undefined; hired_on?: string | undefined },
+  ): Promise<Employment> {
     return this.uow.run(async (uow) => {
       const before = await this.loadEmploymentInScope(uow, id);
-      if (before.employmentType === input.employment_type) {
+      const employmentType = input.employment_type ?? before.employmentType;
+      const hiredOn = input.hired_on ?? before.hiredOn;
+      if (before.employmentType === employmentType && before.hiredOn === hiredOn) {
         return toEmployment(before, await this.nameFormat(uow.tx));
       }
-      const after = await this.repository.updateEmployment(uow.tx, id, {
-        employmentType: input.employment_type,
-      });
+      if (
+        before.terminatedOn !== null &&
+        LocalDate.parse(before.terminatedOn).isBefore(LocalDate.parse(hiredOn))
+      ) {
+        throw AppError.validation('hired_on must not be after terminated_on');
+      }
+      const after = await this.repository.updateEmployment(uow.tx, id, { employmentType, hiredOn });
       if (after === undefined) throw AppError.notFound('employment');
 
       await uow.audit({

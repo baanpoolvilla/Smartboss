@@ -12,6 +12,8 @@ import type { ZipListing } from "@/lib/zip-listing";
 
 import { AudioView, VideoView } from "./media-view";
 import { Zoomable } from "./zoomable";
+import { useCommonTx } from "@/lib/area-tx/common";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 // ไลบรารีหนัก (three.js / SheetJS / ตัวอ่านอีเมล) โหลดเฉพาะตอนเปิดไฟล์ชนิดนั้น
 const ModelView = dynamic(() => import("./model-view").then((m) => m.ModelView), { ssr: false });
@@ -35,6 +37,7 @@ export function downloadHref(f: PreviewFile): string {
 }
 
 export function FilePreview({ file, onClose }: { file: PreviewFile; onClose: () => void }) {
+  const tx = useCommonTx();
   useBackToClose(true, onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -53,9 +56,9 @@ export function FilePreview({ file, onClose }: { file: PreviewFile; onClose: () 
   const btn = `inline-flex ${btnBase}`;
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex flex-col bg-neutral-900" role="dialog" aria-modal="true" aria-label={`ดูไฟล์ ${file.name}`} data-testid="file-preview" data-no-preview>
+    <div className="fixed inset-0 z-[200] flex flex-col bg-neutral-900" role="dialog" aria-modal="true" aria-label={tx("k102", { p0: String(file.name) })} data-testid="file-preview" data-no-preview>
       <div className="flex shrink-0 items-center gap-2 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-white sm:px-4">
-        <button type="button" onClick={onClose} className={`${btn} w-10 justify-center px-0`} aria-label="ปิด">
+        <button type="button" onClick={onClose} className={`${btn} w-10 justify-center px-0`} aria-label={tx.raw("k28")}>
           <X className="h-5 w-5" />
         </button>
         <span className="flex h-8 w-7 shrink-0 flex-col items-center justify-center rounded bg-white/15">
@@ -63,11 +66,10 @@ export function FilePreview({ file, onClose }: { file: PreviewFile; onClose: () 
           <span className="text-[7px] font-bold uppercase leading-none">{ext.slice(0, 4)}</span>
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={file.name}>{file.name}</span>
-        <a href={fileUrlWithName(file.url, file.name)} target="_blank" rel="noreferrer" className={`hidden sm:inline-flex ${btnBase}`} title="เปิดในแท็บใหม่">
-          <ExternalLink className="h-4 w-4" /> เปิดในแท็บใหม่
-        </a>
-        <a href={downloadHref(file)} className={btn} title="ดาวน์โหลด" data-testid="file-preview-download">
-          <Download className="h-4 w-4" /> <span className="hidden sm:inline">ดาวน์โหลด</span>
+        <a href={fileUrlWithName(file.url, file.name)} target="_blank" rel="noreferrer" className={`hidden sm:inline-flex ${btnBase}`} title={tx.raw("k103")}>
+          <ExternalLink className="h-4 w-4" />{tx.raw("k104")}</a>
+        <a href={downloadHref(file)} className={btn} title={tx.raw("k105")} data-testid="file-preview-download">
+          <Download className="h-4 w-4" /> <span className="hidden sm:inline">{tx.raw("k105")}</span>
         </a>
       </div>
       <div className="min-h-0 flex-1 overflow-auto" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -123,6 +125,7 @@ function ImageView({ file, onFail }: { file: PreviewFile; onFail: () => void }) 
 
 /** Photoshop: ภาพรวมทั้งไฟล์ (ภาพที่ Photoshop บันทึกไว้ในไฟล์) — ไม่ได้แยกเลเยอร์ */
 function PsdView({ file, onFail }: { file: PreviewFile; onFail: () => void }) {
+  const tx = useCommonTx();
   const [src, setSrc] = useState<string | null>(null);
   const [dims, setDims] = useState("");
   const [width, setWidth] = useState(1200);
@@ -140,7 +143,7 @@ function PsdView({ file, onFail }: { file: PreviewFile; onFail: () => void }) {
         if (!blob) throw new Error("blob");
         objectUrl = URL.createObjectURL(blob);
         if (!live) return URL.revokeObjectURL(objectUrl);
-        setDims(`${psd.width} × ${psd.height} px · ${psd.children?.length ?? 0} เลเยอร์`);
+        setDims(tx("k106", { p0: String(psd.width), p1: String(psd.height), p2: String(psd.children?.length ?? 0) }));
         setWidth(psd.width);
         setSrc(objectUrl);
       } catch {
@@ -157,7 +160,7 @@ function PsdView({ file, onFail }: { file: PreviewFile; onFail: () => void }) {
     return (
       <Center>
         <Loader2 className="h-7 w-7 animate-spin" />
-        <p className="mt-3 text-sm">กำลังเปิดไฟล์ Photoshop…</p>
+        <p className="mt-3 text-sm">{tx.raw("k107")}</p>
       </Center>
     );
   }
@@ -165,7 +168,7 @@ function PsdView({ file, onFail }: { file: PreviewFile; onFail: () => void }) {
     <Zoomable baseWidth={width}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={file.name} className="block h-auto w-full rounded bg-[repeating-conic-gradient(#ddd_0_25%,#fff_0_50%)] bg-[length:16px_16px] shadow-lg" data-testid="file-preview-psd" />
-      <p className="mt-2 text-center text-xs text-white/70">{dims} — ภาพรวมทั้งไฟล์ ดาวน์โหลดไปเปิดใน Photoshop เพื่อแก้เลเยอร์</p>
+      <p className="mt-2 text-center text-xs text-white/70">{dims}{tx.raw("k108")}</p>
     </Zoomable>
   );
 }
@@ -179,6 +182,7 @@ function fmtSize(n: number | null): string {
 
 /** zip / rar / 7z / tar / gz: รายชื่อไฟล์ข้างใน */
 function ArchiveView({ file, onFail }: { file: PreviewFile; onFail: () => void }) {
+  const tx = useCommonTx();
   const [list, setList] = useState<ZipListing | null>(null);
   useEffect(() => {
     let live = true;
@@ -205,16 +209,15 @@ function ArchiveView({ file, onFail }: { file: PreviewFile; onFail: () => void }
   if (list.entries.length === 0) {
     return (
       <Center>
-        <p className="text-base font-semibold" data-testid="file-preview-zip-empty">ไฟล์บีบอัดนี้ไม่มีไฟล์ข้างใน</p>
+        <p className="text-base font-semibold" data-testid="file-preview-zip-empty">{tx.raw("k109")}</p>
         <a href={downloadHref(file)} className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-neutral-900">
-          <Download className="h-4 w-4" /> ดาวน์โหลด
-        </a>
+          <Download className="h-4 w-4" />{tx.raw("k110")}</a>
       </Center>
     );
   }
   return (
     <div className="mx-auto max-w-[900px] px-2 pb-8 pt-2 sm:px-6">
-      <p className="mb-2 text-sm text-white/80">ในไฟล์บีบอัดมี {files.length.toLocaleString()} ไฟล์ — ดาวน์โหลดแล้วแตกไฟล์เพื่อเปิดใช้งาน</p>
+      <p className="mb-2 text-sm text-white/80">{tx.raw("k111")}{files.length.toLocaleString()}{tx.raw("k112")}</p>
       <ul className="divide-y divide-neutral-100 overflow-hidden rounded bg-white text-[13px] text-neutral-900" data-testid="file-preview-zip">
         {list.entries.map((e, i) => {
           const depth = e.name.replace(/\/$/, "").split("/").length - 1;
@@ -228,7 +231,7 @@ function ArchiveView({ file, onFail }: { file: PreviewFile; onFail: () => void }
           );
         })}
       </ul>
-      {list.total > list.entries.length && <p className="py-2 text-center text-xs text-white/70">แสดง {list.entries.length.toLocaleString()} รายการแรกจาก {list.total.toLocaleString()}</p>}
+      {list.total > list.entries.length && <p className="py-2 text-center text-xs text-white/70">{tx.raw("k113")}{list.entries.length.toLocaleString()}{tx.raw("k114")}{list.total.toLocaleString()}</p>}
     </div>
   );
 }
@@ -236,6 +239,7 @@ function ArchiveView({ file, onFail }: { file: PreviewFile; onFail: () => void }
 type Info = { state: "loading" } | { state: "ok"; pages: number; total: number } | { state: "busy" } | { state: "none" };
 
 function PagesView({ file }: { file: PreviewFile }) {
+  const tx = useCommonTx();
   const [info, setInfo] = useState<Info>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -258,14 +262,14 @@ function PagesView({ file }: { file: PreviewFile }) {
     return (
       <Center>
         <Loader2 className="h-7 w-7 animate-spin" />
-        <p className="mt-3 text-sm">กำลังเตรียมไฟล์ให้ดู… ไฟล์ Word / Excel / PowerPoint ครั้งแรกอาจใช้เวลาสักครู่</p>
+        <p className="mt-3 text-sm">{tx.raw("k115")}</p>
       </Center>
     );
   }
   if (info.state === "busy") {
     return (
       <Center>
-        <p className="text-sm">ตอนนี้เครื่องกำลังเตรียมไฟล์อื่นอยู่</p>
+        <p className="text-sm">{tx.raw("k116")}</p>
         <button
           type="button"
           onClick={() => {
@@ -274,8 +278,7 @@ function PagesView({ file }: { file: PreviewFile }) {
           }}
           className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-neutral-900"
         >
-          <RotateCw className="h-4 w-4" /> ลองอีกครั้ง
-        </button>
+          <RotateCw className="h-4 w-4" />{tx.raw("k117")}</button>
       </Center>
     );
   }
@@ -287,7 +290,7 @@ function PagesView({ file }: { file: PreviewFile }) {
           <PageImage key={i} file={file} page={i + 1} />
         ))}
         <p className="py-2 text-center text-xs text-white/70">
-          {info.pages === 1 && info.total === 1 ? "" : info.total > info.pages ? `แสดง ${info.pages} หน้าแรกจาก ${info.total} หน้า — ดาวน์โหลดเพื่อดูทั้งหมด` : `ทั้งหมด ${info.total} หน้า`}
+          {info.pages === 1 && info.total === 1 ? "" : info.total > info.pages ? tx("k118", { p0: String(info.pages), p1: String(info.total) }) : tx("k119", { p0: String(info.total) })}
         </p>
       </div>
     </Zoomable>
@@ -295,14 +298,14 @@ function PagesView({ file }: { file: PreviewFile }) {
 }
 
 function PageImage({ file, page }: { file: PreviewFile; page: number }) {
+  const tx = useCommonTx();
   const [failed, setFailed] = useState(false);
   const [n, setN] = useState(0);
   if (failed) {
     return (
       <div className="flex aspect-[1/1.3] w-full items-center justify-center rounded bg-white/10 text-sm text-white">
         <button type="button" onClick={() => { setFailed(false); setN((x) => x + 1); }} className="inline-flex items-center gap-1.5 underline">
-          <RotateCw className="h-4 w-4" /> โหลดหน้า {page} ไม่สำเร็จ แตะเพื่อลองใหม่
-        </button>
+          <RotateCw className="h-4 w-4" />{tx.raw("k120")}{page}{tx.raw("k121")}</button>
       </div>
     );
   }
@@ -310,7 +313,7 @@ function PageImage({ file, page }: { file: PreviewFile; page: number }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={`${previewApi(file.url, { page })}${n ? `&r=${n}` : ""}`}
-      alt={`หน้า ${page}`}
+      alt={tx("k122", { p0: String(page) })}
       loading={page <= 2 ? "eager" : "lazy"}
       decoding="async"
       onError={() => setFailed(true)}
@@ -320,6 +323,7 @@ function PageImage({ file, page }: { file: PreviewFile; page: number }) {
 }
 
 function TextView({ file, ext }: { file: PreviewFile; ext: string }) {
+  const tx = useCommonTx();
   const [text, setText] = useState<string | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -347,7 +351,7 @@ function TextView({ file, ext }: { file: PreviewFile; ext: string }) {
       </Center>
     );
   }
-  const cut = truncated ? <p className="py-2 text-center text-xs text-white/70">ไฟล์ยาวเกินจะแสดงทั้งหมด — ดาวน์โหลดเพื่อดูส่วนที่เหลือ</p> : null;
+  const cut = truncated ? <p className="py-2 text-center text-xs text-white/70">{tx.raw("k123")}</p> : null;
   if (ext === "html" || ext === "htm") {
     // กรอบแยก: สคริปต์ในไฟล์รันได้ แต่ไม่มี allow-same-origin จึงแตะคุกกี้/หน้าแอปไม่ได้
     return (
@@ -385,7 +389,7 @@ function TextView({ file, ext }: { file: PreviewFile; ext: string }) {
             </tbody>
           </table>
         </div>
-        {rows.length >= 500 && <p className="py-2 text-center text-xs text-white/70">แสดง 500 แถวแรก — ดาวน์โหลดเพื่อดูทั้งหมด</p>}
+        {rows.length >= 500 && <p className="py-2 text-center text-xs text-white/70">{tx.raw("k124")}</p>}
         {cut}
       </div>
     );
@@ -399,15 +403,16 @@ function TextView({ file, ext }: { file: PreviewFile; ext: string }) {
 }
 
 /** บอกทางออกตามชนิดไฟล์ — ไฟล์ CAD/SketchUp ไม่มีตัวเปิดบนเว็บ */
-function noPreviewHint(file: PreviewFile): string {
+function noPreviewHint(tx: AreaTx, file: PreviewFile): string {
   const ext = extOfName(file.name) || extOfName(file.url);
-  if (ext === "dwg") return "ไฟล์ AutoCAD (.dwg) เปิดบนเว็บไม่ได้ — ดาวน์โหลดไปเปิดในโปรแกรม หรือขอผู้ส่งเป็น .dxf หรือ PDF จะดูในแอปได้เลย";
+  if (ext === "dwg") return tx.raw("k125");
   if (ext === "skp" || ext === "rvt" || ext === "rfa" || ext === "3ds" || ext === "max" || ext === "blend")
-    return "ไฟล์งานออกแบบนี้เปิดบนเว็บไม่ได้ — ดาวน์โหลดไปเปิดในโปรแกรม หรือขอผู้ส่ง Export เป็น .glb หรือ PDF จะดูในแอปได้เลย";
-  return "ดาวน์โหลดไปเปิดในเครื่องได้เลย";
+    return tx.raw("k126");
+  return tx.raw("k127");
 }
 
 function NoPreview({ file }: { file: PreviewFile }) {
+  const tx = useCommonTx();
   const thumb = docThumbSrc({ url: file.url });
   const [thumbOk, setThumbOk] = useState(true);
   return (
@@ -416,11 +421,10 @@ function NoPreview({ file }: { file: PreviewFile }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={thumb} alt="" onError={() => setThumbOk(false)} className="mb-4 max-h-[45vh] w-auto rounded bg-white shadow-lg" />
       )}
-      <p className="text-base font-semibold" data-testid="file-preview-none">ไฟล์นี้ดูในแอปไม่ได้</p>
-      <p className="mt-1 max-w-md text-sm text-white/70">{noPreviewHint(file)}</p>
+      <p className="text-base font-semibold" data-testid="file-preview-none">{tx.raw("k128")}</p>
+      <p className="mt-1 max-w-md text-sm text-white/70">{noPreviewHint(tx, file)}</p>
       <a href={downloadHref(file)} className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-neutral-900">
-        <Download className="h-4 w-4" /> ดาวน์โหลด
-      </a>
+        <Download className="h-4 w-4" />{tx.raw("k110")}</a>
     </Center>
   );
 }

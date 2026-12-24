@@ -60,6 +60,8 @@ export function formatDateTimeShort(input: string | Date) {
 }
 
 const THAI_WEEKDAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+const EN_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const THAI_MONTHS = [
   "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
   "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
@@ -75,39 +77,40 @@ const THAI_MONTHS = [
  * formatDate's own comment) precisely so the exact wording can't drift
  * between a server render and a browser's own ICU data; same reasoning
  * applies here, just for a tooltip instead of the main text. */
-export function formatDateTimeFull(input: string | Date) {
+export function formatDateTimeFull(input: string | Date, en = false) {
   const d = typeof input === "string" ? new Date(input) : input;
   const time = d.toLocaleTimeString(TH_LOCALE, { hour: "numeric", minute: "2-digit" });
+  if (en) return `${EN_WEEKDAYS[d.getDay()]} ${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()} at ${time}`;
   return `วัน${THAI_WEEKDAYS[d.getDay()]}ที่ ${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear()} เวลา ${time} น.`;
 }
 
-export function relativeTime(input: string | Date) {
+export function relativeTime(input: string | Date, en = false) {
   const d = typeof input === "string" ? new Date(input) : input;
   const diffMs = nowMs() - d.getTime();
   const diffMin = Math.round(diffMs / 60000);
-  if (diffMin < 1) return "เมื่อสักครู่";
-  if (diffMin < 60) return `${diffMin} นาทีที่แล้ว`;
+  if (diffMin < 1) return en ? "Just now" : "เมื่อสักครู่";
+  if (diffMin < 60) return en ? `${diffMin} min ago` : `${diffMin} นาทีที่แล้ว`;
   const diffHr = Math.round(diffMin / 60);
-  if (diffHr < 24) return `${diffHr} ชม. ที่แล้ว`;
+  if (diffHr < 24) return en ? `${diffHr} hr ago` : `${diffHr} ชม. ที่แล้ว`;
   const diffDay = Math.round(diffHr / 24);
-  if (diffDay < 30) return `${diffDay} วันที่แล้ว`;
+  if (diffDay < 30) return en ? `${diffDay} day${diffDay === 1 ? "" : "s"} ago` : `${diffDay} วันที่แล้ว`;
   return formatShortDate(d);
 }
 
 /** "วันนี้ · 07/08/2026" / "เมื่อวาน · ..." / plain date — for a feed's day separators. Local calendar day, not the UTC-midnight convention `formatDate` otherwise assumes (this reads a real timestamp, not a date-only field). */
-export function dayLabelFor(input: string | Date): string {
+export function dayLabelFor(input: string | Date, en = false): string {
   const d = typeof input === "string" ? new Date(input) : input;
   const dayStr = localDateStr(d);
   const dateLabel = formatDate(d);
-  if (dayStr === todayIso()) return `วันนี้ · ${dateLabel}`;
+  if (dayStr === todayIso()) return `${en ? "Today" : "วันนี้"} · ${dateLabel}`;
   const yesterday = now();
   yesterday.setDate(yesterday.getDate() - 1);
-  if (dayStr === localDateStr(yesterday)) return `เมื่อวาน · ${dateLabel}`;
+  if (dayStr === localDateStr(yesterday)) return `${en ? "Yesterday" : "เมื่อวาน"} · ${dateLabel}`;
   return dateLabel;
 }
 
 /** Splits a chronologically-sorted list into day-labeled runs, for a feed's "— วันนี้ · 07/08/2026 —" separators. Assumes items are already in date order — it only watches for the calendar day changing, it doesn't sort. */
-export function groupByDay<T>(items: T[], getDate: (item: T) => string): { key: string; label: string; items: T[] }[] {
+export function groupByDay<T>(items: T[], getDate: (item: T) => string, en = false): { key: string; label: string; items: T[] }[] {
   const groups: { key: string; label: string; items: T[] }[] = [];
   for (const item of items) {
     const d = new Date(getDate(item));
@@ -116,7 +119,7 @@ export function groupByDay<T>(items: T[], getDate: (item: T) => string): { key: 
     if (lastGroup && lastGroup.key === key) {
       lastGroup.items.push(item);
     } else {
-      groups.push({ key, label: dayLabelFor(d), items: [item] });
+      groups.push({ key, label: dayLabelFor(d, en), items: [item] });
     }
   }
   return groups;

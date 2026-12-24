@@ -6,6 +6,7 @@ import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useNotificationStore } from "@/modules/report_task/store/notification-store";
 import { useTaskReviewSettingsStore } from "@/modules/report_task/store/task-review-settings-store";
 import { projectTaskIds, taskNavBadgeCount } from "./task-review-nav-badge";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
  * จุดแดงที่เมนู "โปรเจกต์" — สูตรเดียวกับ TaskReviewNavBadge (รอตรวจที่เราเป็นคน
@@ -14,6 +15,7 @@ import { projectTaskIds, taskNavBadgeCount } from "./task-review-nav-badge";
  * โปรเจกหรือหัวหน้าอะไรให้แจ้งเตือนแบบของ task ด้วย")
  */
 export function ProjectNavBadge() {
+  const tx = useReportSharedTx();
   const tasks = useTaskStore((s) => s.tasks);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const reviewSettings = useTaskReviewSettingsStore((s) => s.settings);
@@ -28,8 +30,8 @@ export function ProjectNavBadge() {
   return (
     <span
       className="ml-auto flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-(--danger) px-1 text-[10px] font-bold text-white"
-      aria-label={`มีเรื่องในโปรเจกต์รอคุณ ${count} รายการ`}
-      title={`มีเรื่องในโปรเจกต์รอคุณ ${count} รายการ`}
+      aria-label={tx("k234", { p0: String(count) })}
+      title={tx("k234", { p0: String(count) })}
     >
       {count > 9 ? "9+" : count}
     </span>

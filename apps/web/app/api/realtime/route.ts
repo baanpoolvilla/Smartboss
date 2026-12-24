@@ -1,4 +1,5 @@
-import { mustSetupTwoFactor, requireOrg } from "@smartboss/auth";
+import { cookies } from "next/headers";
+import { COOKIE_ACCESS, loadAuthUser, mustSetupTwoFactor, requireOrg, verifyAccessToken } from "@smartboss/auth";
 
 import { clearPresenceIfIdle, subscribeUser, touchPresence, type RealtimeEvent } from "@/lib/realtime/server";
 import { isWorkerUser } from "@/lib/worker-role";
@@ -24,6 +25,12 @@ export async function GET(request: Request) {
   const encoder = new TextEncoder();
   const worker = await isWorkerUser(userId);
   const orgChan = orgChannelId(session.orgId);
+  // คนงาน: เครื่องเก่าต้องหยุดได้รับข้อความทันทีที่สแกน QR เครื่องใหม่/ปิดแชท/เลิกจ้าง (23/12/2569)
+  const issuedAt = worker ? ((await verifyAccessToken((await cookies()).get(COOKIE_ACCESS)?.value ?? ""))?.iat ?? 0) : 0;
+  const stillIn = async () => {
+    const user = await loadAuthUser(userId);
+    return !!user && !(user.sessionsFrom && issuedAt < Math.floor(user.sessionsFrom.getTime() / 1000));
+  };
 
   let cleanup = () => {};
   const stream = new ReadableStream<Uint8Array>({
@@ -43,6 +50,15 @@ export async function GET(request: Request) {
       touchPresence(userId);
 
       const unsubscribe = subscribeUser(userId, session.orgId, (event: RealtimeEvent) => {
+        if (event.type === "session.ended") {
+          // บอกเครื่องนั้นก่อนปิดท่อ ให้หน้าจอออกจากแชทที่ค้างอยู่ (lib/realtime-client.ts)
+          const end = () => {
+            send(`data: ${JSON.stringify({ type: "session.ended" })}\n\n`);
+            cleanup();
+          };
+          if (worker) stillIn().then((ok) => ok || end(), end);
+          return;
+        }
         // คนงานไม่อยู่ในห้องรวมทั้งบริษัท — ไม่ส่งเหตุการณ์ของห้องนั้น (ข้อความ/พิมพ์อยู่/อ่านแล้ว) ให้คนงาน
         if (worker && (event as { channelId?: string }).channelId === orgChan) return;
         send(`data: ${JSON.stringify(event)}\n\n`);

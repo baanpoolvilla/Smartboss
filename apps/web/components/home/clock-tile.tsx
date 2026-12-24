@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Clock } from "lucide-react";
 import { CLOCK_CHANGED_EVENT, clockState } from "@/modules/hr/lib/clock-state";
+import type { AreaTx } from "@/lib/area-tx/core";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * ไอคอน "ลงเวลา" บนหน้าแรก — กดแล้วเปิดหน้าลงเวลา (/clock) ที่มีปุ่มใหญ่ให้กดอีกที
@@ -32,8 +34,8 @@ interface TodayPayload {
   mustClock?: boolean;
 }
 
-function hhmm(iso: string): string {
-  return new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+function hhmm(tx: AreaTx, iso: string): string {
+  return new Date(iso).toLocaleTimeString(tx.en ? "en-GB" : "th-TH", { hour: "2-digit", minute: "2-digit" });
 }
 
 /**
@@ -88,7 +90,7 @@ function writeStored(userId: string, state: ClockState) {
  */
 const inflight = new Map<string, Promise<ClockState | null>>();
 
-function loadClockState(userId: string): Promise<ClockState | null> {
+function loadClockState(tx: AreaTx, userId: string): Promise<ClockState | null> {
   const pending = inflight.get(userId);
   if (pending) return pending;
   const run = (async (): Promise<ClockState | null> => {
@@ -99,8 +101,8 @@ function loadClockState(userId: string): Promise<ClockState | null> {
       if (payload.mustClock === false) return { kind: "hidden" };
       // ตรรกะเดียวกับปุ่มในหน้าลงเวลา (นับสแกนนิ้ว + กะข้ามคืน) — modules/hr/lib/clock-state.ts
       const { open, firstIn, lastOut } = clockState(payload.events ?? [], payload.carriedIn ?? null);
-      if (open) return { kind: "out", since: firstIn ? hhmm(firstIn.capturedAt) : "" };
-      if (lastOut) return { kind: "done", since: firstIn ? hhmm(firstIn.capturedAt) : null, at: hhmm(lastOut.capturedAt) };
+      if (open) return { kind: "out", since: firstIn ? hhmm(tx, firstIn.capturedAt) : "" };
+      if (lastOut) return { kind: "done", since: firstIn ? hhmm(tx, firstIn.capturedAt) : null, at: hhmm(tx, lastOut.capturedAt) };
       return { kind: "in" };
     } catch {
       return null;
@@ -116,6 +118,7 @@ function loadClockState(userId: string): Promise<ClockState | null> {
 const noopSubscribe = () => () => {};
 
 export function useClockState(userId: string): ClockState {
+  const tx = useShellTx();
   const [fetched, setState] = useState<ClockState>(() => lastKnown.get(userId) ?? { kind: "loading" });
   // ยังไม่มีคำตอบ (เพิ่งเปิดแอป) → ใช้ที่จำไว้ในเครื่องไปก่อน
   // useSyncExternalStore: ฝั่งเซิร์ฟเวอร์ไม่มี localStorage (null) แล้วเครื่องค่อยสลับเป็นค่าที่จำไว้ก่อนวาดจอ
@@ -130,7 +133,7 @@ export function useClockState(userId: string): ClockState {
   useEffect(() => {
     let cancelled = false;
     const load = () =>
-      loadClockState(userId).then((next) => {
+      loadClockState(tx, userId).then((next) => {
         if (cancelled) return;
         if (next === null) {
           // มีคำตอบเดิมอยู่แล้วก็คงไว้ — เน็ตสะดุดไม่ควรทำให้ไอคอนเปลี่ยนเป็นสีเทา
@@ -157,18 +160,19 @@ export function useClockState(userId: string): ClockState {
 }
 
 export function ClockTile({ userId }: { userId: string }) {
+  const tx = useShellTx();
   const state = useClockState(userId);
   // ยังไม่รู้ว่าต้องลงเวลาไหม = ยังไม่โชว์ — ไม่ให้คนที่ไม่ต้องลงเห็นไอคอนแวบขึ้นมาแล้วหายไป
   if (state.kind === "hidden" || state.kind === "loading") return null;
 
   const look =
     state.kind === "in"
-      ? { bg: "var(--tone-ok, #16a34a)", label: "เข้างาน", sub: "ยังไม่ลงเวลา" }
+      ? { bg: "var(--tone-ok, #16a34a)", label: tx.raw("k1"), sub: tx.raw("k2") }
       : state.kind === "out"
-        ? { bg: "var(--tone-warn, #ea580c)", label: "ออกงาน", sub: `เข้า ${state.since}` }
+        ? { bg: "var(--tone-warn, #ea580c)", label: tx.raw("k3"), sub: tx("k4", { p0: String(state.since) }) }
         : state.kind === "done"
-          ? { bg: "var(--ink-soft)", label: "ลงเวลาแล้ว", sub: state.since ? `${state.since}–${state.at}` : `ออก ${state.at}` }
-          : { bg: "var(--ink-soft)", label: "ลงเวลา", sub: "" };
+          ? { bg: "var(--ink-soft)", label: tx.raw("k5"), sub: state.since ? `${state.since}–${state.at}` : tx("k6", { p0: String(state.at) }) }
+          : { bg: "var(--ink-soft)", label: tx.raw("k7"), sub: "" };
 
   return (
     // มือถือ: ซ่อน — ปุ่มกลางของแถบเมนูล่างทำหน้าที่เดียวกันแล้ว ("ถ้ามีล่างแล้วข้างบนไม่มีก็ได้")

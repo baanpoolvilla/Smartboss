@@ -15,6 +15,7 @@ import { PushBanner } from "./push-banner";
 import { ChatSettings } from "./chat-settings";
 
 import { NewMentionsScroll } from "@/components/new-mentions-scroll";
+import { useChatTx } from "@/lib/area-tx/chat";
 type Tab = "all" | "dm" | "group" | "unread";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -39,6 +40,7 @@ export function ChannelAvatar({
   online?: boolean;
   size?: string;
 }) {
+  const tx = useChatTx();
   // คนที่หยุดวันนี้: ป้าย OFF อยู่ตำแหน่งเดียวกับจุดเขียว — ขึ้นป้ายแทน ไม่ซ้อนกัน
   const dmOtherId = channel.type === "dm" ? (channel.memberIds.find((id) => id !== meId) ?? channel.id) : "";
   const off = useChatStore((s) => Boolean(dmOtherId && s.offIds[dmOtherId]));
@@ -48,7 +50,7 @@ export function ChannelAvatar({
     return (
       <div className="relative shrink-0">
         <ChatAvatar name={other?.name ?? "?"} src={other?.avatarUrl} colorKey={otherId} className={size} />
-        {online && !off && <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-(--bg) bg-[#22c55e]" aria-label="ออนไลน์" />}
+        {online && !off && <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-(--bg) bg-[#22c55e]" aria-label={tx.raw("k108")} />}
         <OffBadge userId={otherId} />
       </div>
     );
@@ -59,7 +61,7 @@ export function ChannelAvatar({
       <div
         className={cn("flex shrink-0 items-center justify-center rounded-full text-white", size)}
         style={{ background: "linear-gradient(155deg,#6fcf63,#3a9a2f)" }}
-        title="ระบบลงเวลา"
+        title={tx.raw("k109")}
       >
         <Clock className="h-[50%] w-[50%]" />
       </div>
@@ -68,7 +70,7 @@ export function ChannelAvatar({
   // ห้อง "คำขออนุมัติ" (ผู้ใช้ 18/11/2569) — รูปปฏิทินสีส้มของระบบเสมอ แยกจากห้องลงเวลา
   if (isApproveChannelId(channel.id)) {
     return (
-      <div className={cn("flex shrink-0 items-center justify-center rounded-full bg-[#ea7a1f] text-white", size)} title="คำขออนุมัติ">
+      <div className={cn("flex shrink-0 items-center justify-center rounded-full bg-[#ea7a1f] text-white", size)} title={tx.raw("k110")}>
         <CalendarCheck className="h-[50%] w-[50%]" />
       </div>
     );
@@ -91,7 +93,7 @@ export function ChannelAvatar({
   }
   // รูปที่คนสร้างกลุ่ม / แอดมินแชทตั้งไว้ (room-info.tsx)
   if (channel.avatarUrl) {
-    return <ChatAvatar name={channel.name ?? "กลุ่ม"} src={channel.avatarUrl} colorKey={channel.id} className={size} />;
+    return <ChatAvatar name={channel.name ?? tx.raw("k111")} src={channel.avatarUrl} colorKey={channel.id} className={size} />;
   }
   const Icon = channel.type === "org" ? Building2 : Users;
   const color = channel.type === "org" ? ORG_COLOR : undefined;
@@ -120,9 +122,10 @@ const ChannelRow = memo(function ChannelRow({
   online: boolean;
   onSelect: (id: string) => void;
 }) {
+  const tx = useChatTx();
   const [menu, setMenu] = useState(false);
   const setPrefsLocal = useChatStore((s) => s.setPrefsLocal);
-  const title = channelTitle(channel, meId, users);
+  const title = channelTitle(channel, meId, users, tx.en);
   const unread = channel.unreadCount > 0;
   const memberCount = channel.type === "group" && !isKeepChannelId(channel.id) ? channel.memberIds.length : null;
 
@@ -132,7 +135,7 @@ const ChannelRow = memo(function ChannelRow({
     setMenu(false);
     updateChannel(channel.id, { [key]: value }).catch(() => {
       setPrefsLocal(channel.id, { [key]: !value });
-      toast.error("บันทึกไม่สำเร็จ");
+      toast.error(tx.raw("k6"));
     });
   };
 
@@ -156,17 +159,17 @@ const ChannelRow = memo(function ChannelRow({
           <div className="flex items-center gap-1.5">
             <span className={cn("truncate text-[14.5px] text-(--ink)", unread ? "font-semibold" : "font-medium")}>{title}</span>
             {memberCount != null && <span className="shrink-0 text-[12px] text-(--ink-soft)">({memberCount})</span>}
-            {channel.muted && <BellOff className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-label="ปิดเสียงอยู่" />}
-            {channel.closed && <Lock className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-label="ห้องปิดแล้ว" />}
-            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)" suppressHydrationWarning>{formatListTime(channel.activityAt)}</span>
+            {channel.muted && <BellOff className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-label={tx.raw("k112")} />}
+            {channel.closed && <Lock className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-label={tx.raw("k113")} />}
+            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)" suppressHydrationWarning>{formatListTime(channel.activityAt, tx.en)}</span>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5">
             <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", unread ? "text-(--ink)" : "text-(--ink-soft)")}>
-              {channelPreview(channel, meId, users)}
+              {channelPreview(channel, meId, users, tx.en)}
             </span>
-            {channel.pinned && <Pin className="h-3.5 w-3.5 shrink-0 rotate-45 text-(--ink-soft)" aria-label="ปักหมุด" />}
+            {channel.pinned && <Pin className="h-3.5 w-3.5 shrink-0 rotate-45 text-(--ink-soft)" aria-label={tx.raw("k114")} />}
             {channel.mentionCount > 0 && (
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--chat-mention) text-[11px] font-bold text-white" aria-label="มีคนแท็กคุณ">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--chat-mention) text-[11px] font-bold text-white" aria-label={tx.raw("k115")}>
                 @
               </span>
             )}
@@ -188,7 +191,7 @@ const ChannelRow = memo(function ChannelRow({
         type="button"
         onClick={() => setMenu(true)}
         className="absolute right-2 top-2 hidden h-7 w-7 items-center justify-center rounded-full bg-(--bg) text-(--ink-soft) shadow-sm ring-1 ring-(--line) group-hover:flex"
-        aria-label="ตัวเลือกห้อง"
+        aria-label={tx.raw("k116")}
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>
@@ -197,10 +200,10 @@ const ChannelRow = memo(function ChannelRow({
           <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
           <div className="absolute right-2 top-9 z-40 w-44 rounded-xl border border-(--line) bg-(--bg) p-1 shadow-xl">
             <button type="button" onClick={() => togglePref("pinned")} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-(--bg-soft)">
-              <Pin className="h-4 w-4 text-(--ink-soft)" /> {channel.pinned ? "เลิกปักหมุด" : "ปักหมุดไว้บนสุด"}
+              <Pin className="h-4 w-4 text-(--ink-soft)" /> {channel.pinned ? tx.raw("k117") : tx.raw("k118")}
             </button>
             <button type="button" onClick={() => togglePref("muted")} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-(--bg-soft)">
-              <BellOff className="h-4 w-4 text-(--ink-soft)" /> {channel.muted ? "เปิดเสียงแจ้งเตือน" : "ปิดเสียงแจ้งเตือน"}
+              <BellOff className="h-4 w-4 text-(--ink-soft)" /> {channel.muted ? tx.raw("k119") : tx.raw("k120")}
             </button>
           </div>
         </>
@@ -226,12 +229,13 @@ const GroupRow = memo(function GroupRow({
   users: Record<string, ChatUser>;
   onSelect: (id: string) => void;
 }) {
+  const tx = useChatTx();
   const ref = item.latest.projectGroup!;
   const unread = item.rooms.reduce((n, r) => n + r.unreadCount, 0);
   const mentions = item.rooms.reduce((n, r) => n + r.mentionCount, 0);
   // เลขสีเทาเมื่อทุกห้องที่มีข้อความใหม่ปิดเสียงไว้ (แบบแถวห้องเดี่ยว)
   const allMuted = item.rooms.filter((r) => r.unreadCount > 0).every((r) => r.muted);
-  const preview = channelPreview(item.latest, meId, users);
+  const preview = channelPreview(item.latest, meId, users, tx.en);
   return (
     <div className="group relative" data-mention-row={mentions > 0 && !active ? "" : undefined}>
       <button
@@ -248,15 +252,15 @@ const GroupRow = memo(function GroupRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
             <span className={cn("truncate text-[14.5px] text-(--ink)", unread ? "font-semibold" : "font-medium")}>{ref.name}</span>
-            <span className="shrink-0 text-[12px] text-(--ink-soft)">({item.rooms.length} ห้อง)</span>
-            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)" suppressHydrationWarning>{formatListTime(item.latest.activityAt)}</span>
+            <span className="shrink-0 text-[12px] text-(--ink-soft)">({item.rooms.length}{tx.raw("k121")}</span>
+            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)" suppressHydrationWarning>{formatListTime(item.latest.activityAt, tx.en)}</span>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5">
             <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", unread ? "text-(--ink)" : "text-(--ink-soft)")}>
               <span className="font-medium">{ref.room}</span> · {preview}
             </span>
             {mentions > 0 && (
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--chat-mention) text-[11px] font-bold text-white" aria-label="มีคนแท็กคุณ">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-(--chat-mention) text-[11px] font-bold text-white" aria-label={tx.raw("k115")}>
                 @
               </span>
             )}
@@ -320,6 +324,7 @@ export function ChannelList({
   /** เปิดคลัง Keep (ปุ่ม 🔖 บนหัวรายการ) */
   onOpenKeep?: () => void;
 }) {
+  const tx = useChatTx();
   const channels = useChatStore((s) => s.channels);
   const loaded = useChatStore((s) => s.channelsLoaded);
   const activeChannelId = useChatStore((s) => s.activeChannelId);
@@ -349,7 +354,7 @@ export function ChannelList({
         if (tab === "dm" && !personal) return false;
         if (tab === "group" && personal) return false;
         if (tab === "unread" && c.unreadCount === 0) return false;
-        if (q && !channelTitle(c, meId, users).toLowerCase().includes(q)) return false;
+        if (q && !channelTitle(c, meId, users, tx.en).toLowerCase().includes(q)) return false;
         return true;
       }),
     [channels, tab, q, meId, users]
@@ -369,15 +374,15 @@ export function ChannelList({
   return (
     <div className="flex h-full min-h-0 flex-col bg-(--bg)">
       <div className="flex items-center gap-2 px-4 pb-2 pt-3">
-        <h2 className="text-lg font-bold text-(--ink)">แชท</h2>
+        <h2 className="text-lg font-bold text-(--ink)">{tx.raw("k122")}</h2>
         {unreadTotal > 0 && <span className="rounded-full bg-(--chat-accent) px-2 text-[11px] font-semibold text-white">{unreadTotal > 99 ? "99+" : unreadTotal}</span>}
         {onOpenKeep && (
           <button
             type="button"
             onClick={onOpenKeep}
             className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-(--ink) hover:bg-(--bg-soft)"
-            aria-label="เปิด Keep"
-            title="Keep — ของที่เก็บไว้"
+            aria-label={tx.raw("k123")}
+            title={tx.raw("k124")}
           >
             <Bookmark className="h-5 w-5" />
           </button>
@@ -386,8 +391,8 @@ export function ChannelList({
           type="button"
           onClick={() => setSettingsOpen(true)}
           className={cn("flex h-9 w-9 items-center justify-center rounded-full text-(--ink) hover:bg-(--bg-soft)", !onOpenKeep && "ml-auto")}
-          aria-label="ตั้งค่าแชท"
-          title="ตั้งค่าแชท (เสียง แจ้งเตือน หน้าตา)"
+          aria-label={tx.raw("k125")}
+          title={tx.raw("k126")}
         >
           <Settings className="h-5 w-5" />
         </button>
@@ -395,8 +400,8 @@ export function ChannelList({
           type="button"
           onClick={onStartNew}
           className="flex h-9 w-9 items-center justify-center rounded-full text-(--ink) hover:bg-(--bg-soft)"
-          aria-label="เริ่มแชทใหม่ / สร้างกลุ่ม"
-          title="เริ่มแชทใหม่ / สร้างกลุ่ม"
+          aria-label={tx.raw("k127")}
+          title={tx.raw("k127")}
         >
           <SquarePen className="h-5 w-5" />
         </button>
@@ -408,7 +413,7 @@ export function ChannelList({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาชื่อคนหรือกลุ่ม"
+            placeholder={tx.raw("k128")}
             className="min-w-0 flex-1 bg-transparent text-base text-(--ink) placeholder:text-(--ink-soft) focus:outline-none sm:text-sm"
           />
         </label>
@@ -425,7 +430,7 @@ export function ChannelList({
               tab === t.id ? "bg-(--chat-accent) font-semibold text-white" : "bg-(--bg-soft) text-(--ink-soft) hover:text-(--ink)"
             )}
           >
-            {t.label}
+            {tx.label(t.label)}
           </button>
         ))}
       </div>
@@ -443,7 +448,7 @@ export function ChannelList({
             <RowsSkeleton />
           ))}
         {loaded && filtered.length === 0 && peopleMatches.length === 0 && (
-          <p className="px-4 py-10 text-center text-sm text-(--ink-soft)">{q ? "ไม่พบชื่อที่ค้นหา" : tab === "unread" ? "อ่านครบทุกห้องแล้ว" : "ยังไม่มีห้องแชท"}</p>
+          <p className="px-4 py-10 text-center text-sm text-(--ink-soft)">{q ? tx.raw("k129") : tab === "unread" ? tx.raw("k130") : tx.raw("k131")}</p>
         )}
         {filtered.map((item) => {
           if (item.kind === "group") {
@@ -474,7 +479,7 @@ export function ChannelList({
         })}
         {peopleMatches.length > 0 && (
           <>
-            <p className="px-4 pb-1 pt-3 text-[11.5px] font-semibold text-(--ink-soft)">เริ่มแชทใหม่กับ</p>
+            <p className="px-4 pb-1 pt-3 text-[11.5px] font-semibold text-(--ink-soft)">{tx.raw("k132")}</p>
             {peopleMatches.map((u) => (
               <button
                 key={u.id}

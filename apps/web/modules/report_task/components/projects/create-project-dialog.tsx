@@ -19,12 +19,14 @@ import { useProjectGroupStore } from "@/modules/report_task/store/project-group-
 import { DEFAULT_GROUP_ICON, canSeeGroup, ensureGroupRoom } from "@/modules/report_task/lib/project-groups";
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { useProjectsTx } from "@/lib/area-tx/projects";
 
 /**
  * สร้างโปรเจกต์ — เริ่มเปล่า หรือจากแม่แบบ (ช่วงงาน + งาน + จุดสำคัญ + งานที่ต้องรอ + คำอธิบาย/เช็คลิสต์)
  * แม่แบบแบบ "นับถอยหลังจากวันเสร็จ" ใส่แค่วันเสร็จ ระบบคำนวณวันเริ่มให้ · วันเริ่มผ่านไปแล้ว = เตือน "เวลาไม่พอ"
  */
 export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { onClose: () => void; onCreated: (id: string) => void; defaultGroupId?: string }) {
+  const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   // หัวข้อที่โปรเจกต์นี้จะอยู่ (ผู้ใช้ 30/11/2569) — กด "+ โปรเจกต์" จากหน้าหัวข้อ = เลือกหัวข้อนั้นไว้ให้แล้ว
   const allGroups = useProjectGroupStore((s) => s.groups);
@@ -77,8 +79,8 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
   // ตรวจก่อนสร้าง: งานที่กำหนดส่งก่อนวันนี้ (สร้างปุ๊บเลยกำหนด โดนหักคะแนนทันที) · จบเกินวันเสร็จเป้าหมาย
   const pastDue = (tpl?.items ?? []).filter((i) => !i.milestone && templateDate(tpl!, effStart, templateEnd(i), holidays) < today);
   const overEnd = !!tpl && tpl.anchor === "start" && effEnd > end;
-  const blocked = !name.trim() ? "ใส่ชื่อโปรเจกต์ก่อน"
-    : pastDue.length ? `มี ${pastDue.length} งานกำหนดส่งก่อนวันนี้ (${pastDue.slice(0, 3).map((i) => i.name).join(", ")}${pastDue.length > 3 ? " …" : ""}) — ${tpl?.anchor === "end" ? "เลื่อนวันเสร็จออกไป" : "เลื่อนวันเริ่มเป็นวันนี้หรือหลังจากนี้"}`
+  const blocked = !name.trim() ? tx.raw("k1")
+    : pastDue.length ? tx("k4", { p0: String(pastDue.length), p1: String(pastDue.slice(0, 3).map((i) => i.name).join(", ")), p2: String(pastDue.length > 3 ? " …" : ""), p3: String(tpl?.anchor === "end" ? tx.raw("k2") : tx.raw("k3")) })
     : "";
 
   function create() {
@@ -155,7 +157,7 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
     if (project.groupId) void ensureGroupRoom(project.groupId, me);
     // นับการใช้ที่แม่แบบต้นฉบับ (ไม่เอาสำเนาที่ปรับไปทับต้นฉบับ)
     if (tpl0) upsertTemplate({ ...tpl0, usedCount: tpl0.usedCount + 1 });
-    toast.success(`สร้างโปรเจกต์แล้ว${newTasks.length ? ` · สร้างงาน ${newTasks.length} งานในโปรเจกต์นี้แล้ว` : ""}`);
+    toast.success(tx("k6", { p0: String(newTasks.length ? tx("k5", { p0: String(newTasks.length) }) : "") }));
     onClose();
     onCreated(pid);
   }
@@ -163,61 +165,55 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
   const field = "w-full min-w-0 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 text-base sm:text-sm text-[var(--ink)]";
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center sm:p-4" onClick={onClose}>
-      <div className="grid max-h-[92dvh] w-full gap-4 overflow-y-auto rounded-t-2xl bg-[var(--bg)] p-4 shadow-2xl sm:max-w-3xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="สร้างโปรเจกต์">
-        <div className="flex items-center"><b className="text-base">สร้างโปรเจกต์</b><button type="button" className="ml-auto px-2" onClick={onClose} aria-label="ปิด">✕</button></div>
+      <div className="grid max-h-[92dvh] w-full gap-4 overflow-y-auto rounded-t-2xl bg-[var(--bg)] p-4 shadow-2xl sm:max-w-3xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={tx.raw("k7")}>
+        <div className="flex items-center"><b className="text-base">{tx.raw("k7")}</b><button type="button" className="ml-auto px-2" onClick={onClose} aria-label={tx.raw("k8")}>✕</button></div>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="grid content-start gap-3">
             {groups.length > 0 && (
-              <label className="grid gap-1 text-xs text-[var(--ink-soft)]">อยู่ในหัวข้อ
-                <select id="create-project-group" className={field} value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-                  <option value="">— ไม่อยู่ในหัวข้อไหน —</option>
+              <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k9")}<select id="create-project-group" className={field} value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+                  <option value="">{tx.raw("k10")}</option>
                   {groups.map((g) => <option key={g.id} value={g.id}>{g.icon || DEFAULT_GROUP_ICON} {g.name}</option>)}
                 </select>
               </label>
             )}
-            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">ชื่อโปรเจกต์<input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น รีโนเวทบ้าน HS3 ก่อนไฮซีซั่น" autoFocus /></label>
-            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">เป้าหมาย / ขอบเขต<textarea className={field} rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
+            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k11")}<input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={tx.raw("k12")} autoFocus /></label>
+            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k13")}<textarea className={field} rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
             <div className="grid grid-cols-2 gap-2">
-              <label className="grid gap-1 text-xs text-[var(--ink-soft)]">วันเริ่ม
-                {tpl?.anchor === "end" ? (
-                  <span className={cn(field, "text-[var(--ink)]")}>{fmtDay(effStart, true)} <span className="text-[var(--ink-soft)]">(คำนวณจากวันเสร็จ)</span></span>
+              <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k14")}{tpl?.anchor === "end" ? (
+                  <span className={cn(field, "text-[var(--ink)]")}>{fmtDay(effStart, true, tx.en)} <span className="text-[var(--ink-soft)]">{tx.raw("k15")}</span></span>
                 ) : (
                   <DatePickerField className="text-[var(--ink)]" value={effStart} minDate={tpl?.items.length ? today : undefined} onChange={(v) => v && setStart(v)} />
                 )}
               </label>
-              <label className="grid gap-1 text-xs text-[var(--ink-soft)]">วันเสร็จเป้าหมาย<DatePickerField className="text-[var(--ink)]" value={end} minDate={effStart} onChange={(v) => v && setEnd(v)} /></label>
+              <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k16")}<DatePickerField className="text-[var(--ink)]" value={end} minDate={effStart} onChange={(v) => v && setEnd(v)} /></label>
             </div>
             {tpl?.anchor === "end" && (
               <p className={cn("m-0 text-xs", tooLate ? "font-bold text-red-600" : "text-[var(--brand-green-dark)]")}>
-                {tooLate ? `⚠ เวลาไม่พอ — แม่แบบนี้ต้องเริ่ม ${fmtDay(effStart)} (ผ่านมาแล้ว ${Math.round((Date.parse(today) - Date.parse(effStart)) / 864e5)} วัน) · เลื่อนวันเสร็จ หรือตัดงานบางอย่างออกทีหลัง` : `แม่แบบนี้นับถอยหลังจากวันเสร็จ → ต้องเริ่ม ${fmtDay(effStart, true)}`}
+                {tooLate ? tx("k17", { p0: String(fmtDay(effStart, undefined, tx.en)), p1: String(Math.round((Date.parse(today) - Date.parse(effStart)) / 864e5)) }) : tx("k18", { p0: String(fmtDay(effStart, true, tx.en)) })}
               </p>
             )}
             {overEnd && (
-              <p className="m-0 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                ⚠ งานในแม่แบบต้องใช้เวลาถึง {fmtDay(effEnd, true)} แต่ตั้งวันเสร็จไว้ {fmtDay(end, true)} (ช้ากว่า {Math.round((Date.parse(effEnd) - Date.parse(end)) / 864e5)} วัน) · กดสร้างเลยได้ ระบบจะเลื่อนวันเสร็จเป็น {fmtDay(effEnd, true)} ให้ หรือเลือกวันเริ่มให้เร็วขึ้น
-              </p>
+              <p className="m-0 text-xs font-semibold text-amber-700 dark:text-amber-300">{tx.raw("k19")}{fmtDay(effEnd, true, tx.en)}{tx.raw("k20")}{fmtDay(end, true, tx.en)}{tx.raw("k21")}{Math.round((Date.parse(effEnd) - Date.parse(end)) / 864e5)}{tx.raw("k22")}{fmtDay(effEnd, true, tx.en)}{tx.raw("k23")}</p>
             )}
-            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">ผู้ดูแลโปรเจกต์ (คุมแผน เลื่อนกำหนดส่งได้)
-              <select className={field} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k24")}<select className={field} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
             </label>
-            <div className="grid gap-1 text-xs text-[var(--ink-soft)]">สมาชิก (นอกจากคนที่ได้งานจากแม่แบบ ซึ่งเข้าให้อัตโนมัติ)
-              <div className="flex flex-wrap gap-1.5">
+            <div className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k25")}<div className="flex flex-wrap gap-1.5">
                 {memberIds.map((id) => (
                   <span key={id} className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] px-2 py-0.5 text-xs text-[var(--ink)]">
-                    {users.find((u) => u.id === id)?.name}<button type="button" aria-label="เอาออก" onClick={() => setMemberIds(memberIds.filter((x) => x !== id))}>✕</button>
+                    {users.find((u) => u.id === id)?.name}<button type="button" aria-label={tx.raw("k26")} onClick={() => setMemberIds(memberIds.filter((x) => x !== id))}>✕</button>
                   </span>
                 ))}
               </div>
               <select className={field} value="" onChange={(e) => e.target.value && setMemberIds([...memberIds, e.target.value])}>
-                <option value="">+ เพิ่มสมาชิก</option>
+                <option value="">{tx.raw("k27")}</option>
                 {users.filter((u) => u.id !== ownerId && !memberIds.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </div>
           </div>
           <div className="grid content-start gap-3">
             <div className="grid gap-1.5">
-              <span className="text-xs text-[var(--ink-soft)]">เริ่มจากแม่แบบ</span>
-              {[{ id: "", name: "เปล่า", sub: "เริ่มจากศูนย์" }, ...templates.map((t) => ({ id: t.id, name: t.name, sub: `${t.sections.map((s) => s.name).join(" → ")} · ${t.items.filter((i) => i.milestone).length} จุดสำคัญ${t.anchor === "end" ? " · นับถอยหลังจากวันเสร็จ" : ""}` }))].map((o) => (
+              <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k28")}</span>
+              {[{ id: "", name: tx.raw("k29"), sub: tx.raw("k30") }, ...templates.map((t) => ({ id: t.id, name: t.name, sub: tx("k32", { p0: String(t.sections.map((s) => s.name).join(" → ")), p1: String(t.items.filter((i) => i.milestone).length), p2: String(t.anchor === "end" ? tx.raw("k31") : "") }) }))].map((o) => (
                 <label key={o.id || "blank"} className={cn("flex cursor-pointer gap-2.5 rounded-xl border p-2.5", tplId === o.id ? "border-[var(--brand-green)] bg-[var(--accent)]" : "border-[var(--line)]")}>
                   <input type="radio" name="proj-tpl" checked={tplId === o.id} onChange={() => { setTplId(o.id); setDraft(null); }} className="mt-1 accent-[var(--brand-green)]" />
                   <span><b className="block text-[13.5px]">{o.name}</b><span className="text-xs text-[var(--ink-soft)]">{o.sub}</span></span>
@@ -227,48 +223,48 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
             {tpl && (
               <div className={cn("flex flex-wrap items-center gap-2 rounded-xl border p-2.5", tweaked ? "border-[var(--brand-green)] bg-[var(--accent)]" : "border-dashed border-[var(--line)]")}>
                 <span className="min-w-0 flex-1 text-xs text-[var(--ink-soft)]">
-                  {tweaked ? <><b className="text-[var(--brand-green-dark)]">ปรับแล้วสำหรับโปรเจกต์นี้</b> · {tpl.items.filter((i) => !i.milestone).length} งาน · แม่แบบต้นฉบับไม่เปลี่ยน</> : "อยากเลื่อนวัน ตัด/เพิ่มงาน หรือเปลี่ยนลำดับงาน เฉพาะโปรเจกต์นี้?"}
+                  {tweaked ? <><b className="text-[var(--brand-green-dark)]">{tx.raw("k33")}</b> · {tpl.items.filter((i) => !i.milestone).length}{tx.raw("k34")}</> : tx.raw("k35")}
                 </span>
                 <button type="button" className="rounded-lg bg-[var(--brand-green)] px-3 py-1.5 text-xs font-semibold text-white"
                   onClick={() => { if (!tweaked && tpl0) setDraft(structuredClone(tpl0)); setEditing(true); }}>
-                  ✏️ {tweaked ? "แก้ต่อ" : "ปรับงานก่อนสร้าง"}
+                  ✏️ {tweaked ? tx.raw("k36") : tx.raw("k37")}
                 </button>
-                {tweaked && <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-[var(--ink-soft)] hover:underline" onClick={() => setDraft(null)}>กลับเป็นแม่แบบเดิม</button>}
+                {tweaked && <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-[var(--ink-soft)] hover:underline" onClick={() => setDraft(null)}>{tx.raw("k38")}</button>}
               </div>
             )}
             {tpl && roles.length > 0 && (
               <div className="grid gap-1.5">
-                <span className="text-xs text-[var(--ink-soft)]">ใครทำตำแหน่งไหน</span>
+                <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k39")}</span>
                 {roles.map((r) => (
                   <div key={r} className="flex items-center gap-2">
                     <span className="w-28 shrink-0 text-xs">{r}</span>
                     <span className="grid min-w-0 flex-1 gap-0.5">
-                      <select className={field} value={personFor(r)} onChange={(e) => setRoleMap({ ...roleMap, [r]: e.target.value })} aria-label={`คนทำตำแหน่ง ${r}`}>
+                      <select className={field} value={personFor(r)} onChange={(e) => setRoleMap({ ...roleMap, [r]: e.target.value })} aria-label={tx("k40", { p0: String(r) })}>
                         {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                       </select>
-                      {!roleMap[r] && !guessed(r) && <span className="text-[11px] text-[var(--ink-soft)]">ไม่เจอคนตำแหน่งนี้ ใส่เป็นผู้ดูแลโปรเจกต์ไว้ก่อน</span>}
+                      {!roleMap[r] && !guessed(r) && <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k41")}</span>}
                     </span>
                   </div>
                 ))}
-                <span className="text-xs text-[var(--ink-soft)]">จะสร้างงาน {tpl.items.filter((i) => !i.milestone).length} งาน + {tpl.items.filter((i) => i.milestone).length} จุดสำคัญ · จบประมาณ {fmtDay(effEnd, true)}</span>
+                <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k42")}{tpl.items.filter((i) => !i.milestone).length}{tx.raw("k43")}{tpl.items.filter((i) => i.milestone).length}{tx.raw("k44")}{fmtDay(effEnd, true, tx.en)}</span>
               </div>
             )}
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
           {blocked && <span className="mr-auto text-xs text-red-600">{blocked}</span>}
-          <button type="button" className="rounded-lg border border-[var(--line)] px-4 py-1.5 text-sm" onClick={onClose}>ยกเลิก</button>
-          <button type="button" className="rounded-lg bg-[var(--brand-green)] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50" disabled={!!blocked} onClick={create}>สร้างโปรเจกต์</button>
+          <button type="button" className="rounded-lg border border-[var(--line)] px-4 py-1.5 text-sm" onClick={onClose}>{tx.raw("k45")}</button>
+          <button type="button" className="rounded-lg bg-[var(--brand-green)] px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50" disabled={!!blocked} onClick={create}>{tx.raw("k7")}</button>
         </div>
       </div>
       {editing && draft && (
         // หน้าต่างแก้งานของแม่แบบสำหรับโปรเจกต์นี้ — ซ้อนบนหน้าสร้างโปรเจกต์
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={(e) => { e.stopPropagation(); setEditing(false); }}>
-          <div className="grid max-h-[94dvh] w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-t-2xl bg-[var(--bg)] shadow-2xl sm:max-w-5xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="ปรับงานสำหรับโปรเจกต์นี้">
+          <div className="grid max-h-[94dvh] w-full grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-t-2xl bg-[var(--bg)] shadow-2xl sm:max-w-5xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={tx.raw("k46")}>
             <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-3">
-              <b className="text-base">ปรับงานสำหรับโปรเจกต์นี้</b>
-              <span className="text-xs text-[var(--ink-soft)]">จาก &quot;{tpl0?.name}&quot; · แก้ตรงนี้ไม่เปลี่ยนแม่แบบต้นฉบับ</span>
-              <button type="button" className="ml-auto px-2" onClick={() => setEditing(false)} aria-label="ปิด">✕</button>
+              <b className="text-base">{tx.raw("k46")}</b>
+              <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k47")}{tpl0?.name}{tx.raw("k48")}</span>
+              <button type="button" className="ml-auto px-2" onClick={() => setEditing(false)} aria-label={tx.raw("k8")}>✕</button>
             </div>
             <div className="overflow-y-auto">
               <TemplateEditor t={draft} canEdit onChange={setDraft} forProject={{ start, end }} />
@@ -278,12 +274,10 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
                 onClick={() => {
                   const copy: ProjectTemplate = { ...structuredClone(draft), id: `tpl-${uuid()}`, name: `${name.trim() || tpl0?.name || "แม่แบบ"} (แม่แบบ)`, usedCount: 0, createdBy: me, updatedAt: new Date().toISOString() };
                   upsertTemplate(copy);
-                  toast.success(`บันทึกเป็นแม่แบบใหม่ "${copy.name}" แล้ว · แม่แบบเดิมยังอยู่`);
-                }}>
-                บันทึกเป็นแม่แบบใหม่ด้วย
-              </button>
-              <button type="button" className="rounded-lg px-3 py-1.5 text-sm text-[var(--ink-soft)] hover:underline" onClick={() => { setDraft(null); setEditing(false); }}>ยกเลิกการปรับ</button>
-              <button type="button" className="ml-auto rounded-lg bg-[var(--brand-green)] px-4 py-1.5 text-sm font-semibold text-white" onClick={() => setEditing(false)}>ใช้แบบที่ปรับ</button>
+                  toast.success(tx("k49", { p0: String(copy.name) }));
+                }}>{tx.raw("k50")}</button>
+              <button type="button" className="rounded-lg px-3 py-1.5 text-sm text-[var(--ink-soft)] hover:underline" onClick={() => { setDraft(null); setEditing(false); }}>{tx.raw("k51")}</button>
+              <button type="button" className="ml-auto rounded-lg bg-[var(--brand-green)] px-4 py-1.5 text-sm font-semibold text-white" onClick={() => setEditing(false)}>{tx.raw("k52")}</button>
             </div>
           </div>
         </div>

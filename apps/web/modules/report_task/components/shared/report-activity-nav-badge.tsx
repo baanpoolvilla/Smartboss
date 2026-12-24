@@ -5,6 +5,7 @@ import { useReportFeedStore } from "@/modules/report_task/store/report-feed-stor
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { canSeeReportTopic } from "@/modules/report_task/lib/permissions";
 import { aboutMeCountInPost } from "@/modules/report_task/lib/report-feed-activity";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
  * Discord-style red pill for the "รายงาน" (report-feed) rail item (see
@@ -20,6 +21,7 @@ import { aboutMeCountInPost } from "@/modules/report_task/lib/report-feed-activi
  * accurate on every page of the module, not just the report page itself.
  */
 export function ReportActivityNavBadge() {
+  const tx = useReportSharedTx();
   const posts = useReportFeedStore((s) => s.posts);
   const topics = useReportFeedStore((s) => s.topics);
   const me = useIdentityStore((s) => s.viewingAsUserId);
@@ -48,8 +50,8 @@ export function ReportActivityNavBadge() {
   return (
     <span
       className="ml-auto flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-(--danger) px-1 text-[10px] font-bold text-white"
-      aria-label={`มีความเคลื่อนไหวเกี่ยวกับคุณ ${count} รายการ`}
-      title={`มีความเคลื่อนไหวเกี่ยวกับคุณ ${count} รายการ`}
+      aria-label={tx("k246", { p0: String(count) })}
+      title={tx("k246", { p0: String(count) })}
     >
       {count > 9 ? "9+" : count}
     </span>

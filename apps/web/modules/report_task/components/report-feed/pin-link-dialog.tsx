@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/modules/report_task/components/ui/input";
 import { Label } from "@/modules/report_task/components/ui/label";
 import { Button } from "@/modules/report_task/components/ui/button";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * Names a link on the way to being pinned to a room, and renames one already
@@ -28,6 +29,7 @@ export function PinLinkDialog({
   initialTitle?: string;
   onSubmit: (title: string) => void;
 }) {
+  const tx = useReportFeedTx();
   const [title, setTitle] = useState(initialTitle);
 
   // Re-seed each time it opens so a previous link's name never leaks into the
@@ -50,11 +52,11 @@ export function PinLinkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{initialTitle ? "เปลี่ยนชื่อลิงก์" : "ปักหมุดลิงก์"}</DialogTitle>
+          <DialogTitle>{initialTitle ? tx.raw("k492") : tx.raw("k493")}</DialogTitle>
           <DialogDescription className="break-all">{url}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">
-          <Label htmlFor="pin-link-title">ชื่อลิงก์</Label>
+          <Label htmlFor="pin-link-title">{tx.raw("k494")}</Label>
           <Input
             id="pin-link-title"
             value={title}
@@ -65,15 +67,13 @@ export function PinLinkDialog({
                 submit();
               }
             }}
-            placeholder="เช่น แบบแปลน Drive"
+            placeholder={tx.raw("k495")}
             autoFocus
           />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            ยกเลิก
-          </Button>
-          <Button onClick={submit}>{initialTitle ? "บันทึก" : "ปักหมุด"}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tx.raw("k63")}</Button>
+          <Button onClick={submit}>{initialTitle ? tx.raw("k269") : tx.raw("k496")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

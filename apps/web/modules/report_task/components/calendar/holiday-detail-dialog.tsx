@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/modules/report_task/components/ui/dialog";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { holidayValidityText, naturalExpiryMonth, yearCarryRuleText } from "@/modules/hr/lib/holiday-valid-months";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 interface HolidayGrantDetail {
   month: string;
@@ -27,25 +28,30 @@ interface HolidayDetail {
 const MONTHS_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const MONTHS_TH_FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /** "2026-12" → "ธันวาคม 2569" */
-function monthLong(key: string): string {
+function monthLong(key: string, en: boolean): string {
   const [y, m] = key.split("-").map(Number) as [number, number];
+  if (en) return `${MONTHS_EN[m - 1]} ${y}`;
   return `${MONTHS_TH_FULL[m - 1]} ${y + 543}`;
 }
 /** "2027-02" → "ก.พ. 70" */
-function monthShort(key: string): string {
+function monthShort(key: string, en: boolean): string {
   const [y, m] = key.split("-").map(Number) as [number, number];
+  if (en) return `${MONTHS_EN[m - 1]} ${y}`;
   return `${MONTHS_TH[m - 1]} ${String((y + 543) % 100).padStart(2, "0")}`;
 }
 /** "2026-12-05" → "5 ธ.ค." */
-function dayShort(date: string): string {
+function dayShort(date: string, en: boolean): string {
   const [, m, d] = date.split("-").map(Number) as [number, number, number];
-  return `${d} ${MONTHS_TH[m - 1]}`;
+  return `${d} ${(en ? MONTHS_EN : MONTHS_TH)[m - 1]}`;
 }
 /** สิ้นเดือนของ "2027-02" → "28 ก.พ. 2570" */
-function endOfMonthLong(key: string): string {
+function endOfMonthLong(key: string, en: boolean): string {
   const [y, m] = key.split("-").map(Number) as [number, number];
   const last = new Date(y, m, 0).getDate();
+  if (en) return `${last} ${MONTHS_EN[m - 1]} ${y}`;
   return `${last} ${MONTHS_TH[m - 1]} ${y + 543}`;
 }
 
@@ -68,6 +74,7 @@ export function HolidayDetailDialog({
   leaveTypeId: string;
   onBookHoliday: () => void;
 }) {
+  const tx = useCalendarTx();
   const [detail, setDetail] = useState<HolidayDetail | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -102,27 +109,26 @@ export function HolidayDetailDialog({
   const beYear = Number(month.slice(0, 4)) + 543;
   // ช่วงต้นปี ยังมีสิทธิ์ของปีก่อนค้าง → บอกกติกาของปีก่อน · ปลายปี → บอกของปีนี้
   const ruleYear = grants.some((g) => g.remainingDays > 0 && Number(g.month.slice(0, 4)) + 543 < beYear) ? beYear - 1 : beYear;
-  const yearRule = yearCarryRuleText(detail?.yearCarryMonths, ruleYear);
+  const yearRule = yearCarryRuleText(detail?.yearCarryMonths, ruleYear, tx.en);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{detail?.name ?? "Holiday"} ของฉัน</DialogTitle>
-          <p className="text-xs text-[var(--ink-soft)]">ณ เดือน{monthLong(month)}</p>
+          <DialogTitle>{detail?.name ?? "Holiday"}{tx.raw("k165")}</DialogTitle>
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k244")}{monthLong(month, tx.en)}</p>
         </DialogHeader>
 
         {failed ? (
-          <p className="text-sm text-[var(--danger)]">โหลดรายละเอียดไม่สำเร็จ ลองปิดแล้วเปิดใหม่</p>
+          <p className="text-sm text-[var(--danger)]">{tx.raw("k245")}</p>
         ) : !detail ? (
-          <p className="text-sm text-[var(--ink-soft)]">กำลังโหลด…</p>
+          <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k246")}</p>
         ) : (
           <div className="space-y-4">
             <div>
               <p className="flex flex-wrap items-baseline gap-2">
                 <span className="text-3xl font-bold tabular-nums">{detail.availableDays}</span>
-                <span className="text-sm text-[var(--ink-soft)]">
-                  วันที่ลงได้ตอนนี้ · ได้ทั้งหมด {granted} · ใช้ไป {usedDays}
+                <span className="text-sm text-[var(--ink-soft)]">{tx.raw("k247")}{granted}{tx.raw("k248")}{usedDays}
                 </span>
               </p>
               {nextExpiring && (
@@ -130,8 +136,7 @@ export function HolidayDetailDialog({
                   className="mt-2 rounded-lg px-3 py-2 text-xs font-medium"
                   style={{ background: "var(--bg-soft)", color: "var(--tone-warn)" }}
                 >
-                  {expiringDays} วันต้องใช้ภายใน {endOfMonthLong(nextExpiring.expiresMonth)} ไม่งั้นถูกตัดทิ้ง
-                  {expiringGroup.some(yearCut) ? " (ตัดตามรอบปี)" : ""}
+                  {expiringDays}{tx.raw("k249")}{endOfMonthLong(nextExpiring.expiresMonth, tx.en)}{tx.raw("k250")}{expiringGroup.some(yearCut) ? tx.raw("k251") : ""}
                 </p>
               )}
               {yearRule && (
@@ -142,9 +147,9 @@ export function HolidayDetailDialog({
             </div>
 
             <section className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--ink-soft)]">สิทธิ์ที่ได้ (แยกตามเดือน)</h3>
+              <h3 className="text-xs font-semibold text-[var(--ink-soft)]">{tx.raw("k252")}</h3>
               {grants.length === 0 ? (
-                <p className="text-sm text-[var(--ink-soft)]">ช่วง {detail.validMonths ?? 3} เดือนนี้ไม่มีวันหยุดบริษัท จึงยังไม่มีสิทธิ์</p>
+                <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k253")}{detail.validMonths ?? 3}{tx.raw("k254")}</p>
               ) : (
                 grants.map((g) => {
                   const usedPart = g.grantedDays - g.remainingDays;
@@ -152,8 +157,7 @@ export function HolidayDetailDialog({
                     <div key={g.month} className="space-y-2 rounded-xl border border-[var(--line)] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold">
-                          {monthLong(g.month)} · ได้ {g.grantedDays} วัน
-                        </span>
+                          {monthLong(g.month, tx.en)}{tx.raw("k255")}{g.grantedDays}{tx.raw("k110")}</span>
                         <span
                           className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                           style={
@@ -163,13 +167,13 @@ export function HolidayDetailDialog({
                           }
                         >
                           {g.remainingDays === 0
-                            ? "ใช้หมดแล้ว"
-                            : `เหลือ ${g.remainingDays} · ใช้ได้ถึงสิ้น ${monthShort(g.expiresMonth)}${yearCut(g) ? " (ตัดตามรอบปี)" : ""}`}
+                            ? tx.raw("k256")
+                            : tx("k257", { p0: String(g.remainingDays), p1: String(monthShort(g.expiresMonth, tx.en)), p2: String(yearCut(g) ? tx.raw("k251") : "") })}
                         </span>
                       </div>
                       <div
                         className="flex h-1.5 overflow-hidden rounded-full bg-[var(--bg-soft)]"
-                        aria-label={`ใช้ ${usedPart} จาก ${g.grantedDays}`}
+                        aria-label={tx("k258", { p0: String(usedPart), p1: String(g.grantedDays) })}
                       >
                         <span className="h-full bg-[var(--ink-soft)] opacity-40" style={{ width: `${(usedPart / g.grantedDays) * 100}%` }} />
                         <span className="h-full bg-[var(--brand-green)]" style={{ width: `${(g.remainingDays / g.grantedDays) * 100}%` }} />
@@ -178,14 +182,14 @@ export function HolidayDetailDialog({
                         <ul className="space-y-0.5 text-[13px]">
                           {g.holidays.map((h) => (
                             <li key={h.date} className="flex gap-2">
-                              <span className="w-14 shrink-0 tabular-nums text-[var(--ink-soft)]">{dayShort(h.date)}</span>
+                              <span className="w-14 shrink-0 tabular-nums text-[var(--ink-soft)]">{dayShort(h.date, tx.en)}</span>
                               <span className="min-w-0">{h.name}</span>
                             </li>
                           ))}
                         </ul>
                       ) : (
                         // HR กำหนดจำนวนวันของเดือนนี้เอง (ไม่ได้มาจากวันในปฏิทิน)
-                        <p className="text-xs text-[var(--ink-soft)]">ฝ่ายบุคคลกำหนดจำนวนวันของเดือนนี้ให้</p>
+                        <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k259")}</p>
                       )}
                     </div>
                   );
@@ -194,9 +198,9 @@ export function HolidayDetailDialog({
             </section>
 
             <section className="space-y-2">
-              <h3 className="text-xs font-semibold text-[var(--ink-soft)]">ใช้ไปแล้ว</h3>
+              <h3 className="text-xs font-semibold text-[var(--ink-soft)]">{tx.raw("k260")}</h3>
               {used.length === 0 ? (
-                <p className="text-sm text-[var(--ink-soft)]">ยังไม่ได้ลง {detail.name} ในช่วงนี้</p>
+                <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k261")}{detail.name}{tx.raw("k262")}</p>
               ) : (
                 <ul className="space-y-1.5">
                   {used.map((u) => (
@@ -205,10 +209,9 @@ export function HolidayDetailDialog({
                       className="flex flex-wrap justify-between gap-2 rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px]"
                     >
                       <span>
-                        {u.startsOn === u.endsOn ? dayShort(u.startsOn) : `${dayShort(u.startsOn)} – ${dayShort(u.endsOn)}`}{" "}
-                        · {u.days} วัน
-                      </span>
-                      {u.pending && <span className="text-xs" style={{ color: "var(--tone-warn)" }}>รออนุมัติ</span>}
+                        {u.startsOn === u.endsOn ? dayShort(u.startsOn, tx.en) : `${dayShort(u.startsOn, tx.en)} – ${dayShort(u.endsOn, tx.en)}`}{" "}
+                        · {u.days}{tx.raw("k110")}</span>
+                      {u.pending && <span className="text-xs" style={{ color: "var(--tone-warn)" }}>{tx.raw("k263")}</span>}
                     </li>
                   ))}
                 </ul>
@@ -216,13 +219,13 @@ export function HolidayDetailDialog({
             </section>
 
             <section className="space-y-1">
-              <h3 className="text-xs font-semibold text-[var(--ink-soft)]">กติกา</h3>
+              <h3 className="text-xs font-semibold text-[var(--ink-soft)]">{tx.raw("k264")}</h3>
               <ul className="list-disc space-y-0.5 pl-5 text-xs leading-relaxed text-[var(--ink-soft)]">
-                <li>แต่ละเดือนได้ {detail.name} เท่าจำนวนวันหยุดนักขัตฤกษ์ของเดือนนั้น (ตามปฏิทินวันหยุดบริษัท)</li>
-                <li>{holidayValidityText(detail.validMonths)}</li>
+                <li>{tx.raw("k265")}{detail.name}{tx.raw("k266")}</li>
+                <li>{holidayValidityText(detail.validMonths, tx.en)}</li>
                 {yearRule && <li>{yearRule}</li>}
-                <li>ลงวันหยุดเมื่อไหร่ ระบบหักจากสิทธิ์ที่ใกล้หมดอายุก่อน</li>
-                <li>ตัววันหยุดราชการเองเป็นวันทำงานปกติ เลือกหยุดวันอื่นแทน</li>
+                <li>{tx.raw("k267")}</li>
+                <li>{tx.raw("k268")}</li>
               </ul>
             </section>
 
@@ -231,8 +234,7 @@ export function HolidayDetailDialog({
                 onOpenChange(false);
                 onBookHoliday();
               }}
-            >
-              ลง {detail.name}
+            >{tx.raw("k269")}{detail.name}
             </Button>
           </div>
         )}

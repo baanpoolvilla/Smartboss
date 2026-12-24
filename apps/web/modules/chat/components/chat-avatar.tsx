@@ -4,6 +4,7 @@ import { User } from "lucide-react";
 import { cn } from "@smartboss/ui/cn";
 import { avatarColorFor } from "../lib/avatar-color";
 import { useChatStore } from "../store/chat-store";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * Avatar เฉพาะของโมดูลแชท — ต่างจาก Avatar กลาง (@smartboss/ui) ตรงที่ไม่มีรูป
@@ -61,10 +62,11 @@ const OFF_STYLE = {
 } as const;
 
 export function OffBadge({ userId }: { userId: string | undefined }) {
+  const tx = useChatTx();
   const off = useChatStore((s) => (userId ? s.offIds[userId] : undefined));
   if (!off) return null;
   const style = OFF_STYLE[off.kind] ?? OFF_STYLE.off;
-  const label = `หยุดวันนี้ · ${off.name || style.hint}`;
+  const label = tx("k137", { p0: String(off.name || style.hint) });
   return (
     <svg
       viewBox="0 0 24 24"

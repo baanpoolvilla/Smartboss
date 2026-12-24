@@ -5,13 +5,13 @@ import { revalidatePath } from "next/cache";
 import { requireOrg, hasPermission } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 
-import { wfFetch as wfFetchRaw, WorkforceError } from "@/modules/hr/lib/api";
-import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
+import { WorkforceError, type wfFetch as wfFetchRaw } from "@/modules/hr/lib/api";
 import { invalidateAttendanceThrottle } from "@/modules/hr/lib/auto-recalculate";
 import { withRequestsTenant } from "@/modules/requests/lib/db";
 import { DW_PERMS } from "./permissions";
 import { bangkokToday, loadMoney, loadMonth, readOt, OT_KEY, OVERRIDE_KEY, updateStoreList } from "./lib/data";
 import { insertAudit, logDw, withDailyWorkerTenant } from "./lib/db";
+import { makeWf } from "./lib/wf";
 import { baht, hoursLabel, otMinutes, owedOn, parseDayHours, type OtEntry, type OverrideEntry } from "./lib/types";
 
 /**
@@ -21,25 +21,6 @@ import { baht, hoursLabel, otMinutes, owedOn, parseDayHours, type OtEntry, type 
  */
 
 type Result = { ok?: true; done?: number; skipped?: number; error?: string };
-
-/**
- * เรียกระบบบุคคล — ถ้าโดน 403 (สิทธิ์ "จัดการคนงาน" ของคนกดยังไม่ถูกส่งไปฝั่งระบบบุคคล) ส่งสิทธิ์ของคนกดคนเดียว
- * แล้วลองใหม่ครั้งเดียว ไม่ต้องให้แอดมินไปกดบันทึกผู้ใช้หรือรัน wf:sync เอง
- */
-function makeWf() {
-  // ส่งสิทธิ์ไม่เกินครั้งเดียวต่อการกดหนึ่งครั้ง — คำขอที่ยิงพร้อมกันรอผลเดียวกันแล้วลองใหม่คนละครั้ง
-  let syncing: Promise<void> | null = null;
-  return async function wfFetch<T>(path: string, options: Parameters<typeof wfFetchRaw>[1] = {}): Promise<T> {
-    try {
-      return await wfFetchRaw<T>(path, options);
-    } catch (error) {
-      if (!(error instanceof WorkforceError) || error.status !== 403) throw error;
-      syncing ??= requireOrg().then((session) => syncUserToWorkforce(session.userId, session.orgId, session.userId));
-      await syncing;
-      return wfFetchRaw<T>(path, options);
-    }
-  };
-}
 
 async function guard(permission: string) {
   const session = await requireOrg();
@@ -300,7 +281,8 @@ async function resolveCustomTimes(
 ): Promise<{ week: string[] } | { error: string }> {
   const { items } = await wfFetch<{ items: WfShift[] }>("/shifts");
   const base = items.find((s) => week.includes(s.id));
-  const companyId = base?.company_id ?? items.find((s) => s.status === "ACTIVE")?.company_id;
+  // บริษัทที่ยังไม่เคยตั้งกะเลยก็ตั้งเวลาเองได้ — ใช้บริษัทในระบบบุคคลตรง ๆ
+  const companyId = base?.company_id ?? items.find((s) => s.status === "ACTIVE")?.company_id ?? (await wfFetch<{ items: { id: string }[] }>("/companies")).items[0]?.id;
   if (!companyId) return { error: "ยังไม่มีกะในระบบบุคคล — ให้ HR สร้างกะก่อน" };
   const created = new Map<string, string>();
   const out: string[] = [];

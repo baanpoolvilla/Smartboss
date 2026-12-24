@@ -14,6 +14,7 @@ import { mySlips } from "@/modules/salary/lib/views";
 import { mySavings } from "@/modules/salary/lib/savings";
 import { buildMyWorkOverview } from "@/modules/report_task/lib/server/my-work-overview";
 import { listExampleItems } from "@/modules/example/data";
+import { loadHomeStep, loadStepAfter } from "@/lib/onboarding/next-step";
 import { loadOnboarding } from "@/lib/onboarding/progress";
 import { loadAttendanceReportRaw, loadPayCutoffDay } from "@/modules/hr/lib/attendance-export-data";
 import { loadCommissionMonth, loadGradeCommissionColumn } from "@/modules/hr/lib/commission-data";
@@ -25,7 +26,9 @@ import { buildMyEventDetails } from "@/lib/performance-details";
 import { buildRowActions } from "@/app/(shell)/hr/my-score/row-actions";
 import { buildScoreQueue } from "@/lib/score-request-views";
 import { listOutings, outingTableReady, outingsInRange } from "@/modules/hr/lib/outing-days";
+import { clockFree, startingLater } from "@/lib/onboarding/team-register";
 import { loadLeaveHistory, loadLeaveUsage, type LeaveHistoryRow } from "@/modules/hr/lib/leave-history";
+import { leaveScope } from "@/modules/hr/lib/leave-scope";
 import { loadOtMarks } from "@/app/(shell)/hr/calendar-ot";
 import { canSeeYearlyEntitlements } from "@/modules/hr/lib/yearly-entitlement-access";
 import { getOrgQuotaBytes, getOrgStorageUsage } from "@/modules/company-files/lib/quota";
@@ -71,6 +74,9 @@ export const moreCalls = {
   myWorkOverview: (s: OrgSession) => buildMyWorkOverview(s.orgId, s.userId),
   exampleItems: (s: OrgSession) => listExampleItems(s.orgId),
   onboarding: (s: OrgSession) => loadOnboarding(s.orgId),
+  /** การ์ด "ขั้นต่อไป" บนหน้าหลัก — บริษัทที่สมัครเอง */
+  homeStep: (s: OrgSession) => loadHomeStep(s),
+  stepAfter: (s: OrgSession, from: string) => loadStepAfter(s, from),
   payCutoffDay: (s: OrgSession) => loadPayCutoffDay(s.orgId),
   attendanceReport: (s: OrgSession, from: string, to: string) => loadAttendanceReportRaw(s.orgId, from, to),
   commissionMonth: (s: OrgSession, month: string) => loadCommissionMonth(s.orgId, month),
@@ -88,7 +94,10 @@ export const moreCalls = {
   outings: (s: OrgSession) => listOutings(s.orgId),
   outingTableReady: (s: OrgSession) => outingTableReady(s.orgId),
   outingsInRange: (s: OrgSession, from: string, to: string) => outingsInRange(s.orgId, from, to),
+  clockFree: (s: OrgSession) => clockFree(s.orgId),
+  startingLater: (s: OrgSession, day: string) => startingLater(s.orgId, day),
   leaveHistory: (s: OrgSession, from: string, to: string) => loadLeaveHistory(s.orgId, from, to),
+  leaveScope: (s: OrgSession) => leaveScope(s),
   /** โควตา Day-Off รายคน/รายเดือน — ตัวเดียวกับที่ปฏิทินทีมใช้เดิม */
   leaveUsage: (s: OrgSession, history: LeaveHistoryRow[]) => {
     const overrides = new Map<string, ReturnType<typeof loadDayOffOverrides>>();

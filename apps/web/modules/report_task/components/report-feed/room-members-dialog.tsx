@@ -1,5 +1,6 @@
 "use client";
 
+import { emailLabel } from "@/lib/no-email";
 import { useEffect, useMemo, useState } from "react";
 import {
   type ColumnDef,
@@ -230,7 +231,7 @@ export function RoomMembersDialog({
                   </span>
                 )}
               </p>
-              <p className="text-xs text-[var(--ink-soft)] truncate">{row.original.email}</p>
+              <p className="text-xs text-[var(--ink-soft)] truncate">{emailLabel(row.original.email)}</p>
             </div>
           </div>
         ),

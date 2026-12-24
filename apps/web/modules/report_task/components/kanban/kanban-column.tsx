@@ -76,6 +76,7 @@ function useUnreadCommentLatest(): Map<string, string> {
   }, [notifications, me]);
 }
 import type { LucideIcon } from "lucide-react";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 export interface BoardColumn {
   id: string;
@@ -175,6 +176,7 @@ export function KanbanColumn({
   /** บอร์ดในหน้าโปรเจกต์: ลากการ์ดมาวางคอลัมน์นี้ได้ (ไม่ใส่ = บอร์ดหลักเหมือนเดิม ลากไม่ได้) */
   onCardDrop?: (taskId: string) => void;
 }) {
+  const tx = useBoardTx();
   const [dropOver, setDropOver] = useState(false);
   const accent = column.accent;
   // คอมเมนต์ที่ยังไม่อ่านในคอลัมน์นี้ — ขึ้นแทนป้ายจำนวนงานทางขวา (จำนวนงานย้ายไปไว้หน้าชื่อแทนไอคอน)
@@ -245,11 +247,11 @@ export function KanbanColumn({
   const chipColor = chipFill(accent);
   // รายละเอียดที่เอาออกจากหน้าหัว (ป้าย "เลย", ตัวหนังสือใต้หลอด) อยู่ใน tooltip แทน
   const headerTitle = [
-    onHeaderClick ? (headerClickTitle ?? "ดูงานของคนนี้แยกตามหมวดงาน") : null,
-    `${column.label} ${total} งาน · ${percent}% ของบอร์ด`,
+    onHeaderClick ? (headerClickTitle ?? tx.raw("k55")) : null,
+    tx("k56", { p0: String(tx.label(column.label)), p1: String(total), p2: String(percent) }),
     isPlainStatusColumn
       ? overdueCount > 0
-        ? `ตรงเวลา ${onTimeCount} · เลยกำหนด ${overdueCount}`
+        ? tx("k57", { p0: String(onTimeCount), p1: String(overdueCount) })
         : null
       : statusCounts.filter((x) => x.count > 0).map((x) => `${statusMeta[x.status].label} ${x.count}`).join(" · "),
   ]
@@ -391,13 +393,13 @@ export function KanbanColumn({
               >
                 {entries.length}
               </span>
-              <h3 className="min-w-0 truncate text-sm font-bold tracking-tight text-[var(--ink)]">{column.label}</h3>
+              <h3 className="min-w-0 truncate text-sm font-bold tracking-tight text-[var(--ink)]">{tx.label(column.label)}</h3>
               {/* % ของบอร์ด ต่อท้ายชื่อ (ไม่ไปทับรอยต่อสีทางขวา) */}
               <span className="-ml-0.5 shrink-0 text-xs font-semibold tabular-nums text-[var(--ink-soft)]">{percent}%</span>
               {dueRequestTasks > 0 && (
                 <span
                   className="ml-auto inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-[var(--chart-red)] px-2 text-xs font-bold tabular-nums text-white shadow-[0_1px_3px_rgba(229,72,77,0.35)]"
-                  title={`มี ${dueRequestTasks} งานในคอลัมน์นี้ที่ขอเลื่อนกำหนดส่ง รออนุมัติ`}
+                  title={tx("k58", { p0: String(dueRequestTasks) })}
                 >
                   <Clock className="h-3.5 w-3.5" />
                   {dueRequestTasks}
@@ -407,7 +409,7 @@ export function KanbanColumn({
               {unreadComments > 0 && (
                 <span
                   className={cn("inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-[var(--chart-red)] px-2 text-xs font-bold tabular-nums text-white shadow-[0_1px_3px_rgba(229,72,77,0.35)]", dueRequestTasks === 0 && "ml-auto")}
-                  title={`มีคอมเมนต์ที่ยังไม่ได้อ่าน ${unreadComments} รายการ ในคอลัมน์นี้`}
+                  title={tx("k59", { p0: String(unreadComments) })}
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
                   {unreadComments}
@@ -453,7 +455,7 @@ export function KanbanColumn({
               className="flex items-center gap-2.5 rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors hover:border-[var(--brand-green)] hover:bg-[color-mix(in_srgb,var(--brand-green)_4%,var(--mix-paper,white))] disabled:hover:border-[var(--line)] disabled:hover:bg-white disabled:cursor-default"
             >
               <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: row.accent }} />
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--ink)]">{row.label}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--ink)]">{tx.label(row.label)}</span>
               <span
                 className="text-[11px] font-semibold rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center tabular-nums shrink-0"
                 style={{ backgroundColor: `color-mix(in srgb, ${row.accent} 14%, var(--mix-paper, white))`, color: `color-mix(in srgb, ${row.accent} 55%, var(--mix-ink, black))` }}
@@ -470,8 +472,7 @@ export function KanbanColumn({
             className="flex-1 flex flex-col items-center justify-center gap-2.5 text-center rounded-lg border border-dashed border-[var(--line)] py-6 px-3 hover:border-[var(--brand-green)] hover:bg-white transition-colors disabled:hover:border-[var(--line)] disabled:hover:bg-transparent disabled:cursor-default"
           >
             <span className="text-sm font-semibold text-[var(--ink)]">
-              {column.projectCount ?? 0} หมวด · {column.tasks.length} งาน
-            </span>
+              {column.projectCount ?? 0}{tx.raw("k60")}{column.tasks.length}{tx.raw("k31")}</span>
             {!!column.projectNames?.length && (
               <div className="flex flex-wrap items-center justify-center gap-1.5 px-1">
                 {column.projectNames.slice(0, 4).map((name) => (
@@ -486,13 +487,12 @@ export function KanbanColumn({
                 ))}
                 {column.projectNames.length > 4 && (
                   <span className="text-[11px] font-medium text-[var(--ink-soft)]">
-                    +{column.projectNames.length - 4} อื่นๆ
-                  </span>
+                    +{column.projectNames.length - 4}{tx.raw("k61")}</span>
                 )}
               </div>
             )}
             {onHeaderClick && (
-              <span className="text-[11px] text-[var(--ink-soft)]">คลิกเพื่อดูรายละเอียด</span>
+              <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k62")}</span>
             )}
           </button>
         ) : (
@@ -535,7 +535,7 @@ export function KanbanColumn({
 
             {entries.length === 0 && (
               <div className="flex-1 flex items-center justify-center text-xs text-[var(--ink-soft)] border border-dashed border-[var(--line)] rounded-lg py-8 text-center px-3">
-                {column.emptyMessage ?? "ยังไม่มีงานในสถานะนี้"}
+                {tx.label(column.emptyMessage) ?? tx.raw("k63")}
               </div>
             )}
           </>

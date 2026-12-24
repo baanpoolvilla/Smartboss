@@ -59,7 +59,9 @@ async function denyWithoutTwoFactor(): Promise<void> {
 const LIVE_TTL_MS = 2000;
 /** done = ผลที่อ่านเสร็จแล้ว · ไม่เก็บ Promise ต่อ เพราะ Node ผูกข้อมูลทั้งคำขอไว้กับ Promise ที่สร้างในคำขอนั้น */
 type LiveUser = { at: number; user: Promise<AuthUser | null> | null; done?: AuthUser | null };
-const liveUsers = new Map<string, LiveUser>();
+// ใช้ร่วมกันทั้งโปรเซส — Next แยกชุดโค้ดของหน้าเว็บกับ API กลาง ตัวแปรในไฟล์จะมีหลายชุด แล้วต่างคนต่างอ่านผู้ใช้คนเดียวกันซ้ำ
+const shared = globalThis as unknown as { __sbLiveUsers?: Map<string, LiveUser> };
+const liveUsers = (shared.__sbLiveUsers ??= new Map());
 
 function loadLiveUser(userId: string): Promise<AuthUser | null> {
   const now = Date.now();
@@ -96,6 +98,7 @@ async function liveSession(claims: AccessTokenClaims): Promise<(Session & { twoF
   }
   // บัญชีถูกลบ/ปิดไปแล้ว ⇒ ไม่มี session แม้ token ยังไม่หมดอายุ
   if (!user) return null;
+  if (user.sessionsFrom && (claims.iat ?? 0) < Math.floor(user.sessionsFrom.getTime() / 1000)) return null;
   return {
     userId: user.id,
     orgId: user.orgId,

@@ -51,6 +51,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { useReportPagesTx } from "@/lib/area-tx/report-pages";
 
 type SettingsTab = "task" | "calendar" | "report" | "issueDesk" | "permissions" | "reminders" | "profile";
 
@@ -87,6 +88,7 @@ export default function SettingsPage() {
 }
 
 function SettingsPageInner() {
+  const tx = useReportPagesTx();
   const searchParams = useSearchParams();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const manager = canManage(viewingAsUserId);
@@ -139,43 +141,43 @@ function SettingsPageInner() {
   // owner sees all of them (plus the owner-only leave summary), a delegate
   // only sees the specific section(s) they were granted.
   const taskGrantableSections: { key: GrantableSection; label: string; icon: LucideIcon }[] = [
-    { key: "stickers", label: "สติกเกอร์ & คะแนน", icon: Smile },
-    { key: "attachments", label: "ไฟล์แนบ", icon: Paperclip },
-    { key: "projectTopics", label: "หมวดงาน", icon: Tag },
-    { key: "taskReview", label: "การตรวจงาน", icon: ShieldCheck },
+    { key: "stickers", label: tx.raw("k72"), icon: Smile },
+    { key: "attachments", label: tx.raw("k73"), icon: Paperclip },
+    { key: "projectTopics", label: tx.raw("k74"), icon: Tag },
+    { key: "taskReview", label: tx.raw("k75"), icon: ShieldCheck },
   ];
   const calendarGrantableSections: { key: GrantableSection; label: string; icon: LucideIcon }[] = [
-    { key: "leaveTypes", label: "ประเภทการลา", icon: Ticket },
-    { key: "routineDayoff", label: "วันหยุดประจำ", icon: CalendarOff },
+    { key: "leaveTypes", label: tx.raw("k76"), icon: Ticket },
+    { key: "routineDayoff", label: tx.raw("k77"), icon: CalendarOff },
   ];
   const sectionsByTab: Record<SettingsTab, Section[]> = {
     task: taskGrantableSections.filter((s) => canAccessCompanySection(s.key, viewingAsUserId, settingsGrants)),
     calendar: [
       ...calendarGrantableSections.filter((s) => canAccessCompanySection(s.key, viewingAsUserId, settingsGrants)),
-      ...(owner ? [{ key: "leaveSummary", label: "สรุปวันลาพนักงาน", icon: CalendarDays }] : []),
+      ...(owner ? [{ key: "leaveSummary", label: tx.raw("k78"), icon: CalendarDays }] : []),
     ],
     report: [
-      { key: "reportRoom", label: "ตั้งค่าห้อง", icon: MessageSquareText },
-      { key: "summary", label: "ภาพรวมการส่ง", icon: CalendarCheck2 },
-      { key: "tags", label: "จัดการแท็ก", icon: Tag },
-      { key: "attachments", label: "ไฟล์แนบ", icon: Paperclip },
+      { key: "reportRoom", label: tx.raw("k79"), icon: MessageSquareText },
+      { key: "summary", label: tx.raw("k80"), icon: CalendarCheck2 },
+      { key: "tags", label: tx.raw("k81"), icon: Tag },
+      { key: "attachments", label: tx.raw("k73"), icon: Paperclip },
       // owner-only — เป็นสวิตช์ระดับบริษัทที่กระทบคะแนนผลงานของทุกแผนก
       // ไม่ใช่แค่ห้องที่หัวหน้าแผนกดูแลอยู่ (ต่างจากอีก 4 section ในแท็บนี้)
-      ...(owner ? [{ key: "penalty", label: "หักคะแนน HR", icon: ShieldAlert }] : []),
+      ...(owner ? [{ key: "penalty", label: tx.raw("k82"), icon: ShieldAlert }] : []),
     ],
-    issueDesk: [{ key: "issueDeskConfig", label: "ตั้งค่าแจ้งปัญหา", icon: Bug }],
+    issueDesk: [{ key: "issueDeskConfig", label: tx.raw("k83"), icon: Bug }],
     permissions: owner
       ? [
-          { key: "guide", label: "ใครเห็น/ทำอะไรได้บ้าง", icon: ShieldCheck },
-          { key: "accessControl", label: "สิทธิ์การตั้งค่า", icon: ShieldCheck },
-          { key: "departments", label: "จัดการแผนก", icon: Building2 },
-          { key: "employees", label: "จัดการพนักงาน", icon: Users },
+          { key: "guide", label: tx.raw("k84"), icon: ShieldCheck },
+          { key: "accessControl", label: tx.raw("k85"), icon: ShieldCheck },
+          { key: "departments", label: tx.raw("k86"), icon: Building2 },
+          { key: "employees", label: tx.raw("k87"), icon: Users },
         ]
       : [],
-    reminders: owner ? [{ key: "deadlineReminders", label: "แจ้งเตือนใกล้ถึงกำหนด", icon: Bell }] : [],
+    reminders: owner ? [{ key: "deadlineReminders", label: tx.raw("k88"), icon: Bell }] : [],
     profile: [
-      { key: "email", label: "แจ้งเตือนอีเมล", icon: Bell },
-      { key: "externalCalendar", label: "ปฏิทินภายนอก", icon: CalendarCheck2 },
+      { key: "email", label: tx.raw("k89"), icon: Bell },
+      { key: "externalCalendar", label: tx.raw("k90"), icon: CalendarCheck2 },
     ],
   };
 
@@ -206,7 +208,7 @@ function SettingsPageInner() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="ตั้งค่า" subtitle="การตั้งค่าทั้งหมดของระบบ รวมไว้ที่เดียว" />
+      <PageHeader title={tx.raw("k91")} subtitle={tx.raw("k92")} />
 
       <div className="flex flex-col lg:flex-row gap-6 lg:items-start">
         <div className="w-full lg:w-64 lg:shrink-0 flex flex-col gap-1">
@@ -236,7 +238,7 @@ function SettingsPageInner() {
                   >
                     <t.icon className="h-4 w-4" />
                   </span>
-                  {t.label}
+                  {tx.label(t.label)}
                 </button>
 
                 {active && sections.length > 1 && (
@@ -255,7 +257,7 @@ function SettingsPageInner() {
                           )}
                         >
                           <s.icon className="h-3.5 w-3.5 shrink-0" />
-                          {s.label}
+                          {tx.label(s.label)}
                           {sectionActive && <ChevronRight className="h-3 w-3 ml-auto shrink-0" />}
                         </button>
                       );
@@ -302,14 +304,12 @@ function SettingsPageInner() {
                       right of the room header) instead of duplicated here
                       behind a room picker — one place per room to edit, not
                       two that can drift out of sync with each other. */}
-                  <p className="text-sm text-[var(--ink)]">ตั้งค่าห้อง Report แต่ละห้องได้จากไอคอน ⚙ ในห้องนั้นๆ โดยตรง</p>
-                  <p className="text-xs text-[var(--ink-soft)] mt-1">เข้าห้องที่ต้องการ แล้วกดไอคอนรูปเฟืองมุมขวาบนของห้อง</p>
+                  <p className="text-sm text-[var(--ink)]">{tx.raw("k93")}</p>
+                  <p className="text-xs text-[var(--ink-soft)] mt-1">{tx.raw("k94")}</p>
                   <Link
                     href="/chat-report/report-feed"
                     className="inline-flex items-center gap-1.5 mt-3 rounded-lg bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white text-sm font-medium px-3.5 py-2 transition-colors"
-                  >
-                    ไปที่หน้า Report
-                  </Link>
+                  >{tx.raw("k95")}</Link>
                 </>
               )}
               {sectionKey === "summary" && <SubmissionSummaryPanel />}

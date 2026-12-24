@@ -2,11 +2,12 @@ import "server-only";
 import { prisma } from "@smartboss/database";
 
 import { propertyCaretaker } from "@/modules/maintenance/data/notify";
+import { CAN_SIGN_IN } from "@/lib/worker-role";
 
 /** ทุกคนในบริษัทที่ยังใช้งานอยู่ — @ ได้ในคอมเมนต์ใบงาน (ไม่ส่วนตัว) และใบสั่งซื้อ */
 export async function orgMentionPeople(orgId: string): Promise<{ id: string; name: string }[]> {
   const rows = await prisma.user.findMany({
-    where: { orgId, isActive: true },
+    where: { orgId, isActive: true, ...CAN_SIGN_IN },
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });

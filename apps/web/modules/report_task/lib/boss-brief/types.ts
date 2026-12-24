@@ -60,6 +60,10 @@ export interface BriefQa {
   costThb: number;
   /** เครื่องมือค้นข้อมูลที่ AI ใช้ตอบ (ชื่อเครื่องมือใน company-ai.ts) — โชว์ "ค้นจาก: …" ใต้คำตอบ */
   sources?: string[];
+  /** ผู้ช่วยลอย: ถามในฐานะพนักงาน · การ์ดร่างของคำตอบนี้ · ถูกใจ (1) / ไม่ถูกใจ (-1) */
+  staff?: boolean;
+  draftIds?: string[];
+  rating?: 1 | -1;
 }
 
 /** ชื่อเครื่องมือค้นข้อมูล → คำที่ Boss อ่านเข้าใจ */
@@ -151,6 +155,12 @@ export interface BossBriefSettings {
   instantReview?: boolean;
   /** ส่งคำขอเงิน/OT ใหม่ให้ AI ตรวจทันที (TOR แถว 57) — ไม่มีค่า = ปิด · แยกจาก instantReview เพราะบริษัทที่เปิดตรวจรายงานไว้ไม่ได้ตกลงส่งเรื่องเงิน */
   instantRequestReview?: boolean;
+  /** ให้พนักงานใช้ผู้ช่วย AI (TOR แถว 123) — ไม่มีค่า = ปิด */
+  staffAssistant?: boolean;
+  /** คำถามต่อคนต่อวันของพนักงาน — ไม่มีค่า = 10 */
+  staffDailyQuestions?: number;
+  /** ให้ผู้ช่วย AI ร่างรายการให้คนกดยืนยัน (TOR แถว 117) — ไม่มีค่า = ปิด */
+  assistantDrafts?: boolean;
 }
 
 export const DEFAULT_BRIEF_SETTINGS: BossBriefSettings = {

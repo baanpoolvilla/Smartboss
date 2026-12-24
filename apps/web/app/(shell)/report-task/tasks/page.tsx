@@ -218,7 +218,13 @@ function TasksPageContent() {
    * หน้าเป็นคนถือสถานะเปิด/ปิดของแผ่นตัวกรองกับหน้าต่างสร้างงาน เพราะปุ่มอยู่บนแถบหัว คนละต้นไม้กับ TaskFilters
    */
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [newTaskOpen, setNewTaskOpen] = useState(false);
+  // ?new=1 = มาจากข้อ "สั่งงานแรก" ในหน้าเริ่มต้นใช้งาน เปิดหน้าต่างสร้างงานรอไว้
+  const [newTaskOpen, setNewTaskOpen] = useState(() => searchParams.get("new") === "1");
+  useEffect(() => {
+    // รีเฟรชแล้วไม่เปิดซ้ำ
+    if (searchParams.get("new") === "1") window.history.replaceState(null, "", pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /*
    * ทุกขนาดจอ (เดิมเฉพาะมือถือ) — แบบหน้ารายงาน: แท็บมุมมอง + ปุ่ม "ตัวกรอง" อยู่บนแถบหัวแทนชื่อหน้า
    * แถวตัวกรองเต็มแถวเดิมเหนือบอร์ดหายไป กดปุ่มตัวกรองแล้วเลือกจากป๊อปอัปตรงนั้น ("เคลีย space ของ task

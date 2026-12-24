@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { ConfirmDestructive } from "@/components/module/confirm-destructive";
 import { deleteEnrollmentsAction } from "../../actions";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /** ลบลายนิ้วมือทุกเครื่องของคนคนนี้ — อธิบายผลก่อนกด แทนปุ่มแดงลอย ๆ (สเปคข้อ 4.10) */
 export function DeleteEnrollmentsButton({
@@ -13,25 +14,21 @@ export function DeleteEnrollmentsButton({
   employmentId: string;
   employeeName: string;
 }) {
+  const tx = useHrUiTx();
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <>
-      <Button type="button" size="sm" variant="danger" onClick={() => setOpen(true)}>
-        ลบทุกเครื่อง
-      </Button>
+      <Button type="button" size="sm" variant="danger" onClick={() => setOpen(true)}>{tx.raw("k127")}</Button>
       {open && (
         <ConfirmDestructive
-          title={`ลบลายนิ้วมือของ ${employeeName}?`}
-          confirmLabel="ลบทุกเครื่อง"
+          title={tx("k128", { p0: String(employeeName) })}
+          confirmLabel={tx.raw("k127")}
           onClose={() => setOpen(false)}
           onConfirm={() => formRef.current?.requestSubmit()}
           description={
-            <>
-              จะลบการผูกลายนิ้วมือของคนนี้ <strong>ทุกเครื่องพร้อมกัน</strong> — สแกนที่เครื่องใดก็ตามจะใช้ไม่ได้
-              จนกว่าจะผูกใหม่ (ระบบไม่รองรับลบทีละเครื่อง)
-            </>
+            <>{tx.raw("k129")}<strong>{tx.raw("k130")}</strong>{tx.raw("k131")}</>
           }
         />
       )}

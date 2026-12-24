@@ -7,6 +7,7 @@ import { RefreshCw, Smartphone, X } from "lucide-react";
 
 import { hasPendingSync, whenSyncIdle } from "@/lib/unsaved-work";
 import { APP_INSTALL_VERSION, detectDevice, isStandalone, recordStandaloneLaunch, useIsClient } from "@/lib/app-install";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * บอกผู้ใช้เมื่อตัวที่เปิดอยู่เป็นเวอร์ชันเก่า — มี 2 แบบที่ต่างกันมาก:
@@ -57,6 +58,7 @@ function hasUnsavedInput(): boolean {
 }
 
 export function AppUpdateNotice() {
+  const tx = useShellTx();
   const isClient = useIsClient();
   const [newBuild, setNewBuild] = useState<string | null>(null);
   const [needsReinstall, setNeedsReinstall] = useState(false);
@@ -161,15 +163,15 @@ export function AppUpdateNotice() {
           <div className="flex items-start gap-3">
             <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-[#4cb93f]" />
             <div className="min-w-0 flex-1 text-sm text-(--ink)">
-              <p className="font-semibold">แอป SmartBoss บนหน้าจอเป็นรุ่นเก่า</p>
-              <p className="mt-0.5 text-(--ink-soft)">ลบแล้วติดตั้งใหม่ เพื่อให้ได้ไอคอนและชื่อล่าสุด ข้อมูลไม่หาย</p>
+              <p className="font-semibold">{tx.raw("k94")}</p>
+              <p className="mt-0.5 text-(--ink-soft)">{tx.raw("k95")}</p>
               <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-[13px] text-(--ink)">
-                <li>กดค้างที่ไอคอน SmartBoss → <b>ลบแอป</b></li>
-                <li>เปิด Safari เข้า {window.location.host}</li>
-                <li>กดแชร์ → <b>เพิ่มไปยังหน้าจอโฮม</b></li>
+                <li>{tx.raw("k96")}<b>{tx.raw("k97")}</b></li>
+                <li>{tx.raw("k98")}{window.location.host}</li>
+                <li>{tx.raw("k99")}<b>{tx.raw("k79")}</b></li>
               </ol>
             </div>
-            <button type="button" onClick={dismissReinstall} className="rounded-full p-1 text-(--ink-soft) hover:bg-black/5" aria-label="ซ่อน">
+            <button type="button" onClick={dismissReinstall} className="rounded-full p-1 text-(--ink-soft) hover:bg-black/5" aria-label={tx.raw("k100")}>
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -180,18 +182,16 @@ export function AppUpdateNotice() {
         <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-(--ink) py-2.5 pr-2 pl-4 text-white shadow-[0_12px_32px_-8px_rgba(17,17,17,0.4)]">
           <RefreshCw className="h-4 w-4 shrink-0 opacity-80" />
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold">มี SmartBoss เวอร์ชันใหม่</span>
-            <span className="block text-xs opacity-75">กดอัปเดตเพื่อใช้ของล่าสุด ไม่ต้องลบแอป</span>
+            <span className="font-semibold">{tx.raw("k101")}</span>
+            <span className="block text-xs opacity-75">{tx.raw("k102")}</span>
           </p>
           <button
             type="button"
             // รอให้ของที่เพิ่งกดบันทึกถึงเซิร์ฟเวอร์ก่อน — โหลดใหม่ทันทีคือทิ้งมัน
             onClick={() => void whenSyncIdle(8000).then(() => window.location.reload())}
             className="shrink-0 rounded-xl bg-[#4cb93f] px-3.5 py-2 text-sm font-semibold text-white hover:brightness-105"
-          >
-            อัปเดต
-          </button>
-          <button type="button" onClick={dismissUpdate} className="shrink-0 rounded-full p-1.5 opacity-70 hover:bg-white/10 hover:opacity-100" aria-label="ไว้ทีหลัง">
+          >{tx.raw("k103")}</button>
+          <button type="button" onClick={dismissUpdate} className="shrink-0 rounded-full p-1.5 opacity-70 hover:bg-white/10 hover:opacity-100" aria-label={tx.raw("k104")}>
             <X className="h-4 w-4" />
           </button>
         </div>

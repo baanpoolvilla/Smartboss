@@ -9,6 +9,7 @@ import { companyFilesManifest } from "@/modules/company-files/manifest";
 import { exampleManifest } from "@/modules/example/manifest";
 import { hrManifest } from "@/modules/hr/manifest";
 import { dailyWorkerManifest } from "@/modules/daily_worker/manifest";
+import { lineInboxManifest } from "@/modules/line_inbox/manifest";
 import { maintenanceManifest } from "@/modules/maintenance/manifest";
 import { reportTaskManifest } from "@/modules/report_task/manifest";
 import { chatReportManifest } from "@/modules/report_task/chat-report-manifest";
@@ -46,6 +47,8 @@ export interface ModuleMenuItem {
   hideForRoles?: string[];
   /** แสดงเมนูนี้เฉพาะผู้ใช้ที่ถือบทบาทเหล่านี้ (เช่น "ลงเวลา" ในโมดูลคนงานรายวัน ให้คนงานเท่านั้น) */
   onlyForRoles?: string[];
+  /** เมนูนี้มีสวิตช์เปิด/ปิดของตัวเองที่ /admin/modules (Module.code) — บริษัทปิดไว้ = ซ่อนเฉพาะเมนูนี้ */
+  requiresModule?: string;
   /** หัวข้อกลุ่มในเมนูซ้าย — เมนูติดกันที่ group เดียวกันอยู่ใต้หัวข้อเดียว (ไม่ใส่ = ไม่มีหัวข้อ เหมือนเดิม) */
   group?: string;
   /** เมนูที่ path = หน้าแรกของส่วนนั้น (ปกติ active เฉพาะหน้านั้นพอดี) ให้ active ด้วยเมื่ออยู่ใต้ path เหล่านี้ */
@@ -112,6 +115,8 @@ export const moduleRegistry: ModuleManifest[] = [
   adsManifest,
   // โปรเจกต์ — ใช้ภายในก่อน ปิดโดยดีฟอลต์ เปิดที่ /admin/modules
   projectsManifest,
+  // สวิตช์แชทกลุ่ม LINE ของพาร์ทเนอร์ — ปิดโดยดีฟอลต์ เมนูอยู่ใน แชท & รีพอต
+  lineInboxManifest,
 ];
 
 export interface VisibleModulesInput {
@@ -146,6 +151,7 @@ export function getVisibleModules({
       // เมนูโผล่มาแล้วกดเข้าไปโดนเด้งออก — SUPER_ADMIN ผ่านหมดยกเว้นกลุ่มเงินเดือน
       menus: m.menus.filter(
         (menu) =>
+          (!menu.requiresModule || enabled.has(menu.requiresModule)) &&
           !menu.hideForRoles?.some((r) => roles.includes(r)) &&
           (!menu.onlyForRoles || menu.onlyForRoles.some((r) => roles.includes(r))) &&
           ((isSupportStaff && menu.allowSupportStaff) ||

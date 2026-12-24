@@ -11,6 +11,7 @@ import { useSettingsAccessStore, type GrantableSection } from "@/modules/report_
 import { toast } from "sonner";
 import { ShieldCheck, Smile, Ticket, CalendarOff, FolderTree, Search, Tag } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 const grantableSections: { key: GrantableSection; label: string; icon: typeof Smile }[] = [
   { key: "stickers", label: "สติกเกอร์ & คะแนน", icon: Smile },
@@ -32,6 +33,7 @@ const grantableSections: { key: GrantableSection; label: string; icon: typeof Sm
  * other company settings panels on this page.
  */
 export function SettingsAccessPanel() {
+  const tx = useReportSharedTx();
   const grants = useSettingsAccessStore((s) => s.grants);
   const setGrant = useSettingsAccessStore((s) => s.setGrant);
   const [draft, setDraft] = useState<Record<string, GrantableSection[]>>(grants);
@@ -64,7 +66,7 @@ export function SettingsAccessPanel() {
       setGrant(u.id, sectionsFor(u.id));
     }
     setDirty(false);
-    toast.success("บันทึกสิทธิ์การตั้งค่าแล้ว");
+    toast.success(tx.raw("k276"));
   }
 
   return (
@@ -73,12 +75,8 @@ export function SettingsAccessPanel() {
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--brand-green-dark)] shrink-0">
             <ShieldCheck className="h-4 w-4" />
-          </span>
-          สิทธิ์การตั้งค่า
-        </h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-1">
-          ให้พนักงานคนใดคนหนึ่งเข้าถึงหมวดตั้งค่าบริษัทบางหมวดได้ โดยไม่ต้องเลื่อนเป็นหัวหน้าแผนกหรือเจ้าของบริษัท
-        </p>
+          </span>{tx.raw("k277")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-1">{tx.raw("k278")}</p>
       </div>
 
       <div className="p-4 space-y-1">
@@ -88,16 +86,16 @@ export function SettingsAccessPanel() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาชื่อพนักงาน..."
+              placeholder={tx.raw("k221")}
               className="pl-8 h-8"
             />
           </div>
           <Select value={departmentFilter} onValueChange={(v) => v && setDepartmentFilter(v)}>
             <SelectTrigger className="w-44 shrink-0 h-8">
-              <SelectValue>{departmentFilter === "all" ? "ทุกแผนก" : departments.find((d) => d.id === departmentFilter)?.name ?? "ทุกแผนก"}</SelectValue>
+              <SelectValue>{departmentFilter === "all" ? tx.raw("k222") : departments.find((d) => d.id === departmentFilter)?.name ?? tx.raw("k222")}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">ทุกแผนก</SelectItem>
+              <SelectItem value="all">{tx.raw("k222")}</SelectItem>
               {departments.map((d) => (
                 <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
               ))}
@@ -106,15 +104,15 @@ export function SettingsAccessPanel() {
         </div>
 
         <div className="grid grid-cols-[1fr_repeat(4,7.5rem)] gap-2 px-2 pb-2 text-[11px] font-medium text-[var(--ink-soft)]">
-          <span>พนักงาน</span>
+          <span>{tx.raw("k279")}</span>
           {grantableSections.map((s) => (
-            <span key={s.key} className="text-center">{s.label}</span>
+            <span key={s.key} className="text-center">{tx.label(s.label)}</span>
           ))}
         </div>
 
         <div className="max-h-96 overflow-y-auto space-y-0.5">
           {filteredEmployees.length === 0 && (
-            <p className="text-sm text-[var(--ink-soft)] text-center py-4">ไม่พบพนักงานที่ค้นหา</p>
+            <p className="text-sm text-[var(--ink-soft)] text-center py-4">{tx.raw("k223")}</p>
           )}
           {filteredEmployees.map((u) => {
             const dept = getDepartment(u.departmentId);
@@ -151,7 +149,7 @@ export function SettingsAccessPanel() {
         </div>
 
         <div className="flex justify-end pt-2">
-          <Button onClick={save} disabled={!dirty}>บันทึก</Button>
+          <Button onClick={save} disabled={!dirty}>{tx.raw("k30")}</Button>
         </div>
       </div>
     </div>

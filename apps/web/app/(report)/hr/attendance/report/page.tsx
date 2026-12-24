@@ -21,6 +21,9 @@ import { PrintButton } from "./print-button";
 import { DetailsBehaviour } from "./details-behaviour";
 import { LeavePill } from "./leave-pill";
 import { LeaveTypeTotals, type LeaveTypeGroup } from "./leave-type-totals";
+import { getAreaTx } from "@/lib/area-tx/server";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "รายงานการเข้างาน · Smartboss" };
@@ -46,19 +49,20 @@ function shiftMonth(month: string, delta: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-function monthLabel(month: string): string {
+function monthLabel(tx: AreaTx, month: string): string {
   const [y, m] = month.split("-").map(Number);
-  return `${THAI_MONTHS[m!]} ${y! + 543}`;
+  return `${tx.label(THAI_MONTHS[m!])} ${y! + (tx.en ? 0 : 543)}`;
 }
 
 function Tag({ tag }: { tag: StatusTag }) {
+  const tx = useHrUiTx();
   const color = TONE[tag.tone];
   return (
     <span
       className="inline-block whitespace-nowrap rounded px-1.5 py-px text-[11px] font-medium"
       style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}
     >
-      {tag.label}
+      {tx.label(tag.label)}
     </span>
   );
 }
@@ -99,7 +103,7 @@ function sumSummaries(reports: readonly PersonReport[]): PersonSummary {
 }
 
 /** ประเภทลา / วันหยุดตามสิทธิ์ → ใครใช้ วันไหน (ป้ายด้านบนกดดูได้) · เรียงตามจำนวนวันมากไปน้อย */
-function leaveGroups(reports: readonly PersonReport[], kind: "leave" | "dayoff" = "leave"): LeaveTypeGroup[] {
+function leaveGroups(tx: AreaTx, reports: readonly PersonReport[], kind: "leave" | "dayoff" = "leave"): LeaveTypeGroup[] {
   const map = new Map<string, LeaveTypeGroup>();
   for (const r of reports) {
     for (const d of r.days) {
@@ -110,7 +114,7 @@ function leaveGroups(reports: readonly PersonReport[], kind: "leave" | "dayoff" 
       g.days += 1;
       let p = g.people.find((x) => x.employmentId === r.employmentId);
       if (!p) g.people.push((p = { employmentId: r.employmentId, name: r.person.name, code: r.person.code, dates: [] }));
-      p.dates.push(formatThaiDate(d.result.work_date));
+      p.dates.push(formatThaiDate(d.result.work_date, tx.en));
     }
   }
   return [...map.values()].sort((a, b) => b.days - a.days || a.name.localeCompare(b.name, "th"));
@@ -128,6 +132,7 @@ export default async function AttendanceReportPage({
 }: {
   searchParams: Promise<{ month?: string; employment?: string; range?: string }>;
 }) {
+  const tx = await getAreaTx("hr-page");
   const session = await requireOrg();
   if (!hasPermission(session, HR_PERMS.employeeManage)) redirect("/hr");
 
@@ -145,7 +150,7 @@ export default async function AttendanceReportPage({
     ? allReports.filter((r) => r.employmentId === sp.employment)
     : allReports;
   const total = sumSummaries(reports);
-  const generatedAt = new Intl.DateTimeFormat("th-TH", {
+  const generatedAt = new Intl.DateTimeFormat(tx.en ? "en-GB" : "th-TH", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Bangkok",
@@ -170,38 +175,34 @@ export default async function AttendanceReportPage({
 
       <div className="border-b border-(--line) bg-(--bg) print:hidden">
         <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-3 px-4 py-3">
-          <Link href="/hr" className="text-sm text-(--ink-soft) hover:text-(--ink)">
-            ← กลับระบบบุคคล
-          </Link>
+          <Link href="/hr" className="text-sm text-(--ink-soft) hover:text-(--ink)">{tx.raw("k281")}</Link>
           {payRange ? (
-            <div className="flex overflow-hidden rounded-md border border-(--line) text-xs" role="group" aria-label="ช่วงวันที่" data-testid="range-toggle">
+            <div className="flex overflow-hidden rounded-md border border-(--line) text-xs" role="group" aria-label={tx.raw("k282")} data-testid="range-toggle">
               <Link
                 href={hrefFor(range.month, true)}
                 aria-current={usePay ? "true" : undefined}
                 className={`px-3 py-2 ${usePay ? "bg-(--brand-navy,#1b2537) font-semibold text-white" : "hover:bg-(--bg-soft)"}`}
-              >
-                รอบเงินเดือน {formatThaiDate(payRange.from).slice(0, 5)} – {formatThaiDate(payRange.to).slice(0, 5)}
+              >{tx.raw("k283")}{formatThaiDate(payRange.from, tx.en).slice(0, 5)} – {formatThaiDate(payRange.to, tx.en).slice(0, 5)}
               </Link>
               <Link
                 href={hrefFor(range.month, false)}
                 aria-current={usePay ? undefined : "true"}
                 className={`border-l border-(--line) px-3 py-2 ${usePay ? "hover:bg-(--bg-soft)" : "bg-(--brand-navy,#1b2537) font-semibold text-white"}`}
-              >
-                ทั้งเดือน {formatThaiDate(calendarRange.from).slice(0, 5)} – {formatThaiDate(calendarRange.to).slice(0, 5)}
+              >{tx.raw("k284")}{formatThaiDate(calendarRange.from, tx.en).slice(0, 5)} – {formatThaiDate(calendarRange.to, tx.en).slice(0, 5)}
               </Link>
             </div>
           ) : null}
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Link href={monthHref(shiftMonth(range.month, -1))}>
-              <Button type="button" variant="outline" size="sm" aria-label="เดือนก่อน">◀</Button>
+              <Button type="button" variant="outline" size="sm" aria-label={tx.raw("k285")}>◀</Button>
             </Link>
-            <span className="min-w-28 text-center text-sm font-medium">{monthLabel(range.month)}</span>
+            <span className="min-w-28 text-center text-sm font-medium">{monthLabel(tx, range.month)}</span>
             {next <= thisMonth ? (
               <Link href={monthHref(next)}>
-                <Button type="button" variant="outline" size="sm" aria-label="เดือนถัดไป">▶</Button>
+                <Button type="button" variant="outline" size="sm" aria-label={tx.raw("k286")}>▶</Button>
               </Link>
             ) : (
-              <Button type="button" variant="outline" size="sm" disabled aria-label="เดือนถัดไป">▶</Button>
+              <Button type="button" variant="outline" size="sm" disabled aria-label={tx.raw("k286")}>▶</Button>
             )}
             <form method="get" className="flex items-center gap-2">
               <input type="hidden" name="month" value={range.month} />
@@ -209,19 +210,21 @@ export default async function AttendanceReportPage({
               <select
                 name="employment"
                 defaultValue={sp.employment ?? ""}
-                aria-label="เลือกพนักงาน"
+                aria-label={tx.raw("k287")}
                 className="h-9 rounded-md border border-(--line) bg-(--bg) px-2 text-sm"
               >
-                <option value="">ทุกคน</option>
+                <option value="">{tx.raw("k26")}</option>
                 {allReports.map((r) => (
                   <option key={r.employmentId} value={r.employmentId}>
                     {r.person.code} · {r.person.name}
                   </option>
                 ))}
               </select>
-              <Button type="submit" variant="outline" size="sm">แสดง</Button>
+              <Button type="submit" variant="outline" size="sm">{tx.raw("k288")}</Button>
             </form>
-            <PrintButton />
+            <PrintButton
+              fileName={tx("k289", { p0: String(formatThaiDate(range.from)), p1: String(formatThaiDate(range.to)), p2: String(sp.employment && reports[0] ? ` ${reports[0].person.name}` : "") }).replaceAll("/", "-")}
+            />
           </div>
         </div>
       </div>
@@ -230,63 +233,58 @@ export default async function AttendanceReportPage({
         <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-(--ink) pb-4">
           <div>
             <p className="text-xs font-medium text-(--ink-soft)">{data?.companyName ?? "Smartboss"}</p>
-            <h1 className="mt-1 text-2xl font-bold">รายงานการเข้างาน</h1>
+            <h1 className="mt-1 text-2xl font-bold">{tx.raw("k290")}</h1>
             <p className="mt-0.5 text-sm text-(--ink-soft)">
-              {usePay ? "รอบเงินเดือน" : "ประจำเดือน"} {monthLabel(range.month)} · {formatThaiDate(range.from)} – {formatThaiDate(range.to)}
+              {usePay ? tx.raw("k291") : tx.raw("k292")} {monthLabel(tx, range.month)} · {formatThaiDate(range.from, tx.en)} – {formatThaiDate(range.to, tx.en)}
             </p>
           </div>
-          <p className="text-xs text-(--ink-soft)">ออกรายงาน {generatedAt}</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k293")}{generatedAt}</p>
         </header>
 
         {data === null ? (
-          <p className="mt-8 text-sm text-(--tone-danger)">
-            ดึงผลลงเวลาไม่ได้ — บัญชีนี้ไม่มีสิทธิ์อ่านผลลงเวลาของทุกคน หรือระบบบุคคลไม่ตอบสนอง
-          </p>
+          <p className="mt-8 text-sm text-(--tone-danger)">{tx.raw("k294")}</p>
         ) : reports.length === 0 ? (
-          <p className="mt-8 text-sm text-(--ink-soft)">
-            ไม่มีผลลงเวลาในเดือนนี้ — ผลคำนวณมีเฉพาะวันที่เคยถูกสั่งคำนวณแล้ว
-            เปิดหน้าการลงเวลาเพื่อสั่งคำนวณย้อนหลัง 30 วันก่อน
-          </p>
+          <p className="mt-8 text-sm text-(--ink-soft)">{tx.raw("k295")}</p>
         ) : (
           <>
             <section className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-              <Figure label="พนักงาน" value={`${reports.length} คน`} />
-              <Figure label="มาสาย" value={`${total.lateCount} ครั้ง`} tone={total.lateCount ? "warn" : undefined} />
-              <Figure label="ขาดงาน" value={`${total.absentDays} วัน`} tone={total.absentDays ? "danger" : undefined} />
-              <Figure label="ลืมสแกน" value={`${total.missingPunchCount} ครั้ง`} tone={total.missingPunchCount ? "warn" : undefined} />
-              <Figure label="OT อนุมัติแล้ว" value={hhmm(total.otApprovedMinutes) || "0:00"} />
-              <Figure label="OT รออนุมัติ" value={hhmm(total.otPendingMinutes) || "0:00"} tone={total.otPendingMinutes ? "info" : undefined} />
+              <Figure label={tx.raw("k296")} value={tx("k297", { p0: String(reports.length) })} />
+              <Figure label={tx.raw("k298")} value={tx("k299", { p0: String(total.lateCount) })} tone={total.lateCount ? "warn" : undefined} />
+              <Figure label={tx.raw("k300")} value={tx("k301", { p0: String(total.absentDays) })} tone={total.absentDays ? "danger" : undefined} />
+              <Figure label={tx.raw("k302")} value={tx("k299", { p0: String(total.missingPunchCount) })} tone={total.missingPunchCount ? "warn" : undefined} />
+              <Figure label={tx.raw("k303")} value={hhmm(total.otApprovedMinutes) || "0:00"} />
+              <Figure label={tx.raw("k304")} value={hhmm(total.otPendingMinutes) || "0:00"} tone={total.otPendingMinutes ? "info" : undefined} />
             </section>
 
             {/* วันลาแยกประเภท (ผู้ใช้ 10/11/2569 "ลาให้แสดงแยกประเภทกันชัดเจน") — เดิมรวมเป็น "ลา" ตัวเดียว */}
             <section className="mt-4" data-testid="leave-type-totals">
-              <h2 className="mb-2 text-sm font-semibold">วันลาแยกประเภท ({usePay ? "ทั้งรอบ" : "ทั้งเดือน"})</h2>
-              <p className="-mt-1 mb-2 text-[11px] text-(--ink-soft) print:hidden">กดที่ประเภทเพื่อดูว่าใครลา วันไหน</p>
-              <LeaveTypeTotals groups={leaveGroups(reports)} />
+              <h2 className="mb-2 text-sm font-semibold">{tx.raw("k305")}{usePay ? tx.raw("k306") : tx.raw("k307")})</h2>
+              <p className="-mt-1 mb-2 text-[11px] text-(--ink-soft) print:hidden">{tx.raw("k308")}</p>
+              <LeaveTypeTotals groups={leaveGroups(tx, reports)} />
             </section>
 
             {/* Day-Off / Holiday ใครใช้วันไหน (ผู้ใช้ 22/12/2569) */}
             <section className="mt-4" data-testid="dayoff-type-totals">
-              <h2 className="mb-2 text-sm font-semibold">วันหยุดตามสิทธิ์ที่ใช้ ({usePay ? "ทั้งรอบ" : "ทั้งเดือน"})</h2>
-              <p className="-mt-1 mb-2 text-[11px] text-(--ink-soft) print:hidden">กดที่ประเภทเพื่อดูว่าใครใช้ วันไหน</p>
-              <LeaveTypeTotals groups={leaveGroups(reports, "dayoff")} dateLabel="วันที่ใช้" emptyText="ไม่มีการใช้วันหยุดตามสิทธิ์" />
+              <h2 className="mb-2 text-sm font-semibold">{tx.raw("k309")}{usePay ? tx.raw("k306") : tx.raw("k307")})</h2>
+              <p className="-mt-1 mb-2 text-[11px] text-(--ink-soft) print:hidden">{tx.raw("k310")}</p>
+              <LeaveTypeTotals groups={leaveGroups(tx, reports, "dayoff")} dateLabel={tx.raw("k311")} emptyText={tx.raw("k312")} />
             </section>
 
             <section className="mt-8">
-              <h2 className="mb-2 text-sm font-semibold">สรุปรายคน</h2>
+              <h2 className="mb-2 text-sm font-semibold">{tx.raw("k313")}</h2>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-xs tabular-nums">
                   <thead>
                     <tr>
-                      <th className={th}>พนักงาน</th>
-                      <th className={`${th} text-right`}>มาทำงาน</th>
-                      <th className={`${th} text-right`}>สาย</th>
-                      <th className={`${th} text-right`}>ขาดงาน</th>
-                      <th className={`${th} text-right`}>ลืมสแกน</th>
-                      <th className={th}>ลา (แยกประเภท)</th>
-                      <th className={`${th} text-right`}>วันหยุดตามสิทธิ์</th>
-                      <th className={`${th} text-right`}>ชม.ทำงาน</th>
-                      <th className={`${th} text-right`}>OT อนุมัติ</th>
+                      <th className={th}>{tx.raw("k296")}</th>
+                      <th className={`${th} text-right`}>{tx.raw("k314")}</th>
+                      <th className={`${th} text-right`}>{tx.raw("k315")}</th>
+                      <th className={`${th} text-right`}>{tx.raw("k300")}</th>
+                      <th className={`${th} text-right`}>{tx.raw("k302")}</th>
+                      <th className={th}>{tx.raw("k316")}</th>
+                      <th className={`${th} text-right`}>{tx.raw("k317")}</th>
+                      <th className={`${th} text-right`}>{tx.raw("k318")}</th>
+                      <th className={`${th} text-right`}>{tx.raw("k319")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -300,7 +298,7 @@ export default async function AttendanceReportPage({
                         </td>
                         <td className={`${td} text-right`}>{count(s.workedDays)}</td>
                         <td className={`${td} text-right`} style={s.lateCount ? { color: TONE.warn } : undefined}>
-                          {s.lateCount ? `${s.lateCount} (${s.lateMinutes} น.)` : "—"}
+                          {s.lateCount ? tx("k320", { p0: String(s.lateCount), p1: String(s.lateMinutes) }) : "—"}
                         </td>
                         <td className={`${td} text-right font-medium`} style={s.absentDays ? { color: TONE.danger } : undefined}>
                           {count(s.absentDays)}
@@ -337,15 +335,12 @@ export default async function AttendanceReportPage({
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-[11px] text-(--ink-soft)">
-                ขาดงาน = ขาดเกิน 4 ชั่วโมง (นิยามเดียวกับระบบคะแนน) · ลืมสแกนเข้าหรือออกไม่นับเป็นขาดงาน
-                ตามการตั้งค่าบริษัท · ตัวเลขมาจากผลคำนวณผลลงเวลา ไม่ใช่การสแกนดิบ
-              </p>
+              <p className="mt-2 text-[11px] text-(--ink-soft)">{tx.raw("k321")}</p>
             </section>
 
             <div className="mt-10 flex flex-wrap items-baseline gap-2 print:hidden">
-              <h2 className="text-sm font-semibold">รายวันของแต่ละคน</h2>
-              <p className="text-[11px] text-(--ink-soft)">กดชื่อเพื่อกางดู · ตอนพิมพ์ PDF กางทุกคนเหมือนเดิม</p>
+              <h2 className="text-sm font-semibold">{tx.raw("k322")}</h2>
+              <p className="text-[11px] text-(--ink-soft)">{tx.raw("k323")}</p>
             </div>
 
             {reports.map(({ employmentId, person, days, summary: s }) => (
@@ -366,16 +361,14 @@ export default async function AttendanceReportPage({
                     <span className="font-mono text-xs font-normal text-(--ink-soft)">{person.code}</span>
                   </h2>
                   <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-(--ink-soft)">
-                    <span>
-                      มาทำงาน {s.workedDays} วัน · สาย {s.lateCount} ครั้ง · ขาดงาน {s.absentDays} วัน ·
-                      ลืมสแกน {s.missingPunchCount} ครั้ง · ชม.ทำงาน {hhmm(s.workedMinutes) || "0:00"}
+                    <span>{tx.raw("k324")}{s.workedDays}{tx.raw("k325")}{s.lateCount}{tx.raw("k326")}{s.absentDays}{tx.raw("k327")}{s.missingPunchCount}{tx.raw("k328")}{hhmm(s.workedMinutes) || "0:00"}
                     </span>
                     {[...sortedLeave(s.leaveByType), ...sortedLeave(s.dayOffByType)].map(([name, d]) => (
                       <LeavePill key={name} name={name} n={d} />
                     ))}
                     <span className="ml-2 font-medium text-(--brand-navy,#1b2537) print:hidden">
-                      <span className="group-open:hidden">ดูรายวัน</span>
-                      <span className="hidden group-open:inline">พับ</span>
+                      <span className="group-open:hidden">{tx.raw("k329")}</span>
+                      <span className="hidden group-open:inline">{tx.raw("k330")}</span>
                     </span>
                   </div>
                 </summary>
@@ -383,12 +376,12 @@ export default async function AttendanceReportPage({
                   <table className="w-full border-collapse text-xs tabular-nums">
                     <thead>
                       <tr>
-                        <th className={th}>วันที่</th>
-                        <th className={th}>สถานะ</th>
-                        <th className={`${th} text-right`}>เข้า</th>
-                        <th className={`${th} text-right`}>ออก</th>
-                        <th className={`${th} text-right`}>ชม.ทำงาน</th>
-                        <th className={`${th} text-right`}>สาย (น.)</th>
+                        <th className={th}>{tx.raw("k331")}</th>
+                        <th className={th}>{tx.raw("k104")}</th>
+                        <th className={`${th} text-right`}>{tx.raw("k332")}</th>
+                        <th className={`${th} text-right`}>{tx.raw("k333")}</th>
+                        <th className={`${th} text-right`}>{tx.raw("k318")}</th>
+                        <th className={`${th} text-right`}>{tx.raw("k334")}</th>
                         <th className={`${th} text-right`}>OT</th>
                       </tr>
                     </thead>
@@ -396,7 +389,7 @@ export default async function AttendanceReportPage({
                       {days.map((d) => (
                         <tr key={d.result.work_date} className="break-inside-avoid">
                           <td className={`${td} whitespace-nowrap`}>
-                            {formatThaiDate(d.result.work_date)}
+                            {formatThaiDate(d.result.work_date, tx.en)}
                             <span className="ml-1 text-(--ink-soft)">{dayOfWeek(d.result.work_date)}</span>
                           </td>
                           <td className={td}>

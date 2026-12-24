@@ -13,6 +13,8 @@ import { getChatPrefs, playChatSound, unlockChatAudio } from "../lib/prefs";
 import { attachmentLabel } from "../lib/format";
 import { isUserMessageKind, type ChatRealtimeEvent } from "../types";
 import { CHAT_PAGE_PATH } from "../constants";
+import { useChatTx } from "@/lib/area-tx/chat";
+import { labelNow } from "@/lib/area-tx/core";
 
 /*
  * ตัวเลขบนเมนู "แชท" + เด้งแจ้งเตือนในเว็บตอนอยู่หน้าอื่น
@@ -105,12 +107,12 @@ function onEvent(raw: RealtimeEventMessage) {
   // ทุกห้องเด้ง รวมห้องรวมทั้งบริษัท (แบบ LINE) — ไม่อยากได้ให้ปิดเสียงห้องเอง
   if (state.muted.has(event.channelId) && !mentioned) return;
 
-  const who = event.authorName ?? "ข้อความใหม่";
+  const who = event.authorName ?? labelNow("ข้อความใหม่");
   const preview =
-    (message.kind === "note" ? `📝 โน้ต: ${message.body ?? ""}`.slice(0, 120) : null) ||
-    (message.kind === "album" ? `🖼️ ${message.body ?? "เพิ่มรูปในอัลบั้ม"}`.slice(0, 120) : null) ||
+    (message.kind === "note" ? `📝 ${labelNow("โน้ต:")} ${message.body ?? ""}`.slice(0, 120) : null) ||
+    (message.kind === "album" ? `🖼️ ${message.body ?? labelNow("เพิ่มรูปในอัลบั้ม")}`.slice(0, 120) : null) ||
     message.body?.slice(0, 120) ||
-    attachmentLabel(message.attachments[0]?.kind ?? null);
+    labelNow(attachmentLabel(message.attachments[0]?.kind ?? null));
   const title = event.channelType === "dm" || !event.channelName ? who : `${event.channelName}`;
   const body = event.channelType === "dm" || !event.channelName ? preview : `${who}: ${preview}`;
   const url = `${CHAT_PATH}?c=${encodeURIComponent(event.channelId)}`;
@@ -122,7 +124,7 @@ function onEvent(raw: RealtimeEventMessage) {
     if (pushSupport() !== "granted") return;
     const recent = hiddenRecently(10_000);
     void serverPushConfigured().then((configured) => {
-      if (!configured || recent) void showLocalNotification(mentioned ? `${who} แท็กคุณ` : title, { body, url, tag: `chat-${event.channelId}` });
+      if (!configured || recent) void showLocalNotification(mentioned ? `${who} ${labelNow("แท็กคุณ")}` : title, { body, url, tag: `chat-${event.channelId}` });
     });
     return;
   }
@@ -133,7 +135,7 @@ function onEvent(raw: RealtimeEventMessage) {
   }
   ding();
   if (!getChatPrefs().toast) return;
-  showNotifyToast({ title: mentioned ? `${who} แท็กคุณ` : title, body, kind: "chat", duration: 6000, onOpen: () => navigate?.(url) });
+  showNotifyToast({ title: mentioned ? `${who} ${labelNow("แท็กคุณ")}` : title, body, kind: "chat", duration: 6000, onOpen: () => navigate?.(url) });
 }
 
 /** ตัวเลขยังไม่อ่านของแชท (ติดตามแบบสด) */
@@ -187,13 +189,14 @@ export function ChatNotifyListener() {
 }
 
 export function ChatNavBadge() {
+  const tx = useChatTx();
   const n = useChatUnread();
   if (n <= 0) return null;
   return (
     <span
       className="ml-auto flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-(--danger) px-1 text-[10px] font-bold text-white"
-      aria-label={`ข้อความแชทยังไม่อ่าน ${n} ข้อความ`}
-      title={`ข้อความแชทยังไม่อ่าน ${n} ข้อความ`}
+      aria-label={tx("k138", { p0: String(n) })}
+      title={tx("k138", { p0: String(n) })}
     >
       {n > 99 ? "99+" : n}
     </span>

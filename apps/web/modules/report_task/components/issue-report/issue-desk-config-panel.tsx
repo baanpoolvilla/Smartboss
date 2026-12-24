@@ -8,6 +8,7 @@ import { Button } from "@/modules/report_task/components/ui/button";
 import { useIssueDeskConfigStore } from "@/modules/report_task/store/issue-desk-config-store";
 import { isKnownIssuesBannerActive, issueCategoryMeta } from "@/modules/report_task/lib/issue-meta";
 import { ALL_ISSUE_CATEGORIES } from "@/modules/report_task/types/issue";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
  * Owner-facing config for the "แจ้งปัญหาระบบ" intake form — which categories
@@ -30,13 +31,14 @@ export function IssueDeskConfigPanel({
   config: ReturnType<typeof useIssueDeskConfigStore.getState>["config"];
   setConfig: (patch: Partial<ReturnType<typeof useIssueDeskConfigStore.getState>["config"]>) => void;
 }) {
+  const tx = useReportSharedTx();
   const [bannerText, setBannerText] = useState(config.knownIssuesBanner?.text ?? "");
 
   return (
     <div className="flex flex-col gap-4">
       <div>
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium">แบนเนอร์ &ldquo;ปัญหาที่รู้อยู่แล้ว&rdquo;</p>
+          <p className="text-sm font-medium">{tx.raw("k97")}</p>
           <Switch
             checked={isKnownIssuesBannerActive(config.knownIssuesBanner)}
             onCheckedChange={(v) =>
@@ -44,25 +46,20 @@ export function IssueDeskConfigPanel({
             }
           />
         </div>
-        <p className="text-xs text-[var(--ink-soft)] mt-0.5 mb-2">
-          ขึ้นบนฟอร์มแจ้งปัญหาและหน้ารายการ กันคนแจ้งเรื่องเดียวกันซ้ำ — หมดอายุอัตโนมัติ 24 ชม.
-          หลังบันทึก กันข้อความค้างข้ามสัปดาห์โดยไม่มีใครมาปิด
-        </p>
+        <p className="text-xs text-[var(--ink-soft)] mt-0.5 mb-2">{tx.raw("k98")}</p>
         <div className="flex gap-2">
-          <Textarea value={bannerText} onChange={(e) => setBannerText(e.target.value)} rows={2} placeholder="เช่น ระบบแจ้งเตือนอีเมลล่ม กำลังแก้ไข คาดว่าเสร็จ 15:00" />
+          <Textarea value={bannerText} onChange={(e) => setBannerText(e.target.value)} rows={2} placeholder={tx.raw("k99")} />
           <Button
             variant="outline"
             className="shrink-0"
             onClick={() => setConfig({ knownIssuesBanner: { active: true, text: bannerText, updatedAt: new Date().toISOString() } })}
-          >
-            บันทึก
-          </Button>
+          >{tx.raw("k30")}</Button>
         </div>
       </div>
 
       <div className="border-t border-[var(--line)] pt-3">
-        <p className="text-sm font-medium">หมวดหมู่ที่เปิดใช้ในฟอร์มแจ้งปัญหา</p>
-        <p className="text-xs text-[var(--ink-soft)] mt-0.5 mb-2">ส่วนใหญ่ไม่ต้องแตะ — เปิดครบทุกหมวดไว้ก็เพียงพอ</p>
+        <p className="text-sm font-medium">{tx.raw("k100")}</p>
+        <p className="text-xs text-[var(--ink-soft)] mt-0.5 mb-2">{tx.raw("k101")}</p>
         <div className="flex flex-wrap gap-3">
           {ALL_ISSUE_CATEGORIES.map((c) => {
             const checked = config.enabledCategories.includes(c);
@@ -78,7 +75,7 @@ export function IssueDeskConfigPanel({
                     })
                   }
                 />
-                {issueCategoryMeta[c].label}
+                {tx.label(issueCategoryMeta[c].label)}
               </label>
             );
           })}

@@ -19,13 +19,15 @@ import { topicColors } from "@/modules/report_task/store/report-feed-store";
 import { Plus, Trash2, Check, Save } from "lucide-react";
 import { toast } from "sonner";
 import { uuid } from "@/modules/report_task/lib/uuid";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const tx = useReportSharedTx();
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title="เลือกสี" aria-label="เลือกสี">
+          <button className="h-9 w-9 rounded-md border border-[var(--line)] flex items-center justify-center hover:bg-[var(--bg-soft)]" title={tx.raw("k235")} aria-label={tx.raw("k235")}>
             <span className="h-4 w-4 rounded-full" style={{ backgroundColor: value }} />
           </button>
         }
@@ -59,6 +61,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
  * exist in the store), so nothing needs cleaning up on that side.
  */
 export function ReportTagSettingsPanel() {
+  const tx = useReportSharedTx();
   const storedTags = useReportTagStore((s) => s.tags);
   const setTags = useReportTagStore((s) => s.setTags);
   const [draft, setDraft] = useState<ReportTag[]>(storedTags);
@@ -82,28 +85,24 @@ export function ReportTagSettingsPanel() {
 
   function save() {
     setTags(draft);
-    toast.success("บันทึกแท็กแล้ว");
+    toast.success(tx.raw("k263"));
   }
 
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold">จัดการแท็ก</h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-0.5">
-          เปลี่ยนชื่อ ตั้งสี หรือลบแท็กที่ใช้ติดโพสต์รายงานได้ที่นี่ (สร้างแท็กใหม่แบบเร็วๆ ตอนโพสต์ก็ยังทำได้เหมือนเดิม)
-          — ลบแท็กไหน โพสต์ที่เคยติดแท็กนั้นจะแค่หายจากป้ายแท็ก ไม่ได้ถูกลบโพสต์ไปด้วย —
-          กด บันทึก เพื่อยืนยันการเปลี่ยนแปลง
-        </p>
+        <h2 className="text-base font-semibold">{tx.raw("k264")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k265")}</p>
       </div>
 
-      {draft.length === 0 && <p className="text-sm text-[var(--ink-soft)]">ยังไม่มีแท็กเลย</p>}
+      {draft.length === 0 && <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k266")}</p>}
 
       <div className="space-y-2">
         {draft.map((t) => (
           <div key={t.id} className="flex items-center gap-2 rounded-lg border border-[var(--line)] p-2">
             <ColorPicker value={t.color} onChange={(color) => updateDraft(t.id, { color })} />
             <Input value={t.name} onChange={(e) => updateDraft(t.id, { name: e.target.value })} className="flex-1" />
-            <Button variant="ghost" size="icon" onClick={() => setRemoveTarget(t)} title="ลบ" aria-label={`ลบแท็ก ${t.name}`}>
+            <Button variant="ghost" size="icon" onClick={() => setRemoveTarget(t)} title={tx.raw("k240")} aria-label={tx("k267", { p0: String(t.name) })}>
               <Trash2 className="h-4 w-4 text-[var(--ink-soft)]" />
             </Button>
           </div>
@@ -115,37 +114,32 @@ export function ReportTagSettingsPanel() {
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
-          placeholder="ชื่อแท็กใหม่"
+          placeholder={tx.raw("k268")}
           className="flex-1"
         />
-        <Button variant="outline" size="icon" onClick={add} aria-label="เพิ่มแท็ก">
+        <Button variant="outline" size="icon" onClick={add} aria-label={tx.raw("k269")}>
           <Plus className="h-4 w-4" />
         </Button>
       </div>
 
       <Button onClick={save}>
-        <Save className="h-4 w-4" /> บันทึก
-      </Button>
+        <Save className="h-4 w-4" />{tx.raw("k144")}</Button>
 
       <AlertDialog open={!!removeTarget} onOpenChange={(v) => !v && setRemoveTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบแท็ก &quot;{removeTarget?.name}&quot;?</AlertDialogTitle>
-            <AlertDialogDescription>
-              โพสต์ที่เคยติดแท็กนี้จะแค่หายจากป้ายแท็ก (ไม่ได้ถูกลบโพสต์ไปด้วย) — ยังไม่มีผลจนกว่าจะกด &quot;บันทึก&quot;
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k270")}{removeTarget?.name}&quot;?</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k271")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k117")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
                 if (removeTarget) removeDraft(removeTarget.id);
                 setRemoveTarget(null);
               }}
-            >
-              ลบ
-            </AlertDialogAction>
+            >{tx.raw("k240")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

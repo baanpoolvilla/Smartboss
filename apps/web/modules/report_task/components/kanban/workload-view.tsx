@@ -26,6 +26,7 @@ import type { Task } from "@/modules/report_task/types";
 import { MAINTENANCE_KIND } from "./maintenance-card";
 import { TaskDetailSheet } from "./task-detail-sheet";
 import { taskDockedPoints, workOrderDockedPoints } from "@/modules/report_task/lib/docked-points";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /** ประเภทในภาระงานรายคน — งานทั่วไป / งานโปรเจกต์ / ใบงานซ่อม (ผู้ใช้ 24/11/2569 ให้เห็นครบทั้งสามในรายคน) */
 const KIND_META = {
@@ -58,6 +59,7 @@ function sortItems(a: WorkItem, b: WorkItem) {
 
 /** One legend/breakdown row shared between the bar's click-to-open popover and its color key. */
 function BarBreakdownRow({ color, label, count, total }: { color: string; label: string; count: number; total: number }) {
+  const tx = useBoardTx();
   const pct = total ? Math.round((count / total) * 100) : 0;
   return (
     <div className="flex items-center justify-between gap-3 text-xs">
@@ -65,24 +67,25 @@ function BarBreakdownRow({ color, label, count, total }: { color: string; label:
         <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
         {label}
       </span>
-      <span className="font-medium tabular-nums">{count} งาน · {pct}%</span>
+      <span className="font-medium tabular-nums">{count}{tx.raw("k404")}{pct}%</span>
     </div>
   );
 }
 
 /** "📋 งาน 3 | 📁 โปรเจกต์ 1 | 🔧 ใบงานซ่อม 2" — แสดงเฉพาะประเภทที่มีอยู่ในหน้านี้ */
 function KindSplit({ counts, present }: { counts: Record<WorkKind, number>; present: Record<WorkKind, boolean> }) {
+  const tx = useBoardTx();
   const kinds = (Object.keys(KIND_META) as WorkKind[]).filter((k) => present[k]);
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-2 py-0.5"
-      title="ตัวเลขสถานะคืองาน + งานโปรเจกต์ + ใบงานซ่อมรวมกัน"
+      title={tx.raw("k405")}
     >
       {kinds.map((k, i) => (
         <span key={k} className="inline-flex items-center gap-1.5">
           {i > 0 && <span className="text-[var(--line)]">|</span>}
           <span className="font-medium" style={{ color: k === "wo" ? MAINTENANCE_KIND.wo.color : "var(--ink)" }}>
-            {KIND_META[k].icon} {KIND_META[k].label} {counts[k]}
+            {KIND_META[k].icon} {tx.label(KIND_META[k].label)} {counts[k]}
           </span>
         </span>
       ))}
@@ -100,6 +103,7 @@ function KindSplit({ counts, present }: { counts: Record<WorkKind, number>; pres
  * — รอดำเนินการ = รอดำเนินการ · กำลังซ่อม = กำลังทำ
  */
 export function WorkloadView() {
+  const tx = useBoardTx();
   const tasks = useVisibleTasks();
   const filters = useTaskStore((s) => s.filters);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -187,7 +191,7 @@ export function WorkloadView() {
     return k;
   }, [rows]);
   const mixed = [kindsPresent.task, kindsPresent.project, kindsPresent.wo].filter(Boolean).length > 1;
-  const unit = mixed ? "รายการ" : kindsPresent.wo ? "ใบ" : "งาน";
+  const unit = mixed ? tx.raw("k406") : kindsPresent.wo ? tx.raw("k407") : tx.raw("k408");
 
   const router = useRouter();
   const { openTaskId, open: openTask, close: closeTaskSheet } = useTaskSheetParam();
@@ -201,7 +205,7 @@ export function WorkloadView() {
         key: `t-${t.id}`,
         kind: t.project ? "project" : "task",
         title: t.title,
-        sub: t.project ? (p?.name ?? "โปรเจกต์") : null,
+        sub: t.project ? (p?.name ?? tx.raw("k409")) : null,
         due: t.dueDate || null,
         overdue: dueUrgency(t) === "overdue",
         status: t.status === "in_progress" ? "in_progress" : "todo",
@@ -227,14 +231,14 @@ export function WorkloadView() {
   const { visible: visibleRows, remaining, expanded, toggle } = useShowMore(rows, 10);
 
   if (rows.length === 0) {
-    return <EmptyState icon={Users} title="ไม่พบภาระงานตามตัวกรอง" description="ลองปรับหรือล้างตัวกรองด้านบน" />;
+    return <EmptyState icon={Users} title={tx.raw("k410")} description={tx.raw("k368")} />;
   }
 
   return (
     <div className="rounded-xl border border-[var(--line)] bg-white overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
       <div className="px-4 py-3.5 border-b sm:px-5 border-[var(--line)]">
-        <h3 className="font-semibold text-sm">ภาระงานรายคน</h3>
-        <p className="text-xs text-[var(--ink-soft)] mt-0.5">เรียงตามจำนวนงานทั้งหมดมากไปน้อย · แถบแดง = เลยกำหนด</p>
+        <h3 className="font-semibold text-sm">{tx.raw("k411")}</h3>
+        <p className="text-xs text-[var(--ink-soft)] mt-0.5">{tx.raw("k412")}</p>
       </div>
 
       <div className="divide-y divide-[var(--line)]">
@@ -267,7 +271,7 @@ export function WorkloadView() {
                 </div>
 
                 {r.docked > 0 && (
-                  <span className="ml-auto shrink-0 rounded-md bg-red-600 px-1.5 py-1 text-xs font-semibold tabular-nums text-white sm:hidden" title={`โดนหักรวม ${r.docked} คะแนน`}>
+                  <span className="ml-auto shrink-0 rounded-md bg-red-600 px-1.5 py-1 text-xs font-semibold tabular-nums text-white sm:hidden" title={tx("k413", { p0: String(r.docked) })}>
                     −{r.docked}
                   </span>
                 )}
@@ -276,7 +280,7 @@ export function WorkloadView() {
                     since mobile's line order is avatar/name/total, then bar. */}
                 <span
                   className={cn("shrink-0 text-xs font-semibold tabular-nums rounded-md ring-1 ring-inset ring-[var(--line)] bg-[var(--bg-soft)] text-[var(--ink)] px-2 py-1 sm:hidden", r.docked > 0 ? "" : "ml-auto")}
-                  title="งานทั้งหมดของคนนี้"
+                  title={tx.raw("k414")}
                 >
                   {r.total} {unit}
                 </span>
@@ -293,7 +297,7 @@ export function WorkloadView() {
                       <button
                         type="button"
                         className="block w-full cursor-pointer"
-                        aria-label={`ดูสัดส่วนงานของ ${r.user.name}`}
+                        aria-label={tx("k415", { p0: String(r.user.name) })}
                       >
                         <div className="h-2.5 rounded-full bg-[var(--bg-soft)] overflow-hidden flex">
                           {r.todo > 0 && <div className="h-full" style={{ width: `${seg(r.todo)}%`, backgroundColor: "#94a3b8" }} />}
@@ -307,24 +311,23 @@ export function WorkloadView() {
                     }
                   />
                   <PopoverContent align="start" className="w-56">
-                    <p className="text-xs font-semibold mb-0.5">งานของ {r.user.name}</p>
+                    <p className="text-xs font-semibold mb-0.5">{tx.raw("k217")}{r.user.name}</p>
                     <div className="space-y-1.5">
-                      <BarBreakdownRow color="#94a3b8" label="รอดำเนินการ" count={r.todo} total={r.total} />
-                      <BarBreakdownRow color="var(--chart-amber)" label="กำลังทำ" count={inProgressNotOverdue} total={r.total} />
-                      <BarBreakdownRow color="var(--chart-red)" label="เลยกำหนด" count={r.overdue} total={r.total} />
-                      <BarBreakdownRow color="var(--chart-green)" label="เสร็จ" count={r.done} total={r.total} />
+                      <BarBreakdownRow color="#94a3b8" label={tx.raw("k283")} count={r.todo} total={r.total} />
+                      <BarBreakdownRow color="var(--chart-amber)" label={tx.raw("k284")} count={inProgressNotOverdue} total={r.total} />
+                      <BarBreakdownRow color="var(--chart-red)" label={tx.raw("k285")} count={r.overdue} total={r.total} />
+                      <BarBreakdownRow color="var(--chart-green)" label={tx.raw("k356")} count={r.done} total={r.total} />
                     </div>
                     {mixed && (
-                      <p className="mt-2 text-[11px] text-[var(--ink-soft)]">
-                        แยกเป็น{" "}
+                      <p className="mt-2 text-[11px] text-[var(--ink-soft)]">{tx.raw("k416")}{" "}
                         {(Object.keys(KIND_META) as WorkKind[])
                           .filter((k) => kindsPresent[k])
-                          .map((k) => `${KIND_META[k].icon} ${KIND_META[k].label} ${counts(r)[k]}`)
+                          .map((k) => `${KIND_META[k].icon} ${tx.label(KIND_META[k].label)} ${counts(r)[k]}`)
                           .join(" · ")}
                       </p>
                     )}
                     <div className="mt-2 pt-2 border-t border-[var(--line)] flex items-center justify-between text-xs font-medium">
-                      <span className="text-[var(--ink-soft)]">รวมทั้งหมด</span>
+                      <span className="text-[var(--ink-soft)]">{tx.raw("k417")}</span>
                       <span>{r.total} {unit}</span>
                     </div>
                   </PopoverContent>
@@ -338,27 +341,23 @@ export function WorkloadView() {
                     ≥640px เหมือนเดิม */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-[12.5px] text-[var(--ink-soft)] sm:gap-x-2.5 sm:mt-1.5 sm:text-[11px]">
                   <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "#94a3b8" }} />
-                    รอดำเนินการ {r.todo}
+                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "#94a3b8" }} />{tx.raw("k418")}{r.todo}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "var(--chart-amber)" }} />
-                    กำลังทำ {inProgressNotOverdue}
+                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "var(--chart-amber)" }} />{tx.raw("k419")}{inProgressNotOverdue}
                   </span>
                   <span className={cn("flex items-center gap-1", r.overdue > 0 && "text-[var(--chart-red)] font-medium")}>
-                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "var(--chart-red)" }} />
-                    เลยกำหนด {r.overdue}
+                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "var(--chart-red)" }} />{tx.raw("k329")}{r.overdue}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "var(--chart-green)" }} />
-                    เสร็จ {r.done}
+                    <span className="h-2 w-2 rounded-full shrink-0 sm:h-1.5 sm:w-1.5" style={{ backgroundColor: "var(--chart-green)" }} />{tx.raw("k420")}{r.done}
                   </span>
                   {mixed && (
                     <span className="hidden sm:inline-flex">
                       <KindSplit counts={counts(r)} present={kindsPresent} />
                     </span>
                   )}
-                  {overloaded && <span className="text-[10px] rounded-full bg-amber-50 text-[var(--chart-amber)] px-1.5 py-0.5">งานเยอะ</span>}
+                  {overloaded && <span className="text-[10px] rounded-full bg-amber-50 text-[var(--chart-amber)] px-1.5 py-0.5">{tx.raw("k421")}</span>}
                 </div>
                 {/* มือถือ: แถวสถานะด้านบนเลื่อนซ้ายขวา ตัวแยกงาน/ใบงานซ่อมเลยลงบรรทัดของตัวเอง ไม่ให้ตกขอบจอ */}
                 {mixed && (
@@ -375,14 +374,14 @@ export function WorkloadView() {
               {r.docked > 0 && (
                 <span
                   className="hidden shrink-0 rounded-md bg-red-600 px-1.5 py-1 text-xs font-semibold tabular-nums text-white sm:inline-block"
-                  title={`โดนหักรวม ${r.docked} คะแนน (งาน + โปรเจกต์ + ใบงานซ่อม)`}
+                  title={tx("k422", { p0: String(r.docked) })}
                 >
                   −{r.docked}
                 </span>
               )}
               <span
                 className="hidden shrink-0 text-xs font-semibold tabular-nums rounded-md ring-1 ring-inset ring-[var(--line)] bg-[var(--bg-soft)] text-[var(--ink)] px-2 py-1 sm:inline-block"
-                title="งานทั้งหมดของคนนี้"
+                title={tx.raw("k414")}
               >
                 {r.total} {unit}
               </span>
@@ -393,8 +392,7 @@ export function WorkloadView() {
                 onClick={() => setExpandedId((id) => (id === r.user.id ? null : r.user.id))}
                 aria-expanded={expandedId === r.user.id}
                 className="inline-flex shrink-0 items-center justify-center gap-1 self-start rounded-md px-2 py-1 text-xs font-medium text-[var(--ink-soft)] ring-1 ring-inset ring-[var(--line)] hover:bg-white hover:text-[var(--ink)] sm:self-auto"
-              >
-                ดูรายการ {r.open}
+              >{tx.raw("k423")}{r.open}
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expandedId === r.user.id && "rotate-180")} />
               </button>
             </div>
@@ -416,11 +414,12 @@ export function WorkloadView() {
 
 /** รายการที่ยังค้างของคนหนึ่ง (ไม่รวมที่เสร็จแล้ว) — แยกประเภทด้วยไอคอน กดแล้วเปิดงาน/ใบงานนั้น */
 function PersonItemList({ items, doneCount }: { items: WorkItem[]; doneCount: number }) {
+  const tx = useBoardTx();
   const { visible, remaining, expanded, toggle } = useShowMore(items, 8);
   return (
     <div className="border-t border-[var(--line)] bg-[var(--bg-soft)] px-4 py-2.5 sm:px-5 sm:pl-[68px]">
       {items.length === 0 ? (
-        <p className="py-1 text-xs text-[var(--ink-soft)]">ไม่มีงานค้าง · เสร็จแล้ว {doneCount} รายการ</p>
+        <p className="py-1 text-xs text-[var(--ink-soft)]">{tx.raw("k424")}{doneCount}{tx.raw("k231")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {visible.map((it) => (
@@ -430,20 +429,20 @@ function PersonItemList({ items, doneCount }: { items: WorkItem[]; doneCount: nu
                 onClick={it.open}
                 className="flex w-full items-center gap-2.5 rounded-lg bg-white px-3 py-2 text-left ring-1 ring-inset ring-[var(--line)] hover:ring-[var(--brand-navy)]/30"
               >
-                <span className="shrink-0 text-sm" title={KIND_META[it.kind].label} aria-label={KIND_META[it.kind].label}>
+                <span className="shrink-0 text-sm" title={tx.label(KIND_META[it.kind].label)} aria-label={tx.label(KIND_META[it.kind].label)}>
                   {KIND_META[it.kind].icon}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium text-[var(--ink)]">{it.title}</span>
-                  {it.sub && <span className="block truncate text-[11px] text-[var(--ink-soft)]">{it.sub}</span>}
+                  {it.sub && <span className="block truncate text-[11px] text-[var(--ink-soft)]">{tx.label(it.sub)}</span>}
                 </span>
                 {it.docked > 0 && (
-                  <span className="shrink-0 rounded-md bg-red-600 px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-white" title={`ถูกหัก ${it.docked} คะแนน`}>
+                  <span className="shrink-0 rounded-md bg-red-600 px-1.5 text-[10px] font-semibold leading-5 tabular-nums text-white" title={tx("k425", { p0: String(it.docked) })}>
                     −{it.docked}
                   </span>
                 )}
                 <span className="hidden shrink-0 text-[11px] text-[var(--ink-soft)] sm:inline">
-                  {it.status === "in_progress" ? "กำลังทำ" : "รอดำเนินการ"}
+                  {it.status === "in_progress" ? tx.raw("k284") : tx.raw("k283")}
                 </span>
                 <span
                   className={cn(
@@ -451,7 +450,7 @@ function PersonItemList({ items, doneCount }: { items: WorkItem[]; doneCount: nu
                     it.overdue ? "font-semibold text-[var(--chart-red)]" : "text-[var(--ink-soft)]"
                   )}
                 >
-                  {it.due ? `${it.overdue ? "เลยกำหนด " : "ส่ง "}${formatShortDate(it.due)}` : "ไม่มีกำหนด"}
+                  {it.due ? `${it.overdue ? tx.raw("k329") : tx.raw("k426")}${formatShortDate(it.due)}` : tx.raw("k427")}
                 </span>
               </button>
             </li>

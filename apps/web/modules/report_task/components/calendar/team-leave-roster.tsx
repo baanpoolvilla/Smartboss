@@ -6,6 +6,8 @@ import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
 import { getUser } from "@/modules/report_task/lib/directory";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { CalendarEvent } from "@/modules/report_task/types";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 const OPEN_KEY = "sb.calendar.leaveRoster.open";
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
@@ -37,22 +39,22 @@ function shortName(name: string): string {
 }
 
 /** ชื่อประเภทของรายการ (ใช้ทำป้ายอธิบาย + ตัวอักษรในช่อง) */
-function typeLabelOf(e: CalendarEvent): string {
+function typeLabelOf(tx: AreaTx, e: CalendarEvent): string {
   if (e.type === "dayoff") return e.typeName ?? "Day-Off";
-  return e.typeName ?? e.leaveType ?? "ลา";
+  return e.typeName ?? e.leaveType ?? tx.raw("k123");
 }
 
 /**
  * ตัวอักษรในช่อง — Day-Off = D · Holiday = H · ลาประเภทอื่นใช้ตัวแรกหลังคำว่า "ลา" (ลาป่วย → ป, ลากิจ → ก,
  * ลาพักร้อน → พ) ให้แยกกันออก (เดิมทุกประเภทเป็น "ล" เหมือนกันหมด) · สีมาจากประเภทเหมือนบนปฏิทิน
  */
-function codeOf(e: CalendarEvent): string {
+function codeOf(tx: AreaTx, e: CalendarEvent): string {
   if (e.type === "dayoff") return "D";
-  const name = typeLabelOf(e).trim();
+  const name = typeLabelOf(tx, e).trim();
   if (name.toLowerCase().includes("holiday")) return "H";
   const rest = name.replace(/^ลา\s*/, "");
   // ข้ามสระนำหน้า (เ แ โ ใ ไ) ใช้พยัญชนะตัวแรก — "ลาเพื่อ…" ได้ "พ" ไม่ใช่ "เ"
-  return (rest || name).replace(/^[เแโใไ]+/, "").charAt(0).toUpperCase() || "ล";
+  return (rest || name).replace(/^[เแโใไ]+/, "").charAt(0).toUpperCase() || tx.raw("k461");
 }
 
 /**
@@ -62,6 +64,7 @@ function codeOf(e: CalendarEvent): string {
  * วันหยุดบริษัทตามปฏิทินไม่ใช่วันหยุดของใคร: ไม่นับ แค่ระบายหัวคอลัมน์ให้รู้
  */
 export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; range: { start: Date; end: Date } }) {
+  const tx = useCalendarTx();
   // อ่านค่าที่จำไว้หลัง mount — อ่านตอน render แรกจะไม่ตรงกับหน้าที่เซิร์ฟเวอร์ทำมา
   const [open, setOpen] = useState(true);
   useEffect(() => {
@@ -125,8 +128,8 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
     const legendMap = new Map<string, { label: string; code: string; color: string; count: number }>();
     for (const r of rows) {
       for (const e of r.cells.values()) {
-        const label = typeLabelOf(e);
-        const cur = legendMap.get(label) ?? { label, code: codeOf(e), color: e.colorHint ?? "#22a06b", count: 0 };
+        const label = typeLabelOf(tx, e);
+        const cur = legendMap.get(label) ?? { label, code: codeOf(tx, e), color: e.colorHint ?? "#22a06b", count: 0 };
         cur.count += 1;
         legendMap.set(label, cur);
       }
@@ -159,7 +162,7 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
     if (!w?.length) return "";
     const a = days[w[0]!]!;
     const b = days[w[w.length - 1]!]!;
-    const month = b.toLocaleDateString("th-TH", { month: "short" });
+    const month = b.toLocaleDateString(tx.en ? "en-GB" : "th-TH", { month: "short" });
     return `${a.getDate()}–${b.getDate()} ${month}`;
   })();
 
@@ -180,12 +183,11 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
     <section className="rounded-xl border border-[var(--line)] bg-[var(--bg)]">
       <button type="button" onClick={toggle} className="flex w-full items-center gap-2 px-4 py-3 text-left" aria-expanded={open}>
         <Table2 className="h-4 w-4 text-[var(--ink-soft)]" />
-        <span className="text-base font-semibold">ตารางวันหยุด · ลาของทีม</span>
+        <span className="text-base font-semibold">{tx.raw("k462")}</span>
         <span className="rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-xs text-[var(--ink-soft)]">
-          {rows.length} คน · {total} วัน
-        </span>
+          {rows.length}{tx.raw("k463")}{total}{tx.raw("k110")}</span>
         <span className="ml-auto flex items-center gap-1 text-xs text-[var(--ink-soft)]">
-          {open ? "ซ่อน" : "แสดง"}
+          {open ? tx.raw("k464") : tx.raw("k465")}
           <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
         </span>
       </button>
@@ -201,10 +203,10 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
                 {l.label}
               </span>
             ))}
-            <span className="hidden shrink-0 sm:inline">· หัวคอลัมน์สีน้ำเงิน = วันหยุดตามปฏิทิน · ตัวเลขสีส้มแถวล่าง = วันที่หยุดตั้งแต่ครึ่งทีม</span>
+            <span className="hidden shrink-0 sm:inline">{tx.raw("k466")}</span>
           </div>
           {rows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-[var(--ink-soft)]">ช่วงนี้ไม่มีใครลงวันหยุดหรือลา</p>
+            <p className="py-6 text-center text-sm text-[var(--ink-soft)]">{tx.raw("k467")}</p>
           ) : (
             <>
             {isMobile && (
@@ -214,14 +216,14 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
                   onClick={() => setPicked({ key: monthKey, week: Math.max(0, week - 1) })}
                   disabled={week === 0}
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] disabled:opacity-30"
-                  aria-label="สัปดาห์ก่อน"
+                  aria-label={tx.raw("k468")}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <span className="text-sm font-medium">
                   {weekLabel}
                   {week === todayWeek && todayWeek >= 0 && weeks[week]?.some((i) => ymd(days[i]!) === today) && (
-                    <span className="ml-1.5 rounded-full bg-[var(--brand-green)]/15 px-2 py-0.5 text-[10px] text-[var(--brand-green-dark)]">สัปดาห์นี้</span>
+                    <span className="ml-1.5 rounded-full bg-[var(--brand-green)]/15 px-2 py-0.5 text-[10px] text-[var(--brand-green-dark)]">{tx.raw("k171")}</span>
                   )}
                 </span>
                 <button
@@ -229,7 +231,7 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
                   onClick={() => setPicked({ key: monthKey, week: Math.min(weeks.length - 1, week + 1) })}
                   disabled={week >= weeks.length - 1}
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] disabled:opacity-30"
-                  aria-label="สัปดาห์ถัดไป"
+                  aria-label={tx.raw("k469")}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
@@ -244,9 +246,7 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
               <table className="w-full border-collapse text-[11px] max-sm:table-fixed">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 top-0 z-20 border-b border-r max-sm:w-[72px] sm:min-w-[150px] border-[var(--line)] bg-[var(--bg)] px-2 py-1 text-left font-medium text-[var(--ink-soft)]">
-                      พนักงาน
-                    </th>
+                    <th className="sticky left-0 top-0 z-20 border-b border-r max-sm:w-[72px] sm:min-w-[150px] border-[var(--line)] bg-[var(--bg)] px-2 py-1 text-left font-medium text-[var(--ink-soft)]">{tx.raw("k470")}</th>
                     {visible.map((i) => {
                       const d = days[i]!;
                       const we = d.getDay() === 0 || d.getDay() === 6;
@@ -263,13 +263,13 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
                             ymd(d) === today && "bg-[var(--brand-green)]/10"
                           )}
                         >
-                          {DOW[d.getDay()]}
+                          {tx.label(DOW[d.getDay()])}
                           <br />
                           {d.getDate()}
                         </th>
                       );
                     })}
-                    <th className="sticky top-0 z-[5] hidden border-b border-l border-[var(--line)] bg-[var(--bg)] px-2 py-1 text-center font-medium text-[var(--ink-soft)] sm:table-cell">รวม</th>
+                    <th className="sticky top-0 z-[5] hidden border-b border-l border-[var(--line)] bg-[var(--bg)] px-2 py-1 text-center font-medium text-[var(--ink-soft)] sm:table-cell">{tx.raw("k471")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -298,23 +298,22 @@ export function TeamLeaveRoster({ events, range }: { events: CalendarEvent[]; ra
                                 className="mx-auto block h-6 w-6 rounded text-[11px] font-bold leading-6 text-white sm:h-[18px] sm:w-[18px] sm:text-[9.5px] sm:leading-[18px]"
                                 style={{ backgroundColor: e.colorHint ?? "#22a06b" }}
                               >
-                                {codeOf(e)}
+                                {codeOf(tx, e)}
                               </span>
                             )}
                           </td>
                         );
                       })}
                       <td className="hidden border-b border-l border-[var(--line)] px-2 text-center text-xs font-semibold tabular-nums sm:table-cell">
-                        {r.cells.size} วัน
-                      </td>
+                        {r.cells.size}{tx.raw("k110")}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr>
                     <td className="sticky bottom-0 left-0 z-20 border-r border-t border-[var(--line)] bg-[var(--bg)] px-1.5 py-1 text-xs text-[var(--ink-soft)] sm:px-2">
-                      <span className="sm:hidden">หยุด</span>
-                      <span className="hidden sm:inline">หยุดกี่คน</span>
+                      <span className="sm:hidden">{tx.raw("k472")}</span>
+                      <span className="hidden sm:inline">{tx.raw("k473")}</span>
                     </td>
                     {visible.map((i) => perDay[i]!).map((n, i) => (
                       <td

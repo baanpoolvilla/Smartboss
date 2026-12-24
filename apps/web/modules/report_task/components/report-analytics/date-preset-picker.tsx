@@ -5,6 +5,7 @@ import { DatePickerField } from "@/modules/report_task/components/shared/date-pi
 import { type DatePreset } from "@/modules/report_task/lib/date-filter";
 import { cn } from "@/modules/report_task/lib/utils";
 import { CalendarDays, CalendarRange, CalendarClock, LayoutGrid, SlidersHorizontal } from "lucide-react";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 // One flat segmented control, not "3 primary pills + divider + 2 plain-text
 // buttons" (the previous split) — that read as two different controls stuck
@@ -61,6 +62,7 @@ export function DatePresetPicker({
   hideClearButton?: boolean;
   className?: string;
 }) {
+  const tx = useReportSharedTx();
   return (
     <div
       className={cn(
@@ -91,7 +93,7 @@ export function DatePresetPicker({
               )}
             >
               <Icon className="h-3.5 w-3.5" />
-              {p.label}
+              {tx.label(p.label)}
             </button>
           );
         })}
@@ -104,7 +106,7 @@ export function DatePresetPicker({
             onChange={(v) => onCustomRangeChange(v, customTo)}
             className="w-[150px] max-w-full"
           />
-          <span className="text-[var(--ink-soft)] text-sm">ถึง</span>
+          <span className="text-[var(--ink-soft)] text-sm">{tx.raw("k138")}</span>
           <DatePickerField
             value={customTo}
             onChange={(v) => onCustomRangeChange(customFrom, v)}
@@ -115,9 +117,7 @@ export function DatePresetPicker({
       )}
 
       {preset !== "all" && !hideClearButton && (
-        <Button variant="ghost" size="sm" className="ml-auto text-[var(--ink-soft)]" onClick={() => onPresetChange("all")}>
-          ล้างตัวกรอง
-        </Button>
+        <Button variant="ghost" size="sm" className="ml-auto text-[var(--ink-soft)]" onClick={() => onPresetChange("all")}>{tx.raw("k139")}</Button>
       )}
     </div>
   );

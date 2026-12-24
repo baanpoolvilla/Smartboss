@@ -16,6 +16,8 @@ import {
   numericField,
   type ProposalView,
 } from "../lib/proposal-types";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
  * การ์ดคำขอปรับ Google Ads — ใช้ทั้งในห้องแชท "🤖 Ads Agent" และหน้าแดชบอร์ด/คำขอปรับ
@@ -32,9 +34,9 @@ const TONE: Record<string, string> = {
   muted: "bg-(--bg-soft) text-(--ink-soft)",
 };
 
-function fmtWhen(iso: string | null): string {
+function fmtWhen(tx: AreaTx, iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 async function decide(id: string, body: Record<string, unknown>): Promise<void> {
@@ -57,6 +59,7 @@ export function AdsProposalCard({
   viewerId?: string;
   refreshOnDone?: boolean;
 }) {
+  const tx = useAdsUiTx();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"view" | "edit" | "reject">("view");
@@ -65,7 +68,7 @@ export function AdsProposalCard({
   const [reason, setReason] = useState("");
 
   if (!proposal) {
-    return <div className="rounded-2xl border border-(--line) bg-(--bg) px-3 py-2 text-[13px] text-(--ink-soft)">คำขอปรับนี้ถูกลบแล้ว</div>;
+    return <div className="rounded-2xl border border-(--line) bg-(--bg) px-3 py-2 text-[13px] text-(--ink-soft)">{tx.raw("k99")}</div>;
   }
   const p = proposal;
   const st = PROPOSAL_STATUS[p.status];
@@ -85,7 +88,7 @@ export function AdsProposalCard({
       setMode("view");
       if (refreshOnDone) router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ทำรายการไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k100"));
     } finally {
       setBusy(false);
     }
@@ -93,15 +96,15 @@ export function AdsProposalCard({
 
   const approve = () => {
     if (p.type === "add_negative_keywords") {
-      if (selected.size === 0) return toast.error("เลือกอย่างน้อย 1 คำ");
-      return run({ action: "approve", keywords: [...selected] }, `อนุมัติ ${selected.size} คำแล้ว`);
+      if (selected.size === 0) return toast.error(tx.raw("k101"));
+      return run({ action: "approve", keywords: [...selected] }, tx("k102", { p0: String(selected.size) }));
     }
     if (mode === "edit" && field) {
       const v = Number(value);
-      if (!Number.isFinite(v) || v <= 0) return toast.error("ใส่ตัวเลขมากกว่า 0");
-      return run({ action: "approve", value: v }, "อนุมัติค่าที่แก้แล้ว");
+      if (!Number.isFinite(v) || v <= 0) return toast.error(tx.raw("k103"));
+      return run({ action: "approve", value: v }, tx.raw("k104"));
     }
-    return run({ action: "approve" }, "อนุมัติแล้ว");
+    return run({ action: "approve" }, tx.raw("k105"));
   };
 
   const before = field ? numberOf(p.before?.[field]) : null;
@@ -115,21 +118,21 @@ export function AdsProposalCard({
   return (
     <div className="w-[min(440px,78vw)] overflow-hidden rounded-2xl border border-(--line) bg-(--bg) text-[13px] text-(--ink) shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
       <div className="flex items-center gap-2 border-b border-(--line) px-3 py-2">
-        <span className="font-semibold">{PROPOSAL_TYPE_LABEL[p.type]}</span>
+        <span className="font-semibold">{tx.label(PROPOSAL_TYPE_LABEL[p.type])}</span>
         <span className="text-[11px] text-(--ink-soft)">{p.code}</span>
-        <span className={cn("ml-auto whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", TONE[st.tone])}>{st.label}</span>
+        <span className={cn("ml-auto whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", TONE[st.tone])}>{tx.label(st.label)}</span>
       </div>
 
       <div className="flex flex-col gap-2 px-3 py-2.5">
         <div className="text-[12px] text-(--ink-soft)">
-          {[p.campaignName && `แคมเปญ ${p.campaignName}`, p.adGroupName && `กลุ่ม ${p.adGroupName}`, p.targetName && p.type !== "set_campaign_budget" && p.targetName]
+          {[p.campaignName && tx("k106", { p0: String(p.campaignName) }), p.adGroupName && tx("k107", { p0: String(p.adGroupName) }), p.targetName && p.type !== "set_campaign_budget" && p.targetName]
             .filter(Boolean)
             .join(" · ")}
         </div>
 
         {p.type === "add_negative_keywords" && (
           <div className="flex flex-col gap-0.5">
-            <div className="text-[11px] text-(--ink-soft)">ระดับ{p.proposed.level === "campaign" ? "แคมเปญ" : "กลุ่มโฆษณา"} · ติ๊กออกได้ก่อนอนุมัติ</div>
+            <div className="text-[11px] text-(--ink-soft)">{tx.raw("k108")}{p.proposed.level === "campaign" ? tx.raw("k109") : tx.raw("k110")}{tx.raw("k111")}</div>
             {keywords.map((k) => {
               const on = approvedKeywords ? approvedKeywords.has(k.text) : selected.has(k.text);
               return (
@@ -149,7 +152,7 @@ export function AdsProposalCard({
                     {k.text} <span className="text-[11px] text-(--ink-soft)">{k.match_type.toLowerCase()}</span>
                   </span>
                   <span className="text-right text-[11.5px] text-(--ink-soft)">
-                    {k.clicks != null && `${fmtNum(k.clicks)} คลิก`}
+                    {k.clicks != null && tx("k112", { p0: String(fmtNum(k.clicks)) })}
                     {k.cost != null && ` · ${fmtMoney(k.cost, p.currency)}`}
                     {k.conversions != null && ` · conv ${fmtNum(k.conversions, k.conversions % 1 ? 2 : 0)}`}
                   </span>
@@ -161,7 +164,7 @@ export function AdsProposalCard({
 
         {(p.type === "pause_keyword" || p.type === "pause_ad_group" || p.type === "enable_keyword" || p.type === "enable_ad_group") && (
           <div className="text-[15px] font-semibold">
-            {p.targetName ?? p.adGroupName ?? ""} → {String(p.proposed.status) === "PAUSED" ? "หยุด" : "เปิด"}
+            {p.targetName ?? p.adGroupName ?? ""} → {String(p.proposed.status) === "PAUSED" ? tx.raw("k113") : tx.raw("k114")}
           </div>
         )}
 
@@ -176,16 +179,14 @@ export function AdsProposalCard({
               </span>
             )}
             {approvedNum != null && proposedNum != null && approvedNum !== proposedNum && (
-              <span className="text-[11px] text-(--ink-soft)">(AI เสนอ {money(proposedNum)} · แก้ตอนอนุมัติ)</span>
+              <span className="text-[11px] text-(--ink-soft)">{tx.raw("k115")}{money(proposedNum)}{tx.raw("k116")}</span>
             )}
           </div>
         )}
 
         {mode === "edit" && field && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-(--bg-soft) px-2 py-1.5">
-            <label htmlFor={`v-${p.id}`} className="text-[12px]">
-              ค่าใหม่
-            </label>
+            <label htmlFor={`v-${p.id}`} className="text-[12px]">{tx.raw("k117")}</label>
             <input
               id={`v-${p.id}`}
               type="number"
@@ -199,7 +200,7 @@ export function AdsProposalCard({
             {editPct != null && (
               <span className={cn("text-[12px]", p.maxBudgetChangePct != null && Math.abs(editPct) > p.maxBudgetChangePct ? "text-[#B3261E]" : "text-(--ink-soft)")}>
                 {editPct > 0 ? "+" : ""}
-                {editPct.toFixed(1)}%{p.maxBudgetChangePct != null && Math.abs(editPct) > p.maxBudgetChangePct ? ` เกินเพดาน ${p.maxBudgetChangePct}%` : ""}
+                {editPct.toFixed(1)}%{p.maxBudgetChangePct != null && Math.abs(editPct) > p.maxBudgetChangePct ? tx("k118", { p0: String(p.maxBudgetChangePct) }) : ""}
               </span>
             )}
           </div>
@@ -216,16 +217,15 @@ export function AdsProposalCard({
             ))}
           </dl>
         )}
-        {p.expectedImpact && <div className="text-[12px]">ผลที่คาด: {p.expectedImpact}</div>}
-        <div className="text-[11.5px] text-(--ink-soft)">
-          ความเสี่ยง {RISK_LABEL[p.risk] ?? p.risk} · {p.source === "command" ? `สั่งโดย ${p.requestedByName ?? "ผู้ใช้"}` : "AI เสนอ"}
-          {p.status === "pending" && ` · หมดอายุ ${fmtWhen(p.expiresAt)}`}
+        {p.expectedImpact && <div className="text-[12px]">{tx.raw("k119")}{p.expectedImpact}</div>}
+        <div className="text-[11.5px] text-(--ink-soft)">{tx.raw("k120")}{tx.label(RISK_LABEL[p.risk] ?? p.risk)} · {p.source === "command" ? tx("k122", { p0: String(p.requestedByName ?? tx.raw("k121")) }) : tx.raw("k123")}
+          {p.status === "pending" && tx("k124", { p0: String(fmtWhen(tx, p.expiresAt)) })}
         </div>
       </div>
 
       {mode === "reject" && open && (
         <div className="flex flex-col gap-2 border-t border-(--line) px-3 py-2.5">
-          <div className="text-[12px] font-semibold">เหตุผลที่ปฏิเสธ (AI จะใช้รอบหน้า)</div>
+          <div className="text-[12px] font-semibold">{tx.raw("k125")}</div>
           <div className="flex flex-wrap gap-1.5">
             {REJECT_REASONS.map((r) => (
               <button
@@ -234,32 +234,26 @@ export function AdsProposalCard({
                 onClick={() => setReason(r)}
                 className={cn("rounded-full border px-2.5 py-1 text-[12px]", reason === r ? "border-[#1A73E8] bg-[#E8F0FE] text-[#1A73E8]" : "border-(--line)")}
               >
-                {r}
+                {tx.label(r)}
               </button>
             ))}
           </div>
-          <label htmlFor={`r-${p.id}`} className="sr-only">
-            เหตุผล
-          </label>
+          <label htmlFor={`r-${p.id}`} className="sr-only">{tx.raw("k126")}</label>
           <input
             id={`r-${p.id}`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="หรือพิมพ์เหตุผลเอง"
+            placeholder={tx.raw("k127")}
             className="h-8 rounded-md border border-(--line) bg-(--bg) px-2"
           />
           <div className="flex gap-2">
             <button
               type="button"
               disabled={busy || !reason.trim()}
-              onClick={() => run({ action: "reject", note: reason }, "ปฏิเสธแล้ว")}
+              onClick={() => run({ action: "reject", note: reason }, tx.raw("k128"))}
               className="rounded-lg bg-[#B3261E] px-3 py-1.5 font-semibold text-white disabled:opacity-50"
-            >
-              ยืนยันปฏิเสธ
-            </button>
-            <button type="button" onClick={() => setMode("view")} className="rounded-lg border border-(--line) px-3 py-1.5">
-              ยกเลิก
-            </button>
+            >{tx.raw("k129")}</button>
+            <button type="button" onClick={() => setMode("view")} className="rounded-lg border border-(--line) px-3 py-1.5">{tx.raw("k16")}</button>
           </div>
         </div>
       )}
@@ -267,7 +261,7 @@ export function AdsProposalCard({
       {open && mode !== "reject" && (
         <div className="flex flex-wrap gap-1.5 border-t border-(--line) px-3 py-2.5">
           <button type="button" disabled={busy} onClick={approve} className="rounded-lg bg-[#137333] px-3 py-1.5 font-semibold text-white disabled:opacity-50">
-            ✅ {p.type === "add_negative_keywords" ? `อนุมัติ ${selected.size} คำ` : mode === "edit" ? "อนุมัติค่านี้" : "อนุมัติ"}
+            ✅ {p.type === "add_negative_keywords" ? tx("k130", { p0: String(selected.size) }) : mode === "edit" ? tx.raw("k131") : tx.raw("k132")}
           </button>
           {field && mode === "view" && (
             <button
@@ -278,23 +272,17 @@ export function AdsProposalCard({
                 setMode("edit");
               }}
               className="rounded-lg border border-(--line) px-3 py-1.5 font-semibold"
-            >
-              ✏️ แก้
-            </button>
+            >{tx.raw("k133")}</button>
           )}
           {mode === "edit" && (
-            <button type="button" onClick={() => setMode("view")} className="rounded-lg border border-(--line) px-3 py-1.5">
-              ยกเลิกแก้
-            </button>
+            <button type="button" onClick={() => setMode("view")} className="rounded-lg border border-(--line) px-3 py-1.5">{tx.raw("k134")}</button>
           )}
-          <button type="button" disabled={busy} onClick={() => setMode("reject")} className="rounded-lg border border-(--line) px-3 py-1.5 font-semibold text-[#B3261E]">
-            ❌ ปฏิเสธ
-          </button>
+          <button type="button" disabled={busy} onClick={() => setMode("reject")} className="rounded-lg border border-(--line) px-3 py-1.5 font-semibold text-[#B3261E]">{tx.raw("k135")}</button>
         </div>
       )}
       {p.status === "pending" && !canDecide && (
         <div className="border-t border-(--line) px-3 py-2 text-[12px] text-(--ink-soft)">
-          {viewerId && p.requestedById === viewerId && !p.selfApprove ? "รอสมาชิกคนอื่นในกลุ่ม 🤖 Ads Agent อนุมัติ" : "เฉพาะสมาชิกกลุ่ม 🤖 Ads Agent กดอนุมัติได้"}
+          {viewerId && p.requestedById === viewerId && !p.selfApprove ? tx.raw("k136") : tx.raw("k137")}
         </div>
       )}
 
@@ -302,16 +290,15 @@ export function AdsProposalCard({
         <div className="flex flex-col gap-0.5 border-t border-(--line) px-3 py-2 text-[12px]">
           {p.decidedAt && (
             <div>
-              {p.status === "rejected" ? "❌ ปฏิเสธ" : "✅ อนุมัติ"}โดย {p.decidedByName ?? "ผู้ใช้"} · {fmtWhen(p.decidedAt)}
+              {p.status === "rejected" ? tx.raw("k135") : tx.raw("k138")}{tx.raw("k139")}{p.decidedByName ?? tx.raw("k121")} · {fmtWhen(tx, p.decidedAt)}
               {p.decisionNote && <span className="text-(--ink-soft)"> — {p.decisionNote}</span>}
             </div>
           )}
-          {p.status === "approved" && <div className="text-(--ink-soft)">รอ n8n ปรับ Google Ads (ถ้าเครื่อง n8n ปิดอยู่ จะปรับเมื่อกลับมาออนไลน์)</div>}
-          {p.status === "applied" && <div className="text-[#137333]">✓ ปรับ Google Ads สำเร็จ · {fmtWhen(p.executedAt)}</div>}
+          {p.status === "approved" && <div className="text-(--ink-soft)">{tx.raw("k140")}</div>}
+          {p.status === "applied" && <div className="text-[#137333]">{tx.raw("k141")}{fmtWhen(tx, p.executedAt)}</div>}
           {(p.status === "failed" || p.status === "stale") && p.error && <div className="text-[#B3261E]">⚠️ {p.error}</div>}
           {p.measurements.map((m) => (
-            <div key={m.days}>
-              📊 ผล {m.days} วัน: {m.summary}
+            <div key={m.days}>{tx.raw("k142")}{m.days}{tx.raw("k143")}{m.summary}
             </div>
           ))}
         </div>

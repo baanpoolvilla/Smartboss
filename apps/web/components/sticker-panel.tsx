@@ -8,6 +8,7 @@ import { cn } from "@smartboss/ui/cn";
 import { EmojiPicker } from "@/components/emoji-picker";
 import { openStickerManager } from "@/components/sticker-manager";
 import { addStickers, readRecentStickers, rememberSticker, stickersIn, useStickers, type Sticker } from "@/lib/stickers-client";
+import { useCommonTx } from "@/lib/area-tx/common";
 
 const COLS = 3;
 const RECENT = "__recent__";
@@ -20,6 +21,7 @@ const PICK_COOLDOWN_MS = 800;
  * ค้นหาจากชื่อ/คำค้นข้ามทุกหมวด · แอดมินแชท: "เพิ่มรูป" (เลือกแล้วจบ เข้าหมวดที่เปิดอยู่) และ "จัดการ"
  */
 export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker) => void; className?: string }) {
+  const tx = useCommonTx();
   const { packs, stickers, canManage, loaded } = useStickers();
   const [query, setQuery] = useState("");
   const [recent] = useState<string[]>(readRecentStickers);
@@ -30,8 +32,8 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
   const hasGeneral = stickers.some((s) => s.packId === null);
   const tabs = useMemo(
     () => [
-      ...(recent.length > 0 ? [{ id: RECENT, label: "ล่าสุด" }] : []),
-      ...(hasGeneral || packs.length === 0 ? [{ id: GENERAL, label: "ทั่วไป" }] : []),
+      ...(recent.length > 0 ? [{ id: RECENT, label: tx.raw("k195") }] : []),
+      ...(hasGeneral || packs.length === 0 ? [{ id: GENERAL, label: tx.raw("k150") }] : []),
       ...packs.map((p) => ({ id: p.id, label: p.name })),
     ],
     [recent.length, hasGeneral, packs]
@@ -65,7 +67,7 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
     const { added, errors } = await addStickers(files, target);
     setUploading(false);
     if (added > 0) {
-      toast.success(`เพิ่มสติกเกอร์ ${added} ตัวแล้ว`);
+      toast.success(tx("k146", { p0: String(added) }));
       if (activeTab === RECENT) setTab(GENERAL);
     }
     if (errors.length > 0) toast.error(errors.slice(0, 3).join("\n"));
@@ -79,8 +81,8 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาสติกเกอร์"
-            aria-label="ค้นหาสติกเกอร์"
+            placeholder={tx.raw("k196")}
+            aria-label={tx.raw("k196")}
             className="min-w-0 flex-1 bg-transparent text-sm text-(--ink) outline-none placeholder:text-(--ink-soft) [@media(pointer:coarse)]:text-base"
           />
         </label>
@@ -101,8 +103,8 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
-              title="เพิ่มรูปเข้าหมวดที่เปิดอยู่ (เลือกได้หลายรูป)"
-              aria-label="เพิ่มรูปสติกเกอร์"
+              title={tx.raw("k197")}
+              aria-label={tx.raw("k198")}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft) disabled:opacity-50"
             >
               {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
@@ -110,8 +112,8 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
             <button
               type="button"
               onClick={() => openStickerManager(activeTab === RECENT || activeTab === GENERAL ? null : activeTab)}
-              title="จัดการสติกเกอร์ (หมวด/เรียงลำดับ/ลบ)"
-              aria-label="จัดการสติกเกอร์"
+              title={tx.raw("k199")}
+              aria-label={tx.raw("k200")}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft)"
             >
               <Settings2 className="h-4 w-4" />
@@ -121,7 +123,7 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
       </div>
 
       {!q && tabs.length > 1 && (
-        <div role="tablist" aria-label="หมวดสติกเกอร์" className="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+        <div role="tablist" aria-label={tx.raw("k201")} className="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -136,7 +138,7 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
               )}
             >
               {t.id === RECENT && <Clock className="h-3 w-3" />}
-              {t.label}
+              {tx.label(t.label)}
             </button>
           ))}
         </div>
@@ -151,8 +153,8 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => pick(s, e.timeStamp)}
-                title={s.name}
-                aria-label={`ส่งสติกเกอร์ ${s.name}`}
+                title={tx.label(s.name)}
+                aria-label={tx("k202", { p0: String(tx.label(s.name)) })}
                 className="flex w-full min-w-0 items-center justify-center rounded-xl border border-(--line) p-1.5 hover:bg-(--bg-soft) focus-visible:bg-(--bg-soft) focus-visible:outline-none"
               >
                 {/* รูปล้วน ไม่โชว์ชื่อ — ชื่อไว้ดูตามหมวด/ค้นหา (ผู้ใช้ 21/12/2569 "สติกเกอร์ปกติไม่มีชื่อ")
@@ -165,14 +167,14 @@ export function StickerPanel({ onPick, className }: { onPick: (sticker: Sticker)
         ) : (
           <p className="px-2 py-8 text-center text-xs text-(--ink-soft)">
             {!loaded
-              ? "กำลังโหลดสติกเกอร์…"
+              ? tx.raw("k203")
               : q
-                ? `ไม่พบสติกเกอร์ที่ตรงกับ "${query.trim()}"`
+                ? tx("k204", { p0: String(query.trim()) })
                 : stickers.length === 0
                   ? canManage
-                    ? "ยังไม่มีสติกเกอร์ของบริษัท — กดรูปภาพด้านบนเพื่อเลือกรูปได้เลย"
-                    : "ยังไม่มีสติกเกอร์ของบริษัท — แอดมินแชทเป็นคนเพิ่ม"
-                  : "หมวดนี้ยังว่าง"}
+                    ? tx.raw("k205")
+                    : tx.raw("k206")
+                  : tx.raw("k207")}
           </p>
         )}
       </div>
@@ -192,6 +194,7 @@ export function EmojiStickerPicker({
   /** ไม่ระบุ = จอสัมผัสเปิดที่สติกเกอร์ (อิโมจิใช้จากคีย์บอร์ดเครื่อง) คอมเปิดที่อิโมจิ */
   defaultTab?: "emoji" | "sticker";
 }) {
+  const tx = useCommonTx();
   const [tab, setTab] = useState<"emoji" | "sticker">(
     () => defaultTab ?? (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "sticker" : "emoji")
   );
@@ -200,12 +203,8 @@ export function EmojiStickerPicker({
   return (
     <div className="flex w-[22rem] max-w-full flex-col gap-2">
       <div role="tablist" className="flex gap-1 rounded-lg bg-(--bg-soft) p-0.5">
-        <button type="button" role="tab" aria-selected={tab === "emoji"} onMouseDown={(e) => e.preventDefault()} onClick={() => setTab("emoji")} className={tabClass("emoji")}>
-          อิโมจิ
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "sticker"} onMouseDown={(e) => e.preventDefault()} onClick={() => setTab("sticker")} className={tabClass("sticker")}>
-          สติกเกอร์บริษัท
-        </button>
+        <button type="button" role="tab" aria-selected={tab === "emoji"} onMouseDown={(e) => e.preventDefault()} onClick={() => setTab("emoji")} className={tabClass("emoji")}>{tx.raw("k208")}</button>
+        <button type="button" role="tab" aria-selected={tab === "sticker"} onMouseDown={(e) => e.preventDefault()} onClick={() => setTab("sticker")} className={tabClass("sticker")}>{tx.raw("k209")}</button>
       </div>
       {tab === "emoji" ? <EmojiPicker onPick={onPickEmoji} /> : <StickerPanel onPick={onPickSticker} />}
     </div>
@@ -214,6 +213,7 @@ export function EmojiStickerPicker({
 
 /** สติกเกอร์ที่ส่งแล้ว — รูปลอย ไม่มีกรอบ แบบ LINE */
 export function StickerImage({ url, name, className }: { url: string; name?: string; className?: string }) {
+  const tx = useCommonTx();
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={name ?? "สติกเกอร์"} title={name} loading="lazy" decoding="async" draggable={false} className={cn("h-32 w-32 object-contain", className)} />;
+  return <img src={url} alt={name ?? tx.raw("k210")} title={name} loading="lazy" decoding="async" draggable={false} className={cn("h-32 w-32 object-contain", className)} />;
 }

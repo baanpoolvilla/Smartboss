@@ -1,3 +1,4 @@
+import { emailLabel } from "@/lib/no-email";
 import { readData } from "@/lib/data-api/read";
 import { redirect, notFound } from "next/navigation";
 import { requireOrg, hasPermission } from "@smartboss/auth";
@@ -112,7 +113,7 @@ export default async function DepartmentDetailPage({
                     <option value="">เลือกคนในบริษัท</option>
                     {candidateUsers.map((u) => (
                       <option key={u.id} value={u.id}>
-                        {u.name} ({u.email})
+                        {u.name} ({emailLabel(u.email)})
                       </option>
                     ))}
                   </select>

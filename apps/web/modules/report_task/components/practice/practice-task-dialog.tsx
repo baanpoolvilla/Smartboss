@@ -23,6 +23,7 @@ import { statusMeta, priorityMeta } from "@/modules/report_task/lib/task-meta";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { TaskPriority, TaskStatus } from "@/modules/report_task/types";
 import { Send } from "lucide-react";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 const statusOrder: TaskStatus[] = ["todo", "in_progress", "done"];
 const priorityOrder: TaskPriority[] = ["low", "medium", "high", "critical"];
@@ -41,6 +42,7 @@ export function PracticeTaskDialog({
   onOpenChange: (open: boolean) => void;
   taskId: string | null;
 }) {
+  const tx = useReportSharedTx();
   const tasks = usePracticeStore((s) => s.tasks);
   const addTask = usePracticeStore((s) => s.addTask);
   const moveTask = usePracticeStore((s) => s.moveTask);
@@ -110,31 +112,31 @@ export function PracticeTaskDialog({
     <Dialog open={open} onOpenChange={requestClose}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isCreate ? "สร้างงานใหม่" : task!.title}</DialogTitle>
+          <DialogTitle>{isCreate ? tx.raw("k125") : task!.title}</DialogTitle>
         </DialogHeader>
 
         {isCreate ? (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs text-[var(--ink-soft)]">ชื่องาน</label>
-              <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="เช่น ออกแบบโลโก้ใหม่" onKeyDown={(e) => e.key === "Enter" && handleCreate()} />
+              <label className="text-xs text-[var(--ink-soft)]">{tx.raw("k126")}</label>
+              <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tx.raw("k127")} onKeyDown={(e) => e.key === "Enter" && handleCreate()} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs text-[var(--ink-soft)]">ความสำคัญ</label>
+                <label className="text-xs text-[var(--ink-soft)]">{tx.raw("k128")}</label>
                 <Select value={priority} onValueChange={(v) => v && setPriority(v as TaskPriority)}>
-                  <SelectTrigger className="w-full"><SelectValue>{priorityMeta[priority].label}</SelectValue></SelectTrigger>
+                  <SelectTrigger className="w-full"><SelectValue>{tx.label(priorityMeta[priority].label)}</SelectValue></SelectTrigger>
                   <SelectContent>
                     {priorityOrder.map((p) => (
-                      <SelectItem key={p} value={p}>{priorityMeta[p].label}</SelectItem>
+                      <SelectItem key={p} value={p}>{tx.label(priorityMeta[p].label)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs text-[var(--ink-soft)]">ผู้รับผิดชอบ</label>
+                <label className="text-xs text-[var(--ink-soft)]">{tx.raw("k129")}</label>
                 <Select value={assigneeId} onValueChange={(v) => v && setAssigneeId(v)}>
-                  <SelectTrigger className="w-full"><SelectValue>{assigneeId ? getUser(assigneeId)?.name : "เลือกคน..."}</SelectValue></SelectTrigger>
+                  <SelectTrigger className="w-full"><SelectValue>{assigneeId ? getUser(assigneeId)?.name : tx.raw("k130")}</SelectValue></SelectTrigger>
                   <SelectContent>
                     {practiceUsers.map((u) => (
                       <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
@@ -147,7 +149,7 @@ export function PracticeTaskDialog({
         ) : (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs text-[var(--ink-soft)]">สถานะ</label>
+              <label className="text-xs text-[var(--ink-soft)]">{tx.raw("k131")}</label>
               <div className="grid grid-cols-3 gap-1.5">
                 {statusOrder.map((s) => {
                   const meta = statusMeta[s];
@@ -163,7 +165,7 @@ export function PracticeTaskDialog({
                       )}
                     >
                       <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
-                      {meta.label}
+                      {tx.label(meta.label)}
                     </button>
                   );
                 })}
@@ -171,10 +173,10 @@ export function PracticeTaskDialog({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-[var(--ink-soft)]">ผู้รับผิดชอบ</label>
+              <label className="text-xs text-[var(--ink-soft)]">{tx.raw("k129")}</label>
               <Select value={task!.assigneeIds[0] ?? ""} onValueChange={(v) => v && handleAssign(v)}>
                 <SelectTrigger className="w-full">
-                  <SelectValue>{task!.assigneeIds[0] ? getUser(task!.assigneeIds[0])?.name : "ยังไม่มีผู้รับผิดชอบ"}</SelectValue>
+                  <SelectValue>{task!.assigneeIds[0] ? getUser(task!.assigneeIds[0])?.name : tx.raw("k132")}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {practiceUsers.map((u) => (
@@ -185,7 +187,7 @@ export function PracticeTaskDialog({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-[var(--ink-soft)]">ความคิดเห็น ({task!.comments.length})</label>
+              <label className="text-xs text-[var(--ink-soft)]">{tx.raw("k133")}{task!.comments.length})</label>
               <div className="space-y-2 max-h-32 overflow-y-auto">
                 {task!.comments.map((c) => {
                   const author = getUser(c.authorId);
@@ -207,10 +209,10 @@ export function PracticeTaskDialog({
                 <Input
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="แสดงความคิดเห็น..."
+                  placeholder={tx.raw("k134")}
                   onKeyDown={(e) => e.key === "Enter" && handleComment()}
                 />
-                <Button variant="outline" size="icon" onClick={handleComment} aria-label="ส่งความคิดเห็น">
+                <Button variant="outline" size="icon" onClick={handleComment} aria-label={tx.raw("k135")}>
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
@@ -220,8 +222,8 @@ export function PracticeTaskDialog({
 
         {isCreate && (
           <DialogFooter>
-            <Button variant="outline" onClick={() => requestClose(false)}>ยกเลิก</Button>
-            <Button disabled={!title.trim()} onClick={handleCreate}>สร้างงาน</Button>
+            <Button variant="outline" onClick={() => requestClose(false)}>{tx.raw("k117")}</Button>
+            <Button disabled={!title.trim()} onClick={handleCreate}>{tx.raw("k136")}</Button>
           </DialogFooter>
         )}
       </DialogContent>
@@ -229,20 +231,18 @@ export function PracticeTaskDialog({
       <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ทิ้งข้อมูลที่กรอกไว้?</AlertDialogTitle>
-            <AlertDialogDescription>ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อมูลที่กรอกไว้จะหายไป</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k119")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k137")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>กรอกต่อ</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k121")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
                 setConfirmDiscardOpen(false);
                 onOpenChange(false);
               }}
-            >
-              ทิ้งข้อมูล
-            </AlertDialogAction>
+            >{tx.raw("k122")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

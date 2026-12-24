@@ -1,0 +1,31 @@
+{
+  "files-page": {
+    "k1": "There are no files you can see yet",
+    "k2": " · uploaded by ",
+    "k3": "Last edited ",
+    "k4": " · by ",
+    "k5": "Used ",
+    "k6": " of ",
+    "k7": " · left ",
+    "k8": "See what uses the space",
+    "k9": "Company files ",
+    "k10": " · Chat files ",
+    "k11": "Company files",
+    "k12": "Search files by name...",
+    "k13": "Search",
+    "k14": "Results for “",
+    "k15": "All files",
+    "k16": "All the files you can see, in one place. Files in rooms you are not in do not show here.",
+    "k17": "Browse by folder",
+    "k18": "Storage",
+    "k19": "All company files ",
+    "k20": " files",
+    "k21": "No files yet",
+    "k22": " files · ",
+    "k23": "Counted in storage",
+    "k24": "Not counted in storage yet",
+    "k25": " · Delete at: ",
+    "k26": "Trash",
+    "k27": "Deleted files and folders stay here first. You can restore them, or delete them forever (this cannot be undone)."
+  }
+}

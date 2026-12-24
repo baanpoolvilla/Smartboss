@@ -8,6 +8,7 @@ import { useChatStore, type RoomMessage } from "../store/chat-store";
 import { ADS_BOT_AUTHOR, countsAsUnread, type ChatAttachment, type ChatRealtimeEvent } from "../types";
 import * as api from "./api";
 import { restoreChatCache, startChatCachePersist } from "./offline-cache";
+import { labelNow } from "@/lib/area-tx/core";
 
 /*
  * ลอจิกของหน้าแชทรวมไว้ที่นี่ (ไม่ใช่ในคอมโพเนนต์) — คอมโพเนนต์แค่เรียกฟังก์ชันพวกนี้
@@ -100,7 +101,7 @@ export async function openChannel(channelId: string): Promise<void> {
     const page = await api.fetchMessages(channelId);
     get().setRoom(channelId, page.messages, page.hasMore);
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : "โหลดข้อความไม่สำเร็จ");
+    toast.error(labelNow(err instanceof Error ? err.message : "โหลดข้อความไม่สำเร็จ"));
   }
 }
 
@@ -168,7 +169,7 @@ export async function jumpToMessage(channelId: string, messageId: string): Promi
       const page = await api.fetchMessages(channelId, { around: messageId });
       get().setRoom(channelId, page.messages, page.hasMore, true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "ไม่พบข้อความนี้");
+      toast.error(labelNow(err instanceof Error ? err.message : "ไม่พบข้อความนี้"));
       return;
     }
   }
@@ -225,7 +226,7 @@ async function deliver(clientId: string): Promise<void> {
       const retryable = msg === "Failed to fetch" || msg.includes("NetworkError") || msg.startsWith("5") || msg.includes("เร็วเกินไป");
       if (!retryable || attempt === 2) {
         get().setLocalStatus(channelId, clientId, "failed");
-        if (!retryable) toast.error(msg || "ส่งข้อความไม่สำเร็จ");
+        if (!retryable) toast.error(labelNow(msg || "ส่งข้อความไม่สำเร็จ"));
         return;
       }
       await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
@@ -281,7 +282,7 @@ export async function editMessageBody(channelId: string, messageId: string, body
     get().receiveMessage(message, false);
     return true;
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : "แก้ไขข้อความไม่สำเร็จ");
+    toast.error(labelNow(err instanceof Error ? err.message : "แก้ไขข้อความไม่สำเร็จ"));
     return false;
   }
 }
@@ -291,7 +292,7 @@ export async function unsendMessage(channelId: string, messageId: string): Promi
     await api.deleteMessage(channelId, messageId);
     get().markDeleted(channelId, messageId);
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : "ยกเลิกข้อความไม่สำเร็จ");
+    toast.error(labelNow(err instanceof Error ? err.message : "ยกเลิกข้อความไม่สำเร็จ"));
   }
 }
 
@@ -314,7 +315,7 @@ export async function reactToMessage(channelId: string, messageId: string, emoji
     get().setReactions(channelId, messageId, reactions);
   } catch (err) {
     if (msg) get().setReactions(channelId, messageId, msg.reactions);
-    toast.error(err instanceof Error ? err.message : "กดอีโมจิไม่สำเร็จ");
+    toast.error(labelNow(err instanceof Error ? err.message : "กดอีโมจิไม่สำเร็จ"));
   }
 }
 

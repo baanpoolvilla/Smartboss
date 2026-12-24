@@ -9,6 +9,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { EmptyState, Pill } from "@/modules/admin/components/ui";
 import { orgQuotaBytes, toGB } from "@/modules/company-files/lib/quota";
 import { setOrgStorageQuotaAction } from "./actions";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /**
  * จำนวนรายงานของแต่ละบริษัท (13/11/2569) — รายงานทั้งหมดเก็บเป็นก้อนเดียวต่อบริษัท (stores key "report-feed")
@@ -26,6 +27,7 @@ const REPORT_WARN = 8000;
 export const dynamic = "force-dynamic";
 
 export default async function StorageAdminPage() {
+  const tx = await getAreaTx("office-page");
   const session = await requireOrg();
 
   const globalLimit = orgQuotaBytes();  const _data = await readData("admin.storage", {  });
@@ -52,25 +54,22 @@ export default async function StorageAdminPage() {
   const totalUsed = usages.reduce((s, b) => s + b, 0);
 
   return (
-    <AppScaffold title="พื้นที่จัดเก็บไฟล์ (ทุกบริษัท)" width="max-w-none" backHref="/admin">
-      <p className="mb-4 text-sm text-(--ink-soft)">
-        ตั้งเพดานพื้นที่ไฟล์ (คลังไฟล์บริษัท + แชท) ได้รายบริษัท — เว้นว่างเพื่อใช้ค่ากลาง{" "}
+    <AppScaffold title={tx.raw("k94")} width="max-w-none" backHref="/admin">
+      <p className="mb-4 text-sm text-(--ink-soft)">{tx.raw("k95")}{" "}
         <span className="font-medium text-(--ink)">{toGB(globalLimit)} GB</span>{" "}
-        (env <span className="font-mono text-(--ink)">COMPANY_FILES_ORG_QUOTA_GB</span>)
-        เมื่อบริษัทใช้เต็มเพดาน การอัปโหลดไฟล์ใหม่จะถูกบล็อกทันที
-      </p>
+        (env <span className="font-mono text-(--ink)">COMPANY_FILES_ORG_QUOTA_GB</span>{tx.raw("k96")}</p>
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card className="p-4">
-          <p className="text-xs text-(--ink-soft)">บริษัททั้งหมด</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k60")}</p>
           <p className="mt-1 text-xl font-bold text-(--ink)">{orgs.length}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-(--ink-soft)">พื้นที่ใช้รวมทุกบริษัท</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k97")}</p>
           <p className="mt-1 text-xl font-bold text-(--ink)">{toGB(totalUsed)} GB</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-(--ink-soft)">บริษัทที่ใกล้/เกินเพดาน</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k98")}</p>
           <p className="mt-1 text-xl font-bold text-(--ink)">
             {rows.filter((r) => r.near || r.over).length}
           </p>
@@ -78,7 +77,7 @@ export default async function StorageAdminPage() {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState>ยังไม่มีบริษัทในระบบ</EmptyState>
+        <EmptyState>{tx.raw("k68")}</EmptyState>
       ) : (
         <div className="flex flex-col gap-2">
           {rows.map((r) => {
@@ -101,13 +100,11 @@ export default async function StorageAdminPage() {
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-(--ink)">
                       {r.name}
                       {r.id === session.orgId && (
-                        <span className="text-[11px] font-normal text-(--ink-soft)">
-                          (บริษัทที่คุณล็อกอินอยู่)
-                        </span>
+                        <span className="text-[11px] font-normal text-(--ink-soft)">{tx.raw("k69")}</span>
                       )}
                     </p>
                     <p className="mt-0.5 text-xs text-(--ink-soft)">
-                      <span className="font-mono text-(--ink)">{r.code}</span> · แพ็กเกจ{" "}
+                      <span className="font-mono text-(--ink)">{r.code}</span>{tx.raw("k99")}{" "}
                       {r.planCode ?? "—"}
                     </p>
 
@@ -117,30 +114,22 @@ export default async function StorageAdminPage() {
                         style={{ width: `${r.pct}%`, backgroundColor: barColor }}
                       />
                     </div>
-                    <p className="mt-1 text-xs text-(--ink-soft)">
-                      ใช้ไป <span className="font-medium text-(--ink)">{toGB(r.used)} GB</span> จาก{" "}
+                    <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k100")}<span className="font-medium text-(--ink)">{toGB(r.used)} GB</span>{tx.raw("k101")}{" "}
                       {toGB(r.limit)} GB ({r.pct}%){" "}
-                      {r.custom ? "· เพดานเฉพาะบริษัท" : "· ใช้ค่ากลาง"}
+                      {r.custom ? tx.raw("k102") : tx.raw("k103")}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-(--ink-soft)">
-                      คลังไฟล์ {toGB(r.companyFiles)} GB · แชท {toGB(r.chat)} GB ·{" "}
-                      <Link href={`/admin/storage/${r.id}`} className="font-medium text-(--ink) underline">
-                        ดูแยกตามระบบ (รวมรูปรีพอร์ต/ใบงาน) →
-                      </Link>
+                    <p className="mt-0.5 text-[11px] text-(--ink-soft)">{tx.raw("k104")}{toGB(r.companyFiles)}{tx.raw("k105")}{toGB(r.chat)} GB ·{" "}
+                      <Link href={`/admin/storage/${r.id}`} className="font-medium text-(--ink) underline">{tx.raw("k106")}</Link>
                     </p>
-                    <p className="mt-0.5 text-[11px] text-(--ink-soft)">
-                      รายงานในห้องรายงาน <span className="font-medium text-(--ink)">{r.reportCount.toLocaleString("th-TH")}</span> ฉบับ
-                      {r.reportCount >= REPORT_WARN && (
-                        <span className="ml-1.5 font-semibold" style={{ color: "var(--tone-warn)" }}>
-                          · ใกล้หลักหมื่น ห้องรายงานจะเริ่มช้า ควรวางแผนย้ายรายงานไปเก็บเป็นตาราง
-                        </span>
+                    <p className="mt-0.5 text-[11px] text-(--ink-soft)">{tx.raw("k107")}<span className="font-medium text-(--ink)">{r.reportCount.toLocaleString("th-TH")}</span>{tx.raw("k108")}{r.reportCount >= REPORT_WARN && (
+                        <span className="ml-1.5 font-semibold" style={{ color: "var(--tone-warn)" }}>{tx.raw("k109")}</span>
                       )}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 flex-col items-end gap-2 max-sm:w-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
                     <Pill color={barColor}>
-                      {r.over ? "เต็มแล้ว" : r.near ? "ใกล้เต็ม" : "ปกติ"}
+                      {r.over ? tx.raw("k110") : r.near ? tx.raw("k111") : tx.raw("k112")}
                     </Pill>
 
                     {/* ตั้งเพดานเฉพาะบริษัท (GB) — เว้นว่าง = ใช้ค่ากลาง */}
@@ -152,14 +141,12 @@ export default async function StorageAdminPage() {
                         min="0"
                         step="0.5"
                         defaultValue={r.customGb}
-                        placeholder={`${toGB(globalLimit)} (ค่ากลาง)`}
+                        placeholder={tx("k113", { p0: String(toGB(globalLimit)) })}
                         className="h-9 w-28 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)"
-                        aria-label={`เพดาน GB ของ ${r.name}`}
+                        aria-label={tx("k114", { p0: String(r.name) })}
                       />
                       <span className="text-xs text-(--ink-soft)">GB</span>
-                      <Button type="submit" variant="outline" className="h-9 px-3 text-sm">
-                        บันทึก
-                      </Button>
+                      <Button type="submit" variant="outline" className="h-9 px-3 text-sm">{tx.raw("k115")}</Button>
                     </form>
                   </div>
                 </div>
@@ -169,11 +156,7 @@ export default async function StorageAdminPage() {
         </div>
       )}
 
-      <p className="mt-4 text-xs text-(--ink-soft)">
-        ตัวเลขนับไฟล์ในคลังไฟล์กลาง (company-files) และไฟล์ในแชท
-        — ยังไม่รวมรูปแนบในรายงาน/งานซ่อม กรอกช่อง GB แล้วกดบันทึกเพื่อตั้งเพดานเฉพาะบริษัท
-        เว้นว่างแล้วบันทึก = กลับไปใช้ค่ากลาง
-      </p>
+      <p className="mt-4 text-xs text-(--ink-soft)">{tx.raw("k116")}</p>
     </AppScaffold>
   );
 }

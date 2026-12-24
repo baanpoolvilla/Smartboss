@@ -34,6 +34,8 @@ import { HolidayModeForm } from "./holiday-mode-form";
 import { HolidayBalances } from "./holiday-balances";
 import { Button } from "@smartboss/ui/components/button";
 import { DeleteLeaveTypeButton, MoveLeftoverEntries } from "./delete-leave-type-button";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 const MONTH_NAMES = [
   "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
@@ -41,9 +43,9 @@ const MONTH_NAMES = [
 ];
 
 /** "2026-10-01" → "ตุลาคม 2569" */
-function monthLabel(iso: string | null | undefined): string | null {
+function monthLabel(tx: AreaTx, iso: string | null | undefined): string | null {
   if (!iso) return null;
-  return MONTH_NAMES[Number(iso.slice(5, 7)) - 1] + " " + String(Number(iso.slice(0, 4)) + 543);
+  return tx.label(MONTH_NAMES[Number(iso.slice(5, 7)) - 1]) + " " + String(Number(iso.slice(0, 4)) + (tx.en ? 0 : 543));
 }
 
 export default async function LeaveTypesSettingsPage({
@@ -51,6 +53,7 @@ export default async function LeaveTypesSettingsPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string }>;
 }) {
+  const tx = await getAreaTx("hr-page");
   const sp = await searchParams;
   const year = /^\d{4}$/.test(sp.year ?? "") ? Number(sp.year) : new Date().getFullYear();
   // เดือนของตารางยอดคงเหลือรายคน — ค่าเริ่มต้นคือเดือนนี้ตามเวลาไทย
@@ -58,14 +61,14 @@ export default async function LeaveTypesSettingsPage({
   const balanceMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month ?? "") ? sp.month! : thisMonth;
   return (
     <HrPage
-      title="ประเภทการลา"
+      title={tx.raw("k171")}
       backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
         const companies = await wfFetch<Paged<Company>>("/companies");
         const companyId = companies.items[0]?.id;
         if (companyId === undefined) {
-          return <NotProvisioned what="ตั้งค่าประเภทการลา" />;
+          return <NotProvisioned what={tx.raw("k172")} />;
         }
 
         const [me, allTypes] = await Promise.all([
@@ -118,29 +121,22 @@ export default async function LeaveTypesSettingsPage({
             <SettingsSubnav active="/hr/settings/leave-types" />
             <div className="flex min-w-0 flex-1 flex-col gap-4">
               {!canManage ? (
-                <SectionCard title="ประเภทการลา">
-                  <p className="text-sm text-(--ink-soft)">
-                    คุณไม่มีสิทธิ์แก้ไขประเภทการลา — ติดต่อผู้ดูแลระบบบุคคล
-                  </p>
+                <SectionCard title={tx.raw("k171")}>
+                  <p className="text-sm text-(--ink-soft)">{tx.raw("k173")}</p>
                 </SectionCard>
               ) : (
                 <SectionCard
-                  title="ประเภทการลา"
-                  description="ต้องมีอย่างน้อยหนึ่งประเภท พนักงานถึงจะลงวันหยุดเองได้ที่ปฏิทินทีม"
+                  title={tx.raw("k171")}
+                  description={tx.raw("k174")}
                   action={
                     <form action={seedLeaveTypesAction}>
                       <input type="hidden" name="company_id" value={companyId} />
-                      <Button type="submit" size="sm" variant="outline">
-                        สร้างชุดมาตรฐาน
-                      </Button>
+                      <Button type="submit" size="sm" variant="outline">{tx.raw("k175")}</Button>
                     </form>
                   }
                 >
                   {(leaveTypes?.items ?? []).length === 0 ? (
-                    <p className="mb-3 text-sm text-(--ink-soft)">
-                      ยังไม่มีประเภทการลา — กด “สร้างชุดมาตรฐาน” จะได้ วันหยุดประจำเดือน ·
-                      ลาป่วย · ลากิจ · ลาพักร้อน · ลาไม่รับค่าจ้าง ครบในคลิกเดียว
-                    </p>
+                    <p className="mb-3 text-sm text-(--ink-soft)">{tx.raw("k176")}</p>
                   ) : (
                     <div className="mb-3 flex flex-col gap-1.5">
                       {(leaveTypes?.items ?? []).map((t) => (
@@ -150,14 +146,14 @@ export default async function LeaveTypesSettingsPage({
                           <Pill tone={t.auto_approve ? "var(--app-strong)" : "var(--tone-ok)"}>
                             {t.name}
                             {t.accrues_from_holidays
-                              ? ` · Holiday สะสม ใช้ได้ภายใน ${t.holiday_valid_months ?? 3} เดือน`
+                              ? tx("k177", { p0: String(t.holiday_valid_months ?? 3) })
                               : !t.auto_approve
                                 ? t.yearly_entitlement
-                                  ? " · การลา ต้องอนุมัติ · สิทธิ์รายคนรายปี"
-                                  : " · การลา ต้องอนุมัติ"
+                                  ? tx.raw("k178")
+                                  : tx.raw("k179")
                                 : t.requires_reports
-                                  ? " · ทำงานนอกสถานที่ ยังส่งรายงาน"
-                                  : ` · วันหยุดตามสิทธิ์ ${t.monthly_quota_days > 0 ? `${t.monthly_quota_days} วัน/เดือน` : "ไม่จำกัด"}`}
+                                  ? tx.raw("k180")
+                                  : tx("k183", { p0: String(t.monthly_quota_days > 0 ? tx("k181", { p0: String(t.monthly_quota_days) }) : tx.raw("k182")) })}
                           </Pill>
                           {/* แก้คำสะกดผิดในชื่อจริงได้ตรงนี้ — ค่าอื่น ๆ (โควตา,
                               ต้องอนุมัติหรือไม่) ยังตั้งได้ครั้งเดียวตอนสร้างเท่านั้น */}
@@ -167,11 +163,9 @@ export default async function LeaveTypesSettingsPage({
                               name="name"
                               defaultValue={t.name}
                               className={`${inputClass} h-7 w-40 text-xs`}
-                              aria-label={`แก้ชื่อประเภทการลา ${t.name}`}
+                              aria-label={tx("k184", { p0: String(t.name) })}
                             />
-                            <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
-                              บันทึกชื่อ
-                            </Button>
+                            <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">{tx.raw("k185")}</Button>
                           </form>
                           {/* วัน/เดือน ของประเภท — จำนวนที่ทุกคนได้ในเดือนที่ไม่ได้แก้รายคน (แก้รายคนที่หน้าพนักงาน)
                               Holiday แบบสะสมไม่ใช้ช่องนี้ (นับจากวันหยุดบริษัท) */}
@@ -187,12 +181,10 @@ export default async function LeaveTypesSettingsPage({
                                 required
                                 defaultValue={t.monthly_quota_days}
                                 className={`${inputClass} h-7 w-16 text-xs`}
-                                aria-label={`วันต่อเดือนของ ${t.name} (0 = ไม่จำกัด)`}
-                                title="วัน/เดือน · 0 = ไม่จำกัด"
+                                aria-label={tx("k186", { p0: String(t.name) })}
+                                title={tx.raw("k187")}
                               />
-                              <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
-                                บันทึก วัน/เดือน
-                              </Button>
+                              <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">{tx.raw("k188")}</Button>
                             </form>
                           )}
                           {/* ลงกระชั้นชิดต้องรออนุมัติ — เฉพาะวันหยุดตามสิทธิ์ (อนุมัติอัตโนมัติ) · ผู้ใช้ 8/11/2569
@@ -204,17 +196,15 @@ export default async function LeaveTypesSettingsPage({
                                 name="days"
                                 defaultValue={String(t.approval_notice_days ?? 0)}
                                 className={`${inputClass} h-7 w-auto text-xs`}
-                                aria-label={`ลงกระชั้นชิดต้องรออนุมัติ — ${t.name}`}
-                                title="ลงกระชั้นชิดแล้วต้องให้ผู้อนุมัติฝ่ายบุคคลกดอนุมัติก่อนมีผล"
+                                aria-label={tx("k189", { p0: String(t.name) })}
+                                title={tx.raw("k190")}
                               >
-                                <option value="0">ลงได้ทันทีทุกวัน</option>
-                                <option value="1">ลงของวันนี้ ต้องรออนุมัติ</option>
-                                <option value="2">ลงของวันนี้/พรุ่งนี้ ต้องรออนุมัติ</option>
-                                <option value="3">ลงล่วงหน้าไม่ถึง 3 วัน ต้องรออนุมัติ</option>
+                                <option value="0">{tx.raw("k191")}</option>
+                                <option value="1">{tx.raw("k192")}</option>
+                                <option value="2">{tx.raw("k193")}</option>
+                                <option value="3">{tx.raw("k194")}</option>
                               </select>
-                              <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">
-                                บันทึก
-                              </Button>
+                              <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs">{tx.raw("k153")}</Button>
                             </form>
                           )}
                           {/* สลับวันไม่อนุมัติแล้วไม่มาทำงาน = เสียวันเดิม — เฉพาะ Day-Off ปิดเป็นค่าเริ่มต้น (ผู้ใช้ 3/12/2569) */}
@@ -228,9 +218,9 @@ export default async function LeaveTypesSettingsPage({
                                 variant="outline"
                                 className="h-7 px-2 text-xs"
                                 data-testid="forfeit-swap-toggle"
-                                title="ขอย้ายวันหยุดแล้วไม่ได้รับอนุมัติ ถ้ามาทำงาน วันหยุดเดิมยังอยู่ ถ้าไม่มา เสียวันหยุดเดิม (ต้องมาทำงานวันนั้น) · ใช้กับคำขอที่ยื่นหลังเปิดเท่านั้น"
+                                title={tx.raw("k195")}
                               >
-                                {t.forfeit_swap_since ? "ปิดการตัดวันหยุดที่ขอย้าย" : "เปิดการตัดวันหยุดที่ขอย้าย"}
+                                {t.forfeit_swap_since ? tx.raw("k196") : tx.raw("k197")}
                               </Button>
                             </form>
                           )}
@@ -244,9 +234,9 @@ export default async function LeaveTypesSettingsPage({
                                 size="sm"
                                 variant="outline"
                                 className="h-7 px-2 text-xs"
-                                title={t.yearly_entitlement ? "ปิดแล้วลงได้ไม่จำกัดจำนวนวันเหมือนเดิม จำนวนวันที่กรอกไว้ไม่หาย" : "เปิดแล้วคนที่ยังไม่ได้กรอกจำนวนวันจะลงประเภทนี้ไม่ได้ — กรอกให้ครบในตารางที่จะขึ้นด้านล่าง"}
+                                title={t.yearly_entitlement ? tx.raw("k198") : tx.raw("k199")}
                               >
-                                {t.yearly_entitlement ? "ปิดสิทธิ์รายปี" : "เปิดสิทธิ์รายคนรายปี"}
+                                {t.yearly_entitlement ? tx.raw("k200") : tx.raw("k201")}
                               </Button>
                             </form>
                           )}
@@ -261,10 +251,8 @@ export default async function LeaveTypesSettingsPage({
                   )}
                   {leftovers.length > 0 && activeChoices.length > 0 && (
                     <div className="mb-3 flex flex-col gap-1.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2">
-                      <p className="text-xs font-semibold text-(--ink)">ประเภทที่ลบแล้ว แต่ยังมีใบค้างอยู่</p>
-                      <p className="text-xs text-(--ink-soft)">
-                        ใบเหล่านี้ยังขึ้นในปฏิทินทีมใต้ชื่อประเภทเดิม — ย้ายไปประเภทที่ใช้อยู่เพื่อรวมให้เป็นประเภทเดียว (ย้ายแล้วย้อนกลับไม่ได้)
-                      </p>
+                      <p className="text-xs font-semibold text-(--ink)">{tx.raw("k202")}</p>
+                      <p className="text-xs text-(--ink-soft)">{tx.raw("k203")}</p>
                       {leftovers.map((t) => (
                         <MoveLeftoverEntries key={t.id} id={t.id} name={t.name} count={t.request_count ?? 0} others={activeChoices} />
                       ))}
@@ -275,16 +263,16 @@ export default async function LeaveTypesSettingsPage({
                     className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                   >
                     <input type="hidden" name="company_id" value={companyId} />
-                    <Field label="ชื่อ *">
+                    <Field label={tx.raw("k204")}>
                       <input
                         name="name"
                         required
                         maxLength={120}
-                        placeholder="ลาพักร้อน"
+                        placeholder={tx.raw("k205")}
                         className={inputClass}
                       />
                     </Field>
-                    <Field label="ได้เดือนละกี่วัน" hint="0 = ไม่จำกัด · แก้ทีหลังได้">
+                    <Field label={tx.raw("k206")} hint={tx.raw("k207")}>
                       <input
                         type="number"
                         name="monthly_quota_days"
@@ -299,56 +287,46 @@ export default async function LeaveTypesSettingsPage({
                       ติ๊กแบบไหนถึงได้วันหยุดที่แก้จำนวนวันรายคนได้ — บริษัทที่เพิ่งเริ่มใช้อ่านแล้วเลือกถูกเลย
                     */}
                     <fieldset className="flex flex-col gap-1.5 text-sm sm:col-span-3">
-                      <legend className="mb-1 text-xs font-medium text-(--ink-soft)">ประเภทนี้เป็นแบบไหน *</legend>
+                      <legend className="mb-1 text-xs font-medium text-(--ink-soft)">{tx.raw("k208")}</legend>
                       <label className="flex items-start gap-2 rounded-(--radius) border border-(--line) px-3 py-2">
                         <input type="radio" name="kind" value="dayoff" defaultChecked className="mt-0.5 h-4 w-4" />
                         <span>
-                          <span className="font-semibold text-(--ink)">วันหยุดตามสิทธิ์</span>{" "}
-                          <span className="text-(--ink-soft)">(เช่น Day-Off, วันหยุดประจำเดือน)</span>
-                          <span className="block text-xs text-(--ink-soft)">
-                            พนักงานเลือกวันเองในปฏิทินทีม มีผลทันทีไม่ต้องรออนุมัติ · ลงได้ไม่เกินจำนวนวันต่อเดือน ·
-                            แก้จำนวนวันของแต่ละคนในแต่ละเดือนได้ที่หน้าพนักงาน
-                          </span>
+                          <span className="font-semibold text-(--ink)">{tx.raw("k209")}</span>{" "}
+                          <span className="text-(--ink-soft)">{tx.raw("k210")}</span>
+                          <span className="block text-xs text-(--ink-soft)">{tx.raw("k211")}</span>
                         </span>
                       </label>
                       <label className="flex items-start gap-2 rounded-(--radius) border border-(--line) px-3 py-2">
                         <input type="radio" name="kind" value="leave" className="mt-0.5 h-4 w-4" />
                         <span>
-                          <span className="font-semibold text-(--ink)">การลา ต้องอนุมัติ</span>{" "}
-                          <span className="text-(--ink-soft)">(เช่น ลาป่วย, ลากิจ, ลาพักร้อน)</span>
-                          <span className="block text-xs text-(--ink-soft)">
-                            พนักงานยื่นแล้วรอหัวหน้าอนุมัติ · ยังนับเป็นขาดงานจนกว่าจะอนุมัติ
-                          </span>
+                          <span className="font-semibold text-(--ink)">{tx.raw("k212")}</span>{" "}
+                          <span className="text-(--ink-soft)">{tx.raw("k213")}</span>
+                          <span className="block text-xs text-(--ink-soft)">{tx.raw("k214")}</span>
                         </span>
                       </label>
                       <label className="flex items-start gap-2 rounded-(--radius) border border-(--line) px-3 py-2">
                         <input type="radio" name="kind" value="remote" className="mt-0.5 h-4 w-4" />
                         <span>
-                          <span className="font-semibold text-(--ink)">ทำงานนอกสถานที่</span>{" "}
-                          <span className="text-(--ink-soft)">(เช่น Work From Home)</span>
-                          <span className="block text-xs text-(--ink-soft)">
-                            พนักงานลงเองได้ทันที ไม่ต้องลงเวลา แต่เป็นวันทำงาน ยังต้องส่งรายงานตามปกติ
-                          </span>
+                          <span className="font-semibold text-(--ink)">{tx.raw("k215")}</span>{" "}
+                          <span className="text-(--ink-soft)">{tx.raw("k216")}</span>
+                          <span className="block text-xs text-(--ink-soft)">{tx.raw("k217")}</span>
                         </span>
                       </label>
                     </fieldset>
                     <div className="flex items-end gap-2">
                       <select name="paid" defaultValue="1" className={inputClass}>
-                        <option value="1">ได้ค่าจ้าง</option>
-                        <option value="0">ไม่ได้ค่าจ้าง</option>
+                        <option value="1">{tx.raw("k218")}</option>
+                        <option value="0">{tx.raw("k219")}</option>
                       </select>
-                      <Button type="submit">เพิ่ม</Button>
+                      <Button type="submit">{tx.raw("k220")}</Button>
                     </div>
                   </form>
                   <div className="mt-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-xs text-(--ink-soft)">
-                    <p className="font-semibold text-(--ink)">จำนวนวันหยุดของพนักงาน ตั้งได้ 2 ชั้น</p>
+                    <p className="font-semibold text-(--ink)">{tx.raw("k221")}</p>
                     <p>
-                      1. <strong>ของทั้งบริษัท</strong> — ช่อง วัน/เดือน ของแต่ละประเภทในรายการด้านบน ทุกคนได้เท่านี้ทุกเดือน
-                    </p>
+                      1. <strong>{tx.raw("k222")}</strong>{tx.raw("k223")}</p>
                     <p>
-                      2. <strong>ของคนใดคนหนึ่ง เฉพาะเดือน</strong> — ที่ พนักงาน › เลือกคน › กะและวันหยุด
-                      เดือนที่ไม่ได้ไปแก้ก็ใช้ค่าของทั้งบริษัท
-                    </p>
+                      2. <strong>{tx.raw("k224")}</strong>{tx.raw("k225")}</p>
                   </div>
                 </SectionCard>
               )}
@@ -365,7 +343,7 @@ export default async function LeaveTypesSettingsPage({
                       const person = yearlyPersonOf.get(r.employment_id!);
                       return {
                         employmentId: r.employment_id!,
-                        name: person?.display_name || person?.full_name || "ไม่ทราบชื่อ",
+                        name: person?.display_name || person?.full_name || tx.raw("k226"),
                         code: person?.employee_code ?? "",
                         entitled: r.entitled_days,
                         used: r.used_days,
@@ -380,7 +358,7 @@ export default async function LeaveTypesSettingsPage({
                   action={setHolidayModeAction}
                   types={activeChoices}
                   currentId={accruing[0]?.id ?? null}
-                  startsLabel={monthLabel(accruing[0]?.accrual_starts_on)}
+                  startsLabel={monthLabel(tx, accruing[0]?.accrual_starts_on)}
                   validMonths={accruing[0]?.holiday_valid_months ?? 3}
                   yearCarryMonths={accruing[0]?.holiday_year_carry_months ?? null}
                   validMonthsAction={setHolidayValidMonthsAction}
@@ -399,7 +377,7 @@ export default async function LeaveTypesSettingsPage({
                   // คนงานรายวัน (WORKER) ไม่มีวัน Holiday — ไม่แสดงในตารางนี้ (วันหยุดคนงานผู้ดูแลลงให้ที่โมดูลคนงานรายวัน)
                   rows={balances.items.filter((b) => !workerIds.has(b.employment_id)).map((b) => ({
                     ...b,
-                    name: personOf.get(b.employment_id)?.display_name || personOf.get(b.employment_id)?.full_name || "ไม่ทราบชื่อ",
+                    name: personOf.get(b.employment_id)?.display_name || personOf.get(b.employment_id)?.full_name || tx.raw("k226"),
                     code: personOf.get(b.employment_id)?.employee_code ?? "",
                   }))}
                 />

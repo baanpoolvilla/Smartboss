@@ -77,8 +77,10 @@ import { expenseDaysLeft, isExpenseBacklog } from "@/modules/maintenance/lib/exp
 import { paymentMethodLabel } from "@/modules/maintenance/lib/receipt-read";
 import { ExpenseDeadlineBox } from "@/modules/maintenance/components/expense-deadline-box";
 import { canEditDueDate, mustRequestDueChange } from "@/modules/maintenance/lib/due-request-access";
+import { SetDueDate } from "@/modules/maintenance/components/set-due-date";
 import { canDeleteWorkOrderWithPerm } from "@/modules/maintenance/lib/work-order-delete";
 import { COMPLETION_RULE_LABEL, earliestPendingDue, isWorkOrderMember, memberDueAt, workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 const STATUS_COLOR: Record<string, string> = {
   open: "#2563EB",
@@ -110,12 +112,12 @@ export default async function WorkOrderDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ from?: string }>;
 }) {
-  const ceo = await ceoTitle();
+  const tx = await getAreaTx("office-page");
   const { id } = await params;
   // เปิดมาจากการ์ดบนบอร์ดงาน (?from=tasks — maintenance-card.tsx) = ปุ่มย้อนกลับพากลับบอร์ดงาน
   const fromTasks = (await searchParams).from === "tasks";
   const session = await requireOrg();
-  const data = await readData("maintenance.workOrder", { id });
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("maintenance.workOrder", { id })]);
   if ("redirect" in data) redirect(data.redirect as string);
   if ("notFound" in data) notFound();
   const { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue, checklistOnCard, tagSuggestions } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
@@ -129,7 +131,7 @@ export default async function WorkOrderDetailPage({
       data-testid="wo-score-status"
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${scoreChip.kind === "docked" ? "bg-red-600 text-white" : "bg-(--bg-soft) text-(--ink-soft)"}`}
     >
-      {scoreChip.kind === "docked" ? `หักคะแนน −${scoreChip.points}` : scoreChip.kind === "refunded" ? "คืนคะแนนแล้ว" : "ไม่หักคะแนน"}
+      {scoreChip.kind === "docked" ? tx("k174", { p0: String(scoreChip.points) }) : scoreChip.kind === "refunded" ? tx.raw("k175") : tx.raw("k176")}
     </span>
   ) : null;
   const duePills =
@@ -137,8 +139,7 @@ export default async function WorkOrderDetailPage({
       <span className="flex flex-wrap items-center gap-1.5">
         {pastDue && (
           <span data-testid="wo-overdue" className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-(--chart-red)">
-            <History className="h-3 w-3" /> เลยกำหนด
-          </span>
+            <History className="h-3 w-3" />{tx.raw("k177")}</span>
         )}
         {scorePill}
       </span>
@@ -146,7 +147,7 @@ export default async function WorkOrderDetailPage({
 
   return (
     <AppScaffold
-      title="รายละเอียดใบงาน"
+      title={tx.raw("k178")}
       width="max-w-none"
       backHref={fromTasks ? "/report-task/tasks" : "/maintenance/work-orders"}
     >
@@ -155,7 +156,7 @@ export default async function WorkOrderDetailPage({
       {/* ─── คำขอแก้คะแนนของใบนี้ที่รอคุณ (คนเปิดใบงาน / CEO) — เหตุผลและผลบันทึกลงประวัติใบงานด้วย ─── */}
       {scoreQueue.pending.length > 0 && (
         <div className="mb-4 flex flex-col gap-2">
-          <p className="text-sm font-semibold text-(--ink)">🛡️ ขอแก้คะแนน รออนุมัติ</p>
+          <p className="text-sm font-semibold text-(--ink)">{tx.raw("k179")}</p>
           {scoreQueue.pending.map((item) => (
             <ScoreRequestCard key={item.id} item={item} />
           ))}
@@ -165,15 +166,14 @@ export default async function WorkOrderDetailPage({
       {/* แบบหน้ารายละเอียดงาน: ซ้าย = ข้อมูลใบงาน · ขวา = ความคิดเห็น (จอเล็กเรียงต่อกัน ความคิดเห็นอยู่ล่าง) */}
       {expenseHeld && (
         <div className="mb-4 rounded-xl border border-(--line) bg-(--bg-soft) p-4 text-sm text-(--ink)" data-testid="expense-held">
-          <b>รอ PR/PO หรือใบเบิกจบ</b> · ระบบจะลงค่าใช้จ่ายให้เองเมื่อต้นทางจบ ยังไม่ต้องบันทึกที่นี่ และยังไม่นับวัน
-        </div>
+          <b>{tx.raw("k180")}</b>{tx.raw("k181")}</div>
       )}
       {expenseDue && (
         <ExpenseDeadlineBox
           workOrderId={wo.id}
           dueDate={ymdBkk(expenseDue)}
           daysLeft={expenseDaysLeft(expenseDue)}
-          closedLabel={wo.completedAt ? fmtThaiDate(wo.completedAt) : "-"}
+          closedLabel={wo.completedAt ? fmtThaiDate(wo.completedAt, tx.en) : "-"}
           recordHref={canRecordExpense ? recordExpenseHref : null}
           canRequest={tracking.recorderIds.includes(session.userId)}
           canDecide={hasRole(session, "CEO") || isTopAdmin(session)}
@@ -189,9 +189,7 @@ export default async function WorkOrderDetailPage({
         {/* หัวใบแบบหน้ารายละเอียดงาน (ผู้ใช้ 2/11/2569 "แปลงเป็นแบบ task"): ป้าย · เลขที่ → หัวข้อ → รายละเอียด → ข้อมูล 2 คอลัมน์ */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {/* บอกประเภทใบ — การ์ดบนบอร์ดงานไม่มีแถบประเภทแล้ว เปิดเข้ามาต้องรู้ว่าเป็นงานแจ้งซ่อม (ผู้ใช้ 13/12/2569) */}
-          <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0d9488] px-2 py-0.5 font-semibold text-white">
-            🔧 งานแจ้งซ่อม
-          </span>
+          <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0d9488] px-2 py-0.5 font-semibold text-white">{tx.raw("k182")}</span>
           {/* งานอัตโนมัติไม่แสดงความเร่งด่วน — ดูเหตุผลใน components/work-order-board.tsx */}
           <span
             className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-semibold"
@@ -203,17 +201,16 @@ export default async function WorkOrderDetailPage({
           >
             {wo.autoCreated ? (
               <>
-                <RefreshCw className="h-3 w-3" /> อัตโนมัติจาก PM
-              </>
+                <RefreshCw className="h-3 w-3" />{tx.raw("k183")}</>
             ) : (
-              pr.label
+              tx.label(pr.label)
             )}
           </span>
           {(wo.pmScheduleId || wo.pmScheduleIds.length > 0) && (
             <span className="rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ backgroundColor: "#7c3aed" }}>PM</span>
           )}
           {wo.isPrivate && (
-            <span className="rounded bg-(--brand-navy) px-1.5 py-0.5 text-[11px] font-bold text-white">🔒 ส่วนตัว</span>
+            <span className="rounded bg-(--brand-navy) px-1.5 py-0.5 text-[11px] font-bold text-white">{tx.raw("k184")}</span>
           )}
           {/* เลขที่ใบงาน — ให้อ่านให้ช่างฟังทางโทรศัพท์ได้ ต่างจาก id ที่เป็น uuid */}
           <span className="font-mono text-(--ink-soft)">{wo.code}</span>
@@ -221,9 +218,9 @@ export default async function WorkOrderDetailPage({
         <h1 className="mt-2 border-b border-(--line) pb-2 text-xl font-bold text-(--ink)">{wo.title}</h1>
 
         <div className="mt-3">
-          <p className="mb-1 text-xs text-(--ink-soft)">รายละเอียด</p>
+          <p className="mb-1 text-xs text-(--ink-soft)">{tx.raw("k185")}</p>
           <div className="min-h-12 whitespace-pre-wrap rounded-(--radius) border border-(--line) px-3 py-2 text-sm text-(--ink)">
-            {wo.description ? <LinkedText text={wo.description} /> : <span className="text-(--ink-soft)">ไม่มีรายละเอียด</span>}
+            {wo.description ? <LinkedText text={wo.description} /> : <span className="text-(--ink-soft)">{tx.raw("k186")}</span>}
           </div>
           <WoTagChips tags={wo.tags} className="mt-2" />
           {(canManage || wo.createdBy === session.userId) && wo.status !== "cancelled" && (
@@ -245,11 +242,11 @@ export default async function WorkOrderDetailPage({
             id={wo.id}
             state={wo.reviewState === "pending" ? "pending" : (wo.reviewState as "passed" | "failed")}
             canReview={canReviewOrder(wo, session.userId, canViewAll(session), pmReview?.owner)}
-            reviewerName={(wo.createdBy ?? pmReview?.owner) ? (names[(wo.createdBy ?? pmReview?.owner)!] ?? "คนเปิดใบ") : "คนเปิดใบ"}
+            reviewerName={(wo.createdBy ?? pmReview?.owner) ? (names[(wo.createdBy ?? pmReview?.owner)!] ?? tx.raw("k187")) : tx.raw("k187")}
             reviewedByName={wo.reviewedBy ? (names[wo.reviewedBy] ?? null) : null}
-            reviewedAtLabel={wo.reviewedAt ? fmtThaiDateTime(wo.reviewedAt) : null}
+            reviewedAtLabel={wo.reviewedAt ? fmtThaiDateTime(wo.reviewedAt, tx.en) : null}
             note={wo.reviewNote}
-            dueLabel={wo.dueDate ? fmtThaiDate(wo.dueDate) : null}
+            dueLabel={wo.dueDate ? fmtThaiDate(wo.dueDate, tx.en) : null}
             today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date())}
             open={wo.status === "open" || wo.status === "in_progress"}
             passText={reviewPassText}
@@ -262,21 +259,21 @@ export default async function WorkOrderDetailPage({
         <InfoRow
             stacked
           icon={<Info className="h-5 w-5" />}
-          label="สถานะ"
+          label={tx.raw("k14")}
           value={
             // ป้ายสีแบบเดียวกับการ์ดงาน (ผู้ใช้ 6/12/2569 "ให้ไปในทางเดียวกันกับในงานทั่วไป เช่นมีสีแสดงสถานะ")
             <span
               className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
               style={{ color: STATUS_COLOR[wo.status], backgroundColor: `${STATUS_COLOR[wo.status] ?? "#566479"}1a` }}
             >
-              {wo.status === "completed" && wo.reviewState === "pending" ? "เสร็จ · รอตรวจ" : (STATUS_LABEL[wo.status] ?? wo.status)}
+              {wo.status === "completed" && wo.reviewState === "pending" ? tx.raw("k188") : (tx.label(STATUS_LABEL[wo.status]) ?? wo.status)}
             </span>
           }
         />
         <InfoRow
             stacked
           icon={<HomeIcon className="h-5 w-5" />}
-          label="บ้าน"
+          label={tx.raw("k189")}
           value={
             <>
               {[wo.propertyId, ...wo.additionalPropertyIds]
@@ -300,7 +297,7 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<Info className="h-5 w-5" />}
-            label="อุปกรณ์"
+            label={tx.raw("k190")}
             value={asset.name}
           />
         )}
@@ -308,7 +305,7 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<UserPlus className="h-5 w-5" />}
-            label="สร้างโดย"
+            label={tx.raw("k191")}
             value={names[wo.createdBy] ?? "-"}
           />
         )}
@@ -316,13 +313,13 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<HardHat className="h-5 w-5" />}
-            label={wo.groupMemberIds.length > 0 ? `รับผิดชอบโดย (กลุ่ม · ปิดงานเมื่อ${COMPLETION_RULE_LABEL[wo.completionRule ?? "all"]})` : "รับผิดชอบโดย"}
+            label={wo.groupMemberIds.length > 0 ? tx("k192", { p0: String(tx.label(COMPLETION_RULE_LABEL[wo.completionRule ?? "all"])) }) : tx.raw("k193")}
             value={
               <span data-testid="team-names">
                 {workOrderMemberIds(wo)
                   .map((id) => {
                     const own = (wo.memberDueDates as Record<string, string> | null)?.[id];
-                    return `${names[id] ?? "-"}${own ? ` (ครบ ${fmtThaiDate(memberDueAt(wo, id))})` : ""}${wo.completedMemberIds.includes(id) ? " ✓" : ""}`;
+                    return `${names[id] ?? "-"}${own ? tx("k194", { p0: String(fmtThaiDate(memberDueAt(wo, id), tx.en)) }) : ""}${wo.completedMemberIds.includes(id) ? " ✓" : ""}`;
                   })
                   .join(", ")}
                 {canEditTeam && (
@@ -347,16 +344,16 @@ export default async function WorkOrderDetailPage({
         {/* ใบกลุ่มแบบครบทุกคน: ปุ่มอยู่ใต้ชื่อผู้รับผิดชอบ เห็นโดยไม่ต้องเลื่อน (ผู้ใช้ 5/11/2569) */}
         {groupAll && (wo.status === "open" || wo.status === "in_progress") && (
           <div className="rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm sm:col-span-2" data-testid="group-progress">
-            <p className="font-semibold text-(--ink)">เสร็จแล้ว {wo.completedMemberIds.length}/{workOrderMemberIds(wo).length} คน</p>
+            <p className="font-semibold text-(--ink)">{tx.raw("k195")}{wo.completedMemberIds.length}/{workOrderMemberIds(wo).length}{tx.raw("k67")}</p>
             <p className="mt-0.5 text-xs text-(--ink-soft)">
               {waitingOnGroup.length > 0
-                ? `รอ ${waitingOnGroup.map((u) => names[u] ?? "-").join(", ")}`
+                ? tx("k196", { p0: String(waitingOnGroup.map((u) => names[u] ?? "-").join(", ")) })
                 : isWorkOrderMember(wo, session.userId)
-                  ? "ทุกคนเสร็จแล้ว เหลือคุณ ทำเสร็จแล้วกดปิดงานด้านล่าง"
-                  : "ทุกคนเสร็จแล้ว รอปิดงาน"}
+                  ? tx.raw("k197")
+                  : tx.raw("k198")}
             </p>
             {canChangeStatus && isWorkOrderMember(wo, session.userId) && waitingOnGroup.length > 0 && myItems.length > 0 && (
-              <p className="mt-2 text-xs font-medium text-(--brand-navy)">ติ๊กเช็กลิสต์ของคุณด้านล่างให้ครบ = ส่วนของคุณเสร็จ</p>
+              <p className="mt-2 text-xs font-medium text-(--brand-navy)">{tx.raw("k199")}</p>
             )}
             {canChangeStatus && isWorkOrderMember(wo, session.userId) && waitingOnGroup.length > 0 && myItems.length === 0 && (
               <form action={toggleMyGroupPartAction} className="mt-2">
@@ -370,7 +367,7 @@ export default async function WorkOrderDetailPage({
                       : "h-10 w-full rounded-(--radius) bg-(--app-strong) text-sm font-semibold text-white sm:w-auto sm:px-4"
                   }
                 >
-                  {wo.completedMemberIds.includes(session.userId) ? "ยกเลิก เสร็จส่วนของฉัน" : "เสร็จส่วนของฉันแล้ว"}
+                  {wo.completedMemberIds.includes(session.userId) ? tx.raw("k200") : tx.raw("k201")}
                 </button>
               </form>
             )}
@@ -398,24 +395,24 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<Flag className="h-5 w-5" />}
-            label="ความเร่งด่วน"
-            value={pr.label}
+            label={tx.raw("k202")}
+            value={tx.label(pr.label)}
             valueColor={pr.color}
           />
         )}
         <InfoRow
             stacked
           icon={<CalendarDays className="h-5 w-5" />}
-          label="สร้างเมื่อ"
-          value={fmtThaiDateTime(wo.createdAt)}
+          label={tx.raw("k203")}
+          value={fmtThaiDateTime(wo.createdAt, tx.en)}
         />
         {/* คืนคะแนนแล้ว — การ์ดบนบอร์ดไม่โชว์ "คืน +N" มาแสดงที่นี่แทน (ผู้ใช้ 27/11/2569) */}
         {scoreChip?.kind === "refunded" && (
           <InfoRow
             stacked
             icon={<Info className="h-5 w-5" />}
-            label="คะแนน"
-            value={`คืนคะแนนแล้ว +${scoreChip.points} · ไม่นับการหักครั้งนี้`}
+            label={tx.raw("k204")}
+            value={tx("k205", { p0: String(scoreChip.points) })}
             valueColor="#047857"
           />
         )}
@@ -423,9 +420,9 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<Info className="h-5 w-5" />}
-            label="ส่วนตัว"
+            label={tx.raw("k206")}
             className="sm:col-span-2"
-            value={isGroupWo ? `🔒 ใบส่วนตัวแบบกลุ่ม · เห็นเฉพาะคนในใบกับ ${ceo} · ไม่หักคะแนน ไม่นับสถิติ · คนในใบได้แจ้งเตือนกันเอง` : `🔒 ใบกันลืมของคนเปิด · เห็นเฉพาะคนเปิดกับ ${ceo} · ไม่หักคะแนน ไม่นับสถิติ`}
+            value={isGroupWo ? tx("k207", { p0: String(ceo) }) : tx("k208", { p0: String(ceo) })}
             valueColor="#1b2537"
           />
         )}
@@ -433,14 +430,14 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<CalendarDays className="h-5 w-5" />}
-            label="รอบ PM"
+            label={tx.raw("k209")}
             className="sm:col-span-2"
             value={
               <span className="grid gap-0.5">
-                <span>รอบวันที่ {fmtThaiDate(wo.pmRoundDate)}{wo.dueDate ? ` · ทำให้เสร็จภายใน ${fmtThaiDate(wo.dueDate)}` : ""}</span>
+                <span>{tx.raw("k210")}{fmtThaiDate(wo.pmRoundDate, tx.en)}{wo.dueDate ? tx("k211", { p0: String(fmtThaiDate(wo.dueDate, tx.en)) }) : ""}</span>
                 {isOpenOrRunning && (
                   <span className="text-[12.5px] font-normal text-(--ink-soft)">
-                    {`ถ้ามีใบชื่อเดียวกันหลายใบ คือคนละรอบ ต้องปิดทุกใบ · เลยกำหนดส่งแล้วหัก ${pmMissedPoints} คะแนนทันที · ทำไม่ทันให้กด "ขอเลื่อนกำหนดส่ง" พร้อมเหตุผลก่อนถึงกำหนด`}
+                    {tx("k212", { p0: String(pmMissedPoints) })}
                   </span>
                 )}
               </span>
@@ -451,30 +448,31 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<Info className="h-5 w-5" />}
-            label="รวมเข้าใบ"
+            label={tx.raw("k213")}
             className="sm:col-span-2"
             value={
-              <Link href={`/maintenance/work-orders/${wo.mergedIntoId}`} className="text-(--brand-navy) hover:underline">
-                ดูใบรวมที่ {ceo} รวบไว้ →
-              </Link>
+              <Link href={`/maintenance/work-orders/${wo.mergedIntoId}`} className="text-(--brand-navy) hover:underline">{tx.raw("k214")}{ceo}{tx.raw("k215")}</Link>
             }
           />
+        )}
+        {/* ใบที่ยังไม่มีกำหนดส่ง (เช่นมาจากพนักงานแจ้งของเสีย) — คนที่แก้กำหนดส่งได้ตั้งตรงนี้ */}
+        {!earliestPendingDue(wo) && isOpenOrRunning && canEditDueDate({ userId: session.userId, viewAll: dueBoss }, { createdBy: ownerId }) && (
+          <InfoRow stacked icon={<CalendarClock className="h-5 w-5" />} label={tx.raw("k216")} className="sm:col-span-2" value={<SetDueDate workOrderId={wo.id} />} />
         )}
         {earliestPendingDue(wo) && (
           <InfoRow
             stacked
             icon={<CalendarClock className="h-5 w-5" />}
-            label="กำหนดส่ง"
+            label={tx.raw("k216")}
             className="sm:col-span-2"
             value={
               <div className="grid gap-2">
-                <span style={overdue ? { color: "#DC2626" } : undefined}>{fmtThaiDate(viewerDue)}{viewerDue?.getTime() !== wo.dueDate?.getTime() ? " (กำหนดส่งของคุณ)" : ""}</span>
+                <span style={overdue ? { color: "#DC2626" } : undefined}>{fmtThaiDate(viewerDue, tx.en)}{viewerDue?.getTime() !== wo.dueDate?.getTime() ? tx.raw("k217") : ""}</span>
                 {duePills}
                 {lastDueChange && (
                   <span className="text-[12.5px] font-normal leading-snug text-(--ink-soft)">
                     {lastDueChange.content}
-                    <br />
-                    โดย <b className="font-semibold text-(--ink)">{lastDueChange.userId ? (names[lastDueChange.userId] ?? "ผู้ใช้") : "ผู้ใช้"}</b> · {fmtThaiDateTime(lastDueChange.createdAt)}
+                    <br />{tx.raw("k218")}<b className="font-semibold text-(--ink)">{lastDueChange.userId ? (names[lastDueChange.userId] ?? tx.raw("k219")) : tx.raw("k219")}</b> · {fmtThaiDateTime(lastDueChange.createdAt, tx.en)}
                   </span>
                 )}
                 {/* ขอเลื่อนกำหนดส่ง (ผู้รับผิดชอบ) · อนุมัติ/ไม่อนุมัติ + แก้ตรง ๆ (CEO / คนเปิดใบงาน) */}
@@ -496,14 +494,14 @@ export default async function WorkOrderDetailPage({
           />
         )}
         {!earliestPendingDue(wo) && scorePill && (
-          <InfoRow stacked icon={<History className="h-5 w-5" />} label="สถานะการหักคะแนน" value={scorePill} />
+          <InfoRow stacked icon={<History className="h-5 w-5" />} label={tx.raw("k220")} value={scorePill} />
         )}
         {wo.completedAt && (
           <InfoRow
             stacked
             icon={<CheckCircle2 className="h-5 w-5" />}
-            label="เสร็จเมื่อ"
-            value={fmtThaiDate(wo.completedAt)}
+            label={tx.raw("k221")}
+            value={fmtThaiDate(wo.completedAt, tx.en)}
             valueColor="#16A34A"
           />
         )}
@@ -511,7 +509,7 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<StickyNote className="h-5 w-5" />}
-            label="รายละเอียดจบงาน"
+            label={tx.raw("k222")}
             className="sm:col-span-2"
             value={
               <span className="whitespace-pre-wrap">{wo.completionNotes}</span>
@@ -522,9 +520,9 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<Info className="h-5 w-5" />}
-            label="ที่มา"
+            label={tx.raw("k223")}
             className="sm:col-span-2"
-            value="สร้างอัตโนมัติจาก PM"
+            value={tx.label("สร้างอัตโนมัติจาก PM")}
             valueColor="#0D9488"
           />
         )}
@@ -532,9 +530,9 @@ export default async function WorkOrderDetailPage({
           <InfoRow
             stacked
             icon={<Info className="h-5 w-5" />}
-            label="ค่าใช้จ่าย"
+            label={tx.raw("k224")}
             className="sm:col-span-2"
-            value="งานนี้ไม่มีค่าใช้จ่าย — ปิดงานได้โดยไม่ต้องกรอก"
+            value={tx.label("งานนี้ไม่มีค่าใช้จ่าย — ปิดงานได้โดยไม่ต้องกรอก")}
             valueColor="#0D9488"
           />
         )}
@@ -545,16 +543,12 @@ export default async function WorkOrderDetailPage({
       {hasExpense && canSeeExpense && (
         <Card className="mb-4 p-4 sm:p-5" data-testid="expense-recorded">
           {closerDraft && (closerDraft.price || closerDraft.name) && (
-            <p className="mb-2 rounded-(--radius) bg-amber-50 px-3 py-2 text-xs text-amber-800" data-testid="draft-left">
-              ช่างแจ้งไว้ตอนปิดงาน: {closerDraft.name || "-"}{closerDraft.price ? ` ฿${Number(closerDraft.price).toLocaleString()}` : ""} · ตรวจว่ารวมในรายการด้านล่างแล้วหรือยัง ถ้าเป็นคนละยอดกด เพิ่มรายการ
-            </p>
+            <p className="mb-2 rounded-(--radius) bg-amber-50 px-3 py-2 text-xs text-amber-800" data-testid="draft-left">{tx.raw("k225")}{closerDraft.name || "-"}{closerDraft.price ? ` ฿${Number(closerDraft.price).toLocaleString()}` : ""}{tx.raw("k226")}</p>
           )}
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-emerald-800">✅ บันทึกค่าใช้จ่ายแล้ว ฿{expenseTotal.toLocaleString()}</h2>
+            <h2 className="text-sm font-bold text-emerald-800">{tx.raw("k227")}{expenseTotal.toLocaleString()}</h2>
             {canRecordExpense && wo.status === "completed" && wo.reviewState !== "pending" && (
-              <Link href={recordExpenseHref} className="text-sm text-[#0F766E] hover:underline">
-                + เพิ่มรายการ
-              </Link>
+              <Link href={recordExpenseHref} className="text-sm text-[#0F766E] hover:underline">{tx.raw("k228")}</Link>
             )}
           </div>
           <div className="flex flex-col divide-y divide-(--line)">
@@ -565,51 +559,43 @@ export default async function WorkOrderDetailPage({
               <div key={e.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm">
                 <div className="min-w-0">
                   <p className="font-semibold text-(--ink)">
-                    {e.isNoExpense ? "ไม่มีค่าใช้จ่าย" : `฿${Number(e.amount).toLocaleString()}`}
-                    {houses > 1 ? <span className="font-normal text-(--ink-soft)"> × ลงให้ {houses} บ้าน</span> : null}
+                    {e.isNoExpense ? tx.raw("k229") : `฿${Number(e.amount).toLocaleString()}`}
+                    {houses > 1 ? <span className="font-normal text-(--ink-soft)">{tx.raw("k230")}{houses}{tx.raw("k231")}</span> : null}
                     {e.description ? <span className="font-normal"> · {e.description}</span> : null}
                   </p>
                   {read?.amount != null && read.amount !== Number(e.amount) && (
-                    <p className="text-xs text-amber-700">ระบบอ่านใบเสร็จได้ ฿{read.amount.toLocaleString()} · คนแก้เป็น ฿{Number(e.amount).toLocaleString()}</p>
+                    <p className="text-xs text-amber-700">{tx.raw("k232")}{read.amount.toLocaleString()}{tx.raw("k233")}{Number(e.amount).toLocaleString()}</p>
                   )}
                   <p className="text-xs text-(--ink-soft)">
                     {[
-                      e.payee ? `จ่ายให้ ${e.payee}` : null,
-                      e.payer ? `โดย ${e.payer}` : null,
+                      e.payee ? tx("k234", { p0: String(e.payee) }) : null,
+                      e.payer ? tx("k235", { p0: String(e.payer) }) : null,
                       paymentMethodLabel(e.paymentMethod),
-                      e.paidAt ? fmtThaiDateTime(e.paidAt) : null,
-                      e.receiptNo ? `เลขที่ ${e.receiptNo}` : null,
-                      e.noReceipt ? "ไม่มีใบเสร็จ" : null,
+                      e.paidAt ? fmtThaiDateTime(e.paidAt, tx.en) : null,
+                      e.receiptNo ? tx("k236", { p0: String(e.receiptNo) }) : null,
+                      e.noReceipt ? tx.raw("k237") : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
-                  <p className="text-xs text-(--ink-soft)">
-                    บันทึกโดย {e.createdBy ? (expenseRecorderNames[e.createdBy] ?? "ผู้ใช้") : "-"} · {fmtThaiDateTime(e.createdAt)}
+                  <p className="text-xs text-(--ink-soft)">{tx.raw("k238")}{e.createdBy ? (expenseRecorderNames[e.createdBy] ?? tx.raw("k219")) : "-"} · {fmtThaiDateTime(e.createdAt, tx.en)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 text-sm">
                   {e.receiptUrl && (
-                    <a href={e.receiptUrl} target="_blank" rel="noreferrer" className="text-[#0F766E] hover:underline">
-                      ดูใบเสร็จ
-                    </a>
+                    <a href={e.receiptUrl} target="_blank" rel="noreferrer" className="text-[#0F766E] hover:underline">{tx.raw("k239")}</a>
                   )}
                   {/* มาจาก PR/PO หรือใบเบิก แก้ที่ต้นทาง — แก้ที่นี่ยอดจะไม่ตรงต้นทาง */}
                   {e.purchaseOrderId ? (
-                    <Link href={`/maintenance/purchase-orders/${e.purchaseOrderId}`} className="text-[#0F766E] hover:underline">
-                      มาจาก PR/PO
-                    </Link>
+                    <Link href={`/maintenance/purchase-orders/${e.purchaseOrderId}`} className="text-[#0F766E] hover:underline">{tx.raw("k240")}</Link>
                   ) : req ? (
-                    <Link href={`/requests/${req.id}`} className="text-[#0F766E] hover:underline">
-                      มาจากใบเบิก {req.code}
+                    <Link href={`/requests/${req.id}`} className="text-[#0F766E] hover:underline">{tx.raw("k241")}{req.code}
                     </Link>
                   ) : expenseHasSource(e) ? (
-                    <span className="text-(--ink-soft)">มาจากใบเบิก</span>
+                    <span className="text-(--ink-soft)">{tx.raw("k242")}</span>
                   ) : (
                     canRecordExpense && (
-                      <Link href={`/maintenance/expenses/${e.id}/edit`} className="font-medium text-[#0F766E] hover:underline">
-                        แก้ไข
-                      </Link>
+                      <Link href={`/maintenance/expenses/${e.id}/edit`} className="font-medium text-[#0F766E] hover:underline">{tx.raw("k243")}</Link>
                     )
                   )}
                 </div>
@@ -636,7 +622,7 @@ export default async function WorkOrderDetailPage({
         <SectionCard
           className="mb-4"
           icon={<Images className="h-4 w-4 text-[#607D8B]" />}
-          title={`ภาพก่อนแก้ไข (${wo.photoUrls.length})`}
+          title={tx("k244", { p0: String(wo.photoUrls.length) })}
         >
           {canEditPhotos ? (
             <PoRemovablePhotos urls={wo.photoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "before")} onReplace={replaceWoPhotoAction.bind(null, wo.id, "before")} onAdd={addWoPhotosAction.bind(null, wo.id, "before")} />
@@ -651,9 +637,7 @@ export default async function WorkOrderDetailPage({
         <SectionCard
           className="mb-4"
           icon={<CloudUpload className="h-4 w-4" style={{ color: "#0D9488" }} />}
-          title={`จากช่างภายนอก (${externalUrls.length} รูป${
-            externalNotes.length > 0 ? ` · ${externalNotes.length} ข้อความ` : ""
-          })`}
+          title={tx("k246", { p0: String(externalUrls.length), p1: String(externalNotes.length > 0 ? tx("k245", { p0: String(externalNotes.length) }) : "") })}
         >
           {externalUrls.length > 0 && <PhotoStrip urls={externalUrls} />}
           {externalNotes.length > 0 && (
@@ -665,7 +649,7 @@ export default async function WorkOrderDetailPage({
                 >
                   {n.note}
                   <span className="mt-1 block text-xs text-(--ink-soft)">
-                    {fmtThaiDateTime(n.uploadedAt)}
+                    {fmtThaiDateTime(n.uploadedAt, tx.en)}
                   </span>
                 </li>
               ))}
@@ -680,7 +664,7 @@ export default async function WorkOrderDetailPage({
           className="mb-4"
           icon={<CheckCircle2 className="h-4 w-4 text-[#16A34A]" />}
           titleColor="#15803D"
-          title={`ภาพหลังแก้ไข (${wo.afterPhotoUrls.length})`}
+          title={tx("k247", { p0: String(wo.afterPhotoUrls.length) })}
         >
           {canEditPhotos ? (
             <PoRemovablePhotos urls={wo.afterPhotoUrls} onRemove={removeWoPhotoAction.bind(null, wo.id, "after")} onReplace={replaceWoPhotoAction.bind(null, wo.id, "after")} onAdd={addWoPhotosAction.bind(null, wo.id, "after")} />
@@ -697,8 +681,8 @@ export default async function WorkOrderDetailPage({
           className="mb-4 flex items-center gap-2 rounded-(--radius) border border-[#d5dbe6] bg-[#eaeef5] px-3 py-2 text-xs text-(--brand-navy) hover:bg-[#dfe5ef]"
         >
           <CornerUpLeft className="h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">สร้างจาก {wo.sourceLabel}</span>
-          <span className="shrink-0 font-semibold">ไปดูต้นทาง</span>
+          <span className="min-w-0 flex-1 truncate">{tx.raw("k248")}{wo.sourceLabel}</span>
+          <span className="shrink-0 font-semibold">{tx.raw("k249")}</span>
         </Link>
       )}
 
@@ -713,8 +697,8 @@ export default async function WorkOrderDetailPage({
           icon={<ShoppingCart className="h-4 w-4 text-[#0F766E]" />}
           title={
             canSeePo || (seeOwnPoStatus && linkedPos.length > 0)
-              ? `สั่งซื้ออุปกรณ์สำหรับงานนี้ (${linkedPos.length})`
-              : "สั่งซื้ออุปกรณ์สำหรับงานนี้"
+              ? tx("k250", { p0: String(linkedPos.length) })
+              : tx.raw("k251")
           }
         >
           {seeOwnPoStatus && linkedPos.length > 0 ? (
@@ -730,30 +714,24 @@ export default async function WorkOrderDetailPage({
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-[11px] text-(--ink-soft)">{po.code}</p>
                       <p className="truncate text-sm font-medium text-(--ink)">{po.title}</p>
-                      <p className="text-xs text-(--ink-soft)">
-                        เปิดเมื่อ {fmtThaiDate(po.createdAt)}
-                        {ret && <span className="ml-1 text-[#EA580C]">· ↩️ คืนของ: {returnStatusMeta(ret).label}</span>}
+                      <p className="text-xs text-(--ink-soft)">{tx.raw("k252")}{fmtThaiDate(po.createdAt, tx.en)}
+                        {ret && <span className="ml-1 text-[#EA580C]">{tx.raw("k253")}{tx.label(returnStatusMeta(ret).label)}</span>}
                       </p>
                     </div>
                     <span
                       className="shrink-0 rounded-full px-2 py-0.5 text-[11px]"
                       style={{ color: m.color, backgroundColor: `${m.color}1a`, border: `1px solid ${m.color}4d` }}
                     >
-                      {m.label}
+                      {tx.label(m.label)}
                     </span>
                   </li>
                 );
               })}
             </ul>
           ) : !canSeePo ? (
-            <p className="text-sm text-(--ink-soft)">
-              เปิด PR/PO จากตรงนี้แล้วระบบจะผูกกลับมาที่ใบงานนี้ให้เอง
-            </p>
+            <p className="text-sm text-(--ink-soft)">{tx.raw("k254")}</p>
           ) : linkedPos.length === 0 ? (
-            <p className="text-sm text-(--ink-soft)">
-              ยังไม่มีใบสั่งซื้อของงานนี้ — เปิด PR/PO จากตรงนี้แล้วระบบจะผูกกลับมาที่
-              ใบงานนี้ให้เอง และค่าใช้จ่ายจะถูกบันทึกเข้างานนี้ตอนซื้อจริง
-            </p>
+            <p className="text-sm text-(--ink-soft)">{tx.raw("k255")}</p>
           ) : (
             <ul className="flex flex-col">
               {linkedPos.map((po, i) => {
@@ -780,14 +758,13 @@ export default async function WorkOrderDetailPage({
                           {po.title}
                         </p>
                         <p className="text-xs text-(--ink-soft)">
-                          {count} รายการ
-                          {Number(po.totalPrice) > 0
+                          {count}{tx.raw("k256")}{Number(po.totalPrice) > 0
                             ? ` • ฿${Number(po.totalPrice).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                             : ""}
                           {" • "}
-                          {fmtThaiDate(po.createdAt)}
+                          {fmtThaiDate(po.createdAt, tx.en)}
                           {openReturns.get(po.id) && (
-                            <span className="text-[#EA580C]"> · ↩️ คืนของ: {returnStatusMeta(openReturns.get(po.id)!).label}</span>
+                            <span className="text-[#EA580C]">{tx.raw("k257")}{tx.label(returnStatusMeta(openReturns.get(po.id)!).label)}</span>
                           )}
                         </p>
                       </div>
@@ -799,7 +776,7 @@ export default async function WorkOrderDetailPage({
                           border: `1px solid ${m.color}4d`,
                         }}
                       >
-                        {m.label}
+                        {tx.label(m.label)}
                       </span>
                     </Link>
                   </li>
@@ -818,8 +795,8 @@ export default async function WorkOrderDetailPage({
             >
               <ShoppingCart className="h-4 w-4" />
               {linkedPos.length > 0
-                ? "เปิด PR / PO เพิ่มสำหรับงานนี้"
-                : "เปิด PR / PO สำหรับงานนี้"}
+                ? tx.raw("k258")
+                : tx.raw("k259")}
             </Link>
           )}
         </SectionCard>
@@ -832,13 +809,11 @@ export default async function WorkOrderDetailPage({
       <SectionCard
         className="mb-4 lg:mb-0"
         icon={<MessageSquare className="h-4 w-4 text-[#607D8B]" />}
-        title={`ความคิดเห็น (${comments.filter((c) => c.kind !== "log").length})`}
+        title={tx("k260", { p0: String(comments.filter((c) => c.kind !== "log").length) })}
       >
         <div className="mb-3 flex flex-col">
           {comments.length === 0 ? (
-            <p className="py-2 text-sm text-(--ink-soft)">
-              ยังไม่มีความคิดเห็น
-            </p>
+            <p className="py-2 text-sm text-(--ink-soft)">{tx.raw("k261")}</p>
           ) : (
             comments.map((c, i) => (
               <div
@@ -851,8 +826,8 @@ export default async function WorkOrderDetailPage({
               >
                 <WorkOrderComment
                   commentId={c.id}
-                  authorName={c.userId ? (names[c.userId] ?? "ผู้ใช้") : "ผู้ใช้"}
-                  timeLabel={fmtThaiDateTime(c.createdAt)}
+                  authorName={c.userId ? (names[c.userId] ?? tx.raw("k219")) : tx.raw("k219")}
+                  timeLabel={fmtThaiDateTime(c.createdAt, tx.en)}
                   content={c.content}
                   editedAt={c.editedAt?.toISOString() ?? null}
                   imageUrls={commentImages(c)}
@@ -885,8 +860,7 @@ export default async function WorkOrderDetailPage({
             }${fromTasks ? "&from=tasks" : ""}`}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) bg-[#2E7D32] text-sm font-medium text-white hover:brightness-95"
           >
-            <ReceiptText className="h-4 w-4" /> เพิ่มค่าใช้จ่าย
-          </Link>
+            <ReceiptText className="h-4 w-4" />{tx.raw("k262")}</Link>
         )}
 
         {isOpenOrRunning && (
@@ -902,9 +876,7 @@ export default async function WorkOrderDetailPage({
               <StartJobButton id={id} action={updateStatusAction} />
             )}
             {canChangeStatus && wo.status === "in_progress" && !checklistReady && (
-              <p className="rounded-(--radius) border border-dashed border-(--line) px-3 py-2.5 text-center text-sm text-(--ink-soft)" data-testid="close-blocked">
-                ติ๊กเช็กลิสต์ให้ครบก่อนถึงปิดงานได้ (เหลือ {remainingCount(checkItems)} ข้อ)
-              </p>
+              <p className="rounded-(--radius) border border-dashed border-(--line) px-3 py-2.5 text-center text-sm text-(--ink-soft)" data-testid="close-blocked">{tx.raw("k263")}{remainingCount(checkItems)}{tx.raw("k264")}</p>
             )}
             {canChangeStatus && wo.status === "in_progress" && checklistReady && (canManage || waitingOnGroup.length === 0) && (
               <CompleteJobButton
@@ -918,7 +890,7 @@ export default async function WorkOrderDetailPage({
                     reason: settleInfo.reason,
                     review: settleReview,
                     houses: [wo.propertyId, ...wo.additionalPropertyIds].map((pid) => ({ id: pid, name: propNames[pid] ?? "-" })),
-                    laterText: expenseOn ? (settleReview ? "ตรวจผ่านแล้ว ส่งต่อให้คนลงค่าใช้จ่าย" : "ส่งต่อให้คนลงค่าใช้จ่าย") : "ส่งงานตามขั้นตอนปกติ",
+                    laterText: expenseOn ? (settleReview ? tx.raw("k265") : tx.raw("k266")) : tx.raw("k267"),
                   }
                 }
               />
@@ -932,13 +904,13 @@ export default async function WorkOrderDetailPage({
               id={id}
               action={deleteWorkOrderAction}
               title={wo.title}
-              label="ลบใบงาน"
+              label={tx.raw("k268")}
               reasonHint={
                 deleteDocked
-                  ? `ใบนี้โดนหักคะแนนแล้ว ${deleteDocked} คะแนน · ลบแล้วคนที่โดนหักได้คะแนนคืนทันที และได้แจ้งเตือนพร้อมเหตุผลนี้`
+                  ? tx("k269", { p0: String(deleteDocked) })
                   : undefined
               }
-              message={`ต้องการลบใบงาน "${wo.title}" หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`}
+              message={tx("k270", { p0: String(wo.title) })}
             />
           </div>
         )}

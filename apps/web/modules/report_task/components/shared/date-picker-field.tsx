@@ -36,6 +36,7 @@ export function DatePickerField({
   onChange,
   className,
   minDate,
+  maxDate,
   aboveModal = false,
   startYear,
   placeholder = "เลือกวันที่",
@@ -48,6 +49,8 @@ export function DatePickerField({
   className?: string;
   /** YYYY-MM-DD — dates before this are greyed out and unpickable. */
   minDate?: string;
+  /** YYYY-MM-DD — วันหลังจากนี้เลือกไม่ได้ */
+  maxDate?: string;
   /** ใช้ใน Modal (z-90): ปฏิทินต้องลอยเหนือหน้าต่าง ไม่งั้นเปิดอยู่ข้างหลังแล้วกดไม่ได้ */
   aboveModal?: boolean;
   /** ปีแรกที่เลือกได้ (ไม่ใส่ = 2024) — เช่น วันติดตั้งของเก่า */
@@ -63,6 +66,7 @@ export function DatePickerField({
   const [open, setOpen] = useState(false);
   const date = value ? new Date(`${value}T00:00:00`) : undefined;
   const minDateObj = minDate ? new Date(`${minDate}T00:00:00`) : undefined;
+  const maxDateObj = maxDate ? new Date(`${maxDate}T00:00:00`) : undefined;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -98,10 +102,10 @@ export function DatePickerField({
           weekStartsOn={0}
           captionLayout="dropdown"
           startMonth={minDateObj ?? (startYear ? new Date(startYear, 0, 1) : PICKER_START)}
-          endMonth={PICKER_END}
+          endMonth={maxDateObj ?? PICKER_END}
           selected={date}
           defaultMonth={date}
-          disabled={minDateObj ? { before: minDateObj } : undefined}
+          disabled={[...(minDateObj ? [{ before: minDateObj }] : []), ...(maxDateObj ? [{ after: maxDateObj }] : [])]}
           onSelect={(d) => {
             // แตะวันที่เลือกไว้อยู่แล้ว ปฏิทินส่ง undefined มา — ค่าคงเดิม แต่ต้องปิดปฏิทินเหมือนกัน (เดิมค้างเปิดอยู่)
             if (d) onChange(toYMD(d));

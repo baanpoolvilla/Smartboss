@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
 import { notifyUser, notifyActorName, usersWithPermission } from "@/modules/maintenance/data/notify";
+import { approversForRequester, leaveRequestOwner } from "@/modules/hr/lib/leave-scope";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { HR_PERMS } from "@/modules/hr/permissions";
 
@@ -87,6 +88,10 @@ export async function notifyApprovers(
     if (permission === "workforce.leave.approve") {
       const allowed = new Set(await usersWithPermission(orgId, HR_PERMS.leaveApprove));
       approverIds = wfApproverIds.filter((id) => allowed.has(id));
+      // หัวหน้าแผนกได้แจ้งเฉพาะคำขอของคนในแผนกตัวเอง — เจ้าของดูจากใบลา (คนกดยื่นอาจยื่นแทน)
+      const first = input.referenceId?.split(",")[0];
+      const owner = first ? await leaveRequestOwner(orgId, first) : null;
+      approverIds = await approversForRequester(orgId, approverIds, owner?.userId ?? actorUserId ?? null, await usersWithPermission(orgId, HR_PERMS.leaveApproveAll));
     }
     // ชื่อผู้ยื่นนำหน้าหัวข้อ — กระดิ่งของผู้อนุมัติมักมีคำขอค้างพร้อมกันหลายใบ
     // ซึ่งหัวข้อเหมือนกันเป๊ะทุกใบ ("มีคำขอลาใหม่รออนุมัติ" เรียงกัน 7 บรรทัด)

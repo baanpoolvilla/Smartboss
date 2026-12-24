@@ -82,6 +82,7 @@
     "title": "Forgot password"
   },
   "join": {
+    "ownLink": "This link works. Send it to your team. You are already in this company, so there is nothing for you to fill in.",
     "tooShort": "The password must be at least {n} characters",
     "mismatch": "The two passwords do not match",
     "failed": "Sign-up failed. Please try again.",
@@ -99,7 +100,18 @@
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
     "invited": "You have been invited as <b>{role}</b>",
-    "department": ", department {name}"
+    "department": ", department {name}",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "pickDepartment": "Department",
+    "pickDepartmentEmpty": "Choose your department",
+    "startDate": "Date you started working here",
+    "startDateHint": "Not sure of the exact day? A close date is fine. Your admin will check it.",
+    "startDateMissing": "Choose the day, month and year you started",
+    "startToday": "I start today",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year"
   },
   "account": {
     "title": "My account",
@@ -328,6 +340,7 @@
     "k110": "Special holiday · {p0}",
     "k111": "Day off",
     "k112": "Needs attention ({p0})",
+    "startsOn": "Hours count from {p0}",
     "k113": "No shift assigned",
     "k114": "Assign shift →",
     "k115": "Time correction request ",
@@ -481,7 +494,8 @@
       "late": "Late",
       "absent": "Absent",
       "off": "Off / leave",
-      "noshift": "No shift"
+      "noshift": "No shift",
+      "starting": "Not started yet"
     },
     "k260": "Requested by",
     "k261": "Approval 1",

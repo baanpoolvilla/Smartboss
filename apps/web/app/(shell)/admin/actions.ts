@@ -32,7 +32,8 @@ import {
 } from "@/lib/workforce-provisioning";
 import { assertManageableUser, syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 import { assertCanAssignRoles, assertCanManage } from "@/modules/admin/data/role-authority";
-import { DW_PERMS } from "@/modules/daily_worker/permissions";
+import { DW_PERMS, WORKERS_MENU_CODE } from "@/modules/daily_worker/permissions";
+import { activeWorkerCount } from "@/lib/worker-role";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import {
   BASELINE_PERMS,
@@ -726,6 +727,11 @@ export async function toggleModuleAction(formData: FormData) {
 
   const mod = await prisma.module.findUnique({ where: { id: moduleId } });
   if (!mod) throw new Error("ไม่พบโมดูล");
+  // หน้าจอปิดปุ่มไว้แล้ว — มาถึงตรงนี้ได้แค่หน้าที่เปิดค้างไว้ก่อนมีคนงาน: โหลดหน้าใหม่ให้เห็นเหตุผล ไม่ปิดให้
+  if (mod.code === WORKERS_MENU_CODE && !enable && (await activeWorkerCount(session.orgId)) > 0) {
+    revalidatePath("/admin/modules");
+    return;
+  }
 
   await withActor(prisma.orgModule.upsert({
     where: { orgId_moduleId: { orgId: session.orgId, moduleId } },
@@ -1141,7 +1147,7 @@ export async function createOrganizationAction(formData: FormData) {
   );
   const modules = await prisma.module.findMany({
     // ไฟล์บริษัทเปิดให้บริษัทใหม่ด้วย เหมือนบริษัทที่สมัครเอง (ผู้ใช้ 14/12/2569)
-    where: { code: { in: [...ENABLED_MODULES, "company_files"] } },
+    where: { code: { in: [...ENABLED_MODULES, "company_files", WORKERS_MENU_CODE] } },
     select: { id: true, code: true },
   });
 

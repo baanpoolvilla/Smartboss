@@ -75,6 +75,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
 // "ไฟล์" is a rolling recent-photos view, not a permanent archive — anything
@@ -211,6 +212,7 @@ export function ReportTopicPanels({
    * ไม่เปลี่ยนแท็บ หน้าเลยค้างอยู่ที่สรุป "กดตรงเขียวๆไม่เห็นลิ้งไป" 19/10/2569) */
   onOpenPost?: (postId: string) => void;
 }) {
+  const tx = useReportFeedTx();
   // เก็บเป็น FileEntry[] ไม่ใช่ ReportPostImage[] เฉยๆ — อัลบั้ม/แท็บไฟล์รวม
   // รูปจากคนละโพสต์คนละคนไว้ในลิสต์เดียวกัน imageMeta ของ lightbox ด้านล่าง
   // เลยต้องมี authorId/createdAt ผูกกับแต่ละรูปแยกกัน ไม่ใช่ค่าเดียวทั้งชุด
@@ -489,10 +491,10 @@ export function ReportTopicPanels({
     if (!url || url.startsWith("data:")) return;
     try {
       await addFileToRoomFolder(topic.id, topic.name, { url, name: f.image.name, mimeType: f.image.mime ?? "image/jpeg", size: f.image.size ?? 0 });
-      toast.success(`เก็บ "${f.image.name}" เข้าไฟล์บริษัท › ห้องรายงาน › ${topic.name} แล้ว`);
+      toast.success(tx("k352", { p0: String(f.image.name), p1: String(topic.name) }));
       void library.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "เก็บเข้าไฟล์บริษัทไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k353"));
     }
   }
 
@@ -505,12 +507,12 @@ export function ReportTopicPanels({
         await addFileToRoomFolder(topic.id, topic.name, uploaded);
         ok += 1;
       } catch (err) {
-        toast.error(`${file.name}: ${err instanceof Error ? err.message : "อัปโหลดไม่สำเร็จ"}`);
+        toast.error(`${file.name}: ${err instanceof Error ? err.message : tx.raw("k354")}`);
       } finally {
         setUploading((n) => n - 1);
       }
     }
-    if (ok) toast.success(`อัปโหลด ${ok} ไฟล์เข้าไฟล์บริษัท › ห้องรายงาน › ${topic.name} แล้ว`);
+    if (ok) toast.success(tx("k355", { p0: String(ok), p1: String(topic.name) }));
     void library.refresh();
   }
 
@@ -525,13 +527,13 @@ export function ReportTopicPanels({
         ]);
         ok += 1;
       } catch (err) {
-        toast.error(`${file.name}: ${err instanceof Error ? err.message : "อัปโหลดไม่สำเร็จ"}`);
+        toast.error(`${file.name}: ${err instanceof Error ? err.message : tx.raw("k354")}`);
       } finally {
         setUploading((n) => n - 1);
       }
     }
     const name = useReportFeedStore.getState().albums.find((a) => a.id === albumId)?.name ?? "";
-    if (ok) toast.success(`เพิ่ม ${ok} รูปเข้าอัลบั้ม ${name} แล้ว`);
+    if (ok) toast.success(tx("k356", { p0: String(ok), p1: String(name) }));
   }
 
   async function saveAlbumToLibrary(album: ReportAlbum, entries: FileEntry[]) {
@@ -539,19 +541,19 @@ export function ReportTopicPanels({
       .map((f) => ({ url: urlOf(f.image), name: f.image.name, mimeType: f.image.mime ?? "image/jpeg", size: f.image.size ?? 0 }))
       .filter((i) => i.url && !i.url.startsWith("data:"));
     if (items.length === 0) {
-      toast.error("อัลบั้มนี้ยังไม่มีรูปให้เก็บ");
+      toast.error(tx.raw("k357"));
       return;
     }
     try {
       const r = await saveItemsToRoomSubfolder(topic.id, topic.name, album.name, items);
       toast.success(
         r.added
-          ? `เก็บ ${r.added} รูปเข้าไฟล์บริษัท › ห้องรายงาน › ${topic.name} › ${album.name} แล้ว${r.skipped ? ` (มีอยู่แล้ว ${r.skipped} รูป)` : ""}`
-          : `ทุกรูปอยู่ในไฟล์บริษัท › ${topic.name} › ${album.name} แล้ว`
+          ? tx("k359", { p0: String(r.added), p1: String(topic.name), p2: String(album.name), p3: String(r.skipped ? tx("k358", { p0: String(r.skipped) }) : "") })
+          : tx("k360", { p0: String(topic.name), p1: String(album.name) })
       );
       void library.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "เก็บเข้าไฟล์บริษัทไม่สำเร็จ");
+      toast.error(err instanceof Error ? err.message : tx.raw("k353"));
     }
   }
 
@@ -602,7 +604,7 @@ export function ReportTopicPanels({
 
   function sourceLine(f: FileEntry) {
     const who = getUser(f.authorId)?.name ?? library.files.find((l) => l.createdBy === f.authorId)?.createdByName ?? "";
-    const from = f.source === "library" ? "อัปโหลด" : f.source === "album" ? "เพิ่มเข้าอัลบั้ม" : "จากโพสต์";
+    const from = f.source === "library" ? tx.raw("k361") : f.source === "album" ? tx.raw("k362") : tx.raw("k363");
     return (
       <>
         {who ? `${who} · ` : ""}
@@ -650,8 +652,7 @@ export function ReportTopicPanels({
             {f.image.name}
           </a>
           {f.postId ? (
-            <button onClick={() => openPostOf(f)} className="block max-w-full truncate text-[11px] text-[var(--ink-soft)] hover:underline">
-              จาก &quot;{f.postTitle}&quot; · {getUser(f.authorId)?.name} · <TimeAgo date={f.createdAt} />
+            <button onClick={() => openPostOf(f)} className="block max-w-full truncate text-[11px] text-[var(--ink-soft)] hover:underline">{tx.raw("k364")}{f.postTitle}&quot; · {getUser(f.authorId)?.name} · <TimeAgo date={f.createdAt} />
             </button>
           ) : (
             <p className="truncate text-[11px] text-[var(--ink-soft)]">{sourceLine(f)}</p>
@@ -693,8 +694,7 @@ export function ReportTopicPanels({
             </>
           )}
           {l.postId && l.postTitle && (
-            <button onClick={() => scrollToPost(l.postId!)} className="block max-w-full truncate text-[11px] text-[var(--ink-soft)] hover:underline mt-0.5">
-              จาก &quot;{l.postTitle}&quot; · <TimeAgo date={l.createdAt} />
+            <button onClick={() => scrollToPost(l.postId!)} className="block max-w-full truncate text-[11px] text-[var(--ink-soft)] hover:underline mt-0.5">{tx.raw("k364")}{l.postTitle}&quot; · <TimeAgo date={l.createdAt} />
             </button>
           )}
         </div>
@@ -704,16 +704,16 @@ export function ReportTopicPanels({
               <button
                 onClick={() => setPinTarget({ url: l.url, title: l.title ?? "", id: l.id })}
                 className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                aria-label={`เปลี่ยนชื่อลิงก์ ${l.title ?? l.url}`}
-                title="เปลี่ยนชื่อ"
+                aria-label={tx("k365", { p0: String(l.title ?? l.url) })}
+                title={tx.raw("k366")}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => l.id && unpinLink(l.id)}
                 className="h-8 w-8 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                aria-label={`เลิกปักหมุด ${l.title ?? l.url}`}
-                title="เลิกปักหมุด"
+                aria-label={tx("k367", { p0: String(l.title ?? l.url) })}
+                title={tx.raw("k19")}
               >
                 <PinOff className="h-3.5 w-3.5" />
               </button>
@@ -725,8 +725,8 @@ export function ReportTopicPanels({
                 "h-8 w-8 flex items-center justify-center rounded-md hover:bg-[var(--bg-soft)]",
                 pinnedUrls.has(l.url) ? "text-[var(--brand-green-dark)]" : "text-[var(--ink-soft)]"
               )}
-              aria-label={`ปักหมุด ${l.url}`}
-              title={pinnedUrls.has(l.url) ? "ปักหมุดไว้แล้ว — กดเพื่อเปลี่ยนชื่อ" : "ปักหมุดลิงก์นี้ไว้"}
+              aria-label={tx("k368", { p0: String(l.url) })}
+              title={pinnedUrls.has(l.url) ? tx.raw("k369") : tx.raw("k370")}
             >
               <Pin className="h-3.5 w-3.5" />
             </button>
@@ -739,7 +739,7 @@ export function ReportTopicPanels({
   function imagesGrid(entries: FileEntry[]) {
     return (
       <div className="space-y-4">
-        {groupByDay(entries, (f) => f.createdAt).map((group) => (
+        {groupByDay(entries, (f) => f.createdAt, tx.en).map((group) => (
           <div key={group.key}>
             <p className="text-[11px] font-bold text-[var(--ink-soft)] mb-2">{group.label}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -755,29 +755,25 @@ export function ReportTopicPanels({
     return (
       <>
         <div className="flex items-center justify-between gap-2 mb-3">
-          <p className="text-xs text-[var(--ink-soft)]">อัลบั้มเก็บรูปแบบถาวรของหัวข้อนี้</p>
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k371")}</p>
           <button
             onClick={() => setCreateAlbumOpen(true)}
             className="shrink-0 flex items-center gap-1.5 rounded-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white text-xs font-medium px-3 py-1.5 transition-colors"
           >
-            <FolderPlus className="h-3.5 w-3.5" />
-            สร้างอัลบั้ม
-          </button>
+            <FolderPlus className="h-3.5 w-3.5" />{tx.raw("k372")}</button>
         </div>
         {visibleAlbumFolders.length === 0 ? (
           <TopicEmptyState
             icon={FolderHeart}
-            title={fileSearch.trim() ? "ไม่มีอัลบั้มตรงกับคำค้น" : "ยังไม่มีอัลบั้มในหัวข้อนี้"}
-            description={fileSearch.trim() ? "ลองค้นด้วยคำอื่น" : "สร้างอัลบั้มแล้วกด “เพิ่มรูป” ในอัลบั้มได้เลย หรือกด ⋯ ที่รูปในแท็บไฟล์แล้วเลือก “เก็บลงอัลบั้ม”"}
+            title={fileSearch.trim() ? tx.raw("k373") : tx.raw("k374")}
+            description={fileSearch.trim() ? tx.raw("k375") : tx.raw("k376")}
             action={
               fileSearch.trim() ? undefined : (
                 <button
                   onClick={() => setCreateAlbumOpen(true)}
                   className="flex items-center gap-1.5 rounded-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white text-xs font-medium px-3.5 py-1.5 transition-colors"
                 >
-                  <FolderPlus className="h-3.5 w-3.5" />
-                  สร้างอัลบั้มแรก
-                </button>
+                  <FolderPlus className="h-3.5 w-3.5" />{tx.raw("k377")}</button>
               )
             }
           />
@@ -798,7 +794,7 @@ export function ReportTopicPanels({
                 </div>
                 <div className="p-2">
                   <p className="text-xs font-medium truncate">{album.name}</p>
-                  <p className="text-[11px] text-[var(--ink-soft)]">{count} รูป</p>
+                  <p className="text-[11px] text-[var(--ink-soft)]">{count}{tx.raw("k378")}</p>
                 </div>
               </button>
             ))}
@@ -824,7 +820,7 @@ export function ReportTopicPanels({
     if (fileFilter === "albums" && openAlbum) {
       const thisAlbum = openAlbum.album;
       return (
-        <PasteDropFiles label="ปล่อยเพื่อเพิ่มรูปเข้าอัลบั้มนี้" className="flex flex-1 min-h-0 flex-col">
+        <PasteDropFiles label={tx.raw("k379")} className="flex flex-1 min-h-0 flex-col">
         <div className="flex-1 overflow-y-auto p-4">
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <button
@@ -850,41 +846,39 @@ export function ReportTopicPanels({
                     else addAlbumItems(thisAlbum.id, [{ ...f.image, id: crypto.randomUUID(), albumId: undefined, addedBy: viewingAsUserId, addedAt: new Date().toISOString() }]);
                     n += 1;
                   }
-                  if (n) toast.success(`เพิ่ม ${n} รูปเข้าอัลบั้ม ${thisAlbum.name} แล้ว`);
+                  if (n) toast.success(tx("k356", { p0: String(n), p1: String(thisAlbum.name) }));
                 }}
               />
               {library.canUpload && openAlbumFiles.length > 0 && (
                 <button
                   onClick={() => void saveAlbumToLibrary(thisAlbum, openAlbumFiles)}
                   className="flex items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-soft)]"
-                  title={`ก๊อปทุกรูปไปที่ ไฟล์บริษัท › ห้องรายงาน › ${topic.name} › ${thisAlbum.name} (กดซ้ำได้ เพิ่มเฉพาะรูปใหม่)`}
+                  title={tx("k380", { p0: String(topic.name), p1: String(thisAlbum.name) })}
                 >
-                  <Building2 className="h-3.5 w-3.5" />
-                  เก็บทั้งอัลบั้มเข้าไฟล์บริษัท
-                </button>
+                  <Building2 className="h-3.5 w-3.5" />{tx.raw("k381")}</button>
               )}
               <button
                 onClick={() => setRenameAlbumOpen(true)}
                 className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                aria-label={`เปลี่ยนชื่ออัลบั้ม ${openAlbum.album.name}`}
+                aria-label={tx("k382", { p0: String(openAlbum.album.name) })}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => setDeleteAlbumTarget({ id: openAlbum.album.id, name: openAlbum.album.name })}
                 className="h-7 w-7 flex items-center justify-center rounded-md text-[var(--chart-red)] hover:bg-[var(--chart-red)]/10"
-                aria-label={`ลบอัลบั้ม ${openAlbum.album.name}`}
+                aria-label={tx("k383", { p0: String(openAlbum.album.name) })}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
-          {uploading > 0 && <p className="mb-2 text-xs text-[var(--ink-soft)]">กำลังอัปโหลด {uploading} ไฟล์…</p>}
+          {uploading > 0 && <p className="mb-2 text-xs text-[var(--ink-soft)]">{tx.raw("k384")}{uploading}{tx.raw("k385")}</p>}
           {openAlbumFiles.length === 0 ? (
             <TopicEmptyState
               icon={FolderHeart}
-              title="อัลบั้มนี้ยังไม่มีรูป"
-              description="กด “เพิ่มรูป” ลากรูปมาวางที่นี่ หรือกด Ctrl+V วางรูป — เลือกจากรูปที่มีในห้องก็ได้"
+              title={tx.raw("k386")}
+              description={tx.raw("k387")}
             />
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -907,7 +901,7 @@ export function ReportTopicPanels({
           <AlbumFormDialog
             open={!!newAlbumFor}
             onOpenChange={(v) => !v && setNewAlbumFor(null)}
-            title="สร้างอัลบั้มใหม่"
+            title={tx.raw("k388")}
             onSubmit={(name) => {
               const id = addAlbum(topic.id, name, viewingAsUserId);
               if (newAlbumFor) toggleAlbum(newAlbumFor, id);
@@ -917,20 +911,18 @@ export function ReportTopicPanels({
           <AlbumFormDialog
             open={renameAlbumOpen}
             onOpenChange={setRenameAlbumOpen}
-            title="เปลี่ยนชื่ออัลบั้ม"
+            title={tx.raw("k389")}
             initialName={openAlbum.album.name}
             onSubmit={(name) => renameAlbum(openAlbum.album.id, name)}
           />
           <AlertDialog open={!!deleteAlbumTarget} onOpenChange={(v) => !v && setDeleteAlbumTarget(null)}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>ลบอัลบั้ม &quot;{deleteAlbumTarget?.name}&quot;?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  รูปจากโพสต์ไม่ถูกลบ ยังดูได้ในโพสต์เดิม · รูปที่อัปโหลดเข้าอัลบั้มนี้โดยตรงจะหายไปด้วย · ที่เคยเก็บเข้าไฟล์บริษัทแล้วยังอยู่ที่ไฟล์บริษัท
-                </AlertDialogDescription>
+                <AlertDialogTitle>{tx.raw("k390")}{deleteAlbumTarget?.name}&quot;?</AlertDialogTitle>
+                <AlertDialogDescription>{tx.raw("k391")}</AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                <AlertDialogCancel>{tx.raw("k63")}</AlertDialogCancel>
                 <AlertDialogAction
                   className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
                   onClick={() => {
@@ -939,9 +931,7 @@ export function ReportTopicPanels({
                     setDeleteAlbumTarget(null);
                     setOpenAlbumId(null);
                   }}
-                >
-                  ลบอัลบั้ม
-                </AlertDialogAction>
+                >{tx.raw("k392")}</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -953,7 +943,7 @@ export function ReportTopicPanels({
     const hasAnything = recentFiles.length + links.length + pinnedLinks.length + albumFolders.length > 0;
 
     return (
-      <PasteDropFiles label={`ปล่อยเพื่ออัปโหลดเข้าไฟล์บริษัท › ${topic.name}`} disabled={!library.canUpload} className="flex flex-1 min-h-0 flex-col">
+      <PasteDropFiles label={tx("k393", { p0: String(topic.name) })} disabled={!library.canUpload} className="flex flex-1 min-h-0 flex-col">
       <div className="flex-1 overflow-y-auto p-4">
         {/* One search box for the whole tab, above the filter row rather than
             inside any one filter — a filename, a link's name and an album
@@ -969,17 +959,17 @@ export function ReportTopicPanels({
               <Input
                 value={fileSearch}
                 onChange={(e) => setFileSearch(e.target.value)}
-                placeholder="ค้นชื่อไฟล์ / ลิงก์ / อัลบั้ม..."
+                placeholder={tx.raw("k394")}
                 className="pl-8 h-8 text-xs"
               />
             </div>
             {(fileFilter === "all" || fileFilter === "images" || fileFilter === "docs") && fileAuthorOptions.length > 0 && (
               <Select value={fileAuthorId} onValueChange={(v) => v && setFileAuthorId(v)}>
                 <SelectTrigger className="h-8 w-[150px] text-xs">
-                  <SelectValue>{fileAuthorId === "all" ? "ทุกคน" : getUser(fileAuthorId)?.name}</SelectValue>
+                  <SelectValue>{fileAuthorId === "all" ? tx.raw("k210") : getUser(fileAuthorId)?.name}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">ทุกคน</SelectItem>
+                  <SelectItem value="all">{tx.raw("k210")}</SelectItem>
                   {fileAuthorOptions.map((u) => (
                     <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
                   ))}
@@ -990,14 +980,14 @@ export function ReportTopicPanels({
               <Select value={fileStore} onValueChange={(v) => v && setFileStore(v as StoreFilter)}>
                 <SelectTrigger className="h-8 w-[170px] text-xs">
                   <SelectValue>
-                    {{ all: "ที่เก็บ: ทั้งหมด", none: "ยังไม่ได้เก็บ", album: "อยู่ในอัลบั้ม", library: "อยู่ในไฟล์บริษัท" }[fileStore]}
+                    {{ all: tx.raw("k395"), none: tx.raw("k396"), album: tx.raw("k397"), library: tx.raw("k398") }[fileStore]}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">ที่เก็บ: ทั้งหมด</SelectItem>
-                  <SelectItem value="none">ยังไม่ได้เก็บ</SelectItem>
-                  <SelectItem value="album">อยู่ในอัลบั้ม</SelectItem>
-                  {library.canAccess && <SelectItem value="library">อยู่ในไฟล์บริษัท</SelectItem>}
+                  <SelectItem value="all">{tx.raw("k395")}</SelectItem>
+                  <SelectItem value="none">{tx.raw("k396")}</SelectItem>
+                  <SelectItem value="album">{tx.raw("k397")}</SelectItem>
+                  {library.canAccess && <SelectItem value="library">{tx.raw("k398")}</SelectItem>}
                 </SelectContent>
               </Select>
             )}
@@ -1019,7 +1009,7 @@ export function ReportTopicPanels({
         {/* Segmented control, scroll-x on a phone rather than wrapping into a
             second row that shifts everything below it. */}
         {tab === "files" && (
-        <div role="tablist" aria-label="ชนิดของไฟล์" className="no-scrollbar -mx-1 mb-3 flex items-center gap-1 overflow-x-auto px-1">
+        <div role="tablist" aria-label={tx.raw("k399")} className="no-scrollbar -mx-1 mb-3 flex items-center gap-1 overflow-x-auto px-1">
           {fileFilterOptions.filter((opt) => opt.id !== "albums").map((opt) => {
             const Icon = opt.icon;
             const active = fileFilter === opt.id;
@@ -1038,7 +1028,7 @@ export function ReportTopicPanels({
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {opt.label}
+                {tx.label(opt.label)}
                 {count > 0 && <span className="tabular-nums text-[10px] opacity-70">{count > 99 ? "99+" : count}</span>}
               </button>
             );
@@ -1048,14 +1038,12 @@ export function ReportTopicPanels({
 
         {fileFilter === "images" && (
           <>
-            <p className="text-xs text-[var(--ink-soft)] mb-3">
-              รูป/คลิปจากโพสต์ช่วง {filesWindowDays} วันล่าสุด + ไฟล์บริษัทของห้อง — กด ⋯ ที่รูปเพื่อเก็บลงอัลบั้มหรือไฟล์บริษัท
-            </p>
+            <p className="text-xs text-[var(--ink-soft)] mb-3">{tx.raw("k400")}{filesWindowDays}{tx.raw("k401")}</p>
             {visibleImages.length === 0 ? (
               <TopicEmptyState
                 icon={FileImage}
-                title={recentFiles.length === 0 ? `ยังไม่มีรูปในช่วง ${filesWindowDays} วันล่าสุด` : "ไม่มีรูปตรงกับตัวกรอง"}
-                description={recentFiles.length === 0 ? "รูปที่แนบมากับโพสต์หรือความคิดเห็นในหัวข้อนี้จะขึ้นที่นี่" : "ลองค้นด้วยคำอื่น หรือเลือก “ทุกคน”"}
+                title={recentFiles.length === 0 ? tx("k402", { p0: String(filesWindowDays) }) : tx.raw("k403")}
+                description={recentFiles.length === 0 ? tx.raw("k404") : tx.raw("k405")}
               />
             ) : (
               imagesGrid(visibleImages)
@@ -1067,12 +1055,12 @@ export function ReportTopicPanels({
           <div className="space-y-4">
             {/* ไฟล์บริษัทของห้องรวมอยู่ในรายการนี้แล้ว (ป้าย 🏢) — เดิมเป็นกล่องแยกด้านบน กดแล้วเด้งไปหน้าไฟล์บริษัท ("งง" 31/10/2569) */}
             <div className="space-y-1.5">
-              {sectionHeading("เอกสาร", visibleDocs.length)}
+              {sectionHeading(tx.raw("k406"), visibleDocs.length)}
               {visibleDocs.length === 0 ? (
                 <p className="text-xs text-[var(--ink-soft)]">
                   {recentFiles.length === 0
-                    ? `ยังไม่มีเอกสารที่แนบในโพสต์ช่วง ${filesWindowDays} วันล่าสุด — แนบ PDF/Word/Excel ในโพสต์ได้เลย`
-                    : "ไม่มีเอกสารตรงกับตัวกรอง"}
+                    ? tx("k407", { p0: String(filesWindowDays) })
+                    : tx.raw("k408")}
                 </p>
               ) : (
                 visibleDocs.map((f, i) => docRow(f, `${f.image.id}-${i}`))
@@ -1085,22 +1073,22 @@ export function ReportTopicPanels({
           <div className="space-y-4">
             {visiblePinnedLinks.length > 0 && (
               <div className="space-y-1.5">
-                {sectionHeading("ปักหมุดไว้", visiblePinnedLinks.length)}
+                {sectionHeading(tx.raw("k409"), visiblePinnedLinks.length)}
                 {visiblePinnedLinks.map((l) => linkRow(l, l.id, true))}
               </div>
             )}
             <div className="space-y-1.5">
-              {sectionHeading("ลิงก์จากโพสต์", visibleLinks.length)}
+              {sectionHeading(tx.raw("k410"), visibleLinks.length)}
               {visibleLinks.length === 0 ? (
                 <p className="text-xs text-[var(--ink-soft)]">
-                  {links.length === 0 ? "ลิงก์ที่แปะไว้ในโพสต์หรือความคิดเห็นจะรวบรวมมาไว้ที่นี่" : "ไม่มีลิงก์ตรงกับคำค้น"}
+                  {links.length === 0 ? tx.raw("k411") : tx.raw("k412")}
                 </p>
               ) : (
                 visibleLinks.map((l, i) => linkRow(l, `${l.url}-${i}`, false))
               )}
             </div>
             {visiblePinnedLinks.length === 0 && visibleLinks.length === 0 && links.length === 0 && (
-              <TopicEmptyState icon={Link2} title="ยังไม่มีลิงก์ในหัวข้อนี้" description="ลิงก์ในโพสต์จะขึ้นที่นี่เอง กดหมุดไว้เพื่อตั้งชื่อและเก็บถาวร" />
+              <TopicEmptyState icon={Link2} title={tx.raw("k413")} description={tx.raw("k414")} />
             )}
           </div>
         )}
@@ -1113,32 +1101,32 @@ export function ReportTopicPanels({
             {filterCounts.all === 0 ? (
               <TopicEmptyState
                 icon={LayoutGrid}
-                title={hasAnything ? "ไม่มีอะไรตรงกับคำค้น" : "ยังไม่มีไฟล์ในหัวข้อนี้"}
-                description={hasAnything ? "ลองค้นด้วยคำอื่น" : "รูป เอกสาร และลิงก์ที่แนบมากับโพสต์ในหัวข้อนี้จะมารวมกันที่นี่"}
+                title={hasAnything ? tx.raw("k415") : tx.raw("k416")}
+                description={hasAnything ? tx.raw("k375") : tx.raw("k417")}
               />
             ) : (
               <>
                 {visibleImages.length > 0 && (
                   <div className="space-y-2">
-                    {sectionHeading("รูปภาพ", visibleImages.length)}
+                    {sectionHeading(tx.raw("k418"), visibleImages.length)}
                     {imagesGrid(visibleImages)}
                   </div>
                 )}
                 {visibleDocs.length > 0 && (
                   <div className="space-y-1.5">
-                    {sectionHeading("เอกสาร", visibleDocs.length)}
+                    {sectionHeading(tx.raw("k406"), visibleDocs.length)}
                     {visibleDocs.map((f, i) => docRow(f, `all-${f.image.id}-${i}`))}
                   </div>
                 )}
                 {visiblePinnedLinks.length > 0 && (
                   <div className="space-y-1.5">
-                    {sectionHeading("ลิงก์ปักหมุด", visiblePinnedLinks.length)}
+                    {sectionHeading(tx.raw("k419"), visiblePinnedLinks.length)}
                     {visiblePinnedLinks.map((l) => linkRow(l, `all-${l.id}`, true))}
                   </div>
                 )}
                 {visibleLinks.length > 0 && (
                   <div className="space-y-1.5">
-                    {sectionHeading("ลิงก์จากโพสต์", visibleLinks.length)}
+                    {sectionHeading(tx.raw("k410"), visibleLinks.length)}
                     {visibleLinks.map((l, i) => linkRow(l, `all-${l.url}-${i}`, false))}
                   </div>
                 )}
@@ -1163,7 +1151,7 @@ export function ReportTopicPanels({
         <AlbumFormDialog
           open={createAlbumOpen}
           onOpenChange={setCreateAlbumOpen}
-          title="สร้างอัลบั้มใหม่"
+          title={tx.raw("k388")}
           onSubmit={(name) => {
             // สร้างจากปุ่มอัปโหลดในแท็บไฟล์ก็เปิดอัลบั้มใหม่ให้เลย เพิ่มรูปต่อได้ทันที
             setFileFilter("albums");
@@ -1173,7 +1161,7 @@ export function ReportTopicPanels({
         <AlbumFormDialog
           open={!!newAlbumFor}
           onOpenChange={(v) => !v && setNewAlbumFor(null)}
-          title="สร้างอัลบั้มใหม่"
+          title={tx.raw("k388")}
           onSubmit={(name) => {
             const id = addAlbum(topic.id, name, viewingAsUserId);
             if (newAlbumFor) toggleAlbum(newAlbumFor, id);
@@ -1206,7 +1194,7 @@ export function ReportTopicPanels({
         {hasSchedule && (
           <StatCard
             icon={TriangleAlert}
-            label="ยังไม่ส่งวันนี้"
+            label={tx.raw("k420")}
             value={pendingTodayList.length}
             color={pendingTodayList.length > 0 ? "var(--chart-red)" : topic.color}
             title={
@@ -1218,9 +1206,9 @@ export function ReportTopicPanels({
             }
           />
         )}
-        <StatCard icon={MessageSquareText} label="โพสต์ทั้งหมด" value={stats.totalPosts} color={topic.color} />
-        <StatCard icon={MessageCircle} label="ความคิดเห็น" value={stats.totalReplies} color={topic.color} />
-        <StatCard icon={ThumbsUp} label="ปฏิกิริยา" value={stats.totalReactions} color={topic.color} />
+        <StatCard icon={MessageSquareText} label={tx.raw("k254")} value={stats.totalPosts} color={topic.color} />
+        <StatCard icon={MessageCircle} label={tx.raw("k421")} value={stats.totalReplies} color={topic.color} />
+        <StatCard icon={ThumbsUp} label={tx.raw("k422")} value={stats.totalReactions} color={topic.color} />
       </div>
 
       <div className="rounded-xl border border-[var(--line)] p-4">
@@ -1228,7 +1216,7 @@ export function ReportTopicPanels({
           <span className="flex items-center gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">
               <Trophy className="h-3.5 w-3.5" />
-              {hasSchedule ? "วินัยการส่งของสมาชิก" : "สถิติการโพสต์ของสมาชิก"}
+              {hasSchedule ? tx.raw("k423") : tx.raw("k424")}
             </p>
             {(hasSchedule ? stats.complianceRows.length : stats.contributors.length) > 0 && (
               <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
@@ -1240,9 +1228,7 @@ export function ReportTopicPanels({
               แล้วจะฟิลเตอร์เลือกโพสต์ที่ถูกหักคะแนน") — ไม่งั้นเป็นแค่แถวเฉยๆ
               ที่ดูไม่ออกว่ากดได้ จนกว่าจะมีคนบังเอิญลองกด */}
           {stickerEvents.length > 0 && (
-            <span className="text-[11px] text-[var(--ink-soft)] basis-full">
-              💡 กดชื่อคนเพื่อกรองดูว่าโพสต์ไหนของเขาถูกให้คะแนนบ้าง
-            </span>
+            <span className="text-[11px] text-[var(--ink-soft)] basis-full">{tx.raw("k425")}</span>
           )}
           {/* Only meaningful once there's a schedule to be "on time" against
               — the plain-post-count fallback for open rooms has no date
@@ -1270,7 +1256,7 @@ export function ReportTopicPanels({
 
         {hasSchedule ? (
           stats.complianceRows.length === 0 ? (
-            <p className="text-sm text-[var(--ink-soft)]">ห้องนี้ยังไม่มีสมาชิก</p>
+            <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k426")}</p>
           ) : (
             // ห้องที่คนเยอะไม่ดันความสูงของทั้งหน้าให้ยาวไม่จบไม่สิ้น ("ถ้ามี
             // คนเยอะมันจะล้นลงไปเรื่อยๆ") — ตรึงความสูงแล้วให้เลื่อนในกรอบ
@@ -1294,7 +1280,7 @@ export function ReportTopicPanels({
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       <span
-                        title={`ส่งตรงเวลา ${r.onTime} จาก ${r.trackedDays} รอบ (สาย/ไม่ส่งไม่นับ)`}
+                        title={tx("k427", { p0: String(r.onTime), p1: String(r.trackedDays) })}
                         className={cn(
                           "text-xs font-semibold tabular-nums whitespace-nowrap",
                           r.onTimeRate >= 80 ? "text-[var(--brand-green-dark)]" : r.onTimeRate >= 50 ? "text-[var(--chart-amber)]" : "text-[var(--chart-red)]"
@@ -1303,15 +1289,15 @@ export function ReportTopicPanels({
                         {r.onTimeRate}%
                       </span>
                       <div className="flex items-center gap-1 flex-wrap justify-end">
-                        <StatChip label="ตรงเวลา" value={r.onTime} tone="green" />
-                        {r.late > 0 && <StatChip label="สาย" value={r.late} tone="amber" />}
-                        {r.missed > 0 && <StatChip label="ไม่ส่ง" value={r.missed} tone="red" />}
+                        <StatChip label={tx.raw("k428")} value={r.onTime} tone="green" />
+                        {r.late > 0 && <StatChip label={tx.raw("k429")} value={r.late} tone="amber" />}
+                        {r.missed > 0 && <StatChip label={tx.raw("k430")} value={r.missed} tone="red" />}
                         {/* รอบที่ยังไม่ถึงเวลาส่ง (นับในตัวหาร % ด้วย — ส่งเช้าแล้วรอเย็น = 50%) */}
-                        {r.pending > 0 && <StatChip label="รอส่ง" value={r.pending} tone="gray" />}
+                        {r.pending > 0 && <StatChip label={tx.raw("k431")} value={r.pending} tone="gray" />}
                         {/* Days they did post but didn't attach enough photos for that
                             round — a subset flag on top of onTime/late, not a fourth
                             bucket (see ComplianceRow.attachmentIssues). */}
-                        {r.attachmentIssues > 0 && <StatChip label="แนบรูปไม่ครบ" value={r.attachmentIssues} tone="amber" />}
+                        {r.attachmentIssues > 0 && <StatChip label={tx.raw("k432")} value={r.attachmentIssues} tone="amber" />}
                       </div>
                     </div>
                   </div>
@@ -1320,7 +1306,7 @@ export function ReportTopicPanels({
             </div>
           )
         ) : stats.contributors.length === 0 ? (
-          <p className="text-sm text-[var(--ink-soft)]">ห้องนี้ยังไม่มีสมาชิก</p>
+          <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k426")}</p>
         ) : (
           <div className="max-h-[19rem] overflow-y-auto pr-1">
             {stats.contributors.map(({ user, count }) => {
@@ -1335,7 +1321,7 @@ export function ReportTopicPanels({
                     "flex w-full items-center justify-between gap-2 py-1.5 border-b last:border-0 border-[var(--line)] text-left rounded-md px-1.5 -mx-1.5 transition-colors",
                     selected ? "bg-[var(--accent)]" : "hover:bg-[var(--bg-soft)]"
                   )}
-                  title={userStickerCount > 0 ? `กดดูประวัติสติกเกอร์ของ ${user.name} (${userStickerCount} รายการ)` : undefined}
+                  title={userStickerCount > 0 ? tx("k433", { p0: String(user.name), p1: String(userStickerCount) }) : undefined}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <Avatar className="h-6 w-6 shrink-0">
@@ -1355,8 +1341,7 @@ export function ReportTopicPanels({
                     )}
                   </div>
                   <span className={cn("text-xs tabular-nums shrink-0 whitespace-nowrap", count === 0 ? "text-[var(--chart-red)] font-medium" : "text-[var(--ink-soft)]")}>
-                    {count} โพสต์
-                  </span>
+                    {count}{tx.raw("k434")}</span>
                 </button>
               );
             })}
@@ -1371,9 +1356,7 @@ export function ReportTopicPanels({
         <div className="rounded-xl border border-[var(--line)] p-4">
           <div className="flex items-center gap-2 flex-wrap mb-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">
-              <StickerIcon className="h-3.5 w-3.5" />
-              ประวัติสติกเกอร์ให้คะแนน
-              <span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
+              <StickerIcon className="h-3.5 w-3.5" />{tx.raw("k435")}<span className="text-xs font-normal text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-2 py-0.5">
                 {stickerFilterUserId
                   ? stickerEvents.filter((e) => e.recipientId === stickerFilterUserId).length
                   : stickerEvents.length}
@@ -1384,8 +1367,7 @@ export function ReportTopicPanels({
                 type="button"
                 onClick={() => setStickerFilterUserId(null)}
                 className="flex items-center gap-1 text-xs font-medium text-[var(--brand-green-dark)] bg-[var(--accent)] rounded-full px-2 py-0.5 hover:opacity-80"
-              >
-                กรอง: {getUser(stickerFilterUserId)?.name ?? "-"} ✕
+              >{tx.raw("k436")}{getUser(stickerFilterUserId)?.name ?? "-"} ✕
               </button>
             )}
           </div>
@@ -1406,9 +1388,9 @@ export function ReportTopicPanels({
                     <div className="min-w-0">
                       <p className="text-sm leading-snug">
                         <span className="font-medium">{sticker?.label ?? e.stickerId}</span>
-                        {" ให้ "}
-                        <span className="font-medium">{author?.name ?? "ไม่ทราบชื่อ"}</span>
-                        {" · บนโพสต์ "}
+                        {tx.raw("k437")}
+                        <span className="font-medium">{author?.name ?? tx.raw("k59")}</span>
+                        {tx.raw("k438")}
                         <Link
                           href={`/chat-report/report-feed?topic=${topic.id}&post=${e.post.id}`}
                           onClick={(ev) => {
@@ -1418,11 +1400,10 @@ export function ReportTopicPanels({
                           }}
                           className="text-[var(--brand-green-dark)] hover:underline"
                         >
-                          &ldquo;{e.post.title || "(ไม่มีหัวข้อ)"}&rdquo;
+                          &ldquo;{e.post.title || tx.raw("k439")}&rdquo;
                         </Link>
                       </p>
-                      <p className="text-xs text-[var(--ink-soft)] mt-0.5">
-                        โดย {actor?.name ?? "ไม่ทราบชื่อ"} · <TimeAgo date={e.createdAt} />
+                      <p className="text-xs text-[var(--ink-soft)] mt-0.5">{tx.raw("k440")}{actor?.name ?? tx.raw("k59")} · <TimeAgo date={e.createdAt} />
                       </p>
                     </div>
                   </div>
@@ -1448,13 +1429,13 @@ export function ReportTopicPanels({
                         onClick={() =>
                           setStickerUndo({
                             sticker: stickers.find((x) => x.id === e.stickerId),
-                            name: getUser(e.recipientId)?.name ?? "ไม่ทราบชื่อ",
+                            name: getUser(e.recipientId)?.name ?? tx.raw("k59"),
                             run: () => removeStickerReaction(e.post.id, e.id, viewingAsUserId),
                           })
                         }
                         className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--ink-faint)] hover:bg-[var(--bg-soft)] hover:text-[var(--chart-red)]"
-                        aria-label="ยกเลิกสติกเกอร์นี้"
-                        title="ยกเลิก (คืนคะแนน)"
+                        aria-label={tx.raw("k441")}
+                        title={tx.raw("k442")}
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>

@@ -91,6 +91,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 // A little "logo" per room instead of a flat hash mark. Priority: a custom
 // uploaded image wins > an explicitly picked icon > a department-derived
@@ -277,6 +278,7 @@ export function TopicSidebar({
    * control. */
   onCollapse?: () => void;
 }) {
+  const tx = useReportFeedTx();
   const posts = useReportFeedStore((s) => s.posts);
   const addTopic = useReportFeedStore((s) => s.addTopic);
   const removeTopic = useReportFeedStore((s) => s.removeTopic);
@@ -667,7 +669,7 @@ export function TopicSidebar({
     try {
       setLogoUrl((await uploadCompressedImage(file, 256, 0.85)).url);
     } catch {
-      toast.error("อัปโหลดโลโก้ไม่สำเร็จ — ลองใหม่อีกครั้ง");
+      toast.error(tx.raw("k271"));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -954,7 +956,7 @@ export function TopicSidebar({
   // (for the department-icon fallback) when editing, blank when creating new.
   const previewTopic: ReportTopic = {
     id: "preview",
-    name: name.trim() || "หัวข้อใหม่",
+    name: name.trim() || tx.raw("k272"),
     color,
     icon,
     logoUrl,
@@ -1320,7 +1322,7 @@ export function TopicSidebar({
               e.stopPropagation();
               toggleCollapsed(t.id);
             }}
-            aria-label={collapsed ? `ขยาย ${t.name}` : `ย่อ ${t.name}`}
+            aria-label={collapsed ? tx("k273", { p0: String(t.name) }) : tx("k274", { p0: String(t.name) })}
             className="shrink-0 flex h-3.5 w-3.5 items-center justify-center text-[var(--ink-soft)] hover:text-[var(--ink)]"
           >
             <ChevronRight className={cn("h-3 w-3 transition-transform", !collapsed && "rotate-90")} />
@@ -1381,25 +1383,25 @@ export function TopicSidebar({
                   )}
                 >
                   <span aria-hidden>⏰</span>
-                  {lateHoverCount > 0 && <span>เลยเวลา</span>}
+                  {lateHoverCount > 0 && <span>{tx.raw("k275")}</span>}
                 </span>
               }
             />
             <TooltipContent className="w-48 max-w-[calc(100vw-24px)] p-2" side="right">
               <p className="text-[11px] font-semibold leading-snug">
                 {viewerRoundIds.size === 0
-                  ? "ห้องนี้ไม่ใช่รอบที่คุณต้องส่ง"
+                  ? tx.raw("k276")
                   : lateHoverCount > 0
-                    ? `เลยเวลาส่งแล้ว ${lateHoverCount} รอบ`
+                    ? tx("k277", { p0: String(lateHoverCount) })
                     : pendingHoverCount > 0
-                      ? `เหลืออีก ${pendingHoverCount} รอบที่ต้องส่งวันนี้`
-                      : "ส่งครบทุกรอบวันนี้แล้ว"}
+                      ? tx("k278", { p0: String(pendingHoverCount) })
+                      : tx.raw("k279")}
               </p>
               <div className="mt-1.5 space-y-1 border-t border-white/15 pt-1.5">
                 {hoverRows.map((r) => (
                   <div key={r.id} className="flex items-center justify-between gap-1.5 text-[10px] leading-snug">
                     <span className="opacity-90 truncate">
-                      {r.label} <span className="opacity-60">· {r.time} น.</span>
+                      {r.label} <span className="opacity-60">· {r.time}{tx.raw("k280")}</span>
                     </span>
                     <span
                       className={cn(
@@ -1410,10 +1412,10 @@ export function TopicSidebar({
                         r.status === "na" && "bg-white/10 text-current opacity-50"
                       )}
                     >
-                      {r.status === "posted" && "✓ ส่งแล้ว"}
-                      {r.status === "late" && "เลยเวลา"}
-                      {r.status === "pending" && "ยังไม่ถึง"}
-                      {r.status === "na" && "ไม่ใช่ผู้ส่ง"}
+                      {r.status === "posted" && tx.raw("k281")}
+                      {r.status === "late" && tx.raw("k275")}
+                      {r.status === "pending" && tx.raw("k282")}
+                      {r.status === "na" && tx.raw("k283")}
                     </span>
                   </div>
                 ))}
@@ -1431,7 +1433,7 @@ export function TopicSidebar({
                 e.stopPropagation();
                 moveTopicStep(t, -1);
               }}
-              aria-label={`ย้าย ${t.name} ขึ้น`}
+              aria-label={tx("k284", { p0: String(t.name) })}
               className="flex h-3.5 w-4 items-center justify-center text-[var(--ink-soft)] hover:text-[var(--ink)]"
             >
               <ChevronUp className="h-3 w-3" />
@@ -1442,7 +1444,7 @@ export function TopicSidebar({
                 e.stopPropagation();
                 moveTopicStep(t, 1);
               }}
-              aria-label={`ย้าย ${t.name} ลง`}
+              aria-label={tx("k285", { p0: String(t.name) })}
               className="flex h-3.5 w-4 items-center justify-center text-[var(--ink-soft)] hover:text-[var(--ink)]"
             >
               <ChevronDown className="h-3 w-3" />
@@ -1469,8 +1471,8 @@ export function TopicSidebar({
               openCreate(t.id);
             }}
             className={cn("shrink-0 flex h-5 w-5 items-center justify-center rounded text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity", isMobile && "hidden")}
-            aria-label={`สร้างหัวข้อย่อยใต้ ${t.name}`}
-            title={`สร้างหัวข้อย่อยใต้ "${t.name}"`}
+            aria-label={tx("k286", { p0: String(t.name) })}
+            title={tx("k287", { p0: String(t.name) })}
           >
             <Plus className="h-3.5 w-3.5" />
           </button>
@@ -1492,8 +1494,8 @@ export function TopicSidebar({
                 : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto",
               isMobile && !favorited && !tourOnStarStep && "hidden"
             )}
-            aria-label={favorited ? `เลิกติดดาว ${t.name}` : `ติดดาว ${t.name}`}
-            title={favorited ? "เลิกติดดาว" : "ติดดาว"}
+            aria-label={favorited ? tx("k288", { p0: String(t.name) }) : tx("k289", { p0: String(t.name) })}
+            title={favorited ? tx.raw("k290") : tx.raw("k291")}
           >
             <Star className="h-3.5 w-3.5" fill={favorited ? "currentColor" : "none"} />
           </button>
@@ -1525,7 +1527,7 @@ export function TopicSidebar({
                           !hiddenForMe && "lg:opacity-0 lg:pointer-events-none lg:group-hover:opacity-100 lg:group-hover:pointer-events-auto"
                         )
                   )}
-                  aria-label={`ตัวเลือกหัวข้อ ${t.name}`}
+                  aria-label={tx("k292", { p0: String(t.name) })}
                 >
                   <MoreHorizontal className={isMobile ? "h-3 w-3" : "h-3.5 w-3.5"} />
                 </button>
@@ -1551,14 +1553,12 @@ export function TopicSidebar({
               {isMobile && canOpenDirectly && (
                 <DropdownMenuItem onClick={() => toggleFavoriteTopic(t.id, viewingAsUserId)}>
                   <Star className="h-3.5 w-3.5" fill={favorited ? "currentColor" : "none"} />
-                  {favorited ? "เลิกติดดาว" : "ติดดาว"}
+                  {favorited ? tx.raw("k290") : tx.raw("k291")}
                 </DropdownMenuItem>
               )}
               {isMobile && depth === 0 && canManageTopics && (
                 <DropdownMenuItem onClick={() => openCreate(t.id)}>
-                  <Plus className="h-3.5 w-3.5" />
-                  สร้างหัวข้อย่อย
-                </DropdownMenuItem>
+                  <Plus className="h-3.5 w-3.5" />{tx.raw("k293")}</DropdownMenuItem>
               )}
               {isMobile && (canOpenDirectly || (depth === 0 && canManageTopics)) && <DropdownMenuSeparator />}
               {/* Per-viewer notification preference — Discord's channel mute,
@@ -1570,26 +1570,18 @@ export function TopicSidebar({
                 <>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>
-                      {notifyPrefFor(t) === "off" ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
-                      การแจ้งเตือน
-                    </DropdownMenuSubTrigger>
+                      {notifyPrefFor(t) === "off" ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}{tx.raw("k294")}</DropdownMenuSubTrigger>
                     <DropdownMenuSubContent>
                       <DropdownMenuRadioGroup
                         value={notifyPrefFor(t)}
                         onValueChange={(v) => v && setNotifyPreference(t.id, viewingAsUserId, v as "all" | "mentions" | "off")}
                       >
                         <DropdownMenuRadioItem value="all">
-                          <Bell className="h-3.5 w-3.5" />
-                          ทุกโพสต์
-                        </DropdownMenuRadioItem>
+                          <Bell className="h-3.5 w-3.5" />{tx.raw("k295")}</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="mentions">
-                          <AtSign className="h-3.5 w-3.5" />
-                          เฉพาะที่กล่าวถึงฉัน
-                        </DropdownMenuRadioItem>
+                          <AtSign className="h-3.5 w-3.5" />{tx.raw("k296")}</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="off">
-                          <BellOff className="h-3.5 w-3.5" />
-                          ปิดการแจ้งเตือน
-                        </DropdownMenuRadioItem>
+                          <BellOff className="h-3.5 w-3.5" />{tx.raw("k297")}</DropdownMenuRadioItem>
                       </DropdownMenuRadioGroup>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
@@ -1601,9 +1593,7 @@ export function TopicSidebar({
                   already covers this, so no separate shortcut here. */}
               {canEditReportTopic(t.visibility, viewingAsUserId) && (
                 <DropdownMenuItem onClick={() => openEdit(t)}>
-                  <Pencil className="h-3.5 w-3.5" />
-                  แก้ไขหัวข้อ
-                </DropdownMenuItem>
+                  <Pencil className="h-3.5 w-3.5" />{tx.raw("k298")}</DropdownMenuItem>
               )}
               {canEditReportTopic(t.visibility, viewingAsUserId) && onOpenSettings && (
                 // ไอคอนฟันเฟืองธรรมดา (Settings) — เดิมใช้ Settings2 (คนละ
@@ -1613,21 +1603,17 @@ export function TopicSidebar({
                 // การกระทำให้เลือก ไม่ใช่แค่ตั้งค่าอย่างเดียว จุดที่ไม่ตรงกัน
                 // จริง ๆ คือไอคอนของตัวเลือก "ตั้งค่าห้อง" เอง
                 <DropdownMenuItem onClick={() => onOpenSettings(t.id)}>
-                  <Settings className="h-3.5 w-3.5" />
-                  ตั้งค่าห้อง
-                </DropdownMenuItem>
+                  <Settings className="h-3.5 w-3.5" />{tx.raw("k299")}</DropdownMenuItem>
               )}
               {depth > 0 && (
                 <DropdownMenuItem onClick={() => toggleHiddenTopic(t.id, viewingAsUserId)}>
                   {hiddenForMe ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  {hiddenForMe ? "แสดงในเมนู" : "ซ่อนจากเมนู"}
+                  {hiddenForMe ? tx.raw("k300") : tx.raw("k301")}
                 </DropdownMenuItem>
               )}
               {canManageTopics && (
                 <DropdownMenuItem variant="destructive" onClick={() => setDeleteTarget(t.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                  ลบหัวข้อ
-                </DropdownMenuItem>
+                  <Trash2 className="h-3.5 w-3.5" />{tx.raw("k302")}</DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -1742,7 +1728,7 @@ export function TopicSidebar({
           of which used to draw in the same tight space. */}
       <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
         <div className="flex items-center gap-1">
-          <p className="text-[15px] font-semibold">หัวข้อ</p>
+          <p className="text-[15px] font-semibold">{tx.raw("k303")}</p>
         </div>
         {canManageTopics && (
           <div className="flex items-center gap-1.5">
@@ -1760,9 +1746,7 @@ export function TopicSidebar({
                     setDropIndicator(null);
                     setReorderMode(false);
                   }}
-                >
-                  ยกเลิก
-                </Button>
+                >{tx.raw("k63")}</Button>
                 <Button
                   size="sm"
                   className="h-8 gap-1 rounded-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white px-3.5 text-xs"
@@ -1774,9 +1758,7 @@ export function TopicSidebar({
                     setReorderMode(false);
                   }}
                 >
-                  <Check className="h-3.5 w-3.5" />
-                  เสร็จ
-                </Button>
+                  <Check className="h-3.5 w-3.5" />{tx.raw("k304")}</Button>
               </>
             ) : (
               <>
@@ -1789,14 +1771,14 @@ export function TopicSidebar({
                           setPendingTopics(null); // defensive — should already be null, see "เสร็จ"/"ยกเลิก"
                           setReorderMode(true);
                         }}
-                        aria-label="จัดลำดับห้อง"
+                        aria-label={tx.raw("k305")}
                         className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] transition-colors"
                       >
                         <GripVertical className="h-4 w-4" />
                       </button>
                     }
                   />
-                  <TooltipContent className="text-xs">จัดลำดับห้อง</TooltipContent>
+                  <TooltipContent className="text-xs">{tx.raw("k305")}</TooltipContent>
                 </Tooltip>
                 <Button
                   size="sm"
@@ -1808,9 +1790,7 @@ export function TopicSidebar({
                   className="h-8 gap-1 rounded-full border-[var(--brand-green)]/50 text-[var(--brand-green-dark)] hover:bg-[var(--accent)] hover:border-[var(--brand-green)] px-3.5 text-xs transition-transform active:scale-[0.99]"
                   onClick={() => openCreate()}
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  หัวข้อใหม่
-                </Button>
+                  <Plus className="h-3.5 w-3.5" />{tx.raw("k272")}</Button>
               </>
             )}
           </div>
@@ -1821,7 +1801,7 @@ export function TopicSidebar({
       <NewMentionsScroll className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2.5 space-y-1">
         {favoriteTopics.length > 0 && (
           <>
-            <p className="px-2.5 pt-1 pb-1 text-[11px] font-semibold text-[var(--ink-soft)] uppercase tracking-wide">รายการโปรด</p>
+            <p className="px-2.5 pt-1 pb-1 text-[11px] font-semibold text-[var(--ink-soft)] uppercase tracking-wide">{tx.raw("k306")}</p>
             {favoriteTopics.map((t) => renderTopicRow(t))}
             {/* Spacing instead of a full-contrast rule — a hairline this close
             to the section above and the one below it read as one more hard
@@ -1832,12 +1812,12 @@ export function TopicSidebar({
           </>
         )}
         {topLevelTopics.length > 0 && (
-          <p className="px-2.5 pt-1 pb-1 text-[11px] font-semibold text-[var(--ink-soft)] uppercase tracking-wide">หัวข้อของฉัน</p>
+          <p className="px-2.5 pt-1 pb-1 text-[11px] font-semibold text-[var(--ink-soft)] uppercase tracking-wide">{tx.raw("k307")}</p>
         )}
         {topLevelTopics.map(renderTopicBranch)}
 
         {topics.length === 0 && (
-          <p className="text-xs text-[var(--ink-soft)] px-2.5 py-3">ยังไม่มีหัวข้อ กด + หัวข้อใหม่ เพื่อเริ่มต้น</p>
+          <p className="text-xs text-[var(--ink-soft)] px-2.5 py-3">{tx.raw("k308")}</p>
         )}
       </NewMentionsScroll>
       </div>
@@ -1851,23 +1831,21 @@ export function TopicSidebar({
         <button
           type="button"
           onClick={onCollapse}
-          title="ย่อหัวข้อ"
-          aria-label="ย่อหัวข้อ"
+          title={tx.raw("k309")}
+          aria-label={tx.raw("k309")}
           className="group absolute top-1/2 -right-3 -translate-y-1/2 z-10 hidden lg:flex h-7 items-center gap-1.5 rounded-full border border-[var(--line)] bg-white pl-1.5 pr-1.5 text-[var(--ink-soft)] shadow-sm transition-colors hover:border-[var(--brand-green)]/50 hover:bg-[var(--accent)] hover:text-[var(--brand-green-dark)] hover:pr-3"
         >
           <ChevronLeft className="h-4 w-4 shrink-0" />
-          <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width] duration-200 group-hover:max-w-[64px]">
-            หัวข้อ
-          </span>
+          <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width] duration-200 group-hover:max-w-[64px]">{tx.raw("k303")}</span>
         </button>
       )}
 
       <Dialog open={!!editor} onOpenChange={(open) => !open && setEditor(null)}>
         <DialogContent className="sm:max-w-lg p-0 gap-0 max-h-[85vh] flex flex-col overflow-hidden">
           <DialogHeader className="px-5 pt-5 pb-0">
-            <DialogTitle>{editor?.mode === "edit" ? "แก้ไขหัวข้อ" : "สร้างหัวข้อใหม่"}</DialogTitle>
+            <DialogTitle>{editor?.mode === "edit" ? tx.raw("k298") : tx.raw("k310")}</DialogTitle>
             <DialogDescription>
-              {isSubTopic ? "ตั้งชื่อและสีประจำห้อง — แก้ทีหลังได้เสมอ" : "ตั้งชื่อ สี และไอคอน/รูปประจำห้อง — แก้ทีหลังได้เสมอ"}
+              {isSubTopic ? tx.raw("k311") : tx.raw("k312")}
             </DialogDescription>
           </DialogHeader>
 
@@ -1889,16 +1867,16 @@ export function TopicSidebar({
 
             {/* ข้อมูลพื้นฐาน */}
             <div className="rounded-xl border border-[var(--line)] overflow-hidden">
-              <p className="px-3.5 py-2 text-xs font-semibold bg-[var(--bg-soft)] border-b border-[var(--line)]">ข้อมูลพื้นฐาน</p>
+              <p className="px-3.5 py-2 text-xs font-semibold bg-[var(--bg-soft)] border-b border-[var(--line)]">{tx.raw("k313")}</p>
               <div className="p-3.5 space-y-3.5">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-[var(--ink-soft)]">ชื่อหัวข้อ</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k314")}</Label>
                   <Input
                     ref={nameInputRef}
                     autoFocus
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="เช่น ทีมการเงิน"
+                    placeholder={tx.raw("k315")}
                     onKeyDown={(e) => e.key === "Enter" && save()}
                   />
                 </div>
@@ -1918,7 +1896,7 @@ export function TopicSidebar({
                         ย่อยต้องอยู่ในนี้ด้วยสิ"). Each button's own parent
                         picker below now only ever lists options at the one
                         tier that button actually means. */}
-                    <Label className="text-xs text-[var(--ink-soft)]">สร้างห้องแบบไหน</Label>
+                    <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k316")}</Label>
                     <div className={cn("grid gap-2", quickCreateParentId ? "grid-cols-2" : "grid-cols-3")}>
                       {/* Opened via a specific topic's own + (quickCreateParentId
                           set) — "ห้องใหม่แยกอิสระ" doesn't belong here at all: a
@@ -1938,14 +1916,14 @@ export function TopicSidebar({
                           )}
                         >
                           <Hash className="h-4 w-4" />
-                          <span className="text-xs font-medium">ห้องใหม่แยกอิสระ</span>
+                          <span className="text-xs font-medium">{tx.raw("k317")}</span>
                         </button>
                       )}
                       <button
                         type="button"
                         disabled={topLevelParentOptions.length === 0}
                         onClick={() => setCreateKind("sub")}
-                        title={topLevelParentOptions.length === 0 ? "ยังไม่มีหัวข้อหลักให้เลือก — สร้างหัวข้อหลักก่อน" : undefined}
+                        title={topLevelParentOptions.length === 0 ? tx.raw("k318") : undefined}
                         className={cn(
                           "flex flex-col items-center gap-1 rounded-lg border px-1.5 py-2.5 text-center transition-colors",
                           topLevelParentOptions.length === 0
@@ -1956,13 +1934,13 @@ export function TopicSidebar({
                         )}
                       >
                         <ChevronRight className="h-4 w-4" />
-                        <span className="text-xs font-medium">ห้องย่อย ชั้น 1</span>
+                        <span className="text-xs font-medium">{tx.raw("k319")}</span>
                       </button>
                       <button
                         type="button"
                         disabled={subParentOptions.length === 0}
                         onClick={() => setCreateKind("subsub")}
-                        title={subParentOptions.length === 0 ? "ยังไม่มีหัวข้อย่อยให้เลือก — สร้างหัวข้อย่อยก่อน" : undefined}
+                        title={subParentOptions.length === 0 ? tx.raw("k320") : undefined}
                         className={cn(
                           "flex flex-col items-center gap-1 rounded-lg border px-1.5 py-2.5 text-center transition-colors",
                           subParentOptions.length === 0
@@ -1973,7 +1951,7 @@ export function TopicSidebar({
                         )}
                       >
                         <ChevronsRight className="h-4 w-4" />
-                        <span className="text-xs font-medium">ห้องย่อย ชั้น 2</span>
+                        <span className="text-xs font-medium">{tx.raw("k321")}</span>
                       </button>
                     </div>
                     {createKind === "main" ? (
@@ -1983,9 +1961,7 @@ export function TopicSidebar({
                       // (itself holding "weekly-report"/"monthly-report") comes
                       // along automatically (delete any of them after if
                       // unwanted). No more "a-talk" alongside it.
-                      <p className="text-[11px] text-[var(--ink-soft)]">
-                        หัวข้อหลักไว้จัดหมวดหมู่เท่านั้น กดแชทเองไม่ได้ — มาพร้อมห้องย่อย &quot;daily-report&quot; (ที่มี &quot;weekly-report&quot;/&quot;monthly-report&quot; ซ้อนอยู่ข้างใน) ให้อัตโนมัติ
-                      </p>
+                      <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k322")}</p>
                     ) : createKind === "sub" ? (
                       <div className="space-y-1.5">
                         {/* Ties the label back to what the button said —
@@ -1993,7 +1969,7 @@ export function TopicSidebar({
                             plain sentence here so it's never just a number
                             to interpret ("งง ยุ" — the button label change
                             alone wasn't enough on its own). */}
-                        <p className="text-[11px] text-[var(--ink-soft)]">ห้องย่อยชั้น 1 — ซ้อนอยู่ใต้ห้องหลักโดยตรง เป็นห้องที่กดแชทได้เองเลย{quickCreateParentId ? "" : " เลือกห้องหลักที่จะซ้อนเข้าไป:"}</p>
+                        <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k323")}{quickCreateParentId ? "" : tx.raw("k324")}</p>
                         {quickCreateParentId ? (
                           // มาจากปุ่ม + ที่หัวข้อใดหัวข้อหนึ่งโดยตรง (openCreate(t.id))
                           // — รู้อยู่แล้วว่าจะซ้อนใต้หัวข้อไหน ไม่ต้องโชว์ดรอปดาวน์
@@ -2001,15 +1977,14 @@ export function TopicSidebar({
                           // เลยมันเยอะเกินไป") — อยากได้หัวข้ออื่น ปิดแล้วกด
                           // "+ หัวข้อใหม่" จากแถบด้านล่างแทน
                           <p className="flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2 text-[12.5px] text-[var(--ink)]">
-                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-soft)]" />
-                            ซ้อนอยู่ใต้หัวข้อ &quot;{topics.find((t) => t.id === quickCreateParentId)?.name}&quot;
+                            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-soft)]" />{tx.raw("k325")}{topics.find((t) => t.id === quickCreateParentId)?.name}&quot;
                           </p>
                         ) : topLevelParentOptions.length === 0 ? (
-                          <p className="text-[11px] text-[var(--ink-soft)]">ยังไม่มีหัวข้อหลักในระบบเลย — สร้างหัวข้อหลักก่อนอันนี้ แล้วค่อยกลับมาสร้างหัวข้อย่อยใต้มันทีหลังได้</p>
+                          <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k326")}</p>
                         ) : (
                           <Select value={parentId ?? ""} onValueChange={(v) => v && setParentId(v)}>
                             <SelectTrigger className="w-full">
-                              <SelectValue>{parentId ? topics.find((t) => t.id === parentId)?.name : "เลือกหัวข้อหลัก..."}</SelectValue>
+                              <SelectValue>{parentId ? topics.find((t) => t.id === parentId)?.name : tx.raw("k327")}</SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                               {topLevelParentOptions.map((t) => (
@@ -2028,17 +2003,17 @@ export function TopicSidebar({
                             sub-topic somewhere else entirely? That's what the
                             top-right "+ สร้างหัวข้อ" button (no quickCreateParentId,
                             full company-wide grouped list below) is for. */}
-                        <p className="text-[11px] text-[var(--ink-soft)]">ห้องย่อยชั้น 2 — ซ้อนอยู่ใต้ห้องย่อยชั้น 1 อีกที (ลึกสุด) เลือกห้องย่อยที่จะซ้อนเข้าไป:</p>
+                        <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k328")}</p>
                         {quickCreateParentId ? (
                           scopedSubParentOptions.length === 0 ? (
-                            <p className="text-[11px] text-[var(--ink-soft)]">หัวข้อ &quot;{topics.find((t) => t.id === quickCreateParentId)?.name}&quot; ยังไม่มีหัวข้อย่อยชั้น 1 เลย — สร้างหัวข้อย่อยชั้น 1 ก่อน แล้วค่อยกลับมาสร้างชั้น 2 ทีหลังได้</p>
+                            <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k329")}{topics.find((t) => t.id === quickCreateParentId)?.name}{tx.raw("k330")}</p>
                           ) : (
                             <Select value={parentId ?? ""} onValueChange={(v) => v && setParentId(v)}>
                               <SelectTrigger className="w-full">
                                 <SelectValue>
                                   {parentId
                                     ? topics.find((t) => t.id === parentId)?.name
-                                    : "เลือกหัวข้อย่อยที่จะซ้อนเข้าไป..."}
+                                    : tx.raw("k331")}
                                 </SelectValue>
                               </SelectTrigger>
                               <SelectContent>
@@ -2049,14 +2024,14 @@ export function TopicSidebar({
                             </Select>
                           )
                         ) : subParentOptions.length === 0 ? (
-                          <p className="text-[11px] text-[var(--ink-soft)]">ยังไม่มีหัวข้อย่อยในระบบเลย — สร้างหัวข้อย่อยชั้น 1 ก่อนอันนี้ แล้วค่อยกลับมาสร้างหัวข้อย่อยชั้น 2 ทีหลังได้</p>
+                          <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k332")}</p>
                         ) : (
                           <Select value={parentId ?? ""} onValueChange={(v) => v && setParentId(v)}>
                             <SelectTrigger className="w-full">
                               <SelectValue>
                                 {parentId
                                   ? topics.find((t) => t.id === parentId)?.name
-                                  : "เลือกหัวข้อย่อยที่จะซ้อนเข้าไป..."}
+                                  : tx.raw("k331")}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
@@ -2079,7 +2054,7 @@ export function TopicSidebar({
                                       className="flex w-full items-center gap-1 px-1.5 py-1 text-xs text-muted-foreground hover:text-[var(--ink)] cursor-pointer"
                                     >
                                       <ChevronRight className={cn("h-3 w-3 shrink-0 transition-transform", !collapsed && "rotate-90")} />
-                                      {parentName}
+                                      {parentName === "อื่นๆ" ? tx.label(parentName) : parentName}
                                     </button>
                                     {!collapsed && items.map((t) => (
                                       <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
@@ -2108,23 +2083,21 @@ export function TopicSidebar({
                   // งานได้ง่ายกว่า").
                   canPickParent && parentOptions.length > 0 && (
                     <div className="space-y-1.5">
-                      <Label className="text-xs text-[var(--ink-soft)]">หัวข้อนี้อยู่ภายใต้หัวข้อหลักไหน?</Label>
+                      <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k333")}</Label>
                       <p className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2 text-[13px] text-[var(--ink)]">
-                        {parentId ? topics.find((t) => t.id === parentId)?.name : "ไม่มี (หัวข้อนี้เป็นหัวข้อหลักเอง)"}
+                        {parentId ? topics.find((t) => t.id === parentId)?.name : tx.raw("k334")}
                       </p>
-                      <p className="text-[11px] text-[var(--ink-soft)]">
-                        จะย้ายหัวข้อนี้ไปที่อื่น ปิดหน้าต่างนี้แล้วลากในแถบข้าง (ปุ่ม ⠿ &quot;จัดลำดับห้อง&quot;) แทน
-                      </p>
+                      <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k335")}</p>
                     </div>
                   )
                 )}
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-[var(--ink-soft)]">คำอธิบาย (ถ้ามี)</Label>
+                  <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k336")}</Label>
                   <Textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="บอกคร่าวๆ ว่าหัวข้อนี้ไว้คุยเรื่องอะไร"
+                    placeholder={tx.raw("k337")}
                     rows={2}
                     className="resize-none"
                   />
@@ -2139,7 +2112,7 @@ export function TopicSidebar({
                 editable in settings, so this section only exists in create mode. */}
             {editor?.mode === "create" && (
               <div className="rounded-xl border border-[var(--line)] overflow-hidden">
-                <p className="px-3.5 py-2 text-xs font-semibold bg-[var(--bg-soft)] border-b border-[var(--line)]">รูปแบบห้อง</p>
+                <p className="px-3.5 py-2 text-xs font-semibold bg-[var(--bg-soft)] border-b border-[var(--line)]">{tx.raw("k338")}</p>
                 <div className="p-3.5 space-y-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -2154,7 +2127,7 @@ export function TopicSidebar({
                         <span className="text-xs font-semibold">Thread</span>
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--bg-soft)] text-[var(--ink-soft)]">Microsoft Teams</span>
                       </span>
-                      <span className="text-[11px] text-[var(--ink-soft)] leading-snug">แต่ละโพสต์เป็นการ์ดเต็ม พร้อมตอบกลับในเธรดใต้โพสต์</span>
+                      <span className="text-[11px] text-[var(--ink-soft)] leading-snug">{tx.raw("k339")}</span>
                     </button>
                     <button
                       type="button"
@@ -2168,10 +2141,10 @@ export function TopicSidebar({
                         <span className="text-xs font-semibold">Openchat</span>
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--bg-soft)] text-[var(--ink-soft)]">Discord</span>
                       </span>
-                      <span className="text-[11px] text-[var(--ink-soft)] leading-snug">ข้อความไหลต่อเนื่องเรียงเวลา เหมือนแชทกลุ่มทั่วไป</span>
+                      <span className="text-[11px] text-[var(--ink-soft)] leading-snug">{tx.raw("k340")}</span>
                     </button>
                   </div>
-                  <p className="text-[11px] text-[var(--ink-soft)]">🔒 เลือกแล้วแก้ไม่ได้ — เปลี่ยนได้เฉพาะห้องที่สร้างไว้ก่อนหน้านี้</p>
+                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k341")}</p>
                 </div>
               </div>
             )}
@@ -2181,22 +2154,21 @@ export function TopicSidebar({
                 ที่แสดงในแถบข้าง/หัวห้อง) ไม่ได้ใช้สีนี้มาสักพักแล้ว — เลือก
                 สีในนี้ไปก็ไม่มีผลอะไรให้เห็นจริงเลยสักที่ ("สีใช้งานไม่ได้") */}
             <div className="rounded-xl border border-[var(--line)] overflow-hidden">
-              <p className="px-3.5 py-2 text-xs font-semibold bg-[var(--bg-soft)] border-b border-[var(--line)]">รูปลักษณ์</p>
+              <p className="px-3.5 py-2 text-xs font-semibold bg-[var(--bg-soft)] border-b border-[var(--line)]">{tx.raw("k342")}</p>
               <div className="p-3.5 space-y-3.5">
                 {/* Sub-topics are text-only (Discord/Slack "# channel" style) —
                     no custom icon or logo upload, only a top-level topic gets one. */}
                 {!isSubTopic && (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs text-[var(--ink-soft)]">ไอคอน</Label>
+                      <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k343")}</Label>
                       {logoUrl && (
                         <button
                           type="button"
                           onClick={() => setLogoUrl(undefined)}
                           className="flex items-center gap-1 text-[11px] font-medium text-[var(--ink-soft)] hover:text-[var(--chart-red)]"
                         >
-                          <X className="h-3 w-3" /> เอารูปที่อัปโหลดออก
-                        </button>
+                          <X className="h-3 w-3" />{tx.raw("k344")}</button>
                       )}
                     </div>
                     <div className="flex flex-wrap gap-2 rounded-lg bg-[var(--bg-soft)] p-2">
@@ -2210,7 +2182,7 @@ export function TopicSidebar({
                               setIcon(key);
                               setLogoUrl(undefined);
                             }}
-                            aria-label={`เลือกไอคอน ${key}`}
+                            aria-label={tx("k345", { p0: String(key) })}
                             className={cn(
                               "h-8 w-8 rounded-full flex items-center justify-center transition-colors",
                               selected
@@ -2237,7 +2209,7 @@ export function TopicSidebar({
                       className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--brand-green-dark)] transition-colors disabled:opacity-50 pt-0.5"
                     >
                       <ImagePlus className="h-3.5 w-3.5" />
-                      {uploading ? "กำลังอัปโหลด..." : logoUrl ? "เปลี่ยนรูปโลโก้" : "หรืออัปโหลดรูปเป็นโลโก้ห้อง"}
+                      {uploading ? tx.raw("k346") : logoUrl ? tx.raw("k347") : tx.raw("k348")}
                     </button>
                   </div>
                 )}
@@ -2246,15 +2218,13 @@ export function TopicSidebar({
           </div>
 
           <DialogFooter className="mx-0 mb-0 px-5 py-3.5 border-t border-[var(--line)] bg-[var(--bg-soft)]">
-            <Button variant="outline" onClick={() => setEditor(null)}>
-              ยกเลิก
-            </Button>
+            <Button variant="outline" onClick={() => setEditor(null)}>{tx.raw("k63")}</Button>
             <Button
               className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
               disabled={!name.trim() || (editor?.mode === "create" && createKind !== "main" && !parentId)}
               onClick={save}
             >
-              {editor?.mode === "edit" ? "บันทึก" : "สร้างหัวข้อ"}
+              {editor?.mode === "edit" ? tx.raw("k269") : tx.raw("k349")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2263,14 +2233,12 @@ export function TopicSidebar({
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบหัวข้อนี้?</AlertDialogTitle>
-            <AlertDialogDescription>โพสต์รีพอตทั้งหมดในหัวข้อนี้จะถูกลบไปด้วย — ย้อนกลับไม่ได้</AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k350")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k351")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={confirmDelete}>
-              ลบหัวข้อ
-            </AlertDialogAction>
+            <AlertDialogCancel>{tx.raw("k63")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-[var(--chart-red)] hover:bg-red-700 text-white" onClick={confirmDelete}>{tx.raw("k302")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

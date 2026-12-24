@@ -6,22 +6,22 @@
     "description": "API ของเว็บ SmartBoss · API ระบบบุคคลอยู่ใน workforce-openapi.json\n\n**ผู้ใช้เว็บ** เข้าสู่ระบบที่ `POST /api/auth/login` ได้ cookie `sb_access` (ต่ออายุที่ `POST /api/auth/refresh`)\n**ระบบโฆษณา (n8n)** `/api/agent/*` ใช้ `Authorization: Bearer sbads_…` — ออกที่หน้า Google Ads › การเชื่อมต่อ n8n · ตัวอย่างการใช้ใน docs/ads-n8n-api.md\n**งานตั้งเวลา** `/api/cron/*` ใช้ `Authorization: Bearer <CRON_SECRET>`\n**เพดาน** 100 คำขอ/วินาที/IP — เกินได้ 429 พร้อม `Retry-After`\n**ข้อผิดพลาด** ตอบเป็น JSON มีข้อความใน `error`\n**ที่มาของ schema** ดู `x-schema`: typed = ชนิดในโค้ด, inferred = จากวิธีที่โค้ดใช้ค่า, manual = เขียนมือ"
   },
   "x-coverage": {
-    "operations": 227,
+    "operations": 245,
     "response": {
-      "typed": 201,
+      "typed": 218,
       "manual": 8,
-      "binary": 15,
+      "binary": 16,
       "redirect": 3,
       "pending": 0
     },
     "request": {
-      "typed": 29,
-      "inferred": 51,
+      "typed": 32,
+      "inferred": 55,
       "manual": 16,
-      "fields": 0,
+      "fields": 2,
       "free": 0,
-      "pending": 0,
-      "none": 131
+      "pending": 1,
+      "none": 139
     }
   },
   "components": {
@@ -9851,13 +9851,250 @@
         }
       }
     },
+    "/api/ai-assistant/draft": {
+      "post": {
+        "tags": [
+          "ai-assistant"
+        ],
+        "summary": "ปุ่มบนการ์ดร่างของผู้ช่วย AI — POST {id, action:\"confirm\"|\"reject\"}",
+        "description": "ปุ่มบนการ์ดร่างของผู้ช่วย AI — POST {id, action:\"confirm\"|\"reject\"}\nเบราว์เซอร์เรียกเมื่อคนกดเท่านั้น ไม่มีเครื่องมือ AI ตัวไหนมาถึงตรงนี้",
+        "x-source": "apps/web/app/api/ai-assistant/draft/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "draft": {
+                          "type": "object",
+                          "properties": {
+                            "link": {
+                              "type": "string"
+                            },
+                            "result": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "expired",
+                                "failed",
+                                "pending",
+                                "rejected",
+                                "running"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "expiresAt": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": "string"
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "value"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "id",
+                            "title",
+                            "expiresAt",
+                            "lines"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "draft"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "error": {
+                          "type": "string"
+                        },
+                        "draft": {
+                          "type": "object",
+                          "properties": {
+                            "link": {
+                              "type": "string"
+                            },
+                            "result": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "done",
+                                "expired",
+                                "failed",
+                                "pending",
+                                "rejected",
+                                "running"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "expiresAt": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": "string"
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "value"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "id",
+                            "title",
+                            "expiresAt",
+                            "lines"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "error"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "415": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "description": "ค่าที่โค้ดตรวจ: confirm | reject"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "inferred",
+          "response": "typed"
+        }
+      }
+    },
     "/api/ai-assistant": {
       "get": {
         "tags": [
           "ai-assistant"
         ],
-        "summary": "ประวัติคุยกับผู้ช่วย AI ของฉัน และสถานะเปิดใช้",
-        "description": "ประวัติคุยกับผู้ช่วย AI ของฉัน และสถานะเปิดใช้",
+        "summary": "ผู้ช่วย AI ลอยทุกหน้า (น้อง SmartBoss) — Boss (CEO) · พนักงานเมื่อบริษัทเปิดสวิตช์ · ข้อมูลเฉพาะบริษัทนั้น",
+        "description": "ผู้ช่วย AI ลอยทุกหน้า (น้อง SmartBoss) — Boss (CEO) · พนักงานเมื่อบริษัทเปิดสวิตช์ · ข้อมูลเฉพาะบริษัทนั้น\nGET            แชทของฉัน (allowed=false = ไม่ต้องแสดงปุ่ม)\nPOST {action:\"ask\", question, path, stream?}  ถาม · stream=true ตอบเป็นบรรทัด JSON ทีละส่วน\n       {t:\"delta\",v} ข้อความที่พิมพ์ต่อ · {t:\"reset\"} ทิ้งที่พิมพ์ไว้ · {t:\"done\",messages,drafts} · {t:\"error\",v}\nPOST {action:\"rate\", at, value}       ถูกใจ 1 / ไม่ถูกใจ -1 / เอาออก 0\nPOST {action:\"clear\"}                 ล้างแชทของฉัน\nการกดยืนยันร่างอยู่ที่ ./draft/route.ts",
         "x-source": "apps/web/app/api/ai-assistant/route.ts",
         "security": [
           {
@@ -9897,6 +10134,22 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "staff": {
+                            "type": "boolean"
+                          },
+                          "draftIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "rating": {
+                            "type": "number",
+                            "enum": [
+                              -1,
+                              1
+                            ]
                           }
                         },
                         "required": [
@@ -9921,6 +10174,89 @@
                         "thb",
                         "capThb"
                       ]
+                    },
+                    "staff": {
+                      "type": "boolean"
+                    },
+                    "quota": {
+                      "type": "object",
+                      "properties": {
+                        "used": {
+                          "type": "number"
+                        },
+                        "max": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "max"
+                      ]
+                    },
+                    "drafts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "link": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "done",
+                              "expired",
+                              "failed",
+                              "pending",
+                              "rejected",
+                              "running"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "value"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "id",
+                          "title",
+                          "expiresAt",
+                          "lines"
+                        ]
+                      }
+                    },
+                    "extras": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -9984,6 +10320,17 @@
                       "properties": {
                         "ok": {
                           "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
                         },
                         "messages": {
                           "type": "array",
@@ -10007,6 +10354,22 @@
                                 "items": {
                                   "type": "string"
                                 }
+                              },
+                              "staff": {
+                                "type": "boolean"
+                              },
+                              "draftIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "rating": {
+                                "type": "number",
+                                "enum": [
+                                  -1,
+                                  1
+                                ]
                               }
                             },
                             "required": [
@@ -10016,11 +10379,77 @@
                               "costThb"
                             ]
                           }
+                        },
+                        "drafts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "link": {
+                                "type": "string"
+                              },
+                              "result": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "done",
+                                  "expired",
+                                  "failed",
+                                  "pending",
+                                  "rejected",
+                                  "running"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "expiresAt": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": "string"
+                              },
+                              "lines": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "value": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "label",
+                                    "value"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "status",
+                              "id",
+                              "title",
+                              "expiresAt",
+                              "lines"
+                            ]
+                          }
+                        },
+                        "error": {
+                          "type": "string"
                         }
                       },
                       "required": [
                         "ok",
-                        "messages"
+                        "messages",
+                        "drafts"
                       ]
                     }
                   ]
@@ -10079,13 +10508,22 @@
                 "properties": {
                   "action": {
                     "type": "string",
-                    "description": "ค่าที่โค้ดตรวจ: ask | clear"
+                    "description": "ค่าที่โค้ดตรวจ: ask | clear | rate"
+                  },
+                  "at": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "number"
                   },
                   "question": {
                     "type": "string"
                   },
                   "path": {
                     "type": "string"
+                  },
+                  "stream": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -10165,6 +10603,15 @@
                           "type": "boolean"
                         },
                         "instantRequestReview": {
+                          "type": "boolean"
+                        },
+                        "staffAssistant": {
+                          "type": "boolean"
+                        },
+                        "staffDailyQuestions": {
+                          "type": "number"
+                        },
+                        "assistantDrafts": {
                           "type": "boolean"
                         }
                       },
@@ -10474,6 +10921,15 @@
                             },
                             "instantRequestReview": {
                               "type": "boolean"
+                            },
+                            "staffAssistant": {
+                              "type": "boolean"
+                            },
+                            "staffDailyQuestions": {
+                              "type": "number"
+                            },
+                            "assistantDrafts": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -10732,6 +11188,15 @@
                                   "type": "boolean"
                                 },
                                 "instantRequestReview": {
+                                  "type": "boolean"
+                                },
+                                "staffAssistant": {
+                                  "type": "boolean"
+                                },
+                                "staffDailyQuestions": {
+                                  "type": "number"
+                                },
+                                "assistantDrafts": {
                                   "type": "boolean"
                                 }
                               },
@@ -11010,6 +11475,15 @@
                                   "type": "boolean"
                                 },
                                 "instantRequestReview": {
+                                  "type": "boolean"
+                                },
+                                "staffAssistant": {
+                                  "type": "boolean"
+                                },
+                                "staffDailyQuestions": {
+                                  "type": "number"
+                                },
+                                "assistantDrafts": {
                                   "type": "boolean"
                                 }
                               },
@@ -11306,6 +11780,15 @@
                   "instantRequestReview": {
                     "type": "boolean"
                   },
+                  "staffAssistant": {
+                    "type": "boolean"
+                  },
+                  "staffDailyQuestions": {
+                    "type": "number"
+                  },
+                  "assistantDrafts": {
+                    "type": "boolean"
+                  },
                   "projectId": {
                     "type": "string"
                   },
@@ -11561,18 +12044,95 @@
                     "properties": {
                       "token": {
                         "type": "string"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "email": {
-                        "type": "string"
-                      },
-                      "password": {
-                        "type": "string"
                       }
                     }
                   }
+                ]
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "typed",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/auth/line/invite": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "ผูกบัญชี LINE ด้วยลิงก์จากฝ่ายบุคคล + เลขท้ายเบอร์โทร แล้วออกเซสชันแบบเดียวกับเข้าผ่าน LINE (lib/line-invite.ts)",
+        "description": "ผูกบัญชี LINE ด้วยลิงก์จากฝ่ายบุคคล + เลขท้ายเบอร์โทร แล้วออกเซสชันแบบเดียวกับเข้าผ่าน LINE (lib/line-invite.ts)",
+        "x-source": "apps/web/app/api/auth/line/invite/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "avatarUrl"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "user"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "idToken": {
+                    "type": "string"
+                  },
+                  "last4": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "idToken",
+                  "last4"
                 ]
               }
             }
@@ -12366,6 +12926,65 @@
                         "description": "ค่าที่โค้ดตรวจ: it"
                       },
                       "bossTitle": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "typed",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/auth/worker": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "คนงานสแกน QR ที่หัวหน้าเปิดให้ (23/12/2569) — ใช้ได้ครั้งเดียว หมดอายุใน 5 นาที เครื่องเก่าหลุดทันที",
+        "description": "คนงานสแกน QR ที่หัวหน้าเปิดให้ (23/12/2569) — ใช้ได้ครั้งเดียว หมดอายุใน 5 นาที เครื่องเก่าหลุดทันที",
+        "x-source": "apps/web/app/api/auth/worker/route.ts",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "token": {
                         "type": "string"
                       }
                     }
@@ -24505,7 +25124,7 @@
             "name": "task",
             "in": "query",
             "required": false,
-            "description": "ค่าที่โค้ดตรวจ: all | attendance-chat | attendance-shift-end | boss-brief | chat-media | expense-reminder | holidays | late-alerts | maintenance-score | notes | ot-pending | performance | pm-notify | project-reminders | reminders | requests | score-final | score-hourly | swap-forfeit | work-orders",
+            "description": "ค่าที่โค้ดตรวจ: all | attendance-chat | attendance-shift-end | boss-brief | chat-media | expense-reminder | holidays | late-alerts | maintenance-score | notes | ot-pending | performance | pm-notify | project-reminders | reminders | requests | score-final | score-hourly | swap-forfeit | trial-remind | work-orders",
             "schema": {
               "type": "string"
             }
@@ -24581,12 +25200,15 @@
                 "ads.homeBase",
                 "ads.homeReport",
                 "ads.proposals",
+                "approvals.entry",
+                "approvals.list",
                 "call.accountOfEmployment",
                 "call.approvedRequests",
                 "call.assessmentsFromDb",
                 "call.attendanceReport",
                 "call.billingStatus",
                 "call.changeLog",
+                "call.clockFree",
                 "call.commissionMonth",
                 "call.commissionTierScores",
                 "call.dayOffOverrides",
@@ -24596,9 +25218,11 @@
                 "call.gradeCommissionColumn",
                 "call.holderCandidates",
                 "call.homeOrg",
+                "call.homeStep",
                 "call.internPeriod",
                 "call.interns",
                 "call.leaveHistory",
+                "call.leaveScope",
                 "call.leaveUsage",
                 "call.meetingUser",
                 "call.moduleEnabled",
@@ -24642,6 +25266,8 @@
                 "call.scoreQueue",
                 "call.shiftUsage",
                 "call.staffOtEditState",
+                "call.startingLater",
+                "call.stepAfter",
                 "call.unlinkedPeople",
                 "call.userCreatedDates",
                 "call.userEvents",
@@ -24656,6 +25282,7 @@
                 "call.workerRateOn",
                 "cf.file",
                 "cf.home",
+                "cf.meaning",
                 "cf.storage",
                 "cf.trash",
                 "dw.clock",
@@ -24727,7 +25354,10 @@
                 "salary.runDetail",
                 "salary.runReport",
                 "salary.settings",
-                "salary.slip"
+                "salary.slip",
+                "start.invite",
+                "start.team",
+                "start.workplace"
               ]
             },
             "description": "ชื่อชุดข้อมูล · call.* และ account.call.* ส่งอาร์กิวเมนต์เรียงลำดับเป็น JSON array ใน args"
@@ -25871,6 +26501,9 @@
                             }
                           ]
                         },
+                        "self": {
+                          "type": "boolean"
+                        },
                         "state": {}
                       },
                       "required": [
@@ -25879,6 +26512,7 @@
                         "total",
                         "dismissed",
                         "trialDaysLeft",
+                        "self",
                         "state"
                       ]
                     },
@@ -25947,12 +26581,50 @@
                 },
                 "boss": {
                   "type": "string"
+                },
+                "clock": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "waiting"
+                      ]
+                    }
+                  ]
+                },
+                "self": {
+                  "type": "boolean"
+                },
+                "rights": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mine": {},
+                        "byRole": {}
+                      },
+                      "required": [
+                        "mine",
+                        "byRole"
+                      ]
+                    }
+                  ]
                 }
               },
               "required": [
                 "org",
                 "me",
-                "boss"
+                "boss",
+                "clock",
+                "self",
+                "rights"
               ]
             }
           },
@@ -29482,6 +30154,33 @@
               ]
             }
           },
+          "approvals.entry": {
+            "response": {
+              "type": "object",
+              "properties": {
+                "show": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "show"
+              ]
+            }
+          },
+          "approvals.list": {
+            "response": {
+              "type": "object",
+              "properties": {
+                "groups": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "required": [
+                "groups"
+              ]
+            }
+          },
           "call.accountOfEmployment": {
             "args": [
               {
@@ -30360,6 +31059,14 @@
               ]
             }
           },
+          "call.clockFree": {
+            "response": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
           "call.commissionMonth": {
             "args": [
               {
@@ -30911,6 +31618,94 @@
               ]
             }
           },
+          "call.homeStep": {
+            "response": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "check",
+                                "clock",
+                                "gift",
+                                "leave",
+                                "owner",
+                                "pin",
+                                "task",
+                                "team"
+                              ]
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "why": {
+                              "type": "string"
+                            },
+                            "action": {},
+                            "left": {
+                              "type": "string"
+                            },
+                            "more": {},
+                            "dismiss": {
+                              "type": "string",
+                              "enum": [
+                                "hide",
+                                "later"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "label",
+                            "icon",
+                            "title",
+                            "why"
+                          ]
+                        }
+                      ]
+                    },
+                    "trialDaysLeft": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "firstWeek": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "step",
+                    "trialDaysLeft",
+                    "firstWeek"
+                  ]
+                }
+              ]
+            }
+          },
           "call.internPeriod": {
             "args": [
               {
@@ -31108,6 +31903,26 @@
                   "after"
                 ]
               }
+            }
+          },
+          "call.leaveScope": {
+            "response": {
+              "type": "object",
+              "properties": {
+                "all": {
+                  "type": "boolean"
+                },
+                "employmentIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "all",
+                "employmentIds"
+              ]
             }
           },
           "call.leaveUsage": {
@@ -31738,14 +32553,17 @@
                     }
                   ]
                 },
+                "self": {
+                  "type": "boolean"
+                },
                 "state": {
                   "type": "object",
                   "properties": {
-                    "dismissed": {
-                      "type": "boolean"
-                    },
                     "modules": {}
-                  }
+                  },
+                  "required": [
+                    "modules"
+                  ]
                 }
               },
               "required": [
@@ -31754,6 +32572,7 @@
                 "total",
                 "dismissed",
                 "trialDaysLeft",
+                "self",
                 "state"
               ]
             }
@@ -35199,6 +36018,94 @@
               ]
             }
           },
+          "call.startingLater": {
+            "args": [
+              {
+                "name": "day",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "response": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "employmentId": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "employmentId",
+                  "from"
+                ]
+              }
+            }
+          },
+          "call.stepAfter": {
+            "args": [
+              {
+                "name": "from",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "response": {
+              "type": "object",
+              "properties": {
+                "done": {
+                  "type": "boolean"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "next": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "href": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "title",
+                        "href",
+                        "text"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "done"
+              ]
+            }
+          },
           "call.unlinkedPeople": {
             "response": {
               "type": "array",
@@ -35893,6 +36800,28 @@
               ]
             }
           },
+          "cf.meaning": {
+            "query": [
+              "q"
+            ],
+            "response": {
+              "type": "object",
+              "properties": {
+                "files": {
+                  "type": "array",
+                  "items": {}
+                },
+                "reports": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "required": [
+                "files",
+                "reports"
+              ]
+            }
+          },
           "cf.storage": {
             "response": {
               "anyOf": [
@@ -35992,6 +36921,9 @@
                     "data": {
                       "type": "object"
                     },
+                    "departments": {
+                      "type": "object"
+                    },
                     "otList": {
                       "type": "object"
                     }
@@ -36054,6 +36986,10 @@
                         }
                       ]
                     },
+                    "departments": {
+                      "type": "array",
+                      "items": {}
+                    },
                     "otList": {
                       "anyOf": [
                         {
@@ -36071,6 +37007,7 @@
                   },
                   "required": [
                     "data",
+                    "departments",
                     "otList"
                   ]
                 }
@@ -36677,6 +37614,9 @@
                     },
                     "data": {
                       "type": "object"
+                    },
+                    "noScanner": {
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -36712,12 +37652,16 @@
                         }
                       ]
                     },
+                    "noScanner": {
+                      "type": "boolean"
+                    },
                     "redirect": {
                       "type": "object"
                     }
                   },
                   "required": [
-                    "data"
+                    "data",
+                    "noScanner"
                   ]
                 }
               ]
@@ -36747,6 +37691,9 @@
                     },
                     "audit": {
                       "type": "object"
+                    },
+                    "panel": {
+                      "type": "object"
                     }
                   },
                   "required": [
@@ -36769,6 +37716,9 @@
                       "type": "object"
                     },
                     "audit": {
+                      "type": "object"
+                    },
+                    "panel": {
                       "type": "object"
                     }
                   },
@@ -36823,6 +37773,67 @@
                       "type": "array",
                       "items": {}
                     },
+                    "panel": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "userId": {
+                              "type": "string"
+                            },
+                            "active": {
+                              "type": "boolean"
+                            },
+                            "managed": {
+                              "type": "boolean"
+                            },
+                            "chat": {
+                              "type": "boolean"
+                            },
+                            "signedIn": {
+                              "type": "boolean"
+                            },
+                            "consented": {
+                              "type": "boolean"
+                            },
+                            "leftOn": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "closesLater": {
+                              "type": "boolean"
+                            },
+                            "employed": {
+                              "type": "boolean"
+                            },
+                            "devices": {},
+                            "prints": {}
+                          },
+                          "required": [
+                            "userId",
+                            "active",
+                            "managed",
+                            "chat",
+                            "signedIn",
+                            "consented",
+                            "leftOn",
+                            "closesLater",
+                            "employed",
+                            "devices",
+                            "prints"
+                          ]
+                        }
+                      ]
+                    },
                     "redirect": {
                       "type": "object"
                     },
@@ -36833,7 +37844,8 @@
                   "required": [
                     "res",
                     "m",
-                    "audit"
+                    "audit",
+                    "panel"
                   ]
                 }
               ]
@@ -42574,16 +43586,16 @@
                     "customStickers": {
                       "type": "object"
                     },
-                    "access": {
+                    "seeAll": {
+                      "type": "object"
+                    },
+                    "expenseFirst": {
                       "type": "object"
                     },
                     "formUsers": {
                       "type": "object"
                     },
                     "properties": {
-                      "type": "object"
-                    },
-                    "expenseSet": {
                       "type": "object"
                     },
                     "propCats": {
@@ -42595,7 +43607,7 @@
                     "doneFirstIds": {
                       "type": "object"
                     },
-                    "hiddenPending": {
+                    "hiddenPendingCount": {
                       "type": "object"
                     },
                     "creatorNames": {
@@ -42642,25 +43654,11 @@
                         "version"
                       ]
                     },
-                    "access": {
-                      "type": "object",
-                      "properties": {
-                        "seeAll": {
-                          "type": "boolean"
-                        },
-                        "userId": {
-                          "type": "string"
-                        },
-                        "caretakerPropertyIds": {},
-                        "expensePendingIds": {},
-                        "expenseRecordedIds": {},
-                        "ownPlanIds": {}
-                      },
-                      "required": [
-                        "seeAll",
-                        "userId",
-                        "caretakerPropertyIds"
-                      ]
+                    "seeAll": {
+                      "type": "boolean"
+                    },
+                    "expenseFirst": {
+                      "type": "boolean"
                     },
                     "formUsers": {
                       "type": "array",
@@ -42669,17 +43667,6 @@
                     "properties": {
                       "type": "array",
                       "items": {}
-                    },
-                    "expenseSet": {
-                      "type": "object",
-                      "properties": {
-                        "size": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "size"
-                      ]
                     },
                     "propCats": {
                       "type": "object",
@@ -42702,16 +43689,8 @@
                         "size"
                       ]
                     },
-                    "hiddenPending": {
-                      "type": "object",
-                      "properties": {
-                        "size": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "size"
-                      ]
+                    "hiddenPendingCount": {
+                      "type": "number"
                     },
                     "creatorNames": {
                       "type": "object",
@@ -42737,14 +43716,14 @@
                     "showHowto",
                     "directory",
                     "customStickers",
-                    "access",
+                    "seeAll",
+                    "expenseFirst",
                     "formUsers",
                     "properties",
-                    "expenseSet",
                     "propCats",
                     "doneStubRows",
                     "doneFirstIds",
-                    "hiddenPending",
+                    "hiddenPendingCount",
                     "creatorNames",
                     "builtRows",
                     "tagSuggestions"
@@ -44380,6 +45359,14 @@
                               "type": "string"
                             }
                           ]
+                        },
+                        "team": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {}
+                          ]
                         }
                       },
                       "required": [
@@ -44389,7 +45376,8 @@
                         "roleName",
                         "departmentName",
                         "email",
-                        "inviterName"
+                        "inviterName",
+                        "team"
                       ]
                     },
                     {
@@ -50944,6 +51932,303 @@
                 }
               ]
             }
+          },
+          "start.invite": {
+            "response": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "redirect": {
+                      "type": "string"
+                    },
+                    "orgName": {
+                      "type": "object"
+                    },
+                    "joined": {
+                      "type": "object"
+                    },
+                    "openTeamLinks": {
+                      "type": "object"
+                    },
+                    "lastExpires": {
+                      "type": "object"
+                    },
+                    "workplaceDone": {
+                      "type": "object"
+                    },
+                    "leads": {
+                      "type": "object"
+                    },
+                    "staffRights": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "redirect"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "orgName": {
+                      "type": "string"
+                    },
+                    "joined": {
+                      "type": "number"
+                    },
+                    "openTeamLinks": {
+                      "type": "number"
+                    },
+                    "lastExpires": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "workplaceDone": {
+                      "type": "boolean"
+                    },
+                    "leads": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "staffRights": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "can": {},
+                            "cannot": {}
+                          },
+                          "required": [
+                            "can",
+                            "cannot"
+                          ]
+                        }
+                      ]
+                    },
+                    "redirect": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "orgName",
+                    "joined",
+                    "openTeamLinks",
+                    "lastExpires",
+                    "workplaceDone",
+                    "leads",
+                    "staffRights"
+                  ]
+                }
+              ]
+            }
+          },
+          "start.team": {
+            "response": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "redirect": {
+                      "type": "string"
+                    },
+                    "ready": {
+                      "type": "object"
+                    },
+                    "workplaceDone": {
+                      "type": "object"
+                    },
+                    "departments": {
+                      "type": "object"
+                    },
+                    "people": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "redirect"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "workplaceDone": {
+                      "type": "boolean"
+                    },
+                    "departments": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "people": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "redirect": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "ready",
+                    "workplaceDone",
+                    "departments",
+                    "people"
+                  ]
+                }
+              ]
+            }
+          },
+          "start.workplace": {
+            "response": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "redirect": {
+                      "type": "string"
+                    },
+                    "orgName": {
+                      "type": "object"
+                    },
+                    "done": {
+                      "type": "object"
+                    },
+                    "site": {
+                      "type": "object"
+                    },
+                    "start": {
+                      "type": "object"
+                    },
+                    "end": {
+                      "type": "object"
+                    },
+                    "daysOff": {
+                      "type": "object"
+                    },
+                    "needLastName": {
+                      "type": "object"
+                    },
+                    "meClock": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "redirect"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "orgName": {
+                      "type": "string"
+                    },
+                    "done": {
+                      "type": "boolean"
+                    },
+                    "site": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "latitude": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "longitude": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "radius": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "latitude",
+                            "longitude",
+                            "radius"
+                          ]
+                        }
+                      ]
+                    },
+                    "start": {
+                      "type": "string"
+                    },
+                    "end": {
+                      "type": "string"
+                    },
+                    "daysOff": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          }
+                        }
+                      ]
+                    },
+                    "needLastName": {
+                      "type": "boolean"
+                    },
+                    "meClock": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    },
+                    "redirect": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "orgName",
+                    "done",
+                    "site",
+                    "start",
+                    "end",
+                    "daysOff",
+                    "needLastName",
+                    "meClock"
+                  ]
+                }
+              ]
+            }
           }
         }
       },
@@ -51010,12 +52295,15 @@
                 "ads.homeBase",
                 "ads.homeReport",
                 "ads.proposals",
+                "approvals.entry",
+                "approvals.list",
                 "call.accountOfEmployment",
                 "call.approvedRequests",
                 "call.assessmentsFromDb",
                 "call.attendanceReport",
                 "call.billingStatus",
                 "call.changeLog",
+                "call.clockFree",
                 "call.commissionMonth",
                 "call.commissionTierScores",
                 "call.dayOffOverrides",
@@ -51025,9 +52313,11 @@
                 "call.gradeCommissionColumn",
                 "call.holderCandidates",
                 "call.homeOrg",
+                "call.homeStep",
                 "call.internPeriod",
                 "call.interns",
                 "call.leaveHistory",
+                "call.leaveScope",
                 "call.leaveUsage",
                 "call.meetingUser",
                 "call.moduleEnabled",
@@ -51071,6 +52361,8 @@
                 "call.scoreQueue",
                 "call.shiftUsage",
                 "call.staffOtEditState",
+                "call.startingLater",
+                "call.stepAfter",
                 "call.unlinkedPeople",
                 "call.userCreatedDates",
                 "call.userEvents",
@@ -51085,6 +52377,7 @@
                 "call.workerRateOn",
                 "cf.file",
                 "cf.home",
+                "cf.meaning",
                 "cf.storage",
                 "cf.trash",
                 "dw.clock",
@@ -51156,7 +52449,10 @@
                 "salary.runDetail",
                 "salary.runReport",
                 "salary.settings",
-                "salary.slip"
+                "salary.slip",
+                "start.invite",
+                "start.team",
+                "start.workplace"
               ]
             },
             "description": "ชื่อชุดข้อมูล · call.* และ account.call.* ส่งอาร์กิวเมนต์เรียงลำดับเป็น JSON array ใน args"
@@ -51480,6 +52776,882 @@
         "x-schema": {
           "request": "none",
           "response": "binary"
+        }
+      }
+    },
+    "/api/line-inbox/{id}/messages": {
+      "post": {
+        "tags": [
+          "line-inbox"
+        ],
+        "summary": "ตอบกลับเข้ากลุ่ม LINE — multipart: clientKey + (text | stickerId+packageId | file)",
+        "description": "ตอบกลับเข้ากลุ่ม LINE — multipart: clientKey + (text | stickerId+packageId | file)",
+        "x-source": "apps/web/app/api/line-inbox/[id]/messages/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientKey": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "packageId": {
+                    "type": "string"
+                  },
+                  "stickerId": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "inferred",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/line-inbox/{id}": {
+      "get": {
+        "tags": [
+          "line-inbox"
+        ],
+        "summary": "GET /api/line-inbox/{id}",
+        "x-source": "apps/web/app/api/line-inbox/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "group": {
+                      "type": "object",
+                      "properties": {
+                        "connected": {
+                          "type": "boolean"
+                        },
+                        "freeReply": {
+                          "type": "boolean"
+                        },
+                        "orgId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "claimedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "memberCount": {
+                          "type": "number"
+                        },
+                        "partnerName": {
+                          "type": "string"
+                        },
+                        "partnerContact": {
+                          "type": "string"
+                        },
+                        "partnerNote": {
+                          "type": "string"
+                        },
+                        "assigneeId": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "claimedBy": {
+                          "type": "string"
+                        },
+                        "releasedAt": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          ]
+                        },
+                        "lastMessageAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "lastPreview": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "connected",
+                        "freeReply",
+                        "orgId",
+                        "name",
+                        "status",
+                        "id",
+                        "claimedAt",
+                        "memberCount",
+                        "partnerName",
+                        "partnerContact",
+                        "partnerNote",
+                        "assigneeId",
+                        "claimedBy",
+                        "releasedAt",
+                        "lastMessageAt",
+                        "lastPreview"
+                      ]
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "orgId": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "groupId": {
+                            "type": "string"
+                          },
+                          "senderName": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "fileUrl": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "previewUrl": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "fileName": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "fileSize": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ]
+                          },
+                          "fileStatus": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "stickerPackageId": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "stickerId": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "sendStatus": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "sendError": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "sentVia": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "billed": {
+                            "type": "number"
+                          },
+                          "unsentAt": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "userId",
+                          "orgId",
+                          "id",
+                          "direction",
+                          "createdAt",
+                          "kind",
+                          "groupId",
+                          "senderName",
+                          "text",
+                          "fileUrl",
+                          "previewUrl",
+                          "fileName",
+                          "fileSize",
+                          "fileStatus",
+                          "stickerPackageId",
+                          "stickerId",
+                          "sendStatus",
+                          "sendError",
+                          "sentVia",
+                          "billed",
+                          "unsentAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "group",
+                    "members",
+                    "messages"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      },
+      "patch": {
+        "tags": [
+          "line-inbox"
+        ],
+        "summary": "PATCH /api/line-inbox/{id}",
+        "x-source": "apps/web/app/api/line-inbox/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "inferred",
+          "response": "typed"
+        }
+      },
+      "delete": {
+        "tags": [
+          "line-inbox"
+        ],
+        "summary": "เลิกเชื่อมกลุ่ม",
+        "description": "เลิกเชื่อมกลุ่ม",
+        "x-source": "apps/web/app/api/line-inbox/[id]/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/line-inbox": {
+      "get": {
+        "tags": [
+          "line-inbox"
+        ],
+        "summary": "GET /api/line-inbox",
+        "x-source": "apps/web/app/api/line-inbox/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "staff": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "id"
+                        ]
+                      }
+                    },
+                    "quick": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "text"
+                        ]
+                      }
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    },
+                    "usage": {
+                      "type": "object",
+                      "properties": {
+                        "used": {
+                          "type": "number"
+                        },
+                        "limit": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "limit"
+                      ]
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "partnerName": {
+                            "type": "string"
+                          },
+                          "assigneeId": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "releasedAt": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            ]
+                          },
+                          "lastMessageAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "lastPreview": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "status",
+                          "id",
+                          "partnerName",
+                          "assigneeId",
+                          "releasedAt",
+                          "lastMessageAt",
+                          "lastPreview"
+                        ]
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "staff",
+                    "quick",
+                    "canManage",
+                    "usage",
+                    "groups",
+                    "counts"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "parameters": [
+          {
+            "name": "mine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/line-inbox/settings": {
+      "post": {
+        "tags": [
+          "line-inbox"
+        ],
+        "summary": "รหัสเชื่อมกลุ่มและข้อความสำเร็จรูป — เฉพาะคนมีสิทธิ์จัดการ",
+        "description": "รหัสเชื่อมกลุ่มและข้อความสำเร็จรูป — เฉพาะคนมีสิทธิ์จัดการ",
+        "x-source": "apps/web/app/api/line-inbox/settings/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "expiresAt"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "inferred",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/m/access": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "แท็บไหนมีของให้คนนี้ — ใช้ซ่อนแท็บเท่านั้น สิทธิ์จริงตรวจที่แต่ละเส้นเอง",
+        "description": "แท็บไหนมีของให้คนนี้ — ใช้ซ่อนแท็บเท่านั้น สิทธิ์จริงตรวจที่แต่ละเส้นเอง",
+        "x-source": "apps/web/app/api/m/access/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "work": {
+                      "type": "boolean"
+                    },
+                    "requests": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "work",
+                    "requests"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
         }
       }
     },
@@ -52863,6 +55035,869 @@
         }
       }
     },
+    "/api/m/reports": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "รายงานที่ฉันต้องส่งวันนี้และยังไม่ได้ส่ง",
+        "description": "รายงานที่ฉันต้องส่งวันนี้และยังไม่ได้ส่ง",
+        "x-source": "apps/web/app/api/m/reports/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "canView": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {}
+                        }
+                      },
+                      "required": [
+                        "canView",
+                        "items"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "canView": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "topicId": {
+                                "type": "string"
+                              },
+                              "roundId": {
+                                "type": "string"
+                              },
+                              "room": {
+                                "type": "string"
+                              },
+                              "round": {
+                                "type": "string"
+                              },
+                              "time": {
+                                "type": "string"
+                              },
+                              "late": {
+                                "type": "boolean"
+                              },
+                              "locked": {
+                                "type": "boolean"
+                              },
+                              "minImages": {
+                                "type": "number"
+                              },
+                              "maxImages": {
+                                "type": "number"
+                              },
+                              "template": {
+                                "type": "string"
+                              },
+                              "needsColor": {
+                                "type": "boolean"
+                              },
+                              "link": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "topicId",
+                              "roundId",
+                              "room",
+                              "round",
+                              "time",
+                              "late",
+                              "locked",
+                              "minImages",
+                              "maxImages",
+                              "template",
+                              "needsColor",
+                              "link"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "canView",
+                        "items"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      },
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "ส่งรายงานของรอบวันนี้ — สร้างโพสต์ด้วย addPost ของ report-feed-store (แจ้งเตือน/แท็กเดียวกับเว็บ)",
+        "description": "ส่งรายงานของรอบวันนี้ — สร้างโพสต์ด้วย addPost ของ report-feed-store (แจ้งเตือน/แท็กเดียวกับเว็บ)\nบันทึกผ่าน PUT /api/report-task/store/report-feed (ตรวจหัวข้อ/สีซ้ำ คะแนน AI ฯลฯ)",
+        "x-source": "apps/web/app/api/m/reports/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "late": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "late"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "topicId": {},
+                  "roundId": {},
+                  "title": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "fields",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/m/requests/files": {
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "แนบรูปใบเสร็จ/หลักฐาน — action เดียวกับฟอร์มบนเว็บ (ชนิดไฟล์ ขนาด ลายนิ้วมือกันเบิกซ้ำ อ่านใบเสร็จ)",
+        "description": "แนบรูปใบเสร็จ/หลักฐาน — action เดียวกับฟอร์มบนเว็บ (ชนิดไฟล์ ขนาด ลายนิ้วมือกันเบิกซ้ำ อ่านใบเสร็จ)",
+        "x-source": "apps/web/app/api/m/requests/files/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "duplicateOf": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "number"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "clearing",
+                              "evidence",
+                              "receipt",
+                              "slip"
+                            ]
+                          },
+                          "by": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          },
+                          "ai": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "number"
+                                      }
+                                    ]
+                                  },
+                                  "vat": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "number"
+                                      }
+                                    ]
+                                  },
+                                  "date": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "vendor": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "receiptNo": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "isReceipt": {
+                                    "type": "boolean"
+                                  },
+                                  "notes": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "fromName": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "fromAccount": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "string"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "date",
+                                  "vendor",
+                                  "receiptNo",
+                                  "isReceipt",
+                                  "notes"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "duplicateOf",
+                          "url",
+                          "name",
+                          "mime",
+                          "size",
+                          "sha256",
+                          "role",
+                          "by",
+                          "at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "files"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "pending",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/m/requests/new": {
+      "get": {
+        "tags": [
+          "m"
+        ],
+        "summary": "ตัวเลือกของฟอร์ม — ชุดเดียวกับหน้า /requests/new (ประเภทและรายชื่อขึ้นกับสิทธิ์)",
+        "description": "ตัวเลือกของฟอร์ม — ชุดเดียวกับหน้า /requests/new (ประเภทและรายชื่อขึ้นกับสิทธิ์)",
+        "x-source": "apps/web/app/api/m/requests/new/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kinds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "advance",
+                          "cash_advance",
+                          "contractor",
+                          "expense",
+                          "ot"
+                        ]
+                      }
+                    },
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "userId",
+                          "name"
+                        ]
+                      }
+                    },
+                    "otRates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label"
+                        ]
+                      }
+                    },
+                    "today": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kinds",
+                    "people",
+                    "otRates",
+                    "today"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "typed"
+        }
+      },
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "ดูตัวเลขก่อนส่ง (preview: true) หรือยื่นคำขอ — action เดียวกับฟอร์มบนเว็บ",
+        "description": "ดูตัวเลขก่อนส่ง (preview: true) หรือยื่นคำขอ — action เดียวกับฟอร์มบนเว็บ\nสิทธิ์ ยอด เพดาน วงเงิน ใบเสร็จ ผู้อนุมัติ แจ้งเตือน อยู่ใน action ทั้งหมด ที่นี่แค่ส่งค่าต่อ",
+        "x-source": "apps/web/app/api/m/requests/new/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "payHidden": {
+                          "type": "boolean"
+                        },
+                        "blocks": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "warns": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "approvers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "payHidden",
+                        "blocks",
+                        "warns",
+                        "approvers"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "id",
+                        "code"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "advance",
+                          "cash_advance",
+                          "contractor",
+                          "expense",
+                          "ot"
+                        ]
+                      },
+                      "beneficiaryUserId": {
+                        "type": "string"
+                      },
+                      "workDate": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "number"
+                      },
+                      "otStart": {
+                        "type": "string"
+                      },
+                      "otEnd": {
+                        "type": "string"
+                      },
+                      "otRateId": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "preview": {
+                        "type": "boolean"
+                      },
+                      "detail": {
+                        "type": "string"
+                      },
+                      "attachments": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "mime": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "number"
+                            },
+                            "sha256": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "type": "string",
+                              "enum": [
+                                "clearing",
+                                "evidence",
+                                "receipt",
+                                "slip"
+                              ]
+                            },
+                            "by": {
+                              "type": "string"
+                            },
+                            "at": {
+                              "type": "string"
+                            },
+                            "ai": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ]
+                                    },
+                                    "vat": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ]
+                                    },
+                                    "date": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "vendor": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "receiptNo": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "isReceipt": {
+                                      "type": "boolean"
+                                    },
+                                    "notes": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "fromName": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    "fromAccount": {
+                                      "anyOf": [
+                                        {
+                                          "type": "null"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "amount",
+                                    "date",
+                                    "vendor",
+                                    "receiptNo",
+                                    "isReceipt",
+                                    "notes"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "name",
+                            "mime",
+                            "size",
+                            "sha256",
+                            "role",
+                            "by",
+                            "at"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "typed",
+          "response": "typed"
+        }
+      }
+    },
     "/api/m/requests": {
       "get": {
         "tags": [
@@ -53030,13 +56065,318 @@
         }
       }
     },
+    "/api/m/tasks/act": {
+      "post": {
+        "tags": [
+          "m"
+        ],
+        "summary": "เดินงานของฉันจาก Mini App: เริ่มทำ / ติ๊กเช็คลิสต์ / ส่วนของฉันเสร็จ / ปิดงาน",
+        "description": "เดินงานของฉันจาก Mini App: เริ่มทำ / ติ๊กเช็คลิสต์ / ส่วนของฉันเสร็จ / ปิดงาน\nกติกาทั้งหมดคือ action ของ task-store (หน้าเว็บใช้ตัวเดียวกัน) · บันทึกผ่าน PUT /api/report-task/tasks\nส่ง \"สถานะที่ต้องการ\" (done) ไม่ใช่สลับ — กดซ้ำไม่ย้อนของที่เพิ่งติ๊ก",
+        "x-source": "apps/web/app/api/m/tasks/act/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "done",
+                            "in_progress",
+                            "todo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "status"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "done",
+                            "in_progress",
+                            "todo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "status"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "done",
+                            "in_progress",
+                            "todo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "status"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "done",
+                            "in_progress",
+                            "todo"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ok",
+                        "status"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต"
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "description": "ค่าที่โค้ดตรวจ: part | start | tick"
+                  },
+                  "itemId": {},
+                  "done": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-schema": {
+          "request": "fields",
+          "response": "typed"
+        }
+      }
+    },
     "/api/m/tasks": {
       "get": {
         "tags": [
           "m"
         ],
-        "summary": "งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App — ดูอย่างเดียว",
-        "description": "งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App — ดูอย่างเดียว\nปิดงานไม่ได้จากที่นี่: กติกาปิดงาน (รอตรวจ เช็คลิสต์ งานกลุ่ม มอบต่อ) อยู่ที่หน้างานบนเว็บ ไม่ทำซ้ำอีกชุด",
+        "summary": "งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App",
+        "description": "งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App\nกดเดินงานได้ที่ ./act (ใช้กติกาของ task-store ตัวเดียวกับหน้าเว็บ) · ใบงานซ่อมยังเปิดหน้าเว็บ",
         "x-source": "apps/web/app/api/m/tasks/route.ts",
         "security": [
           {
@@ -53126,18 +56466,57 @@
                                 "items": {
                                   "type": "object",
                                   "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
                                     "text": {
                                       "type": "string"
                                     },
                                     "done": {
                                       "type": "boolean"
+                                    },
+                                    "canTick": {
+                                      "type": "boolean"
                                     }
                                   },
                                   "required": [
+                                    "id",
                                     "text",
-                                    "done"
+                                    "done",
+                                    "canTick"
                                   ]
                                 }
+                              },
+                              "act": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "boolean"
+                                  },
+                                  "part": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  },
+                                  "close": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {}
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "part",
+                                  "close"
+                                ]
                               },
                               "link": {
                                 "type": "string"
@@ -54543,6 +57922,131 @@
         },
         "x-schema": {
           "request": "typed",
+          "response": "typed"
+        }
+      }
+    },
+    "/api/onboarding/next": {
+      "get": {
+        "tags": [
+          "onboarding"
+        ],
+        "summary": "แถบ \"เสร็จแล้ว ไปขั้นต่อไป\" ถามว่าข้อที่กำลังทำเสร็จหรือยัง (components/shell/step-done-bar.tsx)",
+        "description": "แถบ \"เสร็จแล้ว ไปขั้นต่อไป\" ถามว่าข้อที่กำลังทำเสร็จหรือยัง (components/shell/step-done-bar.tsx)",
+        "x-source": "apps/web/app/api/onboarding/next/route.ts",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "done": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "next": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "label",
+                            "title",
+                            "href",
+                            "text"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "done"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ไม่ได้รับอนุญาต",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-schema": {
+          "request": "none",
           "response": "typed"
         }
       }
@@ -56731,6 +60235,15 @@
                         },
                         "instantRequestReview": {
                           "type": "boolean"
+                        },
+                        "staffAssistant": {
+                          "type": "boolean"
+                        },
+                        "staffDailyQuestions": {
+                          "type": "number"
+                        },
+                        "assistantDrafts": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -56882,7 +60395,18 @@
                                 "costThb": {
                                   "type": "number"
                                 },
-                                "sources": {}
+                                "sources": {},
+                                "staff": {
+                                  "type": "boolean"
+                                },
+                                "draftIds": {},
+                                "rating": {
+                                  "type": "number",
+                                  "enum": [
+                                    -1,
+                                    1
+                                  ]
+                                }
                               },
                               "required": [
                                 "at",
@@ -57402,6 +60926,22 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "staff": {
+                                    "type": "boolean"
+                                  },
+                                  "draftIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "rating": {
+                                    "type": "number",
+                                    "enum": [
+                                      -1,
+                                      1
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -57825,7 +61365,18 @@
                                 "costThb": {
                                   "type": "number"
                                 },
-                                "sources": {}
+                                "sources": {},
+                                "staff": {
+                                  "type": "boolean"
+                                },
+                                "draftIds": {},
+                                "rating": {
+                                  "type": "number",
+                                  "enum": [
+                                    -1,
+                                    1
+                                  ]
+                                }
                               },
                               "required": [
                                 "at",
@@ -58435,6 +61986,22 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "staff": {
+                                    "type": "boolean"
+                                  },
+                                  "draftIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "rating": {
+                                    "type": "number",
+                                    "enum": [
+                                      -1,
+                                      1
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -58769,6 +62336,15 @@
                               "type": "boolean"
                             },
                             "instantRequestReview": {
+                              "type": "boolean"
+                            },
+                            "staffAssistant": {
+                              "type": "boolean"
+                            },
+                            "staffDailyQuestions": {
+                              "type": "number"
+                            },
+                            "assistantDrafts": {
                               "type": "boolean"
                             }
                           },
@@ -64436,6 +68012,17 @@
                       "parentId": {
                         "type": "string"
                       },
+                      "delegation": {
+                        "type": "object",
+                        "properties": {
+                          "fromUserId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fromUserId"
+                        ]
+                      },
                       "emojiReactions": {
                         "type": "object",
                         "additionalProperties": {}
@@ -66206,6 +69793,17 @@
                         },
                         "parentId": {
                           "type": "string"
+                        },
+                        "delegation": {
+                          "type": "object",
+                          "properties": {
+                            "fromUserId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "fromUserId"
+                          ]
                         },
                         "emojiReactions": {
                           "type": "object",
@@ -67987,6 +71585,17 @@
                         "parentId": {
                           "type": "string"
                         },
+                        "delegation": {
+                          "type": "object",
+                          "properties": {
+                            "fromUserId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "fromUserId"
+                          ]
+                        },
                         "emojiReactions": {
                           "type": "object",
                           "additionalProperties": {}
@@ -68538,13 +72147,97 @@
         }
       }
     },
+    "/api/webhooks/line/media/{id}": {
+      "get": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "รูป/ไฟล์ที่ตอบกลับไปในกลุ่ม LINE — เปิดได้ด้วยลิงก์ที่เซ็นแล้วเท่านั้น (อยู่ใต้ /api/webhooks/ ที่ proxy.ts ปล่อยผ่าน)",
+        "description": "รูป/ไฟล์ที่ตอบกลับไปในกลุ่ม LINE — เปิดได้ด้วยลิงก์ที่เซ็นแล้วเท่านั้น (อยู่ใต้ /api/webhooks/ ที่ proxy.ts ปล่อยผ่าน)\nเสิร์ฟเฉพาะข้อความขาออก · ปิดสวิตช์ = ลิงก์ใช้ไม่ได้",
+        "x-source": "apps/web/app/api/webhooks/line/media/[id]/route.ts",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "e",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "s",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "description": "ค่าที่โค้ดตรวจ: preview",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          }
+        },
+        "x-schema": {
+          "request": "none",
+          "response": "binary"
+        }
+      }
+    },
     "/api/webhooks/line": {
       "post": {
         "tags": [
           "webhooks"
         ],
         "summary": "LINE → SmartBoss: รับเหตุการณ์จาก LINE Messaging API (TOR แถว 105)",
-        "description": "LINE → SmartBoss: รับเหตุการณ์จาก LINE Messaging API (TOR แถว 105)\nยืนยันด้วยลายเซ็น x-line-signature (LINE_CHANNEL_SECRET) · ไม่ตั้งรหัส = 404 · อยู่ใต้ /api/webhooks/ ที่ proxy.ts ปล่อยผ่านโดยไม่ต้องมี session\nตอนนี้รับทราบและจดชนิดเหตุการณ์อย่างเดียว ไม่เก็บข้อความ",
+        "description": "LINE → SmartBoss: รับเหตุการณ์จาก LINE Messaging API (TOR แถว 105)\nยืนยันด้วยลายเซ็น x-line-signature (LINE_CHANNEL_SECRET) · ไม่ตั้งรหัส = 404 · อยู่ใต้ /api/webhooks/ ที่ proxy.ts ปล่อยผ่านโดยไม่ต้องมี session\nข้อความเก็บเฉพาะจากกลุ่มที่บริษัทเชื่อมไว้เอง (modules/line_inbox, TOR แถว 20) · แชทส่วนตัวกับ OA ไม่เก็บ",
         "x-source": "apps/web/app/api/webhooks/line/route.ts",
         "security": [],
         "responses": {
@@ -68640,6 +72333,24 @@
           },
           "429": {
             "description": "คำขอถี่เกินไป (เมื่อเปิดบังคับ)"
+          },
+          "500": {
+            "description": "ข้อผิดพลาด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
           }
         },
         "requestBody": {

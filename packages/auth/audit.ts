@@ -16,6 +16,8 @@ export type AuditAction =
   | "INVITE_CREATED"
   | "INVITE_REVOKED"
   | "INVITE_ACCEPTED"
+  | "ONBOARDING_WORKPLACE_SAVED"
+  | "ONBOARDING_PERSON_CHECKED"
   | "PASSWORD_RESET_BY_EMAIL"
   | "OWNERSHIP_TRANSFER_REQUESTED"
   | "OWNERSHIP_TRANSFER_CANCELLED"
@@ -35,6 +37,11 @@ export type AuditAction =
   | "LINE_LINK_CONFLICT"
   | "LINE_INVITE_CREATED"
   | "LINE_UNLINKED"
+  // ── แชทกลุ่ม LINE ของพาร์ทเนอร์ (TOR แถว 20, 44) ──
+  | "LINE_GROUP_CODE_CREATED"
+  | "LINE_GROUP_CLAIMED"
+  | "LINE_GROUP_UNCLAIMED"
+  | "LINE_GROUP_REPLY"
   // ── หลังบ้าน (/admin) ──
   | "USER_CREATED"
   | "USER_UPDATED"
@@ -74,6 +81,13 @@ export type AuditAction =
   | "SESSION_REVOKED"
   | "SESSION_IDLE_LOGOUT"
   | "LOGIN_NEW_DEVICE"
+  // ── คนงานไม่มีอีเมล (23/12/2569) ──
+  | "WORKER_ADDED"
+  | "WORKER_CHAT_CHANGED"
+  | "WORKER_QR_ISSUED"
+  | "WORKER_QR_LOGIN"
+  | "WORKER_FINGER_CONSENT"
+  | "WORKER_LEFT"
   // ── เปิดดู/ส่งออกข้อมูลเงินเดือน (ใครดูของใคร เมื่อไหร่) ──
   | "PAYSLIP_VIEWED"
   | "SALARY_PROFILE_VIEWED"
@@ -92,6 +106,11 @@ export type AuditAction =
   | "SALARY_CHANGED"
   // ── โมดูลรายงานและงาน ──
   | "REPORT_TASK_DATA_RESET"
+  // ── ผู้ช่วย AI ร่างรายการ (TOR แถว 117) ──
+  | "AI_DRAFT_CREATED"
+  | "AI_DRAFT_CONFIRMED"
+  | "AI_DRAFT_REFUSED"
+  | "AI_DRAFT_FAILED"
   // ── งานซ่อมบำรุง ──
   | "PM_UPDATED"
   | "PM_ROUND_CLOSED";
@@ -103,6 +122,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   INVITE_CREATED: "ส่งคำเชิญเข้าบริษัท",
   INVITE_REVOKED: "ยกเลิกคำเชิญ",
   INVITE_ACCEPTED: "รับคำเชิญเข้าบริษัท",
+  ONBOARDING_WORKPLACE_SAVED: "ตั้งที่ทำงานและเวลาทำงาน",
+  ONBOARDING_PERSON_CHECKED: "ตรวจข้อมูลคนที่เข้าร่วมทีม",
   PASSWORD_RESET_BY_EMAIL: "ตั้งรหัสผ่านใหม่ด้วยรหัสทางอีเมล",
   OWNERSHIP_TRANSFER_REQUESTED: "ขอโอนความเป็นเจ้าของบริษัท",
   OWNERSHIP_TRANSFER_CANCELLED: "ยกเลิกคำขอโอนเจ้าของ",
@@ -123,6 +144,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LINE_LINK_FAILED: "ผูกบัญชี LINE ไม่สำเร็จ",
   LINE_LINK_CONFLICT: "บัญชี LINE ถูกผูกกับคนอื่นแล้ว",
   LINE_INVITE_CREATED: "สร้างลิงก์ผูกบัญชี LINE",
+  LINE_GROUP_CODE_CREATED: "สร้างรหัสเชื่อมกลุ่ม LINE",
+  LINE_GROUP_CLAIMED: "เชื่อมกลุ่ม LINE",
+  LINE_GROUP_UNCLAIMED: "เลิกเชื่อมกลุ่ม LINE",
+  LINE_GROUP_REPLY: "ตอบข้อความในกลุ่ม LINE",
   LINE_UNLINKED: "ยกเลิกการผูกบัญชี LINE",
   USER_CREATED: "สร้างผู้ใช้",
   USER_UPDATED: "แก้ไขผู้ใช้",
@@ -179,6 +204,10 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PAYROLL_RUN_DELETED: "ลบรอบจ่าย",
   SALARY_CHANGED: "ปรับฐานเงินเดือน",
   REPORT_TASK_DATA_RESET: "ล้างข้อมูลงานทั้งหมด (โมดูลรายงานและงาน)",
+  AI_DRAFT_CREATED: "ผู้ช่วย AI ร่างรายการ",
+  AI_DRAFT_CONFIRMED: "ยืนยันรายการที่ AI ร่าง",
+  AI_DRAFT_REFUSED: "ไม่ทำรายการที่ AI ร่าง",
+  AI_DRAFT_FAILED: "ทำรายการที่ AI ร่างไม่สำเร็จ",
   PM_UPDATED: "แก้ไขแผน PM",
   PM_ROUND_CLOSED: "ปิดรอบ PM ที่หน้าแผน PM",
 

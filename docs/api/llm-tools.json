@@ -391,6 +391,102 @@
         },
         "additionalProperties": false
       }
+    },
+    {
+      "name": "draft_task",
+      "description": "ร่างงานใหม่บนบอร์ดงานให้ผู้ใช้ตรวจ — ยังไม่สร้างจนกว่าผู้ใช้กดยืนยันในการ์ด",
+      "availableWhen": "บริษัทเปิด \"ให้ AI ร่างรายการ\" (ปิดเป็นค่าเริ่มต้น) และคนถามมีสิทธิ์ทำเรื่องนั้นเอง · ร่างเท่านั้น คนต้องกดยืนยัน",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "หัวข้องาน"
+          },
+          "description": {
+            "type": "string",
+            "description": "รายละเอียด (ไม่มีก็เว้น)"
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ชื่อคนรับงาน (ว่าง = ผู้ใช้เอง)"
+          },
+          "due_date": {
+            "type": "string",
+            "description": "กำหนดส่ง YYYY-MM-DD (ค.ศ.) ตั้งแต่วันนี้เป็นต้นไป"
+          },
+          "priority": {
+            "type": "string",
+            "description": "critical | high | medium | low (ค่าเริ่มต้น medium)"
+          }
+        },
+        "required": [
+          "title",
+          "due_date"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "draft_leave_request",
+      "description": "ร่างใบลา/วันหยุดของผู้ใช้เอง (ทั้งวัน) — ยังไม่ยื่นจนกว่าผู้ใช้กดยืนยันในการ์ด",
+      "availableWhen": "บริษัทเปิด \"ให้ AI ร่างรายการ\" (ปิดเป็นค่าเริ่มต้น) และคนถามมีสิทธิ์ทำเรื่องนั้นเอง · ร่างเท่านั้น คนต้องกดยืนยัน",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "leave_type": {
+            "type": "string",
+            "description": "ชื่อประเภทการลา เช่น ลาป่วย ลากิจ Day-Off"
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "วันที่จะหยุด YYYY-MM-DD (ค.ศ.)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "เหตุผล"
+          }
+        },
+        "required": [
+          "leave_type",
+          "dates"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "draft_due_date_change",
+      "description": "ร่างคำขอเลื่อนกำหนดส่งของใบงานซ่อมบำรุงที่ผู้ใช้รับผิดชอบ (งานบนบอร์ดงานยังร่างไม่ได้) — ยังไม่ส่งจนกว่าผู้ใช้กดยืนยันในการ์ด",
+      "availableWhen": "บริษัทเปิด \"ให้ AI ร่างรายการ\" (ปิดเป็นค่าเริ่มต้น) และคนถามมีสิทธิ์ทำเรื่องนั้นเอง · ร่างเท่านั้น คนต้องกดยืนยัน",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "work_order_code": {
+            "type": "string",
+            "description": "เลขใบงาน เช่น WO-2569-0001"
+          },
+          "new_date": {
+            "type": "string",
+            "description": "กำหนดส่งใหม่ YYYY-MM-DD (ค.ศ.)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "เหตุผลที่ต้องเลื่อน"
+          }
+        },
+        "required": [
+          "work_order_code",
+          "new_date",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

@@ -12,6 +12,7 @@ import { RunAnalysisButton } from "@/modules/ads/components/ai-controls";
 import { ReportView } from "@/modules/ads/components/report-view";
 import { AdsPage, NoAccounts } from "@/modules/ads/components/page-shell";
 import { Section } from "@/modules/ads/components/ui";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function AdsAnalysisPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tx = await getAreaTx("ads-page");
   const session = await requireOrg();
   const spRaw = await searchParams;
   const sp = recordParams(spRaw);
@@ -29,7 +31,7 @@ export default async function AdsAnalysisPage({
   const { accounts, account, report, history } = data;
   if (!account) {
     return (
-      <AdsPage title="AI วิเคราะห์ผลโฆษณา" lastSynced={null}>
+      <AdsPage title={tx.raw("k1")} lastSynced={null}>
         <NoAccounts canConfigure={hasPermission(session, ADS_PERMS.admin)} />
       </AdsPage>
     );
@@ -39,7 +41,7 @@ export default async function AdsAnalysisPage({
   const compareParam = sp.get("compare") ?? "previous";
   return (
     <AdsPage
-      title="AI วิเคราะห์ผลโฆษณา"
+      title={tx.raw("k1")}
       lastSynced={account.lastSyncedAt}
       actions={<RunAnalysisButton customerId={account.customerId} from={period.from} to={period.to} compare={compareParam} />}
     >
@@ -50,14 +52,12 @@ export default async function AdsAnalysisPage({
           {report ? (
             <ReportView report={report} interactive />
           ) : (
-            <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-10 text-center text-sm text-(--ink-soft)">
-              ยังไม่มีรายงาน — เลือกช่วงเวลาแล้วกด “ให้ AI วิเคราะห์ใหม่”
-            </div>
+            <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-10 text-center text-sm text-(--ink-soft)">{tx.raw("k2")}</div>
           )}
         </div>
-        <Section title="ประวัติรายงาน">
+        <Section title={tx.raw("k3")}>
           {history.length === 0 ? (
-            <p className="text-sm text-(--ink-soft)">ยังไม่มี</p>
+            <p className="text-sm text-(--ink-soft)">{tx.raw("k4")}</p>
           ) : (
             <ul className="flex flex-col gap-1 text-sm">
               {history.map((h) => (
@@ -66,10 +66,10 @@ export default async function AdsAnalysisPage({
                     href={`/ads/analysis?customer_id=${account.customerId}&report=${h.id}`}
                     className={`block rounded-(--radius) px-2 py-1.5 hover:bg-(--bg-soft) ${h.id === report?.id ? "bg-[#EEF4FE] font-medium text-[#1A73E8]" : "text-(--ink)"}`}
                   >
-                    <div>{formatPeriod(h.period)}</div>
+                    <div>{formatPeriod(h.period, tx.en)}</div>
                     <div className="text-xs text-(--ink-soft)">
-                      {fmtDateTime(h.createdAt)}
-                      {h.createdBy === "schedule" ? " · อัตโนมัติ" : ""}
+                      {fmtDateTime(h.createdAt, tx.en)}
+                      {h.createdBy === "schedule" ? tx.raw("k5") : ""}
                     </div>
                   </Link>
                 </li>

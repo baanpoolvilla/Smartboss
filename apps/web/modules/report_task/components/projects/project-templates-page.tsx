@@ -27,12 +27,14 @@ import { fmtDay, todayBkk, useCompanyHolidays } from "./project-ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { useProjectsTx } from "@/lib/area-tx/projects";
 /**
  * แม่แบบโปรเจกต์ — สร้าง/แก้เองได้ (CEO + หัวหน้าแผนก)
  * งานในแม่แบบใช้ "เริ่มวันที่ n ของโปรเจกต์ + กี่วัน" และผู้รับผิดชอบเป็นตำแหน่ง · ลากแถบในตัวอย่างแทนพิมพ์ตัวเลขได้
  * แก้แม่แบบแล้วโปรเจกต์ที่สร้างไปแล้วไม่เปลี่ยน
  */
 export function ProjectTemplatesPage() {
+  const tx = useProjectsTx();
   const ceo = useCeoTitle();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const rawTemplates = useProjectStore((s) => s.templates);
@@ -63,15 +65,15 @@ export function ProjectTemplatesPage() {
   }
 
   // แก้แม่แบบก่อนโหลดจากเซิร์ฟเวอร์เสร็จ = ของที่แก้ถูกทับหาย — รอก่อน
-  if (!ready) return <p className="py-20 text-center text-sm text-[var(--ink-soft)]">กำลังโหลดแม่แบบ…</p>;
+  if (!ready) return <p className="py-20 text-center text-sm text-[var(--ink-soft)]">{tx.raw("k224")}</p>;
 
   return (
     <div className="space-y-3">
-      <Link href="/report-task/projects" className="text-xs text-[var(--ink-soft)] hover:text-[var(--ink)]">‹ โปรเจกต์ทั้งหมด</Link>
+      <Link href="/report-task/projects" className="text-xs text-[var(--ink-soft)] hover:text-[var(--ink)]">{tx.raw("k225")}</Link>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="m-0 text-xl font-bold">แม่แบบโปรเจกต์</h1>
-        <span className="text-xs text-[var(--ink-soft)]">แก้ได้: {ceo} + หัวหน้าแผนก · แก้แม่แบบแล้วโปรเจกต์ที่สร้างไปแล้วไม่เปลี่ยน</span>
-        {canEdit && <button type="button" className="ml-auto rounded-lg bg-[var(--brand-green)] px-3 py-1.5 text-xs font-semibold text-white" onClick={newTemplate}>+ แม่แบบใหม่</button>}
+        <h1 className="m-0 text-xl font-bold">{tx.raw("k226")}</h1>
+        <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k227")}{ceo}{tx.raw("k228")}</span>
+        {canEdit && <button type="button" className="ml-auto rounded-lg bg-[var(--brand-green)] px-3 py-1.5 text-xs font-semibold text-white" onClick={newTemplate}>{tx.raw("k229")}</button>}
       </div>
       <div className="grid overflow-hidden rounded-xl border border-[var(--line)] md:grid-cols-[240px_minmax(0,1fr)]">
         <div className="grid content-start gap-1 border-b border-[var(--line)] bg-[var(--bg-soft)] p-2 md:border-b-0 md:border-r">
@@ -79,16 +81,16 @@ export function ProjectTemplatesPage() {
             <button key={x.id} type="button" onClick={() => setCur(x.id)}
               className={cn("grid gap-0.5 rounded-lg px-2.5 py-2 text-left", x.id === t?.id ? "bg-[var(--bg)] ring-1 ring-[var(--brand-green)]" : "hover:bg-[var(--bg)]")}>
               <b className="text-[13.5px]">{x.name}</b>
-              <span className="text-xs text-[var(--ink-soft)]">{x.sections.length} ช่วง · {x.items.filter((i) => !i.milestone).length} งาน · {x.items.filter((i) => i.milestone).length} จุดสำคัญ · ใช้แล้ว {x.usedCount} ครั้ง</span>
+              <span className="text-xs text-[var(--ink-soft)]">{x.sections.length}{tx.raw("k230")}{x.items.filter((i) => !i.milestone).length}{tx.raw("k231")}{x.items.filter((i) => i.milestone).length}{tx.raw("k232")}{x.usedCount}{tx.raw("k233")}</span>
             </button>
           ))}
         </div>
         {t ? (
           <TemplateEditor key={t.id} t={t} canEdit={canEdit} onChange={upsert}
             onDuplicate={() => { const c: ProjectTemplate = { ...structuredClone(t), id: `tpl-${uuid()}`, name: `${t.name} (สำเนา)`, usedCount: 0 }; upsert(c); setCur(c.id); }}
-            onDelete={() => { if (templates.length <= 1) { toast.error("ต้องเหลืออย่างน้อย 1 แม่แบบ"); return; } remove(t.id); setCur(templates.find((x) => x.id !== t.id)?.id ?? ""); toast.success("ลบแม่แบบแล้ว"); }} />
+            onDelete={() => { if (templates.length <= 1) { toast.error(tx.raw("k234")); return; } remove(t.id); setCur(templates.find((x) => x.id !== t.id)?.id ?? ""); toast.success(tx.raw("k235")); }} />
         ) : (
-          <p className="p-6 text-sm text-[var(--ink-soft)]">ยังไม่มีแม่แบบ</p>
+          <p className="p-6 text-sm text-[var(--ink-soft)]">{tx.raw("k236")}</p>
         )}
       </div>
     </div>
@@ -103,6 +105,7 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
   t: ProjectTemplate; canEdit: boolean; onChange: (t: ProjectTemplate) => void; onDuplicate?: () => void; onDelete?: () => void;
   forProject?: { start: string; end: string };
 }) {
+  const tx = useProjectsTx();
   const holidays = useCompanyHolidays();
   const today = todayBkk();
   const [open, setOpen] = useState<string | null>(null);
@@ -168,29 +171,27 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
     <div className="grid min-w-0 content-start gap-3 p-4">
       {!forProject && (<>
       <div className="grid gap-2 sm:grid-cols-2">
-        <label className="grid gap-1 text-xs text-[var(--ink-soft)]">ชื่อแม่แบบ<input className={field} disabled={!canEdit} defaultValue={t.name} onBlur={(e) => e.target.value.trim() && set({ name: e.target.value.trim() })} /></label>
-        <label className="grid gap-1 text-xs text-[var(--ink-soft)]">ใช้กับ<input className={field} disabled={!canEdit} defaultValue={t.description} onBlur={(e) => set({ description: e.target.value })} /></label>
+        <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k237")}<input className={field} disabled={!canEdit} defaultValue={t.name} onBlur={(e) => e.target.value.trim() && set({ name: e.target.value.trim() })} /></label>
+        <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k238")}<input className={field} disabled={!canEdit} defaultValue={t.description} onBlur={(e) => set({ description: e.target.value })} /></label>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className="inline-flex rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5">
           {(["start", "end"] as const).map((a) => (
             <button key={a} type="button" disabled={!canEdit} aria-pressed={t.anchor === a} onClick={() => set({ anchor: a })}
               className={cn("rounded-md px-3 py-1", t.anchor === a ? "bg-[var(--bg)] font-semibold shadow-sm" : "text-[var(--ink-soft)]")}>
-              {a === "start" ? "นับจากวันเริ่ม" : "นับถอยหลังจากวันเสร็จ"}
+              {a === "start" ? tx.raw("k239") : tx.raw("k240")}
             </button>
           ))}
         </div>
         <label className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] px-2.5 py-1">
-          <input type="checkbox" disabled={!canEdit} checked={t.workdays} onChange={(e) => set({ workdays: e.target.checked })} className="accent-[var(--brand-green)]" />
-          นับเฉพาะวันทำงาน (ข้ามเสาร์–อาทิตย์ + วันหยุดบริษัท)
-        </label>
+          <input type="checkbox" disabled={!canEdit} checked={t.workdays} onChange={(e) => set({ workdays: e.target.checked })} className="accent-[var(--brand-green)]" />{tx.raw("k241")}</label>
       </div>
       </>)}
-      <p className={cn("m-0 text-xs text-[var(--ink-soft)]", forProject && "hidden")}>{back ? "สร้างโปรเจกต์แล้วใส่แค่ \"วันเสร็จเป้าหมาย\" ระบบย้อนบอกว่าแต่ละงานต้องเริ่มวันไหน" : "สร้างโปรเจกต์แล้วใส่ \"วันเริ่ม\" ระบบคำนวณวันของทุกงานต่อให้"}</p>
+      <p className={cn("m-0 text-xs text-[var(--ink-soft)]", forProject && "hidden")}>{back ? tx.raw("k242") : tx.raw("k243")}</p>
 
-      <p className="m-0 text-[11.5px] text-[var(--ink-soft)] md:hidden">ตำแหน่งที่ทำ และงานที่ต้องรอ แก้ได้ในปุ่ม &quot;รายละเอียด&quot; ของแต่ละงาน</p>
+      <p className="m-0 text-[11.5px] text-[var(--ink-soft)] md:hidden">{tx.raw("k244")}</p>
       <div className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_64px_64px_minmax(0,1.2fr)_28px] gap-1.5 text-[11px] font-semibold text-[var(--ink-soft)] md:grid">
-        <span>งาน</span><span>ตำแหน่งที่ทำ</span><span>เริ่มวันที่</span><span>กี่วัน</span><span>ต้องรอ</span><span />
+        <span>{tx.raw("k149")}</span><span>{tx.raw("k245")}</span><span>{tx.raw("k246")}</span><span>{tx.raw("k247")}</span><span>{tx.raw("k152")}</span><span />
       </div>
       <datalist id="tpl-roles">{SUGGESTED_ROLES.map((r) => <option key={r} value={r} />)}</datalist>
       {t.sections.map((s) => {
@@ -208,10 +209,10 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
                         const prev = its[its.length - 1] ?? t.items[t.items.length - 1];
                         set({ items: [...t.items, { key: `k-${uuid()}`, sectionKey: s.key, name: mile ? "จุดสำคัญใหม่" : "งานใหม่", role: mile ? "" : "ช่าง", off: prev ? templateEnd(prev) + 1 : 0, dur: mile ? 0 : 2, milestone: mile, dependsOn: prev ? [prev.key] : [], description: "", checklist: [] }] });
                       }}>
-                      {mile ? "+ จุดสำคัญ" : "+ งาน"}
+                      {mile ? tx.raw("k248") : tx.raw("k249")}
                     </button>
                   ))}
-                  <button type="button" className="px-1 text-[var(--ink-soft)]" aria-label="ลบช่วงนี้" disabled={t.sections.length <= 1}
+                  <button type="button" className="px-1 text-[var(--ink-soft)]" aria-label={tx.raw("k250")} disabled={t.sections.length <= 1}
                     onClick={() => set({ sections: t.sections.filter((x) => x.key !== s.key), items: t.items.filter((i) => i.sectionKey !== s.key) })}>✕</button>
                 </span>
               )}
@@ -227,7 +228,7 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
                       <input className={field} disabled={!canEdit} defaultValue={it.name} onBlur={(e) => e.target.value.trim() && setItem(it.key, { name: e.target.value.trim() })} />
                       <button type="button" onClick={() => setOpen(open === it.key ? null : it.key)} aria-expanded={open === it.key}
                         className="shrink-0 whitespace-nowrap rounded-md border border-[var(--line)] px-1.5 py-0.5 text-[11px]">
-                        {it.description || it.checklist.length ? `📝${it.checklist.length ? ` ☑${it.checklist.length}` : ""}` : "＋ รายละเอียด"}
+                        {it.description || it.checklist.length ? `📝${it.checklist.length ? ` ☑${it.checklist.length}` : ""}` : tx.raw("k251")}
                         {/* มือถือไม่มีคอลัมน์ "ต้องรอ" — บอกจำนวนไว้ตรงนี้ กดเข้าไปแก้ได้ */}
                         {it.dependsOn.length > 0 && <span className="md:hidden"> ⏳{it.dependsOn.length}</span>}
                       </button>
@@ -236,30 +237,30 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
                       onBlur={(e) => !it.milestone && setItem(it.key, { role: e.target.value.trim() || "ทีมงาน" })} />
                     {/* label ห่อช่อง: มือถือมีคำกำกับหน้าช่อง (คอมใช้หัวตารางด้านบน) — ยังเป็น 1 ช่องของ grid เท่าเดิม */}
                     <label className="flex min-w-0 items-center gap-1">
-                      <span className="shrink-0 text-[11px] text-[var(--ink-soft)] md:hidden">เริ่มวันที่</span>
-                      <input type="number" min={1} className={cn(field, bad && "border-red-500 text-red-600")} title={bad ? "เริ่มก่อนงานที่ต้องรอเสร็จ" : "เริ่มวันที่เท่าไหร่ของโปรเจกต์"}
+                      <span className="shrink-0 text-[11px] text-[var(--ink-soft)] md:hidden">{tx.raw("k246")}</span>
+                      <input type="number" min={1} className={cn(field, bad && "border-red-500 text-red-600")} title={bad ? tx.raw("k252") : tx.raw("k253")}
                         disabled={!canEdit} value={it.off + 1} onChange={(e) => setItem(it.key, { off: Math.max(0, (+e.target.value || 1) - 1) })} />
                     </label>
-                    {it.milestone ? <span className="text-center text-xs text-[var(--ink-soft)]">◆ จุดสำคัญ</span> : (
+                    {it.milestone ? <span className="text-center text-xs text-[var(--ink-soft)]">{tx.raw("k254")}</span> : (
                       <label className="flex min-w-0 items-center gap-1">
-                        <span className="shrink-0 text-[11px] text-[var(--ink-soft)] md:hidden">กี่วัน</span>
-                        <input type="number" min={1} className={field} disabled={!canEdit} value={it.dur} title="กี่วัน" onChange={(e) => setItem(it.key, { dur: Math.max(1, +e.target.value || 1) })} />
+                        <span className="shrink-0 text-[11px] text-[var(--ink-soft)] md:hidden">{tx.raw("k247")}</span>
+                        <input type="number" min={1} className={field} disabled={!canEdit} value={it.dur} title={tx.raw("k247")} onChange={(e) => setItem(it.key, { dur: Math.max(1, +e.target.value || 1) })} />
                       </label>
                     )}
                     {/* รอหลายงาน หรือตั้งวิธีรอไว้ → แก้ในรายละเอียด (ช่องเดียวแก้แล้วจะทับของเดิมหาย) */}
                     {it.dependsOn.length > 1 || Object.keys(it.depRules ?? {}).length ? (
-                      <button type="button" onClick={() => setOpen(it.key)} title="แก้ในรายละเอียด"
+                      <button type="button" onClick={() => setOpen(it.key)} title={tx.raw("k255")}
                         className="hidden truncate rounded-md border border-[var(--line)] px-2 py-1 text-left text-[12px] md:block">
-                        {it.dependsOn.map((k) => { const n = t.items.find((x) => x.key === k)?.name ?? "—"; const l = depRuleLabel(it.depRules?.[k]); return l ? `${n} (${l})` : n; }).join(", ")}
+                        {it.dependsOn.map((k) => { const n = t.items.find((x) => x.key === k)?.name ?? "—"; const l = depRuleLabel(it.depRules?.[k], tx.en); return l ? `${n} (${l})` : n; }).join(", ")}
                       </button>
                     ) : (
                       <select className={cn(field, "hidden md:block")} disabled={!canEdit} value={it.dependsOn[0] ?? ""} onChange={(e) => setItem(it.key, { dependsOn: e.target.value ? [e.target.value] : [] })}>
-                        <option value="">— ไม่ต้องรอ</option>
+                        <option value="">{tx.raw("k256")}</option>
                         {t.items.filter((x) => x.key !== it.key && !waitsOn(x.key, it.key)).map((x) => <option key={x.key} value={x.key}>{x.milestone ? "◆ " : ""}{x.name}</option>)}
                       </select>
                     )}
                     {canEdit ? (
-                      <button type="button" className="text-[var(--ink-soft)]" aria-label="ลบ"
+                      <button type="button" className="text-[var(--ink-soft)]" aria-label={tx.raw("k257")}
                         onClick={() => set({ items: t.items.filter((x) => x.key !== it.key).map((x) => {
                           const rest = Object.fromEntries(Object.entries(x.depRules ?? {}).filter(([k]) => k !== it.key));
                           return { ...x, dependsOn: x.dependsOn.filter((k) => k !== it.key), depRules: Object.keys(rest).length ? rest : undefined };
@@ -270,12 +271,11 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
                     <div className="ml-2 grid gap-2 rounded-lg bg-[var(--bg-soft)] p-2.5">
                       {/* มือถือไม่มีคอลัมน์ "ตำแหน่งที่ทำ" — แก้ตรงนี้แทน */}
                       {!it.milestone && (
-                        <label className="grid gap-1 text-xs text-[var(--ink-soft)] md:hidden">ตำแหน่งที่ทำ
-                          <input className={field} list="tpl-roles" disabled={!canEdit} defaultValue={it.role} onBlur={(e) => setItem(it.key, { role: e.target.value.trim() || "ทีมงาน" })} />
+                        <label className="grid gap-1 text-xs text-[var(--ink-soft)] md:hidden">{tx.raw("k245")}<input className={field} list="tpl-roles" disabled={!canEdit} defaultValue={it.role} onBlur={(e) => setItem(it.key, { role: e.target.value.trim() || "ทีมงาน" })} />
                         </label>
                       )}
                       <div className="grid gap-1.5">
-                        <span className="text-xs text-[var(--ink-soft)]">ต้องรอ (เลือกได้หลายงาน · ตั้งได้ว่าเริ่มพร้อมกัน หรือรอเพิ่มกี่วัน{t.workdays ? "ทำงาน" : ""})</span>
+                        <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k258")}{t.workdays ? tx.raw("k259") : ""})</span>
                         {it.dependsOn.map((k) => {
                           const pre = t.items.find((x) => x.key === k);
                           const rule = it.depRules?.[k] ?? {};
@@ -286,27 +286,24 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
                               {canEdit ? (
                                 <>
                                   {pre && !pre.milestone && (
-                                    <select aria-label="วิธีรอ" className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 py-0.5 text-base sm:text-xs" value={rule.type ?? "fs"}
+                                    <select aria-label={tx.raw("k260")} className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 py-0.5 text-base sm:text-xs" value={rule.type ?? "fs"}
                                       onChange={(e) => setRule({ ...rule, type: e.target.value === "ss" ? "ss" : undefined })}>
-                                      <option value="fs">เริ่มหลังเสร็จ</option>
-                                      <option value="ss">เริ่มพร้อมกันได้</option>
+                                      <option value="fs">{tx.raw("k261")}</option>
+                                      <option value="ss">{tx.raw("k262")}</option>
                                     </select>
                                   )}
-                                  <label className="inline-flex items-center gap-1 text-[var(--ink-soft)]">+ รอ
-                                    <input type="number" min={0} max={365} inputMode="numeric" aria-label="รอเพิ่มกี่วัน" value={rule.lag ?? 0}
+                                  <label className="inline-flex items-center gap-1 text-[var(--ink-soft)]">{tx.raw("k263")}<input type="number" min={0} max={365} inputMode="numeric" aria-label={tx.raw("k264")} value={rule.lag ?? 0}
                                       onChange={(e) => setRule({ ...rule, lag: Math.min(365, Math.max(0, Math.round(Number(e.target.value) || 0))) || undefined })}
-                                      className="w-12 rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 py-0.5 text-center text-base tabular-nums sm:text-xs" />
-                                    วัน
-                                  </label>
-                                  <button type="button" className="text-[var(--ink-soft)]" aria-label="เลิกรอ" onClick={() => setDeps(it, it.dependsOn.filter((x) => x !== k))}>✕</button>
+                                      className="w-12 rounded-md border border-[var(--line)] bg-[var(--bg)] px-1 py-0.5 text-center text-base tabular-nums sm:text-xs" />{tx.raw("k265")}</label>
+                                  <button type="button" className="text-[var(--ink-soft)]" aria-label={tx.raw("k266")} onClick={() => setDeps(it, it.dependsOn.filter((x) => x !== k))}>✕</button>
                                 </>
-                              ) : depRuleLabel(rule) ? <span className="text-[var(--ink-soft)]">({depRuleLabel(rule)})</span> : null}
+                              ) : depRuleLabel(rule, tx.en) ? <span className="text-[var(--ink-soft)]">({depRuleLabel(rule, tx.en)})</span> : null}
                             </div>
                           );
                         })}
                         {canEdit && (
                           <select className={cn(field, "w-auto")} value="" onChange={(e) => e.target.value && setDeps(it, [...it.dependsOn, e.target.value])}>
-                            <option value="">+ เพิ่มงานที่ต้องรอ</option>
+                            <option value="">{tx.raw("k267")}</option>
                             {t.items.filter((x) => x.key !== it.key && !it.dependsOn.includes(x.key) && !waitsOn(x.key, it.key)).map((x) => (
                               <option key={x.key} value={x.key}>{x.milestone ? "◆ " : ""}{x.name}</option>
                             ))}
@@ -314,22 +311,21 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
                         )}
                         {!it.dependsOn.length && !canEdit && <span className="text-xs">—</span>}
                       </div>
-                      <label className="grid gap-1 text-xs text-[var(--ink-soft)]">คำอธิบาย (ติดไปกับงานทุกครั้งที่สร้างจากแม่แบบ)
-                        <textarea className={field} rows={2} disabled={!canEdit} defaultValue={it.description} onBlur={(e) => setItem(it.key, { description: e.target.value })} />
+                      <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k268")}<textarea className={field} rows={2} disabled={!canEdit} defaultValue={it.description} onBlur={(e) => setItem(it.key, { description: e.target.value })} />
                       </label>
-                      <span className="text-xs text-[var(--ink-soft)]">เช็คลิสต์ ({it.checklist.length} ข้อ)</span>
+                      <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k269")}{it.checklist.length}{tx.raw("k270")}</span>
                       {it.checklist.map((c, ci) => (
                         <div key={`${it.key}-${ci}-${c}`} className="flex items-center gap-1.5">
                           <span className="text-[var(--ink-soft)]">☐</span>
                           <input className={field} disabled={!canEdit} defaultValue={c} onBlur={(e) => setItem(it.key, { checklist: it.checklist.map((x, j) => (j === ci ? e.target.value : x)) })} />
-                          {canEdit && <button type="button" className="text-[var(--ink-soft)]" aria-label="ลบข้อนี้" onClick={() => setItem(it.key, { checklist: it.checklist.filter((_, j) => j !== ci) })}>✕</button>}
+                          {canEdit && <button type="button" className="text-[var(--ink-soft)]" aria-label={tx.raw("k271")} onClick={() => setItem(it.key, { checklist: it.checklist.filter((_, j) => j !== ci) })}>✕</button>}
                         </div>
                       ))}
                       {canEdit && (
                         <div className="flex gap-1.5">
-                          <input className={field} value={newChk} onChange={(e) => setNewChk(e.target.value)} placeholder="เพิ่มข้อในเช็คลิสต์ แล้วกด Enter"
+                          <input className={field} value={newChk} onChange={(e) => setNewChk(e.target.value)} placeholder={tx.raw("k272")}
                             onKeyDown={(e) => { if (e.key === "Enter" && newChk.trim()) { e.preventDefault(); setItem(it.key, { checklist: [...it.checklist, newChk.trim()] }); setNewChk(""); } }} />
-                          <button type="button" className="rounded-md border border-[var(--line)] px-2.5 text-xs" onClick={() => { if (newChk.trim()) { setItem(it.key, { checklist: [...it.checklist, newChk.trim()] }); setNewChk(""); } }}>เพิ่ม</button>
+                          <button type="button" className="rounded-md border border-[var(--line)] px-2.5 text-xs" onClick={() => { if (newChk.trim()) { setItem(it.key, { checklist: [...it.checklist, newChk.trim()] }); setNewChk(""); } }}>{tx.raw("k273")}</button>
                         </div>
                       )}
                     </div>
@@ -342,10 +338,10 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
       })}
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded-md border border-[var(--line)] px-3 py-1 text-xs" onClick={() => set({ sections: [...t.sections, { key: `s-${uuid()}`, name: "ช่วงใหม่" }] })}>+ ช่วงงาน</button>
+          <button type="button" className="rounded-md border border-[var(--line)] px-3 py-1 text-xs" onClick={() => set({ sections: [...t.sections, { key: `s-${uuid()}`, name: "ช่วงใหม่" }] })}>{tx.raw("k274")}</button>
           <button type="button" className="rounded-md border border-[var(--line)] px-3 py-1 text-xs disabled:opacity-50" disabled={!anyBad}
-            onClick={() => { set({ items: arrangeTemplate(t) }); toast.success("จัดวันใหม่ให้งานเริ่มหลังงานที่ต้องรอเสร็จแล้ว"); }}>จัดวันตามงานที่ต้องรอ</button>
-          {anyBad && <span className="text-xs text-red-600">⚠ มีงานเริ่มก่อนงานที่ต้องรอเสร็จ (ช่องสีแดง)</span>}
+            onClick={() => { set({ items: arrangeTemplate(t) }); toast.success(tx.raw("k275")); }}>{tx.raw("k276")}</button>
+          {anyBad && <span className="text-xs text-red-600">{tx.raw("k277")}</span>}
         </div>
       )}
 
@@ -353,28 +349,28 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {forProject ? (
             <>
-              <b>วันจริงของโปรเจกต์นี้</b>
+              <b>{tx.raw("k278")}</b>
               <span className={cn("text-xs", tooLate ? "font-bold text-red-600" : "text-[var(--ink-soft)]")}>
-                {fmtDay(s0, true)} – {fmtDay(e0, true)} · {last + 1} วัน{t.workdays ? "ทำงาน" : ""}{tooLate ? " · ⚠ ต้องเริ่มก่อนวันนี้ เวลาไม่พอ" : ""}
+                {fmtDay(s0, true, tx.en)} – {fmtDay(e0, true, tx.en)} · {last + 1}{tx.raw("k145")}{t.workdays ? tx.raw("k259") : ""}{tooLate ? tx.raw("k279") : ""}
               </span>
             </>
           ) : back ? (
             <>
-              <b>ตัวอย่างถ้าต้องเสร็จวันที่</b>
+              <b>{tx.raw("k280")}</b>
               <DatePickerField className="h-8 w-[150px]" value={endSample} onChange={(v) => v && setEndSample(v)} />
               <span className={cn("text-xs", tooLate ? "font-bold text-red-600" : "text-[var(--ink-soft)]")}>
-                {tooLate ? `⚠ เวลาไม่พอ — ต้องเริ่ม ${fmtDay(s0)} ซึ่งผ่านมาแล้ว` : `ต้องเริ่ม ${fmtDay(s0, true)} · ใช้เวลา ${last + 1} วัน${t.workdays ? "ทำงาน" : ""}`}
+                {tooLate ? tx("k281", { p0: String(fmtDay(s0, undefined, tx.en)) }) : tx("k282", { p0: String(fmtDay(s0, true, tx.en)), p1: String(last + 1), p2: String(t.workdays ? tx.raw("k259") : "") })}
               </span>
             </>
           ) : (
             <>
-              <b>ตัวอย่างถ้าเริ่ม</b>
+              <b>{tx.raw("k283")}</b>
               <DatePickerField className="h-8 w-[150px]" value={startSample} onChange={(v) => v && setStartSample(v)} />
-              <span className="text-xs text-[var(--ink-soft)]">ใช้เวลา {last + 1} วัน{t.workdays ? "ทำงาน" : ""} · จบ {fmtDay(e0, true)}</span>
+              <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k284")}{last + 1}{tx.raw("k145")}{t.workdays ? tx.raw("k259") : ""}{tx.raw("k285")}{fmtDay(e0, true, tx.en)}</span>
             </>
           )}
         </div>
-        {canEdit && <p className="m-0 text-xs text-[var(--ink-soft)]">ลากแถบเพื่อเลื่อนวันเริ่มของงาน · ลากขอบขวาเพื่อเปลี่ยนจำนวนวัน</p>}
+        {canEdit && <p className="m-0 text-xs text-[var(--ink-soft)]">{tx.raw("k286")}</p>}
         <div className="overflow-x-auto">
           <div className="relative" style={{ width: 160 + span * PW }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
             {t.items.map((it0) => {
@@ -401,9 +397,9 @@ export function TemplateEditor({ t, canEdit, onChange, onDuplicate, onDelete, fo
 
       {canEdit && !forProject && onDelete && onDuplicate && (
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm text-red-600" onClick={onDelete}>ลบแม่แบบ</button>
-          <button type="button" className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm" onClick={onDuplicate}>ทำสำเนา</button>
-          <span className="self-center text-xs text-[var(--ink-soft)]">แก้แล้วบันทึกอัตโนมัติ</span>
+          <button type="button" className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm text-red-600" onClick={onDelete}>{tx.raw("k287")}</button>
+          <button type="button" className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm" onClick={onDuplicate}>{tx.raw("k288")}</button>
+          <span className="self-center text-xs text-[var(--ink-soft)]">{tx.raw("k289")}</span>
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@ import { Check, ChevronRight } from "lucide-react";
 import type { TourPack } from "@/lib/onboarding/guides";
 import { markTourAction } from "@/lib/onboarding/tour-progress-actions";
 import { TOUR_EVENT, readTour, startGuidedTour } from "./tour-client";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 export const TOUR_FINISHED = "sb-tour-finished";
 
@@ -14,6 +15,7 @@ export const TOUR_FINISHED = "sb-tour-finished";
  * บัญชีเดิมไม่ถูกบังคับ เปิดเองได้จากปุ่มสอนการใช้งาน (ผู้ใช้ 14/12/2569 "แค่บทสอนพอ ให้ง่าย ไม่จุกจิก")
  */
 export function TourWelcome({ force, name, packs, done }: { force: boolean; name: string; packs: Pick<TourPack, "id" | "name" | "desc">[]; done: string[] }) {
+  const tx = useShellTx();
   const pathname = usePathname();
   const [open, setOpen] = useState(force);
   const [learned, setLearned] = useState(done);
@@ -57,10 +59,10 @@ export function TourWelcome({ force, name, packs, done }: { force: boolean; name
   };
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label="บทสอนการใช้งาน">
+    <div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={tx.raw("k135")}>
       <div className="flex max-h-[90dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-5 text-(--ink) shadow-2xl">
-        <h2 className="text-lg font-bold">สวัสดีครับ {name}</h2>
-        <p className="text-sm text-(--ink-soft)">อยากรู้เรื่องไหน กดได้เลย เรื่องละไม่ถึงนาที</p>
+        <h2 className="text-lg font-bold">{tx.raw("k136")}{name}</h2>
+        <p className="text-sm text-(--ink-soft)">{tx.raw("k137")}</p>
         <div className="flex flex-col gap-2">
           {packs.map((p) => {
             const ok = learned.includes(`pack:${p.id}`);
@@ -87,9 +89,7 @@ export function TourWelcome({ force, name, packs, done }: { force: boolean; name
             );
           })}
         </div>
-        <button type="button" data-testid="tour-welcome-skip" onClick={close} className="min-h-11 text-sm text-(--ink-soft) underline">
-          ปิด
-        </button>
+        <button type="button" data-testid="tour-welcome-skip" onClick={close} className="min-h-11 text-sm text-(--ink-soft) underline">{tx.raw("k31")}</button>
       </div>
     </div>
   );

@@ -122,6 +122,10 @@ export async function renderTodayTab(
   const workerIds = await callData("workerEmploymentIds");
   // วันหยุดพิเศษบริษัท (/hr/settings/outings) — คนที่ได้หยุดไม่ใช่คนขาดงาน (ไม่มี = ทุกอย่างเหมือนเดิม)
   const outings = await outingsInRange(session.orgId, viewDate, viewDate).catch(() => []);
+  // บริษัทที่สมัครเอง: คนที่เพิ่งเข้าร่วมวันนี้เริ่มนับเวลาพรุ่งนี้ — ไม่ใช่คนที่ลืมผูกกะ (บริษัทอื่นได้รายการว่าง)
+  const noClock = new Set(await callData("clockFree").catch(() => []));
+  if (noClock.size > 0 && employments) employments.items = employments.items.filter((e) => !noClock.has(e.id));
+  const startsOn = new Map((await callData("startingLater", viewDate).catch(() => [])).map((r) => [r.employmentId, r.from]));
   if (workerIds.size > 0) {
     if (employments) employments.items = employments.items.filter((e) => !workerIds.has(e.id));
     if (board) board.items = board.items.filter((a) => !workerIds.has(a.employment_id));
@@ -279,7 +283,7 @@ export async function renderTodayTab(
         ? "late"
         : a.status === "REST_DAY"
           ? "off"
-          : a.status === "NO_SHIFT"
+          : a.status === "NO_SHIFT" && !startsOn.has(a.employment_id)
             ? "noshift"
             : "ok") as RosterRow["category"],
       scheduledStartMinutes: a.scheduled_start_minutes,
@@ -294,10 +298,12 @@ export async function renderTodayTab(
       employmentId: m.employment_id,
       name: m.display_name,
       code: m.employee_code,
-      category: (m.status === "ABSENT" ? "absent" : m.status === "NO_SHIFT" ? "noshift" : "off") as RosterRow["category"],
+      category: (m.status === "ABSENT" ? "absent" : m.status === "NO_SHIFT" ? (startsOn.has(m.employment_id) ? "starting" : "noshift") : "off") as RosterRow["category"],
       scheduledStartMinutes: m.scheduled_start_minutes,
       offLabel:
-        m.status === "ON_LEAVE"
+        m.status === "NO_SHIFT" && startsOn.has(m.employment_id)
+          ? tx("startsOn", { p0: formatDate(startsOn.get(m.employment_id)!, tx.raw("lang") === "en") })
+          : m.status === "ON_LEAVE"
           ? (m.leave_name ?? tx.raw("k109"))
           : m.status === "OUTING"
             ? tx("k110", { p0: m.outing_name ?? "" })
@@ -308,7 +314,7 @@ export async function renderTodayTab(
   ];
 
   // การ์ด "ต้องจัดการ" — คนที่ยังไม่ผูกกะ + คำขอแก้เวลาที่รออนุมัติ (เฉพาะคนมีสิทธิ์)
-  const unassigned = missingRows.filter((m) => m.status === "NO_SHIFT");
+  const unassigned = missingRows.filter((m) => m.status === "NO_SHIFT" && !startsOn.has(m.employment_id));
   const pendingCorrections = (corrections?.items ?? []).filter((c) => c.status === "PENDING");
   const needsAttentionCount = unassigned.length + pendingCorrections.length;
 

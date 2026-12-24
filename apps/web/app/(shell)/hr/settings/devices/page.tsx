@@ -35,6 +35,7 @@ import { IssueTokenButton } from "./issue-token-button";
 import { RevokeDeviceButton } from "./revoke-device-button";
 import { DeleteEnrollmentsButton } from "./delete-enrollments-button";
 import { BiometricSyncPanel } from "./biometric-sync-panel";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 const FINGER_LABEL: Record<string, string> = {
   RIGHT_THUMB: "นิ้วโป้งขวา",
@@ -54,12 +55,13 @@ const ENROLL_STATUS: Record<string, { label: string; tone: string }> = {
 };
 
 export default async function DevicesPage() {
+  const tx = await getAreaTx("hr-page");
   const session = await requireOrg();
   const canManage = hasPermission(session, HR_PERMS.settingManage);
 
   return (
     <HrPage
-      title="เครื่องสแกน"
+      title={tx.raw("k114")}
       backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
@@ -86,7 +88,7 @@ export default async function DevicesPage() {
 
         // companies = null คือไม่มีสิทธิ์อ่าน ไม่ใช่ยังไม่ถูกตั้งต้น — คนละเรื่องกัน
         if (companies !== null && companyId === undefined) {
-          return <NotProvisioned what="ลงทะเบียนเครื่องสแกน" />;
+          return <NotProvisioned what={tx.raw("k115")} />;
         }
 
         // สั่ง enroll ได้เฉพาะเครื่องที่ activate แล้ว — ฝั่ง API ปฏิเสธด้วย 409
@@ -108,19 +110,16 @@ export default async function DevicesPage() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           <SettingsSubnav active="/hr/settings/devices" />
           <div className="min-w-0 flex-1">
-            <p className="mb-3 text-sm text-(--ink-soft)">
-              แต่ละเครื่องเซ็นข้อมูลด้วยกุญแจ Ed25519 ของตัวเอง
-              private key ไม่เคยออกจากเครื่อง — ไม่มี API key ร่วมกัน
-            </p>
+            <p className="mb-3 text-sm text-(--ink-soft)">{tx.raw("k116")}</p>
 
             {canManage && companyId && (
-              <SectionCard title="ลงทะเบียนเครื่องใหม่" className="mb-4">
+              <SectionCard title={tx.raw("k117")} className="mb-4">
                 <form
                   action={createDeviceAction}
                   className="grid grid-cols-1 gap-3 sm:grid-cols-4"
                 >
                   <input type="hidden" name="company_id" value={companyId} />
-                  <Field label="รหัสเครื่อง *" hint="A-Z 0-9 . _ -">
+                  <Field label={tx.raw("k118")} hint="A-Z 0-9 . _ -">
                     <input
                       name="device_code"
                       required
@@ -130,39 +129,39 @@ export default async function DevicesPage() {
                       className={`${inputClass} font-mono`}
                     />
                   </Field>
-                  <Field label="ชื่อเครื่อง">
+                  <Field label={tx.raw("k119")}>
                     <input name="name" maxLength={120} className={inputClass} />
                   </Field>
-                  <Field label="ประเภท">
+                  <Field label={tx.raw("k53")}>
                     <select
                       name="device_type"
                       defaultValue="FINGERPRINT_TERMINAL"
                       className={inputClass}
                     >
-                      <option value="FINGERPRINT_TERMINAL">เครื่องสแกนลายนิ้วมือ</option>
+                      <option value="FINGERPRINT_TERMINAL">{tx.raw("k120")}</option>
                       <option value="KIOSK">Kiosk</option>
                       <option value="GATEWAY">Gateway</option>
                     </select>
                   </Field>
                   <div className="flex items-end">
-                    <Button type="submit">ลงทะเบียน</Button>
+                    <Button type="submit">{tx.raw("k121")}</Button>
                   </div>
                 </form>
               </SectionCard>
             )}
 
             {devices.items.length === 0 ? (
-              <EmptyState>ยังไม่มีเครื่องสแกนลงทะเบียน</EmptyState>
+              <EmptyState>{tx.raw("k122")}</EmptyState>
             ) : (
             <DataTable
               head={[
-                "รหัสเครื่อง",
-                "ชื่อ",
-                "ประเภท",
-                "เฟิร์มแวร์",
-                "เห็นล่าสุด",
-                "สถานะ",
-                ...(canManage ? ["จัดการ"] : []),
+                tx.raw("k123"),
+                tx.raw("k124"),
+                tx.raw("k53"),
+                tx.raw("k125"),
+                tx.raw("k126"),
+                tx.raw("k104"),
+                ...(canManage ? [tx.raw("k100")] : []),
               ]}
             >
               {devices.items.map((device) => (
@@ -171,14 +170,14 @@ export default async function DevicesPage() {
                   <Td className="font-medium">{device.name}</Td>
                   <Td>{deviceTypeLabel(device.device_type)}</Td>
                   <Td>{device.firmware_version ?? "—"}</Td>
-                  <Td>{formatDateTime(device.last_seen_at)}</Td>
+                  <Td>{formatDateTime(device.last_seen_at, tx.en)}</Td>
                   <Td>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge value={device.status} />
                       {device.has_active_credential ? (
-                        <Pill tone="var(--tone-ok)">มีกุญแจ</Pill>
+                        <Pill tone="var(--tone-ok)">{tx.raw("k127")}</Pill>
                       ) : (
-                        <Pill tone="var(--tone-warn)">ยังไม่ผูกกุญแจ</Pill>
+                        <Pill tone="var(--tone-warn)">{tx.raw("k128")}</Pill>
                       )}
                     </div>
                   </Td>
@@ -199,25 +198,20 @@ export default async function DevicesPage() {
 
             {canManage && (
               <SectionCard
-                title="ลายนิ้วมือที่ผูกไว้แล้ว"
-                description="จนกว่า slot จะถูกผูก การสแกนจะถูกบันทึกแต่ไม่มีเจ้าของ และผลลงเวลาจะขึ้นว่าขาดงาน"
+                title={tx.raw("k129")}
+                description={tx.raw("k130")}
                 className="mt-6"
               >
-                <p className="text-sm text-(--ink-soft)">
-                  ผูกลายนิ้วมือย้ายไปอยู่ในหน้าของพนักงานแต่ละคนแล้ว —{" "}
+                <p className="text-sm text-(--ink-soft)">{tx.raw("k131")}{" "}
                   <Link prefetch={false}
                     href="/hr/employees"
                     className="text-(--app-strong) hover:underline"
-                  >
-                    ไปที่ทะเบียนพนักงาน
-                  </Link>{" "}
-                  → เลือกคน → “ลายนิ้วมือ” · ตารางข้างล่างเป็นภาพรวมว่าใครผูกไว้กับเครื่องไหนบ้าง
-                </p>
+                  >{tx.raw("k132")}</Link>{" "}{tx.raw("k133")}</p>
 
                 {liveEnrollments.length > 0 && (
                   <div className="mt-4">
                     <DataTable
-                      head={["พนักงาน", "เครื่อง", "Slot", "นิ้ว", "สถานะ", "ลงทะเบียนเมื่อ", "ลบ"]}
+                      head={[tx.raw("k3"), tx.raw("k98"), "Slot", tx.raw("k134"), tx.raw("k104"), tx.raw("k135"), tx.raw("k136")]}
                     >
                       {liveEnrollments.map((en) => {
                         const status = ENROLL_STATUS[en.status] ?? {
@@ -235,28 +229,24 @@ export default async function DevicesPage() {
                             <Td className="font-mono">{en.template_slot}</Td>
                             <Td>
                               {en.finger_position
-                                ? (FINGER_LABEL[en.finger_position] ?? en.finger_position)
+                                ? (tx.label(FINGER_LABEL[en.finger_position] ?? en.finger_position))
                                 : "—"}
                             </Td>
                             <Td>
-                              <Pill tone={status.tone}>{status.label}</Pill>
+                              <Pill tone={status.tone}>{tx.label(status.label)}</Pill>
                             </Td>
-                            <Td>{formatDateTime(en.enrolled_at)}</Td>
+                            <Td>{formatDateTime(en.enrolled_at, tx.en)}</Td>
                             <Td>
                               <DeleteEnrollmentsButton
                                 employmentId={en.employment_id}
-                                employeeName={employmentName.get(en.employment_id) ?? "คนนี้"}
+                                employeeName={employmentName.get(en.employment_id) ?? tx.raw("k137")}
                               />
                             </Td>
                           </tr>
                         );
                       })}
                     </DataTable>
-                    <p className="mt-2 text-xs text-(--ink-soft)">
-                      workforce ลบลายนิ้วมือเป็นรายคนเสมอ ไม่ลบทีละเครื่อง —
-                      การเหลือนิ้วค้างอยู่เครื่องใดเครื่องหนึ่งหลังคนลาออก
-                      คือช่องให้ลงเวลาแทนกันได้
-                    </p>
+                    <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k138")}</p>
                   </div>
                 )}
               </SectionCard>

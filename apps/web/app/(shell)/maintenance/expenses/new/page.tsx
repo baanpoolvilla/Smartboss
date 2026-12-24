@@ -14,7 +14,6 @@ export default async function NewExpensePage({
   searchParams: Promise<{ workOrderId?: string; pmScheduleId?: string; from?: string }>;
 }) {
   const tx = await getTx("maint");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
   if (!hasPermission(session, MAINT_PERMS.expenseView)) redirect("/");
   const { workOrderId, pmScheduleId, from } = await searchParams;
@@ -27,7 +26,7 @@ export default async function NewExpensePage({
     ? `/maintenance/work-orders/${encodeURIComponent(workOrderId)}${from === "tasks" ? "?from=tasks" : ""}`
     : "/maintenance/expenses";
 
-  const data = await readData("maintenance.expenseNew", { workOrderId });
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("maintenance.expenseNew", { workOrderId })]);
   if ("redirect" in data) redirect(data.redirect as string);
   if ("blocked" in data) {
     return (

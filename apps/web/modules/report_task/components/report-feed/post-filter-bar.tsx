@@ -24,6 +24,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { TagMultiSelectList } from "@/modules/report_task/components/report-feed/report-tag-multiselect";
 import { Bookmark, Briefcase, ChevronDown, Image as ImageIcon, ListFilter, Search, Tag as TagIcon, TriangleAlert, User, X } from "lucide-react";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 export interface PostFilters {
   authorIds: Set<string>;
@@ -124,6 +125,7 @@ export function PostFilterBar({
    * for every existing (desktop-row) caller. */
   size?: "sm" | "lg";
 }) {
+  const tx = useReportFeedTx();
   const activeCount = postFiltersActiveCount(filters);
   const chipSize = size === "lg" ? "gap-2 px-3.5 py-2.5 text-sm" : "gap-1.5 px-2.5 py-1 text-xs";
   const iconSize = size === "lg" ? "h-4 w-4" : "h-3 w-3";
@@ -161,8 +163,7 @@ export function PostFilterBar({
           "(N)" badge report-all-posts-feed.tsx's own filter trigger already
           shows ("กรอง(N) ให้ชัดเจนในหน้าการ์ด"). */}
       {activeCount > 0 && (
-        <span className="flex items-center gap-1 rounded-full bg-[var(--brand-green-dark)] px-2 py-1 text-[11px] font-semibold text-white tabular-nums shrink-0">
-          กรองอยู่ {activeCount}
+        <span className="flex items-center gap-1 rounded-full bg-[var(--brand-green-dark)] px-2 py-1 text-[11px] font-semibold text-white tabular-nums shrink-0">{tx.raw("k209")}{activeCount}
         </span>
       )}
       <DropdownMenu>
@@ -178,13 +179,13 @@ export function PostFilterBar({
               )}
             >
               <User className={iconSize} />
-              {filters.authorIds.size === 0 ? "ทุกคน" : `${filters.authorIds.size} คน`}
+              {filters.authorIds.size === 0 ? tx.raw("k210") : tx("k211", { p0: String(filters.authorIds.size) })}
             </button>
           }
         />
         <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>กรองตามผู้โพสต์</DropdownMenuLabel>
+            <DropdownMenuLabel>{tx.raw("k212")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {authorOptions.map((id) => (
               <DropdownMenuCheckboxItem key={id} checked={filters.authorIds.has(id)} onCheckedChange={() => toggleAuthor(id)}>
@@ -209,13 +210,13 @@ export function PostFilterBar({
                 )}
               >
                 <Briefcase className={iconSize} />
-                {filters.departmentIds.size === 0 ? "ทุกแผนก" : `${filters.departmentIds.size} แผนก`}
+                {filters.departmentIds.size === 0 ? tx.raw("k213") : tx("k214", { p0: String(filters.departmentIds.size) })}
               </button>
             }
           />
           <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
             <DropdownMenuGroup>
-              <DropdownMenuLabel>กรองตามแผนก</DropdownMenuLabel>
+              <DropdownMenuLabel>{tx.raw("k215")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {departmentOptions.map((d) => (
                 <DropdownMenuCheckboxItem key={d.id} checked={filters.departmentIds.has(d.id)} onCheckedChange={() => toggleDepartment(d.id)}>
@@ -241,7 +242,7 @@ export function PostFilterBar({
                 )}
               >
                 <TagIcon className={iconSize} />
-                {filters.tagIds.size === 0 ? "ทุกแท็ก" : `${filters.tagIds.size} แท็ก`}
+                {filters.tagIds.size === 0 ? tx.raw("k216") : tx("k217", { p0: String(filters.tagIds.size) })}
               </button>
             }
           />
@@ -251,7 +252,7 @@ export function PostFilterBar({
               the exact thing that gets confusing once a company has a lot of
               tags, which is the point of picking a different widget here. */}
           <PopoverContent align="start" className="w-64 p-1.5">
-            <p className="px-1.5 py-1 text-[11px] font-medium text-[var(--ink-soft)]">กรองตามแท็ก (เลือกได้หลายแท็ก)</p>
+            <p className="px-1.5 py-1 text-[11px] font-medium text-[var(--ink-soft)]">{tx.raw("k218")}</p>
             <TagMultiSelectList tags={tagOptions} selectedIds={[...filters.tagIds]} onToggle={toggleTag} />
           </PopoverContent>
         </Popover>
@@ -259,7 +260,7 @@ export function PostFilterBar({
 
       <FilterChip
         icon={TriangleAlert}
-        label="ส่งช้า"
+        label={tx.raw("k219")}
         active={filters.lateOnly}
         onClick={() => onChange({ ...filters, lateOnly: !filters.lateOnly })}
         chipSize={chipSize}
@@ -267,7 +268,7 @@ export function PostFilterBar({
       />
       <FilterChip
         icon={() => <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
-        label="ยังไม่อ่าน"
+        label={tx.raw("k53")}
         active={filters.unreadOnly}
         onClick={() => onChange({ ...filters, unreadOnly: !filters.unreadOnly })}
         chipSize={chipSize}
@@ -275,7 +276,7 @@ export function PostFilterBar({
       />
       <FilterChip
         icon={ImageIcon}
-        label="มีรูป"
+        label={tx.raw("k220")}
         active={filters.hasImageOnly}
         onClick={() => onChange({ ...filters, hasImageOnly: !filters.hasImageOnly })}
         chipSize={chipSize}
@@ -283,7 +284,7 @@ export function PostFilterBar({
       />
       <FilterChip
         icon={Bookmark}
-        label="บันทึกไว้"
+        label={tx.raw("k221")}
         active={filters.savedOnly}
         onClick={() => onChange({ ...filters, savedOnly: !filters.savedOnly })}
         chipSize={chipSize}
@@ -297,8 +298,7 @@ export function PostFilterBar({
           className={cn("text-[var(--ink-soft)]", size === "lg" ? "h-9 text-sm" : "h-7 text-xs")}
           onClick={() => onChange(emptyPostFilters)}
         >
-          <X className={iconSize} />
-          ล้างทั้งหมด ({activeCount})
+          <X className={iconSize} />{tx.raw("k222")}{activeCount})
         </Button>
       )}
     </div>
@@ -325,6 +325,7 @@ export function PostFilterButton({
   authorOptions: string[];
   tagOptions: ReportTag[];
 }) {
+  const tx = useReportFeedTx();
   const activeCount = postFiltersActiveCount(filters);
   const [open, setOpen] = useState(false);
   const [authorQuery, setAuthorQuery] = useState("");
@@ -366,26 +367,24 @@ export function PostFilterButton({
           >
             <ListFilter className="h-3.5 w-3.5" />
             {/* แถวหัวห้องจอแคบ (container roomhead): เหลือไอคอน — ที่อื่นไม่มีผล */}
-            <span className="@max-[720px]/roomhead:hidden">กรอง</span>
+            <span className="@max-[720px]/roomhead:hidden">{tx.raw("k223")}</span>
             {activeCount > 0 && <span className="tabular-nums">{activeCount}</span>}
             <ChevronDown className="h-3 w-3" />
           </button>
         }
       />
       <PopoverContent align="end" className="w-[320px] max-h-[70vh] overflow-y-auto p-0">
-        <p className="px-3 pt-3 text-sm font-semibold">กรองโพสต์</p>
+        <p className="px-3 pt-3 text-sm font-semibold">{tx.raw("k224")}</p>
         <div className="p-3 space-y-4">
           <div>
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">ผู้โพสต์</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k225")}</p>
               {filters.authorIds.size > 0 && (
                 <button
                   type="button"
                   onClick={() => onChange({ ...filters, authorIds: new Set() })}
                   className="text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline"
-                >
-                  ล้าง
-                </button>
+                >{tx.raw("k226")}</button>
               )}
             </div>
             {/* Search once there's enough people to actually need it — same
@@ -398,14 +397,14 @@ export function PostFilterButton({
                 <input
                   value={authorQuery}
                   onChange={(e) => setAuthorQuery(e.target.value)}
-                  placeholder="ค้นหาผู้โพสต์..."
+                  placeholder={tx.raw("k227")}
                   className="w-full rounded-md border border-[var(--line)] bg-transparent py-1.5 pl-7 pr-2 text-xs outline-none focus-visible:border-[var(--brand-green)]/50"
                 />
               </div>
             )}
             <div className="max-h-44 overflow-y-auto space-y-0.5">
               {visibleAuthors.length === 0 ? (
-                <p className="px-1.5 py-2 text-xs text-[var(--ink-soft)]">ไม่พบผู้โพสต์ที่ตรงกับ &quot;{authorQuery}&quot;</p>
+                <p className="px-1.5 py-2 text-xs text-[var(--ink-soft)]">{tx.raw("k228")}{authorQuery}&quot;</p>
               ) : (
                 visibleAuthors.map((id) => (
                   <label key={id} className="flex items-center gap-2 rounded-md px-1.5 py-1.5 hover:bg-[var(--bg-soft)] cursor-pointer text-sm">
@@ -420,15 +419,13 @@ export function PostFilterButton({
           {departmentOptions.length > 1 && (
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">แผนก</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k3")}</p>
                 {filters.departmentIds.size > 0 && (
                   <button
                     type="button"
                     onClick={() => onChange({ ...filters, departmentIds: new Set() })}
                     className="text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline"
-                  >
-                    ล้าง
-                  </button>
+                  >{tx.raw("k226")}</button>
                 )}
               </div>
               <div className="max-h-32 overflow-y-auto space-y-0.5">
@@ -443,30 +440,26 @@ export function PostFilterButton({
           )}
 
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)] mb-1.5">สถานะ</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)] mb-1.5">{tx.raw("k229")}</p>
             <div className="space-y-0.5">
               <label className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--bg-soft)] cursor-pointer text-sm">
                 <Checkbox checked={filters.lateOnly} onCheckedChange={() => onChange({ ...filters, lateOnly: !filters.lateOnly })} />
-                <TriangleAlert className="h-3.5 w-3.5 text-[var(--ink-soft)]" /> ส่งช้า
-              </label>
+                <TriangleAlert className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k230")}</label>
               <label className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--bg-soft)] cursor-pointer text-sm">
                 <Checkbox checked={filters.unreadOnly} onCheckedChange={() => onChange({ ...filters, unreadOnly: !filters.unreadOnly })} />
-                <span className="h-2 w-2 rounded-full bg-[var(--ink-soft)]" /> ยังไม่อ่าน
-              </label>
+                <span className="h-2 w-2 rounded-full bg-[var(--ink-soft)]" />{tx.raw("k231")}</label>
               <label className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--bg-soft)] cursor-pointer text-sm">
                 <Checkbox checked={filters.hasImageOnly} onCheckedChange={() => onChange({ ...filters, hasImageOnly: !filters.hasImageOnly })} />
-                <ImageIcon className="h-3.5 w-3.5 text-[var(--ink-soft)]" /> มีรูป
-              </label>
+                <ImageIcon className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k232")}</label>
               <label className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--bg-soft)] cursor-pointer text-sm">
                 <Checkbox checked={filters.savedOnly} onCheckedChange={() => onChange({ ...filters, savedOnly: !filters.savedOnly })} />
-                <Bookmark className="h-3.5 w-3.5 text-[var(--ink-soft)]" /> บันทึกไว้
-              </label>
+                <Bookmark className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k233")}</label>
             </div>
           </div>
 
           {tagOptions.length > 0 && (
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)] mb-1.5">แท็ก</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)] mb-1.5">{tx.raw("k234")}</p>
               {/* A checkbox row here, not TagMultiSelectList's own
                   dot+button treatment (that one's shared with the post
                   composer's tag picker, a different context) — the plain
@@ -488,12 +481,8 @@ export function PostFilterButton({
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-[var(--line)] px-3 py-2">
-          <Button variant="ghost" size="sm" className="text-xs text-[var(--ink-soft)]" disabled={activeCount === 0} onClick={() => onChange(emptyPostFilters)}>
-            ล้างทั้งหมด
-          </Button>
-          <Button size="sm" className="text-xs" onClick={() => setOpen(false)}>
-            ดูผลลัพธ์
-          </Button>
+          <Button variant="ghost" size="sm" className="text-xs text-[var(--ink-soft)]" disabled={activeCount === 0} onClick={() => onChange(emptyPostFilters)}>{tx.raw("k235")}</Button>
+          <Button size="sm" className="text-xs" onClick={() => setOpen(false)}>{tx.raw("k236")}</Button>
         </div>
       </PopoverContent>
     </Popover>
@@ -514,6 +503,7 @@ export function ActiveFilterChips({
   onChange: (next: PostFilters) => void;
   authorOptions: string[];
 }) {
+  const tx = useReportFeedTx();
   const activeCount = postFiltersActiveCount(filters);
   if (activeCount === 0) return null;
 
@@ -521,7 +511,7 @@ export function ActiveFilterChips({
   if (filters.authorIds.size > 0) {
     chips.push({
       key: "authors",
-      label: filters.authorIds.size === 1 ? displayName([...filters.authorIds][0]!) : `ผู้โพสต์ ${filters.authorIds.size} คน`,
+      label: filters.authorIds.size === 1 ? displayName([...filters.authorIds][0]!) : tx("k237", { p0: String(filters.authorIds.size) }),
       onRemove: () => onChange({ ...filters, authorIds: new Set() }),
     });
   }
@@ -530,18 +520,18 @@ export function ActiveFilterChips({
       key: "departments",
       label:
         filters.departmentIds.size === 1
-          ? (departments.find((d) => d.id === [...filters.departmentIds][0])?.name ?? "1 แผนก")
-          : `${filters.departmentIds.size} แผนก`,
+          ? (departments.find((d) => d.id === [...filters.departmentIds][0])?.name ?? tx.raw("k238"))
+          : tx("k214", { p0: String(filters.departmentIds.size) }),
       onRemove: () => onChange({ ...filters, departmentIds: new Set() }),
     });
   }
   if (filters.tagIds.size > 0) {
-    chips.push({ key: "tags", label: `${filters.tagIds.size} แท็ก`, onRemove: () => onChange({ ...filters, tagIds: new Set() }) });
+    chips.push({ key: "tags", label: tx("k217", { p0: String(filters.tagIds.size) }), onRemove: () => onChange({ ...filters, tagIds: new Set() }) });
   }
-  if (filters.lateOnly) chips.push({ key: "late", label: "ส่งช้า", onRemove: () => onChange({ ...filters, lateOnly: false }) });
-  if (filters.unreadOnly) chips.push({ key: "unread", label: "ยังไม่อ่าน", onRemove: () => onChange({ ...filters, unreadOnly: false }) });
-  if (filters.hasImageOnly) chips.push({ key: "image", label: "มีรูป", onRemove: () => onChange({ ...filters, hasImageOnly: false }) });
-  if (filters.savedOnly) chips.push({ key: "saved", label: "บันทึกไว้", onRemove: () => onChange({ ...filters, savedOnly: false }) });
+  if (filters.lateOnly) chips.push({ key: "late", label: tx.raw("k219"), onRemove: () => onChange({ ...filters, lateOnly: false }) });
+  if (filters.unreadOnly) chips.push({ key: "unread", label: tx.raw("k53"), onRemove: () => onChange({ ...filters, unreadOnly: false }) });
+  if (filters.hasImageOnly) chips.push({ key: "image", label: tx.raw("k220"), onRemove: () => onChange({ ...filters, hasImageOnly: false }) });
+  if (filters.savedOnly) chips.push({ key: "saved", label: tx.raw("k221"), onRemove: () => onChange({ ...filters, savedOnly: false }) });
 
   return (
     <div className="flex items-center flex-wrap gap-1.5">
@@ -551,14 +541,12 @@ export function ActiveFilterChips({
           className="flex items-center gap-1 h-[26px] rounded-md bg-[var(--bg-soft)] pl-2 pr-1 text-[11px] font-medium text-[var(--ink-soft)]"
         >
           {c.label}
-          <button onClick={c.onRemove} aria-label={`ลบตัวกรอง ${c.label}`} className="h-4 w-4 flex items-center justify-center rounded-full hover:bg-white hover:text-[var(--ink)]">
+          <button onClick={c.onRemove} aria-label={tx("k239", { p0: String(c.label) })} className="h-4 w-4 flex items-center justify-center rounded-full hover:bg-white hover:text-[var(--ink)]">
             <X className="h-2.5 w-2.5" />
           </button>
         </span>
       ))}
-      <button onClick={() => onChange(emptyPostFilters)} className="h-[26px] px-1.5 text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline">
-        ล้างทั้งหมด
-      </button>
+      <button onClick={() => onChange(emptyPostFilters)} className="h-[26px] px-1.5 text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline">{tx.raw("k235")}</button>
     </div>
   );
 }

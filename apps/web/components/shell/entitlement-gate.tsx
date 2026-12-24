@@ -7,7 +7,7 @@ import { Lock } from "lucide-react";
 import { EXPIRED_OPEN, groupOfPath, inPrefix } from "@/lib/billing/entitlement";
 
 export interface ShellEntitlement {
-  phase: "trial" | "paid" | "expired";
+  phase: "trial" | "grace" | "paid" | "expired";
   daysLeft: number | null;
   locked: { code: string; name: string; prefixes: string[]; tiles: string[] }[];
   /** ผู้ใช้คนนี้จ่ายค่าบริการแทนบริษัทได้ (ผู้ดูแลบริษัท) */
@@ -40,7 +40,7 @@ export function EntitlementGate({ entitlement, children }: { entitlement: ShellE
   return (
     <Notice
       title={`${locked.name} ปลดล็อกเมื่อชำระค่าบริการ`}
-      body={`ช่วงทดลองใช้ฟรีเปิดให้ใช้บางโมดูลเท่านั้น${entitlement.daysLeft !== null ? ` (เหลืออีก ${entitlement.daysLeft} วัน)` : ""} — ชำระค่าบริการแล้วใช้ได้ทุกโมดูลทันที`}
+      body={`ช่วงทดลองใช้ฟรีเปิดให้ใช้บางโมดูลเท่านั้น${entitlement.phase === "trial" && entitlement.daysLeft !== null ? ` (เหลืออีก ${entitlement.daysLeft} วัน)` : ""} — ชำระค่าบริการแล้วใช้ได้ทุกโมดูลทันที`}
       canPay={entitlement.canPay}
     />
   );

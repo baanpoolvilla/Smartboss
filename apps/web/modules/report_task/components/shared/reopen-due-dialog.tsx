@@ -11,6 +11,7 @@ import { todayIso } from "@/modules/report_task/lib/now";
 import { statusMeta } from "@/modules/report_task/lib/task-meta";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /**
  * เปิดงาน "เสร็จสิ้น" กลับมาทำหลังกำหนดส่งผ่านไปแล้ว (moveTask → reopenRequest) — ต้องตั้งกำหนดส่งใหม่ก่อน
@@ -18,6 +19,7 @@ import { useTaskStore } from "@/modules/report_task/store/task-store";
  * ทั้งที่ส่งทันไปแล้ว (เจอจริง: BT5-Trip-Khwan) · บันทึกผ่าน "ส่งกลับให้แก้ไข" ทางเดิม
  */
 export function ReopenDueDialog() {
+  const tx = useBoardTx();
   const request = useTaskStore((s) => s.reopenRequest);
   const task = useTaskStore((s) => (s.reopenRequest ? s.tasks.find((t) => t.id === s.reopenRequest!.taskId) : undefined));
   const clear = useTaskStore((s) => s.clearReopenRequest);
@@ -46,42 +48,39 @@ export function ReopenDueDialog() {
 
   return (
     <Modal
-      title="ตั้งกำหนดส่งใหม่ก่อนเปิดงาน"
+      title={tx.raw("k433")}
       onClose={close}
       actions={
         canEdit ? (
           <>
-            <Button variant="ghost" onClick={close}>ยกเลิก</Button>
-            <Button disabled={!date} onClick={save}>
-              เปิดงาน → {statusMeta[request.status]?.label ?? "กำลังทำ"}
+            <Button variant="ghost" onClick={close}>{tx.raw("k209")}</Button>
+            <Button disabled={!date} onClick={save}>{tx.raw("k434")}{tx.label(statusMeta[request.status]?.label) ?? tx.raw("k284")}
             </Button>
           </>
         ) : (
-          <Button onClick={close}>ปิด</Button>
+          <Button onClick={close}>{tx.raw("k435")}</Button>
         )
       }
     >
       <div className="space-y-3 text-sm">
         <p className="text-[var(--ink-soft)]">
-          &ldquo;{task.title}&rdquo; ส่งแล้ว และกำหนดส่ง {formatDate(task.dueDate)} ผ่านไปแล้ว — ถ้าเปิดกลับมาโดยไม่มีวันใหม่
-          งานจะเลยกำหนดทันทีและโดนหักคะแนนอัตโนมัติ
-        </p>
+          &ldquo;{task.title}{tx.raw("k436")}{formatDate(task.dueDate)}{tx.raw("k437")}</p>
         {canEdit ? (
           <>
             <div className="space-y-1">
-              <p className="text-xs font-medium">กำหนดส่งใหม่</p>
+              <p className="text-xs font-medium">{tx.raw("k438")}</p>
               <DatePickerField value={date} minDate={todayIso()} onChange={setDate} />
             </div>
             {task.taskMode !== "group" && (
               <div className="space-y-1">
-                <p className="text-xs font-medium">เหตุผล (ไม่บังคับ)</p>
-                <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น ขาดอีกอัน" />
+                <p className="text-xs font-medium">{tx.raw("k439")}</p>
+                <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx.raw("k440")} />
               </div>
             )}
-            <p className="text-xs text-[var(--ink-soft)]">ถ้าเป็นงานเพิ่ม ไม่ใช่แก้ของเดิม — ใช้ &ldquo;+ เพิ่มงานย่อย&rdquo; แทนได้ งานนี้ปิดไว้เหมือนเดิม</p>
+            <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k441")}</p>
           </>
         ) : (
-          <p>ให้คนมอบหมายงานหรือหัวหน้าแผนกเป็นคนเปิดงานนี้กลับ (ตั้งกำหนดส่งใหม่ให้)</p>
+          <p>{tx.raw("k442")}</p>
         )}
       </div>
     </Modal>

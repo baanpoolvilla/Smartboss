@@ -11,8 +11,8 @@ import { roleLabel } from "@/lib/roles";
 import { unreadCount } from "@/modules/maintenance/data/notify";
 import { getIssueConsoleAccess } from "@/modules/admin/data/issue-console-access";
 import { ADMIN_ISSUE_REPORT_CODE } from "@/modules/admin/issue-report-manifest";
-import { DAILY_WORKER_CODE } from "@/modules/daily_worker/manifest";
-import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
+import { WORKERS_MENU_CODE, WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
+import { activeWorkerCount } from "@/lib/worker-role";
 import { WORKER_MENU_KEYS, WORKER_MODULE_KEYS, tr, type WorkerLang } from "@/modules/daily_worker/i18n";
 import { workerLangFor } from "@/modules/daily_worker/lang-server";
 import { salaryAccess } from "@/modules/salary/lib/access";
@@ -77,17 +77,17 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
   // TOR แถว 150: อ่านทุกหน้า แคชได้ (ปิดเป็นค่าเริ่มต้น ดู lib/cache.ts) — เปิด/ปิดโมดูลแล้วเห็นผลภายในอายุแคช
   const orgId = user.orgId;
   const enabledCodes = orgId
-    ? await cached(`modules:${orgId}`, async () =>
-        (await prisma.orgModule.findMany({ where: { orgId, isEnabled: true }, include: { module: true } })).map((om) => om.module.code),
-      )
+    ? await cached(`modules:${orgId}`, async () => {
+        const codes = (await prisma.orgModule.findMany({ where: { orgId, isEnabled: true }, include: { module: true } })).map((om) => om.module.code);
+        // ปิดเมนู "คนงาน" ไว้แล้วมีคนงานเพิ่มเข้ามา (ตั้งบทบาทที่หน้าผู้ใช้) = เมนูกลับมาเอง ไม่ให้มีคนงานที่ไม่มีใครเห็น
+        if (codes.includes("hr") && !codes.includes(WORKERS_MENU_CODE) && (await activeWorkerCount(orgId)) > 0) codes.push(WORKERS_MENU_CODE);
+        return codes;
+      })
     : [];
 
   // แผนก IT (คนแก้) และ CEO/ADMIN (แค่รู้) ของ "บริษัทของเรา" เห็นเมนูคอนโซลแจ้งบัคด้วย —
   // query เฉพาะเมื่อตั้ง ISSUE_SUPPORT_ORG แล้ว (ดู getSupportRole)
   // ไม่มีสิทธิ์เข้าคอนโซล (เช่น Super Admin ของบริษัทอื่น) → ซ่อนโมดูลนี้ทั้งอัน ไม่ให้โผล่แล้วกดเข้าไม่ได้
-  const selfSignup = user.orgId
-    ? (await prisma.organization.findUnique({ where: { id: user.orgId }, select: { signupSource: true } }))?.signupSource === "self"
-    : false;
   const consoleAccess = await getIssueConsoleAccess({ userId: user.id, orgId: user.orgId, roles: user.roles });
   const supportStaff = consoleAccess?.kind === "home";
 
@@ -114,9 +114,7 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
     .map((m) => (salaryEditor ? m : { ...m, menus: m.menus.filter((menu) => menu.permission !== SALARY_EDIT_MENU) }))
     .map((m) => (internPay ? m : { ...m, menus: m.menus.filter((menu) => menu.path !== "/requests/interns") }))
     .filter((m) => m.menus.length > 0)
-    .filter((m) => m.id !== ADMIN_ISSUE_REPORT_CODE || consoleAccess !== null)
-    // คนงานรายวัน: บริษัทที่สมัครเองยังไม่เห็น (ผู้ใช้ 13/12/2569 "ซ่อนไว้ก่อน เดี๋ยวจะเอาไปรวมใน HR") — บริษัทเดิมเห็นเหมือนเดิม
-    .filter((m) => m.id !== DAILY_WORKER_CODE || !selfSignup);
+    .filter((m) => m.id !== ADMIN_ISSUE_REPORT_CODE || consoleAccess !== null);
   const modules =
     workerLang === null
       ? visible
@@ -160,12 +158,13 @@ async function tourState(user: { id: string; orgId: string | null; roles: string
   }
   const [row, me] = await Promise.all([
     prisma.userTourProgress.findUnique({ where: { userId: user.id }, select: { done: true } }),
-    prisma.user.findFirst({ where: { orgId: user.orgId, id: user.id }, select: { createdAt: true, department: { select: { name: true } } } }),
+    prisma.user.findFirst({ where: { orgId: user.orgId, id: user.id }, select: { createdAt: true, department: { select: { name: true } }, organization: { select: { signupSource: true } } } }),
   ]);
   const menus = modules.flatMap((m) => m.menus.map((x) => x.path.split("?")[0]!));
   const department = me?.department?.name ?? null;
   return {
-    force: !row && !!me && me.createdAt >= TOUR_NEW_FROM,
+    // บริษัทที่สมัครเอง: หน้าหลักมีการ์ด "ขั้นต่อไป" พาทำของจริงแล้ว ไม่เด้งบทเรียนขวาง (เปิดเองได้จากปุ่มสอนการใช้งาน)
+    force: !row && !!me && me.createdAt >= TOUR_NEW_FROM && me.organization?.signupSource !== "self",
     isNew: !!me && me.createdAt >= TOUR_NEW_FROM,
     welcomed: !!row,
     done: Array.isArray(row?.done) ? (row.done as string[]) : [],

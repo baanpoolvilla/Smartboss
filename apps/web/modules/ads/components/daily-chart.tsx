@@ -3,6 +3,7 @@
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmtMoney, fmtNum } from "../lib/format";
 import type { DailyPoint } from "../data/report";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 
 /**
  * กราฟรายวัน — ค่าใช้จ่ายกับ conversions คนละหน่วยกันมาก จึงแยกเป็นสองกราฟ
@@ -27,9 +28,10 @@ function ChartBox({ title, children }: { title: string; children: React.ReactEle
 const axis = { fontSize: 11, fill: "var(--ink-soft)" };
 
 export function DailyCharts({ data, currency }: { data: DailyPoint[]; currency: string | null }) {
+  const tx = useAdsUiTx();
   return (
     <div className="flex flex-col gap-4 md:flex-row">
-      <ChartBox title="ค่าใช้จ่ายรายวัน">
+      <ChartBox title={tx.raw("k80")}>
         <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--line)" />
           <XAxis dataKey="date" tickFormatter={shortDate} tick={axis} tickLine={false} axisLine={false} minTickGap={16} />
@@ -37,12 +39,12 @@ export function DailyCharts({ data, currency }: { data: DailyPoint[]; currency: 
           <Tooltip
             cursor={{ fill: "var(--bg-soft)" }}
             labelFormatter={(d) => String(d)}
-            formatter={(v) => [fmtMoney(Number(v), currency), "ค่าใช้จ่าย"]}
+            formatter={(v) => [fmtMoney(Number(v), currency), tx.raw("k81")]}
           />
           <Bar dataKey="cost" fill={COLOR} radius={[4, 4, 0, 0]} maxBarSize={24} />
         </BarChart>
       </ChartBox>
-      <ChartBox title="Conversions รายวัน">
+      <ChartBox title={tx.raw("k82")}>
         <LineChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--line)" />
           <XAxis dataKey="date" tickFormatter={shortDate} tick={axis} tickLine={false} axisLine={false} minTickGap={16} />

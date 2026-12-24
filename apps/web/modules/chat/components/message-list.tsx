@@ -13,6 +13,7 @@ import { MessageBubble } from "./message-bubble";
 import { toast } from "sonner";
 
 import { NewDivider } from "@/components/new-divider";
+import { useChatTx } from "@/lib/area-tx/chat";
 const GROUP_GAP_MS = 5 * 60 * 1000;
 const EMPTY: RoomMessage[] = [];
 const NEAR_BOTTOM_PX = 120;
@@ -47,6 +48,7 @@ export function MessageList({
   onOpenMedia: (items: ChatAttachment[], index: number) => void;
   onShowReaders: (m: RoomMessage) => void;
 }) {
+  const tx = useChatTx();
   const room = useChatStore((s) => s.rooms[channelId]);
   const detail = useChatStore((s) => s.details[channelId]);
   const users = useChatStore((s) => s.users);
@@ -123,7 +125,7 @@ export function MessageList({
       if (m.authorId !== meId || !m.seq) return null;
       const n = countAtLeast(readSorted, BigInt(m.seq));
       if (n === 0) return null;
-      return channelType === "dm" ? "อ่านแล้ว" : `อ่านแล้ว ${n}`;
+      return channelType === "dm" ? tx.raw("k364") : tx("k365", { p0: String(n) });
     },
     [meId, readSorted, channelType]
   );
@@ -214,8 +216,8 @@ export function MessageList({
   const onPin = useCallback(
     (m: RoomMessage) =>
       void updateChannel(channelId, { announcementId: m.id }).then(
-        () => toast.success("ปักเป็นประกาศแล้ว"),
-        (err) => toast.error(err instanceof Error ? err.message : "ปักประกาศไม่สำเร็จ")
+        () => toast.success(tx.raw("k366")),
+        (err) => toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k367"))
       ),
     [channelId]
   );
@@ -265,7 +267,7 @@ export function MessageList({
               <Loader2 className="h-4 w-4 animate-spin text-(--chat-meta)" />
             </div>
           ) : (
-            <p className="py-4 text-center text-[11.5px] text-(--chat-meta)">— เริ่มต้นการสนทนา —</p>
+            <p className="py-4 text-center text-[11.5px] text-(--chat-meta)">{tx.raw("k368")}</p>
           )}
 
           {items.map((m, i) => {
@@ -283,7 +285,7 @@ export function MessageList({
               <Fragment key={m.id}>
                 {newDay && (
                   <div className="flex justify-center py-2">
-                    <span className="rounded-full bg-black/10 px-3 py-0.5 text-[11px] font-medium text-(--ink-soft)">{formatDayLabel(m.createdAt)}</span>
+                    <span className="rounded-full bg-black/10 px-3 py-0.5 text-[11px] font-medium text-(--ink-soft)">{formatDayLabel(m.createdAt, tx.en)}</span>
                   </div>
                 )}
                 {m.id === markerId && (
@@ -326,8 +328,7 @@ export function MessageList({
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-(--chat-meta)" />
                 </span>
                 {typingNames.slice(0, 2).join(", ")}
-                {typingNames.length > 2 ? ` และอีก ${typingNames.length - 2} คน` : ""} กำลังพิมพ์…
-              </span>
+                {typingNames.length > 2 ? tx("k369", { p0: String(typingNames.length - 2) }) : ""}{tx.raw("k370")}</span>
             )}
           </div>
         </div>
@@ -340,7 +341,7 @@ export function MessageList({
           className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-(--bg) px-3.5 py-1.5 text-[12.5px] font-medium text-(--ink) shadow-lg ring-1 ring-black/5 hover:bg-(--bg-soft)"
         >
           <ArrowDown className="h-4 w-4 text-(--chat-accent)" />
-          {newCount > 0 ? `ข้อความใหม่ ${newCount}` : "ไปข้อความล่าสุด"}
+          {newCount > 0 ? tx("k371", { p0: String(newCount) }) : tx.raw("k372")}
         </button>
       )}
     </div>

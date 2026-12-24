@@ -3,7 +3,9 @@
 import { useActionState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { Field, inputClass } from "@/modules/hr/components/ui";
+import { FINGER_CONSENT_TEXT } from "@/modules/daily_worker/lib/consent";
 import { requestEnrollmentAction, type EnrollState } from "../../actions";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 const EMPTY: EnrollState = {};
 
@@ -32,14 +34,12 @@ export function EnrollFingerprintForm({
   devices: EnrollOption[];
   lockedTo?: string;
 }) {
+  const tx = useHrUiTx();
   const [state, formAction, pending] = useActionState(requestEnrollmentAction, EMPTY);
 
   if (devices.length === 0) {
     return (
-      <p className="text-sm text-(--ink-soft)">
-        ยังไม่มีเครื่องที่ผูกกุญแจแล้ว — ต้องออกโทเคนแล้วผูกเครื่องให้สำเร็จก่อน
-        จึงจะสั่งลงทะเบียนลายนิ้วมือได้
-      </p>
+      <p className="text-sm text-(--ink-soft)">{tx.raw("k339")}</p>
     );
   }
 
@@ -51,11 +51,9 @@ export function EnrollFingerprintForm({
         className={`grid grid-cols-1 gap-3 ${lockedTo === undefined ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
       >
         {lockedTo === undefined ? (
-          <Field label="พนักงาน *">
-            <select name="employment_id" required defaultValue="" className={inputClass}>
-              <option value="" disabled>
-                เลือกพนักงาน
-              </option>
+          <Field label={tx.raw("k340")}>
+            <select name="employment_id" required defaultValue={state.needConsent ?? ""} className={inputClass}>
+              <option value="" disabled>{tx.raw("k341")}</option>
               {employments.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.label}
@@ -67,7 +65,7 @@ export function EnrollFingerprintForm({
           <input type="hidden" name="employment_id" value={lockedTo} />
         )}
 
-        <Field label="เครื่องสแกน *">
+        <Field label={tx.raw("k342")}>
           <select name="device_id" required defaultValue={devices[0]?.id} className={inputClass}>
             {devices.map((d) => (
               <option key={d.id} value={d.id}>
@@ -77,19 +75,26 @@ export function EnrollFingerprintForm({
           </select>
         </Field>
 
-        <Field label="นิ้ว">
+        <Field label={tx.raw("k343")}>
           <select name="finger_position" defaultValue="RIGHT_THUMB" className={inputClass}>
             {FINGERS.map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {tx.label(label)}
               </option>
             ))}
           </select>
         </Field>
 
+        {state.needConsent && (
+          <label className="col-span-full flex items-start gap-2 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm">
+            <input type="checkbox" name="consent_for" value={state.needConsent} required className="mt-1" />
+            <span>{FINGER_CONSENT_TEXT}</span>
+          </label>
+        )}
+
         <div className="flex items-end">
           <Button type="submit" disabled={pending}>
-            {pending ? "กำลังสั่ง…" : "สั่งลงทะเบียน"}
+            {pending ? tx.raw("k344") : tx.raw("k345")}
           </Button>
         </div>
       </form>
@@ -98,18 +103,10 @@ export function EnrollFingerprintForm({
 
       {state.ok && (
         <div className="mt-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm">
-          <p className="font-medium">
-            ส่งคำสั่งไปที่เครื่องแล้ว — ระบบจองช่องที่ {state.slot} ให้
-          </p>
-          <p className="mt-1 text-(--ink-soft)">
-            เดินไปที่เครื่องภายใน <strong>10 นาที</strong> จอจะขึ้น
-            &ldquo;Place finger&rdquo; ให้วางนิ้ว <strong>2 ครั้ง</strong>
-            {" "}แล้วสถานะในตารางข้างล่างจะเปลี่ยนจาก &ldquo;รอวางนิ้ว&rdquo; เป็น
-            &ldquo;ใช้งานได้&rdquo; (กด refresh หน้าเพื่อดูสถานะล่าสุด)
-          </p>
-          <p className="mt-1 text-(--ink-soft)">
-            ถ้าไม่ไปวางนิ้ว คำสั่งจะหมดอายุและต้องสั่งใหม่ — การสแกนจะยังไม่ผูกกับใคร
-          </p>
+          <p className="font-medium">{tx.raw("k346")}{state.slot}{tx.raw("k347")}</p>
+          <p className="mt-1 text-(--ink-soft)">{tx.raw("k348")}<strong>{tx.raw("k349")}</strong>{tx.raw("k350")}<strong>{tx.raw("k351")}</strong>
+            {" "}{tx.raw("k352")}</p>
+          <p className="mt-1 text-(--ink-soft)">{tx.raw("k353")}</p>
         </div>
       )}
     </>

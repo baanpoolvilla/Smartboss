@@ -5,6 +5,7 @@ import { bulletsTextToHtml, htmlEditorToBulletsText, mentionMenuHorizontal } fro
 import { isCoarsePointer } from "@/modules/report_task/lib/device";
 import { cn } from "@/modules/report_task/lib/utils";
 import { detectMentionTrigger, insertMentionChip, type MentionItem } from "./mention-utils";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * ช่องแก้ความคิดเห็น — เดิมเป็น textarea ธรรมดา: พิมพ์ @ ไม่มีรายชื่อขึ้น และแท็กเดิมโชว์เป็นโค้ดดิบ
@@ -13,6 +14,7 @@ import { detectMentionTrigger, insertMentionChip, type MentionItem } from "./men
  */
 /** เมนูรายชื่อของ @ — วางที่เคอร์เซอร์ เปิดขึ้นหรือลงตามที่ว่าง */
 function MentionMenu({ menu, list, onPick }: { menu: { query: string; rect: DOMRect; containerTop: number; containerBottom: number; index: number }; list: MentionItem[]; onPick: (item: MentionItem) => void }) {
+  const tx = useReportFeedTx();
   const spaceBelow = menu.containerBottom - menu.rect.bottom - 8;
   const spaceAbove = menu.rect.top - menu.containerTop - 8;
   const openAbove = spaceBelow < 160 && spaceAbove > spaceBelow;
@@ -30,7 +32,7 @@ function MentionMenu({ menu, list, onPick }: { menu: { query: string; rect: DOMR
       className="z-50 overflow-y-auto overscroll-contain rounded-lg border border-[var(--line)] bg-white py-1 shadow-lg"
     >
       {list.length === 0 ? (
-        <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">ไม่พบที่ตรงกับ &quot;{menu.query}&quot;</p>
+        <p className="px-3 py-2 text-xs text-[var(--ink-soft)]">{tx.raw("k75")}{menu.query}&quot;</p>
       ) : (
         list.map((item, i) => {
           const Icon = item.type === "user" ? User : item.type === "everyone" ? Users : item.type === "role" ? Crown : Building2;
@@ -54,6 +56,7 @@ function MentionMenu({ menu, list, onPick }: { menu: { query: string; rect: DOMR
 }
 
 export function MentionEditBox({ initial, candidates, onSave, onCancel }: { initial: string; candidates: MentionItem[]; onSave: (body: string) => void; onCancel: () => void }) {
+  const tx = useReportFeedTx();
   const ref = useRef<HTMLDivElement | null>(null);
   const [text, setText] = useState(initial);
   const [menu, setMenu] = useState<{ query: string; rect: DOMRect; containerTop: number; containerBottom: number; index: number } | null>(null);
@@ -96,7 +99,7 @@ export function MentionEditBox({ initial, candidates, onSave, onCancel }: { init
         }}
         contentEditable
         role="textbox"
-        aria-label="แก้ไขความคิดเห็น"
+        aria-label={tx.raw("k201")}
         aria-multiline="true"
         suppressContentEditableWarning
         onInput={(e) => {
@@ -145,13 +148,9 @@ export function MentionEditBox({ initial, candidates, onSave, onCancel }: { init
       {menu && <MentionMenu menu={menu} list={matches(menu.query)} onPick={pick} />}
       <div className="flex items-center gap-1.5">
         <Button size="sm" className="h-6 px-2 text-xs" disabled={!text.trim()} onMouseDown={(e) => e.preventDefault()} onClick={save}>
-          <Check className="h-3 w-3" />
-          บันทึก
-        </Button>
-        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={onCancel}>
-          ยกเลิก
-        </Button>
-        <span className="text-[11px] text-[var(--ink-soft)]">พิมพ์ @ เพื่อแท็ก</span>
+          <Check className="h-3 w-3" />{tx.raw("k269")}</Button>
+        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={onCancel}>{tx.raw("k63")}</Button>
+        <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k270")}</span>
       </div>
     </div>
   );

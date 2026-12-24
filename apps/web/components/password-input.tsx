@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { useShellTx } from "@/lib/area-tx/shell";
 
 /**
  * ช่องรหัสผ่านที่มีปุ่มรูปตา กดแล้วเห็นตัวอักษรที่กำลังพิมพ์ กันพิมพ์ผิด
@@ -14,6 +15,7 @@ export function PasswordInput({
   className,
   ...props
 }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const tx = useShellTx();
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
@@ -22,7 +24,7 @@ export function PasswordInput({
         type="button"
         onClick={() => setShow((v) => !v)}
         className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-(--ink-soft) transition-colors hover:text-(--ink)"
-        aria-label={show ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+        aria-label={show ? tx.raw("k18") : tx.raw("k19")}
         aria-pressed={show}
         tabIndex={-1}
       >

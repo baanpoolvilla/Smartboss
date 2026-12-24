@@ -3,6 +3,7 @@ import Link from "next/link";
 import { HardDrive } from "lucide-react";
 
 import { toGB } from "../lib/quota";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /** ขนาดแบบอ่านง่าย — ต่ำกว่า 1 GB บอกเป็น MB */
 export function sizeText(bytes: number): string {
@@ -16,6 +17,7 @@ export function sizeText(bytes: number): string {
  * ตัวเลขเดียวกับที่ใช้บล็อกการอัปโหลด = ไฟล์บริษัท + ไฟล์ในแชท
  */
 export async function StorageBar({ orgId, detailHref }: { orgId: string; detailHref: string | null }) {
+  const tx = await getAreaTx("files-page");
   const [limit, usage] = await Promise.all([getOrgQuotaBytes(orgId), getOrgStorageUsage(orgId)]);
   const pct = limit > 0 ? Math.min(100, (usage.total / limit) * 100) : 0;
   const color = usage.total >= limit ? "var(--tone-danger)" : usage.total >= limit * 0.75 ? "var(--tone-warn)" : "var(--tone-ok)";
@@ -24,21 +26,17 @@ export async function StorageBar({ orgId, detailHref }: { orgId: string; detailH
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm text-(--ink)">
           <HardDrive className="h-4 w-4 text-(--app-strong)" />
-          <span>
-            ใช้ไป <strong>{sizeText(usage.total)}</strong> จาก <strong>{sizeText(limit)}</strong> · เหลือ {sizeText(Math.max(0, limit - usage.total))}
+          <span>{tx.raw("k5")}<strong>{sizeText(usage.total)}</strong>{tx.raw("k6")}<strong>{sizeText(limit)}</strong>{tx.raw("k7")}{sizeText(Math.max(0, limit - usage.total))}
           </span>
         </p>
         {detailHref && (
-          <Link href={detailHref} className="inline-flex min-h-9 items-center text-sm font-semibold text-(--app-strong) hover:underline">
-            ดูว่าใช้กับอะไร
-          </Link>
+          <Link href={detailHref} className="inline-flex min-h-9 items-center text-sm font-semibold text-(--app-strong) hover:underline">{tx.raw("k8")}</Link>
         )}
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-(--bg-soft)">
         <div className="h-full rounded-full" style={{ width: `${Math.max(pct, usage.total > 0 ? 1 : 0)}%`, backgroundColor: color }} />
       </div>
-      <p className="text-xs text-(--ink-soft)">
-        ไฟล์บริษัท {sizeText(usage.companyFiles)} · ไฟล์ในแชท {sizeText(usage.chat)}
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k9")}{sizeText(usage.companyFiles)}{tx.raw("k10")}{sizeText(usage.chat)}
       </p>
     </section>
   );

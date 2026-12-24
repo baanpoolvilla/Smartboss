@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import type { ModuleManifest } from "@/module-registry";
 import { HR_PERMS } from "./permissions";
-import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
+import { DW_PERMS, WORKERS_MENU_CODE, WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
 import { NotifCountBadge } from "@/modules/notifications/notif-count-badge";
 import { MONEY_MENUS, SETTINGS_GROUP } from "@/modules/salary/manifest";
 
@@ -25,7 +25,7 @@ export const hrManifest: ModuleManifest = {
   colorBg: "#EFF5FF",
   basePath: "/hr",
   // การเงินพนักงาน (เงินเดือน + เบิกจ่าย & OT) เป็นหัวข้อหนึ่งในระบบบุคคล (ผู้ใช้ 30/10/2569 "มันคือเรื่อง HR") — หน้าเดิม URL เดิม
-  extraPaths: ["/salary", "/requests"],
+  extraPaths: ["/salary", "/requests", "/daily-workers"],
   icon: "Users",
   menus: [
     // เมนูแรก = หน้าที่เปิดมาเจอเมื่อกดเข้าระบบบุคคล (app/(shell)/page.tsx's REDIRECT_ONLY_BASES)
@@ -53,6 +53,9 @@ export const hrManifest: ModuleManifest = {
     // ลงเวลาจากมือถือที่ GPS ผ่านแต่มีข้อสังเกต — นับเวลาแล้ว มีไว้ให้ HR เห็นแล้วไปถามเอง
     { group: "บุคคล & เวลา", label: "ลงเวลาผิดปกติ", shortLabel: "ผิดปกติ", path: "/hr/checkin-review", permission: HR_PERMS.employeeManage, icon: "ShieldCheck" },
     { group: "บุคคล & เวลา", label: "พนักงาน", path: "/hr/employees", permission: HR_PERMS.employeeView, icon: "Users" },
+    // คนงานรายวันแยกจากพนักงาน (ไม่มีคะแนน/เกรด) — หน้าย่อยเป็นแท็บด้านบน (ผู้ใช้ 23/12/2569)
+    // บริษัทที่ไม่มีคนงานปิดเมนูนี้ได้ที่ หลังบ้าน → โมดูล
+    { group: "บุคคล & เวลา", label: "คนงาน", path: "/daily-workers/today", activeFor: ["/daily-workers"], requiresModule: WORKERS_MENU_CODE, permission: DW_PERMS.view, icon: "HardHat", hideForRoles: [WORKER_ROLE_CODE] },
     // "รอบจ่าย" (เงินเดือนตัวเก่าของระบบบุคคล) และ "ของฉัน" (สลิปเก่า) เอาออกจากเมนู 30/10/2569 — ใช้ "การเงินพนักงาน" ด้านล่างแทน
     // หน้าเดิม /hr/payroll, /hr/my-payslips ลบออกแล้ว 24/11/2569 (ไม่มีส่วนไหนใช้ · ข้อมูลใน workforce ไม่ได้ลบ)
     // ทุกคนเข้าได้ (HR_PERMS.access เดียวกับเมนู "ของฉัน") — คนละสิทธิ์กับหน้า

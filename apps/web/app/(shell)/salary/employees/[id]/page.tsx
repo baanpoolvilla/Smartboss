@@ -18,12 +18,11 @@ export const dynamic = "force-dynamic";
 /** ข้อมูลเงินเดือนรายคน — 5 หมวด (เงินเดือน · การรับเงิน · ประกันสังคม · ภาษี · รายการประจำ) */
 export default async function SalaryEmployeePage({ params }: { params: Promise<{ id: string }> }) {
   const tx = await getTx("people.page");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
 
   const { id } = await params;
   const today = bangkokToday();
-  const p = today.slice(0, 7);  const _data = await readData("salary.employeeDetail", { id });
+  const p = today.slice(0, 7);  const [ceo, _data] = await Promise.all([ceoTitle(), readData("salary.employeeDetail", { id })]);
   if ("notFound" in _data) notFound();
   const { access, row, items, settings, lastDiligence, savings, salaryLog, companies } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 

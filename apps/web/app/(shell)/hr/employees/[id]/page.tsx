@@ -62,8 +62,11 @@ import { INTERN_DAYS_PER_WEEK, resolveDayOffDays } from "@/lib/day-off-quota";
 import { ScoreBreakdown } from "@/components/performance/score-breakdown";
 import { resolveScorePeriodParam, scorePeriodOf } from "@/lib/score-period";
 import { bangkokDay } from "@/lib/offboarding";
+import { hasNoEmail } from "@/lib/no-email";
 import { LineLinkCard } from "@/modules/admin/components/line-link-card";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
+import { getAreaTx } from "@/lib/area-tx/server";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 interface CompensationRate {
   id: string;
@@ -95,8 +98,8 @@ function minutesToClock(minutes: number): string {
   return day > 0 ? `${text} (+${day})` : text;
 }
 
-function deviceCodeOf(devices: Device[], deviceId: string): string {
-  return devices.find((d) => d.id === deviceId)?.device_code ?? "เครื่อง";
+function deviceCodeOf(tx: AreaTx, devices: Device[], deviceId: string): string {
+  return devices.find((d) => d.id === deviceId)?.device_code ?? tx.raw("k98");
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
@@ -124,6 +127,7 @@ export default async function EmployeeDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ month?: string; tab?: string }>;
 }) {
+  const tx = await getAreaTx("hr-page");
   const { id } = await params;
   const sp = await searchParams;
   // เดือนที่กำลังลงวันหยุด — เดือนนี้เป็นค่าตั้งต้น เปลี่ยนได้ด้วยปุ่มเลื่อนเดือน
@@ -141,7 +145,7 @@ export default async function EmployeeDetailPage({
 
   return (
     <HrPage
-      title="พนักงาน"
+      title={tx.raw("k296")}
       permission={HR_PERMS.employeeView}
       backHref="/hr/employees"
       width="max-w-none"
@@ -224,7 +228,7 @@ export default async function EmployeeDetailPage({
           .map((r) => ({
             id: r.id,
             date: r.starts_on,
-            typeName: typeOf.get(r.leave_type_id)?.name ?? "ลา",
+            typeName: typeOf.get(r.leave_type_id)?.name ?? tx.raw("k335"),
             leaveTypeId: r.leave_type_id,
             isDayOff: isDayOffType(typeOf.get(r.leave_type_id)),
             pending: r.status === "SUBMITTED",
@@ -255,7 +259,7 @@ export default async function EmployeeDetailPage({
          */
         const shiftOptions = shiftItems.map((sh) => {
           const base = sh.rest_day
-            ? `${sh.name} (วันหยุด)`
+            ? tx("k336", { p0: String(sh.name) })
             : `${sh.name} ${minutesToClock(sh.start_minutes)}-${minutesToClock(sh.end_minutes)}`;
           /*
            * บริษัทที่เผลอสร้างกะชื่อเวลาเดียวกันสองใบจะได้ตัวเลือกหน้าตาเหมือนกัน
@@ -404,7 +408,7 @@ export default async function EmployeeDetailPage({
                 </p>
                 <p className="truncate text-xs text-(--ink-soft)">
                   {employment.employee_code} · {employmentTypeLabel(employment.employment_type)}
-                  {" · "}เริ่ม {formatDate(employment.hired_on)}
+                  {" · "}{tx.raw("k337")}{formatDate(employment.hired_on, tx.en)}
                 </p>
               </div>
               <div className="ml-auto shrink-0">
@@ -423,12 +427,12 @@ export default async function EmployeeDetailPage({
                       : "border-transparent text-(--ink-soft) hover:text-(--ink)"
                   }`}
                 >
-                  {t.label}
+                  {tx.label(t.label)}
                   {t.id === "wage" && wageIncomplete && (
                     <span
                       className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle"
                       style={{ backgroundColor: "var(--tone-warn)" }}
-                      title="ยังไม่มีการตั้งอัตราค่าจ้าง"
+                      title={tx.raw("k338")}
                     />
                   )}
                 </Link>
@@ -438,94 +442,85 @@ export default async function EmployeeDetailPage({
             {tab === "info" && (
               <>
             {hasPermission(session, ADMIN_PERMS.userManage) && employment.status !== "TERMINATED" && <LineLinkCard employmentId={id} />}
-            <SectionCard title="ข้อมูลการจ้าง">
+            <SectionCard title={tx.raw("k339")}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <span className="font-mono text-sm text-(--ink-soft)">
                   {employment.employee_code}
                 </span>
                 <StatusBadge value={employment.status} />
               </div>
-              <Row label="ชื่อ-นามสกุล" value={employment.full_name} />
-              <Row label="ชื่อที่แสดง" value={employment.display_name} />
+              <Row label={tx.raw("k340")} value={employment.full_name} />
+              <Row label={tx.raw("k341")} value={employment.display_name} />
               {canManage ? (
                 // แก้ได้ที่นี่ (เดิมตั้งได้ตอนเพิ่มพนักงานเท่านั้น) — อัตราค่าจ้างตั้งแยกที่แท็บค่าจ้าง
                 <form action={updateEmploymentTypeAction} className="flex flex-wrap items-center gap-2 py-1.5">
                   <input type="hidden" name="employment_id" value={employment.id} />
-                  <span className="w-32 shrink-0 text-sm text-(--ink-soft)">ประเภทการจ้าง</span>
+                  <span className="w-32 shrink-0 text-sm text-(--ink-soft)">{tx.raw("k342")}</span>
                   <select
                     id="employment-type"
                     name="employment_type"
                     defaultValue={employment.employment_type}
                     className={`${inputClass} w-40`}
-                    aria-label="ประเภทการจ้าง"
+                    aria-label={tx.raw("k342")}
                   >
-                    <option value="MONTHLY">รายเดือน</option>
-                    <option value="DAILY">รายวัน</option>
-                    <option value="HOURLY">รายชั่วโมง</option>
+                    <option value="MONTHLY">{tx.raw("k343")}</option>
+                    <option value="DAILY">{tx.raw("k344")}</option>
+                    <option value="HOURLY">{tx.raw("k345")}</option>
                   </select>
-                  <Button type="submit" size="sm" variant="outline">
-                    บันทึก
-                  </Button>
+                  <Button type="submit" size="sm" variant="outline">{tx.raw("k153")}</Button>
                 </form>
               ) : (
                 <Row
-                  label="ประเภทการจ้าง"
+                  label={tx.raw("k342")}
                   value={employmentTypeLabel(employment.employment_type)}
                 />
               )}
-              <Row label="วันเริ่มงาน" value={formatDate(employment.hired_on)} />
+              <Row label={tx.raw("k346")} value={formatDate(employment.hired_on, tx.en)} />
               {employment.terminated_on && (
                 <Row
-                  label="วันพ้นสภาพ"
-                  value={formatDate(employment.terminated_on)}
+                  label={tx.raw("k347")}
+                  value={formatDate(employment.terminated_on, tx.en)}
                 />
               )}
-              <Row label="เขตเวลา" value={employment.time_zone} />
+              <Row label={tx.raw("k348")} value={employment.time_zone} />
               {offboard && (
                 <div className="mt-2 border-t border-(--line) pt-2">
                   <Row
-                    label="บัญชีเข้าสู่ระบบ"
+                    label={tx.raw("k349")}
                     value={
                       !offboard.user
-                        ? "ไม่มีบัญชี"
+                        ? tx.raw("k350")
                         : !offboard.user.isActive
-                          ? "ปิดแล้ว"
+                          ? tx.raw("k351")
                           : offboard.user.disableOn
-                            ? `จะปิดเองหลังวันที่ ${formatDate(offboard.user.disableOn)}`
-                            : "ยังเปิดอยู่"
+                            ? tx("k352", { p0: String(formatDate(offboard.user.disableOn, tx.en)) })
+                            : tx.raw("k353")
                     }
                   />
                   {offboard.user?.isActive && !offboard.user.disableOn && (
                     <div role="alert" className="mt-2 rounded-(--radius) border border-(--tone-warn) p-3">
-                      <p className="text-sm font-semibold text-(--ink)">
-                        พ้นสภาพแล้ว แต่ยังเข้าสู่ระบบได้
-                      </p>
+                      <p className="text-sm font-semibold text-(--ink)">{tx.raw("k354")}</p>
                       {offboard.user.protectedRole ? (
-                        <p className="mt-1 text-xs text-(--ink-soft)">
-                          บัญชีนี้ถือบทบาทสูงสุดของบริษัท ระบบไม่ปิดให้จากหน้านี้ — ให้ผู้ดูแลปิดที่ หลังบ้าน › ผู้ใช้งาน
-                        </p>
+                        <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k355")}</p>
                       ) : offboard.user.id === session.userId ? (
-                        <p className="mt-1 text-xs text-(--ink-soft)">นี่คือบัญชีของคุณเอง — ปิดบัญชีตัวเองไม่ได้</p>
+                        <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k356")}</p>
                       ) : (
                         <form action={closeTerminatedAccountAction} className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                           <input type="hidden" name="employment_id" value={id} />
                           <p className="text-xs text-(--ink-soft)">
                             {lastDayPassed
-                              ? "ปิดแล้วเข้าระบบไม่ได้ทุกเครื่องทันที และไม่ขึ้นให้แท็ก/มอบหมายงานอีก — แชท งาน รายงาน และสลิปเดิมยังอยู่ครบ"
-                              : "ตั้งให้ปิดเองหลังวันพ้นสภาพ — ระหว่างนี้ยังใช้งานได้ตามปกติ"}
+                              ? tx.raw("k357")
+                              : tx.raw("k358")}
                           </p>
                           <Button type="submit" size="sm" variant="danger" className="h-10 shrink-0">
-                            {lastDayPassed ? "ปิดบัญชีเข้าสู่ระบบ" : "ตั้งให้ปิดหลังวันพ้นสภาพ"}
+                            {lastDayPassed ? tx.raw("k359") : tx.raw("k360")}
                           </Button>
                         </form>
                       )}
                     </div>
                   )}
                   {lastDayPassed && liveEnrollments.length > 0 && (
-                    <p role="alert" className="mt-2 rounded-(--radius) border border-(--tone-warn) p-3 text-xs text-(--ink)">
-                      ยังมีลายนิ้วมือของคนนี้ค้างในเครื่องสแกน {liveEnrollments.length} รายการ —
-                      กด “ลบทุกเครื่อง” ที่หัวข้อลายนิ้วมือด้านล่าง (ข้อมูลลายนิ้วมือไม่ควรเก็บไว้หลังพ้นสภาพ)
-                    </p>
+                    <p role="alert" className="mt-2 rounded-(--radius) border border-(--tone-warn) p-3 text-xs text-(--ink)">{tx.raw("k361")}{liveEnrollments.length}{tx.raw("k362")}</p>
                   )}
                 </div>
               )}
@@ -533,13 +528,11 @@ export default async function EmployeeDetailPage({
 
             {canManage && (
               <SectionCard
-                title="แก้ไขชื่อ"
-                description="ชื่อที่แสดงทั้งระบบมาจากสามช่องนี้ — กรอกชื่อเล่นไว้จะใช้ชื่อเล่นแทนชื่อจริง"
+                title={tx.raw("k363")}
+                description={tx.raw("k364")}
               >
                 {person === null ? (
-                  <EmptyState>
-                    อ่านข้อมูลบุคคลของคนนี้ไม่ได้ — แก้ชื่อจากหน้านี้ยังไม่ได้
-                  </EmptyState>
+                  <EmptyState>{tx.raw("k365")}</EmptyState>
                 ) : (
                   <form
                     action={updateEmployeeNameAction}
@@ -547,7 +540,7 @@ export default async function EmployeeDetailPage({
                   >
                     <input type="hidden" name="employment_id" value={employment.id} />
                     <input type="hidden" name="person_id" value={person.id} />
-                    <Field label="ชื่อ *">
+                    <Field label={tx.raw("k366")}>
                       <input
                         name="first_name"
                         required
@@ -556,7 +549,7 @@ export default async function EmployeeDetailPage({
                         className={inputClass}
                       />
                     </Field>
-                    <Field label="นามสกุล *">
+                    <Field label={tx.raw("k367")}>
                       <input
                         name="last_name"
                         required
@@ -565,7 +558,7 @@ export default async function EmployeeDetailPage({
                         className={inputClass}
                       />
                     </Field>
-                    <Field label="ชื่อเล่น">
+                    <Field label={tx.raw("k368")}>
                       <input
                         name="preferred_name"
                         maxLength={100}
@@ -574,9 +567,7 @@ export default async function EmployeeDetailPage({
                       />
                     </Field>
                     <div className="sm:col-span-3">
-                      <Button type="submit" size="sm">
-                        บันทึกชื่อ
-                      </Button>
+                      <Button type="submit" size="sm">{tx.raw("k185")}</Button>
                     </div>
                   </form>
                 )}
@@ -587,40 +578,38 @@ export default async function EmployeeDetailPage({
 
             {tab === "score" && scorecard !== null && (
               <SectionCard
-                title="คะแนนผลงานเดือนนี้"
-                description="คิดรวมจากงานซ่อมบำรุง งานในบอร์ด และการลงเวลา — ดูที่มาทุกแต้มได้ที่หน้าผลงานรายคน"
+                title={tx.raw("k369")}
+                description={tx.raw("k370")}
                 action={
                   <Link href="/admin/performance">
-                    <Button size="sm" variant="outline">
-                      ดูรายละเอียด
-                    </Button>
+                    <Button size="sm" variant="outline">{tx.raw("k371")}</Button>
                   </Link>
                 }
               >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <StatCard
-                    label="เกรด"
+                    label={tx.raw("k372")}
                     value={scorecard.grade}
                     tone={
                       scorecard.grade === "F" ? "var(--danger)" : "var(--app-strong)"
                     }
                   />
-                  <StatCard label="คะแนนรวม" value={String(scorecard.score)} />
+                  <StatCard label={tx.raw("k373")} value={String(scorecard.score)} />
                   <StatCard
-                    label="เหตุการณ์ที่หักคะแนน"
+                    label={tx.raw("k374")}
                     value={String(scorecard.eventCount)}
-                    hint={scorecard.eventCount === 0 ? "ไม่มีเลย" : "ครั้ง"}
+                    hint={scorecard.eventCount === 0 ? tx.raw("k375") : tx.raw("k376")}
                   />
                   {commission !== null && (
                     <StatCard
-                      label={`ค่าคอม ${monthDisplay(commissionMonth)}`}
+                      label={tx("k377", { p0: String(monthDisplay(commissionMonth, tx.en)) })}
                       value={commissionShare === null ? "—" : formatSatang(commissionShare.amountSatang)}
                       hint={
                         commission.pool === null
-                          ? "ยังไม่ได้ใส่ยอด Pool"
+                          ? tx.raw("k378")
                           : commissionShare === null
-                            ? "ไม่อยู่ในรายชื่อรับค่าคอม"
-                            : `บาท · ตัวคูณ ${commissionShare.weight}`
+                            ? tx.raw("k379")
+                            : tx("k380", { p0: String(commissionShare.weight) })
                       }
                       href="/salary/commission"
                     />
@@ -640,10 +629,10 @@ export default async function EmployeeDetailPage({
             )}
             {tab === "score" && scorecard !== null && scoreEvents.length > 0 && (
               <SectionCard
-                title="รายการหักคะแนนล่าสุด"
-                description="เรียงจากล่าสุดไปเก่าสุด — กดดูวันนั้นได้ทันทีถ้ามาจากการลงเวลา"
+                title={tx.raw("k381")}
+                description={tx.raw("k382")}
               >
-                <DataTable head={["วันที่", "เหตุการณ์", "คะแนน", ""]}>
+                <DataTable head={[tx.raw("k331"), tx.raw("k113"), tx.raw("k383"), ""]}>
                   {scoreEvents.map((ev) => {
                     const label =
                       PERFORMANCE_CATEGORIES[ev.category as keyof typeof PERFORMANCE_CATEGORIES] ??
@@ -651,7 +640,7 @@ export default async function EmployeeDetailPage({
                     const workDate = eventDay(ev.occurredAt);
                     return (
                       <tr key={ev.id} className="hover:bg-(--bg-soft)">
-                        <Td>{formatDate(workDate)}</Td>
+                        <Td>{formatDate(workDate, tx.en)}</Td>
                         <Td>
                           {label}
                           {ev.note && (
@@ -668,9 +657,7 @@ export default async function EmployeeDetailPage({
                             <Link
                               href={`/hr?date=${workDate}`}
                               className="text-xs text-(--app-strong,var(--ink)) hover:underline"
-                            >
-                              ดูวันนั้น →
-                            </Link>
+                            >{tx.raw("k384")}</Link>
                           )}
                         </Td>
                       </tr>
@@ -680,31 +667,29 @@ export default async function EmployeeDetailPage({
               </SectionCard>
             )}
             {tab === "score" && scorecard === null && (
-              <EmptyState>ยังไม่มีข้อมูลผลงานของคนนี้ในเดือนนี้</EmptyState>
+              <EmptyState>{tx.raw("k385")}</EmptyState>
             )}
 
             {tab === "wage" && (
             <SectionCard
-              title="อัตราค่าจ้าง"
-              description="เก็บเป็นช่วงเวลาที่ไม่ทับกัน — งวดย้อนหลังจึงคำนวณด้วยอัตราที่ถูก ณ เวลานั้น"
+              title={tx.raw("k386")}
+              description={tx.raw("k387")}
             >
               {rates === null ? (
-                <NoPermission what="อัตราค่าจ้าง" />
+                <NoPermission what={tx.raw("k386")} />
               ) : rates.items.length === 0 ? (
-                <p className="text-sm text-(--ink-soft)">
-                  ยังไม่มีการตั้งอัตราค่าจ้าง
-                </p>
+                <p className="text-sm text-(--ink-soft)">{tx.raw("k338")}</p>
               ) : (
-                <DataTable head={["ฐานการจ่าย", "จำนวน", "มีผลตั้งแต่", "ถึง", "หมายเหตุ"]}>
+                <DataTable head={[tx.raw("k388"), tx.raw("k389"), tx.raw("k390"), tx.raw("k391"), tx.raw("k392")]}>
                   {rates.items.map((rate) => (
                     <tr key={rate.id} className="hover:bg-(--bg-soft)">
                       <Td>{employmentTypeLabel(rate.pay_basis)}</Td>
                       <Td align="right" className="font-medium">
                         {formatMoney(rate.amount)} {rate.currency}
                       </Td>
-                      <Td>{formatDate(rate.effective_from)}</Td>
+                      <Td>{formatDate(rate.effective_from, tx.en)}</Td>
                       <Td>
-                        {rate.effective_to ? formatDate(rate.effective_to) : "ปัจจุบัน"}
+                        {rate.effective_to ? formatDate(rate.effective_to, tx.en) : tx.raw("k393")}
                       </Td>
                       <Td className="text-(--ink-soft)">{rate.note || "—"}</Td>
                     </tr>
@@ -714,26 +699,24 @@ export default async function EmployeeDetailPage({
 
               {canManageSalary && (
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-sm text-(--app-strong)">
-                    + ตั้ง/ปรับอัตราค่าจ้าง
-                  </summary>
+                  <summary className="cursor-pointer text-sm text-(--app-strong)">{tx.raw("k394")}</summary>
                   <form
                     action={addCompensationRateAction}
                     className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4"
                   >
                     <input type="hidden" name="employment_id" value={employment.id} />
-                    <Field label="ฐานการจ่าย *">
+                    <Field label={tx.raw("k395")}>
                       <select
                         name="pay_basis"
                         defaultValue={employment.employment_type}
                         className={inputClass}
                       >
-                        <option value="MONTHLY">รายเดือน</option>
-                        <option value="DAILY">รายวัน</option>
-                        <option value="HOURLY">รายชั่วโมง</option>
+                        <option value="MONTHLY">{tx.raw("k343")}</option>
+                        <option value="DAILY">{tx.raw("k344")}</option>
+                        <option value="HOURLY">{tx.raw("k345")}</option>
                       </select>
                     </Field>
-                    <Field label="จำนวนเงิน *">
+                    <Field label={tx.raw("k396")}>
                       <input
                         name="amount"
                         required
@@ -742,7 +725,7 @@ export default async function EmployeeDetailPage({
                         className={inputClass}
                       />
                     </Field>
-                    <Field label="มีผลตั้งแต่ *">
+                    <Field label={tx.raw("k397")}>
                       <input
                         type="date"
                         name="effective_from"
@@ -752,27 +735,24 @@ export default async function EmployeeDetailPage({
                       />
                     </Field>
                     <div className="flex items-end">
-                      <Button type="submit">บันทึก</Button>
+                      <Button type="submit">{tx.raw("k153")}</Button>
                     </div>
-                    <Field label="หมายเหตุ">
+                    <Field label={tx.raw("k392")}>
                       <input name="note" maxLength={500} className={inputClass} />
                     </Field>
                   </form>
-                  <p className="mt-2 text-xs text-(--ink-soft)">
-                    ขึ้นเงินเดือน = ใส่วันที่มีผลใหม่ ระบบปิดช่วงเดิมให้เอง · <b>ลงยอดผิด</b> = ใส่วันที่มีผลเดิมของแถวล่าสุด แล้วใส่ยอดที่ถูก
-                    ระบบแก้ยอดของแถวนั้นให้ (ใส่เหตุผลในช่องหมายเหตุ) · ทุกครั้งเก็บประวัติว่าใครแก้
-                  </p>
+                  <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k398")}<b>{tx.raw("k399")}</b>{tx.raw("k400")}</p>
                 </details>
               )}
 
               {wageLog.length > 0 && (
                 <div className="mt-4" data-testid="wage-log">
-                  <p className="mb-1.5 text-sm font-semibold text-(--ink)">ประวัติการตั้ง/แก้เงินเดือน</p>
+                  <p className="mb-1.5 text-sm font-semibold text-(--ink)">{tx.raw("k401")}</p>
                   <ul className="flex flex-col gap-1.5 text-sm">
                     {wageLog.map((l, i) => (
                       <li key={i} className="flex flex-wrap gap-x-3 gap-y-0.5 border-b border-(--line)/60 pb-1.5 last:border-b-0">
                         <span className="tabular-nums text-(--ink-soft)">
-                          {new Date(l.at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" })}
+                          {new Date(l.at).toLocaleString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" })}
                         </span>
                         <span className="font-medium text-(--ink)">{l.byName}</span>
                         <span className="text-(--ink)">{l.summary}</span>
@@ -793,8 +773,8 @@ export default async function EmployeeDetailPage({
               ทั้งที่ยืนอยู่บนมันแล้ว — ศัพท์สองหน้าจอต้องเป็นคำเดียวกัน
             */}
             <SectionCard
-              title="ผูกกะ · เวลาเข้างานของคนนี้"
-              description="เลือกว่าคนนี้เข้ากะไหน เช่น 08:00-17:00 — ไม่ผูกก็คิดสาย/ขาดไม่ได้"
+              title={tx.raw("k402")}
+              description={tx.raw("k403")}
             >
               {canManage ? (
                 <AssignShiftForm
@@ -805,14 +785,14 @@ export default async function EmployeeDetailPage({
                   today={new Date().toISOString().slice(0, 10)}
                 />
               ) : (
-                <p className="text-sm text-(--ink-soft)">ไม่มีสิทธิ์แก้ตารางกะ</p>
+                <p className="text-sm text-(--ink-soft)">{tx.raw("k404")}</p>
               )}
             </SectionCard>
 
             {/* วันหยุดรายคน — ย้ายมาจาก /hr/holidays เดิม ที่นี่เป็นเจ้าของแหล่งเดียว */}
             <SectionCard
-              title="วันหยุดของคนนี้"
-              description="เดือนนี้หยุดได้กี่วัน และลงวันไหนไว้แล้ว — วันหยุดชุดเดียวกับที่พนักงานลงเองในปฏิทินทีม · ตั้งแล้วใช้ต่อทุกเดือนจนกว่าจะแก้ · ไม่เคยตั้ง = ใช้จำนวนของทั้งบริษัท (ตั้งที่ ตั้งค่า › ประเภทการลา)"
+              title={tx.raw("k405")}
+              description={tx.raw("k406")}
               action={
                 <div className="flex items-center gap-1">
                   <Link href={`/hr/employees/${id}?tab=${tab}&month=${prevMonth}`} scroll={false}>
@@ -851,9 +831,7 @@ export default async function EmployeeDetailPage({
                     <LegacyStandingNotice employmentId={id} standing={dayOffOverrides.legacyStanding} />
                   )}
                   {companyId === undefined ? (
-                    <p className="text-sm text-(--ink-soft)">
-                      ยังไม่มีบริษัทในระบบบุคคล จึงลงวันหยุดรายคนไม่ได้
-                    </p>
+                    <p className="text-sm text-(--ink-soft)">{tx.raw("k407")}</p>
                   ) : (
                     <EmployeeDayOffCalendar
                       // เปลี่ยนเดือน/ข้อมูล = เริ่มสถานะใหม่ (ข้อความ error ของเดือนก่อนไม่ค้าง)
@@ -873,7 +851,7 @@ export default async function EmployeeDetailPage({
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-(--ink-soft)">ไม่มีสิทธิ์แก้วันหยุดของพนักงาน</p>
+                <p className="text-sm text-(--ink-soft)">{tx.raw("k408")}</p>
               )}
             </SectionCard>
               </>
@@ -881,8 +859,8 @@ export default async function EmployeeDetailPage({
 
             {tab === "attendance" && (
             <SectionCard
-              title="ลายนิ้วมือ"
-              description="ต้องผูก slot บนเครื่องกับคนนี้ ระบบถึงจะรู้ว่าใครสแกน"
+              title={tx.raw("k409")}
+              description={tx.raw("k410")}
             >
               {liveEnrollments.length > 0 && (
                 <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -891,22 +869,20 @@ export default async function EmployeeDetailPage({
                       key={en.id}
                       tone={en.status === "ACTIVE" ? "var(--tone-ok)" : "var(--tone-warn)"}
                     >
-                      {deviceCodeOf(devices?.items ?? [], en.device_id)} · slot {en.template_slot} ·{" "}
+                      {deviceCodeOf(tx, devices?.items ?? [], en.device_id)} · slot {en.template_slot} ·{" "}
                       {en.status === "ACTIVE"
-                        ? "ใช้งานได้"
+                        ? tx.raw("k411")
                         : en.status === "DELETE_PENDING"
-                          ? "รอลบจากเครื่อง (สแกนไม่ได้แล้ว)"
+                          ? tx.raw("k412")
                           : en.status === "SUSPENDED"
-                            ? "ระงับชั่วคราว"
-                            : "รอวางนิ้วที่เครื่อง"}
+                            ? tx.raw("k413")
+                            : tx.raw("k414")}
                     </Pill>
                   ))}
                   {canManage && (
                     <form action={deleteEnrollmentsAction}>
                       <input type="hidden" name="employmentId" value={id} />
-                      <Button type="submit" size="sm" variant="danger">
-                        ลบทุกเครื่อง
-                      </Button>
+                      <Button type="submit" size="sm" variant="danger">{tx.raw("k415")}</Button>
                     </form>
                   )}
                 </div>
@@ -914,21 +890,21 @@ export default async function EmployeeDetailPage({
 
               {(bioJobs?.items.length ?? 0) > 0 && (
                 <div className="mb-3">
-                  <p className="mb-1.5 text-xs font-medium text-(--ink-soft)">สถานะ sync ไปแต่ละเครื่อง</p>
+                  <p className="mb-1.5 text-xs font-medium text-(--ink-soft)">{tx.raw("k416")}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     {bioJobs?.items.map((j) => {
                       const meta = SYNC_STATUS[j.status];
                       return (
                         <Pill key={j.id} tone={meta.tone}>
-                          {deviceCodeOf(devices?.items ?? [], j.device_id)}
-                          {j.is_source ? " (ต้นทาง)" : ""} · {meta.label}
+                          {deviceCodeOf(tx, devices?.items ?? [], j.device_id)}
+                          {j.is_source ? tx.raw("k417") : ""} · {tx.label(meta.label)}
                         </Pill>
                       );
                     })}
                     {canManage && (
                       <form action={resyncBiometricAction}>
                         <input type="hidden" name="employmentId" value={id} />
-                        <Button type="submit" size="sm" variant="outline">Sync คนนี้ใหม่</Button>
+                        <Button type="submit" size="sm" variant="outline">{tx.raw("k418")}</Button>
                       </form>
                     )}
                   </div>
@@ -938,14 +914,11 @@ export default async function EmployeeDetailPage({
               {bioAccess && canManage && (
                 <form action={saveBiometricAccessAction} className="mb-4 rounded-(--radius) border border-(--line) p-3">
                   <input type="hidden" name="employmentId" value={id} />
-                  <p className="text-sm font-medium">เครื่องที่พนักงานคนนี้สแกนได้</p>
-                  <p className="mb-2 text-xs text-(--ink-soft)">
-                    “ทุกเครื่อง” รวมเครื่องที่เพิ่มภายหลัง · เลือกเฉพาะบางเครื่อง = ส่งลายนิ้วไปเฉพาะเครื่องเหล่านั้น
-                    และลบออกจากเครื่องที่ไม่ได้เลือก
-                  </p>
+                  <p className="text-sm font-medium">{tx.raw("k419")}</p>
+                  <p className="mb-2 text-xs text-(--ink-soft)">{tx.raw("k420")}</p>
                   <select name="mode" defaultValue={bioAccess.mode} className="mb-2 h-10 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm">
-                    <option value="ALL_DEVICES">ทุกเครื่อง</option>
-                    <option value="SELECTED">เฉพาะเครื่องที่เลือก</option>
+                    <option value="ALL_DEVICES">{tx.raw("k421")}</option>
+                    <option value="SELECTED">{tx.raw("k422")}</option>
                   </select>
                   <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1.5">
                     {activeDevices.map((d) => (
@@ -960,7 +933,7 @@ export default async function EmployeeDetailPage({
                       </label>
                     ))}
                   </div>
-                  <Button type="submit" size="sm">บันทึกสิทธิ์เครื่อง</Button>
+                  <Button type="submit" size="sm">{tx.raw("k423")}</Button>
                 </form>
               )}
 
@@ -974,22 +947,22 @@ export default async function EmployeeDetailPage({
                   }))}
                 />
               ) : liveEnrollments.length === 0 ? (
-                <EmptyState>ยังไม่ได้ผูกลายนิ้วมือ</EmptyState>
+                <EmptyState>{tx.raw("k424")}</EmptyState>
               ) : null}
             </SectionCard>
             )}
 
             {tab === "info" && canManage && employment.status === "ACTIVE" && (
               <SectionCard
-                title="แจ้งพ้นสภาพ"
-                description="ปิดสัญญาจ้าง — ประวัติและงวดที่จ่ายไปแล้วยังอยู่ครบ"
+                title={tx.raw("k425")}
+                description={tx.raw("k426")}
               >
                 <form
                   action={terminateEmploymentAction}
                   className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                 >
                   <input type="hidden" name="employment_id" value={employment.id} />
-                  <Field label="วันที่พ้นสภาพ *">
+                  <Field label={tx.raw("k427")}>
                     <input
                       type="date"
                       name="terminated_on"
@@ -997,25 +970,22 @@ export default async function EmployeeDetailPage({
                       className={inputClass}
                     />
                   </Field>
-                  <Field label="เหตุผล">
+                  <Field label={tx.raw("k43")}>
                     <input name="reason" maxLength={200} className={inputClass} />
                   </Field>
+                  {hasNoEmail(person?.email) ? (
+                    <p className="m-0 rounded-lg border border-(--line) p-3 text-sm text-(--ink) sm:col-span-3">{tx.raw("k428")}</p>
+                  ) : (
                   <label className="flex items-start gap-3 rounded-lg border border-(--line) p-3 text-sm text-(--ink) sm:col-span-3">
                     <input type="checkbox" name="disable_account" defaultChecked className="mt-0.5 h-5 w-5 shrink-0 accent-(--brand-navy)" />
                     <span>
-                      <span className="block font-medium">ปิดบัญชีเข้าสู่ระบบเมื่อพ้นวันสุดท้าย</span>
-                      <span className="block text-xs text-(--ink-soft)">
-                        ใช้งานได้ถึงสิ้นวันพ้นสภาพ จากนั้นเข้าระบบไม่ได้ทุกเครื่อง และไม่ขึ้นให้แท็ก/มอบหมายงานอีก ·
-                        แชท งาน รายงาน และสลิปเดิมยังอยู่ครบ · เปิดคืนได้ที่ หลังบ้าน › ผู้ใช้งาน ·
-                        วันพ้นสภาพที่ผ่านมาแล้วจะปิดทันทีและลบลายนิ้วมือออกจากเครื่องสแกนให้ด้วย ·
-                        เอาติ๊กออกถ้าคนนี้ยังต้องเข้าระบบต่อ (เช่น เปลี่ยนเป็นสัญญาจ้างใหม่)
-                      </span>
+                      <span className="block font-medium">{tx.raw("k429")}</span>
+                      <span className="block text-xs text-(--ink-soft)">{tx.raw("k430")}</span>
                     </span>
                   </label>
+                  )}
                   <div className="flex items-end sm:col-span-3">
-                    <Button type="submit" variant="danger">
-                      แจ้งพ้นสภาพ
-                    </Button>
+                    <Button type="submit" variant="danger">{tx.raw("k425")}</Button>
                   </div>
                 </form>
               </SectionCard>

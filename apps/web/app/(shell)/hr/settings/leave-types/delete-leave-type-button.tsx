@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { inputClass } from "@/modules/hr/components/ui";
 import { deleteLeaveTypeAction } from "../../actions";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /**
  * ลบประเภทการลาออกจากรายการ — ถามยืนยันในที่เดิมก่อน เพราะกดแล้วพนักงานเลือกประเภทนี้ไม่ได้ทันที
@@ -21,6 +22,7 @@ export function DeleteLeaveTypeButton({
   /** ประเภทอื่นที่ยังใช้งาน — ปลายทางให้ย้ายใบไป */
   others: { id: string; name: string }[];
 }) {
+  const tx = useHrUiTx();
   const [confirming, setConfirming] = useState(false);
   const [mergeInto, setMergeInto] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -28,19 +30,16 @@ export function DeleteLeaveTypeButton({
 
   if (!confirming) {
     return (
-      <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs text-(--danger)" onClick={() => setConfirming(true)}>
-        ลบ
-      </Button>
+      <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs text-(--danger)" onClick={() => setConfirming(true)}>{tx.raw("k157")}</Button>
     );
   }
   return (
     <span className="flex basis-full flex-wrap items-center gap-1.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) px-2 py-1.5 text-xs">
-      <span className="text-(--ink)">ลบ “{name}” · ใบที่ลงไว้แล้ว:</span>
-      <select value={mergeInto} onChange={(e) => setMergeInto(e.target.value)} className={`${inputClass} h-7 w-auto text-xs`} aria-label="ใบที่ลงไว้แล้ว">
-        <option value="">คงเป็น “{name}” เหมือนเดิม</option>
+      <span className="text-(--ink)">{tx.raw("k158")}{name}{tx.raw("k159")}</span>
+      <select value={mergeInto} onChange={(e) => setMergeInto(e.target.value)} className={`${inputClass} h-7 w-auto text-xs`} aria-label={tx.raw("k160")}>
+        <option value="">{tx.raw("k161")}{name}{tx.raw("k162")}</option>
         {others.map((o) => (
-          <option key={o.id} value={o.id}>
-            ย้ายไปเป็น “{o.name}”
+          <option key={o.id} value={o.id}>{tx.raw("k163")}{o.name}”
           </option>
         ))}
       </select>
@@ -57,7 +56,7 @@ export function DeleteLeaveTypeButton({
           })
         }
       >
-        {busy ? "กำลังลบ…" : "ยืนยันลบ"}
+        {busy ? tx.raw("k164") : tx.raw("k165")}
       </Button>
       <Button
         type="button"
@@ -69,9 +68,7 @@ export function DeleteLeaveTypeButton({
           setConfirming(false);
           setError(null);
         }}
-      >
-        ยกเลิก
-      </Button>
+      >{tx.raw("k8")}</Button>
       {error && <span className="basis-full text-(--danger)">{error}</span>}
     </span>
   );
@@ -92,18 +89,18 @@ export function MoveLeftoverEntries({
   count: number;
   others: { id: string; name: string }[];
 }) {
+  const tx = useHrUiTx();
   const [target, setTarget] = useState(others[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-xs">
       <span className="text-(--ink)">
-        “{name}” <span className="text-(--ink-soft)">· ยังมี {count} ใบ</span>
+        “{name}” <span className="text-(--ink-soft)">{tx.raw("k166")}{count}{tx.raw("k167")}</span>
       </span>
-      <select value={target} onChange={(e) => setTarget(e.target.value)} className={`${inputClass} h-7 w-auto text-xs`} aria-label={`ย้ายใบของ ${name} ไปประเภท`}>
+      <select value={target} onChange={(e) => setTarget(e.target.value)} className={`${inputClass} h-7 w-auto text-xs`} aria-label={tx("k168", { p0: String(name) })}>
         {others.map((o) => (
-          <option key={o.id} value={o.id}>
-            ย้ายไปเป็น “{o.name}”
+          <option key={o.id} value={o.id}>{tx.raw("k163")}{o.name}”
           </option>
         ))}
       </select>
@@ -120,7 +117,7 @@ export function MoveLeftoverEntries({
           })
         }
       >
-        {busy ? "กำลังย้าย…" : "ย้ายใบที่เหลือ"}
+        {busy ? tx.raw("k169") : tx.raw("k170")}
       </Button>
       {error && <span className="basis-full text-(--danger)">{error}</span>}
     </span>

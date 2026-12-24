@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@smartboss/ui/components/button";
 import { cancelLeaveForAction, setEmployeeDaysOffAction, submitLeaveAction, type DaysOffState } from "../../actions";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const EMPTY: DaysOffState = {};
@@ -51,6 +52,7 @@ export function EmployeeDayOffCalendar({
   /** ข้อมูลสำหรับล้างวันหยุดแบบเดิม · null = ล้างจากที่นี่ไม่ได้ (ยังไม่ผูกกะ/ไม่มีกะวันหยุด) */
   legacyClear: { companyId: string; restShiftId: string; workShiftId: string } | null;
 }) {
+  const tx = useHrUiTx();
   const router = useRouter();
   const [busy, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +82,7 @@ export function EmployeeDayOffCalendar({
   }
 
   function cancel(entry: DayOffEntry) {
-    if (!window.confirm(`ยกเลิก ${entry.typeName} วันที่ ${Number(entry.date.slice(8))} ของคนนี้?`)) return;
+    if (!window.confirm(tx("k14", { p0: String(entry.typeName), p1: String(Number(entry.date.slice(8))) }))) return;
     setError(null);
     startTransition(async () => {
       const result = await cancelLeaveForAction(entry.id, "ฝ่ายบุคคลยกเลิกจากหน้าพนักงาน");
@@ -116,9 +118,9 @@ export function EmployeeDayOffCalendar({
       form.set("reason", "ย้ายจากวันหยุดแบบเดิมในตารางกะ");
       const result = await submitLeaveAction({}, form);
       if (result.error) {
-        setError(`ล้างวันหยุดแบบเดิมแล้ว แต่ลงเป็น ${typeName} ไม่ได้: ${result.error}`);
+        setError(tx("k15", { p0: String(typeName), p1: String(result.error) }));
       } else if ((result.days ?? 0) < legacyOff.length) {
-        setError(`ย้ายได้ ${result.days ?? 0} จาก ${legacyOff.length} วัน — วันที่เหลือลงไม่ได้ (น่าจะเกินจำนวนของเดือนนี้) กดลงเองในปฏิทินหลังปรับจำนวนวัน`);
+        setError(tx("k16", { p0: String(result.days ?? 0), p1: String(legacyOff.length) }));
       }
       router.refresh();
     });
@@ -126,10 +128,7 @@ export function EmployeeDayOffCalendar({
 
   if (dayOffTypes.length === 0) {
     return (
-      <p className="text-sm text-(--ink-soft)">
-        ยังไม่มีประเภทวันหยุดตามสิทธิ์ (เช่น Day-Off) — สร้างที่ ตั้งค่า › ประเภทการลา โดยติ๊ก “เป็นสิทธิ์ ไม่ต้องอนุมัติ”
-        และใส่โควตามากกว่า 0 ก่อน พนักงานจึงจะลงวันหยุดได้
-      </p>
+      <p className="text-sm text-(--ink-soft)">{tx.raw("k17")}</p>
     );
   }
 
@@ -141,22 +140,20 @@ export function EmployeeDayOffCalendar({
           const over = t.days !== null && used > t.days;
           return (
             <p key={t.id} style={{ color: over ? "var(--danger)" : "var(--ink)" }}>
-              {t.name}: ลงไว้ <strong>{used}</strong> วัน
-              {weeklyDays !== null ? ` (สัปดาห์ละไม่เกิน ${weeklyDays} วัน)` : t.days === null ? " (ไม่จำกัด)" : (
+              {t.name}{tx.raw("k18")}<strong>{used}</strong>{tx.raw("k19")}{weeklyDays !== null ? tx("k20", { p0: String(weeklyDays) }) : t.days === null ? tx.raw("k21") : (
                 <>
-                  {" "}จาก <strong>{t.days}</strong> วันของเดือนนี้
-                </>
+                  {" "}{tx.raw("k22")}<strong>{t.days}</strong>{tx.raw("k23")}</>
               )}
-              {over && <span className="ml-1 font-medium">— เกินจำนวนของเดือนนี้</span>}
+              {over && <span className="ml-1 font-medium">{tx.raw("k24")}</span>}
             </p>
           );
         })}
-        <p className="text-xs text-(--ink-soft)">รวมที่พนักงานลงเองในปฏิทินทีม</p>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k25")}</p>
       </div>
 
       {dayOffTypes.length > 1 && (
         <label className="flex max-w-md flex-col gap-1">
-          <span className="text-xs font-medium text-(--ink-soft)">กดวันว่างแล้วลงเป็นประเภท</span>
+          <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k26")}</span>
           <select
             value={typeId}
             onChange={(e) => setTypeId(e.target.value)}
@@ -171,14 +168,12 @@ export function EmployeeDayOffCalendar({
         </label>
       )}
 
-      <p className="text-xs text-(--ink-soft)">
-        กดวันว่าง = ลง {typeName} ให้คนนี้ · กดวันที่ลงไว้แล้ว = ยกเลิก
-      </p>
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k27")}{typeName}{tx.raw("k28")}</p>
 
       <div className="grid max-w-md grid-cols-7 gap-1 text-center">
         {DOW.map((d) => (
           <span key={d} className="text-[11px] font-semibold text-(--ink)">
-            {d}
+            {tx.label(d)}
           </span>
         ))}
         {Array.from({ length: leading }, (_, i) => (
@@ -197,7 +192,7 @@ export function EmployeeDayOffCalendar({
                 type="button"
                 disabled={busy}
                 onClick={() => cancel(entry)}
-                title={`${entry.typeName}${entry.pending ? " (รออนุมัติ)" : ""} — กดเพื่อยกเลิก`}
+                title={tx("k30", { p0: String(entry.typeName), p1: String(entry.pending ? tx.raw("k29") : "") })}
                 className={`${base} border-transparent font-semibold text-white`}
                 style={{ backgroundColor: "var(--app-strong)", opacity: entry.pending ? 0.6 : 1 }}
               >
@@ -211,7 +206,7 @@ export function EmployeeDayOffCalendar({
                 key={date}
                 type="button"
                 disabled
-                title={`${entry.typeName}${entry.pending ? " (รออนุมัติ)" : ""} — แก้ที่ปฏิทินทีม`}
+                title={tx("k31", { p0: String(entry.typeName), p1: String(entry.pending ? tx.raw("k29") : "") })}
                 className={`${base} border-(--line) font-medium text-(--ink)`}
                 style={{ backgroundColor: "color-mix(in srgb, var(--tone-ok) 16%, transparent)" }}
               >
@@ -225,7 +220,7 @@ export function EmployeeDayOffCalendar({
                 key={date}
                 type="button"
                 disabled
-                title="วันหยุดแบบเดิมที่ลงไว้ในตารางกะ — ล้างได้ด้วยปุ่มด้านล่าง"
+                title={tx.raw("k32")}
                 className={`${base} border-dashed font-semibold`}
                 style={{ borderColor: "var(--danger)", color: "var(--danger)" }}
               >
@@ -239,7 +234,7 @@ export function EmployeeDayOffCalendar({
               type="button"
               disabled={busy}
               onClick={() => add(date)}
-              title={`ลง ${typeName} วันที่ ${day}`}
+              title={tx("k33", { p0: String(typeName), p1: String(day) })}
               className={`${base} border-(--line) bg-(--bg) text-(--ink) hover:bg-(--bg-soft)`}
             >
               {day}
@@ -250,14 +245,12 @@ export function EmployeeDayOffCalendar({
 
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-(--ink-soft)">
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: "var(--app-strong)" }} /> วันหยุดตามสิทธิ์ (นับในจำนวนของเดือน)
-        </span>
+          <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: "var(--app-strong)" }} />{tx.raw("k34")}</span>
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: "color-mix(in srgb, var(--tone-ok) 30%, transparent)" }} /> ลาประเภทอื่น
-        </span>
+          <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: "color-mix(in srgb, var(--tone-ok) 30%, transparent)" }} />{tx.raw("k35")}</span>
       </p>
 
-      {busy && <p className="text-sm text-(--ink-soft)">กำลังบันทึก…</p>}
+      {busy && <p className="text-sm text-(--ink-soft)">{tx.raw("k9")}</p>}
       {error && <p className="text-sm text-(--danger)">{error}</p>}
 
       {legacyOff.length > 0 && (
@@ -267,11 +260,8 @@ export function EmployeeDayOffCalendar({
           className="flex flex-col gap-2 rounded-(--radius) border border-dashed p-3 text-sm"
           style={{ borderColor: "var(--danger)" }}
         >
-          <p>
-            เดือนนี้มีวันหยุดแบบเดิมที่ลงไว้ในตารางกะ <strong>{legacyOff.length}</strong> วัน (วันที่{" "}
-            {legacyOff.map((d) => Number(d.slice(8))).join(", ")}) — ระบบลงเวลายังถือเป็นวันหยุด แต่ไม่ขึ้นในปฏิทินทีมและ
-            ไม่นับในจำนวนของเดือน
-          </p>
+          <p>{tx.raw("k36")}<strong>{legacyOff.length}</strong>{tx.raw("k37")}{" "}
+            {legacyOff.map((d) => Number(d.slice(8))).join(", ")}{tx.raw("k38")}</p>
           {legacyClear ? (
             <>
               <input type="hidden" name="company_id" value={legacyClear.companyId} />
@@ -280,23 +270,19 @@ export function EmployeeDayOffCalendar({
               <input type="hidden" name="rest_shift_id" value={legacyClear.restShiftId} />
               <input type="hidden" name="work_shift_id" value={legacyClear.workShiftId} />
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" disabled={legacyPending || busy} onClick={convertLegacy}>
-                  ย้ายมาเป็น {typeName}
+                <Button type="button" size="sm" disabled={legacyPending || busy} onClick={convertLegacy}>{tx.raw("k39")}{typeName}
                 </Button>
                 <Button type="submit" size="sm" variant="outline" disabled={legacyPending || busy}>
-                  {legacyPending ? "กำลังล้าง…" : "ล้างทิ้ง (กลับเป็นวันทำงาน)"}
+                  {legacyPending ? tx.raw("k40") : tx.raw("k41")}
                 </Button>
               </div>
-              <p className="text-xs text-(--ink-soft)">
-                ยังต้องหยุดวันเหล่านั้น = กด “ย้ายมาเป็น {typeName}” (ขึ้นในปฏิทินทีมและนับในจำนวนของเดือน) ·
-                ไม่ต้องหยุดแล้ว = กด “ล้างทิ้ง”
-              </p>
+              <p className="text-xs text-(--ink-soft)">{tx.raw("k42")}{typeName}{tx.raw("k43")}</p>
             </>
           ) : (
-            <p className="text-xs text-(--ink-soft)">ต้องผูกกะให้คนนี้ก่อน จึงจะล้างจากหน้านี้ได้</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k44")}</p>
           )}
           {legacyState.error && <p className="text-(--danger)">{legacyState.error}</p>}
-          {legacyState.ok && <p className="text-(--ink-soft)">ล้างแล้ว</p>}
+          {legacyState.ok && <p className="text-(--ink-soft)">{tx.raw("k45")}</p>}
         </form>
       )}
     </div>

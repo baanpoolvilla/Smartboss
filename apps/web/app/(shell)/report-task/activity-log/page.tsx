@@ -26,8 +26,10 @@ import { presetRange, type DatePreset } from "@/modules/report_task/lib/date-fil
 import { activityActionMeta } from "@/modules/report_task/lib/activity-meta";
 import { SYSTEM_USER_ID } from "@/modules/report_task/store/task-store";
 import { ShieldAlert } from "lucide-react";
+import { useReportPagesTx } from "@/lib/area-tx/report-pages";
 
 export default function ActivityLogPage() {
+  const tx = useReportPagesTx();
   const entries = useActivityLogStore((s) => s.entries);
   const isMobile = useIsMobile();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -107,7 +109,7 @@ export default function ActivityLogPage() {
   // เรียงใหม่ล่าสุดก่อนเสมอก่อนแบ่งตามวัน — รายการที่รวมเข้ามาจากเครื่องอื่นตอนบันทึกชนกัน (store-merge) ไปต่อท้าย/หัว
   // ของอาร์เรย์ ไม่ตรงลำดับเวลา แล้วกลายเป็นกลุ่มวันเก่าค้างอยู่บนสุด (ผู้ใช้ 8/11/2569: 22/10 อยู่เหนือ "วันนี้")
   const grouped = useMemo(
-    () => groupByDay([...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), (e) => e.createdAt),
+    () => groupByDay([...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), (e) => e.createdAt, tx.en),
     [filtered],
   );
 
@@ -124,10 +126,8 @@ export default function ActivityLogPage() {
                 onClick={() => setFiltersOpen((v) => !v)}
                 className={filterFieldTriggerClass(hasFilters, "!h-9 !w-auto shrink-0")}
               >
-                <SlidersHorizontal className="h-4 w-4 shrink-0" />
-                กรอง
-              </button>
-              <span className="truncate text-xs text-[var(--ink-soft)]">{filtered.length} รายการ</span>
+                <SlidersHorizontal className="h-4 w-4 shrink-0" />{tx.raw("k1")}</button>
+              <span className="truncate text-xs text-[var(--ink-soft)]">{filtered.length}{tx.raw("k2")}</span>
             </div>
           }
         />
@@ -155,14 +155,14 @@ export default function ActivityLogPage() {
                 Task Board's own department field (task-filters.tsx) when
                 there's nothing to actually pick between. */}
             {departmentOptions.length > 1 ? (
-              <FilterField label="แผนก">
+              <FilterField label={tx.raw("k3")}>
                 <Select value={departmentId} onValueChange={(v) => v && setDepartmentId(v)}>
                   <SelectTrigger className={filterFieldTriggerClass(departmentId !== "all", "min-w-[140px]")}>
                     <Building2 className="h-4 w-4 shrink-0" />
-                    <SelectValue>{departmentId === "all" ? "ทุกแผนก" : getDepartment(departmentId)?.name ?? "ทุกแผนก"}</SelectValue>
+                    <SelectValue>{departmentId === "all" ? tx.raw("k4") : getDepartment(departmentId)?.name ?? tx.raw("k4")}</SelectValue>
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false}>
-                    <SelectItem value="all">ทุกแผนก</SelectItem>
+                    <SelectItem value="all">{tx.raw("k4")}</SelectItem>
                     {departmentOptions.map((d) => (
                       <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                     ))}
@@ -170,42 +170,42 @@ export default function ActivityLogPage() {
                 </Select>
               </FilterField>
             ) : departmentOptions.length === 1 ? (
-              <FilterField label="แผนก">
+              <FilterField label={tx.raw("k3")}>
                 <span className={filterFieldTriggerClass(false, "min-w-[140px] cursor-default")}>
                   <Building2 className="h-4 w-4 shrink-0" />
-                  {departmentOptions[0]?.name ?? "ไม่มีแผนก"}
+                  {departmentOptions[0]?.name ?? tx.raw("k5")}
                 </span>
               </FilterField>
             ) : null}
 
-            <FilterField label="คนที่ทำ">
+            <FilterField label={tx.raw("k6")}>
               <Select value={userId} onValueChange={(v) => v && setUserId(v)}>
                 <SelectTrigger className={filterFieldTriggerClass(userId !== "all", "min-w-[150px]")}>
                   <Users className="h-4 w-4 shrink-0" />
-                  <SelectValue>{userId === "all" ? "ทุกคน" : getUser(userId)?.name ?? "ทุกคน"}</SelectValue>
+                  <SelectValue>{userId === "all" ? tx.raw("k7") : getUser(userId)?.name ?? tx.raw("k7")}</SelectValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
-                  <SelectItem value="all">ทุกคน</SelectItem>
+                  <SelectItem value="all">{tx.raw("k7")}</SelectItem>
                   {actorOptions.map((u) => (
                     <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
                   ))}
                   {scopedEntries.some((e) => e.userId === SYSTEM_USER_ID) && (
-                    <SelectItem value={SYSTEM_USER_ID}>ระบบ (อัตโนมัติ)</SelectItem>
+                    <SelectItem value={SYSTEM_USER_ID}>{tx.raw("k8")}</SelectItem>
                   )}
                 </SelectContent>
               </Select>
             </FilterField>
 
-            <FilterField label="การกระทำ">
+            <FilterField label={tx.raw("k9")}>
               <Select value={action} onValueChange={(v) => v && setAction(v)}>
                 <SelectTrigger className={filterFieldTriggerClass(action !== "all", "min-w-[170px]")}>
                   <ListFilter className="h-4 w-4 shrink-0" />
-                  <SelectValue>{action === "all" ? "ทุกการกระทำ" : action}</SelectValue>
+                  <SelectValue>{action === "all" ? tx.raw("k10") : tx.label(action)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
-                  <SelectItem value="all">ทุกการกระทำ</SelectItem>
+                  <SelectItem value="all">{tx.raw("k10")}</SelectItem>
                   {actionOptions.map((a) => (
-                    <SelectItem key={a} value={a}>{a}</SelectItem>
+                    <SelectItem key={a} value={a}>{tx.label(a)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -214,10 +214,9 @@ export default function ActivityLogPage() {
             <div className="ml-auto flex items-end gap-2">
               {hasFilters && (
                 <Button data-tour="activity-clear-filters" variant="ghost" size="sm" onClick={clearFilters}>
-                  <X className="h-3.5 w-3.5" /> ล้างตัวกรอง
-                </Button>
+                  <X className="h-3.5 w-3.5" />{tx.raw("k11")}</Button>
               )}
-              <span className="text-xs text-[var(--ink-soft)] shrink-0 pb-2">{filtered.length} รายการ</span>
+              <span className="text-xs text-[var(--ink-soft)] shrink-0 pb-2">{filtered.length}{tx.raw("k2")}</span>
             </div>
           </div>
         )}
@@ -227,15 +226,15 @@ export default function ActivityLogPage() {
       {!allowed ? (
         <EmptyState
           icon={ShieldAlert}
-          title="หน้านี้สำหรับหัวหน้าแผนกและผู้บริหารเท่านั้น"
-          description="แสดงข้อมูลผลงาน/คะแนนของทุกคนในองค์กร จำกัดสิทธิ์ให้เห็นเฉพาะระดับหัวหน้าขึ้นไป"
+          title={tx.raw("k12")}
+          description={tx.raw("k13")}
         />
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-[var(--line)] bg-white overflow-hidden">
           <EmptyState
             icon={ScrollText}
-            title={scopedEntries.length === 0 ? "ยังไม่มีบันทึกกิจกรรม" : "ไม่พบรายการที่ตรงกับตัวกรอง"}
-            description={scopedEntries.length === 0 ? "พอมีการเปลี่ยนสถานะงาน, แก้กำหนดส่ง, หักคะแนน ฯลฯ จะบันทึกไว้ที่นี่โดยอัตโนมัติ" : undefined}
+            title={scopedEntries.length === 0 ? tx.raw("k14") : tx.raw("k15")}
+            description={scopedEntries.length === 0 ? tx.raw("k16") : undefined}
             className="border-0"
           />
         </div>
@@ -243,7 +242,7 @@ export default function ActivityLogPage() {
         <div className="space-y-5 max-h-[75vh] overflow-y-auto pr-0.5">
           {grouped.map((group) => (
             <div key={group.key} className="space-y-2">
-              <DaySeparator label={group.label} />
+              <DaySeparator label={tx.label(group.label)} />
               <div className="rounded-xl border border-[var(--line)] bg-white divide-y divide-[var(--line)] overflow-hidden">
                 {group.items.map((e) => {
                   const isSystem = e.userId === SYSTEM_USER_ID;
@@ -266,13 +265,13 @@ export default function ActivityLogPage() {
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm">
-                          <span className="font-medium">{isSystem ? "ระบบ (อัตโนมัติ)" : user?.name ?? "ไม่ทราบ"}</span>{" "}
-                          <span className="text-[var(--ink-soft)]">{e.action}</span>{" "}
+                          <span className="font-medium">{isSystem ? tx.raw("k8") : user?.name ?? tx.raw("k17")}</span>{" "}
+                          <span className="text-[var(--ink-soft)]">{tx.label(e.action)}</span>{" "}
                           <span className="font-medium">{e.target}</span>
                         </p>
                         {e.detail && <p className="text-xs text-[var(--ink-soft)] mt-0.5 truncate" title={e.detail}>{e.detail}</p>}
                       </div>
-                      <span className="text-xs text-[var(--ink-soft)] shrink-0 text-right" title={relativeTime(e.createdAt)}>
+                      <span className="text-xs text-[var(--ink-soft)] shrink-0 text-right" title={relativeTime(e.createdAt, tx.en)}>
                         {formatDateTime(e.createdAt)}
                       </span>
                     </div>

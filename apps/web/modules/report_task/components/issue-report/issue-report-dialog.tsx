@@ -37,6 +37,7 @@ import { getDepartment, getUser } from "@/modules/report_task/lib/directory";
 import { cn } from "@/modules/report_task/lib/utils";
 import { notifyNewIssueTicket } from "@/modules/report_task/lib/issue-notify";
 import { useAnnotatorStore } from "@/lib/annotate/annotate";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /** Categories that often touch something private (pay/perf-adjacent access
  * issues) — "ให้หัวหน้าแผนกเห็น" starts unticked for these specifically,
@@ -69,6 +70,7 @@ export function IssueReportDialog({
   initialTitle?: string;
   initialDescription?: string;
 }) {
+  const tx = useReportSharedTx();
   const pathname = usePathname();
   const router = useRouter();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -116,7 +118,7 @@ export function IssueReportDialog({
 
   async function handleSubmit() {
     if (!title.trim()) {
-      toast.error("กรุณากรอกหัวข้อ");
+      toast.error(tx.raw("k104"));
       return;
     }
     setSubmitting(true);
@@ -164,8 +166,8 @@ export function IssueReportDialog({
     <Dialog open={open} onOpenChange={requestClose}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>แจ้งปัญหาการใช้งาน</DialogTitle>
-          <DialogDescription>ส่งตรงถึงทีม Smartboss — ไม่ต้องผ่าน IT ของบริษัทคุณ ทีมงานจะดูแลและติดต่อกลับโดยตรง</DialogDescription>
+          <DialogTitle>{tx.raw("k105")}</DialogTitle>
+          <DialogDescription>{tx.raw("k106")}</DialogDescription>
         </DialogHeader>
 
         {isKnownIssuesBannerActive(config.knownIssuesBanner) && (
@@ -177,18 +179,18 @@ export function IssueReportDialog({
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="issue-title">เกิดอะไรขึ้น?</Label>
+            <Label htmlFor="issue-title">{tx.raw("k107")}</Label>
             <Input
               id="issue-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="สรุปสั้นๆ ว่าเจออะไร เช่น 'ปุ่มบันทึกกดไม่ติดในหน้าโปรไฟล์'"
+              placeholder={tx.raw("k108")}
               maxLength={120}
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label>ประเภท</Label>
+            <Label>{tx.raw("k109")}</Label>
             <div className="flex flex-wrap gap-1.5">
               {enabledCategories.map((key) => {
                 const meta = issueCategoryMeta[key];
@@ -205,7 +207,7 @@ export function IssueReportDialog({
                         : "border-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
                     )}
                   >
-                    <meta.icon className="h-3.5 w-3.5" /> {meta.label}
+                    <meta.icon className="h-3.5 w-3.5" /> {tx.label(meta.label)}
                   </button>
                 );
               })}
@@ -214,7 +216,7 @@ export function IssueReportDialog({
 
           {showImpact && (
             <div className="flex flex-col gap-1.5">
-              <Label>ตอนนี้คุณ…</Label>
+              <Label>{tx.raw("k110")}</Label>
               <div className="flex flex-col gap-1.5">
                 {(Object.keys(issueImpactMeta) as IssueImpact[]).map((key) => (
                   <label key={key} className="flex items-center gap-2 text-sm cursor-pointer">
@@ -225,7 +227,7 @@ export function IssueReportDialog({
                       onChange={() => setImpact(key)}
                       className="h-3.5 w-3.5 accent-[var(--brand-green)]"
                     />
-                    {issueImpactMeta[key].label}
+                    {tx.label(issueImpactMeta[key].label)}
                   </label>
                 ))}
               </div>
@@ -233,7 +235,7 @@ export function IssueReportDialog({
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="issue-description">รายละเอียด (แนะนำ)</Label>
+            <Label htmlFor="issue-description">{tx.raw("k111")}</Label>
             <Textarea
               id="issue-description"
               value={description}
@@ -255,11 +257,8 @@ export function IssueReportDialog({
                 }}
                 className="h-3.5 w-3.5 mt-0.5 accent-[var(--brand-green)]"
               />
-              <span>
-                ให้หัวหน้าแผนกเห็นเรื่องนี้ด้วย ({reporterDept?.name})
-                <br />
-                หัวหน้าเห็นแค่หัวข้อ+สถานะ ไม่เห็นข้อความในตั๋ว — ปลดออกได้ถ้าไม่อยากให้เห็น
-              </span>
+              <span>{tx.raw("k112")}{reporterDept?.name})
+                <br />{tx.raw("k113")}</span>
             </label>
           )}
 
@@ -268,12 +267,9 @@ export function IssueReportDialog({
             onClick={() => setContextOpen((v) => !v)}
             className="flex items-center gap-1 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)] self-start"
           >
-            <ChevronRight className={cn("h-3 w-3 transition-transform", contextOpen && "rotate-90")} />
-            ข้อมูลที่แนบให้อัตโนมัติ
-          </button>
+            <ChevronRight className={cn("h-3 w-3 transition-transform", contextOpen && "rotate-90")} />{tx.raw("k114")}</button>
           {contextOpen && (
-            <p className="text-xs text-[var(--ink-soft)] -mt-2">
-              หน้า <code className="text-[var(--ink)]">{pathname}</code> ·{" "}
+            <p className="text-xs text-[var(--ink-soft)] -mt-2">{tx.raw("k115")}<code className="text-[var(--ink)]">{pathname}</code> ·{" "}
               {typeof window !== "undefined" ? `${window.innerWidth}×${window.innerHeight}` : ""}
             </p>
           )}
@@ -288,18 +284,15 @@ export function IssueReportDialog({
             href="/issue-reports"
             onClick={() => requestClose(false)}
             className="text-xs font-medium text-[var(--brand-green-dark)] hover:underline self-center"
-          >
-            ดูเรื่องที่แจ้งไว้
-          </Link>
+          >{tx.raw("k116")}</Link>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => requestClose(false)}>ยกเลิก</Button>
+            <Button variant="outline" onClick={() => requestClose(false)}>{tx.raw("k117")}</Button>
             <Button
               disabled={submitting}
               className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
               onClick={handleSubmit}
             >
-              {issueSubmitLabel(category)} → ทีม Smartboss
-            </Button>
+              {issueSubmitLabel(category)}{tx.raw("k118")}</Button>
           </div>
         </DialogFooter>
       </DialogContent>
@@ -307,13 +300,11 @@ export function IssueReportDialog({
       <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ทิ้งข้อมูลที่กรอกไว้?</AlertDialogTitle>
-            <AlertDialogDescription>
-              ยังไม่ได้ส่ง ถ้าปิดตอนนี้รายละเอียดปัญหาที่กรอกไว้จะหายไป
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k119")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k120")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>กรอกต่อ</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k121")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={() => {
@@ -321,9 +312,7 @@ export function IssueReportDialog({
                 reset();
                 onOpenChange(false);
               }}
-            >
-              ทิ้งข้อมูล
-            </AlertDialogAction>
+            >{tx.raw("k122")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

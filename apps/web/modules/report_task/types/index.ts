@@ -137,6 +137,10 @@ export interface ChecklistItem {
   /** ข้อ "ช่วยกันทำ" ในงานกลุ่ม (ไม่มี ownerId) — ใครในงานก็ติ๊กได้ ต้องเสร็จก่อนทุกคนถึงจะครบส่วนของตัวเอง
    * (ผู้ใช้ 10/11/2569 "เพิ่มเช็คลิสต์ เลือกได้ว่าช่วยกันทำ ใครคนใดคนหนึ่งปิดก็ได้") */
   shared?: boolean;
+  /** การ์ดมอบต่อ: ข้อนี้มาจากข้อไหนของงานหลัก (lib/delegation.ts) */
+  sourceItemId?: string;
+  /** การ์ดมอบต่อ: ใครเป็นคนติ๊ก — งานหลักเอาไปแสดง */
+  doneBy?: string;
 }
 
 export interface Sticker {
@@ -186,6 +190,8 @@ export interface TaskSource {
 
 export interface Task {
   id: string;
+  /** มีค่า = การ์ดมอบต่อจากเช็คลิสต์ของงาน parentId (lib/delegation.ts) */
+  delegation?: { fromUserId: string };
   /** Human-readable task number, e.g. "T-2569-0001" — assigned once, server-side
    * only, atomically at creation (see task-repo.ts's writeTasks/nextTaskCode).
    * Never set by the client; absent until the server round-trip that created

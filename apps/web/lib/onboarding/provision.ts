@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
-import { ORG_ROLES, ROLE_GRANTS } from "@smartboss/database/defaults";
+import { ORG_ROLES, ROLE_GRANTS, SELF_SIGNUP_CEO_GRANTS } from "@smartboss/database/defaults";
 import { audit } from "@smartboss/auth";
 import { nextOrganizationCode } from "@/lib/document-code";
 import { todayBkkDate } from "@/modules/maintenance/lib/pm-rounds";
@@ -18,7 +18,7 @@ export { BUSINESS_TYPES };
  * ชื่อเรียกหัวหน้า, เปิด 4 โมดูลหลัก (งาน · บุคคล · แจ้งซ่อม · แชท) + ไฟล์บริษัท
  */
 export const TRIAL_DAYS = 30;
-export const SIGNUP_MODULES = ["report_task", "hr", "maintenance", "chat", "company_files"];
+export const SIGNUP_MODULES = ["report_task", "hr", "maintenance", "chat", "company_files", "daily_worker"];
 
 
 export interface SignupCompanyInput {
@@ -65,7 +65,7 @@ export async function provisionSignupCompany(input: SignupCompanyInput): Promise
     for (const [roleCode, codes] of Object.entries(ROLE_GRANTS)) {
       const roleId = roleIdByCode.get(roleCode);
       if (!roleId) continue;
-      for (const c of codes) {
+      for (const c of roleCode === "CEO" ? [...codes, ...SELF_SIGNUP_CEO_GRANTS] : codes) {
         const permissionId = permissionIdByCode.get(c);
         if (permissionId) grants.push({ roleId, permissionId });
       }

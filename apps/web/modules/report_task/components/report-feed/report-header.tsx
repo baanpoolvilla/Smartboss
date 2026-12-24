@@ -10,6 +10,7 @@ import { useReportComplianceExemptions } from "@/modules/report_task/hooks/use-r
 import { cn } from "@/modules/report_task/lib/utils";
 import { Bookmark, Clock, TriangleAlert } from "lucide-react";
 import { TimeAgo } from "@/modules/report_task/components/shared/time-ago";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /** Today's compliance pills + the saved-posts popover — used to be its own
  * full-width `PageHeader` banner (title + subtitle + this row) sitting above
@@ -39,6 +40,7 @@ export function ReportComplianceBar({
   onShowTodayStatus: (status: "posted" | "late" | "missing") => void;
   variant?: "full" | "mini";
 }) {
+  const tx = useReportFeedTx();
   const posts = useReportFeedStore((s) => s.posts);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const exemptions = useReportComplianceExemptions();
@@ -68,15 +70,15 @@ export function ReportComplianceBar({
       <CompliancePill
         mini={mini}
         dotColor="var(--chart-green)"
-        label="ส่งแล้ว"
+        label={tx.raw("k247")}
         value={`${summary.postedToday}/${summary.totalTracked}`}
         onClick={() => onShowTodayStatus("posted")}
       />
       {(!mini || miniSecondary === "late") && (
-        <CompliancePill mini={mini} tone="warn" icon={Clock} label="ส่งช้า" value={`${summary.lateToday}`} onClick={() => onShowTodayStatus("late")} />
+        <CompliancePill mini={mini} tone="warn" icon={Clock} label={tx.raw("k219")} value={`${summary.lateToday}`} onClick={() => onShowTodayStatus("late")} />
       )}
       {(!mini || miniSecondary === "missing") && (
-        <CompliancePill mini={mini} tone="bad" icon={TriangleAlert} label="ยังไม่ส่ง" value={`${summary.missingToday}`} onClick={() => onShowTodayStatus("missing")} />
+        <CompliancePill mini={mini} tone="bad" icon={TriangleAlert} label={tx.raw("k248")} value={`${summary.missingToday}`} onClick={() => onShowTodayStatus("missing")} />
       )}
       <Popover>
         <PopoverTrigger
@@ -88,8 +90,8 @@ export function ReportComplianceBar({
                   ? "rounded-full px-1.5 py-0.5 text-xs text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
                   : "gap-1.5 rounded-full border border-[var(--line)] bg-white px-2.5 py-1 text-[11.5px] font-medium hover:bg-[var(--bg-soft)]"
               )}
-              aria-label={`ข้อความที่บันทึกไว้ (${savedPosts.length})`}
-              title="ข้อความที่บันทึกไว้"
+              aria-label={tx("k249", { p0: String(savedPosts.length) })}
+              title={tx.raw("k250")}
             >
               <Bookmark className={cn(mini ? "h-3 w-3" : "h-3.5 w-3.5", "text-[var(--brand-green-dark)]")} />
               <b className="tabular-nums font-bold">{savedPosts.length}</b>
@@ -98,10 +100,10 @@ export function ReportComplianceBar({
         />
         <PopoverContent className="w-80 p-0" align="end">
           <div className="px-3.5 py-2.5 border-b border-[var(--line)]">
-            <p className="text-xs font-semibold text-[var(--ink-soft)]">ข้อความที่บันทึกไว้</p>
+            <p className="text-xs font-semibold text-[var(--ink-soft)]">{tx.raw("k250")}</p>
           </div>
           {savedPosts.length === 0 ? (
-            <p className="px-3.5 py-6 text-center text-xs text-[var(--ink-soft)]">ยังไม่ได้บันทึกโพสต์ไหนไว้</p>
+            <p className="px-3.5 py-6 text-center text-xs text-[var(--ink-soft)]">{tx.raw("k251")}</p>
           ) : (
             <div className="max-h-80 overflow-y-auto py-1">
               {savedPosts.map((p) => {
@@ -114,7 +116,7 @@ export function ReportComplianceBar({
                     className="w-full text-left px-3.5 py-2.5 hover:bg-[var(--bg-soft)] transition-colors"
                   >
                     <p className="text-xs text-[var(--ink-soft)] truncate">
-                      {topic?.name ?? "หัวข้อที่ลบไปแล้ว"} · {author?.name} · <TimeAgo date={p.createdAt} />
+                      {topic?.name ?? tx.raw("k252")} · {author?.name} · <TimeAgo date={p.createdAt} />
                     </p>
                     <p className="text-sm font-medium truncate">{p.title}</p>
                   </button>
@@ -163,8 +165,9 @@ function CompliancePill({
   onClick: () => void;
   mini?: boolean;
 }) {
+  const tx = useReportFeedTx();
   const toneStyle = tone ? pillToneStyles[tone] : null;
-  const title = `${label}: ${value} — ดูรายละเอียดของห้องนี้`;
+  const title = tx("k253", { p0: String(label), p1: String(value) });
 
   if (mini) {
     // Round 2, explicit instruction: back to a single line ("ส่งแล้ว 0/4"),

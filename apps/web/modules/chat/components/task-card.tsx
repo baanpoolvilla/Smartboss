@@ -10,6 +10,7 @@ import { ApprovalCard } from "./approval-card";
 import { ReviewCard } from "./review-card";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * การ์ด "งานใหม่" ในแชทส่วนตัว (ChatMessage kind "task") — ผู้ใช้ 30/10/2569: มอบหมายงานจากที่ไหนก็ได้
@@ -36,6 +37,7 @@ export function TaskCard({ card, body, mine }: { card: ChatTaskCard; body: strin
 
 /** การ์ดนัดประชุม — กดแล้วไปเปิดประชุมนั้นในปฏิทิน */
 function MeetingCard({ card, mine }: { card: ChatTaskCard; mine: boolean }) {
+  const tx = useChatTx();
   const m = card.meeting;
   const day = m && /^(\d{4})-(\d{2})-(\d{2})/.exec(m.start);
   const from = m?.start.slice(11, 16);
@@ -51,7 +53,7 @@ function MeetingCard({ card, mine }: { card: ChatTaskCard; mine: boolean }) {
     >
       <div className="flex items-center gap-2 border-b border-(--line) bg-(--bg-soft) px-3 py-2 text-xs font-semibold text-(--ink-soft)">
         <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>นัดประชุม</span>
+        <span>{tx.raw("k498")}</span>
       </div>
       <div className="flex flex-col gap-1 px-3 py-2.5">
         <div className="line-clamp-2 text-[15px] font-semibold text-(--ink)">{card.title}</div>
@@ -59,7 +61,7 @@ function MeetingCard({ card, mine }: { card: ChatTaskCard; mine: boolean }) {
           <div className="flex items-center gap-1 text-xs text-(--ink)">
             <CalendarClock className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />
             {Number(day[3])}/{Number(day[2])}/{day[1]}
-            {from ? ` · ${from}${to ? `–${to}` : ""} น.` : ""}
+            {from ? tx("k499", { p0: String(from), p1: String(to ? `–${to}` : "") }) : ""}
           </div>
         )}
         {m?.location && (
@@ -69,15 +71,14 @@ function MeetingCard({ card, mine }: { card: ChatTaskCard; mine: boolean }) {
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between border-t border-(--line) px-3 py-2 text-sm font-semibold text-(--chat-accent,#06c755)">
-        เปิดดูประชุม
-        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+      <div className="flex items-center justify-between border-t border-(--line) px-3 py-2 text-sm font-semibold text-(--chat-accent,#06c755)">{tx.raw("k500")}<ChevronRight className="h-4 w-4" aria-hidden="true" />
       </div>
     </Link>
   );
 }
 
 function PlainTaskCard({ card, body, mine }: { card: ChatTaskCard; body: string | null; mine: boolean }) {
+  const tx = useChatTx();
   const ceo = useCeoTitle();
   const isWorkOrder = card.target === "work_order";
   const assigned = body?.startsWith("มอบหมาย");
@@ -91,7 +92,7 @@ function PlainTaskCard({ card, body, mine }: { card: ChatTaskCard; body: string 
     >
       <div className="flex items-center gap-2 border-b border-(--line) bg-(--bg-soft) px-3 py-2 text-xs font-semibold text-(--ink-soft)">
         {isWorkOrder ? <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />}
-        <span className="shrink-0">{isWorkOrder ? (assigned ? "ใบแจ้งซ่อมใหม่" : "ใบแจ้งซ่อม") : assigned ? "งานใหม่" : "งาน"}</span>
+        <span className="shrink-0">{isWorkOrder ? (assigned ? tx.raw("k501") : tx.raw("k64")) : assigned ? tx.raw("k502") : tx.raw("k503")}</span>
         {/* ป้ายประเภท (ผู้ใช้ 2/11/2569) — สีเดียวกับป้ายบนบอร์ดงาน · การ์ดเก่าไม่มีป้าย */}
         {card.tags?.map((t) => (
           <span key={t} className="shrink-0 rounded px-1 text-[10px] font-bold leading-4 text-white" style={{ backgroundColor: TAG_BG[t] ?? "#475569" }}>
@@ -114,7 +115,7 @@ function PlainTaskCard({ card, body, mine }: { card: ChatTaskCard; body: string 
         {card.assignees?.length ? (
           <div className="flex min-w-0 items-center gap-1 text-xs text-(--ink)">
             <UserRound className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />
-            <span className="truncate">มอบให้ {card.assignees.join(", ")}</span>
+            <span className="truncate">{tx.raw("k504")}{card.assignees.join(", ")}</span>
           </div>
         ) : null}
         {(card.dueDate || card.code) && (
@@ -124,14 +125,14 @@ function PlainTaskCard({ card, body, mine }: { card: ChatTaskCard; body: string 
             {card.dueDate && (
               <span className="inline-flex items-center gap-1">
                 <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                {isWorkOrder ? "ครบกำหนด" : "ส่งภายใน"} {formatShortDate(card.dueDate)}
+                {isWorkOrder ? tx.raw("k505") : tx.raw("k506")} {formatShortDate(card.dueDate)}
               </span>
             )}
           </div>
         )}
       </div>
       <div className="flex items-center justify-between border-t border-(--line) px-3 py-2 text-sm font-semibold text-(--chat-accent,#06c755)">
-        {isWorkOrder ? "เปิดดูรายละเอียดใบงาน" : "เปิดดูรายละเอียดงาน"}
+        {isWorkOrder ? tx.raw("k507") : tx.raw("k508")}
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </div>
     </Link>

@@ -48,6 +48,8 @@ import { TaskProjectInfo } from "@/modules/report_task/components/projects/task-
 import { SoloProjectBadge, SOLO_PROJECT_HINT } from "@/modules/report_task/components/shared/solo-project-badge";
 import { isSoloProjectTask } from "@/modules/report_task/lib/personal-task";
 import { SubtasksSection } from "@/modules/report_task/components/kanban/subtasks-section";
+import { DelegatedLine, DelegateHint, OwnerDelegate } from "@/modules/report_task/components/kanban/delegate-control";
+import { canDelegateItem, cardOfItem, delegatedCardsOf, exceedsParentDue, isDelegatedCard, ownsForDelegation } from "@/modules/report_task/lib/delegation";
 import { canManageSeries } from "@/modules/report_task/lib/task-recurrence";
 import { canDecideTaskDueRequest } from "@/modules/report_task/lib/pending-due-request";
 import { useProjectStore } from "@/modules/report_task/store/project-store";
@@ -95,7 +97,7 @@ import {
   SendHorizontal,
   CornerUpLeft,
 } from "lucide-react";
-import type { Attachment, Sticker, Task, TaskPriority, TaskStatus } from "@/modules/report_task/types";
+import type { Attachment, DueDateRequest, RevisionEntry, Sticker, Task, TaskPriority, TaskStatus } from "@/modules/report_task/types";
 import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
 import { StickerConfirmDialog, StickerUndoDialog, type StickerUndo } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
 import { reactionTargetLabel } from "@/modules/report_task/lib/sticker-target";
@@ -273,6 +275,61 @@ function ChecklistItemText({ text, done, alignRight = false }: { text: string; d
         </button>
       )}
     </span>
+  );
+}
+
+/** แถว "ป้าย : ค่า" ของคำขอเลื่อนกำหนดส่ง — ทุกวันที่ต้องบอกว่าเป็นวันอะไร */
+function DueRows({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+      {rows.map(([label, value]) => (
+        <Fragment key={label}>
+          <dt className="text-[var(--ink-soft)]">{label}</dt>
+          <dd className="m-0 text-[var(--ink)]">{value}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
+/** ประวัติเลื่อนกำหนดส่ง 1 ครั้ง = 1 บรรทัด (ครั้งที่ · วันเดิม → วันที่ขอ · ผล) กดเพื่อดูว่าใครส่ง/ตัดสินเมื่อไร */
+function DueHistoryRow({ round, from, to, status, children }: { round: number; from: string; to: string; status: "อนุมัติแล้ว" | "ไม่อนุมัติ" | "แก้ไข"; children: ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-[var(--line)] text-sm">
+      <summary className="flex cursor-pointer select-none list-none items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 -rotate-90 text-[var(--ink-soft)] transition-transform group-open:rotate-0" />
+        <span className="shrink-0 text-xs text-[var(--ink-soft)]">ครั้งที่ {round}</span>
+        <span className="min-w-0 flex-1 text-xs">
+          <span className="whitespace-nowrap">{formatDate(from)} →</span>{" "}
+          <span className={cn("whitespace-nowrap font-semibold", status === "ไม่อนุมัติ" && "line-through")}>{formatDate(to)}</span>
+        </span>
+        <span
+          className={cn(
+            "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+            status === "อนุมัติแล้ว" && "bg-green-100 text-green-800",
+            status === "ไม่อนุมัติ" && "bg-red-100 text-red-800",
+            status === "แก้ไข" && "bg-[var(--bg-soft)] text-[var(--ink-soft)]"
+          )}
+        >
+          {status}
+        </span>
+      </summary>
+      <div className="space-y-1 border-t border-[var(--line)] px-3 py-2">{children}</div>
+    </details>
+  );
+}
+
+/** รอบแก้ไขนี้มาจากการอนุมัติคำขอใบไหนใบหนึ่งหรือไม่ (ดู decideDueDateRequest) */
+function isFromRequest(rev: RevisionEntry, requests: DueDateRequest[]) {
+  return requests.some(
+    (q) =>
+      q.status === "approved" &&
+      rev.newDate.slice(0, 10) === q.newDate.slice(0, 10) &&
+      rev.previousDate.slice(0, 10) === q.previousDate.slice(0, 10) &&
+      // แถวเก่าไม่มี requestedAt — ดูจากข้อความเหตุผลที่ระบบเขียนตอนอนุมัติ
+      (rev.requestedAt
+        ? rev.requestedAt === q.requestedAt
+        : rev.reason.startsWith("อนุมัติคำขอของ ") && rev.reason.endsWith(`: ${q.reason}`))
   );
 }
 
@@ -663,6 +720,24 @@ export function TaskDetailSheet({
 
   if (!task) return null;
 
+  // คนรับมอบต่อเปิดงานหลักของคนมอบไม่ได้ (ซ่อนระดับหน้าจอ) · คนที่เกี่ยวกับงานอยู่แล้วเห็นตามปกติ
+  if (!canSeeTask(task, viewingAsUserId) && delegatedCardsOf(allTasks, task.id).some((c) => c.assigneeIds.includes(viewingAsUserId))) {
+    return (
+      <Dialog open={!!taskId} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle>เปิดงานนี้ไม่ได้</DialogTitle>
+          <p className="text-sm text-[var(--ink-soft)]">คุณได้รับมอบบางข้อของงานนี้ ดูและติ๊กได้ในการ์ดของคุณบนบอร์ดงาน</p>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  // การ์ดมอบต่อ: เลื่อนกำหนดเกินงานหลักไม่ได้
+  const parentTask = isDelegatedCard(task) ? allTasks.find((t) => t.id === task.parentId) : undefined;
+  const maxDue = parentTask ? (parentTask.assigneeDueDates?.[task.delegation!.fromUserId] ?? parentTask.dueDate).slice(0, 10) : undefined;
+
+  const maxRejectDate = maxDue && (maxDue > todayIso().slice(0, 10) ? maxDue : todayIso().slice(0, 10));
+
   const mainFieldsDirty = draftTitle !== task.title || draftDescription !== task.description;
   function saveMainFields() {
     if (!task) return;
@@ -722,6 +797,14 @@ export function TaskDetailSheet({
   const dueRequests = task.dueDateRequests ?? [];
   const pendingDueRequests = dueRequests.filter((r) => r.status === "pending");
   const decidedDueRequests = dueRequests.filter((r) => r.status === "approved" || r.status === "rejected");
+  // ประวัติเลื่อนกำหนดส่งเรียงตามเวลาที่เกิด (แก้ตรง + คำขอ ปนกันได้) เลข "ครั้งที่" นับจากเก่าสุด แสดงใหม่สุดก่อน
+  const dueHistory = [
+    ...(isShared ? [] : task.revisions.filter((r) => !isFromRequest(r, decidedDueRequests)).map((rev) => ({ at: rev.revisedAt, rev, req: undefined }))),
+    ...[...decidedDueRequests, ...pendingDueRequests].map((req) => ({ at: req.requestedAt, rev: undefined, req })),
+  ]
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .map((e, i) => ({ ...e, round: i + 1 }));
+  const roundOf = (id: string) => dueHistory.find((e) => e.req?.id === id)?.round;
   const myPendingDueRequest = pendingDueRequests.find((r) => r.requestedBy === viewingAsUserId);
   // งานส่วนตัว (เปิดให้ตัวเอง) เลื่อนกำหนดส่งเองได้เลย ไม่ต้องขอใคร — ไม่มีผลกับคะแนนอยู่แล้ว (ผู้ใช้ 5/11/2569)
   // คนสร้าง/มอบหมายงานให้คนอื่นแก้กำหนดส่งเองได้เหมือน CEO (ผู้ใช้ 13/11/2569 "คนที่มอบหมายให้คนอื่นต้องแก้ได้")
@@ -1226,7 +1309,7 @@ export function TaskDetailSheet({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-xs border-[var(--chart-red)] text-[var(--chart-red-dark)] hover:bg-red-50"
+                      className="h-7 text-xs border-[var(--chart-red)] text-[var(--chart-red-dark)] hover:bg-red-50 pointer-coarse:h-11 pointer-coarse:px-4"
                       onClick={() => setRejecting(true)}
                     >
                       <X className="h-3.5 w-3.5" /> ไม่ผ่าน
@@ -1234,7 +1317,7 @@ export function TaskDetailSheet({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-xs border-[var(--brand-green)] text-[var(--brand-green-dark)] hover:bg-[var(--accent)]"
+                      className="h-7 text-xs border-[var(--brand-green)] text-[var(--brand-green-dark)] hover:bg-[var(--accent)] pointer-coarse:h-11 pointer-coarse:px-4"
                       onClick={() => markReviewed(task.id, viewingAsUserId)}
                     >
                       <Check className="h-3.5 w-3.5" /> ผ่าน
@@ -1274,6 +1357,7 @@ export function TaskDetailSheet({
                                   className="w-[150px]"
                                   value={rejectPersonDates[uid] ?? ""}
                                   minDate={rejectPersonMin(uid)}
+                                  maxDate={maxRejectDate}
                                   onChange={(v) => setRejectPersonDates((cur) => ({ ...cur, [uid]: v }))}
                                 />
                               ) : null}
@@ -1295,7 +1379,7 @@ export function TaskDetailSheet({
                   {(!isShared || !rejectSplit) && (
                     <div className="space-y-1">
                       <Label className="text-xs">{isShared ? "กำหนดส่งใหม่ (ใช้กับทุกคนที่ส่งกลับ)" : "กำหนดส่งใหม่"}</Label>
-                      <DatePickerField value={rejectDate} minDate={minRejectDate} onChange={setRejectDate} />
+                      <DatePickerField value={rejectDate} minDate={minRejectDate} maxDate={maxRejectDate} onChange={setRejectDate} />
                     </div>
                   )}
                   <div className="space-y-1">
@@ -1891,13 +1975,16 @@ export function TaskDetailSheet({
             {pendingDueRequests.map((r) => (
               <div key={r.id} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">รออนุมัติ</span>
-                  <span className="text-xs text-[var(--ink-soft)]">{formatDate(r.requestedAt)}</span>
+                  <span className="text-sm"><span className="font-medium">{r.requestedBy === viewingAsUserId ? "คุณ" : displayName(r.requestedBy)}</span> ขอเลื่อนกำหนดส่ง <span className="text-[var(--ink-soft)]">(ครั้งที่ {roundOf(r.id)})</span></span>
+                  <span className="shrink-0 rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">รออนุมัติ</span>
                 </div>
-                <p className="text-sm">
-                  <span className="font-medium">{r.requestedBy === viewingAsUserId ? "คุณ" : displayName(r.requestedBy)}</span> ขอเลื่อนกำหนดส่ง{" "}
-                  {formatDate(r.previousDate)} → <span className="font-semibold">{formatDate(r.newDate)}</span>
-                </p>
+                <DueRows
+                  rows={[
+                    ["กำหนดส่งตอนที่ขอ", formatDate(r.previousDate)],
+                    ["ขอเลื่อนเป็น", <b key="new">{formatDate(r.newDate)}</b>],
+                    ["กดส่งคำขอเมื่อ", formatDate(r.requestedAt)],
+                  ]}
+                />
                 {task.taskMode === "group" && (
                   <p className="text-xs">
                     เลื่อนให้:{" "}
@@ -1909,10 +1996,15 @@ export function TaskDetailSheet({
                     </span>
                   </p>
                 )}
-                <p className="text-xs text-[var(--ink-soft)] italic">&quot;{r.reason}&quot;</p>
+                <p className="text-xs text-[var(--ink-soft)] italic">เหตุผล: &quot;{r.reason}&quot;</p>
                 {canDecideTaskDueRequest(task, viewingAsUserId, task.project ? useProjectStore.getState().projects.find((p) => p.id === task.project!.projectId)?.ownerId : undefined) && r.requestedBy !== viewingAsUserId && (
                   <div className="space-y-2 pt-1">
-                    {task.taskMode === "group" && (
+                    {exceedsParentDue(allTasks, task, r.newDate) && (
+                      <p className="m-0 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="over-parent-due">
+                        เกินกำหนดส่งงานหลัก ({formatDate(maxDue!)}) — เลื่อนงานหลักให้ผ่านก่อนจึงอนุมัติได้
+                      </p>
+                    )}
+                    {task.taskMode === "group" && !isDelegatedCard(task) && (
                       <div className="space-y-1 rounded-md bg-white p-2">
                         <p className="text-[11px] text-[var(--ink-soft)]">อนุมัติให้ใคร (ปรับได้ก่อนกด)</p>
                         <DueTargetPicker
@@ -1934,6 +2026,7 @@ export function TaskDetailSheet({
                       <Button
                         size="sm"
                         variant="outline"
+                        className="pointer-coarse:h-11 pointer-coarse:px-4"
                         onClick={() => {
                           decideDueDateRequest(task.id, r.id, viewingAsUserId, false, decisionNotes[r.id]);
                           toast.success("ไม่อนุมัติแล้ว แจ้งผู้ขอให้แล้ว");
@@ -1943,7 +2036,8 @@ export function TaskDetailSheet({
                       </Button>
                       <Button
                         size="sm"
-                        disabled={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) || approveFor[r.id]?.length === 0}
+                        className="pointer-coarse:h-11 pointer-coarse:px-4"
+                        disabled={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) || approveFor[r.id]?.length === 0 || exceedsParentDue(allTasks, task, r.newDate)}
                         title={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) ? "วันที่ขอไม่ได้อยู่หลังกำหนดเดิม — อนุมัติไม่ได้" : undefined}
                         onClick={() => {
                           const chosen = approveFor[r.id];
@@ -1971,7 +2065,7 @@ export function TaskDetailSheet({
               <div className="rounded-lg border border-[var(--line)] p-3 space-y-2.5">
                 <div className="space-y-1.5">
                   <Label className="text-xs">กำหนดส่งใหม่ (ใช้กับทุกคน)</Label>
-                  <DatePickerField value={bulkDate} minDate={minBulkDate} onChange={setBulkDate} />
+                  <DatePickerField value={bulkDate} minDate={minBulkDate} maxDate={maxDue} onChange={setBulkDate} />
                 </div>
                 <DueDateSaveButtons
                   submitted={task.status === "done"}
@@ -2011,7 +2105,7 @@ export function TaskDetailSheet({
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">กำหนดส่งใหม่</Label>
-                  <DatePickerField value={perPersonDate} minDate={minPerPersonDate} onChange={setPerPersonDate} />
+                  <DatePickerField value={perPersonDate} minDate={minPerPersonDate} maxDate={maxDue} onChange={setPerPersonDate} />
                 </div>
                 <DueDateSaveButtons
                   submitted={task.status === "done" || (task.completedAssigneeIds ?? []).includes(perPersonTargetId)}
@@ -2050,23 +2144,75 @@ export function TaskDetailSheet({
 
             {!isShared && (
               <div className="text-sm flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2">
-                <span className="text-[var(--ink-soft)]">กำหนดส่งเดิม</span>
-                <span className="font-medium">{formatDate(task.originalDueDate)}</span>
+                <span className="text-[var(--ink-soft)]">กำหนดส่งครั้งแรก</span>
+                <span className="font-medium">{formatDate(task.revisions[0]?.previousDate ?? task.originalDueDate)}</span>
               </div>
             )}
 
-            {!isShared && task.revisions.map((r) => (
-              <div key={r.revisionNumber} className="text-sm rounded-lg border border-[var(--line)] px-3 py-2 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">รอบแก้ไข #{r.revisionNumber}</span>
-                  <span className="text-xs text-[var(--ink-soft)]">{formatDate(r.revisedAt)}</span>
+            {/* ครั้งละ 1 บรรทัด กดดูรายละเอียด · เกิน 3 ครั้งเลื่อนดูในกรอบ (คำขอที่รออยู่เปิดเต็มด้านบน) */}
+            {(() => {
+              const rows = [...dueHistory]
+                .reverse()
+                .filter((e) => e.req?.status !== "pending")
+                .map((e) => {
+                  if (e.rev) {
+                    const r = e.rev;
+                    return (
+                      <DueHistoryRow key={`rev-${r.revisionNumber}`} round={e.round} from={r.previousDate} to={r.newDate} status="แก้ไข">
+                        <DueRows
+                          rows={[
+                            ["แก้เมื่อ", `${formatDate(r.revisedAt)} โดย ${displayName(r.revisedBy)}`],
+                          ]}
+                        />
+                        {r.reason ? <p className="text-xs text-[var(--ink-soft)] italic">เหตุผล: &quot;{r.reason}&quot;</p> : null}
+                      </DueHistoryRow>
+                    );
+                  }
+                  const r = e.req!;
+                  return (
+                    <DueHistoryRow key={r.id} round={e.round} from={r.previousDate} to={r.newDate} status={r.status === "approved" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}>
+                      <DueRows
+                        rows={[
+                          ["คนขอ", displayName(r.requestedBy)],
+                          ["กดส่งคำขอเมื่อ", formatDate(r.requestedAt)],
+                          [
+                            r.status === "approved" ? "อนุมัติเมื่อ" : "ไม่อนุมัติเมื่อ",
+                            `${r.decidedAt ? formatDate(r.decidedAt) : "-"} โดย ${r.decidedBy ? displayName(r.decidedBy) : "-"}`,
+                          ],
+                          [
+                            "ผลกำหนดส่ง",
+                            <b key="result">{r.status === "approved" ? `เลื่อนเป็น ${formatDate(r.newDate)}` : `คงเดิม ${formatDate(r.previousDate)}`}</b>,
+                          ],
+                        ]}
+                      />
+                      {task.taskMode === "group" && r.status === "approved" && r.appliedTo?.length ? (
+                        <p className="text-xs text-[var(--ink)]">
+                          เลื่อนให้:{" "}
+                          {r.appliedTo.length === task.assigneeIds.length && r.appliedTo.length > 1
+                            ? `ทั้งกลุ่ม (${r.appliedTo.length} คน)`
+                            : r.appliedTo.map((id) => displayName(id)).join(", ")}
+                        </p>
+                      ) : null}
+                      <p className="text-xs text-[var(--ink-soft)] italic">เหตุผลที่ขอ: &quot;{r.reason}&quot;</p>
+                      {r.decisionNote ? (
+                        <p className="text-xs text-[var(--ink-soft)] italic">หมายเหตุผู้อนุมัติ: &quot;{r.decisionNote}&quot;</p>
+                      ) : null}
+                    </DueHistoryRow>
+                  );
+                });
+              if (!rows.length) return null;
+              // สูงคงที่พอให้เห็น 3 ครั้ง (+ ขอบครั้งที่ 4 ให้รู้ว่าเลื่อนได้) · เปิดรายละเอียดแถวไหน กรอบสูงขึ้นให้อ่านได้
+              return (
+                <div className="space-y-1">
+                  <div data-testid="due-history" className="max-h-[9.5rem] space-y-2 overflow-y-auto has-[details[open]]:max-h-80">
+                    {rows}
+                  </div>
+                  {rows.length > 3 && (
+                    <p className="m-0 text-center text-[11px] text-[var(--ink-soft)]">เลื่อนในกรอบเพื่อดูครั้งก่อนหน้าอีก {rows.length - 3} ครั้ง</p>
+                  )}
                 </div>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  {formatDate(r.previousDate)} → <span className="font-medium text-[var(--ink)]">{formatDate(r.newDate)}</span>
-                </p>
-                <p className="text-xs text-[var(--ink-soft)] italic">{r.reason ? <>&quot;{r.reason}&quot; — </> : "แก้โดย "}{getUser(r.revisedBy)?.name}</p>
-              </div>
-            ))}
+              );
+            })()}
 
             {/* Per-assignee due-date edit log — only the first-ever date and
                 the latest revision, not every round in between, since this
@@ -2085,39 +2231,6 @@ export function TaskDetailSheet({
               </div>
             ))}
 
-            {decidedDueRequests.map((r) => (
-              <div key={r.id} className="text-sm rounded-lg border border-[var(--line)] px-3 py-2 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">คำขอเลื่อนของ {displayName(r.requestedBy)}</span>
-                  <span
-                    className={
-                      r.status === "approved"
-                        ? "rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800"
-                        : "rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-800"
-                    }
-                  >
-                    {r.status === "approved" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  ขอ {formatDate(r.previousDate)} → <span className="font-medium text-[var(--ink)]">{formatDate(r.newDate)}</span> · &quot;{r.reason}&quot;
-                </p>
-                {task.taskMode === "group" && r.status === "approved" && r.appliedTo?.length ? (
-                  <p className="text-xs text-[var(--ink)]">
-                    เลื่อนให้:{" "}
-                    {r.appliedTo.length === task.assigneeIds.length && r.appliedTo.length > 1
-                      ? `ทั้งกลุ่ม (${r.appliedTo.length} คน)`
-                      : r.appliedTo.map((id) => displayName(id)).join(", ")}
-                  </p>
-                ) : null}
-                <p className="text-xs text-[var(--ink-soft)] italic">
-                  {r.status === "approved" ? "อนุมัติ" : "ไม่อนุมัติ"}โดย {r.decidedBy ? displayName(r.decidedBy) : "-"}
-                  {r.decidedAt ? ` · ${formatDate(r.decidedAt)}` : ""}
-                  {r.decisionNote ? ` — "${r.decisionNote}"` : ""}
-                </p>
-              </div>
-            ))}
-
             {(isShared || task.revisions.length === 0) && Object.keys(task.assigneeDueDateRevisions ?? {}).length === 0 && dueRequests.length === 0 && !revising && !bulkRevising && !requesting && (
               <p className="text-xs text-[var(--ink-soft)]">ยังไม่มีการแก้ไขกำหนดส่ง</p>
             )}
@@ -2126,7 +2239,7 @@ export function TaskDetailSheet({
               <div className="rounded-lg border border-[var(--line)] p-3 space-y-2.5">
                 <div className="space-y-1.5">
                   <Label className="text-xs">กำหนดส่งใหม่</Label>
-                  <DatePickerField value={newDate} minDate={minReviseDate} onChange={setNewDate} />
+                  <DatePickerField value={newDate} minDate={minReviseDate} maxDate={maxDue} onChange={setNewDate} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="rev-reason" className="text-xs">เหตุผล <span className="font-normal text-[var(--ink-soft)]">(ไม่บังคับ)</span></Label>
@@ -2169,14 +2282,22 @@ export function TaskDetailSheet({
               )}
             </div>
 
+            {!viewOnly && task.checklist.some((c) => canDelegateItem(task, c, viewingAsUserId, isPersonalTask(task))) && <DelegateHint />}
+
             {(() => {
               const checklistOwnerIds = isShared ? task.assigneeIds : [task.assigneeIds[0]!];
               const renderItem = (c: (typeof task.checklist)[number], showOwner = false) => {
-                const canToggle = canToggleOwnChecklistItem(c, viewingAsUserId, task);
+                // ข้อที่มอบต่อแล้ว: การ์ดของคนรับเป็นตัวจริง — ติ๊กเองไม่ได้จนกว่าจะดึงกลับ
+                const holder = cardOfItem(allTasks, task.id, c.id);
+                const given = !!holder;
+                const canToggle = !given && canToggleOwnChecklistItem(c, viewingAsUserId, task);
+                const personal = isPersonalTask(task);
+                const canGive = !viewOnly && (given ? ownsForDelegation(task, c, viewingAsUserId, personal) && !c.done && !holder!.checklist.some((x) => x.sourceItemId === c.id && x.done) : canDelegateItem(task, c, viewingAsUserId, personal));
                 // รายการเก่าที่ไม่มีเจ้าของ = ของผู้รับผิดชอบคนแรก (งานเดี่ยวมีคนเดียวอยู่แล้ว)
                 const ownerName = c.ownerId ? (getUser(c.ownerId)?.name ?? c.ownerId) : (getUser(task.assigneeIds[0] ?? "")?.name ?? "");
                 return (
-                  <div key={c.id} className="flex items-start gap-2 group rounded-md px-1 py-0.5 hover:bg-[var(--bg-soft)]">
+                  <div key={c.id}>
+                  <div className="flex items-start gap-2 group rounded-md px-1 py-0.5 hover:bg-[var(--bg-soft)]">
                     <button
                       onClick={() => canToggle && toggleChecklistItem(task.id, c.id)}
                       disabled={!canToggle}
@@ -2185,12 +2306,14 @@ export function TaskDetailSheet({
                         c.done ? "bg-[var(--chart-green)] border-[var(--chart-green)]" : "border-[var(--line)]",
                         canToggle ? "hover:border-[var(--brand-green)]" : "opacity-50 cursor-not-allowed"
                       )}
-                      title={!canToggle ? (task.completionRule === "shared" ? "ติ๊กได้เฉพาะคนในงานนี้" : "ติ๊กได้เฉพาะเจ้าของรายการนี้") : undefined}
+                      title={!canToggle ? (given ? "มอบต่อแล้ว — คนรับเป็นคนติ๊ก" : task.completionRule === "shared" ? "ติ๊กได้เฉพาะคนในงานนี้" : "ติ๊กได้เฉพาะเจ้าของรายการนี้") : undefined}
                       aria-label={c.done ? `ทำเครื่องหมาย "${c.text}" ว่ายังไม่เสร็จ` : `ทำเครื่องหมาย "${c.text}" ว่าเสร็จแล้ว`}
                     >
                       {c.done && <Check className="h-3 w-3 text-white" />}
                     </button>
-                    {showOwner && ownerName && (
+                    {canGive ? (
+                      <OwnerDelegate task={task} item={c} me={viewingAsUserId} ownerName={ownerName} />
+                    ) : showOwner && ownerName && (
                       <span
                         className="mt-0.5 max-w-[8rem] shrink-0 truncate rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-soft)]"
                         title={ownerName}
@@ -2208,6 +2331,8 @@ export function TaskDetailSheet({
                         <X className="h-3.5 w-3.5" />
                       </button>
                     )}
+                  </div>
+                  <DelegatedLine task={task} item={c} me={viewingAsUserId} />
                   </div>
                 );
               };
@@ -2343,7 +2468,12 @@ export function TaskDetailSheet({
           {(() => {
             const isSubmission = (a: Attachment) => (a.role ? a.role === "submission" : task.assigneeIds.includes(a.uploadedBy));
             const byTime = (x: Attachment, y: Attachment) => new Date(x.uploadedAt).getTime() - new Date(y.uploadedAt).getTime();
-            const briefFiles = task.attachments.filter((a) => !isSubmission(a)).sort(byTime);
+            // การ์ดมอบต่อ: เห็นไฟล์ที่แนบตอนสั่งงานของงานหลักแบบดูอย่างเดียว (อ่านสด ไฟล์ที่เพิ่มทีหลังก็เห็น)
+            const inherited = parentTask
+              ? parentTask.attachments.filter((a) => (a.role ? a.role !== "submission" : !parentTask.assigneeIds.includes(a.uploadedBy)))
+              : [];
+            const inheritedIds = new Set(inherited.map((a) => a.id));
+            const briefFiles = [...inherited, ...task.attachments.filter((a) => !isSubmission(a))].sort(byTime);
             const submittedFiles = task.attachments.filter(isSubmission).sort(byTime);
             // ตัวดูไฟล์เลื่อนต่อเนื่องตามลำดับที่เห็นในหน้า (ส่วนบนก่อน แล้วส่วนส่งงาน)
             const viewerList = [...briefFiles, ...submittedFiles];
@@ -2399,7 +2529,7 @@ export function TaskDetailSheet({
               // fields) can remove it — same self-scoping as comments below,
               // rather than anyone who can open the task deleting anyone
               // else's file.
-              const canRemove = a.uploadedBy === viewingAsUserId || canEditMain;
+              const canRemove = !inheritedIds.has(a.id) && (a.uploadedBy === viewingAsUserId || canEditMain);
               const src = a.url ?? a.dataUrl;
               // เปิดในตัวดูไฟล์ในหน้าเดิม (มีปุ่มย้อนกลับ+ดาวน์โหลดในตัว)
               // แทนที่จะเด้งแท็บใหม่ — ทุกไฟล์แนบของงานนี้เข้าเป็นชุดเดียวกัน

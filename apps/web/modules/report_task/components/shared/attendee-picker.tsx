@@ -9,6 +9,7 @@ import { departments, users } from "@/modules/report_task/lib/directory";
 import { usePeopleGroupStore } from "@/modules/report_task/store/people-group-store";
 import { cn } from "@/modules/report_task/lib/utils";
 import { Check, ChevronDown, Save, Search, Trash2 } from "lucide-react";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 const COLLAPSED_COUNT = 5;
 const TRIGGER_VISIBLE_COUNT = 4;
@@ -27,6 +28,7 @@ export function AttendeePicker({
   onChange: (ids: string[]) => void;
   placeholder?: string;
 }) {
+  const tx = useBoardTx();
   const groups = usePeopleGroupStore((s) => s.groups);
   const addGroup = usePeopleGroupStore((s) => s.addGroup);
   const removeGroup = usePeopleGroupStore((s) => s.removeGroup);
@@ -54,7 +56,7 @@ export function AttendeePicker({
     // คนที่ยังไม่ได้อยู่แผนกไหน — ไม่มีกลุ่มนี้จะเลือกหรือเอาออกทีละคนไม่ได้
     const known = new Set(departments.map((d) => d.id));
     const loose = users.filter((u) => !known.has(u.departmentId) && match(u));
-    if (loose.length > 0) groups.push({ dept: { id: "__no-department", name: "ไม่ระบุแผนก" }, people: loose });
+    if (loose.length > 0) groups.push({ dept: { id: "__no-department", name: tx.raw("k482") }, people: loose });
     return groups;
   }, [query]);
   const hasQuery = query.trim() !== "";
@@ -96,7 +98,7 @@ export function AttendeePicker({
         render={
           <button className="w-full flex items-center gap-1.5 flex-wrap border border-[var(--line)] rounded-lg px-2 py-1.5 min-h-9 text-left hover:border-[var(--brand-green)] transition-colors">
             {value.length === 0 ? (
-              <span className="text-sm text-[var(--ink-soft)]">{placeholder}</span>
+              <span className="text-sm text-[var(--ink-soft)]">{tx.label(placeholder)}</span>
             ) : (
               <>
                 {value.slice(0, TRIGGER_VISIBLE_COUNT).map((id) => {
@@ -113,8 +115,7 @@ export function AttendeePicker({
                 })}
                 {value.length > TRIGGER_VISIBLE_COUNT && (
                   <span className="text-xs font-medium text-[var(--ink-soft)] px-1">
-                    +{value.length - TRIGGER_VISIBLE_COUNT} คน
-                  </span>
+                    +{value.length - TRIGGER_VISIBLE_COUNT}{tx.raw("k143")}</span>
                 )}
               </>
             )}
@@ -124,7 +125,7 @@ export function AttendeePicker({
       <PopoverContent align="start" className="w-72 p-0 max-h-96 overflow-y-auto">
         {groups.length > 0 && (
           <div className="p-2 border-b border-[var(--line)] space-y-1.5">
-            <p className="text-[11px] font-medium text-[var(--ink-soft)] px-1">กลุ่มที่บันทึกไว้</p>
+            <p className="text-[11px] font-medium text-[var(--ink-soft)] px-1">{tx.raw("k483")}</p>
             <div className="flex flex-wrap gap-1.5">
               {groups.map((g) => (
                 <span key={g.id} className="group inline-flex items-center gap-1 rounded-full bg-[var(--bg-soft)] pl-2.5 pr-1 py-0.5">
@@ -134,7 +135,7 @@ export function AttendeePicker({
                   <button
                     onClick={() => removeGroup(g.id)}
                     className="text-[var(--ink-soft)] hover:text-[var(--chart-red)] rounded-full p-0.5"
-                    aria-label={`ลบกลุ่ม ${g.name}`}
+                    aria-label={tx("k484", { p0: String(g.name) })}
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -150,7 +151,7 @@ export function AttendeePicker({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาชื่อ..."
+              placeholder={tx.raw("k485")}
               className="h-8 pl-8 text-sm"
             />
           </div>
@@ -158,19 +159,19 @@ export function AttendeePicker({
 
         {!hasQuery && (
           <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--line)]">
-            <span className="text-xs font-semibold text-[var(--ink)]">ทุกคน ({users.length} คน)</span>
+            <span className="text-xs font-semibold text-[var(--ink)]">{tx.raw("k486")}{users.length}{tx.raw("k171")}</span>
             <button
               onClick={toggleAll}
               className="text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline"
             >
-              {everyoneSelected ? "ล้างการเลือกทั้งหมด" : "เลือกทั้งหมด"}
+              {everyoneSelected ? tx.raw("k487") : tx.raw("k289")}
             </button>
           </div>
         )}
 
         <div className="p-1">
           {hasQuery && byDept.every(({ people }) => people.length === 0) && (
-            <p className="text-sm text-[var(--ink-soft)] text-center py-4">ไม่พบคนที่ค้นหา</p>
+            <p className="text-sm text-[var(--ink-soft)] text-center py-4">{tx.raw("k488")}</p>
           )}
           {byDept.map(({ dept, people }) => {
             if (people.length === 0) return null;
@@ -187,7 +188,7 @@ export function AttendeePicker({
                     onClick={() => toggleDept(deptIds)}
                     className="text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline"
                   >
-                    {allSelected ? "ล้างการเลือกทั้งหมด" : "เลือกทั้งหมด"}
+                    {allSelected ? tx.raw("k487") : tx.raw("k289")}
                   </button>
                 </div>
                 {visiblePeople.map((u) => {
@@ -215,7 +216,7 @@ export function AttendeePicker({
                     className="w-full flex items-center gap-1 px-2 py-1.5 text-[11px] font-medium text-[var(--ink-soft)] hover:text-[var(--brand-green-dark)]"
                   >
                     <ChevronDown className={cn("h-3 w-3 transition-transform", expanded && "rotate-180")} />
-                    {expanded ? "ย่อกลับ" : `ดูเพิ่มเติม (${hiddenCount} คน)`}
+                    {expanded ? tx.raw("k489") : tx("k490", { p0: String(hiddenCount) })}
                   </button>
                 )}
               </div>
@@ -231,12 +232,10 @@ export function AttendeePicker({
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && saveGroup()}
-                placeholder="ตั้งชื่อกลุ่ม เช่น ทีมการตลาด"
+                placeholder={tx.raw("k491")}
                 className="h-8 text-sm"
               />
-              <Button size="sm" className="h-8 shrink-0 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={saveGroup}>
-                บันทึก
-              </Button>
+              <Button size="sm" className="h-8 shrink-0 bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={saveGroup}>{tx.raw("k403")}</Button>
             </div>
           ) : (
             <button
@@ -244,8 +243,7 @@ export function AttendeePicker({
               disabled={value.length === 0}
               className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--brand-green-dark)] disabled:opacity-40 disabled:hover:text-[var(--ink-soft)] py-1"
             >
-              <Save className="h-3.5 w-3.5" /> บันทึกรายชื่อที่เลือกเป็นกลุ่ม
-            </button>
+              <Save className="h-3.5 w-3.5" />{tx.raw("k492")}</button>
           )}
         </div>
       </PopoverContent>

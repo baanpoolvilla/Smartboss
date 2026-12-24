@@ -34,6 +34,7 @@ import { ReportMediaThumb } from "@/modules/report_task/components/report-feed/r
 import { listRoomLibrary, type RoomLibraryFile } from "@/modules/company-files/data/files";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { ReportAlbum, ReportPostImage } from "@/modules/report_task/store/report-feed-store";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * ชิ้นส่วนของแท็บ "ไฟล์"/"อัลบั้ม" ในห้องรายงาน (ผู้ใช้ 31/10/2569 "งง กดแล้วเด้งไปไฟล์บริษัท · จะเพิ่มรูปในอัลบั้มไม่ได้")
@@ -86,6 +87,7 @@ export function StorageBadges({
   /** วันที่โพสต์ — นับถอยหลังว่าแท็บไฟล์จะโชว์อีกกี่วัน */
   createdAt?: string;
 }) {
+  const tx = useReportFeedTx();
   const none = albums.length === 0 && !inLibrary;
   if (none && temporaryDays === undefined) return null;
   return (
@@ -98,17 +100,15 @@ export function StorageBadges({
       ))}
       {inLibrary && (
         <span className="inline-flex items-center gap-0.5 rounded bg-sky-100 px-1.5 text-[10.5px] font-semibold leading-[18px] text-sky-700">
-          <Building2 className="h-3 w-3" />
-          ไฟล์บริษัท
-        </span>
+          <Building2 className="h-3 w-3" />{tx.raw("k519")}</span>
       )}
       {none && temporaryDays !== undefined && (
         <span
           className="rounded bg-amber-100 px-1.5 text-[10.5px] font-semibold leading-[18px] text-amber-800"
-          title={`ยังไม่ได้เก็บลงอัลบั้มหรือไฟล์บริษัท — แท็บไฟล์โชว์รูปจากโพสต์ ${temporaryDays} วัน แล้วไม่ขึ้นที่นี่ (รูปไม่ถูกลบ ยังอยู่ในโพสต์เดิม) · กด ⋯ เพื่อเก็บ`}
+          title={tx("k520", { p0: String(temporaryDays) })}
         >
           {/* เดิมเขียนแค่ "7 วัน" อ่านแล้วเหมือนรูปจะหาย (ผู้ใช้ 31/10/2569 "งง") */}
-          {temporaryDays >= 3650 || !createdAt ? "ยังไม่เก็บ" : `ยังไม่เก็บ · โชว์อีก ${daysLeftInTab(createdAt, temporaryDays)} วัน`}
+          {temporaryDays >= 3650 || !createdAt ? tx.raw("k521") : tx("k522", { p0: String(daysLeftInTab(createdAt, temporaryDays)) })}
         </span>
       )}
     </div>
@@ -146,8 +146,9 @@ export function RoomFileMenu({
   onRemoveFromThisAlbum?: () => void;
   variant?: "overlay" | "row";
 }) {
+  const tx = useReportFeedTx();
   const inAlbums = roomAlbums.filter((a) => inAlbumIds.includes(a.id));
-  const status = [inAlbums.length ? `อัลบั้ม ${inAlbums.map((a) => a.name).join(", ")}` : null, libraryFile ? "ไฟล์บริษัท" : null].filter(Boolean).join(" · ");
+  const status = [inAlbums.length ? tx("k523", { p0: String(inAlbums.map((a) => a.name).join(", ")) }) : null, libraryFile ? tx.raw("k519") : null].filter(Boolean).join(" · ");
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -155,8 +156,8 @@ export function RoomFileMenu({
           <button
             type="button"
             onClick={(e) => e.stopPropagation()}
-            aria-label={`ตัวเลือกของ ${name}`}
-            title="เก็บลงอัลบั้ม / เก็บเข้าไฟล์บริษัท / ดาวน์โหลด"
+            aria-label={tx("k524", { p0: String(name) })}
+            title={tx.raw("k525")}
             className={cn(
               "flex items-center justify-center rounded-full transition-colors",
               variant === "overlay" ? "h-6 w-7 bg-black/55 text-white hover:bg-black/75" : "h-8 w-8 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
@@ -169,16 +170,13 @@ export function RoomFileMenu({
       <DropdownMenuContent align="end" className="w-72" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuGroup>
           <DropdownMenuLabel className="text-xs font-normal text-[var(--ink-soft)]">
-            <span className="block font-semibold text-[var(--ink)] truncate">{name}</span>
-            เก็บอยู่ที่: {status || "ยังไม่ได้เก็บ"}
+            <span className="block font-semibold text-[var(--ink)] truncate">{name}</span>{tx.raw("k526")}{status || tx.raw("k396")}
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
-            <FolderHeart className="h-3.5 w-3.5" />
-            เก็บลงอัลบั้ม…
-          </DropdownMenuSubTrigger>
+            <FolderHeart className="h-3.5 w-3.5" />{tx.raw("k527")}</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-60">
             {roomAlbums.map((a) => (
               <DropdownMenuItem key={a.id} onClick={() => onToggleAlbum(a.id)}>
@@ -188,32 +186,24 @@ export function RoomFileMenu({
             ))}
             {roomAlbums.length > 0 && <DropdownMenuSeparator />}
             <DropdownMenuItem onClick={onNewAlbum}>
-              <FolderPlus className="h-3.5 w-3.5" />
-              สร้างอัลบั้มใหม่…
-            </DropdownMenuItem>
+              <FolderPlus className="h-3.5 w-3.5" />{tx.raw("k528")}</DropdownMenuItem>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         {onRemoveFromThisAlbum && (
           <DropdownMenuItem onClick={onRemoveFromThisAlbum}>
-            <X className="h-3.5 w-3.5" />
-            เอาออกจากอัลบั้มนี้
-          </DropdownMenuItem>
+            <X className="h-3.5 w-3.5" />{tx.raw("k529")}</DropdownMenuItem>
         )}
         {libraryFile ? (
           <DropdownMenuItem render={<Link href={`/company-files/file/${libraryFile.id}`} />}>
             <Building2 className="h-3.5 w-3.5" />
-            <span className="flex flex-col">
-              เปิดในไฟล์บริษัท
-              <span className="text-[11px] text-[var(--ink-soft)]">เวอร์ชัน · ลิงก์แชร์ · ย้าย</span>
+            <span className="flex flex-col">{tx.raw("k530")}<span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k531")}</span>
             </span>
           </DropdownMenuItem>
         ) : (
           canSaveToLibrary && (
             <DropdownMenuItem onClick={onSaveToLibrary}>
               <Building2 className="h-3.5 w-3.5" />
-              <span className="flex min-w-0 flex-col">
-                เก็บเข้าไฟล์บริษัท
-                <span className="truncate text-[11px] text-[var(--ink-soft)]">ไฟล์บริษัท › ห้องรายงาน › {roomName}</span>
+              <span className="flex min-w-0 flex-col">{tx.raw("k532")}<span className="truncate text-[11px] text-[var(--ink-soft)]">{tx.raw("k533")}{roomName}</span>
               </span>
             </DropdownMenuItem>
           )
@@ -221,15 +211,11 @@ export function RoomFileMenu({
         <DropdownMenuSeparator />
         {url && (
           <DropdownMenuItem render={<a href={url} download={name} />}>
-            <Download className="h-3.5 w-3.5" />
-            ดาวน์โหลด
-          </DropdownMenuItem>
+            <Download className="h-3.5 w-3.5" />{tx.raw("k449")}</DropdownMenuItem>
         )}
         {onOpenPost && (
           <DropdownMenuItem onClick={onOpenPost}>
-            <MessageSquareText className="h-3.5 w-3.5" />
-            ไปที่โพสต์ต้นทาง
-          </DropdownMenuItem>
+            <MessageSquareText className="h-3.5 w-3.5" />{tx.raw("k534")}</DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -254,36 +240,34 @@ export function WhereStoredPanel({
   canSaveToLibrary: boolean;
   onSaveToLibrary: () => void;
 }) {
+  const tx = useReportFeedTx();
   return (
     <div className="flex flex-col gap-1.5 text-xs">
       <p className="truncate text-sm font-semibold">{name}</p>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">เก็บอยู่ที่</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">{tx.raw("k535")}</p>
       <p className="flex items-center gap-1.5">
         <Building2 className="h-3.5 w-3.5 shrink-0 text-sky-300" />
         {libraryFile ? (
-          <>
-            ไฟล์บริษัท{libraryFile.folderName ? ` › ${libraryFile.folderName}` : ""} ·
-            <Link href={`/company-files/file/${libraryFile.id}`} className="underline">เปิดในไฟล์บริษัท</Link>
+          <>{tx.raw("k519")}{libraryFile.folderName ? ` › ${libraryFile.folderName}` : ""} ·
+            <Link href={`/company-files/file/${libraryFile.id}`} className="underline">{tx.raw("k530")}</Link>
           </>
         ) : canSaveToLibrary ? (
-          <>
-            ยังไม่อยู่ในไฟล์บริษัท ·
-            <button type="button" onClick={onSaveToLibrary} className="underline">เก็บเข้าไฟล์บริษัท</button>
+          <>{tx.raw("k536")}<button type="button" onClick={onSaveToLibrary} className="underline">{tx.raw("k532")}</button>
           </>
         ) : (
-          "ยังไม่อยู่ในไฟล์บริษัท"
+          tx.raw("k537")
         )}
       </p>
       <p className="flex items-center gap-1.5">
         <FolderHeart className="h-3.5 w-3.5 shrink-0 text-violet-300" />
-        {albums.length ? `อัลบั้ม ${albums.map((a) => a.name).join(", ")}` : "ยังไม่อยู่ในอัลบั้ม — กด ⋯ ที่รูปในแท็บไฟล์เพื่อเก็บ"}
+        {albums.length ? tx("k523", { p0: String(albums.map((a) => a.name).join(", ")) }) : tx.raw("k538")}
       </p>
       {postTitle !== undefined && (
         <p className="flex items-center gap-1.5">
           <MessageSquareText className="h-3.5 w-3.5 shrink-0 text-white/70" />
-          <span className="truncate">โพสต์ “{postTitle}”</span>
+          <span className="truncate">{tx.raw("k539")}{postTitle}”</span>
           {onOpenPost && (
-            <button type="button" onClick={onOpenPost} className="shrink-0 underline">ไปที่โพสต์</button>
+            <button type="button" onClick={onOpenPost} className="shrink-0 underline">{tx.raw("k540")}</button>
           )}
         </p>
       )}
@@ -338,6 +322,7 @@ export function RoomUploadButton({
   onUploadToAlbum: (albumId: string, files: File[]) => void;
   onNewAlbum: () => void;
 }) {
+  const tx = useReportFeedTx();
   const libRef = useRef<HTMLInputElement>(null);
   const albumRef = useRef<HTMLInputElement>(null);
   const targetAlbum = useRef<string | null>(null);
@@ -366,29 +351,27 @@ export function RoomUploadButton({
               className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand-green)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--brand-green-dark)] hover:text-white disabled:opacity-50"
             >
               <Upload className="h-3.5 w-3.5" />
-              {busy ? "กำลังอัปโหลด..." : "อัปโหลดไฟล์"}
+              {busy ? tx.raw("k346") : tx.raw("k464")}
             </button>
           }
         />
         <DropdownMenuContent align="end" className="w-72">
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="text-xs text-[var(--ink-soft)]">อัปโหลดไปที่ไหน</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-[var(--ink-soft)]">{tx.raw("k541")}</DropdownMenuLabel>
           </DropdownMenuGroup>
           {canUploadToLibrary && (
             <DropdownMenuItem onClick={() => libRef.current?.click()}>
               <Building2 className="h-3.5 w-3.5" />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate">ไฟล์บริษัท › {roomName}</span>
-                <span className="text-[11px] text-[var(--ink-soft)]">ไฟล์ทุกชนิด เก็บถาวร มีเวอร์ชันและลิงก์แชร์</span>
+                <span className="truncate">{tx.raw("k542")}{roomName}</span>
+                <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k543")}</span>
               </span>
             </DropdownMenuItem>
           )}
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <FolderHeart className="h-3.5 w-3.5" />
-              <span className="flex flex-col">
-                อัลบั้มในห้องนี้…
-                <span className="text-[11px] text-[var(--ink-soft)]">รูปและวิดีโอ</span>
+              <span className="flex flex-col">{tx.raw("k544")}<span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k545")}</span>
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-60">
@@ -406,9 +389,7 @@ export function RoomUploadButton({
               ))}
               {albums.length > 0 && <DropdownMenuSeparator />}
               <DropdownMenuItem onClick={onNewAlbum}>
-                <FolderPlus className="h-3.5 w-3.5" />
-                สร้างอัลบั้มใหม่…
-              </DropdownMenuItem>
+                <FolderPlus className="h-3.5 w-3.5" />{tx.raw("k528")}</DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         </DropdownMenuContent>
@@ -436,6 +417,7 @@ export function AlbumAddPhotos({
   candidates: PickableMedia[];
   onPick: (keys: string[]) => void;
 }) {
+  const tx = useReportFeedTx();
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const [pickOpen, setPickOpen] = useState(false);
@@ -453,22 +435,18 @@ export function AlbumAddPhotos({
               className="flex items-center gap-1.5 rounded-full bg-[var(--brand-green)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--brand-green-dark)] hover:text-white disabled:opacity-50"
             >
               <ImagePlus className="h-3.5 w-3.5" />
-              {busy ? "กำลังอัปโหลด..." : "เพิ่มรูป"}
+              {busy ? tx.raw("k346") : tx.raw("k546")}
             </button>
           }
         />
         <DropdownMenuContent align="end" className="w-72">
           <DropdownMenuItem onClick={() => fileRef.current?.click()}>
             <Upload className="h-3.5 w-3.5" />
-            <span className="flex flex-col">
-              อัปโหลดจากเครื่อง
-              <span className="text-[11px] text-[var(--ink-soft)]">เลือกได้หลายรูป รูปหรือวิดีโอ</span>
+            <span className="flex flex-col">{tx.raw("k547")}<span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k548")}</span>
             </span>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => camRef.current?.click()} className="sm:hidden">
-            <Camera className="h-3.5 w-3.5" />
-            ถ่ายรูป
-          </DropdownMenuItem>
+            <Camera className="h-3.5 w-3.5" />{tx.raw("k83")}</DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
               setSelected(new Set());
@@ -476,9 +454,7 @@ export function AlbumAddPhotos({
             }}
           >
             <Images className="h-3.5 w-3.5" />
-            <span className="flex flex-col">
-              เลือกจากรูปในห้องนี้
-              <span className="text-[11px] text-[var(--ink-soft)]">รูปจากโพสต์ และไฟล์บริษัทของห้อง</span>
+            <span className="flex flex-col">{tx.raw("k549")}<span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k550")}</span>
             </span>
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -486,10 +462,10 @@ export function AlbumAddPhotos({
       <Dialog open={pickOpen} onOpenChange={setPickOpen}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>เลือกรูปในห้องนี้</DialogTitle>
+            <DialogTitle>{tx.raw("k551")}</DialogTitle>
           </DialogHeader>
           {candidates.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--ink-soft)]">ยังไม่มีรูปในห้องนี้ที่ยังไม่อยู่ในอัลบั้มนี้</p>
+            <p className="py-8 text-center text-sm text-[var(--ink-soft)]">{tx.raw("k552")}</p>
           ) : (
             <div className="grid max-h-[60vh] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-5">
               {candidates.map((c) => {
@@ -516,7 +492,7 @@ export function AlbumAddPhotos({
                       </span>
                     )}
                     {c.albumName && (
-                      <span className="absolute bottom-1 left-1 max-w-[90%] truncate rounded bg-black/60 px-1 text-[10px] text-white">ตอนนี้อยู่ใน {c.albumName}</span>
+                      <span className="absolute bottom-1 left-1 max-w-[90%] truncate rounded bg-black/60 px-1 text-[10px] text-white">{tx.raw("k553")}{c.albumName}</span>
                     )}
                   </button>
                 );
@@ -524,10 +500,8 @@ export function AlbumAddPhotos({
             </div>
           )}
           <div className="flex items-center justify-end gap-2">
-            <span className="mr-auto text-xs text-[var(--ink-soft)]">เลือกแล้ว {selected.size} รูป</span>
-            <button type="button" onClick={() => setPickOpen(false)} className="rounded-full border border-[var(--line)] px-3 py-1.5 text-xs">
-              ยกเลิก
-            </button>
+            <span className="mr-auto text-xs text-[var(--ink-soft)]">{tx.raw("k554")}{selected.size}{tx.raw("k378")}</span>
+            <button type="button" onClick={() => setPickOpen(false)} className="rounded-full border border-[var(--line)] px-3 py-1.5 text-xs">{tx.raw("k63")}</button>
             <button
               type="button"
               disabled={selected.size === 0}
@@ -536,9 +510,7 @@ export function AlbumAddPhotos({
                 setPickOpen(false);
               }}
               className="rounded-full bg-[var(--brand-green)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] disabled:opacity-50"
-            >
-              เพิ่ม {selected.size || ""} รูปเข้าอัลบั้ม
-            </button>
+            >{tx.raw("k555")}{selected.size || ""}{tx.raw("k556")}</button>
           </div>
         </DialogContent>
       </Dialog>

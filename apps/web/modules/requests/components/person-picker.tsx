@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 export interface PickItem {
   id: string;
@@ -52,6 +53,7 @@ export function PersonPicker({
   /** กด ✕ ท้ายแถวที่ removable */
   onRemove?: (id: string) => void;
 }) {
+  const txa = useHrUiTx();
   const tx = useTranslations("req");
   const id = useId();
   const [q, setQ] = useState("");
@@ -160,7 +162,7 @@ export function PersonPicker({
             aria-autocomplete="list"
             autoComplete="off"
             value={q}
-            placeholder={placeholder}
+            placeholder={txa.label(placeholder)}
             onChange={(e) => {
               setQ(e.target.value);
               setOpen(true);
@@ -180,7 +182,7 @@ export function PersonPicker({
       )}
       {open && (
         <ul ref={listRef} id={`${id}-list`} role="listbox" className="absolute left-0 right-0 top-[calc(100%+4px)] z-40 max-h-80 overflow-y-auto rounded-(--radius) border border-(--line) bg-(--bg) py-1 shadow-(--shadow-pop)">
-          {shown.length === 0 && <li className="px-3 py-3 text-sm text-(--ink-soft)">{emptyText}</li>}
+          {shown.length === 0 && <li className="px-3 py-3 text-sm text-(--ink-soft)">{txa.label(emptyText)}</li>}
           {shown.map((item, i) => {
             const dup = (dupNames.get(norm(item.name)) ?? 0) > 1;
             const header = item.group && item.group !== shown[i - 1]?.group ? item.group : null;
@@ -213,8 +215,8 @@ export function PersonPicker({
                 {item.removable && onRemove && (
                   <button
                     type="button"
-                    aria-label={`ลบ ${item.name} ออกจากรายการที่เคยลงไว้`}
-                    title="ลบออกจากรายการนี้"
+                    aria-label={txa("k337", { p0: String(item.name) })}
+                    title={txa.raw("k338")}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       e.stopPropagation();

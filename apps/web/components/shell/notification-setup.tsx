@@ -7,6 +7,8 @@ import { toast } from "sonner";
 
 import { detectDevice, isStandalone, useIsClient, type DeviceInfo } from "@/lib/app-install";
 import { enablePush, pushSupport, refreshPushSubscription, serverPushConfigured } from "@/lib/push-client";
+import { useShellTx } from "@/lib/area-tx/shell";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
  * ชวนเปิดการแจ้งเตือนทันทีที่เปิดแอป ("เปิดแจ้งเตือนให้ตั้งค่าง่าย ๆ ตั้งแต่ตอนโหลดเสร็จ")
@@ -43,6 +45,7 @@ function snooze() {
 type Mode = "ask" | "denied";
 
 export function NotificationSetup() {
+  const tx = useShellTx();
   const isClient = useIsClient();
   const [mode, setMode] = useState<Mode | null>(null);
   const [device, setDevice] = useState<DeviceInfo | null>(null);
@@ -85,11 +88,11 @@ export function NotificationSetup() {
     setBusy(true);
     const r = await enablePush().catch((err: unknown) => ({
       ok: false,
-      reason: `เปิดแจ้งเตือนไม่สำเร็จ (${(err as Error)?.message ?? String(err)})`,
+      reason: tx("k108", { p0: String((err as Error)?.message ?? String(err)) }),
     }));
     setBusy(false);
     if (r.ok) {
-      toast.success("เปิดการแจ้งเตือนแล้ว");
+      toast.success(tx.raw("k49"));
       setMode(null);
       return;
     }
@@ -98,7 +101,7 @@ export function NotificationSetup() {
       setMode("denied");
       return;
     }
-    toast.error(r.reason ?? "เปิดแจ้งเตือนไม่สำเร็จ");
+    toast.error(r.reason ?? tx.raw("k52"));
   };
 
   return createPortal(
@@ -114,15 +117,15 @@ export function NotificationSetup() {
           </span>
           <div className="min-w-0 flex-1">
             <p id="notify-setup-title" className="text-[15px] font-semibold text-(--ink)">
-              {mode === "ask" ? "เปิดการแจ้งเตือน" : "การแจ้งเตือนถูกปิดอยู่"}
+              {mode === "ask" ? tx.raw("k109") : tx.raw("k110")}
             </p>
             <p className="mt-0.5 text-sm text-(--ink-soft)">
               {mode === "ask"
-                ? "รับแจ้งเตือนงาน แชท และรายงานทันที แม้ไม่ได้เปิดแอปอยู่"
-                : "เปิดกลับได้ตามขั้นตอนนี้ แล้วกลับมาเปิดแอปใหม่"}
+                ? tx.raw("k111")
+                : tx.raw("k112")}
             </p>
           </div>
-          <button type="button" onClick={later} className="rounded-full p-1 text-(--ink-soft) hover:bg-black/5" aria-label="ไว้ทีหลัง">
+          <button type="button" onClick={later} className="rounded-full p-1 text-(--ink-soft) hover:bg-black/5" aria-label={tx.raw("k104")}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -135,15 +138,13 @@ export function NotificationSetup() {
               onClick={turnOn}
               className="flex-1 rounded-xl bg-[#4cb93f] px-4 py-2.5 text-sm font-semibold text-white hover:brightness-105 disabled:opacity-60"
             >
-              {busy ? "กำลังเปิด…" : "เปิดการแจ้งเตือน"}
+              {busy ? tx.raw("k53") : tx.raw("k109")}
             </button>
-            <button type="button" onClick={later} className="rounded-xl px-3 py-2.5 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">
-              ไว้ทีหลัง
-            </button>
+            <button type="button" onClick={later} className="rounded-xl px-3 py-2.5 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">{tx.raw("k104")}</button>
           </div>
         ) : (
           <ol className="mt-3 list-decimal space-y-1 rounded-xl bg-(--bg-soft) py-2.5 pr-3 pl-8 text-[13px] leading-relaxed text-(--ink)">
-            {deniedSteps(device).map((step) => (
+            {deniedSteps(tx, device).map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
@@ -154,20 +155,20 @@ export function NotificationSetup() {
   );
 }
 
-function deniedSteps(device: DeviceInfo): string[] {
+function deniedSteps(tx: AreaTx, device: DeviceInfo): string[] {
   if (device.os === "ios") {
-    return ["เปิดแอป “ตั้งค่า” ของ iPhone/iPad", "เลือก การแจ้งเตือน → SmartBoss", "เปิด “อนุญาตการแจ้งเตือน”"];
+    return [tx.raw("k113"), tx.raw("k114"), tx.raw("k115")];
   }
   if (device.os === "android") {
     return [
-      "กดค้างที่ไอคอน SmartBoss บนหน้าจอ → ข้อมูลแอป (ⓘ)",
-      "เลือก การแจ้งเตือน แล้วเปิด",
-      "ถ้ายังไม่ได้: Chrome → ⋮ → การตั้งค่า → การตั้งค่าเว็บไซต์ → การแจ้งเตือน → อนุญาตเว็บนี้",
+      tx.raw("k116"),
+      tx.raw("k117"),
+      tx.raw("k118"),
     ];
   }
   return [
-    "กดไอคอนแม่กุญแจ (หรือ ⓘ) ข้างชื่อเว็บด้านบน — ในแอปที่ติดตั้ง: เมนู ⋯ → ข้อมูลแอป",
-    "ตั้ง การแจ้งเตือน เป็น “อนุญาต”",
-    "เช็คว่า Windows/Mac เปิดการแจ้งเตือนให้เบราว์เซอร์ด้วย (Windows: ตั้งค่า → ระบบ → การแจ้งเตือน)",
+    tx.raw("k119"),
+    tx.raw("k120"),
+    tx.raw("k121"),
   ];
 }

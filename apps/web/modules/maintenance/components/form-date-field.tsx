@@ -7,8 +7,8 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { useTranslations } from "next-intl";
 
 /** "7 ธ.ค. 2569" — เดือนเป็นคำ อ่านสลับกับวันไม่ได้ */
-export function thaiDateText(ymd: string, year: "numeric" | "2-digit" = "numeric"): string {
-  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year, timeZone: "UTC" });
+export function thaiDateText(ymd: string, year: "numeric" | "2-digit" = "numeric", en = false): string {
+  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString(en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year, timeZone: "UTC" });
 }
 
 /**

@@ -17,10 +17,9 @@ export default async function PurchaseOrdersPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const tx = await getTx("maint");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
 
-  const { tab } = await searchParams;  const _data = await readData("maintenance.poList", {  });
+  const { tab } = await searchParams;  const [ceo, _data] = await Promise.all([ceoTitle(), readData("maintenance.poList", {  })]);
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { canCreate, boardOrders, boardReturns } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 

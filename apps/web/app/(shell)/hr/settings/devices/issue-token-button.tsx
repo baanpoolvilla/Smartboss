@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { formatDateTime } from "@/modules/hr/lib/labels";
 import { issueDeviceTokenAction, type IssueTokenState } from "../../actions";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 const EMPTY: IssueTokenState = {};
 
@@ -15,6 +16,7 @@ const EMPTY: IssueTokenState = {};
  * กดกี่ครั้งก็เหมือนปุ่มเสีย (และสะสมโทเคนที่ไม่มีวันถูกใช้ไว้ในฐานข้อมูล)
  */
 export function IssueTokenButton({ deviceId }: { deviceId: string }) {
+  const tx = useHrUiTx();
   const [state, formAction, pending] = useActionState(issueDeviceTokenAction, EMPTY);
   const [copied, setCopied] = useState(false);
 
@@ -35,7 +37,7 @@ export function IssueTokenButton({ deviceId }: { deviceId: string }) {
       <form action={formAction} data-save-toast="off">
         <input type="hidden" name="deviceId" value={deviceId} />
         <Button type="submit" size="sm" variant="outline" disabled={pending}>
-          {pending ? "กำลังออกโทเคน…" : "ออกโทเคนผูกเครื่อง"}
+          {pending ? tx.raw("k140") : tx.raw("k141")}
         </Button>
       </form>
 
@@ -43,10 +45,8 @@ export function IssueTokenButton({ deviceId }: { deviceId: string }) {
 
       {state.token && (
         <div className="max-w-md rounded-(--radius) border border-(--line) bg-(--bg-soft) p-2">
-          <p className="mb-1 text-xs text-(--ink-soft)">
-            คัดลอกไปวางที่เครื่อง — ใช้ได้ครั้งเดียว
-            {state.expiresAt
-              ? ` · หมดอายุ ${formatDateTime(state.expiresAt)}`
+          <p className="mb-1 text-xs text-(--ink-soft)">{tx.raw("k142")}{state.expiresAt
+              ? tx("k143", { p0: String(formatDateTime(state.expiresAt, tx.en)) })
               : ""}
           </p>
           <code className="block break-all font-mono text-xs">{state.token}</code>
@@ -57,7 +57,7 @@ export function IssueTokenButton({ deviceId }: { deviceId: string }) {
             className="mt-1"
             onClick={copy}
           >
-            {copied ? "คัดลอกแล้ว ✓" : "คัดลอก"}
+            {copied ? tx.raw("k144") : tx.raw("k145")}
           </Button>
         </div>
       )}

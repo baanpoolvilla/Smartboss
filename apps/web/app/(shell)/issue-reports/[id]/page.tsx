@@ -53,8 +53,11 @@ import { relativeTime, formatDate } from "@/modules/report_task/lib/format";
 import { cn } from "@/modules/report_task/lib/utils";
 import { markMyIssueTicketRead, notifyIssueReplyFromReporter } from "@/modules/report_task/lib/issue-notify";
 import { useMaintenanceNotifStore } from "@/modules/notifications/use-maintenance-notifications";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import type { AreaTx } from "@/lib/area-tx/core";
 
 export default function IssueTicketDetailPage() {
+  const tx = useHrUiTx();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -105,10 +108,9 @@ export default function IssueTicketDetailPage() {
   if (!ticket) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
-        <p className="text-sm text-[var(--ink-soft)]">ไม่พบตั๋วนี้ — อาจถูกลบหรือลิงก์ไม่ถูกต้อง</p>
+        <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k223")}</p>
         <Button variant="outline" onClick={() => router.push("/issue-reports")}>
-          <ArrowLeft className="h-4 w-4" /> กลับไปหน้ารายการ
-        </Button>
+          <ArrowLeft className="h-4 w-4" />{tx.raw("k224")}</Button>
       </div>
     );
   }
@@ -116,10 +118,9 @@ export default function IssueTicketDetailPage() {
   if (!canSee) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
-        <p className="text-sm text-[var(--ink-soft)]">คุณไม่มีสิทธิ์ดูตั๋วนี้</p>
+        <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k225")}</p>
         <Button variant="outline" onClick={() => router.push("/issue-reports")}>
-          <ArrowLeft className="h-4 w-4" /> กลับไปหน้ารายการ
-        </Button>
+          <ArrowLeft className="h-4 w-4" />{tx.raw("k224")}</Button>
       </div>
     );
   }
@@ -142,9 +143,7 @@ export default function IssueTicketDetailPage() {
             <TicketComposer ticket={ticket} tab={tab} viewingAsUserId={viewingAsUserId} isDeskView={isDeskView} />
           ) : (
             canOversee && (
-              <p className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--ink-soft)]">
-                คุณกำลังดูอย่างเดียว (สิทธิ์ดูภาพรวม) — ทีม Smartboss เป็นผู้ตอบและปิดเรื่องนี้
-              </p>
+              <p className="border-t border-[var(--line)] px-4 py-3 text-xs text-[var(--ink-soft)]">{tx.raw("k226")}</p>
             )
           )}
         </div>
@@ -168,20 +167,20 @@ function TicketThreadHeader({
   tab: IssueAudience;
   setTab: (t: IssueAudience) => void;
 }) {
+  const tx = useHrUiTx();
   const reporter = getUser(ticket.reporterId);
   return (
     <div className="p-4 border-b border-[var(--line)] flex flex-col gap-2">
       <div>
         <p className="text-xs font-mono text-[var(--ink-soft)]">{ticket.code}</p>
         <h1 className="text-lg font-semibold">{ticket.title}</h1>
-        <p className="text-xs text-[var(--ink-soft)] mt-0.5">
-          แจ้งโดย {reporter?.name} · {relativeTime(ticket.createdAt)}
+        <p className="text-xs text-[var(--ink-soft)] mt-0.5">{tx.raw("k227")}{reporter?.name} · {relativeTime(ticket.createdAt, tx.en)}
         </p>
       </div>
       {isDeskView && (
         <div className="flex items-center gap-1.5">
-          <TabButton active={tab === "all"} onClick={() => setTab("all")} icon={<Users className="h-3.5 w-3.5" />} label="คุยกับผู้แจ้ง" />
-          <TabButton active={tab === "staff"} onClick={() => setTab("staff")} icon={<Lock className="h-3.5 w-3.5" />} label="โน้ตภายใน" />
+          <TabButton active={tab === "all"} onClick={() => setTab("all")} icon={<Users className="h-3.5 w-3.5" />} label={tx.raw("k228")} />
+          <TabButton active={tab === "staff"} onClick={() => setTab("staff")} icon={<Lock className="h-3.5 w-3.5" />} label={tx.raw("k229")} />
         </div>
       )}
     </div>
@@ -203,18 +202,19 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
 }
 
 /** วันที่แบบไทยสั้น ๆ ไว้คั่นวันในแชท เหมือน LINE */
-function dayKey(iso: string): string {
-  return new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
+function dayKey(tx: AreaTx, iso: string): string {
+  return new Date(iso).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "long", year: "numeric" });
 }
 
-function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+function clock(tx: AreaTx, iso: string): string {
+  return new Date(iso).toLocaleTimeString(tx.en ? "en-GB" : "th-TH", { hour: "2-digit", minute: "2-digit" });
 }
 
 /** แชทสไตล์ LINE — ข้อความของคนอื่นชิดซ้าย (มีรูป+ชื่อ) ของเรา (สีเขียว) ชิดขวา
  * เหตุการณ์ระบบ (รับเรื่อง/เปลี่ยนสถานะ) เป็นป้ายเทาตรงกลาง คั่นวันด้วยป้ายวันที่ และ
  * เลื่อนลงล่างสุดเองเมื่อมีข้อความใหม่ */
 function TicketTimeline({ messages, tab, viewingAsUserId }: { messages: IssueMessage[]; tab: IssueAudience; viewingAsUserId: string }) {
+  const tx = useHrUiTx();
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -224,12 +224,12 @@ function TicketTimeline({ messages, tab, viewingAsUserId }: { messages: IssueMes
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--bg-soft)] px-3 py-4 sm:px-5 flex flex-col gap-2.5">
       {messages.length === 0 && (
         <p className="text-xs text-[var(--ink-soft)] text-center py-8">
-          {tab === "staff" ? "ยังไม่มีโน้ตภายใน" : "ยังไม่มีข้อความ"}
+          {tab === "staff" ? tx.raw("k230") : tx.raw("k231")}
         </p>
       )}
       {messages.map((m, i) => {
-        const day = dayKey(m.createdAt);
-        const showDay = i === 0 || day !== dayKey(messages[i - 1]!.createdAt);
+        const day = dayKey(tx, m.createdAt);
+        const showDay = i === 0 || day !== dayKey(tx, messages[i - 1]!.createdAt);
         return (
           <div key={m.id} className="flex flex-col gap-2.5">
             {showDay && (
@@ -237,7 +237,7 @@ function TicketTimeline({ messages, tab, viewingAsUserId }: { messages: IssueMes
             )}
             {m.kind === "event" ? (
               <div className="self-center max-w-[90%] rounded-full bg-black/5 px-3 py-1 text-center text-[11px] text-[var(--ink-soft)]">
-                {m.body} · {clock(m.createdAt)}
+                {m.body} · {clock(tx, m.createdAt)}
               </div>
             ) : (
               <MessageBubble message={m} mine={m.authorId === viewingAsUserId} />
@@ -251,6 +251,7 @@ function TicketTimeline({ messages, tab, viewingAsUserId }: { messages: IssueMes
 }
 
 function MessageBubble({ message, mine }: { message: IssueMessage; mine: boolean }) {
+  const tx = useHrUiTx();
   const author = getUser(message.authorId);
   const bubble = (
     <div
@@ -280,7 +281,7 @@ function MessageBubble({ message, mine }: { message: IssueMessage; mine: boolean
       )}
     </div>
   );
-  const time = <span className="shrink-0 self-end pb-0.5 text-[10px] text-[var(--ink-soft)]">{clock(message.createdAt)}</span>;
+  const time = <span className="shrink-0 self-end pb-0.5 text-[10px] text-[var(--ink-soft)]">{clock(tx, message.createdAt)}</span>;
 
   if (mine) {
     return (
@@ -305,6 +306,7 @@ function MessageBubble({ message, mine }: { message: IssueMessage; mine: boolean
 }
 
 function ResolutionConfirmBar({ ticket, viewingAsUserId }: { ticket: IssueTicket; viewingAsUserId: string }) {
+  const tx = useHrUiTx();
   const confirmResolution = useIssueReportStore((s) => s.confirmResolution);
   const isReporter = ticket.reporterId === viewingAsUserId;
   const [reasonOpen, setReasonOpen] = useState<"worked" | "not_worked" | null>(null);
@@ -322,25 +324,23 @@ function ResolutionConfirmBar({ ticket, viewingAsUserId }: { ticket: IssueTicket
 
   return (
     <div className="border-t border-[var(--line)] p-4 bg-blue-50/50 flex flex-col gap-2">
-      <p className="text-sm font-medium">ทีมแจ้งว่าแก้ไขแล้ว — ยืนยันได้ไหม?</p>
+      <p className="text-sm font-medium">{tx.raw("k232")}</p>
       {reasonOpen && (
         <Textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="เหตุผลที่ปิด/เปิดกลับแทนผู้แจ้ง…"
+          placeholder={tx.raw("k233")}
           rows={2}
           autoFocus
         />
       )}
       <div className="flex gap-2">
         <Button className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={() => act(true)}>
-          <CheckCircle2 className="h-4 w-4" /> ใช้ได้แล้ว
-        </Button>
+          <CheckCircle2 className="h-4 w-4" />{tx.raw("k234")}</Button>
         <Button variant="outline" onClick={() => act(false)}>
-          <XCircle className="h-4 w-4" /> ยังไม่หาย
-        </Button>
+          <XCircle className="h-4 w-4" />{tx.raw("k235")}</Button>
         {reasonOpen && (
-          <Button variant="ghost" onClick={() => { setReasonOpen(null); setReason(""); }}>ยกเลิก</Button>
+          <Button variant="ghost" onClick={() => { setReasonOpen(null); setReason(""); }}>{tx.raw("k8")}</Button>
         )}
       </div>
     </div>
@@ -358,6 +358,7 @@ function TicketComposer({
   viewingAsUserId: string;
   isDeskView: boolean;
 }) {
+  const tx = useHrUiTx();
   const addMessage = useIssueReportStore((s) => s.addMessage);
   const [body, setBody] = useState("");
   const [attachments, setAttachments] = useState<IssueAttachment[]>([]);
@@ -378,7 +379,7 @@ function TicketComposer({
       <Textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder={tab === "staff" ? "โน้ตภายใน (ผู้แจ้งไม่เห็น)…" : "พิมพ์ข้อความ…"}
+        placeholder={tab === "staff" ? tx.raw("k236") : tx.raw("k237")}
         rows={2}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === "Enter") send();
@@ -387,11 +388,9 @@ function TicketComposer({
       <AttachmentPicker attachments={attachments} onChange={setAttachments} uploadedBy={viewingAsUserId} />
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] text-[var(--ink-soft)]">
-          {tab === "staff" ? "ⓘ เฉพาะทีมดูแลระบบเห็นข้อความในแท็บนี้" : "ⓘ ข้อความในแท็บนี้ ผู้แจ้งเห็นด้วย"}
+          {tab === "staff" ? tx.raw("k238") : tx.raw("k239")}
         </p>
-        <Button size="sm" className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={send}>
-          ส่ง
-        </Button>
+        <Button size="sm" className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={send}>{tx.raw("k240")}</Button>
       </div>
     </div>
   );
@@ -410,6 +409,7 @@ function TicketSidePanel({
   isDeskView: boolean;
   allTickets: IssueTicket[];
 }) {
+  const tx = useHrUiTx();
   const setStatus = useIssueReportStore((s) => s.setStatus);
   const setPriority = useIssueReportStore((s) => s.setPriority);
   const setAssignee = useIssueReportStore((s) => s.setAssignee);
@@ -448,7 +448,7 @@ function TicketSidePanel({
 
   function confirmEscalate() {
     if (!whatWasChecked.trim()) {
-      toast.error("กรุณากรอกสิ่งที่ตรวจสอบแล้วก่อน escalate");
+      toast.error(tx.raw("k241"));
       return;
     }
     setStatus(ticket.id, "escalated", viewingAsUserId, { whatWasChecked: whatWasChecked.trim() });
@@ -458,7 +458,7 @@ function TicketSidePanel({
 
   function confirmReject() {
     if (!rejectReason.trim()) {
-      toast.error("กรุณากรอกเหตุผล");
+      toast.error(tx.raw("k242"));
       return;
     }
     setStatus(ticket.id, "rejected", viewingAsUserId, { rejectReason: rejectReason.trim() });
@@ -469,7 +469,7 @@ function TicketSidePanel({
   function confirmDuplicate() {
     const target = allTickets.find((t) => t.code.toLowerCase() === duplicateCode.trim().toLowerCase());
     if (!target) {
-      toast.error("ไม่พบตั๋วเลขนี้");
+      toast.error(tx.raw("k243"));
       return;
     }
     setStatus(ticket.id, "duplicate", viewingAsUserId, { duplicateOfId: target.id });
@@ -487,7 +487,7 @@ function TicketSidePanel({
   return (
     <div className="rounded-2xl border border-[var(--line)] bg-white p-4 flex flex-col gap-4 lg:sticky lg:top-20">
       <div>
-        <p className="text-xs text-[var(--ink-soft)] mb-1">สถานะ</p>
+        <p className="text-xs text-[var(--ink-soft)] mb-1">{tx.raw("k244")}</p>
         {isDeskView && canManage && ticket.status === "new" ? (
           // One big, single action instead of "open the status dropdown, pick
           // รับเรื่องแล้ว, then separately assign yourself" — see
@@ -495,61 +495,53 @@ function TicketSidePanel({
           <Button
             className="w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
             onClick={claim}
-          >
-            รับเรื่อง + มอบหมายให้ฉัน
-          </Button>
+          >{tx.raw("k245")}</Button>
         ) : isDeskView && canManage ? (
           <Select value={ticket.status} onValueChange={(v) => v && handleStatusChange(v as IssueStatus)}>
-            <SelectTrigger className="w-full"><SelectValue>{issueStatusMeta[ticket.status].label}</SelectValue></SelectTrigger>
+            <SelectTrigger className="w-full"><SelectValue>{tx.label(issueStatusMeta[ticket.status].label)}</SelectValue></SelectTrigger>
             <SelectContent>
               {nextStatusOptions(ticket.status).map((s) => (
-                <SelectItem key={s} value={s}>{issueStatusMeta[s].label}</SelectItem>
+                <SelectItem key={s} value={s}>{tx.label(issueStatusMeta[s].label)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         ) : (
           <Badge variant="outline" className={cn("gap-1.5", groupMeta.className)}>
-            <span className={cn("h-1.5 w-1.5 rounded-full", groupMeta.dot)} /> {groupMeta.label}
+            <span className={cn("h-1.5 w-1.5 rounded-full", groupMeta.dot)} /> {tx.label(groupMeta.label)}
           </Badge>
         )}
-        {isDeskView && <p className="text-[11px] text-[var(--ink-soft)] mt-1.5">รอมาแล้ว {formatWaitDuration(ticket.createdAt)}</p>}
+        {isDeskView && <p className="text-[11px] text-[var(--ink-soft)] mt-1.5">{tx.raw("k246")}{formatWaitDuration(ticket.createdAt)}</p>}
         {!isDeskView && (
           <p className={cn("mt-2 flex items-center gap-1.5 text-xs font-medium", acceptance.accepted ? "text-teal-700" : "text-amber-700")}>
             <span className={cn("h-1.5 w-1.5 rounded-full", acceptance.accepted ? "bg-teal-500" : "bg-amber-500")} />
-            {acceptance.label}
+            {tx.label(acceptance.label)}
             {acceptance.accepted && acceptance.at && (
-              <span className="font-normal text-[var(--ink-soft)]">· {relativeTime(acceptance.at)}</span>
+              <span className="font-normal text-[var(--ink-soft)]">· {relativeTime(acceptance.at, tx.en)}</span>
             )}
           </p>
         )}
         {canCloseOwn && !isDeskView && ticket.status !== "resolved" && (
           confirmingSelfClose ? (
             <div className="mt-2 flex items-center gap-2 text-xs">
-              <span className="text-[var(--ink-soft)]">ปิดเรื่องนี้เลยไหม?</span>
+              <span className="text-[var(--ink-soft)]">{tx.raw("k247")}</span>
               <button
                 className="font-medium text-[var(--brand-green-dark)] hover:underline"
                 onClick={() => setStatus(ticket.id, "resolved", viewingAsUserId)}
-              >
-                ยืนยัน
-              </button>
-              <button className="text-[var(--ink-soft)] hover:underline" onClick={() => setConfirmingSelfClose(false)}>
-                ยกเลิก
-              </button>
+              >{tx.raw("k248")}</button>
+              <button className="text-[var(--ink-soft)] hover:underline" onClick={() => setConfirmingSelfClose(false)}>{tx.raw("k8")}</button>
             </div>
           ) : (
             <button
               className="mt-2 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)] hover:underline"
               onClick={() => setConfirmingSelfClose(true)}
-            >
-              ปิดเรื่องนี้เอง
-            </button>
+            >{tx.raw("k249")}</button>
           )
         )}
       </div>
 
       {escalatePromptOpen && (
         <PromptBlock
-          label="สิ่งที่ตรวจสอบแล้วก่อนส่งต่อผู้พัฒนา"
+          label={tx.raw("k250")}
           value={whatWasChecked}
           onChange={setWhatWasChecked}
           onConfirm={confirmEscalate}
@@ -557,20 +549,20 @@ function TicketSidePanel({
         />
       )}
       {rejectPromptOpen && (
-        <PromptBlock label="เหตุผลที่ไม่ดำเนินการ" value={rejectReason} onChange={setRejectReason} onConfirm={confirmReject} onCancel={() => setRejectPromptOpen(false)} />
+        <PromptBlock label={tx.raw("k251")} value={rejectReason} onChange={setRejectReason} onConfirm={confirmReject} onCancel={() => setRejectPromptOpen(false)} />
       )}
       {duplicatePromptOpen && (
-        <PromptBlock label="เลขตั๋วต้นทาง (เช่น IS-0001)" value={duplicateCode} onChange={setDuplicateCode} onConfirm={confirmDuplicate} onCancel={() => setDuplicatePromptOpen(false)} />
+        <PromptBlock label={tx.raw("k252")} value={duplicateCode} onChange={setDuplicateCode} onConfirm={confirmDuplicate} onCancel={() => setDuplicatePromptOpen(false)} />
       )}
 
       {isDeskView && canManage && (
         <div>
-          <p className="text-xs text-[var(--ink-soft)] mb-1">ความสำคัญ</p>
+          <p className="text-xs text-[var(--ink-soft)] mb-1">{tx.raw("k253")}</p>
           <Select value={ticket.priority} onValueChange={(v) => v && setPriority(ticket.id, v as IssuePriority, viewingAsUserId)}>
-            <SelectTrigger className="w-full"><SelectValue>{issuePriorityMeta[ticket.priority].label}</SelectValue></SelectTrigger>
+            <SelectTrigger className="w-full"><SelectValue>{tx.label(issuePriorityMeta[ticket.priority].label)}</SelectValue></SelectTrigger>
             <SelectContent>
               {(Object.keys(issuePriorityMeta) as IssuePriority[]).map((p) => (
-                <SelectItem key={p} value={p}>{issuePriorityMeta[p].label}</SelectItem>
+                <SelectItem key={p} value={p}>{tx.label(issuePriorityMeta[p].label)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -579,11 +571,11 @@ function TicketSidePanel({
 
       {isDeskView && canManage && (
         <div>
-          <p className="text-xs text-[var(--ink-soft)] mb-1">ผู้รับผิดชอบ</p>
+          <p className="text-xs text-[var(--ink-soft)] mb-1">{tx.raw("k254")}</p>
           <Select value={ticket.assigneeId ?? "__none"} onValueChange={(v) => setAssignee(ticket.id, v === "__none" ? null : v, viewingAsUserId)}>
-            <SelectTrigger className="w-full"><SelectValue>{ticket.assigneeId ? getUser(ticket.assigneeId)?.name : "ยังไม่มอบหมาย"}</SelectValue></SelectTrigger>
+            <SelectTrigger className="w-full"><SelectValue>{ticket.assigneeId ? getUser(ticket.assigneeId)?.name : tx.raw("k255")}</SelectValue></SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none">ยังไม่มอบหมาย</SelectItem>
+              <SelectItem value="__none">{tx.raw("k255")}</SelectItem>
               {agentCandidates.map((u) => (
                 <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
               ))}
@@ -593,34 +585,33 @@ function TicketSidePanel({
       )}
 
       <div className="border-t border-[var(--line)] pt-3 flex flex-col gap-1.5 text-xs">
-        <Row label="ประเภท" value={issueCategoryMeta[ticket.category].label} />
-        <Row label="ผลกระทบ" value={issueImpactMeta[ticket.impact].label} />
+        <Row label={tx.raw("k256")} value={issueCategoryMeta[ticket.category].label} />
+        <Row label={tx.raw("k257")} value={issueImpactMeta[ticket.impact].label} />
         {isDeskView && (
           <>
             {/* Debug context — meaningful to whoever's diagnosing the ticket,
              * meaningless (and a little "why is the system watching me?"
              * unsettling) to the reporter. See ISSUE_DESK_AUDIT_2026-08-08.md §C1. */}
             <Row
-              label="แจ้งจากหน้า"
+              label={tx.raw("k258")}
               value={ticket.context.pageUrl}
-              info="เก็บอัตโนมัติตอนผู้แจ้งกดส่ง — กันไม่ให้ต้องถามซ้ำว่า 'เกิดที่หน้าไหน' ซึ่งเป็นคำถามแรกที่ทีมต้องถามแทบทุกครั้ง"
+              info={tx.raw("k259")}
             />
             {ticket.context.viewport && (
               <Row
-                label="ขนาดจอ"
+                label={tx.raw("k260")}
                 value={ticket.context.viewport}
-                info="มีประโยชน์เฉพาะบั๊กที่เกี่ยวกับหน้าตา/การจัดวางที่ผิดแค่บางขนาดจอ — เคสอื่น (ใช้งานไม่ได้ ข้อมูลผิด) ไม่ต้องสนใจค่านี้"
+                info={tx.raw("k261")}
               />
             )}
           </>
         )}
-        {ticket.whatWasChecked && <Row label="IT ตรวจแล้ว" value={ticket.whatWasChecked} />}
-        {ticket.rejectReason && <Row label="เหตุผลที่ไม่ดำเนินการ" value={ticket.rejectReason} />}
+        {ticket.whatWasChecked && <Row label={tx.raw("k262")} value={ticket.whatWasChecked} />}
+        {ticket.rejectReason && <Row label={tx.raw("k251")} value={ticket.rejectReason} />}
         {ticket.duplicateOfId && (
           <div className="flex items-center gap-1 text-[var(--brand-green-dark)]">
             <ExternalLink className="h-3 w-3" />
-            <a href={`/issue-reports/${ticket.duplicateOfId}`} className="hover:underline">
-              ซ้ำกับ {allTickets.find((t) => t.id === ticket.duplicateOfId)?.code ?? "-"}
+            <a href={`/issue-reports/${ticket.duplicateOfId}`} className="hover:underline">{tx.raw("k263")}{allTickets.find((t) => t.id === ticket.duplicateOfId)?.code ?? "-"}
             </a>
           </div>
         )}
@@ -630,13 +621,14 @@ function TicketSidePanel({
 }
 
 function Row({ label, value, info }: { label: string; value: string; info?: string }) {
+  const tx = useHrUiTx();
   return (
     <div className="flex justify-between gap-3">
       <span className="text-[var(--ink-soft)] shrink-0 inline-flex items-center gap-1">
         {label}
         {info && (
           <Tooltip>
-            <TooltipTrigger render={<button type="button" aria-label={`ทำไมถึงแสดง ${label}`} className="text-[var(--ink-soft)]/70 hover:text-[var(--ink)]" />}>
+            <TooltipTrigger render={<button type="button" aria-label={tx("k264", { p0: String(label) })} className="text-[var(--ink-soft)]/70 hover:text-[var(--ink)]" />}>
               <Info className="h-3 w-3" />
             </TooltipTrigger>
             <TooltipContent className="max-w-[220px] text-left">{info}</TooltipContent>
@@ -661,13 +653,14 @@ function PromptBlock({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const tx = useHrUiTx();
   return (
     <div className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-2.5 flex flex-col gap-2">
       <p className="text-xs font-medium">{label}</p>
       <Textarea value={value} onChange={(e) => onChange(e.target.value)} rows={2} autoFocus />
       <div className="flex gap-2">
-        <Button size="sm" onClick={onConfirm}>ยืนยัน</Button>
-        <Button size="sm" variant="ghost" onClick={onCancel}>ยกเลิก</Button>
+        <Button size="sm" onClick={onConfirm}>{tx.raw("k248")}</Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>{tx.raw("k8")}</Button>
       </div>
     </div>
   );

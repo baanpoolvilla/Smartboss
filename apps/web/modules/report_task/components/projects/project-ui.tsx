@@ -11,6 +11,8 @@ import { useProjectStore } from "@/modules/report_task/store/project-store";
 import { addChannelMembers, createGroupChannel, removeChannelMember, sendMessage } from "@/modules/chat/lib/api";
 import { toast } from "sonner";
 import type { ProjectStatus } from "@/modules/report_task/types";
+import { useProjectsTx } from "@/lib/area-tx/projects";
+import { labelIn, labelNow } from "@/lib/area-tx/core";
 
 /** แจ้งคนที่ถูกเพิ่มเข้าโปรเจกต์ (แบบ Asana "added you to project") — ข้ามคนที่กดเอง */
 export function notifyAddedToProject(project: { id: string; name: string }, userIds: string[], actorId: string, taskCountOf?: (userId: string) => number) {
@@ -66,7 +68,7 @@ export async function openProjectRoom(
       body: [`เปิดโปรเจกต์ "${project.name}" · ผู้ดูแล ${getUser(project.ownerId)?.name ?? "-"} · ${tasks.length} งาน`, ...lines].join("\n"),
     }).catch(() => {});
   } catch {
-    toast.error("สร้างห้องแชทของโปรเจกต์ไม่สำเร็จ — กดสร้างเองได้ในแท็บข้อความของโปรเจกต์");
+    toast.error(labelNow("สร้างห้องแชทของโปรเจกต์ไม่สำเร็จ — กดสร้างเองได้ในแท็บข้อความของโปรเจกต์"));
   }
 }
 
@@ -75,7 +77,7 @@ export function syncChatMember(project: { chatChannelId?: string }, userId: stri
   const ch = project.chatChannelId;
   if (!ch) return;
   (op === "add" ? addChannelMembers(ch, [userId]) : removeChannelMember(ch, userId)).catch(() => {
-    toast.error(op === "add" ? "เพิ่มเข้าห้องแชทโปรเจกต์ไม่ได้ — กด \"ดึงสมาชิกโปรเจกต์เข้าห้อง\" ในแท็บข้อความ" : "เอาออกจากห้องแชทโปรเจกต์ไม่ได้ — ให้แอดมินห้องเอาออกในหน้าแชท");
+    toast.error(labelNow(op === "add" ? "เพิ่มเข้าห้องแชทโปรเจกต์ไม่ได้ — กด \"ดึงสมาชิกโปรเจกต์เข้าห้อง\" ในแท็บข้อความ" : "เอาออกจากห้องแชทโปรเจกต์ไม่ได้ — ให้แอดมินห้องเอาออกในหน้าแชท"));
   });
 }
 
@@ -93,7 +95,8 @@ export function defaultMemberRole(userId: string): "editor" | "viewer" {
 export function askProjectUpdate(project: { id: string; name: string; ownerId: string }, actorId: string) {
   const name = getUser(actorId)?.name ?? "มีคน";
   useNotificationStore.getState().notifyMany([project.ownerId], actorId, `${name} ขอให้อัปเดตสถานะโปรเจกต์ "${project.name}"`, undefined, `/report-task/projects/${project.id}`);
-  toast.success(`ส่งคำขอให้ ${getUser(project.ownerId)?.name ?? "ผู้ดูแลโปรเจกต์"} แล้ว`);
+  const owner = getUser(project.ownerId)?.name;
+  toast.success(labelNow("ส่งคำขอให้ {name} แล้ว").replace("{name}", () => owner ?? labelNow("ผู้ดูแลโปรเจกต์")));
 }
 
 /** มอบงานในโปรเจกต์ให้คนที่ยังไม่ใช่สมาชิก → เพิ่มเป็นสมาชิกให้เลย (สิทธิ์ตาม defaultMemberRole) (เหมือนตอนสร้างจากแม่แบบ) + แจ้ง + เข้าห้องแชท */
@@ -113,8 +116,9 @@ const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.�
 export const TH_MONTH_SHORT = TH_MONTHS;
 
 /** "16 ต.ค." / "16 ต.ค. 2569" */
-export function fmtDay(s: string, withYear = false): string {
+export function fmtDay(s: string, withYear = false, en = false): string {
   const d = new Date(dayNum(s.slice(0, 10)) * 864e5);
+  if (en) return `${d.getUTCDate()} ${labelIn(TH_MONTHS[d.getUTCMonth()], true)}${withYear ? ` ${d.getUTCFullYear()}` : ""}`;
   return `${d.getUTCDate()} ${TH_MONTHS[d.getUTCMonth()]}${withYear ? ` ${d.getUTCFullYear() + 543}` : ""}`;
 }
 
@@ -140,11 +144,12 @@ const TONE: Record<string, string> = {
 const DOT: Record<string, string> = { ok: "bg-green-500", risk: "bg-amber-500", late: "bg-red-500", info: "bg-sky-500", muted: "bg-slate-400" };
 
 export function ProjectStatusChip({ status, className }: { status: ProjectStatus; className?: string }) {
+  const tx = useProjectsTx();
   const m = PROJECT_STATUS_META[status];
   return (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", TONE[m.tone], className)}>
       <span className={cn("h-1.5 w-1.5 rounded-full", DOT[m.tone])} />
-      {m.label}
+      {tx.label(m.label)}
     </span>
   );
 }
@@ -195,10 +200,11 @@ const STATE_PILL: Record<string, string> = {
 };
 const STATE_ICON: Record<string, string> = { done: "✓", doing: "▶", todo: "○", late: "!" };
 export function StatePill({ state }: { state: string }) {
+  const tx = useProjectsTx();
   return (
     <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", STATE_PILL[state])}>
       <span aria-hidden className="text-[10px]">{STATE_ICON[state]}</span>
-      {STATE_LABEL[state]}
+      {tx.label(STATE_LABEL[state])}
     </span>
   );
 }

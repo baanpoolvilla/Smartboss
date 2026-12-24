@@ -1,13 +1,14 @@
 import Link from "next/link";
 
 import { baht, changedAfterPay, minutesToHm, type DayCell, type DayMoney, type PaymentEntry } from "../lib/types";
+import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 
-const thDate = (date: string) => {
+const thDate = (date: string, en: boolean) => {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
-  return `${d}/${m}/${y + 543}`;
+  return `${d}/${m}/${en ? y : y + 543}`;
 };
-const thTime = (iso: string) =>
-  iso ? new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : "";
+const thTime = (iso: string, en: boolean) =>
+  iso ? new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : "";
 
 /**
  * "ที่มาของตัวเลข" ของเงินคนงานหนึ่งวัน (ผู้ใช้ขอ 19/10/2569 "ให้รู้ว่าเงินตรงนี้มาจากไหน อ้างอิงจากไหนให้ชัดเจน")
@@ -28,44 +29,37 @@ export function MoneySource({
   allPayments: PaymentEntry[];
   showLinks?: boolean;
 }) {
+  const tx = usePayUiTx();
   const changed = cell?.pay ? changedAfterPay(day.date, cell.pay.total, allPayments) : null;
   const perMin = cell?.rate ? cell.rate.wage / 480 : 0;
   return (
     <div className="grid gap-1.5 text-[12.5px] leading-relaxed">
-      <Row k={`ยกมา ${baht(day.carried)}`}>
-        คงเหลือสิ้นวันก่อนหน้า
-        {showLinks && (
+      <Row k={tx("k87", { p0: String(baht(day.carried)) })}>{tx.raw("k88")}{showLinks && (
           <>
             {" "}
-            <Link href={`/daily-workers/w/${employmentId}?month=${day.date.slice(0, 7)}`} className="font-semibold text-sky-700 hover:underline dark:text-sky-300">
-              ดูบัญชีรายคน →
-            </Link>
+            <Link href={`/daily-workers/w/${employmentId}?month=${day.date.slice(0, 7)}`} className="font-semibold text-sky-700 hover:underline dark:text-sky-300">{tx.raw("k89")}</Link>
           </>
         )}
       </Row>
 
-      <Row k={`ได้วันนี้ ${day.earned ? `+${baht(day.earned)}` : "0"}`}>
+      <Row k={tx("k90", { p0: String(day.earned ? `+${baht(day.earned)}` : "0") })}>
         {cell?.pay && cell.rate ? (
-          <>
-            ค่าแรง <b>{baht(cell.rate.wage)}</b>{" "}
+          <>{tx.raw("k91")}<b>{baht(cell.rate.wage)}</b>{" "}
             <span className="text-(--ink-soft)">
-              ← {cell.rate.origin === "module" ? `ตั้งโดย ${cell.rate.byName ?? "-"} มีผล ${thDate(cell.rate.from)}` : `เงินเดือนแบบรายวันในระบบบุคคล มีผล ${thDate(cell.rate.from)}`}
+              ← {cell.rate.origin === "module" ? tx("k92", { p0: String(cell.rate.byName ?? "-"), p1: String(thDate(cell.rate.from, tx.en)) }) : tx("k93", { p0: String(thDate(cell.rate.from, tx.en)) })}
             </span>
             <br />
             {(cell.lateMin ?? 0) > 0 && (
-              <>
-                − สาย <b>{cell.lateMin} นาที</b> × {baht(Math.round(perMin * 100) / 100)} = <b>{baht(Math.round((cell.lateMin ?? 0) * perMin * 100) / 100)}</b>{" "}
-                <span className="text-(--ink-soft)">
-                  ← เข้า {cell.inAt}
-                  {cell.shift && ` · กะวันนั้น ${minutesToHm(cell.shift.start)}–${minutesToHm(cell.shift.end)}`}
+              <>{tx.raw("k94")}<b>{cell.lateMin}{tx.raw("k95")}</b> × {baht(Math.round(perMin * 100) / 100)} = <b>{baht(Math.round((cell.lateMin ?? 0) * perMin * 100) / 100)}</b>{" "}
+                <span className="text-(--ink-soft)">{tx.raw("k96")}{cell.inAt}
+                  {cell.shift && tx("k97", { p0: String(minutesToHm(cell.shift.start)), p1: String(minutesToHm(cell.shift.end)) })}
                 </span>
                 <br />
               </>
             )}
             {(cell.earlyMin ?? 0) > 0 && (
-              <>
-                − กลับก่อน <b>{cell.earlyMin} นาที</b> = <b>{baht(Math.round((cell.earlyMin ?? 0) * perMin * 100) / 100)}</b>{" "}
-                <span className="text-(--ink-soft)">← ออก {cell.outAt}</span>
+              <>{tx.raw("k98")}<b>{cell.earlyMin}{tx.raw("k95")}</b> = <b>{baht(Math.round((cell.earlyMin ?? 0) * perMin * 100) / 100)}</b>{" "}
+                <span className="text-(--ink-soft)">{tx.raw("k99")}{cell.outAt}</span>
                 <br />
               </>
             )}
@@ -74,14 +68,13 @@ export function MoneySource({
                 {cell.ot.amount !== undefined ? (
                   <>
                     + OT <b>{cell.ot.start}–{cell.ot.end}</b> = <b>{baht(cell.pay.ot)}</b>{" "}
-                    <span className="text-(--ink-soft)">← {cell.ot.amountNote ?? "ยอดกรอกเองในใบ OT"} · อนุมัติโดย {cell.ot.amountByName ?? cell.ot.byName} · {cell.ot.note}</span>
+                    <span className="text-(--ink-soft)">← {cell.ot.amountNote ?? tx.raw("k100")}{tx.raw("k101")}{cell.ot.amountByName ?? cell.ot.byName} · {cell.ot.note}</span>
                   </>
                 ) : (
                   <>
-                    + OT <b>{cell.ot.start}–{cell.ot.end}</b> {cell.rate.dayHours !== 8 ? `(ค่าแรง ÷ ${cell.rate.dayHours} ชม.) ` : ""}× {cell.rate.otPercent}% = <b>{baht(cell.pay.ot)}</b>{" "}
-                    <span className="text-(--ink-soft)">
-                      ← ลงโดย {cell.ot.byName}
-                      {cell.ot.percent ? " · อัตราที่เลือกในใบ OT" : cell.rate.otFromCompany ? " · % กลางของบริษัท" : " · % เฉพาะคนนี้"}
+                    + OT <b>{cell.ot.start}–{cell.ot.end}</b> {cell.rate.dayHours !== 8 ? tx("k102", { p0: String(cell.rate.dayHours) }) : ""}× {cell.rate.otPercent}% = <b>{baht(cell.pay.ot)}</b>{" "}
+                    <span className="text-(--ink-soft)">{tx.raw("k103")}{cell.ot.byName}
+                      {cell.ot.percent ? tx.raw("k104") : cell.rate.otFromCompany ? tx.raw("k105") : tx.raw("k106")}
                     </span>
                   </>
                 )}
@@ -89,52 +82,47 @@ export function MoneySource({
               </>
             )}
             {!cell.lateMin && !cell.earlyMin && (
-              <span className="text-(--ink-soft)">
-                เข้า {cell.inAt ?? "--:--"} ออก {cell.outAt ?? (cell.ot ? "(วัน OT ไม่ดูเวลาออก)" : "--:--")} ไม่สาย ไม่กลับก่อน
-                <br />
+              <span className="text-(--ink-soft)">{tx.raw("k107")}{cell.inAt ?? "--:--"}{tx.raw("k108")}{cell.outAt ?? (cell.ot ? tx.raw("k109") : "--:--")}{tx.raw("k110")}<br />
               </span>
             )}
             {cell.edit && (
-              <span className="text-(--ink-soft)">
-                เวลาที่ใช้คิดแก้โดย {cell.edit.byName} ({thTime(cell.edit.at)}): {cell.edit.reason} · สแกนจริง {cell.edit.scannedIn ?? "--:--"}–{cell.edit.scannedOut ?? "--:--"}
+              <span className="text-(--ink-soft)">{tx.raw("k111")}{cell.edit.byName} ({thTime(cell.edit.at, tx.en)}): {cell.edit.reason}{tx.raw("k112")}{cell.edit.scannedIn ?? "--:--"}–{cell.edit.scannedOut ?? "--:--"}
                 <br />
               </span>
             )}
             = <b>{baht(cell.pay.total)}</b>
           </>
         ) : cell?.s === "x" ? (
-          <span>ขาด (ลงเข้า {cell.inAt ?? "--:--"} แต่ไม่ลงออก) ไม่ได้ค่าแรง</span>
+          <span>{tx.raw("k113")}{cell.inAt ?? "--:--"}{tx.raw("k114")}</span>
         ) : cell?.special ? (
-          <span>หยุดพิเศษ · {cell.special} (ยังไม่ได้ตั้งค่าแรง)</span>
+          <span>{tx.raw("k115")}{cell.special}{tx.raw("k116")}</span>
         ) : cell?.s === "o" || cell?.s === "l" || cell?.s === "r" ? (
-          <span>หยุด/ลา</span>
+          <span>{tx.raw("k117")}</span>
         ) : cell?.s === "m" || cell?.s === "s" ? (
-          <span className="text-(--tone-warn)">มาแต่ยังคิดเงินไม่ได้ (ยังไม่ตั้งค่าแรง หรือยังไม่ลงออก)</span>
+          <span className="text-(--tone-warn)">{tx.raw("k118")}</span>
         ) : (
-          <span className="text-(--ink-soft)">ไม่มีการลงเวลา</span>
+          <span className="text-(--ink-soft)">{tx.raw("k119")}</span>
         )}
         {changed && (
-          <span className="mt-1 block rounded bg-(--tone-warn)/15 px-2 py-0.5 text-(--tone-warn)">
-            ยอดวันนี้เปลี่ยนหลังจ่าย: ตอนจ่าย ({thTime(changed.paidAt)}) คิดได้ {baht(changed.was)} → ตอนนี้ {baht(changed.now)} (
+          <span className="mt-1 block rounded bg-(--tone-warn)/15 px-2 py-0.5 text-(--tone-warn)">{tx.raw("k120")}{thTime(changed.paidAt, tx.en)}{tx.raw("k121")}{baht(changed.was)}{tx.raw("k122")}{baht(changed.now)} (
             {changed.now - changed.was > 0 ? "+" : "−"}
-            {baht(Math.abs(Math.round((changed.now - changed.was) * 100) / 100))}) ส่วนต่างอยู่ในคงเหลือแล้ว
-          </span>
+            {baht(Math.abs(Math.round((changed.now - changed.was) * 100) / 100))}{tx.raw("k123")}</span>
         )}
       </Row>
 
       {day.payments.map((p) => (
-        <Row key={p.id} k={`จ่าย −${baht(p.amount)}`}>
-          {p.kind === "advance" ? <b className="text-(--tone-danger)">เบิกล่วงหน้า </b> : "ค่าแรง "}
+        <Row key={p.id} k={tx("k124", { p0: String(baht(p.amount)) })}>
+          {p.kind === "advance" ? <b className="text-(--tone-danger)">{tx.raw("k125")}</b> : tx.raw("k91")}
           {p.note && `"${p.note}" `}
-          <span className="text-(--ink-soft)">· บันทึกโดย {p.byName} {thTime(p.at)}</span>
+          <span className="text-(--ink-soft)">{tx.raw("k126")}{p.byName} {thTime(p.at, tx.en)}</span>
         </Row>
       ))}
 
-      <Row k={`คงเหลือ ${baht(day.balance)}`}>
+      <Row k={tx("k127", { p0: String(baht(day.balance)) })}>
         {baht(day.carried)} {day.earned >= 0 ? "+" : "−"} {baht(Math.abs(day.earned))}
         {day.paid ? ` − ${baht(day.paid)}` : ""} ={" "}
         <b className={day.balance < 0 ? "text-(--tone-danger)" : ""}>{baht(day.balance)}</b>{" "}
-        <span className="text-(--ink-soft)">{day.balance < 0 ? "· เบิกเกิน หักจากค่าแรงวันถัดไปเอง" : day.balance > 0 ? "· ค้างจ่าย ยกไปวันถัดไป" : "· จ่ายครบ"}</span>
+        <span className="text-(--ink-soft)">{day.balance < 0 ? tx.raw("k128") : day.balance > 0 ? tx.raw("k129") : tx.raw("k130")}</span>
       </Row>
     </div>
   );

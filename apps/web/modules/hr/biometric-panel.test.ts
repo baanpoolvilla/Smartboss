@@ -1,6 +1,8 @@
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+
+// ตัวแปลฝั่ง server อ่านคุกกี้ภาษา — ไม่มีคุกกี้ = ไทย
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 
 // server actions ผูกกับ session/headers ของ Next — ในเทสต์ระดับ component ใช้ตัวแทนเปล่า
 vi.mock("../../app/(shell)/hr/actions", () => {
@@ -33,41 +35,42 @@ const job = (o: Partial<SyncJob>): SyncJob => ({
   is_source: false, attempts: 1, max_attempts: 5, next_attempt_at: "2026-01-01T00:00:00Z", last_error: null,
   last_attempt_at: null, synced_at: null, updated_at: "2026-01-01T00:00:00Z", ...o,
 });
-const render = (p: Partial<Parameters<typeof BiometricSyncPanel>[0]> = {}) =>
+const render = async (p: Partial<Parameters<typeof BiometricSyncPanel>[0]> = {}) =>
   renderToStaticMarkup(
-    createElement(BiometricSyncPanel, {
+    // component เป็น async (โหลดคำแปลก่อน) — เรียกตรงแล้วค่อยวาด
+    await BiometricSyncPanel({
       settings: settings(), overview: null, jobs: [], events: [], mismatches: [], companyId: "c1",
       deviceCode: new Map([["d1", "GLT-003"]]), employmentName: new Map([["e1", "สมชาย"]]), canManage: true, ...p,
     }),
   );
 
 describe("BiometricSyncPanel", () => {
-  it("renders nothing without read permission", () => {
-    expect(render({ settings: null })).toBe("");
+  it("renders nothing without read permission", async () => {
+    expect(await render({ settings: null })).toBe("");
   });
 
-  it("flag OFF: says the feature is off and behaves as before", () => {
-    const html = render();
+  it("flag OFF: says the feature is off and behaves as before", async () => {
+    const html = await render();
     expect(html).toContain("ปิดอยู่");
     expect(html).toContain("BIOMETRIC_SYNC_ENABLED");
   });
 
-  it("flag ON: shows live state", () => {
-    const html = render({ settings: settings({ server_feature_enabled: true, central_storage_enabled: true, pdpa_approved_at: "2026-01-01T00:00:00Z" }) });
+  it("flag ON: shows live state", async () => {
+    const html = await render({ settings: settings({ server_feature_enabled: true, central_storage_enabled: true, pdpa_approved_at: "2026-01-01T00:00:00Z" }) });
     expect(html).toContain("เปิดใช้งาน");
   });
 
-  it("read-only user sees no settings form", () => {
-    expect(render({ canManage: false })).not.toContain('name="central_storage_enabled"');
-    expect(render({ canManage: true })).toContain('name="central_storage_enabled"');
+  it("read-only user sees no settings form", async () => {
+    expect(await render({ canManage: false })).not.toContain('name="central_storage_enabled"');
+    expect(await render({ canManage: true })).toContain('name="central_storage_enabled"');
   });
 
-  it("every sync status has a Thai label", () => {
+  it("every sync status has a Thai label", async () => {
     for (const v of Object.values(SYNC_STATUS)) expect(v.label.length).toBeGreaterThan(0);
   });
 
-  it("shows failed job with its status label, device code and employee name — and no template material", () => {
-    const html = render({
+  it("shows failed job with its status label, device code and employee name — and no template material", async () => {
+    const html = await render({
       settings: settings({ server_feature_enabled: true, central_storage_enabled: true }),
       jobs: [job({ status: "FAILED", stored_status: "FAILED", last_error: "HASH_MISMATCH" })],
       mismatches: [{ device_id: "d1", kind: "ORPHAN_ON_SENSOR", template_slot: 9, employment_id: null, detail: "slot 9" }],

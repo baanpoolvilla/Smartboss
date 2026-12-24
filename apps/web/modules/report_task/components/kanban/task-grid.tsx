@@ -60,6 +60,7 @@ import { useRouter } from "next/navigation";
 import { MAINTENANCE_KIND, MaintenanceCard } from "./maintenance-card";
 import { sortBoardEntries, type MaintenanceBoardItem } from "@/modules/report_task/lib/maintenance-board";
 import { taskDockedPoints, workOrderDockedPoints } from "@/modules/report_task/lib/docked-points";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 type GroupBy = "none" | "status" | "priority" | "kind";
 
@@ -86,6 +87,7 @@ interface GridRowProps {
  */
 const GridRow = memo(
   function GridRow({ row, groupHeader, isSelected, onOpen, onToggleSelect }: GridRowProps) {
+  const tx = useBoardTx();
     const rowId = row.original.id;
     return (
       <React.Fragment>
@@ -115,7 +117,7 @@ const GridRow = memo(
               onToggleSelect(rowId);
             }}
           >
-            <Checkbox checked={isSelected} aria-label="เลือกงานนี้" />
+            <Checkbox checked={isSelected} aria-label={tx.raw("k328")} />
           </TableCell>
           {row.getVisibleCells().map((cell) => (
             <TableCell
@@ -157,6 +159,7 @@ function MxGridRow({
   groupHeader: React.ReactNode;
   onOpen: (item: MaintenanceBoardItem) => void;
 }) {
+  const tx = useBoardTx();
   const k = MAINTENANCE_KIND[item.kind];
   const person = item.responsibleId ? getUser(item.responsibleId) : undefined;
   const done = item.column === "done";
@@ -184,7 +187,7 @@ function MxGridRow({
         <TableCell className="px-4 py-3 whitespace-nowrap sticky left-10 z-10 bg-white">
           <div className="max-w-[280px]">
             <span className="text-[10.5px] font-semibold" style={{ color: k.color }}>
-              {k.icon} {k.label} · {item.code}
+              {k.icon} {tx.label(k.label)} · {item.code}
             </span>
             <p className={cn("font-medium truncate", done && "line-through text-[var(--ink-soft)]")}>{item.title}</p>
           </div>
@@ -206,7 +209,7 @@ function MxGridRow({
         <TableCell className="px-4 py-3 whitespace-nowrap">
           {item.dueDate ? (
             <span className={cn("text-xs whitespace-nowrap", item.overdue ? "font-semibold text-[var(--chart-red)]" : "text-[var(--ink-soft)]")}>
-              {item.overdue ? "เลยกำหนด " : ""}
+              {item.overdue ? tx.raw("k329") : ""}
               {formatShortDate(item.dueDate)}
             </span>
           ) : (
@@ -218,7 +221,7 @@ function MxGridRow({
             className="inline-flex items-center rounded-md px-1.5 h-6 text-[10px] font-medium whitespace-nowrap"
             style={{ background: k.bg, color: k.color }}
           >
-            {item.statusLabel}
+            {tx.label(item.statusLabel)}
           </span>
         </TableCell>
         <TableCell className="px-4 py-3 whitespace-nowrap">
@@ -229,7 +232,7 @@ function MxGridRow({
             )}
           >
             <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: priorityMeta[item.priority].accentColor }} />
-            {priorityMeta[item.priority].label}
+            {tx.label(priorityMeta[item.priority].label)}
           </span>
         </TableCell>
         <TableCell className="px-4 py-3 whitespace-nowrap">
@@ -240,7 +243,7 @@ function MxGridRow({
               {/* คะแนนที่หักจากใบงานนี้ — ป้ายเดียวกับแถวงาน (ผู้ใช้ 24/11/2569 ให้แสดงเหมือนกันทุกประเภท) */}
               {workOrderDockedPoints(item) > 0 && (
                 <span
-                  title={`ถูกหัก ${workOrderDockedPoints(item)} คะแนน (เลยกำหนด)`}
+                  title={tx("k330", { p0: String(workOrderDockedPoints(item)) })}
                   className="inline-flex items-center h-5 rounded-md px-1.5 text-[10px] font-semibold text-white bg-red-600 tabular-nums"
                 >
                   −{workOrderDockedPoints(item)}
@@ -275,10 +278,10 @@ const EMPTY_MX: MaintenanceBoardItem[] = [];
 
 /** ป้าย "📁 โปรเจกต์ · ชื่อโปรเจกต์" เหนือชื่องาน — งานโปรเจกต์ปนอยู่ในตารางเดียวกับงานทั่วไป ต้องดูออกว่าอันไหน (ผู้ใช้ 24/11/2569) */
 function ProjectTag({ projectId }: { projectId: string }) {
+  const tx = useBoardTx();
   const name = useProjectStore((s) => s.projects.find((p) => p.id === projectId)?.name);
   return (
-    <span className="block truncate text-[10.5px] font-semibold text-[var(--brand-navy)]" title={name ? `โปรเจกต์: ${name}` : "งานโปรเจกต์"}>
-      📁 โปรเจกต์{name ? ` · ${name}` : ""}
+    <span className="block truncate text-[10.5px] font-semibold text-[var(--brand-navy)]" title={name ? tx("k331", { p0: String(name) }) : tx.raw("k332")}>{tx.raw("k333")}{name ? ` · ${name}` : ""}
     </span>
   );
 }
@@ -298,6 +301,7 @@ export function TaskGrid({
   maintenance?: MaintenanceBoardItem[];
   onOpen: (id: string) => void;
 }) {
+  const tx = useBoardTx();
   const router = useRouter();
   // Empty — no single column is "actively sorted" by default, so the table
   // keeps `defaultOrderedTasks`'s own combined order (priority, then due
@@ -361,7 +365,7 @@ export function TaskGrid({
     () => [
       {
         accessorKey: "title",
-        header: "ชื่องาน",
+        header: tx.raw("k334"),
         cell: ({ row }) => (
           <div className="max-w-[280px]">
             {row.original.project && <ProjectTag projectId={row.original.project.projectId} />}
@@ -378,7 +382,7 @@ export function TaskGrid({
       },
       {
         id: "assignee",
-        header: "ผู้รับผิดชอบ",
+        header: tx.raw("k9"),
         accessorFn: (t) => t.assigneeIds.length,
         cell: ({ row }) => {
           const t = row.original;
@@ -389,15 +393,15 @@ export function TaskGrid({
           // as long as the rest aren't just lost behind a static "+N" badge.
           const fullList =
             assignees.length > 1
-              ? `ผู้รับผิดชอบร่วม ${assignees.length} คน: ${assignees
+              ? tx("k337", { p0: String(assignees.length), p1: String(assignees
                   .map((a) => {
                     const tags = [
-                      t.mainAssigneeId === a!.id && "หัวหน้า",
-                      (t.completedAssigneeIds ?? []).includes(a!.id) && "เสร็จแล้ว",
+                      t.mainAssigneeId === a!.id && tx.raw("k335"),
+                      (t.completedAssigneeIds ?? []).includes(a!.id) && tx.raw("k336"),
                     ].filter(Boolean);
                     return tags.length > 0 ? `${a!.name} (${tags.join(", ")})` : a!.name;
                   })
-                  .join(", ")}`
+                  .join(", ")) })
               : assignees[0]?.name;
           return (
             <div className="flex items-center -space-x-1.5" title={fullList}>
@@ -420,7 +424,7 @@ export function TaskGrid({
       },
       {
         id: "progress",
-        header: "ความคืบหน้า",
+        header: tx.raw("k338"),
         // Fraction of checklist items done — real "how much of the work is
         // finished," same formula for individual and group tasks. Used to
         // switch to a people-done fraction for groups (coarser: only 0/1 per
@@ -452,8 +456,8 @@ export function TaskGrid({
                 className="flex items-center gap-0.5 text-[11px] tabular-nums text-[var(--ink-soft)] shrink-0"
                 title={
                   isGroup
-                    ? `${done}/${total} รายการ checklist เสร็จแล้ว · ${peopleDone}/${t.assigneeIds.length} คนเสร็จแล้ว`
-                    : `${done}/${total} รายการ checklist เสร็จแล้ว`
+                    ? tx("k339", { p0: String(done), p1: String(total), p2: String(peopleDone), p3: String(t.assigneeIds.length) })
+                    : tx("k340", { p0: String(done), p1: String(total) })
                 }
               >
                 <ListTodo className="h-3 w-3" />
@@ -465,17 +469,17 @@ export function TaskGrid({
       },
       {
         accessorKey: "startDate",
-        header: "เริ่ม",
+        header: tx.raw("k175"),
         cell: ({ getValue }) => <span className="text-xs text-[var(--ink-soft)] whitespace-nowrap">{formatShortDate(getValue<string>())}</span>,
       },
       {
         accessorKey: "dueDate",
-        header: "กำหนดส่ง",
+        header: tx.raw("k155"),
         cell: ({ row }) => <DueDateBadge task={row.original} />,
       },
       {
         accessorKey: "status",
-        header: "สถานะ",
+        header: tx.raw("k341"),
         cell: ({ row }) => {
           const t = row.original;
           const s = t.status;
@@ -489,9 +493,9 @@ export function TaskGrid({
                       "inline-flex items-center gap-1 rounded-md border px-1.5 h-6 text-[10px] font-medium whitespace-nowrap transition-shadow hover:shadow-sm",
                       statusMeta[s].badgeClass
                     )}
-                    title="เปลี่ยนสถานะ"
+                    title={tx.raw("k342")}
                   >
-                    {statusMeta[s].label}
+                    {tx.label(statusMeta[s].label)}
                     <ChevronDown className="h-3 w-3 opacity-60" />
                   </button>
                 }
@@ -505,14 +509,14 @@ export function TaskGrid({
                       onClick={() => {
                         if (opt === s) return;
                         if (opt === "done" && !isTaskFullyDone(t.assigneeIds, t.checklist, t.completionRule, t.completedAssigneeIds)) {
-                          toast.error(`"${t.title}" ยังติ๊ก checklist ไม่ครบ ${remainingChecklistCount(t.checklist)} ข้อ — ทำให้ครบก่อนถึงจะปิดงานได้`);
+                          toast.error(tx("k343", { p0: String(t.title), p1: String(remainingChecklistCount(t.checklist)) }));
                           return;
                         }
                         moveTask(t.id, opt);
                       }}
                     >
                       <OptIcon className={cn("h-3.5 w-3.5", opt === s && "text-[var(--brand-green)]")} />
-                      {statusMeta[opt].label}
+                      {tx.label(statusMeta[opt].label)}
                     </DropdownMenuItem>
                   );
                 })}
@@ -523,7 +527,7 @@ export function TaskGrid({
       },
       {
         accessorKey: "priority",
-        header: "ความสำคัญ",
+        header: tx.raw("k129"),
         cell: ({ row }) => {
           const t = row.original;
           const p = t.priority;
@@ -535,10 +539,10 @@ export function TaskGrid({
                   "inline-flex items-center gap-1 rounded-md border px-1.5 h-6 text-[10px] font-medium whitespace-nowrap",
                   priorityMeta[p].badgeClass
                 )}
-                title="แก้ไขได้เฉพาะผู้สร้างงาน"
+                title={tx.raw("k344")}
               >
                 <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: priorityMeta[p].accentColor }} />
-                {priorityMeta[p].label}
+                {tx.label(priorityMeta[p].label)}
               </span>
             );
           }
@@ -552,10 +556,10 @@ export function TaskGrid({
                       "inline-flex items-center gap-1 rounded-md border px-1.5 h-6 text-[10px] font-medium whitespace-nowrap transition-shadow hover:shadow-sm",
                       priorityMeta[p].badgeClass
                     )}
-                    title="เปลี่ยนความสำคัญ"
+                    title={tx.raw("k345")}
                   >
                     <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: priorityMeta[p].accentColor }} />
-                    {priorityMeta[p].label}
+                    {tx.label(priorityMeta[p].label)}
                     <ChevronDown className="h-3 w-3 opacity-60" />
                   </button>
                 }
@@ -564,7 +568,7 @@ export function TaskGrid({
                 {taskPriorityOrder.map((opt) => (
                   <DropdownMenuItem key={opt} onClick={() => opt !== p && updateTask(t.id, { priority: opt })}>
                     <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: priorityMeta[opt].accentColor }} />
-                    {priorityMeta[opt].label}
+                    {tx.label(priorityMeta[opt].label)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -574,7 +578,7 @@ export function TaskGrid({
       },
       {
         id: "reactions",
-        header: "สติกเกอร์",
+        header: tx.raw("k346"),
         cell: ({ row }) => {
           const t = row.original;
           const entries = Object.entries(reactionCounts(t));
@@ -585,7 +589,7 @@ export function TaskGrid({
             <div className="flex flex-wrap items-center gap-1">
               {t.penalty && !t.penalty.waived && (
                 <span
-                  title={`ถูกหัก ${Math.abs(t.penalty.points)} คะแนน (เลยกำหนด)`}
+                  title={tx("k330", { p0: String(Math.abs(t.penalty.points)) })}
                   className="inline-flex items-center h-5 rounded-md px-1.5 text-[10px] font-semibold text-white bg-red-600 tabular-nums"
                 >
                   −{Math.abs(t.penalty.points)}
@@ -611,7 +615,7 @@ export function TaskGrid({
       },
       {
         id: "meta",
-        header: "ไฟล์ / คอมเมนต์",
+        header: tx.raw("k347"),
         cell: ({ row }) => {
           const t = row.original;
           if (t.comments.length === 0 && t.attachments.length === 0) {
@@ -668,10 +672,10 @@ export function TaskGrid({
         : taskPriorityOrder.indexOf(v as Task["priority"]);
   const groupLabel = (v: string) =>
     groupBy === "status"
-      ? statusMeta[v as Task["status"]]?.label ?? v
+      ? tx.label(statusMeta[v as Task["status"]]?.label) ?? v
       : groupBy === "kind"
-        ? (v === "project" ? "📁 งานโปรเจกต์" : "📋 งาน")
-        : priorityMeta[v as Task["priority"]]?.label ?? v;
+        ? (v === "project" ? tx.raw("k348") : tx.raw("k349"))
+        : tx.label(priorityMeta[v as Task["priority"]]?.label) ?? v;
 
   const baseRows = table.getRowModel().rows;
   const rows =
@@ -717,14 +721,14 @@ export function TaskGrid({
       ready.forEach((t) => moveTask(t.id, s));
       toast[skipped > 0 ? "error" : "success"](
         skipped > 0
-          ? `ปิดงานได้ ${ready.length} งาน — ข้าม ${skipped} งานที่ checklist ยังไม่ครบ`
-          : `เปลี่ยน ${ready.length} งาน เป็น "${statusMeta[s].label}"`
+          ? tx("k350", { p0: String(ready.length), p1: String(skipped) })
+          : tx("k351", { p0: String(ready.length), p1: String(tx.label(statusMeta[s].label)) })
       );
       clearSelection();
       return;
     }
     selected.forEach((id) => moveTask(id, s));
-    toast.success(`เปลี่ยน ${selCount} งาน เป็น "${statusMeta[s].label}"`);
+    toast.success(tx("k351", { p0: String(selCount), p1: String(tx.label(statusMeta[s].label)) }));
     clearSelection();
   }
   function bulkPriority(p: TaskPriority) {
@@ -733,8 +737,8 @@ export function TaskGrid({
     const skipped = selCount - editable.length;
     toast.success(
       skipped > 0
-        ? `ตั้งความสำคัญ ${editable.length} งาน เป็น "${priorityMeta[p].label}" (ข้าม ${skipped} งานที่ไม่ใช่ผู้สร้าง)`
-        : `ตั้งความสำคัญ ${selCount} งาน เป็น "${priorityMeta[p].label}"`
+        ? tx("k352", { p0: String(editable.length), p1: String(tx.label(priorityMeta[p].label)), p2: String(skipped) })
+        : tx("k353", { p0: String(selCount), p1: String(tx.label(priorityMeta[p].label)) })
     );
     clearSelection();
   }
@@ -747,11 +751,11 @@ export function TaskGrid({
       <div className="hidden sm:flex flex-wrap items-center gap-3">
         <Select value={groupBy} onValueChange={(v) => v && setGroupBy(v as GroupBy)}>
           <SelectTrigger className="w-[180px] bg-white h-9">
-            <SelectValue>{groupByLabels[groupBy]}</SelectValue>
+            <SelectValue>{tx.label(groupByLabels[groupBy])}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(Object.keys(groupByLabels) as GroupBy[]).map((g) => (
-              <SelectItem key={g} value={g}>{groupByLabels[g]}</SelectItem>
+              <SelectItem key={g} value={g}>{tx.label(groupByLabels[g])}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -761,22 +765,19 @@ export function TaskGrid({
         <Tooltip>
           <TooltipTrigger
             render={
-              <button type="button" className="inline-flex text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label="วิธีเรียงลำดับตาราง">
+              <button type="button" className="inline-flex text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label={tx.raw("k354")}>
                 <Info className="h-3.5 w-3.5" />
               </button>
             }
           />
-          <TooltipContent className="max-w-[260px]">
-            คลิกที่หัวคอลัมน์ไหนก็ได้เพื่อเรียงตามคอลัมน์นั้น — ลูกศรขึ้น (↑) = น้อยไปมาก, ลูกศรลง (↓) = มากไปน้อย
-            คลิกซ้ำที่คอลัมน์เดิมเพื่อสลับทิศทาง คลิกครั้งที่ 3 เพื่อยกเลิกการเรียง
-          </TooltipContent>
+          <TooltipContent className="max-w-[260px]">{tx.raw("k355")}</TooltipContent>
         </Tooltip>
 
         <div className="flex items-center gap-2 ml-auto text-[11px]">
-          <SummaryChip label="ทั้งหมด" value={summary.total} />
-          <SummaryChip label="เสร็จ" value={summary.done} tone="good" />
-          <SummaryChip label="เลยกำหนด" value={summary.overdue} tone="bad" />
-          {summary.docked > 0 && <SummaryChip label="ถูกหัก" value={summary.docked} tone="bad" />}
+          <SummaryChip label={tx.raw("k282")} value={summary.total} />
+          <SummaryChip label={tx.raw("k356")} value={summary.done} tone="good" />
+          <SummaryChip label={tx.raw("k285")} value={summary.overdue} tone="bad" />
+          {summary.docked > 0 && <SummaryChip label={tx.raw("k357")} value={summary.docked} tone="bad" />}
         </div>
       </div>
 
@@ -788,20 +789,20 @@ export function TaskGrid({
       <div className="flex flex-col gap-2 sm:hidden">
         <Select value={groupBy} onValueChange={(v) => v && setGroupBy(v as GroupBy)}>
           <SelectTrigger className="w-full bg-white h-9">
-            <SelectValue>{groupByLabels[groupBy]}</SelectValue>
+            <SelectValue>{tx.label(groupByLabels[groupBy])}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(Object.keys(groupByLabels) as GroupBy[]).map((g) => (
-              <SelectItem key={g} value={g}>{groupByLabels[g]}</SelectItem>
+              <SelectItem key={g} value={g}>{tx.label(groupByLabels[g])}</SelectItem>
             ))}
           </SelectContent>
         </Select>
 
         <div className="flex items-stretch gap-1.5">
-          <MobileStatBox label="ทั้งหมด" value={summary.total} />
-          <MobileStatBox label="เสร็จ" value={summary.done} tone="good" />
-          <MobileStatBox label="เลยกำหนด" value={summary.overdue} tone="bad" />
-          {summary.docked > 0 && <MobileStatBox label="ถูกหัก" value={summary.docked} tone="bad" />}
+          <MobileStatBox label={tx.raw("k282")} value={summary.total} />
+          <MobileStatBox label={tx.raw("k356")} value={summary.done} tone="good" />
+          <MobileStatBox label={tx.raw("k285")} value={summary.overdue} tone="bad" />
+          {summary.docked > 0 && <MobileStatBox label={tx.raw("k357")} value={summary.docked} tone="bad" />}
 
           {/* The mobile list's line 2 shows สถานะ/ความสำคัญ/กำหนดส่ง by
               default; this toggles which of those actually show, since a
@@ -811,7 +812,7 @@ export function TaskGrid({
               render={
                 <button
                   type="button"
-                  aria-label="ฟิลด์ที่แสดง"
+                  aria-label={tx.raw("k358")}
                   className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-inset ring-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -822,21 +823,15 @@ export function TaskGrid({
               <DropdownMenuCheckboxItem
                 checked={mobileFields.status}
                 onCheckedChange={(v) => setMobileFields((f) => ({ ...f, status: !!v }))}
-              >
-                สถานะ
-              </DropdownMenuCheckboxItem>
+              >{tx.raw("k341")}</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={mobileFields.priority}
                 onCheckedChange={(v) => setMobileFields((f) => ({ ...f, priority: !!v }))}
-              >
-                ความสำคัญ
-              </DropdownMenuCheckboxItem>
+              >{tx.raw("k129")}</DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 checked={mobileFields.due}
                 onCheckedChange={(v) => setMobileFields((f) => ({ ...f, due: !!v }))}
-              >
-                กำหนดส่ง
-              </DropdownMenuCheckboxItem>
+              >{tx.raw("k155")}</DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -845,13 +840,13 @@ export function TaskGrid({
       {/* Bulk-action bar — appears when rows are selected */}
       {selCount > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--brand-green)] bg-[color-mix(in_srgb,var(--brand-green)_8%,var(--mix-paper,white))] px-3 py-2 text-sm">
-          <span className="font-medium">เลือก {selCount} งาน</span>
+          <span className="font-medium">{tx.raw("k359")}{selCount}{tx.raw("k31")}</span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <button className="inline-flex items-center gap-1 h-8 rounded-lg bg-white ring-1 ring-inset ring-[var(--line)] px-2.5 text-xs font-medium hover:bg-[var(--bg-soft)]">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> เปลี่ยนสถานะ <ChevronDown className="h-3 w-3 opacity-60" />
+                    <CheckCircle2 className="h-3.5 w-3.5" />{tx.raw("k360")}<ChevronDown className="h-3 w-3 opacity-60" />
                   </button>
                 }
               />
@@ -860,7 +855,7 @@ export function TaskGrid({
                   const Icon = statusIcon[s];
                   return (
                     <DropdownMenuItem key={s} onClick={() => bulkStatus(s)}>
-                      <Icon className="h-3.5 w-3.5" /> {statusMeta[s].label}
+                      <Icon className="h-3.5 w-3.5" /> {tx.label(statusMeta[s].label)}
                     </DropdownMenuItem>
                   );
                 })}
@@ -870,8 +865,7 @@ export function TaskGrid({
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <button className="inline-flex items-center gap-1 h-8 rounded-lg bg-white ring-1 ring-inset ring-[var(--line)] px-2.5 text-xs font-medium hover:bg-[var(--bg-soft)]">
-                    ความสำคัญ <ChevronDown className="h-3 w-3 opacity-60" />
+                  <button className="inline-flex items-center gap-1 h-8 rounded-lg bg-white ring-1 ring-inset ring-[var(--line)] px-2.5 text-xs font-medium hover:bg-[var(--bg-soft)]">{tx.raw("k361")}<ChevronDown className="h-3 w-3 opacity-60" />
                   </button>
                 }
               />
@@ -879,7 +873,7 @@ export function TaskGrid({
                 {taskPriorityOrder.map((p) => (
                   <DropdownMenuItem key={p} onClick={() => bulkPriority(p)}>
                     <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: priorityMeta[p].accentColor }} />
-                    {priorityMeta[p].label}
+                    {tx.label(priorityMeta[p].label)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -889,8 +883,7 @@ export function TaskGrid({
               onClick={clearSelection}
               className="inline-flex items-center gap-1 h-8 rounded-lg text-[var(--ink-soft)] px-2 text-xs hover:bg-white hover:text-[var(--ink)]"
             >
-              <X className="h-3.5 w-3.5" /> ล้าง
-            </button>
+              <X className="h-3.5 w-3.5" />{tx.raw("k362")}</button>
           </div>
         </div>
       )}
@@ -907,7 +900,7 @@ export function TaskGrid({
               {table.getHeaderGroups().map((hg) => (
                 <TableRow key={hg.id} className="border-b border-[var(--line)] hover:bg-transparent">
                   <TableHead className="h-11 w-10 pl-4 pr-0 sticky left-0 z-20 bg-[var(--bg-soft)]">
-                    <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label="เลือกทั้งหมด" />
+                    <Checkbox checked={allSelected} onCheckedChange={toggleAll} aria-label={tx.raw("k289")} />
                   </TableHead>
                   {hg.headers.map((header) => {
                     const sortDir = header.column.getIsSorted();
@@ -916,10 +909,10 @@ export function TaskGrid({
                     const sortTitle = !sortable
                       ? undefined
                       : sortDir === "asc"
-                        ? `กำลังเรียงตาม "${headerText}" จากน้อยไปมาก — คลิกเพื่อสลับเป็นมากไปน้อย`
+                        ? tx("k363", { p0: String(headerText) })
                         : sortDir === "desc"
-                          ? `กำลังเรียงตาม "${headerText}" จากมากไปน้อย — คลิกเพื่อยกเลิกการเรียง`
-                          : `คลิกเพื่อเรียงตาม "${headerText}"`;
+                          ? tx("k364", { p0: String(headerText) })
+                          : tx("k365", { p0: String(headerText) });
                     return (
                       <TableHead
                         key={header.id}
@@ -1009,11 +1002,10 @@ export function TaskGrid({
                       <TableRow className="bg-[var(--bg-soft)] hover:bg-[var(--bg-soft)] border-b border-[var(--line)]">
                         <TableCell colSpan={colCount + 1} className="px-4 py-2.5">
                           <span className="flex items-center gap-2 text-sm font-semibold">
-                            {MAINTENANCE_KIND.wo.icon} ใบงานซ่อม
-                            <Badge variant="outline" className="text-[11px] text-[var(--ink-soft)] bg-white border-[var(--line)]">
+                            {MAINTENANCE_KIND.wo.icon}{tx.raw("k366")}<Badge variant="outline" className="text-[11px] text-[var(--ink-soft)] bg-white border-[var(--line)]">
                               {maintenance.length}
                             </Badge>
-                            <span className="text-[11px] font-normal text-[var(--ink-soft)]">กดเพื่อเปิดในแจ้งซ่อม</span>
+                            <span className="text-[11px] font-normal text-[var(--ink-soft)]">{tx.raw("k367")}</span>
                           </span>
                         </TableCell>
                       </TableRow>
@@ -1033,13 +1025,11 @@ export function TaskGrid({
                   <TableCell colSpan={colCount + 1} className="p-4">
                     <EmptyState
                       icon={SearchX}
-                      title="ไม่พบงานตามตัวกรอง"
-                      description="ลองปรับหรือล้างตัวกรองด้านบน"
+                      title={tx.raw("k48")}
+                      description={tx.raw("k368")}
                       className="border-0"
                       action={
-                        <Button variant="outline" size="sm" onClick={resetFilters}>
-                          ล้างตัวกรองทั้งหมด
-                        </Button>
+                        <Button variant="outline" size="sm" onClick={resetFilters}>{tx.raw("k369")}</Button>
                       }
                     />
                   </TableCell>
@@ -1067,13 +1057,11 @@ export function TaskGrid({
             <div className="rounded-xl border border-[var(--line)] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
               <EmptyState
                 icon={SearchX}
-                title="ไม่พบงานตามตัวกรอง"
-                description="ลองปรับหรือล้างตัวกรองด้านบน"
+                title={tx.raw("k48")}
+                description={tx.raw("k368")}
                 className="border-0"
                 action={
-                  <Button variant="outline" size="sm" onClick={resetFilters}>
-                    ล้างตัวกรองทั้งหมด
-                  </Button>
+                  <Button variant="outline" size="sm" onClick={resetFilters}>{tx.raw("k369")}</Button>
                 }
               />
             </div>
@@ -1136,13 +1124,13 @@ export function TaskGrid({
                         <div className="flex flex-wrap items-center gap-1.5">
                           {mobileFields.status && (
                             <span className={cn("inline-flex items-center rounded-md border px-1.5 h-5 text-[10px] font-medium whitespace-nowrap", statusMeta[t.status].badgeClass)}>
-                              {statusMeta[t.status].label}
+                              {tx.label(statusMeta[t.status].label)}
                             </span>
                           )}
                           {mobileFields.priority && (
                             <span className={cn("inline-flex items-center gap-1 rounded-md border px-1.5 h-5 text-[10px] font-medium whitespace-nowrap", priorityMeta[t.priority].badgeClass)}>
                               <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: priorityMeta[t.priority].accentColor }} />
-                              {priorityMeta[t.priority].label}
+                              {tx.label(priorityMeta[t.priority].label)}
                             </span>
                           )}
                           {mobileFields.due && <DueDateBadge task={t} className="text-[10px]" />}
@@ -1158,17 +1146,14 @@ export function TaskGrid({
                     type="button"
                     onClick={() => setMobileShowCount((n) => n + MOBILE_PAGE_SIZE)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-3.5 py-1.5 text-xs font-medium text-[var(--ink)] shadow-sm hover:bg-[var(--bg-soft)]"
-                  >
-                    แสดงเพิ่มเติม {rows.length - mobileShowCount} รายการ
-                    <ChevronDown className="h-3.5 w-3.5" />
+                  >{tx.raw("k370")}{rows.length - mobileShowCount}{tx.raw("k231")}<ChevronDown className="h-3.5 w-3.5" />
                   </button>
                 </div>
               )}
               {sortedMx.length > 0 && (
                 <div className={cn("flex flex-col gap-2", rows.length > 0 && "pt-3")}>
                   <div className="flex items-center gap-2 px-1 pb-1 text-sm font-semibold">
-                    {MAINTENANCE_KIND.wo.icon} ใบงานซ่อม
-                    <Badge variant="outline" className="text-[11px] text-[var(--ink-soft)] bg-white border-[var(--line)]">
+                    {MAINTENANCE_KIND.wo.icon}{tx.raw("k366")}<Badge variant="outline" className="text-[11px] text-[var(--ink-soft)] bg-white border-[var(--line)]">
                       {maintenance.length}
                     </Badge>
                   </div>

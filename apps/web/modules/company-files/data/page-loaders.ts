@@ -43,6 +43,12 @@ async function cfHome(session: OrgSession, params: Params) {
   return { folders, files, path, roomFolders, allFiles, nameRows, searchResults, canSeeStorage };
 }
 
+/** ผลตามความหมายใต้ผลค้นปกติ — โหลดแยกเพื่อไม่ให้ผลค้นชื่อไฟล์ต้องรอ · โหลดโมดูลเมื่อเรียกเท่านั้น (ปิดอยู่ = ไม่มีใครเรียก) */
+async function cfMeaning(session: OrgSession, params: Params) {
+  const { meaningSearch } = await import("@/modules/company-files/data/meaning-search");
+  return meaningSearch(session, params.q ?? "");
+}
+
 async function cfStorage(session: OrgSession) {
   if (!hasPermission(session, COMPANY_FILES_PERMS.manage) && !hasPermission(session, ADMIN_PERMS.orgManage)) return { redirect: "/company-files" };
   const data = await getStorageBreakdown(session.orgId);
@@ -78,6 +84,7 @@ async function cfFile(session: OrgSession, params: Params) {
 
 export const companyFilesLoaders = {
   "cf.home": cfHome,
+  "cf.meaning": cfMeaning,
   "cf.storage": cfStorage,
   "cf.trash": cfTrash,
   "cf.file": cfFile,

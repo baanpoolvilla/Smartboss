@@ -5,6 +5,7 @@ import { Rows3, Clock, AtSign, Globe, ChevronDown, Check } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { ALL_TOPICS_ID, PENDING_ID, MENTIONS_ID } from "@/modules/report_task/components/report-feed/topic-sidebar";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * ตัวสลับ "มุมมองรวมทุกห้อง" — โพสต์ทั้งหมด / รอฉันส่ง / กล่าวถึงฉัน
@@ -25,12 +26,13 @@ export function ReportViewSwitcher({
   pendingCount: number;
   mentionCount: number;
 }) {
+  const tx = useReportFeedTx();
   const [open, setOpen] = useState(false);
 
   const items = [
-    { id: ALL_TOPICS_ID, label: "โพสต์ทั้งหมด", Icon: Rows3, iconBg: "var(--green-soft,#dcfce7)", iconColor: "var(--brand-green-dark)", count: 0 },
-    { id: PENDING_ID, label: "รอฉันส่ง", Icon: Clock, iconBg: "#fef3c7", iconColor: "var(--chart-amber,#d97706)", count: pendingCount },
-    { id: MENTIONS_ID, label: "กล่าวถึงฉัน", Icon: AtSign, iconBg: "#dbeafe", iconColor: "var(--chart-blue,#2563eb)", count: mentionCount },
+    { id: ALL_TOPICS_ID, label: tx.raw("k254"), Icon: Rows3, iconBg: "var(--green-soft,#dcfce7)", iconColor: "var(--brand-green-dark)", count: 0 },
+    { id: PENDING_ID, label: tx.raw("k255"), Icon: Clock, iconBg: "#fef3c7", iconColor: "var(--chart-amber,#d97706)", count: pendingCount },
+    { id: MENTIONS_ID, label: tx.raw("k256"), Icon: AtSign, iconBg: "#dbeafe", iconColor: "var(--chart-blue,#2563eb)", count: mentionCount },
   ];
 
   const current = items.find((it) => it.id === activeId);
@@ -49,20 +51,18 @@ export function ReportViewSwitcher({
             ? "border-[var(--brand-green)] bg-[var(--accent)] text-[var(--brand-green-dark)]"
             : "border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] hover:bg-[var(--bg-soft)]"
         )}
-        aria-label="มุมมองรวมทุกห้อง"
+        aria-label={tx.raw("k257")}
       >
         <Globe className="h-3.5 w-3.5 text-[var(--brand-green-dark)]" />
         {/* @max-[720px]/roomhead:hidden: ย่อในแถวหัวห้องเมื่อจอแคบ (ที่อื่นไม่มี container ชื่อนี้ ไม่มีผล) */}
-        <span className="hidden sm:inline @max-[720px]/roomhead:hidden">มุมมอง{current ? ":" : ""}</span>
+        <span className="hidden sm:inline @max-[720px]/roomhead:hidden">{tx.raw("k258")}{current ? ":" : ""}</span>
         {current && <span>{current.label}</span>}
         <ChevronDown className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
       </PopoverTrigger>
 
       <PopoverContent align="end" sideOffset={6} className="w-[240px] gap-0 p-0">
         <div className="flex items-center gap-1.5 border-b border-[var(--line)] px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-[var(--ink-soft)]">
-          <Globe className="h-3.5 w-3.5 text-[var(--brand-green-dark)]" />
-          มุมมอง · ทุกห้องรวมกัน
-        </div>
+          <Globe className="h-3.5 w-3.5 text-[var(--brand-green-dark)]" />{tx.raw("k259")}</div>
         {items.map((it) => {
           const on = it.id === activeId;
           return (

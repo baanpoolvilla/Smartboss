@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useReportPenaltySettingsStore } from "@/modules/report_task/store/report-penalty-settings-store";
 import { ShieldAlert } from "lucide-react";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
  * สวิตช์เปิด/ปิด "หักคะแนน HR เมื่อพลาด/ส่งช้ารายงาน" (เฟส 2 ของ
@@ -15,6 +16,7 @@ import { ShieldAlert } from "lucide-react";
  * — ที่นี่ควบคุมแค่ "เปิดให้หักจริงไหม" ของโมดูลรายงานเท่านั้น
  */
 export function ReportPenaltySettingsPanel() {
+  const tx = useReportSharedTx();
   const enabled = useReportPenaltySettingsStore((s) => s.enabled);
   const setEnabled = useReportPenaltySettingsStore((s) => s.setEnabled);
   const graceDays = useReportPenaltySettingsStore((s) => s.weeklyMonthlyGraceDays);
@@ -25,14 +27,8 @@ export function ReportPenaltySettingsPanel() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 text-sm font-medium text-[var(--ink)]">
-        <ShieldAlert className="h-4 w-4" />
-        หักคะแนน HR เมื่อพลาด/ส่งช้ารายงาน
-      </div>
-      <p className="text-sm text-[var(--ink-soft)]">
-        ค่าเริ่มต้นปิดไว้ — เปิดแล้วทุกห้องที่ตั้ง &quot;รอบส่งรายงาน&quot; ไว้ (Daily/Weekly/Monthly)
-        จะเริ่มหักคะแนนผลงานอัตโนมัติเมื่อคนที่ต้องส่งพลาดกำหนดหรือส่งช้า
-        เหมือนกับที่งาน (Task) เลยกำหนดหักคะแนนอยู่แล้ว
-      </p>
+        <ShieldAlert className="h-4 w-4" />{tx.raw("k252")}</div>
+      <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k253")}</p>
 
       <label className="flex items-center gap-2.5 text-sm text-[var(--ink)]">
         <input
@@ -40,71 +36,44 @@ export function ReportPenaltySettingsPanel() {
           checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}
           className="h-4 w-4"
-        />
-        เปิดหักคะแนนเมื่อพลาด/ส่งช้ารายงาน
-      </label>
+        />{tx.raw("k254")}</label>
 
-      <p className="text-xs text-[var(--ink-soft)]">
-        จำนวนแต้มที่หัก (&quot;ไม่ส่งรายงานประจำวัน&quot; / &quot;ส่งรายงานสาย&quot;) ตั้งที่{" "}
-        <Link href="/admin/performance/settings" className="underline">
-          หน้าคะแนนผลงานรวม
-        </Link>{" "}
-        — ปิดสวิตช์นี้ไว้ ค่าที่ตั้งไว้จะยังไม่มีผลอะไร ข้อมูลเดิมที่หักไปแล้วก่อนปิดยังอยู่เหมือนเดิม
-      </p>
+      <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k255")}{" "}
+        <Link href="/admin/performance/settings" className="underline">{tx.raw("k256")}</Link>{" "}{tx.raw("k257")}</p>
 
       <div className="pt-2 border-t border-[var(--line)]">
-        <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
-          เผื่อเวลาส่งย้อนหลังของรอบรายสัปดาห์/รายเดือน
-          <input
+        <label className="flex items-center gap-2 text-sm text-[var(--ink)]">{tx.raw("k258")}<input
             type="number"
             min={0}
             max={30}
             value={graceDays}
             onChange={(e) => setGraceDays(Number(e.target.value))}
             className="w-16 rounded-md border border-[var(--line)] px-2 py-1 text-sm"
-          />
-          วัน
-        </label>
-        <p className="mt-1 text-xs text-[var(--ink-soft)]">
-          เลยกำหนดของรอบรายสัปดาห์/รายเดือนไปแล้ว (เช่นตั้งไว้ทุกวันศุกร์)
-          แต่ยังส่งทันภายในจำนวนวันนี้ → หัก -1 (สาย) เท่านั้น เลยช่วงนี้ไปแล้วไม่ส่งเลย
-          → หัก -2 (พลาด) ถาวร — ไม่มีผลกับรอบรายวัน (รอบรายวันมี &quot;เวลาปิดรับอัตโนมัติ&quot;
-          ของตัวเองอยู่แล้วที่ตั้งค่าห้องแต่ละห้อง)
-        </p>
+          />{tx.raw("k259")}</label>
+        <p className="mt-1 text-xs text-[var(--ink-soft)]">{tx.raw("k260")}</p>
       </div>
 
       <div className="pt-2 border-t border-[var(--line)] space-y-2">
-        <div className="text-sm text-[var(--ink)]">ส่งล่วงหน้าก่อนวันครบกำหนดได้</div>
+        <div className="text-sm text-[var(--ink)]">{tx.raw("k261")}</div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
-            รายสัปดาห์
-            <input
+          <label className="flex items-center gap-2 text-sm text-[var(--ink)]">{tx.raw("k164")}<input
               type="number"
               min={0}
               max={6}
               value={earlyDays.weekly}
               onChange={(e) => setEarlyDays({ weekly: Number(e.target.value) })}
               className="w-16 rounded-md border border-[var(--line)] px-2 py-1 text-sm"
-            />
-            วัน
-          </label>
-          <label className="flex items-center gap-2 text-sm text-[var(--ink)]">
-            รายเดือน
-            <input
+            />{tx.raw("k259")}</label>
+          <label className="flex items-center gap-2 text-sm text-[var(--ink)]">{tx.raw("k165")}<input
               type="number"
               min={0}
               max={20}
               value={earlyDays.monthly}
               onChange={(e) => setEarlyDays({ monthly: Number(e.target.value) })}
               className="w-16 rounded-md border border-[var(--line)] px-2 py-1 text-sm"
-            />
-            วัน
-          </label>
+            />{tx.raw("k259")}</label>
         </div>
-        <p className="text-xs text-[var(--ink-soft)]">
-          ในช่วงนี้กล่องโพสต์จะให้เลือกรอบรายสัปดาห์/รายเดือนที่กำลังจะถึง ส่งแล้วนับเป็น &quot;ตรงเวลา&quot;
-          ของวันครบกำหนดนั้นทันที ไม่ต้องส่งซ้ำ และไม่ถูกเตือนอีก — ตั้ง 0 = ส่งได้เฉพาะวันครบกำหนดเหมือนเดิม
-        </p>
+        <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k262")}</p>
       </div>
     </div>
   );

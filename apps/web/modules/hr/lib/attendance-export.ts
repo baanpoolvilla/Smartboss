@@ -151,9 +151,9 @@ export function hhmm(minutes: number): string {
 }
 
 /** 2026-09-01 → "01/09/2569" — เติมศูนย์ให้เรียงลำดับได้ถูก */
-export function formatThaiDate(iso: string): string {
+export function formatThaiDate(iso: string, en = false): string {
   const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${Number(y) + 543}`;
+  return `${d}/${m}/${Number(y) + (en ? 0 : 543)}`;
 }
 
 /** 2026-09-01 → "อ" */

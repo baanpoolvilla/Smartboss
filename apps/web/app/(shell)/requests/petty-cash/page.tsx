@@ -47,16 +47,14 @@ const KIND_LABEL = { top_up: "รับเงินเติม", spend: "จ่
  */
 export default async function PettyCashPage({ searchParams }: { searchParams: Promise<{ holder?: string; month?: string; n?: string }> }) {
   const tx = await getTx("req");
-  const ceo = await ceoTitle();
-  const { session, viewer } = await requestsPage();
+  const [ceo, { session, viewer }] = await Promise.all([ceoTitle(), requestsPage()]);
   // HR/CEO ที่ไม่ได้ถือเงินเองก็ต้องเข้ามาอนุมัติคำขอเติม/เติมเงินให้คนอื่นได้
   const petty = pettyAccess(session);
   const canTopUp = petty.topUp;
   if (!viewer.isPettyHolder && !petty.view && !petty.topUp && !petty.adjust) redirect("/requests");
   const orgId = session.orgId;
   const sp = await searchParams;
-  const holderUsers = await callData("pettyHolders");
-  const { balances, pending, toReview, reqSettings } = await callData("pettyCashOverview");
+  const [holderUsers, { balances, pending, toReview, reqSettings }] = await Promise.all([callData("pettyHolders"), callData("pettyCashOverview")]);
   const seesAll = petty.view || petty.topUp || petty.adjust;
   const holders = holderUsers.map((u) => ({ userId: u.id, name: u.name, balance: balances.get(u.id) ?? 0 }));
   // สรุปรายเดือน + ประวัติของเดือนที่เลือก — คนถือเงินเห็นแค่ของตัวเอง (ผู้ใช้ 31/10/2569)
@@ -66,7 +64,16 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
   const monthHolders = (seesAll ? holders : holders.filter((h) => h.userId === session.userId)).map((h) => ({ userId: h.userId, name: h.name }));
   // ประวัติทยอยโหลดชุดละ 40 (TOR แถว 153) — ยอดสรุปมาจากเซิร์ฟเวอร์ เป็นของทั้งเดือนเสมอ
   const limit = scrollLimit(sp.n);
-  const summary = await callData("pettyMonth", month, monthHolders, holder, limit);
+  // ตั้งคนถือเงิน: HR/CEO — รายชื่อให้ติ๊ก = ทุกคนที่ยังใช้งานอยู่ ยกเว้นคนงานรายวัน
+  const canSetHolders = canTopUp || hasPermission(session, REQ_PERMS.settings);
+  // ไม่ขึ้นต่อกัน อ่านพร้อมกัน
+  const [summary, people, privacy, hrIds, ceoIds] = await Promise.all([
+    callData("pettyMonth", month, monthHolders, holder, limit),
+    canSetHolders ? callData("holderCandidates") : [],
+    viewer.isPettyHolder ? callData("payPrivacy") : null,
+    callData("usersWithPermission", REQ_PERMS.approve),
+    callData("usersWithPermission", REQ_PERMS.approveCeo),
+  ]);
   const sumRows = holder ? summary.rows.filter((r) => r.userId === holder) : summary.rows;
   const totalOf = (k: "opening" | "topUp" | "paidRequests" | "selfSpend" | "other" | "closing") => sumRows.reduce((t, r) => t + r[k], 0);
   const catMax = Math.max(1, ...summary.byCategory.map((c) => c.amount));
@@ -77,13 +84,7 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
   const visibleEntries = summary.entries;
   const total = holders.reduce((s, h) => s + h.balance, 0);
   const today = bangkokToday();
-  // ตั้งคนถือเงิน: HR/CEO — รายชื่อให้ติ๊ก = ทุกคนที่ยังใช้งานอยู่ ยกเว้นคนงานรายวัน
-  const canSetHolders = canTopUp || hasPermission(session, REQ_PERMS.settings);
-  const people = canSetHolders
-    ? await callData("holderCandidates")
-    : [];
   // ใบเบิกที่อนุมัติแล้วรอจ่าย — ให้คนถือเงินกดจ่ายตามใบได้จากปุ่ม "จ่ายเงิน" › ให้คนที่ขอมา (ยอดหักจากเงินในมือเอง)
-  const privacy = viewer.isPettyHolder ? await callData("payPrivacy") : null;
   const payable = privacy
     ? (await callData("approvedRequests"))
         .map((r) => maskRequest(privacy, r))
@@ -93,7 +94,6 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
         .map((r) => ({ id: r.id, code: r.code, title: r.title, beneficiaryName: r.beneficiaryName, outstanding: r.netAmount - r.paidTotal }))
     : [];
   // ตรวจ "ซื้อของเอง": HR/CEO ที่อนุมัติได้ · ไม่ตรวจของตัวเอง · ผู้ถือเป็น HR ⇒ CEO
-  const [hrIds, ceoIds] = await Promise.all([callData("usersWithPermission", REQ_PERMS.approve), callData("usersWithPermission", REQ_PERMS.approveCeo)]);
   const holderNeedsCeo = (id: string) => hrIds.includes(id) && !ceoIds.includes(id);
   const reviewers = viewer.canApprove || viewer.canApproveCeo;
   const canReview = (e: (typeof toReview)[number]) =>

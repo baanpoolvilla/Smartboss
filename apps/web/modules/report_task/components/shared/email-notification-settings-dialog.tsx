@@ -4,6 +4,7 @@ import { Switch } from "@/modules/report_task/components/ui/switch";
 import { Badge } from "@/modules/report_task/components/ui/badge";
 import { useEmailNotificationSettingsStore } from "@/modules/report_task/store/email-notification-settings-store";
 import { Mail } from "lucide-react";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 const categories: { key: "dueSoon" | "overdue" | "penalty" | "meetingInvite" | "assigned"; label: string; hint: string }[] = [
   { key: "assigned", label: "ได้รับมอบหมายงานใหม่", hint: "เมื่อมีคนมอบหมายงานให้คุณ" },
@@ -15,6 +16,7 @@ const categories: { key: "dueSoon" | "overdue" | "penalty" | "meetingInvite" | "
 
 /** Personal email notification preferences — lives on the settings page (src/app/settings/page.tsx), under โปรไฟล์ของฉัน. */
 export function EmailNotificationSettingsPanel() {
+  const tx = useReportSharedTx();
   const settings = useEmailNotificationSettingsStore((s) => s.settings);
   const setEnabled = useEmailNotificationSettingsStore((s) => s.setEnabled);
   const setCategory = useEmailNotificationSettingsStore((s) => s.setCategory);
@@ -23,19 +25,16 @@ export function EmailNotificationSettingsPanel() {
     <div className="space-y-3">
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Mail className="h-4.5 w-4.5" /> การแจ้งเตือนทางอีเมล
-        </h2>
-        <p className="text-sm text-[var(--ink-soft)] mt-0.5">เลือกว่าจะให้ส่งอีเมลแจ้งเตือนเรื่องอะไรบ้าง</p>
+          <Mail className="h-4.5 w-4.5" />{tx.raw("k185")}</h2>
+        <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k186")}</p>
       </div>
 
-      <Badge variant="outline" className="w-fit text-[10px] font-normal bg-[var(--bg-soft)] text-[var(--ink-soft)]">
-        การตั้งค่านี้จะเริ่มทำงานเมื่อระบบเชื่อมต่อเซิร์ฟเวอร์อีเมลแล้ว — ตอนนี้บันทึกไว้ล่วงหน้าได้
-      </Badge>
+      <Badge variant="outline" className="w-fit text-[10px] font-normal bg-[var(--bg-soft)] text-[var(--ink-soft)]">{tx.raw("k187")}</Badge>
 
       <div className="flex items-center justify-between rounded-lg border border-[var(--line)] px-3 py-2.5">
         <div>
-          <p className="text-sm font-medium">เปิดใช้งานแจ้งเตือนทางอีเมล</p>
-          <p className="text-[11px] text-[var(--ink-soft)]">ปิดสวิตช์นี้เพื่อไม่รับอีเมลใดๆ เลย</p>
+          <p className="text-sm font-medium">{tx.raw("k188")}</p>
+          <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k189")}</p>
         </div>
         <Switch data-tour="settings-email-toggle" checked={settings.enabled} onCheckedChange={setEnabled} />
       </div>
@@ -44,8 +43,8 @@ export function EmailNotificationSettingsPanel() {
         {categories.map((c) => (
           <div key={c.key} className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-[var(--bg-soft)]">
             <div>
-              <p className="text-sm">{c.label}</p>
-              <p className="text-[11px] text-[var(--ink-soft)]">{c.hint}</p>
+              <p className="text-sm">{tx.label(c.label)}</p>
+              <p className="text-[11px] text-[var(--ink-soft)]">{tx.label(c.hint)}</p>
             </div>
             <Switch checked={settings[c.key]} onCheckedChange={(v) => setCategory(c.key, v)} />
           </div>

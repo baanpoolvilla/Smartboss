@@ -3,6 +3,7 @@ import { hasPermission, type Session } from "@smartboss/auth";
 
 import { sourceKeyOfThumb } from "@/lib/doc-thumb";
 import { canServeCompanyFileKey } from "@/modules/company-files/lib/serve-access";
+import { LINE_INBOX_PERMS } from "@/modules/line_inbox/permissions";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { canServeRequestFileKey } from "@/modules/requests/lib/serve-access";
 
@@ -25,6 +26,10 @@ export async function canServeOwnedFileKey(session: Session, rawKey: string): Pr
   // เบิกจ่าย & OT — ใบเสร็จ/สลิปเห็นเฉพาะคนที่เกี่ยวกับใบนั้น
   if (key.startsWith(`${orgId}/requests/`)) {
     return canServeRequestFileKey(orgId, session, key);
+  }
+  // แชทกลุ่ม LINE ของพาร์ทเนอร์ — เฉพาะคนมีสิทธิ์ใช้แชทนั้น
+  if (key.startsWith(`${orgId}/line-inbox/`)) {
+    return hasPermission(session, LINE_INBOX_PERMS.access);
   }
   // ใบเสร็จค่าใช้จ่ายแจ้งซ่อม — มีชื่อคนและเลขบัญชี เปิดได้เฉพาะคนดูค่าใช้จ่ายได้ (ผู้ใช้ 3/11/2569)
   if (key.startsWith(`${orgId}/maintenance/receipts/`)) {

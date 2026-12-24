@@ -12,6 +12,7 @@ import { useRun } from "./use-run";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงเทพ", "กรุงไทย", "กรุงศรีอยุธยา", "ทหารไทยธนชาต (ttb)", "ออมสิน", "ธ.ก.ส.", "ยูโอบี", "ซีไอเอ็มบี", "เกียรตินาคินภัทร", "แลนด์ แอนด์ เฮ้าส์", "อื่นๆ"];
 
 /** 1. เงินเดือน — ตั้ง/ขึ้นเงินเดือน (มีวันมีผล เก็บประวัติ) */
@@ -105,6 +106,7 @@ export function ProfileSection({
   diligence?: { steps: number[]; lastPaid: { amount: number; period: string } | null };
 }) {
   const tx = useTranslations("people.ui");
+  const txa = useHrUiTx();
   const ceo = useCeoTitle();
   const [v, setV] = useState(initial);
   const [saved, setSaved] = useState(false);
@@ -141,7 +143,7 @@ export function ProfileSection({
               <span className={labelText}>{tx.raw("k279")}</span>
               <select className={field} value={bankIsOther ? "อื่นๆ" : v.bankName} onChange={(e) => set({ bankName: e.target.value })}>
                 <option value="">{tx.raw("k280")}</option>
-                {BANKS.map((b) => <option key={b} value={b}>{b}</option>)}
+                {BANKS.map((b) => <option key={b} value={b}>{txa.label(b)}</option>)}
               </select>
               {bankIsOther && (
                 <input aria-label={tx.raw("k281")} className={field} value={v.bankName === "อื่นๆ" ? "" : v.bankName} onChange={(e) => set({ bankName: e.target.value || "อื่นๆ" })} placeholder={tx.raw("k282")} />

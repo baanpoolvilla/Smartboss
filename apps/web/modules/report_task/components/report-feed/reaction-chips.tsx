@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/compo
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/modules/report_task/components/ui/dialog";
 import { getUser } from "@/modules/report_task/lib/directory";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * ป้ายรีแอคชันของข้อความตอบกลับ — หน้าตาและการกดแบบเดียวกับป้ายของโพสต์หลัก (report-card.tsx)
@@ -24,6 +25,7 @@ export function ReactionChips({
   onToggle: (emoji: string) => void;
   className?: string;
 }) {
+  const tx = useReportFeedTx();
   const [listEmoji, setListEmoji] = useState<string | null>(null);
   if (reactions.length === 0) return null;
   const listUsers = reactions.find((r) => r.emoji === listEmoji)?.users ?? [];
@@ -45,7 +47,7 @@ export function ReactionChips({
               <button
                 type="button"
                 onClick={() => setListEmoji(emoji)}
-                aria-label={`ดูว่าใครกด ${emoji}`}
+                aria-label={tx("k268", { p0: String(emoji) })}
                 className={cn("flex h-8 items-center gap-1 px-2", !active && "hover:bg-[var(--bg-soft)]")}
               >
                 <span className="text-[20px] leading-none">{emoji}</span>
@@ -55,7 +57,7 @@ export function ReactionChips({
                 <button
                   type="button"
                   onClick={() => onToggle(emoji)}
-                  aria-label={`รีแอค ${emoji}`}
+                  aria-label={tx("k58", { p0: String(emoji) })}
                   className="flex items-center px-1 border-l border-[var(--line)] hover:bg-[var(--accent)] hover:text-[var(--brand-green-dark)] transition-colors"
                 >
                   <Plus className="h-3 w-3" />
@@ -69,9 +71,7 @@ export function ReactionChips({
       <Dialog open={listEmoji !== null} onOpenChange={(open) => !open && setListEmoji(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between pr-6">
-              รีแอคชั่น
-              {viewerInList && listEmoji !== null && (
+            <DialogTitle className="flex items-center justify-between pr-6">{tx.raw("k62")}{viewerInList && listEmoji !== null && (
                 <button
                   type="button"
                   onClick={() => {
@@ -79,9 +79,7 @@ export function ReactionChips({
                     setListEmoji(null);
                   }}
                   className="text-xs font-medium text-[var(--chart-red)] hover:underline"
-                >
-                  ยกเลิก
-                </button>
+                >{tx.raw("k63")}</button>
               )}
             </DialogTitle>
           </DialogHeader>

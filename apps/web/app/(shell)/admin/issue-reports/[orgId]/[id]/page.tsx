@@ -7,6 +7,7 @@ import { classifyIssueSource } from "@/modules/admin/issue-source";
 import { moduleRegistry } from "@/module-registry";
 import { IssueTicketDetailClient } from "@/modules/admin/components/issue-reports/issue-ticket-detail-client";
 import { MarkReadOnView } from "@/modules/notifications/mark-read-on-view";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function AdminIssueTicketDetailPage({
 }: {
   params: Promise<{ orgId: string; id: string }>;
 }) {
+  const tx = await getAreaTx("office-page");
   const session = await requireOrg();
   const { orgId, id } = await params;
   const data = await readData("admin.issueDetail", { orgId, id });
@@ -48,7 +50,7 @@ export default async function AdminIssueTicketDetailPage({
   const pageLink = orgId === session.orgId ? source.recordPath : null;
 
   return (
-    <AppScaffold title={`ตั๋ว ${ticket.code}`} width="max-w-none" backHref="/admin/issue-reports">
+    <AppScaffold title={tx("k1", { p0: String(ticket.code) })} width="max-w-none" backHref="/admin/issue-reports">
       <MarkReadOnView referenceId={`${orgId}:${id}`} />
       <IssueTicketDetailClient
         orgId={orgId}

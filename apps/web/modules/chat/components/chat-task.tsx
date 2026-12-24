@@ -18,6 +18,7 @@ import { useChatStore, type RoomMessage } from "../store/chat-store";
 import type { TaskSource } from "@/modules/report_task/types";
 import type { ChatChannelSummary } from "../types";
 import { channelTitle } from "../lib/format";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * สร้างงานจากแชท (27/10/2569 "สร้างงานจากแชทที่คุยอยู่เรื่องนั้นเลย … ให้เหมือนของ task")
@@ -76,6 +77,7 @@ async function filesOf(m: RoomMessage): Promise<File[]> {
 
 /** หน้าสร้างงาน (เติมจากข้อความ) ของห้องที่เปิดอยู่ + หน้ารายละเอียดงานหลังสร้าง */
 export function ChatTaskHost({ channel }: { channel: ChatChannelSummary }) {
+  const tx = useChatTx();
   const meId = useChatStore((s) => s.meId);
   const users = useChatStore((s) => s.users);
   const router = useRouter();
@@ -139,7 +141,7 @@ export function ChatTaskHost({ channel }: { channel: ChatChannelSummary }) {
         try {
           sessionStorage.setItem(WORK_ORDER_PREFILL_KEY, JSON.stringify(data));
         } catch {
-          toast.error("เติมข้อมูลจากแชทไม่ได้ กรุณากรอกในหน้าสร้างใบงานเอง");
+          toast.error(tx.raw("k220"));
         }
         // เมนูข้อความเพิ่งปิด ระบบปุ่มย้อนกลับกำลังถอยประวัติ 1 ช่อง — push ทันทีจะถูกถอยทิ้ง
         setTimeout(() => whenHistorySettled(() => router.push("/maintenance/work-orders/new?fromReport=1")), 0);
@@ -176,8 +178,8 @@ export function ChatTaskHost({ channel }: { channel: ChatChannelSummary }) {
                 body: JSON.stringify({ taskId, title: title ?? from.title, replyToId: from.messageId ?? null }),
               }).catch(() => null);
             }
-            toast.success("สร้างงานแล้ว — ผู้รับผิดชอบได้แจ้งเตือน", {
-              action: { label: "เปิดงาน", onClick: () => setOpenTaskId(taskId) },
+            toast.success(tx.raw("k221"), {
+              action: { label: tx.raw("k222"), onClick: () => setOpenTaskId(taskId) },
             });
           }}
         />

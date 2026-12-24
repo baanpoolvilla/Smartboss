@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { useTourStore, tourStepsByPage, type TourDemo } from "@/modules/report_task/store/tour-store";
 import { ChevronLeft, ChevronRight, MousePointer2, X } from "lucide-react";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 const CALLOUT_WIDTH = 320;
 const CALLOUT_MARGIN = 20;
@@ -40,6 +41,7 @@ function center(r: DOMRect) {
  * the step.
  */
 export function TourOverlay() {
+  const tx = useReportSharedTx();
   const active = useTourStore((s) => s.active);
   const tourPage = useTourStore((s) => s.page);
   const stepIndex = useTourStore((s) => s.stepIndex);
@@ -546,7 +548,7 @@ export function TourOverlay() {
       <button
         className="absolute inset-0 bg-black/10 cursor-default"
         onClick={stop}
-        aria-label="ปิดทัวร์แนะนำ"
+        aria-label={tx.raw("k311")}
         tabIndex={-1}
       />
       {rect && (
@@ -574,19 +576,16 @@ export function TourOverlay() {
       <div
         ref={ghostRef}
         className="absolute top-0 left-0 pointer-events-none z-[7] opacity-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--brand-green)] text-[var(--ink)] text-[11px] font-semibold px-2.5 py-1 shadow-lg whitespace-nowrap"
-      >
-        # ห้องนี้
-      </div>
+      >{tx.raw("k312")}</div>
 
       <div
         className="absolute rounded-xl bg-white shadow-2xl p-4 space-y-2.5 transition-all duration-300 ease-out"
         style={{ width: CALLOUT_WIDTH, ...calloutStyle() }}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold text-[var(--ink-soft)] tabular-nums">
-            ขั้นตอน {stepIndex + 1}/{steps.length}
+          <span className="text-[11px] font-semibold text-[var(--ink-soft)] tabular-nums">{tx.raw("k313")}{stepIndex + 1}/{steps.length}
           </span>
-          <button onClick={stop} aria-label="ปิดทัวร์" className="text-[var(--ink-soft)] hover:text-[var(--ink)] rounded p-0.5 hover:bg-[var(--bg-soft)]">
+          <button onClick={stop} aria-label={tx.raw("k314")} className="text-[var(--ink-soft)] hover:text-[var(--ink)] rounded p-0.5 hover:bg-[var(--bg-soft)]">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -598,13 +597,12 @@ export function TourOverlay() {
             disabled={stepIndex === 0}
             className="flex items-center gap-1 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] disabled:opacity-30 disabled:hover:text-[var(--ink-soft)]"
           >
-            <ChevronLeft className="h-3.5 w-3.5" /> ก่อนหน้า
-          </button>
+            <ChevronLeft className="h-3.5 w-3.5" />{tx.raw("k315")}</button>
           <button
             onClick={next}
             className="flex items-center gap-1 text-xs font-semibold text-[var(--ink)] hover:text-white bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] rounded-full px-3 py-1.5 transition-colors"
           >
-            {stepIndex === steps.length - 1 ? "เสร็จสิ้น" : "ถัดไป"} <ChevronRight className="h-3.5 w-3.5" />
+            {stepIndex === steps.length - 1 ? tx.raw("k316") : tx.raw("k317")} <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>

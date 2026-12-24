@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { importExistingBiometricAction, type ImportState } from "../../actions";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 const EMPTY: ImportState = {};
 
@@ -13,34 +14,26 @@ const EMPTY: ImportState = {};
  * เครื่องแค่อ่าน template ที่มีอยู่แล้วส่งขึ้นแบบเข้ารหัส
  */
 export function ImportExistingForm({ deviceId, deviceCode }: { deviceId: string; deviceCode: string }) {
+  const tx = useHrUiTx();
   const [state, formAction, pending] = useActionState(importExistingBiometricAction, EMPTY);
 
   return (
     <details className="mt-3 text-xs">
-      <summary className="cursor-pointer text-(--ink-soft)">นำเข้าลายนิ้วเดิมของ {deviceCode} เข้าระบบกลาง</summary>
+      <summary className="cursor-pointer text-(--ink-soft)">{tx.raw("k132")}{deviceCode}{tx.raw("k133")}</summary>
       <form action={formAction} data-save-toast="off" className="mt-2 flex flex-col gap-2">
         <input type="hidden" name="deviceId" value={deviceId} />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" variant="outline" disabled={pending} name="confirm" value="no">
-            1) นับรายการที่จะนำเข้า
-          </Button>
+          <Button type="submit" size="sm" variant="outline" disabled={pending} name="confirm" value="no">{tx.raw("k134")}</Button>
           {state.dryRun === true && (state.candidates ?? 0) > 0 && (
-            <Button type="submit" size="sm" disabled={pending} name="confirm" value="yes">
-              2) ยืนยันนำเข้า {state.candidates} รายการ
-            </Button>
+            <Button type="submit" size="sm" disabled={pending} name="confirm" value="yes">{tx.raw("k135")}{state.candidates}{tx.raw("k54")}</Button>
           )}
         </div>
         {state.error && <p className="text-(--danger)">{state.error}</p>}
         {state.dryRun === true && (
-          <p className="text-(--ink-soft)">
-            พบ {state.candidates} รายการที่นำเข้าได้ — ยังไม่มีอะไรถูกเปลี่ยนแปลง
-          </p>
+          <p className="text-(--ink-soft)">{tx.raw("k136")}{state.candidates}{tx.raw("k137")}</p>
         )}
         {state.dryRun === false && (
-          <p className="text-(--ink-soft)">
-            สั่งเครื่องอัปโหลดแล้ว {state.commands} รายการ — เครื่องต้องออนไลน์ ผลจะขึ้นในตารางสถานะ sync
-            (ข้อมูลเดิมบนเครื่องไม่ถูกลบ)
-          </p>
+          <p className="text-(--ink-soft)">{tx.raw("k138")}{state.commands}{tx.raw("k139")}</p>
         )}
       </form>
     </details>

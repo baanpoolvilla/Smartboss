@@ -39,6 +39,7 @@ import { X, Trash2, Bell } from "lucide-react";
 import { toast } from "sonner";
 import type { CalendarEvent, TodoItem } from "@/modules/report_task/types";
 import { uuid } from "@/modules/report_task/lib/uuid";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 // Exported so DeadlineReminderSettingsPanel's "สิ่งที่ต้องทำ" default picker
 // offers the exact same choices this dialog's own per-item picker does —
@@ -68,6 +69,7 @@ export function AddTodoDialog({
   defaultDate?: string;
   editingTodo?: TodoItem | null;
 }) {
+  const tx = useCalendarTx();
   const addTodo = useTodoStore((s) => s.addTodo);
   const updateTodo = useTodoStore((s) => s.updateTodo);
   const removeTodo = useTodoStore((s) => s.removeTodo);
@@ -141,7 +143,7 @@ export function AddTodoDialog({
       if (meetAttendeeIds.length > 0) {
         notifyMany(meetAttendeeIds, viewingAsUserId, `${getUser(viewingAsUserId)?.name ?? "มีคน"} แท็กคุณในประชุม "${trimmed}" · ${meetingWhen(meeting.start)}`, meeting.id, meetingLink(meeting.id));
       }
-      toast.success("สร้างประชุมเรียบร้อยแล้ว");
+      toast.success(tx.raw("k90"));
       onOpenChange(false);
       return;
     }
@@ -184,17 +186,17 @@ export function AddTodoDialog({
           <span className="sr-only">Close</span>
         </DialogClose>
         <DialogHeader>
-          <DialogTitle>{editingTodo ? "แก้ไขสิ่งที่ต้องทำ" : isMeeting ? "สร้างประชุม" : "เพิ่มสิ่งที่ต้องทำ"}</DialogTitle>
+          <DialogTitle>{editingTodo ? tx.raw("k91") : isMeeting ? tx.raw("k92") : tx.raw("k93")}</DialogTitle>
           <DialogDescription>
             {isMeeting
-              ? "นัดประชุมพร้อมเลือกผู้เข้าร่วมได้จากที่นี่เลย"
-              : "รายการสั้น ๆ ที่ผูกกับวันที่ — ติ๊กเสร็จหรือลากย้ายวันได้จากตัวปฏิทินเลย"}
+              ? tx.raw("k94")
+              : tx.raw("k95")}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <Input
             autoFocus
-            placeholder={isMeeting ? "หัวข้อประชุม…" : "ต้องทำอะไร…"}
+            placeholder={isMeeting ? tx.raw("k96") : tx.raw("k97")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {
@@ -203,7 +205,7 @@ export function AddTodoDialog({
           />
 
           <Textarea
-            placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)…"
+            placeholder={tx.raw("k98")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
@@ -229,7 +231,7 @@ export function AddTodoDialog({
               }}
               className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] px-3 py-2 cursor-pointer"
             >
-              <span className="text-sm font-medium">เป็นการประชุม</span>
+              <span className="text-sm font-medium">{tx.raw("k99")}</span>
               <Switch checked={isMeeting} onCheckedChange={setIsMeeting} onClick={(e) => e.stopPropagation()} />
             </div>
           )}
@@ -244,29 +246,27 @@ export function AddTodoDialog({
               <div className="flex flex-wrap gap-2">
                 <DatePickerField value={date} onChange={setDate} className="flex-1 min-w-[140px]" />
                 <div className="flex gap-2 w-full sm:w-auto">
-                  <TimePickerField value={meetStart} onChange={setMeetStart} className="flex-1 sm:w-[100px] sm:flex-none" aria-label="เวลาเริ่ม" />
-                  <TimePickerField value={meetEnd} onChange={setMeetEnd} className="flex-1 sm:w-[100px] sm:flex-none" aria-label="เวลาสิ้นสุด" />
+                  <TimePickerField value={meetStart} onChange={setMeetStart} className="flex-1 sm:w-[100px] sm:flex-none" aria-label={tx.raw("k100")} />
+                  <TimePickerField value={meetEnd} onChange={setMeetEnd} className="flex-1 sm:w-[100px] sm:flex-none" aria-label={tx.raw("k101")} />
                 </div>
               </div>
-              <AttendeePicker value={meetAttendeeIds} onChange={setMeetAttendeeIds} placeholder="เลือกแผนก/ผู้เข้าร่วม..." />
+              <AttendeePicker value={meetAttendeeIds} onChange={setMeetAttendeeIds} placeholder={tx.raw("k102")} />
               <div className="flex items-center gap-2">
                 <Input
-                  placeholder="สถานที่ประชุม…"
+                  placeholder={tx.raw("k103")}
                   value={meetLocation}
                   onChange={(e) => setMeetLocation(e.target.value)}
                   disabled={meetOnline}
                   className="flex-1"
                 />
                 <label className="flex shrink-0 items-center gap-1.5 text-xs text-[var(--ink-soft)] cursor-pointer">
-                  <Switch checked={meetOnline} onCheckedChange={setMeetOnline} />
-                  ออนไลน์
-                </label>
+                  <Switch checked={meetOnline} onCheckedChange={setMeetOnline} />{tx.raw("k104")}</label>
               </div>
             </>
           ) : (
             <div className="flex flex-wrap gap-2">
               <DatePickerField value={date} onChange={setDate} className="flex-1 min-w-[140px]" />
-              <TimePickerField value={time} onChange={setTime} className="w-full sm:w-[110px] sm:shrink-0" aria-label="เวลา (ไม่บังคับ)" />
+              <TimePickerField value={time} onChange={setTime} className="w-full sm:w-[110px] sm:shrink-0" aria-label={tx.raw("k105")} />
             </div>
           )}
 
@@ -281,13 +281,13 @@ export function AddTodoDialog({
             >
               <SelectTrigger className="w-full">
                 <SelectValue>
-                  {REMINDER_OPTIONS.find((o) => o.minutes === reminderMinutes)?.label ?? "ไม่แจ้งเตือน"}
+                  {tx.label(REMINDER_OPTIONS.find((o) => o.minutes === reminderMinutes)?.label ?? "ไม่แจ้งเตือน")}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {REMINDER_OPTIONS.map((o) => (
                   <SelectItem key={o.value} value={o.value}>
-                    {o.label}
+                    {tx.label(o.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -302,8 +302,7 @@ export function AddTodoDialog({
               className="text-[var(--chart-red)] border-[var(--chart-red)]/30 hover:bg-red-50"
               onClick={handleDelete}
             >
-              <Trash2 className="h-4 w-4" /> ลบ
-            </Button>
+              <Trash2 className="h-4 w-4" />{tx.raw("k107")}</Button>
           )}
           <Button
             className={cn(
@@ -313,7 +312,7 @@ export function AddTodoDialog({
             disabled={!title.trim() || (isMeeting && meetEnd <= meetStart)}
             onClick={submit}
           >
-            {editingTodo ? "บันทึก" : isMeeting ? "สร้างประชุม" : "เพิ่มสิ่งที่ต้องทำ"}
+            {editingTodo ? tx.raw("k108") : isMeeting ? tx.raw("k92") : tx.raw("k93")}
           </Button>
         </div>
       </DialogContent>

@@ -21,6 +21,7 @@ import type {
 import type { PlanCode } from "@/modules/report_task/lib/plan";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 export interface StatusResponse {
   plan: PlanCode;
@@ -128,6 +129,7 @@ export function ApproachToggle({ approach }: { approach?: string[] }) {
 }
 
 export function LedgerRow({ r }: { r: AiInsightLedgerRecord }) {
+  const txa = useReportSharedTx();
   const meta = RECO_STATUS_META[r.status];
   const delta = r.latestValue - r.baseline;
   return (
@@ -135,10 +137,10 @@ export function LedgerRow({ r }: { r: AiInsightLedgerRecord }) {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className={cn("text-[10px] font-semibold rounded-full px-2 py-0.5 shrink-0", SEVERITY_CLASS[r.severity])}>{r.subjectName}</span>
-          <span className="truncate text-[11px] text-[var(--ink-faint)]">{METRIC_LABEL[r.metricKey]}</span>
+          <span className="truncate text-[11px] text-[var(--ink-faint)]">{txa.label(METRIC_LABEL[r.metricKey])}</span>
         </div>
         <span className={cn("text-[10px] font-semibold rounded-full px-2 py-0.5 shrink-0", meta.className)}>
-          {meta.emoji} {meta.label}
+          {meta.emoji} {txa.label(meta.label)}
         </span>
       </div>
       <p className="mt-1 text-[12px] text-[var(--ink)]">{r.detail}</p>

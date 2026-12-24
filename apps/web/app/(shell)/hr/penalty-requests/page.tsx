@@ -4,6 +4,7 @@ import { HrPage } from "@/modules/hr/components/hr-page";
 import { HR_PERMS } from "@/modules/hr/permissions";
 import { PenaltyRequestsQueue } from "./penalty-requests-queue";
 import { ScoreRequestsQueue } from "./score-requests-queue";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /**
  * คิวคำร้องขอแก้ไข/ขอส่งย้อนหลังของคะแนนรายงาน — ย้ายมาอยู่ในระบบบุคคล
@@ -13,9 +14,10 @@ import { ScoreRequestsQueue } from "./score-requests-queue";
  * (ยืนยันจากผู้ใช้ตรง ๆ, เช็คซ้ำในนี้ ไม่ได้พึ่งแค่การซ่อนเมนู)
  */
 export default async function PenaltyRequestsPage() {
+  const tx = await getAreaTx("hr-page");
   return (
     <HrPage
-      title="คำร้องขอแก้ไขคะแนน"
+      title={tx.raw("k45")}
       permission={HR_PERMS.access}
       width="max-w-none"
       load={async () => {
@@ -29,8 +31,7 @@ export default async function PenaltyRequestsPage() {
         if (!canDecide) {
           if (score.pending.length === 0 && score.decided.length === 0) {
             return (
-              <div className="rounded-2xl border border-(--line) bg-white p-6 text-sm text-(--ink-soft)">
-                ไม่มีคำขอแก้คะแนนที่รอคุณพิจารณา — คำร้องเรื่องรายงานอนุมัติได้เฉพาะ {ceo}
+              <div className="rounded-2xl border border-(--line) bg-white p-6 text-sm text-(--ink-soft)">{tx.raw("k46")}{ceo}
               </div>
             );
           }
@@ -41,7 +42,7 @@ export default async function PenaltyRequestsPage() {
           <div className="flex flex-col gap-8">
             {scoreQueue}
             <div className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold text-(--ink)">คำร้องเรื่องรายงาน · {ceo} อนุมัติ</h2>
+              <h2 className="text-sm font-semibold text-(--ink)">{tx.raw("k47")}{ceo}{tx.raw("k48")}</h2>
               <PenaltyRequestsQueue />
             </div>
           </div>

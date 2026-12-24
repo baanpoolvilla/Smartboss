@@ -2,6 +2,7 @@
 
 import { Bell } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useCalendarTx } from "@/lib/area-tx/calendar";
 
 /**
  * "เตือนก่อนเริ่ม" ของประชุม (27/10/2569) — เลือกเวลาเตือนก่อนเริ่ม + ติ๊กเตือนล่วงหน้า 1 วัน
@@ -31,14 +32,14 @@ export function MeetingReminderPicker({
   dayBefore: boolean;
   onChange: (v: { minutes: number; dayBefore: boolean }) => void;
 }) {
+  const tx = useCalendarTx();
   const known = MEETING_REMINDER_CHOICES.some((c) => c.minutes === minutes);
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-1.5 text-xs text-[var(--ink-soft)]">
-        <Bell className="h-3.5 w-3.5" /> เตือนก่อนเริ่ม
-      </div>
+        <Bell className="h-3.5 w-3.5" />{tx.raw("k388")}</div>
       <div className="flex flex-wrap gap-1.5">
-        {[...MEETING_REMINDER_CHOICES, ...(known ? [] : [{ minutes, label: `${minutes} นาที` }])].map((c) => (
+        {[...MEETING_REMINDER_CHOICES, ...(known ? [] : [{ minutes, label: tx("k389", { p0: String(minutes) }) }])].map((c) => (
           <button
             key={c.minutes}
             type="button"
@@ -50,7 +51,7 @@ export function MeetingReminderPicker({
                 : "border-[var(--line)] text-[var(--ink-soft)] hover:text-[var(--ink)]"
             )}
           >
-            {c.label}
+            {tx.label(c.label)}
           </button>
         ))}
       </div>
@@ -60,9 +61,7 @@ export function MeetingReminderPicker({
           checked={dayBefore}
           onChange={(e) => onChange({ minutes, dayBefore: e.target.checked })}
           className="h-4 w-4"
-        />
-        เตือนล่วงหน้า 1 วันด้วย
-      </label>
+        />{tx.raw("k390")}</label>
     </div>
   );
 }

@@ -25,7 +25,8 @@ export interface LeaveTypeChoice {
 }
 
 /** คำเตือนก่อนส่งคำขอสลับ ของประเภทที่เปิดกติกานี้ */
-export function swapForfeitWarning(fromDay: string, toDay: string): string {
+export function swapForfeitWarning(fromDay: string, toDay: string, en = false): string {
+  if (en) return `\n\nIf it is not approved, you must work on ${toDay}.\nIf you do not come, you also lose the day off on ${fromDay} (you must work that day).`;
   return `\n\nถ้าไม่ได้รับอนุมัติ ต้องมาทำงานวันที่ ${toDay}\nถ้าไม่มา จะเสียวันหยุด ${fromDay} ด้วย (วันนั้นต้องมาทำงาน)`;
 }
 

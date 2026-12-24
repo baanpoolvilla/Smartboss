@@ -25,10 +25,9 @@ const roleLabel = (roles: string[], en = false) => roles.map((r) => (en ? ROLE_E
 /** แก้ไขใบที่ยังรออนุมัติ — เฉพาะคนยื่น · ใบที่มีคนตัดสินแล้ว (รวมขั้นแรกของ HR) กลับไปหน้าใบ */
 export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const tx = await getTx("req");
-  const ceo = await ceoTitle();
   const session = await requireOrg();
   const { id } = await params;
-  const data = await readData("requests.edit", { id });
+  const [ceo, data] = await Promise.all([ceoTitle(), readData("requests.edit", { id })]);
   if ("redirect" in data) redirect(data.redirect);
   if ("notFound" in data) notFound();
   const { viewer, r, people, properties, workOrders, vendors, settings, me } = data;

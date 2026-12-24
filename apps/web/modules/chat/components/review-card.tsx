@@ -15,6 +15,7 @@ import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useTaskReviewSettingsStore } from "@/modules/report_task/store/task-review-settings-store";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
 import type { ChatReviewInfo, ChatTaskCard } from "../types";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 /**
  * การ์ด "เสร็จแล้ว รอตรวจ" ในห้อง "คำขออนุมัติ" (ผู้ใช้ 19/11/2569 "ให้กดยืนยันในนั้นได้เลย")
@@ -22,6 +23,7 @@ import type { ChatReviewInfo, ChatTaskCard } from "../types";
  * "ไม่ผ่าน" ต้องเลือกกำหนดส่งใหม่ (งานกลุ่มเลือกรายคน) ⇒ พาไปหน้างาน ใช้ฟอร์มเดิม
  */
 export function ReviewCard({ card }: { card: ChatTaskCard & { review: ChatReviewInfo } }) {
+  const tx = useChatTx();
   const r = card.review;
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const task = useTaskStore((s) => (r.source === "task" ? s.tasks.find((t) => t.id === card.taskId) : undefined));
@@ -49,19 +51,19 @@ export function ReviewCard({ card }: { card: ChatTaskCard & { review: ChatReview
     me !== r.submitterId &&
     // งาน: กติกาเดียวกับปุ่มบนหน้างาน · ใบแจ้งซ่อม: ห้องนี้มีแต่คนเปิดใบ server ตรวจซ้ำตอนกด
     (isWo || (!!task && isAwaitingReview(task) && (canReviewTaskRecord(task, me, reviewSettings) || isOwner(me))));
-  const who = r.submitterName ?? getUser(r.submitterId)?.name ?? "มีคน";
+  const who = r.submitterName ?? getUser(r.submitterId)?.name ?? tx.raw("k54");
 
   function pass() {
     if (!me) return;
     if (!isWo) {
       const fresh = useTaskStore.getState().tasks.find((t) => t.id === card.taskId);
       if (!fresh || !isAwaitingReview(fresh) || fresh.completedAt !== r.submittedAt) {
-        toast.error("งานนี้ถูกตรวจไปแล้ว หรือถูกส่งกลับไปแก้แล้ว");
+        toast.error(tx.raw("k434"));
         return;
       }
       useTaskStore.getState().markReviewed(card.taskId, me);
       setLocal({ status: "passed", decidedBy: me, decidedAt: new Date().toISOString() });
-      toast.success("ตรวจผ่านแล้ว");
+      toast.success(tx.raw("k435"));
       return;
     }
     startTransition(async () => {
@@ -70,25 +72,25 @@ export function ReviewCard({ card }: { card: ChatTaskCard & { review: ChatReview
       fd.set("decision", "pass");
       const res = await reviewWorkOrderAction(fd);
       if (res.error) {
-        toast.error(res.error);
+        toast.error(tx.label(res.error));
         if (res.error.includes("ไปแล้ว") || res.error.includes("ไม่ได้รอตรวจ")) setLocal({ status: "closed" });
         return;
       }
       setLocal({ status: "passed", decidedBy: me, decidedAt: new Date().toISOString() });
-      toast.success("ตรวจผ่านแล้ว — ไปขั้นบันทึกค่าใช้จ่ายต่อ");
+      toast.success(tx.raw("k436"));
     });
   }
 
   const open = state.status === "pending";
-  const by = (id?: string) => (id ? ` · ${id === me ? "คุณ" : (getUser(id)?.name ?? "")}` : "");
+  const by = (id?: string) => (id ? ` · ${id === me ? tx.raw("k59") : (getUser(id)?.name ?? "")}` : "");
   const at = (v?: string) => (v ? ` ${formatShortDate(v)}` : "");
   const decidedLine =
     state.status === "passed"
-      ? `ตรวจแล้ว ผ่าน${by(state.decidedBy)}${at(state.decidedAt)}`
+      ? tx("k437", { p0: String(by(state.decidedBy)), p1: String(at(state.decidedAt)) })
       : state.status === "failed"
-        ? `ไม่ผ่าน ส่งกลับไปแก้${by(state.decidedBy)}${at(state.decidedAt)}`
+        ? tx("k438", { p0: String(by(state.decidedBy)), p1: String(at(state.decidedAt)) })
         : state.status === "closed"
-          ? "รอบนี้ปิดไปแล้ว (เปิดงานกลับ / ส่งรอบใหม่)"
+          ? tx.raw("k439")
           : null;
   const note = local ? undefined : r.note;
 
@@ -101,23 +103,20 @@ export function ReviewCard({ card }: { card: ChatTaskCard & { review: ChatReview
     >
       <div className={cn("flex items-center gap-2 px-3 py-2 text-xs font-semibold", open ? "bg-[#e9eef8] text-(--brand-navy,#1e3a6e)" : "bg-(--bg-soft) text-(--ink-soft)")}>
         {isWo ? <Wrench className="h-4 w-4 shrink-0" aria-hidden="true" /> : <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 truncate">
-          เสร็จแล้ว รอตรวจ
-          {open && canDecide ? " · รอคุณตรวจ" : ""}
+        <span className="min-w-0 truncate">{tx.raw("k440")}{open && canDecide ? tx.raw("k441") : ""}
         </span>
-        <span className="ml-auto shrink-0 rounded border border-current px-1 text-[10px] leading-4">{isWo ? "ใบแจ้งซ่อม" : "Task"}</span>
+        <span className="ml-auto shrink-0 rounded border border-current px-1 text-[10px] leading-4">{isWo ? tx.raw("k64") : "Task"}</span>
       </div>
 
       <div className="flex flex-col gap-2 px-3 py-2.5">
         <div className="line-clamp-2 text-[15px] font-semibold text-(--ink)">{card.title}</div>
         {card.code && <div className="-mt-1.5 text-xs text-(--ink-soft)">{card.code}</div>}
         <div className="text-xs text-(--ink-soft)">
-          <b className="text-(--ink)">{who}</b> ส่งงานแล้ว{at(r.submittedAt)}
+          <b className="text-(--ink)">{who}</b>{tx.raw("k442")}{at(r.submittedAt)}
         </div>
         {card.dueDate && (
           <div className="flex items-center gap-1.5 text-sm text-(--ink-soft)">
-            <CalendarClock className="h-4 w-4" aria-hidden="true" />
-            กำหนดส่ง {formatShortDate(card.dueDate)}
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />{tx.raw("k443")}{formatShortDate(card.dueDate)}
           </div>
         )}
 
@@ -127,7 +126,7 @@ export function ReviewCard({ card }: { card: ChatTaskCard & { review: ChatReview
             {decidedLine}
           </div>
         )}
-        {note && state.status === "failed" && <div className="text-xs text-(--ink-soft)">เหตุผล: {note}</div>}
+        {note && state.status === "failed" && <div className="text-xs text-(--ink-soft)">{tx.raw("k70")}{note}</div>}
 
         {canDecide && (
           <div className="flex gap-2">
@@ -136,23 +135,17 @@ export function ReviewCard({ card }: { card: ChatTaskCard & { review: ChatReview
               onClick={pass}
               disabled={pending}
               className="h-10 flex-1 rounded-lg bg-(--brand-navy,#1e3a6e) text-sm font-semibold text-white disabled:opacity-60"
-            >
-              ผ่าน
-            </button>
+            >{tx.raw("k444")}</button>
             <Link
               href={card.link}
               className="flex h-10 flex-1 items-center justify-center rounded-lg border border-[#e3a59f] text-sm font-semibold text-[#b42318]"
-            >
-              ไม่ผ่าน…
-            </Link>
+            >{tx.raw("k445")}</Link>
           </div>
         )}
-        {canDecide && <div className="-mt-1 text-[11px] text-(--ink-soft)">ไม่ผ่าน: เปิดหน้างานเพื่อใส่เหตุผลและกำหนดส่งใหม่</div>}
+        {canDecide && <div className="-mt-1 text-[11px] text-(--ink-soft)">{tx.raw("k446")}</div>}
       </div>
 
-      <Link href={card.link} className="flex items-center justify-between border-t border-(--line) px-3 py-2 text-sm font-semibold text-(--brand-navy,#1e3a6e) hover:bg-(--bg-soft)">
-        ดูรายละเอียด
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      <Link href={card.link} className="flex items-center justify-between border-t border-(--line) px-3 py-2 text-sm font-semibold text-(--brand-navy,#1e3a6e) hover:bg-(--bg-soft)">{tx.raw("k79")}<ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
     </div>
   );

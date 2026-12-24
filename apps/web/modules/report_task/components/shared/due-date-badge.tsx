@@ -5,6 +5,7 @@ import { dueUrgency, effectiveDueDate } from "@/modules/report_task/lib/task-fla
 import { formatShortDate, daysUntil } from "@/modules/report_task/lib/format";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Task } from "@/modules/report_task/types";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 /**
  * Due date as a compact, single-line chip with a calendar icon. Normal dates read
@@ -12,6 +13,7 @@ import type { Task } from "@/modules/report_task/types";
  * the slip is obvious at a glance — never wrapping to two lines.
  */
 export function DueDateBadge({ task, className, compact }: { task: Task; className?: string; compact?: boolean }) {
+  const tx = useBoardTx();
   const urgency = dueUrgency(task);
   const date = formatShortDate(effectiveDueDate(task));
 
@@ -29,10 +31,10 @@ export function DueDateBadge({ task, className, compact }: { task: Task; classNa
           compact ? "text-[var(--ink-soft)]" : "text-[var(--ink)]",
           className
         )}
-        title={compact ? `กำหนดส่ง ${date}` : undefined}
+        title={compact ? tx("k428", { p0: String(date) }) : undefined}
       >
         <CalendarDays className="h-3 w-3" />
-        {compact ? date : `กำหนดส่ง ${date}`}
+        {compact ? date : tx("k428", { p0: String(date) })}
       </span>
     );
   }
@@ -49,7 +51,7 @@ export function DueDateBadge({ task, className, compact }: { task: Task; classNa
       >
         <CalendarClock className="h-3 w-3" />
         {date}
-        <span className="opacity-70">· {left === 0 ? "วันนี้" : `อีก ${left} ว`}</span>
+        <span className="opacity-70">· {left === 0 ? tx.raw("k429") : tx("k430", { p0: String(left) })}</span>
       </span>
     );
   }
@@ -66,7 +68,7 @@ export function DueDateBadge({ task, className, compact }: { task: Task; classNa
     >
       <CalendarX2 className="h-3 w-3" />
       {date}
-      <span className="ml-0.5 rounded bg-red-600 text-white font-semibold px-1 py-px tabular-nums">เลย {over} ว</span>
+      <span className="ml-0.5 rounded bg-red-600 text-white font-semibold px-1 py-px tabular-nums">{tx.raw("k431")}{over}{tx.raw("k432")}</span>
     </span>
   );
 }

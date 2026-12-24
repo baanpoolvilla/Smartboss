@@ -5,6 +5,7 @@ import { CalendarDays, ClipboardList } from "lucide-react";
 
 import { getUser } from "@/modules/report_task/lib/directory";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 
 /**
  * การ์ดงานในเธรดของห้องรีพอร์ต (ผู้ใช้ 8/11/2569 ตามที่ Os-Thanonchai ขอ "ให้แสดงในหน้าที่สนทนาอยู่ เหมือน Microsoft")
@@ -12,8 +13,9 @@ import { useTaskStore } from "@/modules/report_task/store/task-store";
  * ข้อมูลสดจากรายการงานของเครื่อง (เปลี่ยนสถานะแล้วการ์ดเปลี่ยนตาม) · หาไม่เจอ (ไม่มีสิทธิ์เห็น/ถูกลบ) ใช้ชื่อที่จดไว้ตอนสร้าง
  */
 export function ReportTaskCard({ taskId, title, onOpen }: { taskId: string; title: string; onOpen?: (taskId: string) => void }) {
+  const tx = useReportFeedTx();
   const task = useTaskStore((s) => s.tasks.find((t) => t.id === taskId));
-  const names = (task?.assigneeIds ?? []).map((id) => getUser(id)?.name ?? "ไม่ทราบชื่อ");
+  const names = (task?.assigneeIds ?? []).map((id) => getUser(id)?.name ?? tx.raw("k59"));
   const group = !!task && task.taskMode === "group" && task.assigneeIds.length > 1;
   const doneCount = task?.completedAssigneeIds?.length ?? 0;
   const [today] = useState(() => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10));
@@ -23,37 +25,36 @@ export function ReportTaskCard({ taskId, title, onOpen }: { taskId: string; titl
   const status = !task
     ? null
     : task.status === "done"
-      ? { text: "เสร็จแล้ว", cls: "bg-slate-100 text-slate-700" }
+      ? { text: tx.raw("k468"), cls: "bg-slate-100 text-slate-700" }
       : late
-        ? { text: "เลยกำหนด", cls: "bg-red-50 text-red-700" }
+        ? { text: tx.raw("k469"), cls: "bg-red-50 text-red-700" }
         : task.status === "in_progress"
-          ? { text: "กำลังทำ", cls: "bg-amber-50 text-amber-800" }
-          : { text: "ยังไม่เริ่ม", cls: "bg-[var(--bg-soft)] text-[var(--ink-soft)]" };
+          ? { text: tx.raw("k470"), cls: "bg-amber-50 text-amber-800" }
+          : { text: tx.raw("k471"), cls: "bg-[var(--bg-soft)] text-[var(--ink-soft)]" };
   const due = /^\d{4}-\d{2}-\d{2}$/.test(dueDay)
-    ? new Date(`${dueDay}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(`${dueDay}T00:00:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "numeric" })
     : null;
 
   return (
     <div className="mt-1.5 max-w-md rounded-lg border border-[var(--line)] bg-white p-3 shadow-sm dark:bg-transparent" data-testid="report-task-card">
       <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink-soft)]">
-        <ClipboardList className="h-4 w-4 text-[var(--brand-navy)]" aria-hidden="true" />
-        งาน{task?.code ? ` · ${task.code}` : ""}
+        <ClipboardList className="h-4 w-4 text-[var(--brand-navy)]" aria-hidden="true" />{tx.raw("k472")}{task?.code ? ` · ${task.code}` : ""}
         {status && <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold ${status.cls}`}>{status.text}</span>}
       </div>
       <p className="mt-1.5 text-[15px] font-semibold leading-snug text-[var(--ink)]">{task?.title ?? title}</p>
       {task ? (
         <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[13px]">
-          <dt className="text-[var(--ink-soft)]">มอบหมายให้:</dt>
+          <dt className="text-[var(--ink-soft)]">{tx.raw("k473")}</dt>
           <dd className="min-w-0 text-[var(--ink)]">{names.join(", ") || "—"}</dd>
           {group && (
             <>
-              <dt className="text-[var(--ink-soft)]">ความคืบหน้า:</dt>
-              <dd className="text-[var(--ink)]">{doneCount}/{task.assigneeIds.length} คนเสร็จแล้ว</dd>
+              <dt className="text-[var(--ink-soft)]">{tx.raw("k474")}</dt>
+              <dd className="text-[var(--ink)]">{doneCount}/{task.assigneeIds.length}{tx.raw("k475")}</dd>
             </>
           )}
         </dl>
       ) : (
-        <p className="mt-1 text-[13px] text-[var(--ink-soft)]">เปิดดูรายละเอียดในหน้างาน</p>
+        <p className="mt-1 text-[13px] text-[var(--ink-soft)]">{tx.raw("k476")}</p>
       )}
       <div className="mt-2.5 flex items-center justify-between gap-2">
         {due ? (
@@ -68,9 +69,7 @@ export function ReportTaskCard({ taskId, title, onOpen }: { taskId: string; titl
             type="button"
             onClick={() => onOpen(taskId)}
             className="h-9 rounded-md border border-[var(--line)] bg-white px-3 text-sm font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)] dark:bg-transparent"
-          >
-            เปิดงาน
-          </button>
+          >{tx.raw("k477")}</button>
         )}
       </div>
     </div>

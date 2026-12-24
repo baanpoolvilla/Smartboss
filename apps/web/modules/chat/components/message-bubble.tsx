@@ -27,6 +27,7 @@ import { useWorkOrderAccessStore } from "@/modules/report_task/store/work-order-
 import { MessageText } from "./message-text";
 import { EditedBadge, MessageEditBox } from "./message-edit";
 import { useBackToClose, useBackToCloseOnTouch } from "@/lib/back-to-close";
+import { useChatTx } from "@/lib/area-tx/chat";
 
 // ─── ไฟล์แนบ ───────────────────────────────────────────────────────────────
 
@@ -55,16 +56,18 @@ function RetryImage({ src, alt, className, style }: { src: string; alt: string; 
 
 /** ช่องแทนรูป/วิดีโอที่หมดอายุแล้ว (ไฟล์ถูกลบ) — แบบ LINE */
 function ExpiredTile({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  const tx = useChatTx();
   return (
     <span className={cn("flex flex-col items-center justify-center gap-1 bg-black/5 text-(--ink-soft)", className)} style={style}>
       <ImageOff className="h-5 w-5" />
-      <span className="text-[11px]">หมดอายุแล้ว</span>
+      <span className="text-[11px]">{tx.raw("k329")}</span>
     </span>
   );
 }
 
 /** ป้ายเตือนก่อนหมดอายุ — ขึ้นเมื่อเหลือไม่เกิน 7 วัน ให้ทันบันทึกลงอัลบั้ม */
 function ExpiryBadge({ items }: { items: ChatAttachment[] }) {
+  const tx = useChatTx();
   const at = items.find((a) => a.expiresAt && !a.expired)?.expiresAt;
   if (!at) return null;
   const days = daysUntilExpiry(at);
@@ -72,7 +75,7 @@ function ExpiryBadge({ items }: { items: ChatAttachment[] }) {
   return (
     <span className="pointer-events-none absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] text-white">
       <Hourglass className="h-3 w-3" />
-      {days === 0 ? "หมดอายุวันนี้" : `หมดอายุใน ${days} วัน`}
+      {days === 0 ? tx.raw("k313") : tx("k314", { p0: String(days) })}
     </span>
   );
 }
@@ -92,6 +95,7 @@ function isJumboEmoji(body: string): boolean {
 }
 
 function MediaGrid({ items, onOpen }: { items: ChatAttachment[]; onOpen: (index: number) => void }) {
+  const tx = useChatTx();
   if (items.length === 1) {
     const a = items[0]!;
     if (a.expired) return <ExpiredTile className="h-28 w-44 rounded-2xl" />;
@@ -105,7 +109,7 @@ function MediaGrid({ items, onOpen }: { items: ChatAttachment[]; onOpen: (index:
         onClick={() => onOpen(0)}
         className="relative block overflow-hidden rounded-2xl bg-black/5"
         style={{ width: w, height: h, maxWidth: "100%" }}
-        aria-label={a.kind === "video" ? "เปิดวิดีโอ" : "ดูรูปเต็ม"}
+        aria-label={a.kind === "video" ? tx.raw("k330") : tx.raw("k51")}
       >
         <ExpiryBadge items={items} />
         {a.kind === "video" ? (
@@ -138,7 +142,7 @@ function MediaGrid({ items, onOpen }: { items: ChatAttachment[]; onOpen: (index:
           type="button"
           onClick={() => onOpen(i)}
           className={cn("relative aspect-square bg-black/5", shown.length === 3 && i === 0 && "col-span-2 aspect-[2/1]")}
-          aria-label="ดูรูปเต็ม"
+          aria-label={tx.raw("k51")}
         >
           {a.kind === "video" ? (
             <>
@@ -159,17 +163,18 @@ function MediaGrid({ items, onOpen }: { items: ChatAttachment[]; onOpen: (index:
 }
 
 function VoicePlayer({ a, mine }: { a: ChatAttachment; mine: boolean }) {
+  const tx = useChatTx();
   if (a.expired) {
     return (
       <span className={cn("flex items-center gap-1.5 rounded-2xl px-3 py-2 text-[13px]", mine ? "bg-(--chat-bubble-me) text-(--chat-bubble-me-ink) opacity-70" : "bg-(--chat-bubble-other) text-(--ink-soft)")}>
-        <MicOff className="h-4 w-4" /> ข้อความเสียงหมดอายุแล้ว
-      </span>
+        <MicOff className="h-4 w-4" />{tx.raw("k331")}</span>
     );
   }
   return <LiveVoicePlayer a={a} mine={mine} />;
 }
 
 function LiveVoicePlayer({ a, mine }: { a: ChatAttachment; mine: boolean }) {
+  const tx = useChatTx();
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
@@ -191,7 +196,7 @@ function LiveVoicePlayer({ a, mine }: { a: ChatAttachment; mine: boolean }) {
           else el.pause();
         }}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--chat-accent) text-white"
-        aria-label={playing ? "หยุด" : "เล่นข้อความเสียง"}
+        aria-label={playing ? tx.raw("k332") : tx.raw("k333")}
       >
         {playing ? <Pause className="h-4 w-4" fill="currentColor" /> : <Play className="h-4 w-4 translate-x-px" fill="currentColor" />}
       </button>
@@ -235,6 +240,7 @@ const FILE_COLORS: Record<string, string> = {
 };
 
 function FileCard({ a }: { a: ChatAttachment }) {
+  const tx = useChatTx();
   const ext = a.name.split(".").pop()?.toLowerCase() ?? "";
   const color = FILE_COLORS[ext] ?? "#64748b";
   // รูปหน้าแรกของเอกสาร — แบบเดียวกับห้องรายงาน โหลดไม่ขึ้นก็เหลือแถวชื่อไฟล์เหมือนเดิม
@@ -247,7 +253,7 @@ function FileCard({ a }: { a: ChatAttachment }) {
     <div className="flex w-64 max-w-full flex-col overflow-hidden rounded-2xl border border-(--line) bg-(--bg) hover:bg-(--bg-soft)">
       {previewing && <FilePreview file={{ url: a.url, name: a.name, size: a.size }} onClose={() => setPreviewing(false)} />}
       {thumb && !thumbFailed && (
-        <button type="button" onClick={open} className="block h-44 w-full cursor-pointer border-b border-(--line) bg-white" title="ดูไฟล์">
+        <button type="button" onClick={open} className="block h-44 w-full cursor-pointer border-b border-(--line) bg-white" title={tx.raw("k334")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={thumb}
@@ -264,7 +270,7 @@ function FileCard({ a }: { a: ChatAttachment }) {
         type="button"
         onClick={open}
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-1.5 py-1 text-left"
-        title="ดูไฟล์"
+        title={tx.raw("k334")}
         data-testid="chat-file-open"
       >
         <span className="flex h-10 w-9 shrink-0 flex-col items-center justify-center rounded-md text-white" style={{ backgroundColor: color }}>
@@ -280,8 +286,8 @@ function FileCard({ a }: { a: ChatAttachment }) {
         href={downloadUrl(a)}
         onClick={(e) => e.stopPropagation()}
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)"
-        aria-label="ดาวน์โหลด"
-        title="ดาวน์โหลด"
+        aria-label={tx.raw("k320")}
+        title={tx.raw("k320")}
       >
         <Download className="h-4 w-4" />
       </a>
@@ -319,6 +325,7 @@ function ActionMenu({
   /** แก้ไขข้อความของตัวเอง — ไม่ส่ง = ไม่มีปุ่ม */
   onEdit?: () => void;
 }) {
+  const tx = useChatTx();
   const [confirmUnsend, setConfirmUnsend] = useState(false);
   const [sharing, setSharing] = useState(false);
   const canOpenWorkOrder = useWorkOrderAccessStore((s) => s.canOpen);
@@ -378,27 +385,24 @@ function ActionMenu({
           />
         </div>
         <button type="button" className={item} onClick={() => { onReply(); onClose(); }}>
-          <CornerUpLeft className="h-4 w-4 text-(--ink-soft)" /> ตอบกลับ
-        </button>
+          <CornerUpLeft className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k335")}</button>
         {message.body && (
           <button
             type="button"
             className={item}
             onClick={() => {
               navigator.clipboard?.writeText(message.body ?? "").then(
-                () => toast.success("คัดลอกแล้ว"),
-                () => toast.error("คัดลอกไม่สำเร็จ")
+                () => toast.success(tx.raw("k288")),
+                () => toast.error(tx.raw("k289"))
               );
               onClose();
             }}
           >
-            <Copy className="h-4 w-4 text-(--ink-soft)" /> คัดลอก
-          </button>
+            <Copy className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k290")}</button>
         )}
         {canShare && (
           <button type="button" className={item} onClick={() => setSharing(true)} data-testid="chat-share">
-            <Share2 className="h-4 w-4 text-(--ink-soft)" /> แชร์
-          </button>
+            <Share2 className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k336")}</button>
         )}
         {/* เก็บลงคลัง Keep (แบบ LINE) — ห้อง Keep Memo เก็บให้อัตโนมัติอยู่แล้ว ไม่ต้องมีปุ่ม */}
         {canKeep && (
@@ -408,8 +412,8 @@ function ActionMenu({
             onClick={() => {
               onClose();
               keepMessage(message.channelId, message.id).then(
-                (r) => toast.success(r.added > 0 ? "บันทึกใน Keep แล้ว" : "อยู่ใน Keep แล้ว"),
-                (err) => toast.error(err instanceof Error ? err.message : "บันทึกใน Keep ไม่สำเร็จ")
+                (r) => toast.success(r.added > 0 ? tx.raw("k337") : tx.raw("k338")),
+                (err) => toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k339"))
               );
             }}
           >
@@ -425,8 +429,7 @@ function ActionMenu({
               requestCreateTask({ channelId: message.channelId, message });
             }}
           >
-            <ClipboardList className="h-4 w-4 text-(--ink-soft)" /> เปิดเป็นงาน
-          </button>
+            <ClipboardList className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k340")}</button>
         )}
         {canOpenWorkOrder && canOpenAsTask(message) && (
           <button
@@ -437,33 +440,28 @@ function ActionMenu({
               requestCreateWorkOrder({ channelId: message.channelId, message });
             }}
           >
-            <Wrench className="h-4 w-4 text-(--ink-soft)" /> เปิดใบแจ้งซ่อม
-          </button>
+            <Wrench className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k341")}</button>
         )}
         {onEdit && (
           <button type="button" className={item} onClick={() => { onEdit(); onClose(); }}>
-            <Pencil className="h-4 w-4 text-(--ink-soft)" /> แก้ไขข้อความ
-          </button>
+            <Pencil className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k342")}</button>
         )}
         {canPin && (
           <button type="button" className={item} onClick={() => { onPin(); onClose(); }}>
-            <Megaphone className="h-4 w-4 text-(--ink-soft)" /> ปักเป็นประกาศ
-          </button>
+            <Megaphone className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k343")}</button>
         )}
         {(mine || canManage) &&
           message.kind !== "note" &&
           (confirmUnsend ? (
             <button type="button" className={cn(item, "font-medium text-(--danger)")} onClick={() => { onUnsend(); onClose(); }}>
-              <Trash2 className="h-4 w-4" /> กดอีกครั้งเพื่อยืนยันยกเลิกข้อความ
-            </button>
+              <Trash2 className="h-4 w-4" />{tx.raw("k344")}</button>
           ) : (
             <button type="button" className={cn(item, "text-(--danger)")} onClick={() => setConfirmUnsend(true)}>
-              <Trash2 className="h-4 w-4" /> {mine ? "ยกเลิกข้อความ" : "ลบข้อความนี้ (แอดมิน)"}
+              <Trash2 className="h-4 w-4" /> {mine ? tx.raw("k345") : tx.raw("k346")}
             </button>
           ))}
         <button type="button" className={cn(item, "justify-center sm:hidden")} onClick={onClose}>
-          <X className="h-4 w-4 text-(--ink-soft)" /> ปิด
-        </button>
+          <X className="h-4 w-4 text-(--ink-soft)" />{tx.raw("k298")}</button>
       </div>
       {sharing && (
         <ShareMessageDialog body={message.body ?? null} attachments={message.attachments} fromChannelId={message.channelId} onClose={onClose} />
@@ -519,6 +517,7 @@ function ReactionChip({
   alignEnd: boolean;
   onToggle: () => void;
 }) {
+  const tx = useChatTx();
   const [open, setOpen] = useState(false);
   useBackToCloseOnTouch(open, () => setOpen(false)); // มือถือ: ปุ่มย้อนกลับปิดรายชื่อคนกดอิโมจิก่อน
   const lastPointer = useRef<string>("mouse");
@@ -564,7 +563,7 @@ function ReactionChip({
           if (lastPointer.current === "mouse") onToggle();
           else setOpen((v) => !v);
         }}
-        aria-label={`${emoji} ${userIds.length} คน — ดูว่าใครกด`}
+        aria-label={tx("k347", { p0: String(emoji), p1: String(userIds.length) })}
         aria-expanded={open}
         className={cn(
           // ป้ายเล็กลอยเกาะมุมบับเบิล แบบ LINE/Messenger — ไม่มีกรอบแข็ง ใช้เงานุ่ม ๆ แทน
@@ -580,19 +579,18 @@ function ReactionChip({
       {open && (
         <div
           role="dialog"
-          aria-label={`คนที่กด ${emoji}`}
+          aria-label={tx("k348", { p0: String(emoji) })}
           className={cn(
             "absolute bottom-full z-30 mb-1.5 w-max min-w-36 max-w-56 rounded-xl border border-(--line) bg-(--bg) py-1.5 shadow-lg",
             alignEnd ? "right-0" : "left-0"
           )}
         >
           <p className="px-3 pb-1 text-[11px] text-(--ink-soft)">
-            <span className="text-sm">{emoji}</span> · {userIds.length} คน
-          </p>
+            <span className="text-sm">{emoji}</span> · {userIds.length}{tx.raw("k155")}</p>
           <ul className="max-h-48 overflow-y-auto">
             {people.map((id) => {
               const u = users[id];
-              const name = id === meId ? "คุณ" : (u?.name ?? "สมาชิก");
+              const name = id === meId ? tx.raw("k59") : (u?.name ?? tx.raw("k142"));
               return (
                 <li key={id} className="flex items-center gap-2 px-3 py-1">
                   <ChatAvatar name={u?.name ?? name} src={u?.avatarUrl} colorKey={id} className="h-5 w-5 text-[9px]" />
@@ -610,7 +608,7 @@ function ReactionChip({
               }}
               className="mx-1.5 mt-1 w-[calc(100%-0.75rem)] rounded-lg px-2 py-1.5 text-left text-[12px] text-(--chat-accent-strong) hover:bg-(--bg-soft)"
             >
-              {mineReact ? `ยกเลิก ${emoji} ของฉัน` : `กด ${emoji} ด้วย`}
+              {mineReact ? tx("k349", { p0: String(emoji) }) : tx("k350", { p0: String(emoji) })}
             </button>
           )}
         </div>
@@ -620,6 +618,7 @@ function ReactionChip({
 }
 
 export const MessageBubble = memo(function MessageBubble(props: MessageBubbleProps) {
+  const tx = useChatTx();
   const { message: m, meId, users, firstInGroup, readLabel, highlighted } = props;
   const [menuOpen, setMenuOpenState] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -656,7 +655,7 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
   if (m.deleted) {
     return (
       <div className="chat-row flex justify-center px-4 py-1">
-        <span className="text-[11.5px] text-(--chat-meta)">{mine ? "คุณ" : firstName(author?.name) || "สมาชิก"} ยกเลิกข้อความ</span>
+        <span className="text-[11.5px] text-(--chat-meta)">{mine ? tx.raw("k59") : firstName(author?.name) || tx.raw("k142")}{tx.raw("k351")}</span>
       </div>
     );
   }
@@ -682,7 +681,7 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
 
   const meta = (
     <div className={cn("flex shrink-0 flex-col justify-end pb-0.5 text-[10.5px] leading-tight text-(--chat-meta)", mine ? "items-end" : "items-start")}>
-      {m.status === "sending" && <Clock className="mb-0.5 h-3 w-3" aria-label="กำลังส่ง" />}
+      {m.status === "sending" && <Clock className="mb-0.5 h-3 w-3" aria-label={tx.raw("k352")} />}
       {!local && readLabel && (
         <button type="button" onClick={() => props.onShowReaders(m)} className="hover:underline">
           {readLabel}
@@ -723,10 +722,10 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
                     className="mb-1.5 block w-full rounded-lg border-l-[3px] border-(--chat-accent) bg-black/5 px-2 py-1 text-left text-[12px]"
                   >
                     <span className="block font-semibold text-(--chat-accent-strong)">
-                      {m.replyTo.authorId === meId ? "คุณ" : (users[m.replyTo.authorId]?.name ?? "สมาชิก")}
+                      {m.replyTo.authorId === meId ? tx.raw("k59") : (users[m.replyTo.authorId]?.name ?? tx.raw("k142"))}
                     </span>
                     <span className="line-clamp-2 opacity-75">
-                      {m.replyTo.deleted ? "ข้อความถูกยกเลิกแล้ว" : m.replyTo.body || attachmentLabel(m.replyTo.attachmentKind)}
+                      {m.replyTo.deleted ? tx.raw("k353") : m.replyTo.body || attachmentLabel(m.replyTo.attachmentKind, tx.en)}
                     </span>
                   </button>
                 )}
@@ -784,7 +783,7 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
       )}
 
       <div className={cn("flex min-w-0 max-w-[78%] flex-col sm:max-w-[65%]", mine && "items-end")}>
-        {!mine && firstInGroup && <span className="mb-0.5 px-1 text-[11.5px] text-(--ink-soft)">{author?.name ?? "สมาชิก"}</span>}
+        {!mine && firstInGroup && <span className="mb-0.5 px-1 text-[11.5px] text-(--ink-soft)">{author?.name ?? tx.raw("k142")}</span>}
 
         {/* min-w-0 max-w-full: ไม่งั้นแถวนี้ยืดตามข้อความยาวติดกันไม่มีเว้นวรรค (ttttt…)
             จนกรอบข้อความล้นออกนอกจอ ทั้งที่คอลัมน์ข้างนอกจำกัดไว้ 65–78% */}
@@ -835,13 +834,13 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
           {/* ปุ่มลัดตอนชี้เมาส์ (คอม) — มือถือใช้กดค้างแทน */}
           {!local && (
             <div className="mb-1 hidden shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 sm:flex">
-              <button type="button" onClick={() => props.onReply(m)} className="flex h-7 w-7 items-center justify-center rounded-full text-(--ink-soft) hover:bg-black/5" aria-label="ตอบกลับ" title="ตอบกลับ">
+              <button type="button" onClick={() => props.onReply(m)} className="flex h-7 w-7 items-center justify-center rounded-full text-(--ink-soft) hover:bg-black/5" aria-label={tx.raw("k354")} title={tx.raw("k354")}>
                 <CornerUpLeft className="h-4 w-4" />
               </button>
-              <button type="button" onClick={(e) => setMenuOpen(true, e.currentTarget.getBoundingClientRect())} className="flex h-7 w-7 items-center justify-center rounded-full text-(--ink-soft) hover:bg-black/5" aria-label="กดอีโมจิ" title="กดอีโมจิ">
+              <button type="button" onClick={(e) => setMenuOpen(true, e.currentTarget.getBoundingClientRect())} className="flex h-7 w-7 items-center justify-center rounded-full text-(--ink-soft) hover:bg-black/5" aria-label={tx.raw("k355")} title={tx.raw("k355")}>
                 <SmilePlus className="h-4 w-4" />
               </button>
-              <button type="button" onClick={(e) => setMenuOpen(true, e.currentTarget.getBoundingClientRect())} className="flex h-7 w-7 items-center justify-center rounded-full text-(--ink-soft) hover:bg-black/5" aria-label="เพิ่มเติม" title="เพิ่มเติม">
+              <button type="button" onClick={(e) => setMenuOpen(true, e.currentTarget.getBoundingClientRect())} className="flex h-7 w-7 items-center justify-center rounded-full text-(--ink-soft) hover:bg-black/5" aria-label={tx.raw("k356")} title={tx.raw("k356")}>
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </div>
@@ -868,8 +867,8 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
           <button
             type="button"
             onClick={() => props.onShowReaders(m)}
-            title={`อ่านถึงตรงนี้: ${props.seenBy.map((id) => users[id]?.name ?? "สมาชิก").join(", ")}`}
-            aria-label={`อ่านถึงตรงนี้ ${props.seenBy.length} คน`}
+            title={tx("k357", { p0: String(props.seenBy.map((id) => users[id]?.name ?? tx.raw("k142")).join(", ")) })}
+            aria-label={tx("k358", { p0: String(props.seenBy.length) })}
             className={cn("mt-1 flex items-center", mine ? "self-end" : "self-start")}
           >
             <span className="flex -space-x-1">
@@ -889,13 +888,9 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
 
         {m.status === "failed" && (
           <div className="mt-1 flex items-center gap-2 text-[11.5px] text-(--danger)">
-            <AlertCircle className="h-3.5 w-3.5" /> ส่งไม่สำเร็จ
-            <button type="button" onClick={() => props.onRetry(clientId)} className="flex items-center gap-1 font-medium underline-offset-2 hover:underline">
-              <RotateCw className="h-3 w-3" /> ส่งใหม่
-            </button>
-            <button type="button" onClick={() => props.onDiscard(clientId)} className="text-(--ink-soft) hover:underline">
-              ลบทิ้ง
-            </button>
+            <AlertCircle className="h-3.5 w-3.5" />{tx.raw("k359")}<button type="button" onClick={() => props.onRetry(clientId)} className="flex items-center gap-1 font-medium underline-offset-2 hover:underline">
+              <RotateCw className="h-3 w-3" />{tx.raw("k360")}</button>
+            <button type="button" onClick={() => props.onDiscard(clientId)} className="text-(--ink-soft) hover:underline">{tx.raw("k361")}</button>
           </div>
         )}
       </div>

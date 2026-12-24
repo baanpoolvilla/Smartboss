@@ -5,6 +5,7 @@ import { hasPermission, requireOrg } from "@smartboss/auth";
 import { LauncherPage } from "@/components/shell/launcher-page";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { ROLE_FIRST_DAY, guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
+import { RightsList } from "@/components/shell/rights-list";
 import { TeachButton } from "@/components/tour/teach-button";
 
 /**
@@ -15,20 +16,24 @@ export const dynamic = "force-dynamic";
 
 const LABEL = (boss: string): Record<GuideRole, string> => ({ boss, it: "IT / ผู้ดูแลระบบ", manager: "หัวหน้า", hr: "ฝ่ายบุคคล", staff: "พนักงาน" });
 
+const ROLE_CODE: Record<GuideRole, string> = { boss: "CEO", it: "ADMIN", manager: "MANAGER", hr: "HR_OFFICER", staff: "STAFF" };
+
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const session = await requireOrg();
 
   const { role } = await searchParams;  const _data = await readData("account.welcome", {  });
-  const { org, me, boss } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { org, me, boss, clock, self, rights } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   const mine = guideRoleOf(session.roles);
   const canBrowse = hasPermission(session, ADMIN_PERMS.orgManage);
   const show: GuideRole = canBrowse && role && role in ROLE_FIRST_DAY ? (role as GuideRole) : mine;
   const guide = ROLE_FIRST_DAY[show];
   const labels = LABEL(boss);
+  const shown = !rights ? null : show === mine && !role ? rights.mine : (rights.byRole[ROLE_CODE[show]] ?? null);
+  const yours = !!rights && shown === rights.mine;
   return (
     <LauncherPage title="วันแรกของคุณ" width="max-w-3xl">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4" data-tour-hold={self ? "" : undefined}>
         <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5">
           <p className="m-0 text-lg font-semibold text-(--ink)" data-testid="welcome-title">
             ยินดีต้อนรับ{me ? ` คุณ${me.name}` : ""} สู่ {org?.name ?? "SmartBoss"}
@@ -36,8 +41,18 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           <p className="m-0 mt-1 text-sm text-(--ink-soft)">
             {guide.title} · {guide.intro}
           </p>
-          <div className="mt-3">
-            <TeachButton tour={`role:${show}`} label="พาฉันทำทีละข้อ" primary testid="welcome-teach-all" />
+          {clock === "waiting" && show === mine && (
+            <p className="m-0 mt-2 text-sm text-(--tone-warn)" data-testid="welcome-clock-waiting">
+              ยังลงเวลาไม่ได้ เพราะบริษัทยังไม่ได้ปักหมุดที่ทำงาน แจ้งคนที่ชวนคุณเข้ามาให้ตั้งก่อน
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {clock === "ready" && show === mine && (
+              <Link href="/hr/clock" data-testid="welcome-clock" className="inline-flex min-h-11 items-center justify-center rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white hover:brightness-110">
+                ลงเวลาเข้างานเลย
+              </Link>
+            )}
+            <TeachButton tour={`role:${show}`} label="พาฉันทำทีละข้อ" primary={!(clock === "ready" && show === mine)} testid="welcome-teach-all" />
           </div>
         </div>
         {canBrowse && (
@@ -57,11 +72,11 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
           {guide.steps.map((s, i) => (
             <li key={s.title} className="flex flex-wrap items-center gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-(--bg-soft) text-sm font-bold text-(--ink)">{i + 1}</span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 basis-[60%]">
                 <span className="block text-sm font-semibold text-(--ink)">{s.title}</span>
                 <span className="block text-xs text-(--ink-soft)">{s.why}</span>
               </span>
-              <span className="flex flex-wrap items-center gap-2">
+              <span className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-11">
                 {s.points?.length ? <TeachButton tour={`role:${show}`} step={i + 1} testid="welcome-teach" /> : null}
                 <Link href={s.href} className="inline-flex items-center gap-1 rounded-(--radius) px-2 py-1.5 text-sm font-semibold text-(--ink-soft) hover:bg-(--bg-soft)">
                   {s.action} <ChevronRight className="h-4 w-4" />
@@ -70,6 +85,17 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             </li>
           ))}
         </ol>
+        {shown && (
+          <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5" data-testid="welcome-rights">
+            <h2 className="m-0 mb-3 text-base font-semibold text-(--ink)">{yours ? "สิทธิ์ของคุณ" : `สิทธิ์ของ${labels[show]}`}</h2>
+            <RightsList rights={shown} you={yours} />
+            {canBrowse && (
+              <Link href="/admin/roles" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-(--brand-navy) underline">
+                เปลี่ยนสิทธิ์ของแต่ละตำแหน่ง
+              </Link>
+            )}
+          </section>
+        )}
         <Link href="/" className="self-start text-sm text-(--ink-soft) underline">
           ไปหน้าแรก
         </Link>

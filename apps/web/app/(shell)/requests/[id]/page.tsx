@@ -1,3 +1,4 @@
+import { emailLabel } from "@/lib/no-email";
 import { requestsPage, ceoTitle } from "@/lib/data-api/remote";
 import Link from "next/link";
 import { callData } from "@/lib/data-api/call";
@@ -109,8 +110,7 @@ async function Files({ files, title, flagsFor }: { files: Attachment[]; title: s
 export default async function RequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string; edited?: string }> }) {
   const tx = await getTx("req");
   const en = tx.raw("lang") === "en";
-  const ceo = await ceoTitle();
-  const { session, viewer } = await requestsPage();
+  const [ceo, { session, viewer }] = await Promise.all([ceoTitle(), requestsPage()]);
   const { id } = await params;
   const sp = await searchParams;
   const orgId = session.orgId;
@@ -119,19 +119,23 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const { r, events, settings, balances, dups } = loaded;
   // ยอด OT พนักงานประจำ: คนที่ไม่ใช่เจ้าตัว/CEO/ผู้ดูแลเงินเดือนเห็นแค่ชั่วโมง (lib/pay-privacy.ts)
   // ตัวเลขที่ส่งลงหน้าเว็บมาจาก `shown` (ถูกตัดแล้ว) — `r` ใช้คิดขั้นตอนฝั่งเซิร์ฟเวอร์เท่านั้น
-  const privacy = await callData("payPrivacy");
+  // ไม่ขึ้นต่อกัน อ่านพร้อมกัน (ผ่าน API กลางแต่ละตัวคือหนึ่งคำขอ) — ทำหลังผ่านด่านสิทธิ์ของใบแล้วเท่านั้น
+  const [privacy, scanNote, holderUsers, periodConfig, vendor] = await Promise.all([
+    callData("payPrivacy"),
+    callData("otScanNote", r),
+    callData("pettyHolders"),
+    callData("scorePeriodConfig"),
+    r.vendorId ? callData("requestVendor", r.vendorId) : null,
+  ]);
   const payHidden = !canSeePay(privacy, r);
   const shown = maskRequest(privacy, r);
   const today = bangkokToday();
   const st = statusOf(r, ceo, en);
   const meta = kindMeta(r.kind, en);
 
-  const scanNote = await callData("otScanNote", r);
-
   // ผู้ถือเงินสดย่อย (สำหรับจ่ายจากเงินสดย่อย / รับเงินทอน)
-  const holderUsers = await callData("pettyHolders");
   const holders: PettyHolder[] = holderUsers.map((u) => ({ userId: u.id, name: u.name, balance: balances.get(u.id) ?? 0 }));
-  const period = scorePeriodOf(await callData("scorePeriodConfig"), new Date());
+  const period = scorePeriodOf(periodConfig, new Date());
 
   const isBeneficiary = r.beneficiaryUserId === session.userId;
   const outstanding = round2(r.netAmount - r.paidTotal);
@@ -212,7 +216,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const linkWorkers = canLink
     ? (await callData("requestPeople"))
         .filter((p) => p.isWorker && p.userId !== r.createdBy)
-        .map((p) => ({ id: p.userId, name: p.name, badge: tx.raw("k123"), sub: [p.departmentName, p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
+        .map((p) => ({ id: p.userId, name: p.name, badge: tx.raw("k123"), sub: [p.departmentName, emailLabel(p.email ?? "")].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
     : [];
   // ใบเบิกที่พิมพ์ชื่อไว้ก่อน (ทาง ข 22/11/2569) — คนลงใบ / HR / คนจ่าย ผูกกับคนในระบบได้ทุกสถานะ
   const unlinkedPerson = isUnlinkedPerson(r);
@@ -227,7 +231,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
     ? (await callData("requestPeople"))
         .filter((p) => p.userId !== r.createdBy)
         .sort((a, b) => Number(b.isWorker === (r.beneficiaryKind === "worker")) - Number(a.isWorker === (r.beneficiaryKind === "worker")))
-        .map((p) => ({ id: p.userId, name: p.name, badge: p.isWorker ? tx.raw("k124") : undefined, sub: [p.departmentName, p.isWorker ? tx.raw("k125") : tx.raw("k126"), p.email].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
+        .map((p) => ({ id: p.userId, name: p.name, badge: p.isWorker ? tx.raw("k124") : undefined, sub: [p.departmentName, p.isWorker ? tx.raw("k125") : tx.raw("k126"), emailLabel(p.email ?? "")].filter(Boolean).join(" · "), keywords: p.email ?? "" }))
     : [];
   // HR ใส่เงินค่า OT ในใบ (คนลงใบใส่แค่ชื่อ+เวลา) — HR/CEO ที่ไม่ใช่คนลงใบ
   // + พนักงานที่ยังไม่มีเงินเดือนในระบบ ยื่นแบบไม่มียอด (ผู้ใช้ 8/11/2569) — ยอดพนักงานประจำใส่ได้เฉพาะคนที่เห็นยอด
@@ -257,8 +261,6 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   const breakdown = r.kind === "contractor" && !r.whtBorne ? contractorBreakdown(r.amount, r.vatPercent, r.whtPercent) : null;
   // จ่ายร้านไปเต็มแล้ว บริษัทออกภาษีให้: amount = เงินได้ (รวมภาษี) · wht = ภาษีที่นำส่งเอง · net = ที่จ่ายร้านไป
   const borne = r.kind === "contractor" && r.whtBorne ? { paidBase: round2(r.amount - r.whtAmount), vat: r.vatAmount, paid: r.netAmount, tax: r.whtAmount, income: r.amount, cost: round2(r.netAmount + r.whtAmount) } : null;
-  const vendor = r.vendorId ? await callData("requestVendor", r.vendorId) : null;
-
   return (
     <AppScaffold title={r.code} backHref="/requests" width="max-w-none">
       <div className="flex flex-col gap-4">

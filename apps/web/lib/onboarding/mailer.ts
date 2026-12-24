@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { hasNoEmail } from "@/lib/no-email";
 
 /**
  * ส่งอีเมล (รหัสยืนยันสมัครใช้งาน / ลืมรหัสผ่าน / คำเชิญเข้าบริษัท) — 13/12/2569
@@ -35,6 +36,7 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<":
 
 /** อีเมลแบบเรียบ ๆ ภาษาไทย: หัวเรื่อง ย่อหน้า และ (ถ้ามี) รหัสตัวใหญ่หรือปุ่มลิงก์ */
 export async function sendMail(input: { to: string; subject: string; lines: string[]; code?: string; link?: { url: string; label: string } }): Promise<MailResult> {
+  if (hasNoEmail(input.to)) return { sent: false };
   const text = [...input.lines, ...(input.code ? [`รหัส: ${input.code}`] : []), ...(input.link ? [`${input.link.label}: ${input.link.url}`] : []), "", "SmartBoss"].join("\n");
   if (!mailConfigured()) {
     if (process.env.NODE_ENV !== "production") {

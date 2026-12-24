@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, Sparkles } from "lucide-react";
 import { ACTION_STATUSES, ACTION_STATUS_LABEL } from "../constants";
+import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 
 async function call(url: string, init: RequestInit) {
   const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json" } });
@@ -25,6 +26,7 @@ export function RunAnalysisButton({
   to: string;
   compare: string;
 }) {
+  const tx = useAdsUiTx();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
@@ -50,13 +52,14 @@ export function RunAnalysisButton({
       className="inline-flex h-9 items-center gap-2 rounded-(--radius) bg-[#1A73E8] px-4 text-sm font-medium text-white disabled:opacity-60"
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-      {busy ? "AI กำลังวิเคราะห์…" : "ให้ AI วิเคราะห์ใหม่"}
+      {busy ? tx.raw("k59") : tx.raw("k60")}
     </button>
   );
 }
 
 /** เลือกสถานะแผนปฏิบัติการ — PATCH /api/ads/ai-actions/{id} */
 export function ActionStatusSelect({ actionId, status }: { actionId: string; status: string }) {
+  const tx = useAdsUiTx();
   const router = useRouter();
   const [value, setValue] = useState(status);
   return (
@@ -78,7 +81,7 @@ export function ActionStatusSelect({ actionId, status }: { actionId: string; sta
     >
       {ACTION_STATUSES.map((s) => (
         <option key={s} value={s}>
-          {ACTION_STATUS_LABEL[s]}
+          {tx.label(ACTION_STATUS_LABEL[s])}
         </option>
       ))}
     </select>
@@ -87,6 +90,7 @@ export function ActionStatusSelect({ actionId, status }: { actionId: string; sta
 
 /** ช่องถาม AI (spec §6.5) — AI เห็นแค่ input/output ของรายงานนี้ */
 export function AskAi({ reportId }: { reportId: string }) {
+  const tx = useAdsUiTx();
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState<{ q: string; a: string }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -123,7 +127,7 @@ export function AskAi({ reportId }: { reportId: string }) {
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="ถามเกี่ยวกับรายงานนี้ เช่น แคมเปญไหนควรปรับก่อน"
+          placeholder={tx.raw("k61")}
           className="h-10 flex-1 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm"
           disabled={busy}
         />
@@ -132,8 +136,7 @@ export function AskAi({ reportId }: { reportId: string }) {
           disabled={busy}
           className="inline-flex h-10 items-center gap-1 rounded-(--radius) bg-[#1A73E8] px-4 text-sm font-medium text-white disabled:opacity-60"
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} ถาม
-        </button>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{tx.raw("k62")}</button>
       </form>
     </div>
   );

@@ -12,8 +12,10 @@ import {
   purgeFolder,
   type TrashRow,
 } from "@/modules/company-files/data/files";
+import { useFilesTx } from "@/lib/area-tx/files";
 
 export function TrashList({ items }: { items: TrashRow[] }) {
+  const tx = useFilesTx();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function TrashList({ items }: { items: TrashRow[] }) {
         await fn();
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง");
+        setError(e instanceof Error ? e.message : tx.raw("k19"));
       }
     });
   }
@@ -35,12 +37,12 @@ export function TrashList({ items }: { items: TrashRow[] }) {
   }
 
   function handlePurge(it: TrashRow) {
-    if (!window.confirm(`ลบถาวร "${it.name}" ทิ้งเลยไหม? ลบแล้วกู้คืนไม่ได้อีก`)) return;
+    if (!window.confirm(tx("k65", { p0: String(it.name) }))) return;
     run(() => (it.kind === "file" ? purgeCompanyFile(it.id) : purgeFolder(it.id)));
   }
 
   if (items.length === 0) {
-    return <Card className="p-10 text-center text-sm text-(--ink-soft)">ถังขยะว่าง</Card>;
+    return <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("k66")}</Card>;
   }
 
   return (
@@ -58,15 +60,13 @@ export function TrashList({ items }: { items: TrashRow[] }) {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium truncate">{it.name}</p>
             <p className="text-[11px] text-(--ink-soft)">
-              {it.sourceLabel} · ลบเมื่อ {new Date(it.deletedAt).toLocaleDateString("th-TH")}
+              {tx.label(it.sourceLabel)}{tx.raw("k67")}{new Date(it.deletedAt).toLocaleDateString(tx.en ? "en-GB" : "th-TH")}
             </p>
           </div>
           <Button variant="outline" size="sm" disabled={isPending} onClick={() => handleRestore(it)}>
-            <RotateCcw className="h-4 w-4" /> กู้คืน
-          </Button>
+            <RotateCcw className="h-4 w-4" />{tx.raw("k68")}</Button>
           <Button variant="danger" size="sm" disabled={isPending} onClick={() => handlePurge(it)}>
-            <Trash2 className="h-4 w-4" /> ลบถาวร
-          </Button>
+            <Trash2 className="h-4 w-4" />{tx.raw("k69")}</Button>
         </Card>
       ))}
     </div>

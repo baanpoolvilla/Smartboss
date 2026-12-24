@@ -3,6 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 
 /**
  * แผนที่ที่มาของการลงเวลาหนึ่งครั้ง — จุดที่มือถือกดลงเวลา + วงรัศมีจุดเช็คอิน
@@ -44,6 +45,7 @@ export function OriginMap({
   scan: { latitude: number; longitude: number; accuracyM: number | null } | null;
   site: { name: string; latitude: number; longitude: number; radiusM: number | null } | null;
 }) {
+  const tx = useHrUiTx();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export function OriginMap({
       }
       L.marker([scan.latitude, scan.longitude], { icon: dotIcon(), zIndexOffset: 1000 })
         .addTo(map)
-        .bindTooltip("จุดที่กดลงเวลา", { direction: "top", offset: [0, -10] });
+        .bindTooltip(tx.raw("k298"), { direction: "top", offset: [0, -10] });
       bounds.extend([scan.latitude, scan.longitude]);
     }
 

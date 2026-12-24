@@ -24,6 +24,7 @@ import { uuid } from "@/modules/report_task/lib/uuid";
 import { notifyStickerChange } from "@/modules/report_task/lib/notify-sticker-change";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 // แต่ก่อนช่องอิโมจิเป็นกล่องพิมพ์เฉยๆ — คนใช้งานไม่รู้จะพิมพ์อิโมจิยังไง
 // ("เวลาใส่อิโมจิละ ใส่ยังไง") ต้องรู้ทางลัดของเครื่องเอง (Win+. บนวินโดวส์)
 // ถึงจะพิมพ์ได้ เลยมีชุดให้กดเลือกตรงๆ แทน (ยังพิมพ์/วางเองได้อยู่ด้านล่าง
@@ -47,6 +48,7 @@ function EmojiFieldPicker({
   onChange: (v: string) => void;
   compact?: boolean;
 }) {
+  const tx = useReportSharedTx();
   return (
     <Popover>
       <PopoverTrigger
@@ -57,8 +59,8 @@ function EmojiFieldPicker({
               "flex items-center justify-center rounded-md border border-[var(--line)] text-lg hover:bg-[var(--bg-soft)] shrink-0",
               compact ? "h-8 w-10" : "h-9 w-14"
             )}
-            aria-label="เลือกอิโมจิ"
-            title="เลือกอิโมจิ"
+            aria-label={tx.raw("k280")}
+            title={tx.raw("k280")}
           >
             {value || "🙂"}
           </button>
@@ -83,7 +85,7 @@ function EmojiFieldPicker({
         <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="หรือพิมพ์/วางอิโมจิเอง"
+          placeholder={tx.raw("k281")}
           className="text-center text-sm"
           maxLength={4}
         />
@@ -111,6 +113,7 @@ export function StickerManagerPanel({
   compact?: boolean;
   onSaved?: () => void;
 }) {
+  const tx = useReportSharedTx();
   const ceo = useCeoTitle();
   const stickers = useStickerStore((s) => s.stickers);
   const setStickers = useStickerStore((s) => s.setStickers);
@@ -154,7 +157,7 @@ export function StickerManagerPanel({
 
     setStickers(draftStickers);
     setDefaultPoints(draftDefaultPoints);
-    toast.success("บันทึกการตั้งค่าสติกเกอร์แล้ว");
+    toast.success(tx.raw("k282"));
     onSaved?.();
   }
 
@@ -167,11 +170,11 @@ export function StickerManagerPanel({
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        toast.error(body?.error ?? "ล้างข้อมูลไม่สำเร็จ");
+        toast.error(body?.error ?? tx.raw("k283"));
         return;
       }
     } catch {
-      toast.error("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ลองใหม่อีกครั้ง");
+      toast.error(tx.raw("k284"));
       return;
     }
     window.location.reload();
@@ -189,18 +192,14 @@ export function StickerManagerPanel({
     <div className={compact ? "space-y-2.5" : "space-y-4"}>
       {!compact && (
         <div>
-          <h2 className="text-base font-semibold">จัดการสติกเกอร์</h2>
-          <p className="text-sm text-[var(--ink-soft)] mt-0.5">
-            สติกเกอร์ใช้ติดบนงานเพื่อให้คะแนนบวก/ลบ เช่น &quot;หัวร้อน -5&quot; เมื่อลูกทีมไม่ทำงานตามกำหนด แก้ไขอิโมจิ ชื่อ หรือคะแนนได้ตามต้องการ
-          </p>
+          <h2 className="text-base font-semibold">{tx.raw("k285")}</h2>
+          <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k286")}</p>
           {/* ชุดเดียวกันนี้ใช้กับหน้ารายงานด้วยแล้ว — แก้ที่นี่ที่เดียว มีผลทั้ง
               สองที่ ("ใช้ตัวเดียวกันกับ kanban และปรับได้จากหน้าตั้งค่าอันนั้น
               อันเดียวกัน") ระบุขอบเขตให้ชัดว่าใช้ได้เฉพาะโพสต์หลัก ไม่ใช่ทุกที่
               ในหน้ารายงาน กันเข้าใจผิดว่าคอมเมนต์ก็โดนหักคะแนนได้ด้วย ("การตอบ
               คอมเม้นจะไม่มีการหักคะแนนทั้งสิ้น"). */}
-          <p className="text-[11px] text-[var(--ink-soft)] mt-1.5 rounded-md bg-[var(--bg-soft)] px-2.5 py-1.5">
-            ชุดนี้ใช้ร่วมกับ <b>หน้ารายงาน</b> ด้วย — เฉพาะ {ceo}/เจ้าของบริษัทติดสติกเกอร์ให้ &ldquo;โพสต์หลัก&rdquo; ได้ (หักคะแนนคนที่โพสต์) ส่วนความคิดเห็นใต้โพสต์ไม่มีสติกเกอร์มีคะแนนให้ติด
-          </p>
+          <p className="text-[11px] text-[var(--ink-soft)] mt-1.5 rounded-md bg-[var(--bg-soft)] px-2.5 py-1.5">{tx.raw("k287")}<b>{tx.raw("k288")}</b>{tx.raw("k289")}{ceo}{tx.raw("k290")}</p>
         </div>
       )}
 
@@ -223,7 +222,7 @@ export function StickerManagerPanel({
                 s.points < 0 ? "text-[var(--chart-red)]" : s.points > 0 ? "text-[var(--brand-green-dark)]" : ""
               )}
             />
-            <Button variant="ghost" size="icon" onClick={() => removeDraftSticker(s.id)} aria-label={`ลบสติกเกอร์ ${s.label}`} className={compact ? "h-7 w-7 shrink-0" : "shrink-0"}>
+            <Button variant="ghost" size="icon" onClick={() => removeDraftSticker(s.id)} aria-label={tx("k291", { p0: String(tx.label(s.label)) })} className={compact ? "h-7 w-7 shrink-0" : "shrink-0"}>
               <Trash2 className="h-4 w-4 text-[var(--ink-soft)]" />
             </Button>
           </div>
@@ -235,7 +234,7 @@ export function StickerManagerPanel({
         <Input
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
-          placeholder="ชื่อสติกเกอร์ใหม่"
+          placeholder={tx.raw("k292")}
           className={cn("flex-1 min-w-0", compact && "px-1.5 text-xs")}
         />
         <Input
@@ -244,7 +243,7 @@ export function StickerManagerPanel({
           onChange={(e) => setNewPoints(Number(e.target.value))}
           className={compact ? "w-12 px-1 text-xs" : "w-20"}
         />
-        <Button variant="outline" size="icon" onClick={handleAdd} aria-label="เพิ่มสติกเกอร์" className={compact ? "h-7 w-7 shrink-0" : "shrink-0"}>
+        <Button variant="outline" size="icon" onClick={handleAdd} aria-label={tx.raw("k293")} className={compact ? "h-7 w-7 shrink-0" : "shrink-0"}>
           <Plus className="h-4 w-4" />
         </Button>
       </div>
@@ -259,12 +258,12 @@ export function StickerManagerPanel({
               <AlarmClockOff className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold leading-tight">การหักคะแนนงานเลยกำหนด</p>
-              <p className="text-[11px] text-[var(--ink-soft)]">ค่าเริ่มต้นที่จะหักเมื่อกดจากการ์ดหรือในงาน (ปรับต่อชิ้นได้ตอนหัก)</p>
+              <p className="text-sm font-semibold leading-tight">{tx.raw("k294")}</p>
+              <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k295")}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 pl-9">
-            <label className="text-xs text-[var(--ink-soft)]">หักครั้งละ</label>
+            <label className="text-xs text-[var(--ink-soft)]">{tx.raw("k296")}</label>
             <span className="text-[var(--chart-red)] font-semibold">−</span>
             <Input
               type="number"
@@ -273,45 +272,38 @@ export function StickerManagerPanel({
               onChange={(e) => setDraftDefaultPoints(Number(e.target.value))}
               className="w-20 tabular-nums text-[var(--chart-red)]"
             />
-            <span className="text-xs text-[var(--ink-soft)]">คะแนน</span>
+            <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k297")}</span>
           </div>
         </div>
       )}
 
       {!compact && (
         <div className="flex items-center justify-between gap-3 rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
-          <p className="text-[11px] text-[var(--ink-soft)]">ล้างข้อมูลงานทั้งหมด คืนค่าเป็นชุดตัวอย่าง</p>
+          <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k298")}</p>
           <Button
             variant="outline"
             size="sm"
             className="shrink-0 text-[var(--chart-red)] border-red-200 hover:bg-red-50"
             onClick={() => setConfirmResetOpen(true)}
-          >
-            ล้างข้อมูลที่บันทึก
-          </Button>
+          >{tx.raw("k299")}</Button>
         </div>
       )}
 
       <Button onClick={save} size={compact ? "sm" : "default"} className={compact ? "w-full" : undefined}>
-        <Save className="h-4 w-4" /> บันทึก
-      </Button>
+        <Save className="h-4 w-4" />{tx.raw("k144")}</Button>
 
       <AlertDialog open={confirmResetOpen} onOpenChange={setConfirmResetOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ล้างข้อมูลที่บันทึกไว้ทั้งหมด?</AlertDialogTitle>
-            <AlertDialogDescription>
-              ล้างงานทั้งหมดแล้วคืนค่าเป็นชุดตัวอย่าง — ย้อนกลับไม่ได้
-            </AlertDialogDescription>
+            <AlertDialogTitle>{tx.raw("k300")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k301")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k117")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={resetData}
-            >
-              ล้างข้อมูล
-            </AlertDialogAction>
+            >{tx.raw("k302")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -82,7 +82,7 @@ export async function createOtFromHrApproval(session: OrgSession, input: HrOtApp
     select: { id: true, name: true, roles: { select: { role: { select: { code: true } } } } },
   });
   if (!user) return { skipped: "ไม่พบบัญชีผู้ใช้ของพนักงานคนนี้" };
-  if (user.roles.some((r) => r.role.code === "WORKER")) return { skipped: "คนงานรายวัน — OT ลงที่โมดูลคนงานรายวัน" };
+  if (user.roles.some((r) => r.role.code === "WORKER")) return { skipped: "คนงานรายวัน — OT ลงที่เมนูคนงาน" };
 
   // ช่วงเวลา OT ตามผลสแกน
   const holiday = input.category !== "WORKDAY";
