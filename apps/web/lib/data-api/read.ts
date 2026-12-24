@@ -32,20 +32,27 @@ const fetchData = cache(async (name: string, query: string, isPublic: boolean): 
   const incoming = await headers();
   const forwarded = Object.fromEntries(["x-forwarded-for", "x-real-ip", "user-agent"].flatMap((h) => (incoming.get(h) ? [[h, incoming.get(h)!]] : [])));
   const long = query.length > 2000; // ข้อมูลชุดใหญ่ใส่ใน URL ไม่พอ
-  const res = await fetch(`${base}/api/data/${name}${long ? "" : `?${query}`}`, {
-    method: long ? "POST" : "GET",
-    body: long ? new URLSearchParams(query) : undefined,
-    headers: { ...forwarded, cookie: isPublic ? "" : (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
-    cache: "no-store",
-    // ห้ามตามการเปลี่ยนเส้นทาง (เช่น บัตรหมดอายุกลางคำขอ → หน้าต่ออายุ) ไม่งั้นได้ HTML แทน JSON
-    redirect: "manual",
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!res.ok) {
-    const detail = await res.text().then((t) => t.slice(0, 300)).catch(() => "");
-    throw new Error(`data-api ${name}: ${res.status} ${detail}`.trim());
+  // ไม่ใช้ AbortSignal.timeout: ตัวจับเวลาถือข้อมูลทั้งหน้าค้างไว้ครบ 30 วินาทีแม้คำขอเสร็จแล้ว — คนใช้มากหน่วยความจำเต็มจนเว็บล่ม (TOR แถว 1)
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(new Error(`data-api ${name}: timeout`)), 30_000);
+  try {
+    const res = await fetch(`${base}/api/data/${name}${long ? "" : `?${query}`}`, {
+      method: long ? "POST" : "GET",
+      body: long ? new URLSearchParams(query) : undefined,
+      headers: { ...forwarded, cookie: isPublic ? "" : (await cookies()).toString(), [INTERNAL_HEADER]: internalKey() },
+      cache: "no-store",
+      // ห้ามตามการเปลี่ยนเส้นทาง (เช่น บัตรหมดอายุกลางคำขอ → หน้าต่ออายุ) ไม่งั้นได้ HTML แทน JSON
+      redirect: "manual",
+      signal: abort.signal,
+    });
+    if (!res.ok) {
+      const detail = await res.text().then((t) => t.slice(0, 300)).catch(() => "");
+      throw new Error(`data-api ${name}: ${res.status} ${detail}`.trim());
+    }
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
   }
-  return res.text();
 });
 
 /**
