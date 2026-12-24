@@ -3,13 +3,15 @@ import { Field, SectionCard, inputClass } from "@/modules/admin/components/ui";
 import { cutoffDayOf, editableScorePeriodMonths, scorePeriodLabel, type ScorePeriodConfig } from "@/lib/score-period";
 import { monthDisplay } from "@/lib/performance-month";
 import { saveScorePeriodAction } from "@/app/(shell)/admin/actions";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * ตั้งวันตัดรอบเกรด (lib/score-period.ts) — วันปกติของทุกเดือน และเปลี่ยนเฉพาะเดือนได้
  * (รอบปัจจุบัน + 11 รอบถัดไป = ตั้งล่วงหน้าได้ 1 ปี · รอบที่ผ่านไปแล้วแก้ไม่ได้ ดู saveScorePeriodAction)
  * ใช้ในหน้าตั้งค่าเกณฑ์คะแนน ทั้ง /hr/settings/scoring และ /admin/performance/settings
  */
-export function ScorePeriodForm({ period, orgId }: { period: ScorePeriodConfig; orgId?: string }) {
+export async function ScorePeriodForm({ period, orgId }: { period: ScorePeriodConfig; orgId?: string }) {
+  const tx = await getTx("people.page");
   const months = editableScorePeriodMonths(period);
   const current = months[0];
 
@@ -17,11 +19,11 @@ export function ScorePeriodForm({ period, orgId }: { period: ScorePeriodConfig; 
     <form action={saveScorePeriodAction}>
       {orgId && <input type="hidden" name="orgId" value={orgId} />}
       <SectionCard
-        title="วันตัดรอบเกรด"
-        description="เกรดของแต่ละเดือนนับจากวันถัดจากวันตัดรอบของเดือนก่อน ถึงวันตัดรอบของเดือนนั้น พนักงานเห็นป้ายเตือนวันตัดรอบในหน้าคะแนน"
+        title={tx.raw("k965")}
+        description={tx.raw("k966")}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="ตัดรอบทุกวันที่ (ปกติ)">
+          <Field label={tx.raw("k967")}>
             <input
               id="score-cutoff-day"
               type="number"
@@ -34,22 +36,18 @@ export function ScorePeriodForm({ period, orgId }: { period: ScorePeriodConfig; 
             />
           </Field>
         </div>
-        <p className="mt-1 text-xs text-(--ink-soft)">
-          ใช้วันนี้ทุกเดือน · เดือนที่ไม่มีวันนั้น (เช่น ตั้ง 30 แต่ ก.พ. มี 28 วัน) ตัดวันสุดท้ายของเดือนแทน
-        </p>
+        <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k968")}</p>
 
         {/* ตัวเลือกเสริม ซ่อนไว้ — ส่วนใหญ่ไม่ต้องใช้ · เปิดเองถ้ามีเดือนที่ตั้งไว้แล้ว */}
         <details className="mt-4" open={months.some((m) => period.overrides[m] !== undefined)}>
-          <summary className="cursor-pointer text-xs font-medium text-(--ink)">เปลี่ยนวันตัดรอบเฉพาะบางเดือน (ไม่บังคับ)</summary>
-        <p className="mt-2 mb-2 text-xs text-(--ink-soft)">
-          ตั้งล่วงหน้าได้ 12 เดือน · เช่น เดือนที่ต้องปิดเงินเดือนเร็วขึ้น · เว้นว่าง = ใช้วันปกติ · เปลี่ยนแล้วรอบถัดไปเริ่มวันถัดจากวันนั้น · รอบที่ผ่านไปแล้วแก้ไม่ได้
-        </p>
+          <summary className="cursor-pointer text-xs font-medium text-(--ink)">{tx.raw("k969")}</summary>
+        <p className="mt-2 mb-2 text-xs text-(--ink-soft)">{tx.raw("k970")}</p>
         <div className="flex flex-col gap-2">
           {months.map((month) => (
             <div key={month} className="flex flex-wrap items-center gap-3">
               <span className="w-28 text-sm font-medium text-(--ink)">
                 {monthDisplay(month)}
-                {month === current ? " (รอบนี้)" : ""}
+                {month === current ? tx.raw("k971") : ""}
               </span>
               <input
                 id={`score-cutoff-${month}`}
@@ -60,10 +58,9 @@ export function ScorePeriodForm({ period, orgId }: { period: ScorePeriodConfig; 
                 min={1}
                 max={31}
                 className={`${inputClass} w-24`}
-                aria-label={`วันตัดรอบของ ${monthDisplay(month)}`}
+                aria-label={tx("k972", { p0: String(monthDisplay(month)) })}
               />
-              <span className="text-xs text-(--ink-soft)">
-                ตอนนี้: ตัดวันที่ {cutoffDayOf(period, month)} · {scorePeriodLabel(period, month)}
+              <span className="text-xs text-(--ink-soft)">{tx.raw("k973")}{cutoffDayOf(period, month)} · {scorePeriodLabel(period, month)}
               </span>
             </div>
           ))}
@@ -71,9 +68,7 @@ export function ScorePeriodForm({ period, orgId }: { period: ScorePeriodConfig; 
         </details>
 
         <div className="mt-4">
-          <Button type="submit" size="sm">
-            บันทึกวันตัดรอบ
-          </Button>
+          <Button type="submit" size="sm">{tx.raw("k974")}</Button>
         </div>
       </SectionCard>
     </form>

@@ -11,8 +11,9 @@ import { renderRegistryTab } from "./registry-tab";
 import { renderScoreTab } from "./score-tab";
 import { renderCommissionTab } from "./commission-tab";
 import { resolveScorePeriodParam } from "@/lib/score-period";
+import { getTx } from "@/lib/i18n-server";
 
-const TAB_TITLE = { registry: "พนักงาน", score: "คะแนน & เกรด", commission: "ค่าคอม" } as const;
+const TAB_TITLE = { registry: "k380", score: "k306", commission: "k381" } as const;
 type TabId = keyof typeof TAB_TITLE;
 
 /**
@@ -39,6 +40,7 @@ export default async function EmployeesPage({
     [monthFlag: `m${number}`]: string | undefined;
   }>;
 }) {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
 
 
@@ -59,9 +61,9 @@ export default async function EmployeesPage({
 
   return (
     <HrPage
-      title={TAB_TITLE[tab]}
+      title={tx.raw(TAB_TITLE[tab])}
       permission={HR_PERMS.employeeView}
-      fab={tab === "registry" && canManage ? <Fab href="/hr/employees/new" label="เพิ่มพนักงาน" /> : null}
+      fab={tab === "registry" && canManage ? <Fab href="/hr/employees/new" label={tx.raw("k382")} /> : null}
       actions={
         tab === "registry" && canManage ? (
           <Link prefetch={false}
@@ -69,8 +71,8 @@ export default async function EmployeesPage({
             className="whitespace-nowrap text-sm text-(--app-strong) hover:underline"
           >
             {/* มือถือหัวแคบ — ข้อความยาวเดิมขึ้น 4 บรรทัดเบียดชื่อหน้า */}
-            <span className="sm:hidden">นำเข้า</span>
-            <span className="hidden sm:inline">นำเข้าจากผู้ใช้</span>
+            <span className="sm:hidden">{tx.raw("k383")}</span>
+            <span className="hidden sm:inline">{tx.raw("k384")}</span>
           </Link>
         ) : null
       }
@@ -88,7 +90,7 @@ export default async function EmployeesPage({
                       : "border-transparent text-(--ink-soft) hover:text-(--ink)"
                   }`}
                 >
-                  {t === "registry" ? "ทะเบียน" : TAB_TITLE[t]}
+                  {t === "registry" ? tx.raw("k385") : tx.raw(TAB_TITLE[t])}
                 </Link>
               ))}
             </div>

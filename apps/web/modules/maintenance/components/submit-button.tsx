@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useFormStatus } from "react-dom";
 import { Button } from "@smartboss/ui/components/button";
 
@@ -14,8 +15,10 @@ import { Button } from "@smartboss/ui/components/button";
  */
 type Props = React.ComponentProps<typeof Button> & { pendingText?: React.ReactNode; raw?: boolean };
 
-export function SubmitButton({ children, pendingText = "กำลังบันทึก…", raw, disabled, ...rest }: Props) {
+export function SubmitButton({ children, pendingText: pendingTextProp, raw, disabled, ...rest }: Props) {
   const { pending } = useFormStatus();
+  const tx = useTranslations("maint");
+  const pendingText = pendingTextProp ?? tx.raw("saving");
   const common = { type: "submit" as const, disabled: disabled || pending, "aria-busy": pending };
   if (raw) {
     return (

@@ -7,6 +7,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { Field, inputClass, selectClass } from "@/modules/admin/components/ui";
 import { createUserAction } from "../../actions";
 import { PasswordInput } from "@/components/password-input";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function NewUserPage({
   searchParams,
@@ -14,6 +15,7 @@ export default async function NewUserPage({
   /** name/role — มาจากรายชื่อ "ยังไม่มีในระบบ" (ชื่อที่พิมพ์ไว้ในใบ OT/เบิก) กรอกไว้ให้ก่อน · role=WORKER = คนงาน */
   searchParams: Promise<{ orgId?: string; name?: string; role?: string }>;
 }) {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
 
   const { orgId: requestedOrgId, name: preName, role: preRole } = await searchParams;  const _data = await readData("admin.usersNew", { requestedOrgId });
@@ -26,7 +28,7 @@ export default async function NewUserPage({
   const targetOrgName = organizations.find((o) => o.id === targetOrgId)?.name ?? null;
 
   return (
-    <AppScaffold title="เพิ่มผู้ใช้งาน" width="max-w-none" backHref="/admin/users">
+    <AppScaffold title={tx.raw("k769")} width="max-w-none" backHref="/admin/users">
       {superAdmin && (
         /*
          * เปลี่ยนบริษัทแล้วต้องโหลดบทบาทของบริษัทนั้นใหม่ จึงส่งเป็น GET ให้หน้า
@@ -35,22 +37,19 @@ export default async function NewUserPage({
         <Card className="mb-4 p-5">
           <form method="GET" className="flex flex-col gap-3">
             <Field
-              label="บริษัทปลายทาง"
-              hint="ผู้ใช้ใหม่จะสังกัดบริษัทนี้ และเลือกบทบาทได้เฉพาะของบริษัทนี้"
+              label={tx.raw("k770")}
+              hint={tx.raw("k771")}
             >
               <select name="orgId" defaultValue={targetOrgId} className={selectClass}>
                 {organizations.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
-                    {o.isActive ? "" : " (ปิดใช้งาน)"} — {o.userCount} คน
-                  </option>
+                    {o.isActive ? "" : tx.raw("k772")} — {o.userCount}{tx.raw("k57")}</option>
                 ))}
               </select>
             </Field>
             <div>
-              <Button type="submit" variant="outline" className="w-full sm:w-48">
-                โหลดบทบาทของบริษัทนี้
-              </Button>
+              <Button type="submit" variant="outline" className="w-full sm:w-48">{tx.raw("k773")}</Button>
             </div>
           </form>
         </Card>
@@ -62,17 +61,16 @@ export default async function NewUserPage({
           <input type="hidden" name="orgId" value={targetOrgId} />
 
           {superAdmin && targetOrgName && (
-            <p className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink-soft)">
-              กำลังเพิ่มผู้ใช้เข้าบริษัท{" "}
+            <p className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink-soft)">{tx.raw("k774")}{" "}
               <span className="font-semibold text-(--ink)">{targetOrgName}</span>
             </p>
           )}
 
-          <Field label="ชื่อ-นามสกุล *">
+          <Field label={tx.raw("k775")}>
             <input name="name" required maxLength={120} defaultValue={(preName ?? "").replace(/\(.*?\)/g, " ").trim().replace(/\s+/g, " ").slice(0, 120)} className={inputClass} />
           </Field>
 
-          <Field label="อีเมล *" hint="ใช้เข้าสู่ระบบ">
+          <Field label={tx.raw("k776")} hint={tx.raw("k777")}>
             <input
               type="email"
               name="email"
@@ -82,7 +80,7 @@ export default async function NewUserPage({
             />
           </Field>
 
-          <Field label="รหัสผ่านเริ่มต้น *" hint={`อย่างน้อย ${passwordMinLength} ตัวอักษร`}>
+          <Field label={tx.raw("k778")} hint={tx("k779", { p0: String(passwordMinLength) })}>
             <PasswordInput
               name="password"
               required
@@ -92,11 +90,9 @@ export default async function NewUserPage({
             />
           </Field>
 
-          <Field label="บทบาท *" hint="สิทธิ์สูงสุดของบริษัทคือ ผู้ดูแลบริษัท (ADMIN)">
+          <Field label={tx.raw("k780")} hint={tx.raw("k781")}>
             <select name="roleId" required defaultValue={preRoleId} className={selectClass}>
-              <option value="" disabled>
-                เลือกบทบาท
-              </option>
+              <option value="" disabled>{tx.raw("k782")}</option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name} ({r.code})
@@ -105,9 +101,9 @@ export default async function NewUserPage({
             </select>
           </Field>
 
-          <Field label="แผนก" hint="ไม่บังคับ — เลือกทีหลังได้ที่หน้าโปรไฟล์ผู้ใช้">
+          <Field label={tx.raw("k783")} hint={tx.raw("k784")}>
             <select name="departmentId" defaultValue="" className={selectClass}>
-              <option value="">ไม่ระบุ</option>
+              <option value="">{tx.raw("k785")}</option>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -117,9 +113,7 @@ export default async function NewUserPage({
           </Field>
 
           <div>
-            <Button type="submit" className="w-full sm:w-40">
-              เพิ่มผู้ใช้
-            </Button>
+            <Button type="submit" className="w-full sm:w-40">{tx.raw("k786")}</Button>
           </div>
         </form>
       </Card>

@@ -137,7 +137,7 @@ export function PickedThumbs({
       {photos.map((p, i) => (
         <li key={p.url} className="relative shrink-0" style={{ width: size, height: size }}>
           {p.file.type.startsWith("video/") ? (
-            <video src={`${p.url}#t=0.1`} muted playsInline controls preload="metadata" aria-label={`วิดีโอที่ ${i + 1}`} className="h-full w-full rounded-(--radius) border border-(--line) bg-black object-cover" />
+            <video src={`${p.url}#t=0.1`} muted playsInline controls preload="metadata" aria-label={tx("m143", { p0: String(i + 1) })} className="h-full w-full rounded-(--radius) border border-(--line) bg-black object-cover" />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.url} alt={tx("k7", { p0: String(i + 1) })} className="h-full w-full rounded-(--radius) border border-(--line) object-cover" />
@@ -152,12 +152,12 @@ export function PickedThumbs({
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
           {onEdit && p.file.type.startsWith("image/") && p.file.type !== "image/gif" && (
-            <button type="button" onClick={() => onEdit(i)} aria-label={`วาด/เขียนบนรูปที่ ${i + 1}`} title="วาด/เขียนบนรูป" className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+            <button type="button" onClick={() => onEdit(i)} aria-label={tx("m144", { p0: String(i + 1) })} title={tx.raw("m145")} className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
           {onRevert && p.original && (
-            <button type="button" onClick={() => onRevert(i)} aria-label={`กลับเป็นรูปเดิม รูปที่ ${i + 1}`} title="กลับเป็นรูปเดิม" className="absolute bottom-1 left-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+            <button type="button" onClick={() => onRevert(i)} aria-label={tx("m146", { p0: String(i + 1) })} title={tx.raw("m147")} className="absolute bottom-1 left-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}

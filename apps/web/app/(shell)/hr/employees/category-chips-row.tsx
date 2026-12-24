@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "@/components/module/dialog";
 import { PenaltyRequestChip } from "./penalty-request-chip";
+import { useTranslations } from "next-intl";
 
 export interface CategoryRow {
   category: string;
@@ -25,6 +26,7 @@ const pointsColor = (p: number) => (p < 0 ? "var(--danger)" : p > 0 ? "var(--ton
 const signed = (p: number) => (p > 0 ? `+${p}` : String(p));
 
 export function CategoryChipsRow({ userId, rows }: { userId: string; rows: CategoryRow[] }) {
+  const tx = useTranslations("people.ui");
   const [open, setOpen] = useState(false);
   const visible = rows.slice(0, 3);
   const hiddenCount = rows.length - visible.length;
@@ -57,7 +59,7 @@ export function CategoryChipsRow({ userId, rows }: { userId: string; rows: Categ
           type="button"
           onClick={() => setOpen(true)}
           className="rounded-full px-1.5 text-[11px] text-(--ink-soft) underline decoration-dotted underline-offset-2 hover:text-(--ink)"
-          title="ดูหมวดที่เหลือทั้งหมด"
+          title={tx.raw("k529")}
         >
           +{hiddenCount}
         </button>
@@ -65,9 +67,9 @@ export function CategoryChipsRow({ userId, rows }: { userId: string; rows: Categ
 
       {open && (
         <Modal
-          title="เสียคะแนนเพราะ — ทุกหมวด"
+          title={tx.raw("k530")}
           onClose={() => setOpen(false)}
-          actions={<Button onClick={() => setOpen(false)}>ปิด</Button>}
+          actions={<Button onClick={() => setOpen(false)}>{tx.raw("k116")}</Button>}
         >
           <div className="flex flex-col gap-1.5">
             {rows.map((row) => (

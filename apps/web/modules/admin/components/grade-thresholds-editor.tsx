@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Sparkles, Undo2, X } from "lucide-react";
 import { inputClass } from "@/modules/admin/components/ui";
 import { PLUS_GRADE_PRESET, halfStepWeights, type GradeThresholds } from "@/lib/grade-thresholds";
+import { useTranslations } from "next-intl";
 
 type Row = { name: string; min: string; comm: string };
 
@@ -41,6 +42,7 @@ export function GradeThresholdsEditor({
   /** บอกเหตุผลที่ไม่มีคอลัมน์ค่าคอม (ไม่มีสิทธิ์ / ไม่คิดจากเกรด) */
   commissionNote: string | null;
 }) {
+  const tx = useTranslations("people.ui");
   const initialRows = useMemo<Row[]>(
     () => initial.filter(([n]) => n !== BELOW).map(([name, min]) => ({ name, min: String(min), comm: commission ? String(commission.values[name] ?? "") : "" })),
     [initial, commission],
@@ -67,16 +69,16 @@ export function GradeThresholdsEditor({
   const problems: string[] = [];
   const names = filled.map((r) => r.name.trim()).filter(Boolean);
   const dupes = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
-  if (dupes.length) problems.push(`ชื่อเกรดซ้ำกัน: ${dupes.join(", ")}`);
-  if (filled.some((r) => !r.name.trim() || r.min.trim() === "")) problems.push("มีแถวที่กรอกไม่ครบ (ต้องมีทั้งชื่อเกรดและคะแนนขั้นต่ำ) — ลบแถวนั้นหรือกรอกให้ครบ");
-  if (names.includes(BELOW)) problems.push(`ไม่ต้องใส่เกรด ${BELOW} ในตาราง — คนที่ต่ำกว่าทุกเกณฑ์ได้ ${BELOW} อยู่แล้ว (แถวล่างสุด)`);
+  if (dupes.length) problems.push(tx("k787", { p0: String(dupes.join(", ")) }));
+  if (filled.some((r) => !r.name.trim() || r.min.trim() === "")) problems.push(tx.raw("k788"));
+  if (names.includes(BELOW)) problems.push(tx("k789", { p0: String(BELOW), p1: String(BELOW) }));
   const mins = valid.map(([, m]) => m);
-  if (new Set(mins).size !== mins.length) problems.push("มีสองเกรดใช้คะแนนขั้นต่ำเท่ากัน");
-  if (valid.length === 0) problems.push("ต้องมีอย่างน้อยหนึ่งเกรด");
+  if (new Set(mins).size !== mins.length) problems.push(tx.raw("k790"));
+  if (valid.length === 0) problems.push(tx.raw("k791"));
   if (commission) {
     const blank = filled.filter((r) => r.name.trim() && r.comm.trim() === "").map((r) => r.name.trim());
     if (fComm.trim() === "") blank.push(BELOW);
-    if (blank.length) problems.push(`ยังไม่ได้ใส่${commission.label}ของเกรด ${blank.join(", ")}`);
+    if (blank.length) problems.push(tx("k792", { p0: String(commission.label), p1: String(blank.join(", ")) }));
   }
 
   // ── สิ่งที่เปลี่ยน (โชว์ให้ยืนยัน) ──
@@ -138,7 +140,7 @@ export function GradeThresholdsEditor({
 
   const cols = commission ? "grid-cols-[1fr_1fr_1fr_2.75rem]" : "grid-cols-[1fr_1fr_2.75rem]";
   const lowest = valid[valid.length - 1];
-  const fmtComm = (v: number | undefined) => (v === undefined ? "ยังไม่ได้ตั้ง" : String(v));
+  const fmtComm = (v: number | undefined) => (v === undefined ? tx.raw("k793") : String(v));
 
   return (
     <div ref={wrapRef} className="flex flex-col gap-3">
@@ -148,7 +150,7 @@ export function GradeThresholdsEditor({
           onClick={applyPreset}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-(--line) px-3 text-xs font-medium text-(--ink) hover:bg-(--bg-soft)"
         >
-          <Sparkles className="h-3.5 w-3.5" /> ใช้ชุดเกรดบวก (A+ ถึง D ห่างกัน 5{commission?.isWeight ? " · ตัวคูณไล่ทีละ 0.5" : ""})
+          <Sparkles className="h-3.5 w-3.5" />{tx.raw("k794")}{commission?.isWeight ? tx.raw("k795") : ""})
         </button>
         {dirty && (
           <button
@@ -156,16 +158,15 @@ export function GradeThresholdsEditor({
             onClick={revert}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-(--line) px-3 text-xs text-(--ink-soft) hover:bg-(--bg-soft)"
           >
-            <Undo2 className="h-3.5 w-3.5" /> ยกเลิกที่แก้ กลับเป็นชุดที่ใช้อยู่
-          </button>
+            <Undo2 className="h-3.5 w-3.5" />{tx.raw("k796")}</button>
         )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
         <div className="flex min-w-0 flex-col gap-2">
           <div className={`grid ${cols} gap-2 px-0.5 text-[11px] text-(--ink-soft)`}>
-            <span>ชื่อเกรด</span>
-            <span>คะแนนขั้นต่ำ</span>
+            <span>{tx.raw("k797")}</span>
+            <span>{tx.raw("k798")}</span>
             {commission && <span>{commission.label}</span>}
             <span />
           </div>
@@ -177,8 +178,8 @@ export function GradeThresholdsEditor({
                 value={row.name}
                 onChange={(e) => update(i, { name: e.target.value })}
                 maxLength={20}
-                placeholder="ชื่อเกรด"
-                aria-label={`ชื่อเกรดระดับที่ ${i + 1}`}
+                placeholder={tx.raw("k797")}
+                aria-label={tx("k799", { p0: String(i + 1) })}
                 className={inputClass}
               />
               <input
@@ -188,8 +189,8 @@ export function GradeThresholdsEditor({
                 onChange={(e) => update(i, { min: e.target.value })}
                 min={0}
                 max={1000}
-                placeholder="คะแนนขั้นต่ำ"
-                aria-label={`คะแนนขั้นต่ำระดับที่ ${i + 1}`}
+                placeholder={tx.raw("k798")}
+                aria-label={tx("k800", { p0: String(i + 1) })}
                 className={inputClass}
               />
               {commission && (
@@ -199,15 +200,15 @@ export function GradeThresholdsEditor({
                   name="gradeComm"
                   value={row.comm}
                   onChange={(e) => update(i, { comm: e.target.value })}
-                  placeholder="เช่น 4"
-                  aria-label={`${commission.label}ของเกรดระดับที่ ${i + 1}`}
+                  placeholder={tx.raw("k801")}
+                  aria-label={tx("k802", { p0: String(commission.label), p1: String(i + 1) })}
                   className={inputClass}
                 />
               )}
               <button
                 type="button"
                 onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
-                aria-label={`ลบเกรดระดับที่ ${i + 1}`}
+                aria-label={tx("k803", { p0: String(i + 1) })}
                 className="flex h-11 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--tone-danger)"
               >
                 <X className="h-4 w-4" />
@@ -216,7 +217,7 @@ export function GradeThresholdsEditor({
           ))}
           <div className={`grid ${cols} items-center gap-2`}>
             <span className="flex h-11 items-center rounded-lg border border-dashed border-(--line) px-3 text-sm font-medium text-(--ink)">{BELOW}</span>
-            <span className="px-1 text-xs text-(--ink-soft)">{lowest ? `ต่ำกว่า ${lowest[1]}` : "ต่ำกว่าทุกเกณฑ์"}</span>
+            <span className="px-1 text-xs text-(--ink-soft)">{lowest ? tx("k804", { p0: String(lowest[1]) }) : tx.raw("k805")}</span>
             {commission && (
               <input
                 type="text"
@@ -224,7 +225,7 @@ export function GradeThresholdsEditor({
                 name="gradeCommF"
                 value={fComm}
                 onChange={(e) => setFComm(e.target.value)}
-                aria-label={`${commission.label}ของเกรด ${BELOW}`}
+                aria-label={tx("k806", { p0: String(commission.label), p1: String(BELOW) })}
                 className={inputClass}
               />
             )}
@@ -235,8 +236,7 @@ export function GradeThresholdsEditor({
             onClick={() => setRows((rs) => [...rs, { name: "", min: "", comm: "" }])}
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-dashed border-(--line) text-xs text-(--ink-soft) hover:bg-(--bg-soft)"
           >
-            <Plus className="h-3.5 w-3.5" /> เพิ่มเกรด
-          </button>
+            <Plus className="h-3.5 w-3.5" />{tx.raw("k807")}</button>
           {problems.length > 0 && (
             <ul className="flex flex-col gap-0.5 text-xs text-(--tone-danger)">
               {problems.map((p) => (
@@ -246,14 +246,13 @@ export function GradeThresholdsEditor({
           )}
           {commission && commission.unset.length > 0 && !dirty && (
             <p className="text-xs text-(--tone-warn)">
-              ⚠ {commission.label}ของเกรด {commission.unset.join(", ")} ยังไม่เคยบันทึก — ตอนนี้ใช้ค่าตั้งต้นของระบบ (ตัวเลขในช่อง) ตรวจแล้วกดบันทึก
-            </p>
+              ⚠ {commission.label}{tx.raw("k808")}{commission.unset.join(", ")}{tx.raw("k809")}</p>
           )}
           {commissionNote && <p className="text-xs text-(--ink-soft)">{commissionNote}</p>}
         </div>
 
         <div className="rounded-xl border border-(--line) bg-(--bg-soft) p-3">
-          <p className="mb-2 text-xs font-medium text-(--ink)">ช่วงคะแนนของแต่ละเกรด</p>
+          <p className="mb-2 text-xs font-medium text-(--ink)">{tx.raw("k810")}</p>
           <ul className="flex flex-col gap-1 text-xs">
             {valid.map(([g, min], i) => {
               const upper = i === 0 ? null : valid[i - 1]![1] - 1;
@@ -261,7 +260,7 @@ export function GradeThresholdsEditor({
                 <li key={g} className="flex items-center justify-between gap-2">
                   <span className="min-w-10 rounded-md bg-(--bg) px-1.5 py-0.5 text-center font-semibold text-(--ink)">{g}</span>
                   <span className="flex-1 text-right tabular-nums text-(--ink-soft)">
-                    {upper === null ? `${min} ขึ้นไป` : upper <= min ? `${min}` : `${min} – ${upper}`}
+                    {upper === null ? tx("k811", { p0: String(min) }) : upper <= min ? `${min}` : `${min} – ${upper}`}
                   </span>
                 </li>
               );
@@ -269,27 +268,25 @@ export function GradeThresholdsEditor({
             {lowest && (
               <li className="flex items-center justify-between gap-2">
                 <span className="min-w-10 rounded-md bg-(--bg) px-1.5 py-0.5 text-center font-semibold text-(--ink)">{BELOW}</span>
-                <span className="flex-1 text-right tabular-nums text-(--ink-soft)">ต่ำกว่า {lowest[1]}</span>
+                <span className="flex-1 text-right tabular-nums text-(--ink-soft)">{tx.raw("k812")}{lowest[1]}</span>
               </li>
             )}
           </ul>
           {valid[0] && valid[0][1] > baseScore && (
-            <p className="mt-2 text-[11px] leading-relaxed text-(--ink-soft)">
-              เกรด {valid[0][0]} ต้องได้เกิน {baseScore} คะแนนตั้งต้น — ได้เมื่อหัวหน้าให้คะแนนเพิ่มเท่านั้น
-            </p>
+            <p className="mt-2 text-[11px] leading-relaxed text-(--ink-soft)">{tx.raw("k813")}{valid[0][0]}{tx.raw("k814")}{baseScore}{tx.raw("k815")}</p>
           )}
         </div>
       </div>
 
       {gradesChanged ? (
         <fieldset className="rounded-xl border border-(--line) p-3">
-          <legend className="px-1 text-xs font-medium text-(--ink)">เกณฑ์ใหม่เริ่มใช้รอบไหน</legend>
+          <legend className="px-1 text-xs font-medium text-(--ink)">{tx.raw("k816")}</legend>
           <div className="flex flex-col gap-1.5 text-sm text-(--ink)">
             {(
               [
-                ["current", `รอบนี้ (${currentRoundLabel}) — รอบก่อนหน้าคงเกรดเดิม`],
-                ["next", `รอบหน้า (${nextRoundLabel}) — รอบนี้ยังใช้เกณฑ์เดิม`],
-                ["all", "ทุกรอบ รวมรอบที่ผ่านมา — เกรดและค่าคอมย้อนหลังเปลี่ยนตาม"],
+                ["current", tx("k817", { p0: String(currentRoundLabel) })],
+                ["next", tx("k818", { p0: String(nextRoundLabel) })],
+                ["all", tx.raw("k819")],
               ] as const
             ).map(([value, label]) => (
               <label key={value} className="flex items-start gap-2">
@@ -307,16 +304,16 @@ export function GradeThresholdsEditor({
       {asking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="grade-confirm-title">
           <div className="flex max-h-[85vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-5 shadow-xl">
-            <h3 id="grade-confirm-title" className="text-base font-semibold text-(--ink)">ยืนยันการเปลี่ยนเกรด</h3>
+            <h3 id="grade-confirm-title" className="text-base font-semibold text-(--ink)">{tx.raw("k820")}</h3>
             <ul className="flex flex-col gap-1.5 text-sm text-(--ink)">
               {added.map(([g, m]) => (
-                <li key={`a-${g}`}>➕ เพิ่มเกรด <b>{g}</b> คะแนนตั้งแต่ {m}</li>
+                <li key={`a-${g}`}>{tx.raw("k821")}<b>{g}</b>{tx.raw("k822")}{m}</li>
               ))}
               {removed.map(([g]) => (
-                <li key={`r-${g}`}>➖ ลบเกรด <b>{g}</b> — คนที่เคยได้เกรดนี้จะได้เกรดถัดลงไป</li>
+                <li key={`r-${g}`}>{tx.raw("k823")}<b>{g}</b>{tx.raw("k824")}</li>
               ))}
               {moved.map(([g, m]) => (
-                <li key={`m-${g}`}>✏️ เกรด <b>{g}</b> คะแนนขั้นต่ำ {initMap.get(g)} → {m}</li>
+                <li key={`m-${g}`}>{tx.raw("k825")}<b>{g}</b>{tx.raw("k826")}{initMap.get(g)} → {m}</li>
               ))}
               {commission &&
                 added.map(([g]) => (
@@ -327,11 +324,10 @@ export function GradeThresholdsEditor({
               ))}
             </ul>
             {gradesChanged && (
-              <p className="rounded-lg bg-(--bg-soft) px-3 py-2 text-xs text-(--ink-soft)">
-                เริ่มใช้: {from === "current" ? `รอบนี้ (${currentRoundLabel})` : from === "next" ? `รอบหน้า (${nextRoundLabel})` : "ทุกรอบ รวมรอบที่ผ่านมา (ย้อนหลังเปลี่ยนตาม)"}
+              <p className="rounded-lg bg-(--bg-soft) px-3 py-2 text-xs text-(--ink-soft)">{tx.raw("k827")}{from === "current" ? tx("k828", { p0: String(currentRoundLabel) }) : from === "next" ? tx("k829", { p0: String(nextRoundLabel) }) : tx.raw("k830")}
               </p>
             )}
-            <p className="text-xs text-(--ink-soft)">มีผลกับหน้าคะแนน ค่าคอม และค่าคอมในงวดเงินเดือนที่ยังไม่ได้ส่ง</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k831")}</p>
             {problems.length > 0 && (
               <ul className="flex flex-col gap-0.5 text-xs text-(--tone-danger)">
                 {problems.map((p) => (
@@ -340,17 +336,13 @@ export function GradeThresholdsEditor({
               </ul>
             )}
             <div className="flex flex-wrap justify-end gap-2 pt-1">
-              <button type="button" onClick={() => setAsking(false)} className="h-10 rounded-lg border border-(--line) px-4 text-sm text-(--ink) hover:bg-(--bg-soft)">
-                กลับไปแก้
-              </button>
+              <button type="button" onClick={() => setAsking(false)} className="h-10 rounded-lg border border-(--line) px-4 text-sm text-(--ink) hover:bg-(--bg-soft)">{tx.raw("k832")}</button>
               <button
                 type="button"
                 onClick={confirmSave}
                 disabled={problems.length > 0}
                 className="h-10 rounded-lg bg-(--brand-navy,#22345c) px-4 text-sm font-medium text-white disabled:opacity-40"
-              >
-                ยืนยัน บันทึก
-              </button>
+              >{tx.raw("k833")}</button>
             </div>
           </div>
         </div>

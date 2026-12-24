@@ -7,6 +7,7 @@ import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { STAFF_LEVEL_ROLES } from "@/modules/admin/data/invites";
 import { MAIN_ROLE_CODES, roleGuide } from "@/lib/onboarding/roles";
 import { InviteForms } from "./invite-forms";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * เชิญคนเข้าบริษัท (13/12/2569) — ลิงก์ส่งในกลุ่ม LINE หรือส่งทางอีเมล (วางรายชื่อจาก Excel ได้)
@@ -15,6 +16,7 @@ import { InviteForms } from "./invite-forms";
 export const dynamic = "force-dynamic";
 
 export default async function InvitePage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
 
   const order = (c: string) => {
@@ -35,7 +37,7 @@ export default async function InvitePage() {
   const deptName = new Map(departments.map((d) => [d.id, d.name]));
 
   return (
-    <AppScaffold title="เชิญคนเข้าบริษัท" width="max-w-none" backHref="/admin/users">
+    <AppScaffold title={tx.raw("k787")} width="max-w-none" backHref="/admin/users">
       <InviteForms
         roles={roleOptions}
         departments={departments}

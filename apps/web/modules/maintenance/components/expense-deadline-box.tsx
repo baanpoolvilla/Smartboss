@@ -14,6 +14,7 @@ import {
 } from "@/app/(shell)/maintenance/work-orders/expense-deadline-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
 export interface ExpenseRequestView {
   id: string;
   requestedBy: string;
@@ -61,6 +62,7 @@ export function ExpenseDeadlineBox({
   noDock: boolean;
   requests: ExpenseRequestView[];
 }) {
+  const tx = useTranslations("maint");
   const ceo = useCeoTitle();
   const [asking, setAsking] = useState(false);
   const [date, setDate] = useState("");
@@ -88,33 +90,30 @@ export function ExpenseDeadlineBox({
       <div className="flex flex-wrap items-start gap-3">
         <ReceiptText className={`mt-0.5 h-5 w-5 shrink-0 ${late ? "text-red-600" : "text-amber-700"}`} aria-hidden="true" />
         <div className="min-w-0 flex-1 basis-60">
-          <p className="text-sm font-bold text-(--ink)">รอบันทึกค่าใช้จ่าย</p>
-          <p className="mt-0.5 text-sm text-(--ink)">
-            ปิดงาน {closedLabel} · สิ้นสุดการบันทึก <b>{th(dueDate)}</b> ·{" "}
+          <p className="text-sm font-bold text-(--ink)">{tx.raw("m351")}</p>
+          <p className="mt-0.5 text-sm text-(--ink)">{tx.raw("m352")}{closedLabel}{tx.raw("m353")}<b>{th(dueDate)}</b> ·{" "}
             <b className={late ? "text-red-600" : "text-amber-700"}>{expenseDaysLabel(daysLeft)}</b>
           </p>
-          {noDock && <p className="mt-0.5 text-xs text-(--ink-soft)">ใบค้างจากก่อนเริ่มใช้ระบบ ไม่หักคะแนน</p>}
-          {!noDock && late && <p className="mt-0.5 text-xs text-red-700">เลยกำหนดแล้วระบบหักคะแนนผู้บันทึก บันทึกให้เร็วที่สุด</p>}
+          {noDock && <p className="mt-0.5 text-xs text-(--ink-soft)">{tx.raw("m354")}</p>}
+          {!noDock && late && <p className="mt-0.5 text-xs text-red-700">{tx.raw("m355")}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canRequest && !pending && (
             <button type="button" onClick={() => setAsking((v) => !v)} className="inline-flex h-9 items-center gap-1.5 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">
-              <CalendarClock className="h-4 w-4" /> ขอเลื่อน
-            </button>
+              <CalendarClock className="h-4 w-4" />{tx.raw("m356")}</button>
           )}
           {recordHref && (
             <Link href={recordHref} className="inline-flex h-9 items-center gap-1.5 rounded-(--radius) bg-[#2E7D32] px-3 text-sm font-medium text-white hover:brightness-95">
-              <ReceiptText className="h-4 w-4" /> บันทึกค่าใช้จ่าย
-            </Link>
+              <ReceiptText className="h-4 w-4" />{tx.raw("m357")}</Link>
           )}
         </div>
       </div>
 
       {asking && canRequest && !pending && (
         <div className="mt-3 flex flex-col gap-2 rounded-(--radius) border border-(--line) bg-(--bg) p-3">
-          <p className="text-xs text-(--ink-soft)">ส่งให้ {ceo} อนุมัติ · ถ้าเลยกำหนดไปก่อนอนุมัติ ระบบหักคะแนนตามปกติ</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m358")}{ceo}{tx.raw("m359")}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-(--ink)">ขอเลื่อนเป็นวันที่</span>
+            <span className="text-sm text-(--ink)">{tx.raw("m360")}</span>
             <FormDateField value={date} minDate={minDate} onChange={setDate} className="h-9 max-w-56 text-(--ink)" />
           </div>
           <textarea
@@ -122,22 +121,18 @@ export function ExpenseDeadlineBox({
             onChange={(e) => setReason(e.target.value)}
             rows={2}
             maxLength={500}
-            aria-label="เหตุผลที่ขอเลื่อน"
-            placeholder="เหตุผล เช่น รอใบเสร็จจากร้าน"
+            aria-label={tx.raw("m361")}
+            placeholder={tx.raw("m362")}
             className="w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)"
           />
           <div className="flex gap-2">
             <button
               type="button"
               disabled={busy}
-              onClick={() => run(() => requestExpenseExtensionAction(workOrderId, date, reason), `ส่งคำขอให้ ${ceo} แล้ว`, () => { setAsking(false); setDate(""); setReason(""); })}
+              onClick={() => run(() => requestExpenseExtensionAction(workOrderId, date, reason), tx("m363", { p0: String(ceo) }), () => { setAsking(false); setDate(""); setReason(""); })}
               className="h-9 rounded-(--radius) bg-[#0F766E] px-4 text-sm font-medium text-white hover:brightness-95 disabled:opacity-50"
-            >
-              ส่งคำขอ
-            </button>
-            <button type="button" onClick={() => setAsking(false)} className="h-9 rounded-(--radius) px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">
-              ยกเลิก
-            </button>
+            >{tx.raw("m331")}</button>
+            <button type="button" onClick={() => setAsking(false)} className="h-9 rounded-(--radius) px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">{tx.raw("m19")}</button>
           </div>
         </div>
       )}
@@ -145,40 +140,33 @@ export function ExpenseDeadlineBox({
       {pending && (
         <div className="mt-3 rounded-(--radius) border border-(--line) bg-(--bg) p-3 text-sm text-(--ink)">
           <p>
-            <b>{pending.requestedByName}</b> ขอเลื่อนเป็น <b>{th(pending.newDate)}</b> · รอ {ceo} อนุมัติ
-          </p>
-          <p className="mt-0.5 text-(--ink-soft)">เหตุผล: {pending.reason}</p>
+            <b>{pending.requestedByName}</b>{tx.raw("m364")}<b>{th(pending.newDate)}</b>{tx.raw("m365")}{ceo}{tx.raw("m366")}</p>
+          <p className="mt-0.5 text-(--ink-soft)">{tx.raw("m335")}{pending.reason}</p>
           {canDecide && pending.requestedBy !== myId && (
             <div className="mt-2 flex flex-col gap-2">
               <input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={500}
-                aria-label="หมายเหตุการอนุมัติ"
-                placeholder="หมายเหตุ (ไม่อนุมัติต้องใส่)"
+                aria-label={tx.raw("m367")}
+                placeholder={tx.raw("m368")}
                 className="h-9 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
               />
               <div className="flex gap-2">
-                <button type="button" disabled={busy} onClick={() => run(() => decideExpenseExtensionAction(pending.id, true, note), "อนุมัติแล้ว", () => setNote(""))} className="h-9 rounded-(--radius) bg-[#2E7D32] px-4 text-sm font-medium text-white hover:brightness-95 disabled:opacity-50">
-                  อนุมัติ
-                </button>
-                <button type="button" disabled={busy} onClick={() => run(() => decideExpenseExtensionAction(pending.id, false, note), "ไม่อนุมัติแล้ว", () => setNote(""))} className="h-9 rounded-(--radius) border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
-                  ไม่อนุมัติ
-                </button>
+                <button type="button" disabled={busy} onClick={() => run(() => decideExpenseExtensionAction(pending.id, true, note), tx.raw("m347"), () => setNote(""))} className="h-9 pointer-coarse:min-h-11 rounded-(--radius) bg-[#2E7D32] px-4 text-sm font-medium text-white hover:brightness-95 disabled:opacity-50">{tx.raw("m342")}</button>
+                <button type="button" disabled={busy} onClick={() => run(() => decideExpenseExtensionAction(pending.id, false, note), tx.raw("m369"), () => setNote(""))} className="h-9 pointer-coarse:min-h-11 rounded-(--radius) border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">{tx.raw("m340")}</button>
               </div>
             </div>
           )}
           {pending.requestedBy === myId && (
-            <button type="button" disabled={busy} onClick={() => run(() => cancelExpenseExtensionAction(pending.id), "ยกเลิกคำขอแล้ว")} className="mt-2 text-xs text-(--ink-soft) underline disabled:opacity-50">
-              ยกเลิกคำขอ
-            </button>
+            <button type="button" disabled={busy} onClick={() => run(() => cancelExpenseExtensionAction(pending.id), tx.raw("m343"))} className="mt-2 text-xs text-(--ink-soft) underline disabled:opacity-50">{tx.raw("m344")}</button>
           )}
         </div>
       )}
 
       {!pending && latest && (
         <p className="mt-2 text-xs text-(--ink-soft)">
-          {latest.status === "approved" ? "อนุมัติเลื่อนเป็น" : "ไม่อนุมัติเลื่อนเป็น"} {th(latest.newDate)} โดย {latest.decidedByName ?? "-"}
+          {latest.status === "approved" ? tx.raw("m370") : tx.raw("m371")} {th(latest.newDate)}{tx.raw("m372")}{latest.decidedByName ?? "-"}
           {latest.decisionNote ? ` · ${latest.decisionNote}` : ""}
         </p>
       )}

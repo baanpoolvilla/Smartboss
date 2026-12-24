@@ -12,6 +12,7 @@ import { monthDisplay, shiftMonth } from "@/lib/performance-month";
 import { ScoreRowAction } from "./score-row-action";
 import { hasPassed, resolveScorePeriodParam, scorePeriodLabel, scorePeriodOf } from "@/lib/score-period";
 import { ScorePeriodNotice, thaiDateTime } from "@/components/score-period-notice";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * "คะแนนของฉัน" — ทุกคนเข้าได้ (HR_PERMS.access เดียวกับเมนู "ของฉัน")
@@ -31,10 +32,11 @@ export default async function MyScorePage({
 }: {
   searchParams: Promise<{ month?: string }>;
 }) {
+  const tx = await getTx("people.page");
   const sp = await searchParams;
   return (
     <HrPage
-      title="คะแนนของฉัน"
+      title={tx.raw("k419")}
       permission={HR_PERMS.access}
       width="max-w-none"
       load={async () => {
@@ -68,10 +70,9 @@ export default async function MyScorePage({
               href={`/hr/my-score?month=${shiftMonth(month, -1)}`}
               className="inline-flex h-9 items-center gap-1 rounded-(--radius) border border-(--line) bg-white px-3 text-sm text-(--ink) hover:bg-(--bg-soft)"
             >
-              <ChevronLeft className="h-4 w-4" /> เดือนก่อน
-            </Link>
+              <ChevronLeft className="h-4 w-4" />{tx.raw("k420")}</Link>
             <p className="text-center text-sm font-semibold text-(--ink)">
-              {month === thisMonth ? `เดือนนี้ (${monthDisplay(month)})` : monthDisplay(month)}
+              {month === thisMonth ? tx("k325", { p0: String(monthDisplay(month)) }) : monthDisplay(month)}
               {/* รอบเกรดไม่ใช่เดือนปฏิทิน — บอกช่วงวันที่นับจริง */}
               <span className="block text-xs font-normal text-(--ink-soft)">{scorePeriodLabel(period, month)}</span>
               <span
@@ -82,7 +83,7 @@ export default async function MyScorePage({
                     : { color: "var(--tone-warn)", backgroundColor: "var(--bg-soft)" }
                 }
               >
-                {monthReady ? "✓ ปิดรอบแล้ว · พร้อมใช้คิดเงินเดือน" : `กำลังนับ · พร้อมใช้ ${thaiDateTime(monthReadyAt)}`}
+                {monthReady ? tx.raw("k421") : tx("k422", { p0: String(thaiDateTime(monthReadyAt)) })}
               </span>
             </p>
             {month < thisMonth ? (
@@ -90,12 +91,10 @@ export default async function MyScorePage({
                 prefetch={false}
                 href={shiftMonth(month, 1) === thisMonth ? "/hr/my-score" : `/hr/my-score?month=${shiftMonth(month, 1)}`}
                 className="inline-flex h-9 items-center gap-1 rounded-(--radius) border border-(--line) bg-white px-3 text-sm text-(--ink) hover:bg-(--bg-soft)"
-              >
-                เดือนถัดไป <ChevronRight className="h-4 w-4" />
+              >{tx.raw("k423")}<ChevronRight className="h-4 w-4" />
               </Link>
             ) : (
-              <span className="inline-flex h-9 items-center gap-1 rounded-(--radius) border border-(--line) px-3 text-sm text-(--ink-soft) opacity-50">
-                เดือนถัดไป <ChevronRight className="h-4 w-4" />
+              <span className="inline-flex h-9 items-center gap-1 rounded-(--radius) border border-(--line) px-3 text-sm text-(--ink-soft) opacity-50">{tx.raw("k423")}<ChevronRight className="h-4 w-4" />
               </span>
             )}
           </div>
@@ -104,8 +103,8 @@ export default async function MyScorePage({
         // ย้อนหลัง 12 เดือน — กดแถวไหนก็เปิดเดือนนั้นด้านบน
         const historyCard = (
           <div className="rounded-2xl border border-(--line) bg-white p-5">
-            <p className="text-sm font-semibold text-(--ink)">คะแนนย้อนหลัง</p>
-            <p className="mb-3 text-xs text-(--ink-soft)">{MONTHS_BACK} เดือนล่าสุด · กดเดือนไหนเพื่อดูรายละเอียดเดือนนั้น</p>
+            <p className="text-sm font-semibold text-(--ink)">{tx.raw("k424")}</p>
+            <p className="mb-3 text-xs text-(--ink-soft)">{MONTHS_BACK}{tx.raw("k425")}</p>
             <div className="flex flex-col">
               {monthly.map((m) => {
                 const active = m.month === month;
@@ -124,7 +123,7 @@ export default async function MyScorePage({
                     </span>
                     <span className="text-right tabular-nums text-(--ink)">{m.score ?? "–"}</span>
                     <span className="text-right text-xs font-bold" style={{ color: m.grade ? tone : "var(--ink-soft)" }}>
-                      {m.grade ? `เกรด ${m.grade}` : "ยังไม่นับ"}
+                      {m.grade ? tx("k426", { p0: String(m.grade) }) : tx.raw("k427")}
                     </span>
                   </Link>
                 );
@@ -138,7 +137,7 @@ export default async function MyScorePage({
             <div className="flex flex-col gap-4">
               {notice}
               {monthNav}
-              <EmptyState>ยังไม่มีข้อมูลคะแนนผลงานของเดือน {monthDisplay(month)}</EmptyState>
+              <EmptyState>{tx.raw("k428")}{monthDisplay(month)}</EmptyState>
               {historyCard}
             </div>
           );
@@ -158,25 +157,22 @@ export default async function MyScorePage({
             <div className="rounded-2xl border border-(--line) bg-white p-5">
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-xs text-(--ink-soft)">คะแนนของคุณ เดือน {monthDisplay(month)}</p>
+                  <p className="text-xs text-(--ink-soft)">{tx.raw("k429")}{monthDisplay(month)}</p>
                   <p className="mt-1 text-3xl font-bold text-(--ink)">{card.score}</p>
                 </div>
-                <span className="rounded-full bg-(--bg-soft) px-3 py-1 text-sm font-bold text-(--ink)">
-                  เกรด {card.grade}
+                <span className="rounded-full bg-(--bg-soft) px-3 py-1 text-sm font-bold text-(--ink)">{tx.raw("k430")}{card.grade}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-(--ink-soft)">คะแนนตั้งต้น {settings.baseScore} ทุกคนเริ่มใหม่ทุกวันที่ 1</p>
+              <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k431")}{settings.baseScore}{tx.raw("k432")}</p>
             </div>
 
             <div className="rounded-2xl border border-(--line) bg-white p-5">
-              <p className="mb-3 text-sm font-semibold text-(--ink)">เสียคะแนนเพราะ</p>
+              <p className="mb-3 text-sm font-semibold text-(--ink)">{tx.raw("k331")}</p>
               {!hasBreakdown(card.byCategory, events) ? (
-                <p className="text-sm text-(--ink-soft)">ไม่มีเลย — คะแนนเต็มอยู่</p>
+                <p className="text-sm text-(--ink-soft)">{tx.raw("k433")}</p>
               ) : (
                 <>
-                  <p className="-mt-2 mb-3 text-xs text-(--ink-soft)">
-                    กดหมวดเพื่อดูวันที่ แล้วกดรายการเพื่อดูว่าหักจากอะไร · โดนหักผิดหรือมีเหตุสุดวิสัย กด &quot;ขอแก้ไข&quot; ที่รายการนั้นได้เลย
-                  </p>
+                  <p className="-mt-2 mb-3 text-xs text-(--ink-soft)">{tx.raw("k434")}</p>
                   <ScoreBreakdown rows={card.byCategory} events={events} details={details} actions={actions} />
                 </>
               )}

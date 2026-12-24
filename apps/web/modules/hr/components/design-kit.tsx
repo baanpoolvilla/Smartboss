@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@smartboss/ui/components/avatar";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * PageHeader — ชื่อหน้า + คำอธิบายบรรทัดเดียว + ปุ่ม action หลัก
@@ -72,26 +73,27 @@ export function PersonRow({
 }
 
 const SETTINGS_NAV: { href: string; label: string }[] = [
-  { href: "/hr/settings", label: "กะและเวลาทำงาน" },
-  { href: "/hr/settings/attendance", label: "การลงเวลา" },
-  { href: "/hr/settings/devices", label: "อุปกรณ์" },
-  { href: "/hr/settings/holidays", label: "วันหยุดบริษัท" },
-  { href: "/hr/settings/outings", label: "วันหยุดพิเศษบริษัท" },
-  { href: "/hr/settings/leave-types", label: "ประเภทการลา" },
-  { href: "/hr/settings/names", label: "รูปแบบชื่อที่แสดง" },
+  { href: "/hr/settings", label: "k562" },
+  { href: "/hr/settings/attendance", label: "k650" },
+  { href: "/hr/settings/devices", label: "k997" },
+  { href: "/hr/settings/holidays", label: "k998" },
+  { href: "/hr/settings/outings", label: "k999" },
+  { href: "/hr/settings/leave-types", label: "k1000" },
+  { href: "/hr/settings/names", label: "k1001" },
   // ข้อมูลเป็นของระบบผลงานกลาง (core.performance_settings) — หน้านี้ใช้ฟอร์มตัวเดียวกับ
   // /admin/performance/settings จึงไม่มีสองแหล่งความจริง แต่ไม่ต้องเด้งออกไปหลังบ้าน
-  { href: "/hr/settings/scoring", label: "เกณฑ์คะแนน" },
-  { href: "/hr/settings/statutory", label: "ค่าจ้างและกฎหมาย" },
-  { href: "/hr/settings/audit", label: "ประวัติการใช้งาน" },
-  { href: "/hr/settings/retention", label: "ข้อมูลครบกำหนด (PDPA)" },
+  { href: "/hr/settings/scoring", label: "k996" },
+  { href: "/hr/settings/statutory", label: "k1002" },
+  { href: "/hr/settings/audit", label: "k1003" },
+  { href: "/hr/settings/retention", label: "k1004" },
 ];
 
 /**
  * sub-nav ด้านซ้ายของหน้าตั้งค่า — แทนการ์ดลิงก์ไปหน้าตั้งค่าอื่นที่เคยซ้อนกันอยู่
  * (nav ซ้อน nav) ทุกหน้าย่อยของ /hr/settings ใช้ตัวเดียวกันนี้
  */
-export function SettingsSubnav({ active }: { active: string }) {
+export async function SettingsSubnav({ active }: { active: string }) {
+  const tx = await getTx("people.page");
   return (
     <nav className="flex shrink-0 flex-row gap-1 overflow-x-auto sm:w-52 sm:flex-col sm:overflow-visible">
       {SETTINGS_NAV.map((item) => {
@@ -106,7 +108,7 @@ export function SettingsSubnav({ active }: { active: string }) {
                 : "text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
             }`}
           >
-            {item.label}
+            {tx.raw(item.label)}
           </Link>
         );
       })}

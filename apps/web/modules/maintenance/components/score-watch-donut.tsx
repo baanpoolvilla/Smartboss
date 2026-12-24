@@ -13,6 +13,8 @@ import { Modal } from "./dialog";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import type { ScoreWatch, ScoreWatchDockRow, ScoreWatchGroup, ScoreWatchRow } from "@/modules/maintenance/data/score-watch";
 import { loadScoreWatchDocksAction, loadScoreWatchRowsAction } from "@/app/(shell)/maintenance/score-watch-actions";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 const SEARCH_FROM = 9;
 type Open = ScoreWatchGroup | "docks";
@@ -59,8 +61,10 @@ function dueChip(days: number | null): { text: string; bg: string; fg: string } 
 }
 
 function OrderRow({ r, onOpen }: { r: ScoreWatchRow; onOpen: () => void }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const chip = dueChip(r.days);
-  const meta = [r.place, r.who ? `${r.who}${r.extra > 0 ? ` +${r.extra}` : ""}` : null, r.dueText ? `ครบ ${r.dueText}` : null].filter(Boolean).join(" · ");
+  const meta = [r.place, r.who ? `${r.who}${r.extra > 0 ? ` +${r.extra}` : ""}` : null, r.dueText ? tx("m835", { p0: String(r.dueText) }) : null].filter(Boolean).join(" · ");
   return (
     <Link href={`/maintenance/work-orders/${r.id}`} onClick={onOpen} data-testid="watch-row" className="flex items-center gap-2.5 border-b border-(--line) px-1 py-2.5 last:border-0 hover:bg-(--bg-soft)">
       <span className="min-w-0 flex-1">
@@ -75,16 +79,16 @@ function OrderRow({ r, onOpen }: { r: ScoreWatchRow; onOpen: () => void }) {
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         <span className="whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: chip.bg, color: chip.fg }}>
-          {chip.text}
+          {labelIn(en, chip.text)}
         </span>
         {r.waived ? (
-          <span className="whitespace-nowrap text-[11px] font-medium text-(--ink-soft)">คืนคะแนนแล้ว</span>
+          <span className="whitespace-nowrap text-[11px] font-medium text-(--ink-soft)">{tx.raw("m836")}</span>
         ) : r.docked !== null ? (
-          <span className="whitespace-nowrap text-[11px] font-bold text-[#DC2626]">หักแล้ว −{Math.abs(r.docked)}</span>
+          <span className="whitespace-nowrap text-[11px] font-bold text-[#DC2626]">{tx.raw("m837")}{Math.abs(r.docked)}</span>
         ) : r.waitingAccept ? (
-          <span className="whitespace-nowrap text-[11px] font-semibold text-[#B45309]">ยังไม่รับงาน</span>
+          <span className="whitespace-nowrap text-[11px] font-semibold text-[#B45309]">{tx.raw("m838")}</span>
         ) : (
-          <span className="whitespace-nowrap text-[11px] text-(--ink-soft)">กำลังทำ</span>
+          <span className="whitespace-nowrap text-[11px] text-(--ink-soft)">{tx.raw("m839")}</span>
         )}
       </span>
     </Link>
@@ -92,12 +96,13 @@ function OrderRow({ r, onOpen }: { r: ScoreWatchRow; onOpen: () => void }) {
 }
 
 function DockRow({ r, onOpen }: { r: ScoreWatchDockRow; onOpen: () => void }) {
+  const tx = useTranslations("maint");
   const body = (
     <>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-(--ink) break-words">{r.who}</span>
         <span className="mt-0.5 block text-xs text-(--ink-soft) break-words">
-          {r.note ? `${r.note} · ` : ""}หักเมื่อ {fmtThaiDate(new Date(r.when))}
+          {r.note ? `${r.note} · ` : ""}{tx.raw("m840")}{fmtThaiDate(new Date(r.when))}
         </span>
       </span>
       <span className="shrink-0 text-sm font-bold tabular-nums text-[#DC2626]">−{Math.abs(r.points)}</span>
@@ -116,6 +121,8 @@ function DockRow({ r, onOpen }: { r: ScoreWatchDockRow; onOpen: () => void }) {
 }
 
 export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const parts: { key: ScoreWatchGroup; value: number }[] = [
     { key: "late", value: data.overdueCount },
     { key: "soon", value: data.dueSoonCount },
@@ -181,7 +188,7 @@ export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
 
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row sm:justify-center sm:gap-10">
-      <svg viewBox="0 0 140 140" className="h-44 w-44 shrink-0" role="group" aria-label={`ใบงานที่ยังไม่ปิด ${total} ใบ`}>
+      <svg viewBox="0 0 140 140" className="h-44 w-44 shrink-0" role="group" aria-label={tx("m841", { p0: String(total) })}>
         <circle cx="70" cy="70" r={R} fill="none" stroke="var(--line)" strokeWidth="22" />
         {total > 0 &&
           parts.map((p) => {
@@ -192,7 +199,7 @@ export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
                 key={p.key}
                 role="button"
                 tabIndex={0}
-                aria-label={`ดูใบงาน ${INFO[p.key].label} ${p.value} ใบ`}
+                aria-label={tx("m842", { p0: String(labelIn(en, INFO[p.key].label)), p1: String(p.value) })}
                 data-testid={`watch-slice-${p.key}`}
                 onClick={() => show(p.key)}
                 onKeyDown={(e) => {
@@ -219,9 +226,7 @@ export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
         <text x="70" y="68" textAnchor="middle" fontSize="22" fontWeight="700" fill="var(--ink)">
           {total}
         </text>
-        <text x="70" y="86" textAnchor="middle" fontSize="10" fill="var(--ink-soft)">
-          ใบงานที่ยังไม่ปิด
-        </text>
+        <text x="70" y="86" textAnchor="middle" fontSize="10" fill="var(--ink-soft)">{tx.raw("m843")}</text>
       </svg>
 
       <div className="grid w-full max-w-md gap-0.5 text-sm sm:w-auto sm:min-w-90">
@@ -235,7 +240,7 @@ export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
             className="grid grid-cols-[10px_minmax(0,1fr)_auto_2.5rem_1rem] items-center gap-2 rounded-lg px-2 py-1.5 text-left enabled:hover:bg-(--bg-soft) disabled:cursor-default disabled:opacity-60"
           >
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: INFO[p.key].color }} />
-            <span className="text-(--ink)">{INFO[p.key].label}</span>
+            <span className="text-(--ink)">{labelIn(en, INFO[p.key].label)}</span>
             <span className="pl-3 font-semibold tabular-nums text-(--ink)">{p.value}</span>
             <span className="text-right text-xs tabular-nums text-(--ink-soft)">{total ? `${Math.round((p.value / total) * 100)}%` : "–"}</span>
             {p.value > 0 ? <ChevronRight className="h-4 w-4 text-(--ink-soft)" aria-hidden="true" /> : <span />}
@@ -249,32 +254,28 @@ export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
           className="mt-1 grid grid-cols-[1rem_minmax(0,1fr)_auto_2.5rem_1rem] items-center gap-2 border-t border-(--line) px-2 pb-1.5 pt-2 text-left enabled:hover:bg-(--bg-soft) disabled:cursor-default"
         >
           <TrendingDown className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
-          <span className="text-(--ink)">คะแนนที่โดนหักเดือนนี้ {data.orgWide ? "(ทั้งบริษัท)" : "(ของฉัน)"}</span>
+          <span className="text-(--ink)">{tx.raw("m844")}{data.orgWide ? tx.raw("m845") : tx.raw("m846")}</span>
           <span className="pl-3 font-semibold tabular-nums text-[#DC2626]">{data.monthPoints < 0 ? `−${Math.abs(data.monthPoints)}` : data.monthPoints}</span>
-          <span className="text-right text-xs tabular-nums text-(--ink-soft)">{data.monthDocks} ครั้ง</span>
+          <span className="text-right text-xs tabular-nums text-(--ink-soft)">{data.monthDocks}{tx.raw("m847")}</span>
           {data.monthDocks > 0 ? <ChevronRight className="h-4 w-4 text-(--ink-soft)" aria-hidden="true" /> : <span />}
         </button>
       </div>
 
       {open && (
         <Modal
-          title={`${info ? info.label : "คะแนนที่โดนหักเดือนนี้"}${loading ? "" : ` · ${allCount} ${isDocks ? "ครั้ง" : "ใบ"}`}`}
+          title={`${info ? labelIn(en, info.label) : tx.raw("m848")}${loading ? "" : ` · ${allCount} ${isDocks ? tx.raw("m849") : tx.raw("m850")}`}`}
           onClose={() => setOpen(null)}
           actions={
             <>
               {shown < hitCount && (
-                <Button type="button" size="sm" variant="outline" data-testid="watch-more" onClick={() => setShown((n) => n + step)}>
-                  ดูเพิ่มเติม
-                </Button>
+                <Button type="button" size="sm" variant="outline" data-testid="watch-more" onClick={() => setShown((n) => n + step)}>{tx.raw("m851")}</Button>
               )}
-              <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(null)}>
-                ปิด
-              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(null)}>{tx.raw("m183")}</Button>
             </>
           }
         >
           <div className="flex flex-col gap-2" data-testid="watch-window">
-            <p className="text-xs text-(--ink-soft)">{info ? info.desc : "ใครโดนหักจากใบไหน กดเพื่อเปิดใบงาน"}</p>
+            <p className="text-xs text-(--ink-soft)">{info ? labelIn(en, info.desc) : tx.raw("m852")}</p>
             {allCount >= SEARCH_FROM && (
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--ink-soft)" aria-hidden="true" />
@@ -285,24 +286,22 @@ export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
                     setQuery(e.target.value);
                     setShown(step);
                   }}
-                  placeholder="ค้นหาชื่องาน บ้าน คน หรือเลขใบ"
-                  aria-label="ค้นหาในรายการนี้"
+                  placeholder={tx.raw("m853")}
+                  aria-label={tx.raw("m854")}
                   data-testid="watch-search"
                   className="h-10 w-full rounded-(--radius) border border-(--line) bg-(--bg) pl-9 pr-3 text-base text-(--ink) outline-none focus:border-(--app) sm:text-sm"
                 />
               </label>
             )}
             {loading ? (
-              <p className="py-8 text-center text-sm text-(--ink-soft)">กำลังโหลด…</p>
+              <p className="py-8 text-center text-sm text-(--ink-soft)">{tx.raw("m855")}</p>
             ) : error ? (
               <div className="flex flex-col items-center gap-2 py-6 text-sm text-(--ink-soft)">
-                <p>โหลดรายการไม่สำเร็จ</p>
-                <Button type="button" size="sm" variant="outline" onClick={() => load(open)}>
-                  ลองอีกครั้ง
-                </Button>
+                <p>{tx.raw("m856")}</p>
+                <Button type="button" size="sm" variant="outline" onClick={() => load(open)}>{tx.raw("m169")}</Button>
               </div>
             ) : hitCount === 0 ? (
-              <p className="py-8 text-center text-sm text-(--ink-soft)">{q ? `ไม่พบ "${query.trim()}"` : info ? info.empty : "ไม่มีคะแนนที่โดนหักแล้ว"}</p>
+              <p className="py-8 text-center text-sm text-(--ink-soft)">{q ? tx("m857", { p0: String(query.trim()) }) : info ? labelIn(en, info.empty) : tx.raw("m858")}</p>
             ) : (
               <div className="flex flex-col">
                 {isDocks
@@ -311,8 +310,7 @@ export function ScoreWatchDonut({ data }: { data: ScoreWatch }) {
               </div>
             )}
             {!loading && !error && hitCount > 0 && (
-              <p className="text-xs text-(--ink-soft)" data-testid="watch-count">
-                แสดง {Math.min(shown, hitCount)} จาก {hitCount}
+              <p className="text-xs text-(--ink-soft)" data-testid="watch-count">{tx.raw("m859")}{Math.min(shown, hitCount)}{tx.raw("m860")}{hitCount}
               </p>
             )}
           </div>

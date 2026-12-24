@@ -25,25 +25,26 @@ import {
 import { setCorrectionApprovalsAction } from "../../actions";
 import { SiteCreateForm, SiteEditCard } from "./site-forms";
 import { AssignPanel, CreatePolicyForm } from "./policy-forms";
+import { getTx } from "@/lib/i18n-server";
 
 const METHOD_LABEL: Record<string, string> = {
-  MOBILE_PHOTO: "มือถือ",
-  FINGERPRINT_DEVICE: "เครื่องสแกน",
-  WEB: "เว็บ",
-  MANUAL: "HR บันทึก",
+  MOBILE_PHOTO: "k639",
+  FINGERPRINT_DEVICE: "k640",
+  WEB: "k641",
+  MANUAL: "k642",
 };
 
 const PHOTO_LABEL: Record<string, string> = {
-  DISABLED: "ไม่ต้องถ่ายรูป",
-  ALWAYS: "ถ่ายทุกครั้ง",
-  RANDOM: "สุ่มถ่าย",
-  RISK_BASED: "ถ่ายเมื่อเสี่ยง",
+  DISABLED: "k643",
+  ALWAYS: "k644",
+  RANDOM: "k645",
+  RISK_BASED: "k646",
 };
 
 const RISK_LABEL: Record<string, string> = {
-  WARN: "แค่เตือน",
-  REVIEW: "ส่ง HR ตรวจ",
-  REJECT: "ปฏิเสธ",
+  WARN: "k647",
+  REVIEW: "k648",
+  REJECT: "k649",
 };
 
 /**
@@ -52,9 +53,10 @@ const RISK_LABEL: Record<string, string> = {
  * ค่าในนโยบายเสมอ — สองหน้าแยกทำให้มองไม่เห็นความสัมพันธ์นี้
  */
 export default async function AttendanceSettingsPage() {
+  const tx = await getTx("people.page");
   return (
     <HrPage
-      title="การลงเวลา"
+      title={tx.raw("k650")}
       backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       width="max-w-none"
@@ -72,7 +74,7 @@ export default async function AttendanceSettingsPage() {
 
         // companies = null คือไม่มีสิทธิ์อ่าน ไม่ใช่ยังไม่ถูกตั้งต้น — คนละเรื่องกัน
         if (companies !== null && companyId === undefined) {
-          return <NotProvisioned what="ตั้งค่าการลงเวลา" />;
+          return <NotProvisioned what={tx.raw("k651")} />;
         }
 
         const withoutPin = sites.items.filter(
@@ -112,52 +114,39 @@ export default async function AttendanceSettingsPage() {
             <SettingsSubnav active="/hr/settings/attendance" />
             <div className="flex min-w-0 flex-1 flex-col gap-6">
             <div>
-              <h2 className="mb-3 text-sm font-bold text-(--ink)">สถานที่ทำงาน</h2>
+              <h2 className="mb-3 text-sm font-bold text-(--ink)">{tx.raw("k652")}</h2>
               <div className="flex flex-col gap-4">
                 <SectionCard
-                  title="ทำไมหน้านี้สำคัญ"
-                  description="พิกัดกับรัศมีที่ตั้งไว้ที่นี่คือตัวตัดสินว่าการลงเวลาด้วยมือถือของพนักงานผ่านหรือไม่ผ่าน"
+                  title={tx.raw("k653")}
+                  description={tx.raw("k654")}
                 >
                   <ul className="ml-4 list-disc space-y-1 text-sm text-(--ink-soft)">
-                    <li>
-                      พนักงานลงเวลาแล้วระบบจะหาไซต์ที่ใกล้ที่สุด แล้วเทียบระยะกับรัศมีของไซต์นั้น
-                    </li>
-                    <li>
-                      ไซต์ที่ <strong className="text-(--ink)">ไม่มีหมุด</strong>{" "}
-                      ใช้ลงเวลาแบบ check-in ไม่ได้ — ระบบไม่มีอะไรให้เทียบระยะ
-                    </li>
-                    <li>
-                      เว้นรัศมีว่างไว้ = ใช้ค่าจากนโยบายของกลุ่มพนักงานด้านล่าง
-                      (ตั้งรัศมีที่ไซต์จะทับค่าของนโยบาย)
-                    </li>
-                    <li>
-                      ตั้งรัศมีให้กว้างกว่าความแม่นของ GPS ที่หน้างานจริง — ในอาคารหรือ
-                      ตึกสูงบังสัญญาณ ความแม่นมักแย่กว่ากลางที่โล่งหลายเท่า
-                    </li>
+                    <li>{tx.raw("k655")}</li>
+                    <li>{tx.raw("k656")}<strong className="text-(--ink)">{tx.raw("k657")}</strong>{" "}{tx.raw("k658")}</li>
+                    <li>{tx.raw("k659")}</li>
+                    <li>{tx.raw("k660")}</li>
                   </ul>
                 </SectionCard>
 
                 {companyId && (
                   <SectionCard
-                    title="เพิ่มสถานที่"
-                    description="ยืนอยู่ที่สถานที่นั้นแล้วกด “ใช้ตำแหน่งปัจจุบัน” ได้เลย ไม่ต้องไปหาพิกัดจากแผนที่"
+                    title={tx.raw("k661")}
+                    description={tx.raw("k662")}
                   >
                     <SiteCreateForm companyId={companyId} />
                   </SectionCard>
                 )}
 
                 <SectionCard
-                  title={`สถานที่ทั้งหมด (${siteList.length})`}
+                  title={tx("k663", { p0: String(siteList.length) })}
                   description={
                     withoutPin > 0
-                      ? `มี ${withoutPin} แห่งที่ยังไม่มีหมุด — ลงเวลาด้วยมือถือที่นั่นยังไม่ได้`
+                      ? tx("k664", { p0: String(withoutPin) })
                       : undefined
                   }
                 >
                   {siteList.length === 0 ? (
-                    <EmptyState>
-                      ยังไม่มีสถานที่ทำงาน — เพิ่มที่แรกก่อน แล้วพนักงานจะเริ่มลงเวลาด้วยมือถือได้
-                    </EmptyState>
+                    <EmptyState>{tx.raw("k665")}</EmptyState>
                   ) : (
                     <div className="space-y-3">
                       {siteList.map((site) => (
@@ -170,60 +159,46 @@ export default async function AttendanceSettingsPage() {
             </div>
 
             <div>
-              <h2 className="mb-3 text-sm font-bold text-(--ink)">นโยบายลงเวลาด้วยมือถือ</h2>
+              <h2 className="mb-3 text-sm font-bold text-(--ink)">{tx.raw("k666")}</h2>
               <div className="flex flex-col gap-4">
                 <SectionCard
-                  title="ทำไมหน้านี้สำคัญ"
-                  description="นโยบายคือสิ่งที่ตัดสินว่าพนักงานกดลงเวลาแล้วผ่านหรือไม่ผ่าน"
+                  title={tx.raw("k653")}
+                  description={tx.raw("k667")}
                 >
                   <ul className="ml-4 list-disc space-y-1 text-sm text-(--ink-soft)">
-                    <li>
-                      พนักงานที่ <strong className="text-(--ink)">ยังไม่ถูกจัดเข้ากลุ่มไหนเลย</strong>{" "}
-                      จะตกไปใช้ค่ามาตรฐานของระบบ ซึ่งบังคับถ่ายรูปทุกครั้งและบังคับให้เครื่อง
-                      ต้องได้รับอนุมัติก่อน ⇒ ส่วนใหญ่จะลงเวลาไม่ผ่านโดยไม่รู้สาเหตุ
-                    </li>
-                    <li>
-                      นโยบายผูกกับ <strong className="text-(--ink)">ช่วงเวลา</strong> — ย้ายกลุ่มแล้ว
-                      ผลลงเวลาที่คำนวณไปแล้วไม่ถูกคิดใหม่ให้อัตโนมัติ
-                    </li>
-                    <li>
-                      รัศมีที่ตั้งไว้ที่สถานที่ (ด้านบน) จะทับค่ารัศมีในนโยบายนี้เสมอ
-                    </li>
+                    <li>{tx.raw("k668")}<strong className="text-(--ink)">{tx.raw("k669")}</strong>{" "}{tx.raw("k670")}</li>
+                    <li>{tx.raw("k671")}<strong className="text-(--ink)">{tx.raw("k672")}</strong>{tx.raw("k673")}</li>
+                    <li>{tx.raw("k674")}</li>
                   </ul>
                 </SectionCard>
 
                 {noSiteWithPin && (
-                  <SectionCard title="⚠ ยังไม่มีสถานที่ที่ปักหมุดไว้">
-                    <p className="text-sm text-(--ink-soft)">
-                      ตั้งนโยบายไว้ก็ยังลงเวลาด้วยมือถือไม่ผ่าน เพราะระบบไม่มีพิกัดให้เทียบระยะ —
-                      เพิ่มสถานที่ที่ส่วน “สถานที่ทำงาน” ด้านบนก่อน
-                    </p>
+                  <SectionCard title={tx.raw("k675")}>
+                    <p className="text-sm text-(--ink-soft)">{tx.raw("k676")}</p>
                   </SectionCard>
                 )}
 
                 <SectionCard
-                  title={`กลุ่มนโยบาย (${groups.items.length})`}
+                  title={tx("k677", { p0: String(groups.items.length) })}
                   description={
                     groups.items.length > 0 &&
                     groups.items.every((g) => (memberCountByGroup.get(g.id) ?? 0) === 0)
-                      ? "ทุกกลุ่มยังไม่มีสมาชิก — แปลว่ายังไม่มีใครได้ใช้นโยบายที่ตั้งไว้เลย"
+                      ? tx.raw("k678")
                       : undefined
                   }
                 >
                   {groups.items.length === 0 ? (
-                    <EmptyState>
-                      ยังไม่มีนโยบาย — สร้างกลุ่มแรกข้างล่าง แล้วจัดพนักงานเข้ากลุ่ม
-                    </EmptyState>
+                    <EmptyState>{tx.raw("k679")}</EmptyState>
                   ) : (
                     <DataTable
                       head={[
-                        "กลุ่ม",
-                        "วิธีลงเวลา",
-                        "รูป",
-                        "พิกัด",
-                        "สถานที่ที่อนุญาต",
-                        "เมื่อเสี่ยง",
-                        "สมาชิก",
+                        tx.raw("k680"),
+                        tx.raw("k681"),
+                        tx.raw("k682"),
+                        tx.raw("k683"),
+                        tx.raw("k684"),
+                        tx.raw("k685"),
+                        tx.raw("k686"),
                       ]}
                     >
                       {groups.items.map((group) => (
@@ -237,15 +212,15 @@ export default async function AttendanceSettingsPage() {
                           <Td>
                             <span className="flex flex-wrap gap-1">
                               {group.allowed_methods.map((method) => (
-                                <Pill key={method}>{METHOD_LABEL[method] ?? method}</Pill>
+                                <Pill key={method}>{METHOD_LABEL[method] ? tx.raw(METHOD_LABEL[method]!) : method}</Pill>
                               ))}
                             </span>
                           </Td>
-                          <Td>{PHOTO_LABEL[group.photo_required] ?? group.photo_required}</Td>
+                          <Td>{PHOTO_LABEL[group.photo_required] ? tx.raw(PHOTO_LABEL[group.photo_required]!) : group.photo_required}</Td>
                           <Td>
                             {group.location_required
-                              ? `บังคับ · รัศมี ${group.radius_m} ม.`
-                              : "ไม่บังคับ"}
+                              ? tx("k687", { p0: String(group.radius_m) })
+                              : tx.raw("k688")}
                           </Td>
                           {/*
                             ปกติเป็น "ทุกสถานที่" ทุกกลุ่ม — คอลัมน์นี้เหลือไว้เพราะ
@@ -254,7 +229,7 @@ export default async function AttendanceSettingsPage() {
                           */}
                           <Td>
                             {group.allowed_site_ids.length === 0 ? (
-                              "ทุกสถานที่"
+                              tx.raw("k689")
                             ) : (
                               <span className="flex flex-wrap items-center gap-1">
                                 {siteList
@@ -262,13 +237,11 @@ export default async function AttendanceSettingsPage() {
                                   .map((site) => (
                                     <Pill key={site.id}>{site.name}</Pill>
                                   ))}
-                                <span className="text-[11px] text-(--tone-warn)">
-                                  ที่อื่นลงเวลาไม่ได้
-                                </span>
+                                <span className="text-[11px] text-(--tone-warn)">{tx.raw("k690")}</span>
                               </span>
                             )}
                           </Td>
-                          <Td>{RISK_LABEL[group.risk_action] ?? group.risk_action}</Td>
+                          <Td>{RISK_LABEL[group.risk_action] ? tx.raw(RISK_LABEL[group.risk_action]!) : group.risk_action}</Td>
                           <Td align="right">
                             {(() => {
                               const count = memberCountByGroup.get(group.id) ?? 0;
@@ -286,8 +259,8 @@ export default async function AttendanceSettingsPage() {
                 </SectionCard>
 
                 <SectionCard
-                  title="จัดพนักงานเข้ากลุ่ม"
-                  description={`พนักงานที่ทำงานอยู่ ${employees.length} คน · ยังไม่มีกลุ่ม ${unassignedCount} คน`}
+                  title={tx.raw("k691")}
+                  description={tx("k692", { p0: String(employees.length), p1: String(unassignedCount) })}
                 >
                   <AssignPanel
                     groups={groups.items}
@@ -298,51 +271,44 @@ export default async function AttendanceSettingsPage() {
 
                 {companyId && (
                   <SectionCard
-                    title="สร้างนโยบายใหม่"
-                    description="ค่าที่เปิดมาให้เป็นชุดที่ใช้งานได้จริงตั้งแต่วันแรก ปรับได้ทุกช่อง"
+                    title={tx.raw("k693")}
+                    description={tx.raw("k694")}
                   >
                     <CreatePolicyForm companyId={companyId} />
                   </SectionCard>
                 )}
 
                 {groups.items.length > 0 && (
-                  <p className="text-xs text-(--ink-soft)">
-                    แก้ไขนโยบายที่สร้างแล้วยังทำจากหน้านี้ไม่ได้ — workforce API ยังไม่มี
-                    endpoint แก้ไขกลุ่ม · วิธีชั่วคราวคือสร้างกลุ่มใหม่แล้วย้ายคนเข้ากลุ่มนั้น
-                    (ของเดิมยังอยู่เพื่อให้ย้อนดูอดีตได้)
-                  </p>
+                  <p className="text-xs text-(--ink-soft)">{tx.raw("k695")}</p>
                 )}
               </div>
             </div>
 
             {company && (
               <div>
-                <h2 className="mb-3 text-sm font-bold text-(--ink)">คำขอแก้เวลา</h2>
+                <h2 className="mb-3 text-sm font-bold text-(--ink)">{tx.raw("k696")}</h2>
                 <SectionCard
-                  title="ต้องมีผู้อนุมัติกี่คน"
-                  description="คำขอแก้เวลาเข้า-ออกงานกระทบเงินเดือนโดยตรง — เลือกได้ว่าให้คนเดียวจบ หรือต้องมีคนตรวจซ้ำ"
+                  title={tx.raw("k697")}
+                  description={tx.raw("k698")}
                 >
                   <form
                     action={setCorrectionApprovalsAction}
                     className="flex flex-wrap items-end gap-3"
                   >
                     <input type="hidden" name="company_id" value={company.id} />
-                    <Field label="จำนวนผู้อนุมัติ">
+                    <Field label={tx.raw("k699")}>
                       <select
                         name="approvals"
                         defaultValue={String(correctionApprovals)}
                         className={inputClass}
                       >
-                        <option value="1">1 คน — อนุมัติแล้วมีผลทันที</option>
-                        <option value="2">2 คน — ต้องเป็นคนละคนกัน</option>
+                        <option value="1">{tx.raw("k700")}</option>
+                        <option value="2">{tx.raw("k701")}</option>
                       </select>
                     </Field>
-                    <Button type="submit">บันทึก</Button>
+                    <Button type="submit">{tx.raw("k533")}</Button>
                   </form>
-                  <p className="mt-2 text-xs text-(--ink-soft)">
-                    ผู้อนุมัติต้องไม่ใช่ผู้ขอเสมอ ไม่ว่าจะตั้งไว้กี่คน ·
-                    ตั้ง 2 คนแล้วคนที่ 2 ต้องต่างจากคนแรกด้วย
-                  </p>
+                  <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k702")}</p>
                 </SectionCard>
               </div>
             )}

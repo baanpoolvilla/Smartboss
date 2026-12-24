@@ -19,6 +19,7 @@ import {
   type Facet,
 } from "@/modules/maintenance/lib/contacts";
 import { formatBaht } from "@/modules/maintenance/lib/expense";
+import { useTranslations } from "next-intl";
 
 export interface ContactRow {
   id: string;
@@ -36,11 +37,12 @@ export interface ContactRow {
 }
 
 function Stars({ n }: { n: number | null }) {
+  const tx = useTranslations("maint");
   if (!n) return null;
   return (
     <span
       className="inline-flex shrink-0 items-center gap-0.5 text-[#EAB308]"
-      title={`${n} ดาว`}
+      title={tx("m806", { p0: String(n) })}
     >
       {Array.from({ length: Math.min(5, n) }).map((_, i) => (
         <Star key={i} className="h-3.5 w-3.5 fill-current" />
@@ -141,6 +143,7 @@ function FilterRow({
 }
 
 function ContactCard({ c }: { c: ContactRow }) {
+  const tx = useTranslations("maint");
   return (
     <Card className="flex flex-col p-0">
       {/*
@@ -206,9 +209,7 @@ function ContactCard({ c }: { c: ContactRow }) {
               <span
                 className="rounded-full px-2 py-0.5 text-[11px]"
                 style={{ backgroundColor: "#FEF2F2", color: "#B91C1C" }}
-              >
-                ปิดใช้งาน
-              </span>
+              >{tx.raw("m807")}</span>
             )}
           </div>
         </div>
@@ -229,6 +230,7 @@ function ContactCard({ c }: { c: ContactRow }) {
 }
 
 export function ContactList({ contacts }: { contacts: ContactRow[] }) {
+  const tx = useTranslations("maint");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const [zone, setZone] = useState<string | null>(null);
@@ -269,7 +271,7 @@ export function ContactList({ contacts }: { contacts: ContactRow[] }) {
     }
     return Array.from(byKey, ([key, rows]) => ({
       key,
-      label: key === UNSET ? "ยังไม่ระบุหมวดหมู่" : key,
+      label: key === UNSET ? tx.raw("m808") : key,
       rows,
     })).filter((g) => g.rows.length > 0);
   }, [visible, cat, catFacets]);
@@ -285,8 +287,8 @@ export function ContactList({ contacts }: { contacts: ContactRow[] }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           type="search"
-          placeholder="ค้นหาชื่อ เบอร์โทร บริษัท หรือคุณสมบัติ"
-          aria-label="ค้นหา Contact"
+          placeholder={tx.raw("m809")}
+          aria-label={tx.raw("m810")}
           className="h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) pl-9 pr-3 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30"
         />
       </div>
@@ -296,21 +298,21 @@ export function ContactList({ contacts }: { contacts: ContactRow[] }) {
         <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3">
           {catFacets.length > 1 && (
             <FilterRow
-              label="หมวดหมู่"
+              label={tx.raw("m730")}
               facets={catFacets}
               selected={cat}
               onSelect={setCat}
-              allLabel="ทุกหมวด"
+              allLabel={tx.raw("m811")}
               allCount={contacts.length}
             />
           )}
           {zoneFacets.length > 1 && (
             <FilterRow
-              label="โซน"
+              label={tx.raw("m812")}
               facets={zoneFacets}
               selected={zone}
               onSelect={setZone}
-              allLabel="ทุกโซน"
+              allLabel={tx.raw("m813")}
               allCount={contacts.length}
             />
           )}
@@ -319,9 +321,7 @@ export function ContactList({ contacts }: { contacts: ContactRow[] }) {
 
       {filtered && (
         <div className="flex items-center gap-3 text-sm text-(--ink-soft)">
-          <span>
-            พบ <b className="tabular-nums text-(--ink)">{visible.length}</b> รายการ
-          </span>
+          <span>{tx.raw("m814")}<b className="tabular-nums text-(--ink)">{visible.length}</b>{tx.raw("m130")}</span>
           <button
             type="button"
             onClick={() => {
@@ -331,15 +331,12 @@ export function ContactList({ contacts }: { contacts: ContactRow[] }) {
             }}
             className="inline-flex items-center gap-1 hover:text-(--ink)"
           >
-            <X className="h-3.5 w-3.5" /> ล้างตัวกรอง
-          </button>
+            <X className="h-3.5 w-3.5" />{tx.raw("m249")}</button>
         </div>
       )}
 
       {visible.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ไม่พบ Contact ที่ตรงกับที่ค้นหา
-        </Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("m815")}</Card>
       ) : (
         groups.map((g) => (
           <section key={g.key} className="flex flex-col gap-2">

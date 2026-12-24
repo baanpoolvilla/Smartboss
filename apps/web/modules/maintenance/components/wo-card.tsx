@@ -8,6 +8,8 @@ import { CalendarClock, CalendarDays, CalendarX2, Check, Clock, Lock, MapPin, Me
 import { expenseDaysLeft } from "@/modules/maintenance/lib/expense-deadline";
 import { isCommentNotif, PendingBand, splitNotifTitle, usePendingFor } from "@/modules/notifications/pending-for-you";
 import type { NotifCategory } from "@/modules/notifications/types";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 /**
  * การ์ดใบแจ้งซ่อมแบบการ์ดงาน (ผู้ใช้ 3/11/2569 "การ์ดอยากให้เป็นแบบของ task ... เอาไปแสดงที่ task ก็เป็นแบบในแจ้งซ่อมเลย")
@@ -105,15 +107,16 @@ function shortDate(d: Date): string {
 
 /** ป้ายวันส่ง — ใช้ร่วมกับการ์ด PR/PO บนบอร์ดงาน ให้หน้าตาเดียวกัน */
 export function DueBadge({ due, open, showLeft = false }: { due: Date; open: boolean; showLeft?: boolean }) {
+  const tx = useTranslations("maint");
   const days = Math.round((bkkDay(due) - bkkDay(new Date())) / 86_400_000);
   const date = shortDate(due);
   if (!open || days > 2) {
     return (
-      <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-(--ink-soft)" title={`ครบกำหนด ${date}`}>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-(--ink-soft)" title={tx("m104", { p0: String(date) })}>
         <CalendarDays className="h-3 w-3" />
         {date}
         {/* กำหนดบันทึกค่าใช้จ่าย: บอกเหลือกี่วันเสมอ ที่นี่ที่เดียว (ไม่ซ้ำกับแถบบน) */}
-        {showLeft && <span className="opacity-70">· อีก {days} ว</span>}
+        {showLeft && <span className="opacity-70">{tx.raw("m105")}{days}{tx.raw("m106")}</span>}
       </span>
     );
   }
@@ -122,7 +125,7 @@ export function DueBadge({ due, open, showLeft = false }: { due: Date; open: boo
       <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200">
         <CalendarClock className="h-3 w-3" />
         {date}
-        <span className="opacity-70">· {days === 0 ? "วันนี้" : `อีก ${days} ว`}</span>
+        <span className="opacity-70">· {days === 0 ? tx.raw("m107") : tx("m108", { p0: String(days) })}</span>
       </span>
     );
   }
@@ -130,7 +133,7 @@ export function DueBadge({ due, open, showLeft = false }: { due: Date; open: boo
     <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-red-50 py-0.5 pl-1.5 pr-1 text-[10px] font-medium text-red-600 ring-1 ring-inset ring-red-200">
       <CalendarX2 className="h-3 w-3" />
       {date}
-      <span className="ml-0.5 rounded bg-red-600 px-1 py-px font-semibold tabular-nums text-white">เลย {-days} ว</span>
+      <span className="ml-0.5 rounded bg-red-600 px-1 py-px font-semibold tabular-nums text-white">{tx.raw("m109")}{-days}{tx.raw("m110")}</span>
     </span>
   );
 }
@@ -141,6 +144,8 @@ function expenseBandClass(p: WoCardProps): string {
 }
 
 export function WoCard(p: WoCardProps) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const allPending = usePendingFor(p.id, WO_NOTIF);
   // คนอนุมัติเห็นแถบ "รอคุณอนุมัติ" แทน ไม่ต้องขึ้น "ยังไม่ได้อ่าน · ขอเลื่อน" ซ้ำ
   const pending = p.pendingDueWaitsMe ? allPending.filter((n) => !splitNotifTitle(n.title).kind.includes("ขอเลื่อน")) : allPending;
@@ -151,18 +156,18 @@ export function WoCard(p: WoCardProps) {
   const topBand = reviewBand ? (
     <div
       className={`flex items-center gap-1 bg-[#fde3e3] px-3 py-1 text-[11px] font-bold leading-4 text-[#b91c1c] ${expenseBandClass(p)}`}
-      title="ส่งงานแล้ว · เปิดใบงานแล้วกด ผ่าน / ไม่ผ่าน"
+      title={tx.raw("m111")}
       data-testid="wo-review-wait"
     >
-      <span className="truncate">📋 รอคุณตรวจ · กด ผ่าน / ไม่ผ่าน</span>
+      <span className="truncate">{tx.raw("m112")}</span>
     </div>
   ) : dueWaitBand ? (
     <div
       className={`flex items-center gap-1 bg-[#fde3e3] px-3 py-1 text-[11px] font-bold leading-4 text-[#b91c1c] ${expenseBandClass(p)}`}
-      title="มีคนขอเลื่อนกำหนดส่ง · เปิดใบงานแล้วกด อนุมัติ / ไม่อนุมัติ"
+      title={tx.raw("m113")}
       data-testid="wo-due-wait"
     >
-      <span className="truncate">⏰ {p.pendingDue > 1 ? `ขอเลื่อนกำหนดส่ง ${p.pendingDue} คำขอ` : dueTo ? `ขอเลื่อนกำหนดส่งเป็น ${dueTo}` : "ขอเลื่อนกำหนดส่ง"} · รอคุณอนุมัติ</span>
+      <span className="truncate">⏰ {p.pendingDue > 1 ? tx("m114", { p0: String(p.pendingDue) }) : dueTo ? tx("m115", { p0: String(dueTo) }) : tx.raw("m116")}{tx.raw("m117")}</span>
     </div>
   ) : (
     <PendingBand notifs={pending} soft className={expenseBandClass(p)} />
@@ -175,12 +180,9 @@ export function WoCard(p: WoCardProps) {
   // แถบสถานะค่าใช้จ่าย อยู่ชิดขวา แถวเดียวกับแถบ "ยังไม่ได้อ่าน" ที่อยู่ซ้าย (ผู้ใช้ 3/11/2569 ไม่ให้ทับกัน) · จำนวนวันอยู่ที่ป้ายล่าง
   const recorded = p.expenseRecorded ?? null;
   const expenseBand = expenseDue ? (
-    <span className={`flex shrink-0 items-center px-3 py-1 text-[11px] font-bold leading-4 ${expenseLeft < 0 ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>
-      💰 รอบันทึกค่าใช้จ่าย
-    </span>
+    <span className={`flex shrink-0 items-center px-3 py-1 text-[11px] font-bold leading-4 ${expenseLeft < 0 ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}`}>{tx.raw("m118")}</span>
   ) : recorded !== null ? (
-    <span className="flex shrink-0 items-center gap-1 bg-emerald-100 px-3 py-1 text-[11px] font-bold leading-4 text-emerald-800 tabular-nums">
-      ✅ บันทึกแล้ว {recorded > 0 ? `฿${recorded.toLocaleString()}` : "ไม่มีค่าใช้จ่าย"}
+    <span className="flex shrink-0 items-center gap-1 bg-emerald-100 px-3 py-1 text-[11px] font-bold leading-4 text-emerald-800 tabular-nums">{tx.raw("m119")}{recorded > 0 ? `฿${recorded.toLocaleString()}` : tx.raw("m90")}
     </span>
   ) : null;
   // รอบันทึก = ยังเป็นงานที่ต้องทำ ไม่ขีดฆ่า/ไม่จาง
@@ -201,8 +203,8 @@ export function WoCard(p: WoCardProps) {
         data-testid="wo-score-chip"
         title={
           p.score.kind === "docked"
-            ? `โดนหักคะแนน ${p.score.points} คะแนนแล้ว (เลยกำหนด)`
-            : "ยกเว้นคะแนนใบนี้ · เลยกำหนดก็ไม่หัก แต่ยังต้องทำและปิดงานตามปกติ"
+            ? tx("m120", { p0: String(p.score.points) })
+            : tx.raw("m121")
         }
         className={
           taskLook
@@ -216,7 +218,7 @@ export function WoCard(p: WoCardProps) {
         }
       >
         {taskLook && p.score.kind === "docked" && <span className="h-1.5 w-1.5 rounded-full bg-white/80" />}
-        {p.score.kind === "docked" ? `−${p.score.points}` : "ยกเว้นคะแนน"}
+        {p.score.kind === "docked" ? `−${p.score.points}` : tx.raw("m122")}
       </span>
     ) : null;
   // แบบงาน: ความสำคัญขึ้นทุกใบที่ยังเปิด (ใบอัตโนมัติด้วย) แบบการ์ดงาน · ไม่มีป้าย "อัตโนมัติ" บนการ์ด (ผู้ใช้ 13/12/2569)
@@ -232,7 +234,7 @@ export function WoCard(p: WoCardProps) {
       className={`group block overflow-hidden rounded-xl border shadow-[0_4px_14px_rgba(16,24,40,0.13),0_1px_3px_rgba(16,24,40,0.10)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-10px_rgba(16,24,40,0.22)] sm:rounded-2xl ${
         pending.length > 0 || dueWaitBand || reviewBand ? "border-[#f3a4a4] bg-[#fdecec]" : taskLook ? "border-[var(--line)] bg-white" : "border-[#b7e3dd] bg-white"
       } ${done ? "opacity-90" : ""}`}
-      aria-label={`ใบงานซ่อม ${p.code} ${p.title}`}
+      aria-label={tx("m123", { p0: String(p.code), p1: String(p.title) })}
     >
       {expenseBand ? (
         <div className={`flex items-stretch justify-end ${expenseDue ? (expenseLeft < 0 ? "bg-red-100" : "bg-amber-100") : "bg-emerald-100"}`} data-testid="wo-top-band">
@@ -247,11 +249,11 @@ export function WoCard(p: WoCardProps) {
       {!taskLook && (
       <div className="flex flex-wrap items-center justify-between gap-x-2 bg-[#0d9488] px-3 py-0.5 text-[10.5px] font-semibold leading-4 text-white">
         <span className="inline-flex shrink-0 items-center gap-1">
-          <span className="whitespace-nowrap">🔧 ใบงานซ่อม</span>
+          <span className="whitespace-nowrap">{tx.raw("m124")}</span>
           {p.tags.map((t) => (
             <span key={t.label} className="whitespace-nowrap rounded px-1 text-[9px] font-bold leading-[13px] text-white ring-1 ring-white/40" style={{ backgroundColor: t.bg }}>
               {t.label === "ส่วนตัว" && <Lock className="mr-0.5 inline h-2 w-2 align-[-1px]" aria-hidden="true" />}
-              {t.label}
+              {labelIn(en, t.label)}
             </span>
           ))}
         </span>
@@ -266,10 +268,8 @@ export function WoCard(p: WoCardProps) {
             <div className="mb-1.5">
               <span className="inline-flex items-stretch overflow-hidden whitespace-nowrap rounded-full text-[10px] font-semibold ring-1 ring-inset ring-[#c6ead1]" data-testid="wo-review-pill">
                 <span className="flex items-center gap-1 bg-[#effaf2] px-2.5 py-0.5 text-[#15803d]">
-                  <Check className="h-2.5 w-2.5 shrink-0" strokeWidth={3} />
-                  เสร็จ
-                </span>
-                <span className="flex items-center gap-1 bg-[#bfe8cb] px-2.5 py-0.5 text-[#2f5b3b]">⏱ รอตรวจสอบ</span>
+                  <Check className="h-2.5 w-2.5 shrink-0" strokeWidth={3} />{tx.raw("m125")}</span>
+                <span className="flex items-center gap-1 bg-[#bfe8cb] px-2.5 py-0.5 text-[#2f5b3b]">{tx.raw("m126")}</span>
               </span>
             </div>
           )
@@ -277,14 +277,12 @@ export function WoCard(p: WoCardProps) {
           <div className="mb-1.5">
             <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${toneCls}`}>
               <Check className="h-2.5 w-2.5" strokeWidth={3} />
-              {p.doneLabel ?? (p.status === "cancelled" ? "ยกเลิก" : "เสร็จแล้ว")}
+              {p.doneLabel ?? (p.status === "cancelled" ? tx.raw("m127") : tx.raw("m128"))}
             </span>
           </div>
         ) : p.reviewFailed && open ? (
           <div className="mb-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#fdecea] px-2.5 py-0.5 text-[10px] font-semibold text-[#b42318] ring-1 ring-inset ring-[#f5c2bd]" data-testid="wo-review-failed">
-              ↩ ไม่ผ่าน · กลับมาแก้
-            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#fdecea] px-2.5 py-0.5 text-[10px] font-semibold text-[#b42318] ring-1 ring-inset ring-[#f5c2bd]" data-testid="wo-review-failed">{tx.raw("m129")}</span>
           </div>
         ) : null}
         <div className="flex items-start gap-2">
@@ -331,7 +329,7 @@ export function WoCard(p: WoCardProps) {
                 <span className={`truncate text-[10px] ${c.done ? "font-normal text-(--ink-soft) line-through" : "font-medium text-(--ink)"}`}>{c.text}</span>
               </div>
             ))}
-            {p.checklist.items.length > 4 && <p className="pl-4.5 text-[10px] font-medium text-(--ink)">+{p.checklist.items.length - 4} รายการ</p>}
+            {p.checklist.items.length > 4 && <p className="pl-4.5 text-[10px] font-medium text-(--ink)">+{p.checklist.items.length - 4}{tx.raw("m130")}</p>}
           </div>
         )}
 
@@ -343,11 +341,11 @@ export function WoCard(p: WoCardProps) {
             {showPriority && (
               // ตัวหนังสือแทนจุด — แบบเดียวกับการ์ดงานบนบอร์ดเดียวกัน (ผู้ใช้ 8/11/2569)
               <span
-                title={`ความสำคัญ: ${dot.label}`}
+                title={tx("m131", { p0: String(labelIn(en, dot.label)) })}
                 className="mr-auto shrink-0 whitespace-nowrap text-[10px] font-semibold leading-none"
                 style={{ color: `color-mix(in srgb, ${dot.color} var(--pill-ink-mix, 62%), var(--mix-ink, black))` }}
               >
-                {dot.label}
+                {labelIn(en, dot.label)}
               </span>
             )}
             {/* ไม่มีป้ายความสำคัญ (ปิดแล้ว/ใบอัตโนมัติ) ก็ยังชิดขวาเหมือนเดิม */}
@@ -355,9 +353,8 @@ export function WoCard(p: WoCardProps) {
             {/* คืนคะแนนแล้ว ไม่โชว์บนการ์ด — ดูในหน้ารายละเอียดใบงาน (ผู้ใช้ 27/11/2569 แบบการ์ดงาน) · แบบงาน = อยู่แถวล่างต่อจากวันส่ง */}
             {!taskLook && scoreChip}
             {p.pendingDue > 0 && !p.pendingDueWaitsMe && (
-              <span className="flex h-4 items-center gap-1 rounded-full bg-(--danger) px-1.5 text-[10px] font-bold text-white" title="มีคำขอเลื่อนกำหนดส่งรออนุมัติ">
-                <Clock className="h-2.5 w-2.5" /> {p.pendingDue > 1 ? `ขอเลื่อน ${p.pendingDue}` : dueTo ? `ขอเลื่อน ${dueTo}` : "ขอเลื่อน"} · รออนุมัติ
-              </span>
+              <span className="flex h-4 items-center gap-1 rounded-full bg-(--danger) px-1.5 text-[10px] font-bold text-white" title={tx.raw("m132")}>
+                <Clock className="h-2.5 w-2.5" /> {p.pendingDue > 1 ? tx("m133", { p0: String(p.pendingDue) }) : dueTo ? tx("m134", { p0: String(dueTo) }) : tx.raw("m135")}{tx.raw("m136")}</span>
             )}
             {(p.commentCount > 0 || unreadComments > 0) && (
               <span
@@ -366,9 +363,9 @@ export function WoCard(p: WoCardProps) {
                     ? "flex h-4 items-center gap-1 rounded-full bg-(--danger) px-1.5 text-[10px] font-bold text-white"
                     : "flex items-center gap-0.5 text-[10px] font-medium text-[var(--chart-gray)]"
                 }
-                title={unreadComments > 0 ? `มีความคิดเห็นใหม่ที่ยังไม่ได้อ่าน ${unreadComments} รายการ (ทั้งหมด ${p.commentCount})` : "ความคิดเห็น"}
+                title={unreadComments > 0 ? tx("m137", { p0: String(unreadComments), p1: String(p.commentCount) }) : tx.raw("m138")}
               >
-                <MessageSquare className="h-2.5 w-2.5" /> {unreadComments > 0 ? `${unreadComments} ใหม่` : p.commentCount}
+                <MessageSquare className="h-2.5 w-2.5" /> {unreadComments > 0 ? tx("m139", { p0: String(unreadComments) }) : p.commentCount}
               </span>
             )}
           </div>
@@ -385,20 +382,18 @@ export function WoCard(p: WoCardProps) {
                 data-testid="wo-private-badge"
                 className="inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-md bg-[var(--accent)] px-1.5 text-[10px] font-semibold text-[var(--brand-green-dark)]"
               >
-                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                ส่วนตัว
-              </span>
+                <Lock className="h-2.5 w-2.5" aria-hidden="true" />{tx.raw("m77")}</span>
             )}
             {/* แบบงาน: ป้ายประเภท (PM/อัตโนมัติ/ส่วนตัว) อยู่แถวล่างแบบป้าย "ทำซ้ำ/ส่วนตัว" ของงาน */}
             {taskLook &&
               footerTags.map((t) => (
                 <span key={t.label} className="inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-md px-1.5 text-[10px] font-semibold text-white" style={{ backgroundColor: t.bg }}>
                   {t.label === "ส่วนตัว" && <Lock className="h-2.5 w-2.5" aria-hidden="true" />}
-                  {t.label}
+                  {labelIn(en, t.label)}
                 </span>
               ))}
             {p.photoCount > 0 && (
-              <span className="flex items-center gap-0.5 text-xs font-medium" title="รูปแนบ">
+              <span className="flex items-center gap-0.5 text-xs font-medium" title={tx.raw("m140")}>
                 <Paperclip className="h-3.5 w-3.5" /> {p.photoCount}
               </span>
             )}

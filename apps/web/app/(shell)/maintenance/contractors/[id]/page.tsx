@@ -14,6 +14,7 @@ import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { formatBaht } from "@/modules/maintenance/lib/expense";
 import { updateContractorAction, deleteContractorAction, addHistoryAction } from "../actions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -29,6 +30,7 @@ export default async function ContractorDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tx = await getTx("maint");
   const { id } = await params;
   const _data = await readData("maintenance.contractorDetail", { id });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -38,7 +40,7 @@ export default async function ContractorDetailPage({
 
   return (
     <AppScaffold
-      title="รายละเอียด Contact"
+      title={tx.raw("m727")}
       width="max-w-none"
       backHref="/maintenance/contractors"
     >
@@ -57,61 +59,60 @@ export default async function ContractorDetailPage({
         {canManage && (
           <form action={deleteContractorAction}>
             <input type="hidden" name="id" value={id} />
-            <Button type="submit" variant="ghost" size="sm">ลบ</Button>
+            <Button type="submit" variant="ghost" size="sm">{tx.raw("m18")}</Button>
           </form>
         )}
       </header>
 
       <Card className="mb-4 p-5">
-        <InfoRow label="คุณสมบัติ" value={contractor.specialty || "-"} />
-        <InfoRow label="บริษัท" value={contractor.companyName || "-"} />
-        <InfoRow label="เบอร์โทร" value={contractor.phone || "-"} />
-        <InfoRow label="ช่องทางติดต่ออื่นๆ" value={contractor.email || "-"} />
-        <InfoRow label="พื้นที่ (Zone)" value={contractor.zone || "-"} />
-        <InfoRow label="หมวดหมู่" value={contractor.category || "-"} />
-        <InfoRow label="ราคา/ค่าบริการ" value={contractor.price != null ? formatBaht(Number(contractor.price)) : "-"} />
-        {contractor.notes && <InfoRow label="หมายเหตุ" value={contractor.notes} />}
+        <InfoRow label={tx.raw("m716")} value={contractor.specialty || "-"} />
+        <InfoRow label={tx.raw("m718")} value={contractor.companyName || "-"} />
+        <InfoRow label={tx.raw("m708")} value={contractor.phone || "-"} />
+        <InfoRow label={tx.raw("m728")} value={contractor.email || "-"} />
+        <InfoRow label={tx.raw("m729")} value={contractor.zone || "-"} />
+        <InfoRow label={tx.raw("m730")} value={contractor.category || "-"} />
+        <InfoRow label={tx.raw("m731")} value={contractor.price != null ? formatBaht(Number(contractor.price)) : "-"} />
+        {contractor.notes && <InfoRow label={tx.raw("m538")} value={contractor.notes} />}
       </Card>
 
       {canManage && (
         <details className="mb-6">
           <summary className="mb-2 inline-flex cursor-pointer items-center gap-1 text-sm text-(--brand-green)">
-            <Pencil className="h-4 w-4" /> แก้ไข
-          </summary>
+            <Pencil className="h-4 w-4" />{tx.raw("m732")}</summary>
           <Card className="p-4">
             <form action={updateContractorAction.bind(null, id)} className="flex flex-col gap-3">
               <Input name="name" defaultValue={contractor.name} required />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input name="phone" defaultValue={contractor.phone ?? ""} placeholder="เบอร์โทร" />
-                <Input name="email" defaultValue={contractor.email ?? ""} placeholder="ช่องทางติดต่ออื่นๆ" />
-                <Input name="specialty" defaultValue={contractor.specialty ?? ""} placeholder="คุณสมบัติ" />
-                <Input name="companyName" defaultValue={contractor.companyName ?? ""} placeholder="บริษัท" />
+                <Input name="phone" defaultValue={contractor.phone ?? ""} placeholder={tx.raw("m708")} />
+                <Input name="email" defaultValue={contractor.email ?? ""} placeholder={tx.raw("m728")} />
+                <Input name="specialty" defaultValue={contractor.specialty ?? ""} placeholder={tx.raw("m716")} />
+                <Input name="companyName" defaultValue={contractor.companyName ?? ""} placeholder={tx.raw("m718")} />
                 <ComboInput
                   name="zone"
                   listId="edit-contact-zones"
                   options={options.zones}
                   defaultValue={contractor.zone ?? ""}
-                  placeholder="โซน / พื้นที่ (พิมพ์ใหม่ได้)"
+                  placeholder={tx.raw("m733")}
                 />
                 <ComboInput
                   name="category"
                   listId="edit-contact-categories"
                   options={options.categories}
                   defaultValue={contractor.category ?? ""}
-                  placeholder="หมวดหมู่ (พิมพ์ใหม่ได้)"
+                  placeholder={tx.raw("m734")}
                 />
-                <Input name="price" inputMode="decimal" defaultValue={contractor.price != null ? String(contractor.price) : ""} placeholder="ราคา/ค่าบริการ" />
+                <Input name="price" inputMode="decimal" defaultValue={contractor.price != null ? String(contractor.price) : ""} placeholder={tx.raw("m731")} />
               </div>
-              <Field label="เรตติ้ง">
+              <Field label={tx.raw("m722")}>
                 <select name="rating" defaultValue={contractor.rating ? String(contractor.rating) : ""} className={selectClass}>
-                  <option value="">— ไม่ระบุ —</option>
+                  <option value="">{tx.raw("m573")}</option>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>{n} ดาว</option>
+                    <option key={n} value={n}>{n}{tx.raw("m723")}</option>
                   ))}
                 </select>
               </Field>
-              <Input name="notes" defaultValue={contractor.notes ?? ""} placeholder="หมายเหตุ" />
-              <Button type="submit" className="sm:w-40">บันทึก</Button>
+              <Input name="notes" defaultValue={contractor.notes ?? ""} placeholder={tx.raw("m538")} />
+              <Button type="submit" className="sm:w-40">{tx.raw("m300")}</Button>
             </form>
           </Card>
         </details>
@@ -119,34 +120,32 @@ export default async function ContractorDetailPage({
 
       {/* History */}
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-(--ink)">ประวัติงาน ({history.length})</h2>
+        <h2 className="text-sm font-semibold text-(--ink)">{tx.raw("m735")}{history.length})</h2>
       </div>
       {canManage && (
         <details className="mb-3">
-          <summary className="mb-2 inline-flex cursor-pointer items-center gap-1 text-sm text-(--brand-green)">
-            + บันทึกประวัติงาน
-          </summary>
+          <summary className="mb-2 inline-flex cursor-pointer items-center gap-1 text-sm text-(--brand-green)">{tx.raw("m736")}</summary>
           <Card className="p-4">
             <form action={addHistoryAction.bind(null, id)} className="flex flex-col gap-3">
-              <Input name="description" placeholder="รายละเอียดงาน *" required />
+              <Input name="description" placeholder={tx.raw("m737")} required />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Input name="amount" inputMode="decimal" placeholder="ค่าใช้จ่าย (บาท)" />
-                <FormDateField name="workDate" clearable startYear={2000} label="วันที่ทำงาน" />
+                <Input name="amount" inputMode="decimal" placeholder={tx.raw("m738")} />
+                <FormDateField name="workDate" clearable startYear={2000} label={tx.raw("m739")} />
                 <select name="rating" defaultValue="" className={selectClass}>
-                  <option value="">เรตติ้ง</option>
+                  <option value="">{tx.raw("m722")}</option>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>{n} ดาว</option>
+                    <option key={n} value={n}>{n}{tx.raw("m723")}</option>
                   ))}
                 </select>
               </div>
-              <Input name="notes" placeholder="หมายเหตุ" />
-              <Button type="submit" className="sm:w-40">บันทึก</Button>
+              <Input name="notes" placeholder={tx.raw("m538")} />
+              <Button type="submit" className="sm:w-40">{tx.raw("m300")}</Button>
             </form>
           </Card>
         </details>
       )}
       {history.length === 0 ? (
-        <Card className="p-6 text-center text-sm text-(--ink-soft)">ยังไม่มีประวัติงาน</Card>
+        <Card className="p-6 text-center text-sm text-(--ink-soft)">{tx.raw("m740")}</Card>
       ) : (
         <div className="flex flex-col gap-2">
           {history.map((h) => (

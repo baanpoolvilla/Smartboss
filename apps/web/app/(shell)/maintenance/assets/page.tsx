@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Package } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 function fmtDate(d: Date | null | undefined): string {
   if (!d) return "ยังไม่เคย";
@@ -11,17 +13,17 @@ function fmtDate(d: Date | null | undefined): string {
 }
 
 export default async function AssetsListPage() {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   const _data = await readData("maintenance.assetsList", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { assets, propNames, lastMaint } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
 
   return (
-    <AppScaffold title="อุปกรณ์ทั้งหมด" backHref="/maintenance/properties">
+    <AppScaffold title={tx.raw("m674")} backHref="/maintenance/properties">
       {assets.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ยังไม่มีอุปกรณ์ — เพิ่มได้ที่หน้ารายละเอียดบ้าน
-        </Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("m675")}</Card>
       ) : (
         <div className="flex flex-col gap-2">
           {assets.map((a) => (
@@ -35,7 +37,7 @@ export default async function AssetsListPage() {
                     {a.name}
                   </p>
                   <p className="truncate text-xs text-(--ink-soft)">
-                    {propNames[a.propertyId] ?? "-"} · 🔧 {fmtDate(lastMaint[a.id])}
+                    {propNames[a.propertyId] ?? "-"} · 🔧 {labelIn(en, fmtDate(lastMaint[a.id]))}
                   </p>
                 </div>
               </Card>

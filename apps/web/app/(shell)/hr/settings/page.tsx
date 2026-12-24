@@ -23,6 +23,7 @@ import {
 import { createShiftAction, createWorkPolicyAction } from "../actions";
 import { requireOrg } from "@smartboss/auth";
 import { callData } from "@/lib/data-api/call";
+import { getTx } from "@/lib/i18n-server";
 
 interface Shift {
   id: string;
@@ -56,12 +57,12 @@ interface WorkPolicy {
  * ระบบหักคะแนนลงเวลาของกะนี้ตอนไหน — เลิกกะ + 2 ชม. แล้วรอบเช็ก :59 ถัดไป (dockFinishedShifts)
  * ตรงกับ SHIFT_SETTLE_MS ใน lib/attendance-performance.ts
  */
-function dockTimeLabel(endMinutes: number): string {
+function dockTimeLabel(endMinutes: number, nextDay: string): string {
   const settle = endMinutes + 120;
   const runHour = Math.ceil((settle - 59) / 60); // ชั่วโมงของรอบ :59 แรกที่ไม่ก่อนเวลานิ่ง
   const day = Math.floor(runHour / 24);
   const hour = String(runHour % 24).padStart(2, "0");
-  return `${hour}:59${day > 0 ? " วันถัดไป" : ""}`;
+  return `${hour}:59${day > 0 ? nextDay : ""}`;
 }
 
 /** เกรดพร้อมใช้ตอนไหนเมื่อกะนี้เลิกช้าที่สุด — 30 นาทีหลังรอบที่หักกะนี้ (scorePeriodReadyAt ใน lib/score-period.ts) */
@@ -81,9 +82,9 @@ function minutesToClock(minutes: number | null): string {
 
 /** ต้องตรงกับ late_mode ใน createWorkPolicySchema — STRICT | GRACE | FLEX */
 const LATE_MODE: Record<string, string> = {
-  STRICT: "นับทันที",
-  GRACE: "ผ่อนผัน",
-  FLEX: "เข้าได้ยืดหยุ่น",
+  STRICT: "k555",
+  GRACE: "k556",
+  FLEX: "k557",
 };
 
 /*
@@ -94,8 +95,8 @@ const LATE_MODE: Record<string, string> = {
 const ELSEWHERE: { href: string; label: string; hint: string }[] = [
   {
     href: "/hr/employees",
-    label: "ผูกตารางกะให้พนักงาน",
-    hint: "เลือกคน → การ์ด “ตารางกะประจำสัปดาห์” · ไม่ผูกก็คิดสาย/ขาดไม่ได้",
+    label: "k558",
+    hint: "k559",
   },
   /*
    * ย้ายโค้ดจริงมาไว้ที่นี่ไม่ได้ — หน้าจัดการสติกเกอร์ผูกกับ StoreHydrator
@@ -105,8 +106,8 @@ const ELSEWHERE: { href: string; label: string; hint: string }[] = [
    */
   {
     href: "/report-task/settings?tab=task&section=stickers",
-    label: "สติกเกอร์ให้คะแนนบนการ์ดงาน",
-    hint: "อิโมจิที่หัวหน้ากดบนการ์ดงาน Task (หัวร้อน/ทำได้ดี ฯลฯ) — คะแนนมีผลกับเกรดรวมของพนักงานด้วย",
+    label: "k560",
+    hint: "k561",
   },
 ];
 
@@ -117,15 +118,16 @@ const ELSEWHERE: { href: string; label: string; hint: string }[] = [
  * ชุดกฎ/เกณฑ์คะแนนอยู่ในหน้าย่อยอื่นของ /hr/settings เช่นกัน — ดู SettingsSubnav
  */
 export default async function HrSettingsPage() {
+  const tx = await getTx("people.page");
   return (
     <HrPage
-      title="กะและเวลาทำงาน"
+      title={tx.raw("k562")}
       permission={HR_PERMS.settingManage}
       load={async () => {
         const companies = await wfFetch<Paged<Company>>("/companies");
         const companyId = companies.items[0]?.id;
         if (companyId === undefined) {
-          return <NotProvisioned what="ตั้งค่าระบบบุคคล" />;
+          return <NotProvisioned what={tx.raw("k563")} />;
         }
 
         const session = await requireOrg();
@@ -149,33 +151,28 @@ export default async function HrSettingsPage() {
           <SettingsSubnav active="/hr/settings" />
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <SectionCard
-              title="กะทำงาน"
-              description="เวลาเข้า-ออกและช่วงพัก ใช้เป็นเกณฑ์คิดสาย/ขาด/OT · ระบบหักคะแนนลงเวลาของแต่ละคนหลังกะของเขาจบ 2 ชั่วโมง"
+              title={tx.raw("k564")}
+              description={tx.raw("k565")}
             >
               {/* สรุปให้ HR รู้ว่ากะของบริษัททำให้เกรดพร้อมใช้ตอนไหน */}
               <div className="mb-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
                 {/* เลิกกะ + 2 ชม. เลยเที่ยงคืน (กะดึก หรือกะเลิกดึก) ⇒ เกรดพร้อมใช้หลังรอบที่หักกะนั้น */}
                 {latest && latest.end_minutes + 120 > 1440 ? (
                   <>
-                    <b>{latest.end_minutes > 1440 ? "มีกะข้ามคืน" : "มีกะเลิกดึก"}</b> — กะที่เลิกช้าที่สุดคือ &quot;{latest.name}&quot; เลิก{" "}
-                    {minutesToClock(latest.end_minutes)} ระบบหักคะแนนกะนี้ตอน {dockTimeLabel(latest.end_minutes)} ⇒
-                    เกรดของแต่ละรอบพร้อมใช้คิดเงินเดือน {readyTimeLabel(latest.end_minutes)} น. ของวันถัดจากวันตัดรอบ
-                  </>
+                    <b>{latest.end_minutes > 1440 ? tx.raw("k566") : tx.raw("k567")}</b>{tx.raw("k568")}{latest.name}{tx.raw("k569")}{" "}
+                    {minutesToClock(latest.end_minutes)}{tx.raw("k570")}{dockTimeLabel(latest.end_minutes, tx.raw("k757"))}{tx.raw("k571")}{readyTimeLabel(latest.end_minutes)}{tx.raw("k572")}</>
                 ) : (
                   <>
-                    <b>ไม่มีกะข้ามคืน</b>
-                    {latest ? ` — กะที่เลิกช้าที่สุดคือ "${latest.name}" เลิก ${minutesToClock(latest.end_minutes)}` : ""} ⇒ เกรดของแต่ละรอบพร้อมใช้คิดเงินเดือน 00:30 น. ของวันถัดจากวันตัดรอบ (หลังรอบเก็บตก 00:05)
-                  </>
+                    <b>{tx.raw("k573")}</b>
+                    {latest ? tx("k574", { p0: String(latest.name), p1: String(minutesToClock(latest.end_minutes)) }) : ""}{tx.raw("k575")}</>
                 )}
-                <span className="block text-xs text-(--ink-soft)">
-                  คนที่ไม่ได้ผูกกะ{noShiftPeople > 0 ? ` (${noShiftPeople} คนใน 30 วันที่ผ่านมา)` : ""} ระบบถือว่าวันจบ 23:59 แล้วหักคะแนนตอนนั้น
-                </span>
+                <span className="block text-xs text-(--ink-soft)">{tx.raw("k576")}{noShiftPeople > 0 ? tx("k577", { p0: String(noShiftPeople) }) : ""}{tx.raw("k578")}</span>
               </div>
               {!shifts || shifts.items.length === 0 ? (
-                <EmptyState>ยังไม่มีกะทำงาน</EmptyState>
+                <EmptyState>{tx.raw("k579")}</EmptyState>
               ) : (
                 <DataTable
-                  head={["ชื่อกะ", "รหัส", "เข้า", "ออก", "พัก", "ประเภท", "คนในกะ (30 วัน)", "หักคะแนนตอน", "สถานะ"]}
+                  head={[tx.raw("k580"), tx.raw("k375"), tx.raw("k581"), tx.raw("k582"), tx.raw("k583"), tx.raw("k584"), tx.raw("k585"), tx.raw("k586"), tx.raw("k72")]}
                 >
                   {shifts.items.map((shift) => {
                     const breakMinutes = shift.breaks.reduce(
@@ -190,19 +187,19 @@ export default async function HrSettingsPage() {
                         <Td>
                           {minutesToClock(shift.end_minutes)}{" "}
                           {shift.end_minutes > 1440 && (
-                            <Pill tone="var(--tone-warn)">ข้ามคืน</Pill>
+                            <Pill tone="var(--tone-warn)">{tx.raw("k587")}</Pill>
                           )}
                         </Td>
-                        <Td>{breakMinutes > 0 ? `${breakMinutes} น.` : "—"}</Td>
+                        <Td>{breakMinutes > 0 ? tx("k588", { p0: String(breakMinutes) }) : "—"}</Td>
                         <Td>
                           {shift.rest_day ? (
-                            <Pill tone="var(--tone-info)">วันหยุด</Pill>
+                            <Pill tone="var(--tone-info)">{tx.raw("k589")}</Pill>
                           ) : (
-                            <Pill tone="var(--tone-ok)">วันทำงาน</Pill>
+                            <Pill tone="var(--tone-ok)">{tx.raw("k590")}</Pill>
                           )}
                         </Td>
                         <Td numeric>{peopleByShift.get(shift.id) ?? 0}</Td>
-                        <Td>{shift.rest_day ? "—" : dockTimeLabel(shift.end_minutes)}</Td>
+                        <Td>{shift.rest_day ? "—" : dockTimeLabel(shift.end_minutes, tx.raw("k757"))}</Td>
                         <Td>
                           <StatusBadge value={shift.status} />
                         </Td>
@@ -214,40 +211,40 @@ export default async function HrSettingsPage() {
             </SectionCard>
 
             <SectionCard
-              title="เพิ่มกะทำงาน"
-              description="กะข้ามคืนให้ติ๊ก &quot;ข้ามคืน&quot; แล้วเวลาออกจะตีความเป็นวันถัดไป"
+              title={tx.raw("k591")}
+              description={tx.raw("k592")}
             >
               <form
                 action={createShiftAction}
                 className="grid grid-cols-1 gap-3 sm:grid-cols-3"
               >
                 <input type="hidden" name="company_id" value={companyId} />
-                <Field label="ชื่อกะ *">
+                <Field label={tx.raw("k593")}>
                   <input
                     name="name"
                     required
                     maxLength={120}
-                    placeholder="กะกลางวัน"
+                    placeholder={tx.raw("k594")}
                     className={inputClass}
                   />
                 </Field>
-                <Field label="นโยบาย" hint="เกณฑ์ผ่อนผันการมาสาย">
+                <Field label={tx.raw("k595")} hint={tx.raw("k596")}>
                   <select name="work_policy_id" defaultValue="" className={inputClass}>
-                    <option value="">— ไม่ผูก (สายนาทีเดียวก็นับ) —</option>
+                    <option value="">{tx.raw("k597")}</option>
                     {(policies?.items ?? []).map((policy) => (
                       <option key={policy.id} value={policy.id}>
                         {policy.name}
                         {policy.late_mode === "GRACE"
-                          ? ` · ผ่อนผัน ${policy.grace_minutes} น.`
-                          : ` · ${LATE_MODE[policy.late_mode] ?? policy.late_mode}`}
+                          ? tx("k598", { p0: String(policy.grace_minutes) })
+                          : ` · ${LATE_MODE[policy.late_mode] ? tx.raw(LATE_MODE[policy.late_mode]!) : policy.late_mode}`}
                       </option>
                     ))}
                   </select>
                 </Field>
-                <Field label="เวลาเข้า *">
+                <Field label={tx.raw("k599")}>
                   <input type="time" name="start" required className={inputClass} />
                 </Field>
-                <Field label="เวลาออก *">
+                <Field label={tx.raw("k600")}>
                   <input type="time" name="end" required className={inputClass} />
                 </Field>
                 <div className="flex flex-col justify-end gap-2 pb-1 text-sm">
@@ -257,59 +254,47 @@ export default async function HrSettingsPage() {
                       name="crosses_midnight"
                       value="1"
                       className="h-4 w-4"
-                    />
-                    ข้ามคืน
-                  </label>
+                    />{tx.raw("k587")}</label>
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" name="rest_day" value="1" className="h-4 w-4" />
-                    เป็นวันหยุด
-                  </label>
+                    <input type="checkbox" name="rest_day" value="1" className="h-4 w-4" />{tx.raw("k601")}</label>
                 </div>
                 <div className="sm:col-span-3">
-                  <Button type="submit" className="sm:w-40">
-                    เพิ่มกะ
-                  </Button>
+                  <Button type="submit" className="sm:w-40">{tx.raw("k602")}</Button>
                 </div>
               </form>
-              <p className="mt-3 text-xs text-(--ink-soft)">
-                สร้างกะแล้วยังไม่พอ — ต้องไป
-                <Link prefetch={false}
+              <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k603")}<Link prefetch={false}
                   href="/hr/employees"
                   className="mx-1 text-(--app-strong) hover:underline"
-                >
-                  ผูกตารางกะให้พนักงานรายคน
-                </Link>
-                ระบบถึงจะรู้ว่าใครควรเข้ากี่โมง
-              </p>
+                >{tx.raw("k604")}</Link>{tx.raw("k605")}</p>
             </SectionCard>
 
             <SectionCard
-              title="นโยบายการทำงาน"
-              description="เกณฑ์ผ่อนผันการมาสายและการอนุมัติ OT"
+              title={tx.raw("k606")}
+              description={tx.raw("k607")}
             >
               {!policies || policies.items.length === 0 ? (
-                <p className="text-sm text-(--ink-soft)">ยังไม่มีนโยบาย</p>
+                <p className="text-sm text-(--ink-soft)">{tx.raw("k608")}</p>
               ) : (
                 <DataTable
-                  head={["ชื่อ", "วิธีคิดสาย", "ผ่อนผัน", "OT ต้องอนุมัติ", "OT วันทำงาน"]}
+                  head={[tx.raw("k609"), tx.raw("k610"), tx.raw("k556"), tx.raw("k611"), tx.raw("k612")]}
                 >
                   {policies.items.map((policy) => (
                     <tr key={policy.id} className="hover:bg-(--bg-soft)">
                       <Td className="font-medium">{policy.name}</Td>
-                      <Td>{LATE_MODE[policy.late_mode] ?? policy.late_mode}</Td>
-                      <Td align="right">{policy.grace_minutes} น.</Td>
+                      <Td>{LATE_MODE[policy.late_mode] ? tx.raw(LATE_MODE[policy.late_mode]!) : policy.late_mode}</Td>
+                      <Td align="right">{policy.grace_minutes}{tx.raw("k613")}</Td>
                       <Td>
                         {policy.ot_requires_approval ? (
-                          <Pill tone="var(--tone-warn)">ต้องอนุมัติ</Pill>
+                          <Pill tone="var(--tone-warn)">{tx.raw("k614")}</Pill>
                         ) : (
-                          <Pill tone="var(--tone-muted)">ไม่ต้อง</Pill>
+                          <Pill tone="var(--tone-muted)">{tx.raw("k615")}</Pill>
                         )}
                       </Td>
                       <Td>
                         {policy.ot_on_workdays ? (
-                          <Pill tone="var(--tone-ok)">นับ</Pill>
+                          <Pill tone="var(--tone-ok)">{tx.raw("k616")}</Pill>
                         ) : (
-                          <Pill tone="var(--tone-muted)">เฉพาะวันหยุด</Pill>
+                          <Pill tone="var(--tone-muted)">{tx.raw("k617")}</Pill>
                         )}
                       </Td>
                     </tr>
@@ -319,24 +304,24 @@ export default async function HrSettingsPage() {
             </SectionCard>
 
             <SectionCard
-              title="เพิ่มนโยบายการทำงาน"
-              description="กำหนดว่าสายได้กี่นาทีก่อนจะถูกนับว่าสาย แล้วเอาไปผูกกับกะ"
+              title={tx.raw("k618")}
+              description={tx.raw("k619")}
             >
               <form
                 action={createWorkPolicyAction}
                 className="grid grid-cols-1 gap-3 sm:grid-cols-3"
               >
                 <input type="hidden" name="company_id" value={companyId} />
-                <Field label="ชื่อนโยบาย *">
+                <Field label={tx.raw("k620")}>
                   <input
                     name="name"
                     required
                     maxLength={120}
-                    placeholder="พนักงานทั่วไป"
+                    placeholder={tx.raw("k621")}
                     className={inputClass}
                   />
                 </Field>
-                <Field label="เริ่มใช้ตั้งแต่ *">
+                <Field label={tx.raw("k622")}>
                   <input
                     type="date"
                     name="effective_from"
@@ -346,14 +331,14 @@ export default async function HrSettingsPage() {
                   />
                 </Field>
 
-                <Field label="วิธีคิดสาย *">
+                <Field label={tx.raw("k623")}>
                   <select name="late_mode" defaultValue="GRACE" className={inputClass}>
-                    <option value="GRACE">ผ่อนผัน — สายได้ตามจำนวนนาทีที่กำหนด</option>
-                    <option value="STRICT">นับทันที — สายนาทีเดียวก็นับ</option>
-                    <option value="FLEX">ยืดหยุ่น — เข้าได้ 07:00-10:00 ขอให้ครบ 8 ชม.</option>
+                    <option value="GRACE">{tx.raw("k624")}</option>
+                    <option value="STRICT">{tx.raw("k625")}</option>
+                    <option value="FLEX">{tx.raw("k626")}</option>
                   </select>
                 </Field>
-                <Field label="สายได้กี่นาที" hint="0-240 · ใช้เมื่อเลือก &quot;ผ่อนผัน&quot;">
+                <Field label={tx.raw("k627")} hint={tx.raw("k628")}>
                   <input
                     type="number"
                     name="grace_minutes"
@@ -363,18 +348,18 @@ export default async function HrSettingsPage() {
                     className={inputClass}
                   />
                 </Field>
-                <Field label="เกินเวลาผ่อนผันแล้ว">
+                <Field label={tx.raw("k629")}>
                   <select
                     name="grace_deduction"
                     defaultValue="EXCESS_OVER_GRACE"
                     className={inputClass}
                   >
-                    <option value="EXCESS_OVER_GRACE">นับเฉพาะส่วนที่เกิน</option>
-                    <option value="FULL_FROM_SCHEDULED">นับตั้งแต่เวลาเข้างาน</option>
+                    <option value="EXCESS_OVER_GRACE">{tx.raw("k630")}</option>
+                    <option value="FULL_FROM_SCHEDULED">{tx.raw("k631")}</option>
                   </select>
                 </Field>
 
-                <Field label="ออกก่อนได้กี่นาที" hint="0-240">
+                <Field label={tx.raw("k632")} hint="0-240">
                   <input
                     type="number"
                     name="early_out_tolerance_minutes"
@@ -392,9 +377,7 @@ export default async function HrSettingsPage() {
                       value="1"
                       defaultChecked
                       className="h-4 w-4"
-                    />
-                    OT ต้องอนุมัติก่อน
-                  </label>
+                    />{tx.raw("k633")}</label>
                 </div>
                 <div className="flex items-end pb-3 text-sm">
                   <label className="flex items-center gap-2">
@@ -403,26 +386,18 @@ export default async function HrSettingsPage() {
                       name="ot_on_workdays"
                       value="1"
                       className="h-4 w-4"
-                    />
-                    นับ OT เมื่ออยู่ต่อหลังเลิกงานในวันทำงาน
-                  </label>
+                    />{tx.raw("k634")}</label>
                 </div>
                 <div className="flex items-end">
-                  <Button type="submit" className="sm:w-40">
-                    เพิ่มนโยบาย
-                  </Button>
+                  <Button type="submit" className="sm:w-40">{tx.raw("k635")}</Button>
                 </div>
               </form>
-              <p className="mt-3 text-xs text-(--ink-soft)">
-                &ldquo;นับเฉพาะส่วนที่เกิน&rdquo; กับ &ldquo;นับตั้งแต่เวลาเข้างาน&rdquo;
-                ต่างกันเป็นเงินจริง — ผ่อนผัน 15 นาทีแล้วมาสาย 20 นาที
-                แบบแรกนับสาย 5 นาที แบบหลังนับ 20 นาที
-              </p>
+              <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k636")}</p>
             </SectionCard>
 
             <SectionCard
-              title="ตั้งค่าอื่นของระบบบุคคล"
-              description="ส่วนที่มีหน้าจอของตัวเอง — รวมทางเข้าไว้ที่นี่จะได้ไม่ต้องไล่หาในเมนู"
+              title={tx.raw("k637")}
+              description={tx.raw("k638")}
             >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {ELSEWHERE.map((item) => (
@@ -432,10 +407,10 @@ export default async function HrSettingsPage() {
                     className="rounded-(--radius) border border-(--line) p-3 transition-colors hover:bg-(--bg-soft)"
                   >
                     <span className="block text-sm font-medium text-(--app-strong)">
-                      {item.label}
+                      {tx.raw(item.label)}
                     </span>
                     <span className="mt-0.5 block text-xs text-(--ink-soft)">
-                      {item.hint}
+                      {tx.raw(item.hint)}
                     </span>
                   </Link>
                 ))}

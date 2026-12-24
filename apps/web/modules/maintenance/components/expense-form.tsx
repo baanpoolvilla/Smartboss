@@ -11,6 +11,8 @@ import type { ExpenseFormState } from "@/app/(shell)/maintenance/expenses/action
 import { Card } from "@smartboss/ui/components/card";
 import { pettyTax } from "@/modules/requests/lib/types";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 const inputClass =
   "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
@@ -90,6 +92,8 @@ export function ExpenseForm({
     noReceipt: boolean;
   };
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const locked = Boolean(lockedWorkOrderId || lockedPmScheduleId);
   const [costType, setCostType] = useState(
     lockedPmScheduleId ? "pm" : "work_order"
@@ -115,9 +119,9 @@ export function ExpenseForm({
   const [whtCustom, setWhtCustom] = useState("");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [aiRead, setAiRead] = useState<ReceiptData | null>(null);
-  const dateWarning = receiptDateWarning(paidAt || null);
+  const dateWarning = labelIn(en, receiptDateWarning(paidAt || null) ?? "");
   // ช่องรายละเอียดพับไว้ (ผู้ใช้ 3/11/2569 "ไม่ต้องเยอะ") บรรทัดสรุปบอกว่าเติมอะไรแล้ว
-  const detailSummary = [payee, paidAt ? `${thaiDateText(paidAt.slice(0, 10))} ${paidAt.slice(11, 16)}` : "", receiptNo ? `เลขที่ ${receiptNo}` : "", paymentMethodLabel(paymentMethod) ?? ""].filter(Boolean).join(" · ");
+  const detailSummary = [payee, paidAt ? `${thaiDateText(paidAt.slice(0, 10))} ${paidAt.slice(11, 16)}` : "", receiptNo ? tx("m902", { p0: String(receiptNo) }) : "", labelIn(en, paymentMethodLabel(paymentMethod) ?? "")].filter(Boolean).join(" · ");
   // อ่านใบเสร็จ: เติมลงช่องให้ คนตรวจแล้วกดบันทึกเอง (lib/receipt-read.ts) · เลือกรูปใหม่ระหว่างรอ = ทิ้งผลของรูปเก่า
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState<{ ok: boolean; text: string } | null>(null);
@@ -139,7 +143,7 @@ export function ExpenseForm({
       setWarnings((json?.warnings ?? []).filter((w) => !w.includes("วันที่บนใบเสร็จ")));
       const d = json?.data;
       if (!d || !receiptHasData(d)) {
-        setReadNote({ ok: false, text: json?.error ?? "อ่านรูปนี้ไม่ได้ กรอกเองได้เลย" });
+        setReadNote({ ok: false, text: json?.error ?? tx.raw("m961") });
         return;
       }
       setAiRead(d);
@@ -150,9 +154,9 @@ export function ExpenseForm({
       if (d.payer) setPayer(d.payer);
       if (d.paymentMethod) setPaymentMethod(d.paymentMethod);
       if (d.summary) setDescription((cur) => cur || d.summary!);
-      setReadNote({ ok: true, text: "ระบบอ่านใบเสร็จให้แล้ว ตรวจให้ถูกก่อนกดบันทึก" });
+      setReadNote({ ok: true, text: tx.raw("m962") });
     } catch {
-      if (seq === readSeq.current) setReadNote({ ok: false, text: "อ่านใบเสร็จไม่สำเร็จ กรอกเองได้เลย" });
+      if (seq === readSeq.current) setReadNote({ ok: false, text: tx.raw("m963") });
     } finally {
       if (seq === readSeq.current) setReading(false);
     }
@@ -177,7 +181,7 @@ export function ExpenseForm({
   const whtPercent = !bigService ? 0 : whtShown === "other" ? Math.min(15, Math.max(0, asNumber(whtCustom))) : Number(whtShown);
   const taxCalc = bigService && amt > 0 ? pettyTax(amt, vatIncluded, whtPercent, tax.vatPercent) : null;
   const payeeInput = (
-    <input name="payee" value={payee} onChange={(e) => setPayee(e.target.value)} maxLength={200} className={inputClass} required={bigService} placeholder={service ? "เช่น ช่างสมชาย / บจก. แอร์เย็น" : undefined} />
+    <input name="payee" value={payee} onChange={(e) => setPayee(e.target.value)} maxLength={200} className={inputClass} required={bigService} placeholder={service ? tx.raw("m964") : undefined} />
   );
   const chip = (on: boolean) =>
     `inline-flex min-h-10 cursor-pointer items-center justify-center rounded-full border px-4 text-sm ${on ? "border-(--brand-navy,#1b2537) bg-(--brand-navy,#1b2537) font-semibold text-white" : "border-(--line) text-(--ink)"}`;
@@ -186,7 +190,7 @@ export function ExpenseForm({
   const DropWrap = simple ? NoDrop : PasteDropFiles;
   return (
     <Card className="p-5">
-      <DropWrap label="ปล่อยเพื่อแนบรูปใบเสร็จ">
+      <DropWrap label={tx.raw("m583")}>
       {/* action คืน { error } แบบไม่โยน (ตอบ 200 ทั้งที่ไม่สำเร็จ) — ปิด toast กลาง แสดงผลเองข้างล่าง
           สำเร็จแล้วพาไปหน้ารายการค่าใช้จ่าย ซึ่งเห็นรายการที่เพิ่งบันทึก */}
       <form className="flex flex-col gap-4" data-save-toast="off">
@@ -195,16 +199,11 @@ export function ExpenseForm({
             className="flex items-start gap-2 rounded-[8px] p-3 text-[13px]"
             style={{ backgroundColor: "#EFF6FF", border: "1px solid #BFDBFE", color: "#1E40AF" }}
           >
-            <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            ใบงานนี้มี {propertyCount} บ้าน — ระบบจะสร้าง {propertyCount}{" "}
-            รายการค่าใช้จ่าย โดยแต่ละบ้านบันทึกยอดเต็มจำนวนเท่ากัน
-          </div>
+            <Info className="mt-0.5 h-4 w-4 shrink-0" />{tx.raw("m965")}{propertyCount}{tx.raw("m966")}{propertyCount}{" "}{tx.raw("m967")}</div>
         )}
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">
-            ประเภทค่าใช้จ่าย *
-          </span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m968")}</span>
           <select
             name="costType"
             value={costType}
@@ -215,8 +214,8 @@ export function ExpenseForm({
             }}
             className={`${inputClass} ${locked ? "bg-(--bg-soft)" : ""}`}
           >
-            <option value="work_order">ใบงาน</option>
-            <option value="pm">PM (บำรุงรักษา)</option>
+            <option value="work_order">{tx.raw("m485")}</option>
+            <option value="pm">{tx.raw("m969")}</option>
           </select>
           {locked && <input type="hidden" name="costType" value={costType} />}
         </label>
@@ -233,7 +232,7 @@ export function ExpenseForm({
 
         {costType === "work_order" ? (
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">ใบงาน *</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m970")}</span>
             <select
               name="workOrderId"
               required
@@ -242,7 +241,7 @@ export function ExpenseForm({
               onChange={(e) => setWoId(e.target.value)}
               className={`${inputClass} ${lockedWorkOrderId ? "bg-(--bg-soft)" : ""}`}
             >
-              <option value="">— เลือกใบงาน —</option>
+              <option value="">{tx.raw("m971")}</option>
               {workOrders.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.title}
@@ -255,9 +254,7 @@ export function ExpenseForm({
           </label>
         ) : (
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">
-              รายการ PM *
-            </span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m972")}</span>
             <select
               name="pmScheduleId"
               required
@@ -265,7 +262,7 @@ export function ExpenseForm({
               disabled={Boolean(lockedPmScheduleId)}
               className={`${inputClass} ${lockedPmScheduleId ? "bg-(--bg-soft)" : ""}`}
             >
-              <option value="">— เลือกรายการ PM —</option>
+              <option value="">{tx.raw("m973")}</option>
               {pmSchedules.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
@@ -286,7 +283,7 @@ export function ExpenseForm({
           <div className="-mt-2 flex items-start gap-1.5 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)" data-testid="wo-house">
             <span aria-hidden>🏠</span>
             <span className="min-w-0">
-              <span className="text-(--ink-soft)">บ้าน: </span>
+              <span className="text-(--ink-soft)">{tx.raw("m974")}</span>
               {houseLines.map((h, i) => (
                 <span key={i} className="font-semibold">{i > 0 ? ", " : ""}{h}</span>
               ))}
@@ -295,12 +292,10 @@ export function ExpenseForm({
         )}
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">
-            รับผิดชอบโดย *
-          </span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m975")}</span>
           <select name="paidBy" defaultValue={edit?.paidBy ?? "company"} className={inputClass}>
-            <option value="company">บริษัท</option>
-            <option value="owner">เจ้าของบ้าน</option>
+            <option value="company">{tx.raw("m718")}</option>
+            <option value="owner">{tx.raw("m976")}</option>
           </select>
         </label>
 
@@ -311,7 +306,7 @@ export function ExpenseForm({
             {!noReceipt && (
               <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-(--radius) border border-[#0D9488] px-3 py-2 text-sm text-[#0F766E]">
                 <Receipt className="h-4 w-4" />
-                {receiptName || init?.receiptUrl ? "เปลี่ยนรูปใบเสร็จ" : "แนบรูปใบเสร็จ"}
+                {receiptName || init?.receiptUrl ? tx.raw("m263") : tx.raw("m271")}
                 <input
                   type="file"
                   name="receipt"
@@ -343,17 +338,15 @@ export function ExpenseForm({
                   }
                 }}
                 className="h-4 w-4"
-              />
-              ไม่มีใบเสร็จ (เช่น จ่ายเงินสด)
-            </label>
+              />{tx.raw("m977")}</label>
           </div>
           {!noReceipt && receiptName && <p className="truncate text-xs text-(--ink-soft)">{receiptName}</p>}
           {!noReceipt && !receiptName && init?.receiptUrl && (
             <a href={init.receiptUrl} target="_blank" rel="noreferrer" className="w-fit text-xs text-[#0F766E] underline">
-              {edit ? "ดูรูปใบเสร็จเดิม" : "ดูรูปใบเสร็จที่ช่างแนบ"}
+              {edit ? tx.raw("m978") : tx.raw("m979")}
             </a>
           )}
-          {prefill && !edit && <p className="text-xs text-(--ink-soft)">ข้อมูลจากช่างตอนปิดงาน ตรวจให้ตรงกับใบเสร็จก่อนบันทึก</p>}
+          {prefill && !edit && <p className="text-xs text-(--ink-soft)">{tx.raw("m980")}</p>}
           {aiRead && <input type="hidden" name="receiptAi" value={JSON.stringify(aiRead)} />}
           {[...warnings, ...(dateWarning ? [dateWarning] : [])].map((w) => (
             <p key={w} className="rounded-(--radius) bg-amber-50 px-2 py-1 text-xs text-amber-800">
@@ -362,8 +355,7 @@ export function ExpenseForm({
           ))}
           {reading && (
             <p className="inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังอ่านใบเสร็จ...
-            </p>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />{tx.raw("m273")}</p>
           )}
           {readNote && (
             <p role="status" className={`inline-flex items-center gap-1.5 text-xs ${readNote.ok ? "text-[#0F766E]" : "text-(--ink-soft)"}`}>
@@ -375,27 +367,25 @@ export function ExpenseForm({
         )}
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">
-            จำนวนเงิน (บาท) *
-          </span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m981")}</span>
           <input name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
         </label>
 
         {simple ? (
           <div className="flex flex-col gap-1.5" data-testid="cost-kind-simple">
-            <span className="text-sm font-medium text-(--ink)">ค่าอะไร</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m982")}</span>
             <div className="flex flex-col rounded-(--radius) border-2 border-[#0F766E] bg-[#F0FDFA] px-3 py-2.5">
-              <span className="text-sm font-semibold text-(--ink)">✓ ค่าของ / อุปกรณ์ / ค่าแรง</span>
-              <span className="text-xs text-(--ink-soft)">รวมทุกอย่างในยอดเดียว วัสดุ อะไหล่ จ้างช่าง ขนส่ง</span>
+              <span className="text-sm font-semibold text-(--ink)">{tx.raw("m983")}</span>
+              <span className="text-xs text-(--ink-soft)">{tx.raw("m984")}</span>
             </div>
           </div>
         ) : (
         <fieldset className="flex flex-col gap-2" data-testid="cost-kind">
-          <legend className="mb-1.5 text-sm font-medium text-(--ink)">ค่าอะไร *</legend>
+          <legend className="mb-1.5 text-sm font-medium text-(--ink)">{tx.raw("m985")}</legend>
           <div className="grid grid-cols-2 gap-2">
             {([
-              ["goods", "ค่าของ / อุปกรณ์", "วัสดุ อะไหล่ ของใช้"],
-              ["service", "ค่าแรง / ค่าบริการ", "จ้างช่าง ล้างแอร์ ขนส่ง"],
+              ["goods", tx.raw("m986"), tx.raw("m987")],
+              ["service", tx.raw("m988"), tx.raw("m989")],
             ] as const).map(([k, title, sub]) => (
               <label key={k} className={`flex cursor-pointer flex-col rounded-(--radius) border px-3 py-2.5 ${costKind === k ? "border-2 border-[#0F766E] bg-[#F0FDFA]" : "border-(--line)"}`}>
                 <input type="radio" name="costKind" value={k} required className="sr-only" checked={costKind === k} onChange={() => setCostKind(k)} />
@@ -407,11 +397,11 @@ export function ExpenseForm({
           {service && (
             <div className="flex flex-col gap-3 rounded-(--radius) border border-(--line) p-3">
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-(--ink)">จ่ายให้ใคร {bigService && "*"}</span>
+                <span className="text-sm font-medium text-(--ink)">{tx.raw("m990")}{bigService && "*"}</span>
                 {payeeInput}
               </label>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="ผู้รับเงินเป็น">
-                {([["person", "บุคคล"], ["company", "บริษัท / ห้างร้าน"]] as const).map(([k, label]) => (
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tx.raw("m991")}>
+                {([["person", tx.raw("m992")], ["company", tx.raw("m993")]] as const).map(([k, label]) => (
                   <label key={k} className={chip(payeeKind === k)}>
                     <input type="radio" className="sr-only" checked={payeeKind === k} onChange={() => setPayeeKind(k)} />
                     {label}
@@ -420,9 +410,9 @@ export function ExpenseForm({
               </div>
               {bigService && (
                 <div className="flex flex-col gap-2 border-t border-(--line) pt-3">
-                  <p className="text-xs text-(--ink-soft)">ค่าบริการตั้งแต่ 1,000 บาท ปกติต้องหัก ณ ที่จ่าย — เลือกไว้ให้แล้ว ไม่ใช่ก็กด “ไม่หัก”</p>
-                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="หัก ณ ที่จ่าย">
-                    {[{ v: "0", t: "ไม่หัก" }, ...tax.whtRates.map((r) => ({ v: String(r), t: `${r}%` })), { v: "other", t: "อื่น ๆ" }].map((o) => (
+                  <p className="text-xs text-(--ink-soft)">{tx.raw("m994")}</p>
+                  <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={tx.raw("m995")}>
+                    {[{ v: "0", t: tx.raw("m514") }, ...tax.whtRates.map((r) => ({ v: String(r), t: `${r}%` })), { v: "other", t: tx.raw("m996") }].map((o) => (
                       <label key={o.v} className={chip(whtShown === o.v)}>
                         <input type="radio" className="sr-only" checked={whtShown === o.v} onChange={() => setWhtChoice(o.v)} />
                         {o.t}
@@ -430,19 +420,16 @@ export function ExpenseForm({
                     ))}
                   </div>
                   {whtShown === "other" && (
-                    <label className="flex items-center gap-2 text-sm">
-                      หัก <input inputMode="decimal" value={whtCustom} onChange={(e) => setWhtCustom(e.target.value)} className={`${inputClass} w-24! text-right`} aria-label="% หัก ณ ที่จ่าย" placeholder="เช่น 1.5" /> %
+                    <label className="flex items-center gap-2 text-sm">{tx.raw("m997")}<input inputMode="decimal" value={whtCustom} onChange={(e) => setWhtCustom(e.target.value)} className={`${inputClass} w-24! text-right`} aria-label={tx.raw("m998")} placeholder={tx.raw("m999")} /> %
                     </label>
                   )}
                   <label className="flex items-center gap-2 text-sm text-(--ink)">
-                    <input type="checkbox" className="h-4 w-4" checked={vatIncluded} onChange={(e) => setVatIncluded(e.target.checked)} />
-                    มี VAT {tax.vatPercent}% รวมในยอดแล้ว (ใบกำกับภาษีเต็มรูป)
-                  </label>
+                    <input type="checkbox" className="h-4 w-4" checked={vatIncluded} onChange={(e) => setVatIncluded(e.target.checked)} />{tx.raw("m1000")}{tax.vatPercent}{tx.raw("m1001")}</label>
                   {taxCalc && (vatIncluded || whtPercent > 0) && (
                     <dl className="grid grid-cols-[1fr_auto] gap-x-3 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm tabular-nums">
-                      {vatIncluded && (<><dt className="text-(--ink-soft)">ก่อน VAT</dt><dd className="text-right">฿{taxCalc.base.toLocaleString()}</dd><dt className="text-(--ink-soft)">VAT</dt><dd className="text-right">฿{taxCalc.vat.toLocaleString()}</dd></>)}
-                      {whtPercent > 0 && (<><dt className="text-(--ink-soft)">หัก ณ ที่จ่าย {whtPercent}% (บริษัทนำส่งสรรพากร)</dt><dd className="text-right">−฿{taxCalc.wht.toLocaleString()}</dd></>)}
-                      <dt className="font-semibold text-(--ink)">โอน/จ่ายให้ผู้รับจริง</dt><dd className="text-right font-bold text-(--ink)">฿{taxCalc.paid.toLocaleString()}</dd>
+                      {vatIncluded && (<><dt className="text-(--ink-soft)">{tx.raw("m1002")}</dt><dd className="text-right">฿{taxCalc.base.toLocaleString()}</dd><dt className="text-(--ink-soft)">VAT</dt><dd className="text-right">฿{taxCalc.vat.toLocaleString()}</dd></>)}
+                      {whtPercent > 0 && (<><dt className="text-(--ink-soft)">{tx.raw("m1003")}{whtPercent}{tx.raw("m1004")}</dt><dd className="text-right">−฿{taxCalc.wht.toLocaleString()}</dd></>)}
+                      <dt className="font-semibold text-(--ink)">{tx.raw("m1005")}</dt><dd className="text-right font-bold text-(--ink)">฿{taxCalc.paid.toLocaleString()}</dd>
                     </dl>
                   )}
                 </div>
@@ -457,7 +444,7 @@ export function ExpenseForm({
 
         {splitHouses && splitHouses.length > 1 && (
           <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) p-3" data-testid="house-amounts">
-            <span className="text-sm font-medium text-(--ink)">ยอดจริงของแต่ละบ้าน *</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m1006")}</span>
             {splitHouses.map((h) => (
               <label key={h.id} className="flex items-center justify-between gap-3 text-sm text-(--ink)">
                 <span className="min-w-0 break-words">{h.name}</span>
@@ -465,7 +452,7 @@ export function ExpenseForm({
                 <input
                   name="houseAmount"
                   inputMode="decimal"
-                  aria-label={`ยอดของ ${h.name}`}
+                  aria-label={tx("m1007", { p0: String(h.name) })}
                   placeholder="0"
                   value={houseAmounts[h.id] ?? ""}
                   onChange={(e) => setHouseAmounts((cur) => ({ ...cur, [h.id]: e.target.value }))}
@@ -473,50 +460,46 @@ export function ExpenseForm({
                 />
               </label>
             ))}
-            <p className={`text-xs ${Math.abs(splitSum - asNumber(amount)) > 0.005 ? "text-amber-700" : "text-(--ink-soft)"}`} data-testid="house-sum">
-              รวมแยกบ้าน ฿{splitSum.toLocaleString()} จากยอดรวม ฿{asNumber(amount).toLocaleString()} · บ้านที่ไม่มีค่าใช้จ่ายเว้นว่างได้
-            </p>
+            <p className={`text-xs ${Math.abs(splitSum - asNumber(amount)) > 0.005 ? "text-amber-700" : "text-(--ink-soft)"}`} data-testid="house-sum">{tx.raw("m1008")}{splitSum.toLocaleString()}{tx.raw("m1009")}{asNumber(amount).toLocaleString()}{tx.raw("m1010")}</p>
           </div>
         )}
 
         {!simple && (
         <details className="rounded-(--radius) border border-(--line) p-3" data-testid="receipt-details">
-          <summary className="cursor-pointer text-sm text-(--ink)">
-            รายละเอียดใบเสร็จ
-            <span className="ml-2 text-xs text-(--ink-soft)">{detailSummary || "ร้าน วันเวลา เลขที่ วิธีจ่าย (ไม่บังคับ)"}</span>
+          <summary className="cursor-pointer text-sm text-(--ink)">{tx.raw("m1011")}<span className="ml-2 text-xs text-(--ink-soft)">{detailSummary || tx.raw("m1012")}</span>
           </summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {/* ค่าแรง/ค่าบริการ: ช่อง "จ่ายให้ใคร" ย้ายไปอยู่ข้างบนให้เห็น (ไม่ซ้ำสองช่อง) */}
           {!service && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">จ่ายให้ใคร (ร้าน/ผู้รับเงิน)</span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m1013")}</span>
               {payeeInput}
             </label>
           )}
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">ผู้จ่าย/ผู้โอน</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m1014")}</span>
             <input name="payer" value={payer} onChange={(e) => setPayer(e.target.value)} maxLength={200} className={inputClass} />
           </label>
           <div className="flex flex-col gap-1.5" data-testid="expense-paid-at">
-            <span className="text-sm font-medium text-(--ink)">วันเวลาที่จ่าย</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m1015")}</span>
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
-                <FormDateField clearable value={paidAt.slice(0, 10)} onChange={(d) => setPaidAt(d ? `${d}T${paidAt.slice(11, 16) || "12:00"}` : "")} startYear={2015} label="วันที่จ่าย" />
+                <FormDateField clearable value={paidAt.slice(0, 10)} onChange={(d) => setPaidAt(d ? `${d}T${paidAt.slice(11, 16) || "12:00"}` : "")} startYear={2015} label={tx.raw("m1016")} />
               </div>
               {paidAt && <TimePickerField value={paidAt.slice(11, 16)} onChange={(t) => setPaidAt(`${paidAt.slice(0, 10)}T${t}`)} className="h-11 w-28 shrink-0" />}
             </div>
             <input type="hidden" name="paidAt" value={paidAt} />
           </div>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">เลขที่ใบเสร็จ/เลขอ้างอิง</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m1017")}</span>
             <input name="receiptNo" value={receiptNo} onChange={(e) => setReceiptNo(e.target.value)} maxLength={100} className={inputClass} />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">วิธีจ่าย</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m1018")}</span>
             <select name="paymentMethod" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className={inputClass}>
-              <option value="">— ไม่ระบุ —</option>
+              <option value="">{tx.raw("m573")}</option>
               {PAYMENT_METHODS.map((m) => (
-                <option key={m.value} value={m.value}>{m.label}</option>
+                <option key={m.value} value={m.value}>{labelIn(en, m.label)}</option>
               ))}
             </select>
           </label>
@@ -525,7 +508,7 @@ export function ExpenseForm({
         )}
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">รายละเอียด</span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m5")}</span>
           <textarea
             name="description"
             rows={3}
@@ -536,8 +519,7 @@ export function ExpenseForm({
         </label>
 
         {error && (
-          <p role="alert" className="rounded-(--radius) border border-(--danger) px-3 py-2 text-sm text-(--danger)">
-            ยังไม่ได้บันทึก — {error}
+          <p role="alert" className="rounded-(--radius) border border-(--danger) px-3 py-2 text-sm text-(--danger)">{tx.raw("m1019")}{error}
           </p>
         )}
 
@@ -550,15 +532,14 @@ export function ExpenseForm({
               onClick={() => setLastPressed("none")}
               className="flex-1"
             >
-              <MinusCircle className="h-4 w-4" /> ไม่มีค่าใช้จ่าย
-            </SubmitButton>
+              <MinusCircle className="h-4 w-4" />{tx.raw("m1020")}</SubmitButton>
           )}
           <SubmitButton
             formAction={save}
             onClick={() => setLastPressed("save")}
             className="flex-1"
           >
-            {edit ? "บันทึกการแก้ไข" : "บันทึกค่าใช้จ่าย"}
+            {edit ? tx.raw("m1021") : tx.raw("m1022")}
           </SubmitButton>
         </div>
       </form>

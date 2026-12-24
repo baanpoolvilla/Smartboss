@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import type { PermissionGroup } from "@/modules/admin/data/roles";
+import { useTranslations } from "next-intl";
 
 /**
  * ตารางเลือกสิทธิ์ของบทบาท — จัดกลุ่มตามโมดูล มีปุ่มเลือกทั้งกลุ่ม
@@ -20,6 +21,7 @@ export function PermissionMatrix({
   defaultSelected: string[];
   readOnly?: boolean;
 }) {
+  const tx = useTranslations("people.ui");
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(defaultSelected)
   );
@@ -53,11 +55,9 @@ export function PermissionMatrix({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs text-(--ink-soft)">
-        เลือกแล้ว{" "}
-        <span className="font-bold text-(--ink)">{selected.size}</span> จาก{" "}
-        {total} สิทธิ์
-      </p>
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k781")}{" "}
+        <span className="font-bold text-(--ink)">{selected.size}</span>{tx.raw("k782")}{" "}
+        {total}{tx.raw("k783")}</p>
 
       {groups.map((group) => {
         const all = group.items.every((i) => selected.has(i.id));
@@ -94,7 +94,7 @@ export function PermissionMatrix({
                   className="h-7 px-2 text-[11px]"
                   onClick={() => toggleGroup(group, !all)}
                 >
-                  {all ? "ล้างทั้งกลุ่ม" : some ? "เลือกที่เหลือ" : "เลือกทั้งกลุ่ม"}
+                  {all ? tx.raw("k784") : some ? tx.raw("k785") : tx.raw("k786")}
                 </Button>
               )}
             </div>

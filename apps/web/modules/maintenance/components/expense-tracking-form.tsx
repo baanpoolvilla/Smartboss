@@ -4,6 +4,8 @@ import { useMemo, useState, useTransition } from "react";
 import { Search, X } from "lucide-react";
 import { saveExpenseTrackingAction } from "@/app/(shell)/maintenance/settings/actions";
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 /**
  * ตั้งค่า "เตือนลงบิลค่าใช้จ่าย" แบบอ่านง่าย (ผู้ใช้ 18/11/2569 "งง ทำไมใช้ยากจัง" · mockup Bj91zJ7eiZCxXbW6dnUDat)
@@ -61,6 +63,8 @@ export function ExpenseTrackingForm({
   pendingCount: number;
   today: string;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const [on, setOn] = useState(initialFrom !== null);
   const [picked, setPicked] = useState<string[]>(initialRecorderIds);
   const [days, setDays] = useState(initialDays);
@@ -93,8 +97,8 @@ export function ExpenseTrackingForm({
 
   const status =
     initialFrom === null
-      ? "ปิดอยู่ · ยังไม่มีใครได้รับแจ้งเตือน และไม่มีใครโดนหักคะแนน"
-      : `เปิดอยู่ ตั้งแต่ ${thDate(initialFrom)} · คนลงบิล ${initialRecorderIds.length} คน · ลงภายใน ${initialDays} วัน`;
+      ? tx.raw("m1023")
+      : tx("m1024", { p0: String(thDate(initialFrom)), p1: String(initialRecorderIds.length), p2: String(initialDays) });
 
   const save = () => {
     setError(null);
@@ -107,9 +111,9 @@ export function ExpenseTrackingForm({
     start(async () => {
       try {
         await saveExpenseTrackingAction(fd);
-        setSaved(on ? `✓ บันทึกแล้ว · เปิดใช้ตั้งแต่ ${thDate(from!)}` : "✓ ปิดแล้ว");
+        setSaved(on ? tx("m1025", { p0: String(thDate(from!)) }) : tx.raw("m1026"));
       } catch (e) {
-        setError(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+        setError(e instanceof Error ? e.message : tx.raw("m1027"));
       }
     });
   };
@@ -118,7 +122,7 @@ export function ExpenseTrackingForm({
     <div className="flex flex-col gap-4" data-testid="expense-tracking-form">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-(--ink)">เตือนลงบิลค่าใช้จ่าย</h2>
+          <h2 className="text-sm font-semibold text-(--ink)">{tx.raw("m1028")}</h2>
           <p className={`text-xs ${initialFrom ? "text-(--tone-ok)" : "text-(--ink-soft)"}`}>{status}</p>
         </div>
         <button
@@ -129,7 +133,7 @@ export function ExpenseTrackingForm({
           className="flex shrink-0 items-center gap-2 rounded-lg p-1 text-sm font-semibold text-(--ink) focus-visible:outline-2 focus-visible:outline-(--brand-navy)"
           data-testid="expense-switch"
         >
-          {on ? "เปิด" : "ปิด"}
+          {on ? tx.raw("m1029") : tx.raw("m1030")}
           <span className={`relative h-7 w-12 rounded-full transition-colors ${on ? "bg-(--brand-navy)" : "bg-(--line)"}`}>
             <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : ""}`} />
           </span>
@@ -138,13 +142,12 @@ export function ExpenseTrackingForm({
 
       <div className={`flex flex-col gap-4 ${on ? "" : "pointer-events-none opacity-45"}`} aria-disabled={!on}>
         <div>
-          <p className="mb-2 text-sm font-semibold text-(--ink)">
-            1. ใครเป็นคนลงบิล?{" "}
-            <span className="font-normal text-(--ink-soft) text-xs">เลือกได้หลายคน · คนที่เลือกจะได้แจ้งเตือนและรับผิดชอบร่วมกัน</span>
+          <p className="mb-2 text-sm font-semibold text-(--ink)">{tx.raw("m1031")}{" "}
+            <span className="font-normal text-(--ink-soft) text-xs">{tx.raw("m1032")}</span>
           </p>
           <div className="mb-2 flex min-h-8 flex-wrap items-center gap-1.5">
             <span className="text-xs text-(--ink-soft)">
-              {picked.length === 0 ? "ยังไม่ได้เลือกใคร · ค้นหาแล้วติ๊กชื่อด้านล่าง" : `เลือกแล้ว ${picked.length} คน:`}
+              {picked.length === 0 ? tx.raw("m1033") : tx("m1034", { p0: String(picked.length) })}
             </span>
             {picked.map((id) => {
               const lost = !allowedIds.includes(id);
@@ -153,23 +156,21 @@ export function ExpenseTrackingForm({
                   key={id}
                   type="button"
                   onClick={() => toggle(id)}
-                  aria-label={`เอา ${names[id] ?? id} ออก`}
+                  aria-label={tx("m17", { p0: String(names[id] ?? id) })}
                   className={`inline-flex items-center gap-1.5 rounded-full py-1 pr-1.5 pl-3 text-xs ${
                     lost ? "bg-(--danger-bg) text-(--danger)" : "bg-(--brand-navy) text-white"
                   }`}
-                  title={lost ? "คนนี้ไม่มีสิทธิ์ลงบิลแล้ว หรือปิดบัญชีแล้ว" : undefined}
+                  title={lost ? tx.raw("m1035") : undefined}
                 >
-                  {names[id] ?? "ผู้ใช้ที่ไม่พบ"}
-                  {lost && " (ไม่มีสิทธิ์แล้ว)"}
+                  {names[id] ?? tx.raw("m1036")}
+                  {lost && tx.raw("m1037")}
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               );
             })}
           </div>
           {options.length === 0 ? (
-            <p className="rounded-(--radius) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">
-              ยังไม่มีใครมีสิทธิ์บันทึก/แก้ไขค่าใช้จ่าย ให้สิทธิ์ที่หน้าบทบาทก่อน
-            </p>
+            <p className="rounded-(--radius) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">{tx.raw("m1038")}</p>
           ) : (
             <div className="overflow-hidden rounded-xl border border-(--line)">
               <label className="flex h-10 items-center gap-2 border-b border-(--line) px-3 text-(--ink-soft)">
@@ -179,27 +180,26 @@ export function ExpenseTrackingForm({
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="พิมพ์ชื่อหรือแผนก เพื่อค้นหา"
+                  placeholder={tx.raw("m1039")}
                   autoComplete="off"
                   className="min-w-0 flex-1 bg-transparent text-sm text-(--ink) outline-none"
                 />
               </label>
-              <div className="max-h-64 overflow-y-auto" role="listbox" aria-multiselectable aria-label="รายชื่อคนที่มีสิทธิ์ลงบิล">
-                {hitCount === 0 && <p className="p-3 text-xs text-(--ink-soft)">ไม่พบชื่อ &quot;{query}&quot; · รายชื่อนี้มีเฉพาะคนที่มีสิทธิ์ลงบิล</p>}
+              <div className="max-h-64 overflow-y-auto" role="listbox" aria-multiselectable aria-label={tx.raw("m1040")}>
+                {hitCount === 0 && <p className="p-3 text-xs text-(--ink-soft)">{tx.raw("m1041")}{query}{tx.raw("m1042")}</p>}
                 {groups.map(([dept, list]) => {
                   const allOn = list.every((o) => picked.includes(o.id));
                   return (
                     <div key={dept}>
                       <div className="sticky top-0 z-10 flex justify-between bg-(--bg-soft) px-3 py-1 text-xs font-semibold text-(--ink-soft)">
                         <span>
-                          {dept} · {list.length} คน
-                        </span>
+                          {labelIn(en, dept)} · {list.length}{tx.raw("m1043")}</span>
                         <button
                           type="button"
                           onClick={() => setMany(list.map((o) => o.id), !allOn)}
                           className="font-semibold text-(--brand-navy)"
                         >
-                          {allOn ? "เอาออกทั้งแผนก" : "เลือกทั้งแผนก"}
+                          {allOn ? tx.raw("m1044") : tx.raw("m1045")}
                         </button>
                       </div>
                       {list.map((o) => {
@@ -229,15 +229,14 @@ export function ExpenseTrackingForm({
                   );
                 })}
               </div>
-              <p className="border-t border-(--line) px-3 py-1.5 text-xs text-(--ink-soft)">
-                มีสิทธิ์ลงบิล {options.length} คน{query.trim() ? ` · ค้นเจอ ${hitCount} คน` : ""}
+              <p className="border-t border-(--line) px-3 py-1.5 text-xs text-(--ink-soft)">{tx.raw("m1046")}{options.length}{tx.raw("m1043")}{query.trim() ? tx("m1047", { p0: String(hitCount) }) : ""}
               </p>
             </div>
           )}
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-semibold text-(--ink)">2. ปิดงานแล้วต้องลงบิลภายในกี่วัน?</p>
+          <p className="mb-2 text-sm font-semibold text-(--ink)">{tx.raw("m1048")}</p>
           <div className="flex flex-wrap gap-2">
             {[...new Set([...DAY_CHOICES, initialDays])].sort((a, b) => a - b).map((n) => (
               <button
@@ -249,18 +248,17 @@ export function ExpenseTrackingForm({
                   days === n ? "border-(--brand-navy) bg-(--brand-navy) font-semibold text-white" : "border-(--line) text-(--ink)"
                 }`}
               >
-                {n} วัน
-              </button>
+                {n}{tx.raw("m490")}</button>
             ))}
           </div>
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-semibold text-(--ink)">3. ใครลงค่าใช้จ่ายของใบงานได้?</p>
-          <div className="flex flex-col gap-2" role="radiogroup" aria-label="ใครลงค่าใช้จ่ายของใบงานได้">
+          <p className="mb-2 text-sm font-semibold text-(--ink)">{tx.raw("m1049")}</p>
+          <div className="flex flex-col gap-2" role="radiogroup" aria-label={tx.raw("m1050")}>
             {([
-              [false, "ทุกคนที่มีสิทธิ์ลงค่าใช้จ่าย", "แบบเดิม · คนลงบิลที่เลือกข้างบนแค่ได้แจ้งเตือนและรับผิดชอบกำหนดส่ง"],
-              [true, `เฉพาะคนลงบิลที่เลือก + ${ceo}`, `คนอื่นเปิดใบงานแล้วไม่เห็นปุ่มลงค่าใช้จ่าย · ${ceo} ลงได้แต่ไม่ได้รับแจ้งเตือน · ค่าใช้จ่ายทั่วไปที่ไม่ผูกใบงานยังลงได้ตามสิทธิ์เดิม`],
+              [false, tx.raw("m1051"), tx.raw("m1052")],
+              [true, tx("m1053", { p0: String(ceo) }), tx("m1054", { p0: String(ceo) })],
             ] as [boolean, string, string][]).map(([v, title, sub]) => (
               <button
                 key={String(v)}
@@ -290,30 +288,28 @@ export function ExpenseTrackingForm({
       </div>
 
       <div className="flex flex-col gap-2.5 rounded-xl bg-(--bg-soft) p-4 text-sm" aria-live="polite">
-        <p className="text-xs font-semibold text-(--ink-soft)">ถ้ากดบันทึกตอนนี้</p>
+        <p className="text-xs font-semibold text-(--ink-soft)">{tx.raw("m1055")}</p>
         {!on ? (
-          <Row icon="⏸" title={initialFrom ? "ปิดระบบ: หยุดเตือนและหยุดหักคะแนน" : "ไม่มีอะไรเปลี่ยน"} sub="ระบบปิดอยู่ ไม่เตือนและไม่หักคะแนน" />
+          <Row icon="⏸" title={initialFrom ? tx.raw("m1056") : tx.raw("m1057")} sub={tx.raw("m1058")} />
         ) : (
           <>
             {initialFrom === null ? (
               <Row
                 icon="📦"
-                title={`บิลที่ค้างอยู่ ${pendingCount} ใบ ต้องลงให้เสร็จภายใน ${thDate(backlogDue)}`}
-                sub="ใบที่ค้างก่อนเปิดใช้ไม่หักคะแนน ถึงจะเลยกำหนดก็ตาม"
+                title={tx("m1059", { p0: String(pendingCount), p1: String(thDate(backlogDue)) })}
+                sub={tx.raw("m1060")}
               />
             ) : (
-              <Row icon="📦" title={`ตอนนี้รอลงบิล ${pendingCount} ใบ`} sub={`ใบที่ปิดก่อน ${thDate(initialFrom)} ไม่หักคะแนน`} />
+              <Row icon="📦" title={tx("m1061", { p0: String(pendingCount) })} sub={tx("m1062", { p0: String(thDate(initialFrom)) })} />
             )}
             <Row
               icon="⏱"
-              title={`ใบที่ปิดงาน${initialFrom ? "หลังจากนี้" : "ตั้งแต่วันนี้"} ต้องลงบิลภายใน ${days} วัน`}
-              sub={`เลยกำหนด: หักคะแนน${
-                usable.length <= 1 ? (usable[0] ? ` ${names[usable[0]] ?? ""}` : "คนที่เลือก") : `ทั้ง ${usable.length} คนที่เลือก คนละครั้ง`
-              } ตอนเที่ยงคืน 5 นาทีของคืนถัดไป (เท่ากับใบแจ้งซ่อมเลยกำหนด)`}
+              title={tx("m1065", { p0: String(initialFrom ? tx.raw("m1063") : tx.raw("m1064")), p1: String(days) })}
+              sub={tx("m1068", { p0: String(usable.length <= 1 ? (usable[0] ? ` ${names[usable[0]] ?? ""}` : tx.raw("m1066")) : tx("m1067", { p0: String(usable.length) })) })}
             />
-            <Row icon="🔔" title="เตือนทุกเช้า 08:05 ทั้งกระดิ่งและ LINE" sub="สรุปว่ามีบิลรอกี่ใบ ใบไหนใกล้ครบหรือเลยกำหนด" />
+            <Row icon="🔔" title={tx.raw("m1069")} sub={tx.raw("m1070")} />
             {usable.length === 0 && (
-              <p className="rounded-lg bg-(--danger-bg) px-3 py-2 text-xs text-(--danger)">เลือกคนลงบิลอย่างน้อย 1 คนก่อน ถึงจะกดบันทึกได้</p>
+              <p className="rounded-lg bg-(--danger-bg) px-3 py-2 text-xs text-(--danger)">{tx.raw("m1071")}</p>
             )}
           </>
         )}
@@ -327,7 +323,7 @@ export function ExpenseTrackingForm({
           className="rounded-lg bg-(--brand-navy) px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
           data-testid="expense-save"
         >
-          {pending ? "กำลังบันทึก…" : "บันทึก"}
+          {pending ? tx.raw("saving") : tx.raw("m300")}
         </button>
         {saved && <span className="text-xs font-semibold text-(--tone-ok)">{saved}</span>}
         {error && <span className="text-xs text-(--danger)">{error}</span>}

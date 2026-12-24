@@ -7,6 +7,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { EmptyState } from "@/modules/admin/components/ui";
 import { eventDay, gradeColor, PERFORMANCE_CATEGORIES } from "@/lib/performance";
 import { monthDisplay } from "@/lib/performance-month";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * ที่มาของคะแนนคนหนึ่งคนในเดือนหนึ่งเดือน — ทีละเหตุการณ์พร้อมวันที่
@@ -25,6 +26,7 @@ export default async function PerformanceUserDetailPage({
   params: Promise<{ userId: string }>;
   searchParams: Promise<{ month?: string }>;
 }) {
+  const tx = await getTx("people.page");
 
 
   const { userId } = await params;
@@ -46,8 +48,7 @@ export default async function PerformanceUserDetailPage({
         href={`/admin/performance?month=${month}`}
         className="mb-3 inline-flex items-center gap-1 text-sm text-(--ink-soft) hover:text-(--ink)"
       >
-        <ArrowLeft className="h-3.5 w-3.5" /> กลับไปหน้าผลงานรายคน
-      </Link>
+        <ArrowLeft className="h-3.5 w-3.5" />{tx.raw("k991")}</Link>
 
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-center gap-4">
@@ -58,23 +59,22 @@ export default async function PerformanceUserDetailPage({
             <span
               className="mt-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
               style={{ color, backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)` }}
-            >
-              เกรด {card.grade}
+            >{tx.raw("k430")}{card.grade}
             </span>
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-(--ink)">{card.name}</p>
             <p className="truncate text-xs text-(--ink-soft)">{card.email}</p>
             <p className="mt-1 text-xs text-(--ink-soft)">
-              {monthDisplay(month)} · เริ่มจากคะแนนตั้งต้น {settings.baseScore} ·{" "}
-              {card.eventCount === 0 ? "ไม่มีเหตุการณ์" : `${card.eventCount} เหตุการณ์`}
+              {monthDisplay(month)}{tx.raw("k992")}{settings.baseScore} ·{" "}
+              {card.eventCount === 0 ? tx.raw("k993") : tx("k994", { p0: String(card.eventCount) })}
             </p>
           </div>
         </div>
       </Card>
 
       {events.length === 0 ? (
-        <EmptyState>ไม่มีเหตุการณ์ที่ถูกบันทึกในเดือนนี้</EmptyState>
+        <EmptyState>{tx.raw("k930")}</EmptyState>
       ) : (
         <div className="flex flex-col gap-1.5">
           {events.map((ev) => {
@@ -117,9 +117,7 @@ export default async function PerformanceUserDetailPage({
                   <Link
                     href={workOrderHref}
                     className="shrink-0 text-xs text-(--brand-green) hover:underline"
-                  >
-                    ดูใบงาน →
-                  </Link>
+                  >{tx.raw("k995")}</Link>
                 )}
               </Card>
             );

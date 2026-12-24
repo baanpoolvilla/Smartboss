@@ -16,6 +16,7 @@ import { Card } from "@smartboss/ui/components/card";
 import { ExpenseDonut } from "@/modules/maintenance/components/expense-donut";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { ScoreWatchSection } from "@/modules/maintenance/components/score-watch-section";
+import { getTx } from "@/lib/i18n-server";
 
 const STATUS_META: Record<
   string,
@@ -65,13 +66,12 @@ function SummaryCard({
   );
 }
 
-function SectionHeader({ title, href }: { title: string; href: string }) {
+async function SectionHeader({ title, href }: { title: string; href: string }) {
+  const tx = await getTx("maint");
   return (
     <div className="mb-2 mt-6 flex items-center justify-between">
       <h2 className="text-base font-bold text-(--ink)">{title}</h2>
-      <Link href={href} className="text-sm text-[#0F766E] hover:underline">
-        ดูทั้งหมด
-      </Link>
+      <Link href={href} className="text-sm text-[#0F766E] hover:underline">{tx.raw("m658")}</Link>
     </div>
   );
 }
@@ -86,6 +86,7 @@ export default async function MaintenanceDashboardPage({
 }: {
   searchParams?: Promise<{ recent?: string }>;
 }) {
+  const tx = await getTx("maint");
   const sp = (await searchParams) ?? {};
   const recentLimit = Math.min(RECENT_MAX, Math.max(RECENT_STEP, Number.parseInt(sp.recent ?? "", 10) || RECENT_STEP));
   const ceo = await ceoTitle();
@@ -95,7 +96,7 @@ export default async function MaintenanceDashboardPage({
 
 
   return (
-    <AppScaffold title="แดชบอร์ด">
+    <AppScaffold title={tx.raw("m659")}>
       {pileups > 0 && (
         <Link
           href="/maintenance/pm/rounds"
@@ -103,36 +104,35 @@ export default async function MaintenanceDashboardPage({
         >
           <span aria-hidden="true">⚠</span>
           <span className="flex-1">
-            <b className="text-red-700">PM ค้างหลายรอบ {pileups} แผน</b> รอ {ceo} ตัดสิน: รอบไหนไม่ต้องทำ, หักคะแนนหรือไม่ หรือรวบเป็นใบเดียว
-          </span>
-          <span className="font-semibold text-red-700">ดูและตัดสิน →</span>
+            <b className="text-red-700">{tx.raw("m660")}{pileups}{tx.raw("m661")}</b>{tx.raw("m662")}{ceo}{tx.raw("m663")}</span>
+          <span className="font-semibold text-red-700">{tx.raw("m664")}</span>
         </Link>
       )}
       {/* ─── การ์ดสรุป 4 ช่อง ─── */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard
-          title={`PR รอ ${ceo} อนุมัติ`}
+          title={tx("m665", { p0: String(ceo) })}
           value={stats.pendingPr}
           color="#EA580C"
           href="/maintenance/purchase-orders"
           Icon={ShoppingCart}
         />
         <SummaryCard
-          title="งานใหม่วันนี้"
+          title={tx.raw("m666")}
           value={stats.todayCount}
           color="#0D9488"
           href="/maintenance/work-orders?filter=today"
           Icon={CalendarDays}
         />
         <SummaryCard
-          title="PM ใกล้ครบกำหนด"
+          title={tx.raw("m667")}
           value={stats.pmDueSoon}
           color="#E65100"
           href="/maintenance/pm"
           Icon={CalendarClock}
         />
         <SummaryCard
-          title="ยังไม่บันทึกค่าใช้จ่าย"
+          title={tx.raw("m159")}
           value={noExpense}
           color="#DC2626"
           href="/maintenance/work-orders?filter=no-expense"
@@ -141,12 +141,10 @@ export default async function MaintenanceDashboardPage({
       </div>
 
       {/* ─── ค่าใช้จ่ายเดือนนี้ ─── */}
-      <SectionHeader title="ค่าใช้จ่ายเดือนนี้" href="/maintenance/expenses" />
+      <SectionHeader title={tx.raw("m668")} href="/maintenance/expenses" />
       <Card className="p-4">
         {categories.length === 0 ? (
-          <p className="py-6 text-center text-sm text-(--ink-soft)">
-            ยังไม่มีค่าใช้จ่ายในเดือนนี้
-          </p>
+          <p className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("m669")}</p>
         ) : (
           <ExpenseDonut categories={categories} />
         )}
@@ -156,11 +154,9 @@ export default async function MaintenanceDashboardPage({
       <ScoreWatchSection data={scoreWatch} />
 
       {/* ─── งานล่าสุด ─── */}
-      <SectionHeader title="งานล่าสุด" href="/maintenance/work-orders" />
+      <SectionHeader title={tx.raw("m670")} href="/maintenance/work-orders" />
       {recent.length === 0 ? (
-        <Card className="p-6 text-center text-sm text-(--ink-soft)">
-          ยังไม่มีใบงาน
-        </Card>
+        <Card className="p-6 text-center text-sm text-(--ink-soft)">{tx.raw("m671")}</Card>
       ) : (
         <div className="flex flex-col gap-2">
           {recent.map((wo) => {
@@ -211,14 +207,10 @@ export default async function MaintenanceDashboardPage({
                   scroll={false}
                   className="rounded-full border border-(--line) px-4 py-1.5 text-(--ink) hover:bg-(--bg-soft)"
                   data-testid="recent-more"
-                >
-                  ดูเพิ่ม
-                </Link>
+                >{tx.raw("m672")}</Link>
               )}
               {recentLimit > RECENT_STEP && (
-                <Link href="/maintenance" scroll={false} className="px-2 py-1.5 text-(--ink-soft) hover:text-(--ink)">
-                  ย่อกลับ
-                </Link>
+                <Link href="/maintenance" scroll={false} className="px-2 py-1.5 text-(--ink-soft) hover:text-(--ink)">{tx.raw("m673")}</Link>
               )}
             </div>
           )}

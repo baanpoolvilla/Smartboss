@@ -9,8 +9,10 @@ import { adminManifest } from "@/modules/admin/manifest";
 import { StatCard } from "@/modules/admin/components/ui";
 import { iconByName } from "@/lib/icons";
 import { moduleRegistry } from "@/module-registry";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function AdminHomePage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
   const _data = await readData("admin.home", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -47,36 +49,35 @@ export default async function AdminHomePage() {
     .filter((m): m is NonNullable<typeof m> => m !== null);
 
   return (
-    <AppScaffold title="หลังบ้าน" width="max-w-none">
-      <p className="mb-4 text-sm text-(--ink-soft)">
-        จัดการผู้ใช้ สิทธิ์ และการตั้งค่าของทุกโมดูลใน{" "}
+    <AppScaffold title={tx.raw("k758")} width="max-w-none">
+      <p className="mb-4 text-sm text-(--ink-soft)">{tx.raw("k759")}{" "}
         <span className="font-medium text-(--ink)">{org?.name}</span>
       </p>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="ผู้ใช้งานทั้งหมด"
+          label={tx.raw("k760")}
           value={users.total}
-          hint={`ใช้งานอยู่ ${users.active} คน`}
+          hint={tx("k761", { p0: String(users.active) })}
           href="/admin/users"
           color="#3B82F6"
         />
         <StatCard
-          label="บทบาท"
+          label={tx.raw("k762")}
           value={roles.length}
-          hint={`ของบริษัท ${roles.filter((r) => !r.isSystem).length}`}
+          hint={tx("k763", { p0: String(roles.filter((r) => !r.isSystem).length) })}
           href="/admin/roles"
           color="#8B5CF6"
         />
         <StatCard
-          label="โมดูลที่เปิดใช้"
+          label={tx.raw("k764")}
           value={enabledModules.length}
-          hint={`จากทั้งหมด ${modules.length}`}
+          hint={tx("k765", { p0: String(modules.length) })}
           href="/admin/modules"
           color="#0D9488"
         />
         <StatCard
-          label="แพ็กเกจ"
+          label={tx.raw("k766")}
           value={org?.planCode ?? "-"}
           hint={org?.slug}
           href="/admin/organization"
@@ -85,9 +86,7 @@ export default async function AdminHomePage() {
       </div>
 
       {/* ─── ทางลัดไปแต่ละส่วนของหลังบ้าน ─── */}
-      <h2 className="mb-2 mt-6 text-base font-bold text-(--ink)">
-        จัดการระบบ
-      </h2>
+      <h2 className="mb-2 mt-6 text-base font-bold text-(--ink)">{tx.raw("k767")}</h2>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {sections.map((s) => (
           <Link key={s.path} href={s.path}>
@@ -107,9 +106,7 @@ export default async function AdminHomePage() {
       {/* ─── ตั้งค่าเฉพาะของแต่ละโมดูล ─── */}
       {moduleSettings.length > 0 && (
         <>
-          <h2 className="mb-2 mt-6 text-base font-bold text-(--ink)">
-            ตั้งค่าของแต่ละโมดูล
-          </h2>
+          <h2 className="mb-2 mt-6 text-base font-bold text-(--ink)">{tx.raw("k768")}</h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {moduleSettings.map((m) => {
               const Icon = iconByName(m.icon);

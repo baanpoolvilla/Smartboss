@@ -7,8 +7,10 @@ import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold, Fab } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { Pill } from "@/modules/admin/components/ui";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function AdminRolesPage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
   const _data = await readData("admin.roles", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -20,16 +22,13 @@ export default async function AdminRolesPage() {
 
   return (
     <AppScaffold
-      title="บทบาท & สิทธิ์"
+      title={tx.raw("k788")}
       width="max-w-none"
-      fab={canManage ? <Fab href="/admin/roles/new" label="สร้างบทบาท" /> : null}
+      fab={canManage ? <Fab href="/admin/roles/new" label={tx.raw("k789")} /> : null}
     >
-      <p className="mb-4 text-sm text-(--ink-soft)">
-        บทบาทของบริษัทแก้สิทธิ์ได้อิสระ ไม่กระทบบริษัทอื่น
-      </p>
+      <p className="mb-4 text-sm text-(--ink-soft)">{tx.raw("k790")}</p>
 
-      <h2 className="mb-2 text-sm font-bold text-(--ink)">
-        บทบาทของบริษัท ({orgRoles.length})
+      <h2 className="mb-2 text-sm font-bold text-(--ink)">{tx.raw("k791")}{orgRoles.length})
       </h2>
       <div className="mb-6 flex flex-col gap-2">
         {orgRoles.map((r) => (
@@ -52,7 +51,7 @@ export default async function AdminRolesPage() {
               <Pill color="#3B82F6">
                 <Users className="h-3 w-3" /> {r.userCount}
               </Pill>
-              <Pill color="#0D9488">{r.permissionCount} สิทธิ์</Pill>
+              <Pill color="#0D9488">{r.permissionCount}{tx.raw("k792")}</Pill>
               <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />
             </Card>
           </Link>
@@ -61,9 +60,7 @@ export default async function AdminRolesPage() {
 
       {systemRoles.length > 0 && (
         <>
-          <h2 className="mb-2 text-sm font-bold text-(--ink)">
-            บทบาทระดับระบบ
-          </h2>
+          <h2 className="mb-2 text-sm font-bold text-(--ink)">{tx.raw("k793")}</h2>
           <div className="flex flex-col gap-2">
             {systemRoles.map((r) => (
               <Card key={r.id} className="flex items-center gap-3 p-4">
@@ -74,16 +71,13 @@ export default async function AdminRolesPage() {
                       ({r.code})
                     </span>
                   </p>
-                  <p className="truncate text-xs text-(--ink-soft)">
-                    เข้าถึงได้ทุกอย่างโดยไม่ต้องกำหนดสิทธิ์รายข้อ
-                  </p>
+                  <p className="truncate text-xs text-(--ink-soft)">{tx.raw("k794")}</p>
                 </div>
                 <Pill color="#3B82F6">
                   <Users className="h-3 w-3" /> {r.userCount}
                 </Pill>
                 <Pill color="#9E9E9E">
-                  <Lock className="h-3 w-3" /> แก้ไม่ได้
-                </Pill>
+                  <Lock className="h-3 w-3" />{tx.raw("k795")}</Pill>
               </Card>
             ))}
           </div>

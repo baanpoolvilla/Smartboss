@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { BackLink } from "@/components/module/back-link";
+import { getTx } from "@/lib/i18n-server";
 
 const SHORT_MONTHS = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
@@ -14,7 +15,7 @@ export function AppBarBack({ href }: { href: string }) {
 }
 
 /** เลือกเดือนบนแถบหัวแทนชื่อหน้า (ผู้ใช้ 4/11/2569) — มือถือย่อชื่อเดือนให้พอวางคู่ปุ่มขวา */
-export function AppBarMonthNav({
+export async function AppBarMonthNav({
   prevHref,
   nextHref,
   label,
@@ -29,17 +30,18 @@ export function AppBarMonthNav({
   month: number;
   year: number;
 }) {
+  const tx = await getTx("maint");
   const arrow = "shrink-0 rounded-full p-1.5 text-(--ink) transition-colors hover:bg-(--bg-soft)";
   return (
     <div className="flex min-w-0 items-center gap-0.5" data-testid="app-bar-month-nav">
-      <Link href={prevHref} aria-label="เดือนก่อน" className={arrow}>
+      <Link href={prevHref} aria-label={tx.raw("m871")} className={arrow}>
         <ChevronLeft className="h-5 w-5" />
       </Link>
       <span className="truncate text-center text-sm font-semibold text-(--ink) sm:text-base">
         <span className="sm:hidden">{SHORT_MONTHS[month]} {year}</span>
         <span className="hidden sm:inline">{label}</span>
       </span>
-      <Link href={nextHref} aria-label="เดือนถัดไป" className={arrow}>
+      <Link href={nextHref} aria-label={tx.raw("m388")} className={arrow}>
         <ChevronRight className="h-5 w-5" />
       </Link>
     </div>

@@ -7,6 +7,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Field, inputClass } from "@/modules/hr/components/ui";
 import type { Site } from "@/modules/hr/lib/api";
 import { createSiteAction, updateSiteAction } from "../../actions";
+import { useTranslations } from "next-intl";
 
 const SitePinMap = dynamic(() => import("@/modules/hr/components/site-pin-map").then((m) => m.SitePinMap), {
   ssr: false,
@@ -32,16 +33,17 @@ function pasteCoordinates(event: React.ClipboardEvent<HTMLFormElement>) {
 }
 
 function PinMapSection({ formRef }: { formRef: React.RefObject<HTMLFormElement | null> }) {
+  const tx = useTranslations("people.ui");
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-3 flex flex-col items-start gap-2">
       <Button type="button" variant="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
         <MapPin className="mr-1.5 h-4 w-4" />
-        {open ? "ปิดแผนที่" : "ปักหมุดบนแผนที่"}
+        {open ? tx.raw("k677") : tx.raw("k678")}
       </Button>
       {open && (
         <>
-          <p className="text-xs text-(--ink-soft)">แตะตรงที่ทำงาน หรือลากหมุด พิกัดจะใส่ให้เอง · มีพิกัดอยู่แล้ว (เช่นจาก Google Maps) วางในช่องละติจูดได้เลย</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("k679")}</p>
           <SitePinMap formRef={formRef} />
         </>
       )}
@@ -60,13 +62,14 @@ function PinMapSection({ formRef }: { formRef: React.RefObject<HTMLFormElement |
  * เผื่อวันหน้ามีใครเปลี่ยนเป็น controlled
  */
 function useFillPosition(formRef: React.RefObject<HTMLFormElement | null>) {
+  const tx = useTranslations("people.ui");
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 
   const fill = () => {
     if (!navigator.geolocation) {
       setState("error");
-      setMessage("เบราว์เซอร์นี้ไม่รองรับการขอตำแหน่ง");
+      setMessage(tx.raw("k680"));
       return;
     }
 
@@ -90,14 +93,14 @@ function useFillPosition(formRef: React.RefObject<HTMLFormElement | null>) {
         setState("idle");
         // บอกความแม่นไปเลย เพราะมันคือสิ่งที่ตัดสินว่าหมุดนี้เชื่อถือได้แค่ไหน
         // ยืนในอาคารแล้วได้ ±500 ม. = อย่าเอาพิกัดนี้ไปตั้งรัศมี 100 ม.
-        setMessage(`ใส่พิกัดแล้ว (ความแม่น ±${Math.round(position.coords.accuracy)} ม.)`);
+        setMessage(tx("k681", { p0: String(Math.round(position.coords.accuracy)) }));
       },
       (error) => {
         setState("error");
         setMessage(
           error.code === error.PERMISSION_DENIED
-            ? "เบราว์เซอร์ปฏิเสธการขอตำแหน่ง — กดอนุญาตที่ไอคอนหน้าช่อง URL แล้วลองใหม่"
-            : "หาตำแหน่งไม่ได้ ลองใหม่อีกครั้งหรือกรอกพิกัดเอง",
+            ? tx.raw("k682")
+            : tx.raw("k683"),
         );
       },
       { enableHighAccuracy: true, timeout: 15_000 },
@@ -114,15 +117,17 @@ function UseMyPositionButton({
   onClick: () => void;
   loading: boolean;
 }) {
+  const tx = useTranslations("people.ui");
   return (
     <Button type="button" variant="ghost" onClick={onClick} disabled={loading}>
       <Crosshair className="mr-1.5 h-4 w-4" />
-      {loading ? "กำลังหาตำแหน่ง…" : "ใช้ตำแหน่งปัจจุบัน"}
+      {loading ? tx.raw("k684") : tx.raw("k685")}
     </Button>
   );
 }
 
 export function SiteCreateForm({ companyId }: { companyId: string }) {
+  const tx = useTranslations("people.ui");
   const formRef = useRef<HTMLFormElement>(null);
   const { fill, loading, error, message } = useFillPosition(formRef);
 
@@ -135,17 +140,17 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
     >
       <input type="hidden" name="company_id" value={companyId} />
 
-      <Field label="ชื่อสถานที่ *">
+      <Field label={tx.raw("k686")}>
         <input
           name="name"
           required
           maxLength={120}
-          placeholder="สำนักงานใหญ่"
+          placeholder={tx.raw("k687")}
           className={inputClass}
         />
       </Field>
 
-      <Field label="ละติจูด">
+      <Field label={tx.raw("k688")}>
         <input
           name="latitude"
           inputMode="decimal"
@@ -154,7 +159,7 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
         />
       </Field>
 
-      <Field label="ลองจิจูด">
+      <Field label={tx.raw("k689")}>
         <input
           name="longitude"
           inputMode="decimal"
@@ -163,7 +168,7 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
         />
       </Field>
 
-      <Field label="รัศมี (เมตร)" hint="เว้นว่าง = ใช้ค่าจากนโยบาย">
+      <Field label={tx.raw("k690")} hint={tx.raw("k691")}>
         <input
           name="radius_m"
           type="number"
@@ -189,7 +194,7 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
             </span>
           )}
         </div>
-        <Button type="submit">เพิ่มสถานที่</Button>
+        <Button type="submit">{tx.raw("k692")}</Button>
       </div>
     </form>
   );
@@ -205,6 +210,7 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
  * ⇒ เลี่ยงทางที่ต้องใช้ลูกเล่นกับฟอร์มไว้ก่อน และใช้บนแท็บเล็ตได้สะดวกกว่าด้วย
  */
 export function SiteEditCard({ site }: { site: Site }) {
+  const tx = useTranslations("people.ui");
   const formRef = useRef<HTMLFormElement>(null);
   const { fill, loading, error, message } = useFillPosition(formRef);
   const hasPin = site.latitude !== null && site.longitude !== null;
@@ -219,7 +225,7 @@ export function SiteEditCard({ site }: { site: Site }) {
       <input type="hidden" name="site_id" value={site.id} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-        <Field label="ชื่อสถานที่">
+        <Field label={tx.raw("k693")}>
           <input
             name="name"
             defaultValue={site.name}
@@ -228,49 +234,47 @@ export function SiteEditCard({ site }: { site: Site }) {
           />
         </Field>
 
-        <Field label="ละติจูด">
+        <Field label={tx.raw("k688")}>
           <input
             name="latitude"
             defaultValue={site.latitude ?? ""}
             inputMode="decimal"
-            placeholder="ว่าง = ไม่มีหมุด"
+            placeholder={tx.raw("k694")}
             className={inputClass}
           />
         </Field>
 
-        <Field label="ลองจิจูด">
+        <Field label={tx.raw("k689")}>
           <input
             name="longitude"
             defaultValue={site.longitude ?? ""}
             inputMode="decimal"
-            placeholder="ว่าง = ไม่มีหมุด"
+            placeholder={tx.raw("k694")}
             className={inputClass}
           />
         </Field>
 
-        <Field label="รัศมี (เมตร)" hint="ว่าง = ใช้ค่าจากนโยบาย">
+        <Field label={tx.raw("k690")} hint={tx.raw("k695")}>
           <input
             name="radius_m"
             type="number"
             min={1}
             max={100000}
             defaultValue={site.radius_m ?? ""}
-            placeholder="ตามนโยบาย"
+            placeholder={tx.raw("k696")}
             className={inputClass}
           />
           {/* GPS ทั่วไปคลาดเคลื่อนได้หลักสิบเมตรแม้กลางที่โล่ง — รัศมีแคบกว่านี้
               มักทำให้พนักงานยืนอยู่หน้างานจริงแต่ลงเวลาไม่ผ่าน (สเปคข้อ 4.9) */}
           {site.radius_m !== null && site.radius_m < 100 && (
-            <span className="text-xs text-(--tone-warn)">
-              ⚠ รัศมีแคบกว่าความแม่นยำ GPS ทั่วไป — พนักงานอาจลงเวลาไม่ผ่านทั้งที่อยู่หน้างาน
-            </span>
+            <span className="text-xs text-(--tone-warn)">{tx.raw("k697")}</span>
           )}
         </Field>
 
-        <Field label="สถานะ">
+        <Field label={tx.raw("k698")}>
           <select name="status" defaultValue={site.status} className={inputClass}>
-            <option value="ACTIVE">ใช้งาน</option>
-            <option value="INACTIVE">ปิดใช้งาน</option>
+            <option value="ACTIVE">{tx.raw("k699")}</option>
+            <option value="INACTIVE">{tx.raw("k700")}</option>
           </select>
         </Field>
       </div>
@@ -289,14 +293,10 @@ export function SiteEditCard({ site }: { site: Site }) {
             </span>
           )}
           {!hasPin && message === null && (
-            <span className="ml-2 text-xs text-(--tone-warn)">
-              ยังไม่มีหมุด — ลงเวลาด้วยมือถือที่ไซต์นี้ยังไม่ได้
-            </span>
+            <span className="ml-2 text-xs text-(--tone-warn)">{tx.raw("k701")}</span>
           )}
         </div>
-        <Button type="submit" variant="ghost">
-          บันทึก
-        </Button>
+        <Button type="submit" variant="ghost">{tx.raw("k156")}</Button>
       </div>
     </form>
   );

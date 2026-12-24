@@ -7,6 +7,7 @@ import {
   WorkforceUnavailableError,
 } from "../lib/api";
 import { ApiUnavailable, ApiProblem, NoPermission } from "./ui";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * โครงหน้าจอของโมดูลบุคคล
@@ -67,7 +68,8 @@ export async function HrPage({
   );
 }
 
-function ProblemBody({ error, title }: { error: WorkforceError; title: string }) {
+async function ProblemBody({ error, title }: { error: WorkforceError; title: string }) {
+  const tx = await getTx("people.page");
   /*
    * บัญชีนี้ไม่มี employment ผูกอยู่เลย (เช่นบัญชีแอดมิน/เจ้าของที่ไม่เคยถูก
    * เพิ่มเป็นพนักงานในทะเบียน) — เกิดกับ endpoint ที่ต้องรู้ว่า "ตัวเอง" คือ
@@ -81,8 +83,8 @@ function ProblemBody({ error, title }: { error: WorkforceError; title: string })
   if (error.displayMessage.includes("not linked to an employment record")) {
     return (
       <ApiProblem
-        heading="บัญชีนี้ยังไม่ได้ผูกกับพนักงานในทะเบียน"
-        detail="ให้ฝ่ายบุคคลเพิ่มอีเมลของคุณในหน้าพนักงาน (ทะเบียนพนักงาน) ก่อน ถึงจะใช้ส่วนนี้ได้"
+        heading={tx.raw("k981")}
+        detail={tx.raw("k982")}
       />
     );
   }
@@ -111,18 +113,18 @@ function ProblemBody({ error, title }: { error: WorkforceError; title: string })
     if (error.displayMessage.includes("not provisioned")) {
       return (
         <ApiProblem
-          heading="บัญชีนี้ยังไม่ถูกเปิดใช้ในระบบบุคคล"
+          heading={tx.raw("k983")}
           detail={
-            "บัญชีของคุณยังไม่ถูกผูกกับระบบบุคคลของบริษัท เข้าสู่ระบบใหม่ก็ยังเข้าไม่ได้\n" +
-            "แจ้งผู้ดูแลระบบให้เปิดสิทธิ์ให้ที่หน้าจัดการผู้ใช้ (/admin/users)"
+            tx.raw("k984") +
+            tx.raw("k985")
           }
         />
       );
     }
     return (
       <ApiProblem
-        heading="เซสชันหมดอายุ"
-        detail="กรุณาเข้าสู่ระบบใหม่อีกครั้ง"
+        heading={tx.raw("k986")}
+        detail={tx.raw("k987")}
       />
     );
   }
@@ -130,8 +132,8 @@ function ProblemBody({ error, title }: { error: WorkforceError; title: string })
   if (error.status === 503 || error.status === 502) {
     return (
       <ApiProblem
-        heading="ระบบบุคคลไม่พร้อมใช้งานชั่วคราว"
-        detail="ลองใหม่อีกครั้งในอีกสักครู่ — ถ้ายังไม่หาย แจ้งผู้ดูแลระบบ"
+        heading={tx.raw("k988")}
+        detail={tx.raw("k989")}
       />
     );
   }

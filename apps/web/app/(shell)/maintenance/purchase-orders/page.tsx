@@ -9,12 +9,14 @@ import {
   AppBarLink,
   Fab,
 } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function PurchaseOrdersPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
+  const tx = await getTx("maint");
   const ceo = await ceoTitle();
   const session = await requireOrg();
 
@@ -25,21 +27,21 @@ export default async function PurchaseOrdersPage({
 
   return (
     <AppScaffold
-      title="สั่งอุปกรณ์ (PR/PO)"
+      title={tx.raw("m548")}
       width="max-w-none"
       hideTitle
       leading={<div id="po-board-toolbar" className="flex min-w-0 items-center" />}
       actions={
         <AppBarLink
           href="/maintenance/purchase-orders/returns/new"
-          label="แจ้งคืน / ของมีปัญหา"
+          label={tx.raw("m549")}
         >
           <Undo2 className="h-5 w-5" />
         </AppBarLink>
       }
       fab={
         canCreate ? (
-          <Fab href="/maintenance/purchase-orders/new" label="เปิด PR" />
+          <Fab href="/maintenance/purchase-orders/new" label={tx.raw("m526")} />
         ) : null
       }
     >

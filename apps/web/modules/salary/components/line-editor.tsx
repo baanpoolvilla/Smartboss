@@ -15,6 +15,7 @@ import { dangerOutline, field, hint, label, labelText, navy, outline } from "./u
 import { useRun } from "./use-run";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
 export interface EditorData {
   runId: string;
   employmentId: string;
@@ -54,9 +55,9 @@ export interface EditorData {
 }
 
 const BADGE: Record<string, { text: string; cls: string }> = {
-  auto: { text: "อัตโนมัติ", cls: "bg-sky-100 text-sky-900" },
-  recurring: { text: "ตั้งไว้ล่วงหน้า", cls: "bg-slate-100 text-slate-800" },
-  adjustment: { text: "เพิ่มเองงวดนี้", cls: "bg-amber-100 text-amber-900" },
+  auto: { text: "k112", cls: "bg-sky-100 text-sky-900" },
+  recurring: { text: "k113", cls: "bg-slate-100 text-slate-800" },
+  adjustment: { text: "k114", cls: "bg-amber-100 text-amber-900" },
 };
 
 /**
@@ -65,6 +66,7 @@ const BADGE: Record<string, { text: string; cls: string }> = {
  * ประกันสังคม/ภาษีปรับเองได้ ต้องมีเหตุผล และโชว์ยอดที่ระบบคิดได้คู่กันเสมอ
  */
 export function LineEditor({ d }: { d: EditorData }) {
+  const tx = useTranslations("people.ui");
   const ceo = useCeoTitle();
   const earn = d.lines.filter((l) => l.kind === "earning" && l.source !== "salary" && l.source !== "commission" && l.source !== "diligence");
   const diligence = d.lines.find((l) => l.source === "diligence");
@@ -79,78 +81,78 @@ export function LineEditor({ d }: { d: EditorData }) {
   const ctx = { runId: d.runId, employmentId: d.employmentId, expectUpdatedAt: d.expectUpdatedAt };
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" role="dialog" aria-modal="true" aria-label={`แก้ไขเงินเดือน ${d.name}`}>
-      <Link href={d.closeHref} aria-label="ปิด" className="hidden flex-1 sm:block" />
+    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" role="dialog" aria-modal="true" aria-label={tx("k115", { p0: String(d.name) })}>
+      <Link href={d.closeHref} aria-label={tx.raw("k116")} className="hidden flex-1 sm:block" />
       <div className="flex h-full w-full max-w-xl flex-col bg-(--bg) shadow-xl">
         <div className="flex items-start gap-3 border-b border-(--line) px-5 py-4">
           <div className="min-w-0 flex-1">
             <div className="text-lg font-bold text-(--ink)">{d.name}</div>
             <div className="text-xs text-(--ink-soft)">{[d.employeeCode, d.department].filter(Boolean).join(" · ")}</div>
           </div>
-          <Link href={d.closeHref} aria-label="ปิด" className="inline-flex h-10 w-10 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-(--bg-soft)">
+          <Link href={d.closeHref} aria-label={tx.raw("k116")} className="inline-flex h-10 w-10 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-(--bg-soft)">
             <X className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           <div className="flex flex-col gap-5">
-            {d.ownLocked && <Notice tone="warn">นี่คือเงินเดือนของคุณเอง — แก้เองไม่ได้ ให้ {ceo} เป็นคนแก้ให้</Notice>}
-            {!d.editable && !d.ownLocked && <Notice tone="info">รอบนี้ส่งอนุมัติแล้ว — ดูได้อย่างเดียว (แก้ได้เมื่อถูกส่งกลับ)</Notice>}
+            {d.ownLocked && <Notice tone="warn">{tx.raw("k117")}{ceo}{tx.raw("k118")}</Notice>}
+            {!d.editable && !d.ownLocked && <Notice tone="info">{tx.raw("k119")}</Notice>}
             {d.warnings.map((w, i) => (
               <Notice key={i} tone={w.includes("ติดลบ") ? "danger" : "warn"}>{w}</Notice>
             ))}
 
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-bold text-(--ink)">ข้อมูลเงินเดือน</h3>
+              <h3 className="text-sm font-bold text-(--ink)">{tx.raw("k120")}</h3>
               <Row
-                label="เงินเดือน"
-                how={salary?.how ?? "ไม่มี"}
+                label={tx.raw("k121")}
+                how={salary?.how ?? tx.raw("k122")}
                 amount={salary?.amount ?? 0}
-                extra={<Link href={d.employeeHref} className="text-xs font-semibold text-(--app-strong) underline">แก้เงินเดือน/ขึ้นเงินเดือน</Link>}
-                help={<Explain q="คิดยังไง?"><SalaryExplain /></Explain>}
+                extra={<Link href={d.employeeHref} className="text-xs font-semibold text-(--app-strong) underline">{tx.raw("k123")}</Link>}
+                help={<Explain q={tx.raw("k124")}><SalaryExplain /></Explain>}
               />
-              <OverrideRow which="sso" title="ประกันสังคม" line={sso} computed={d.ssoComputed} current={d.overrides.sso} ctx={ctx} editable={d.editable} help={<Explain q="คิดยังไง?"><SsoExplain p={d.sso} /></Explain>} />
+              <OverrideRow which="sso" title={tx.raw("k125")} line={sso} computed={d.ssoComputed} current={d.overrides.sso} ctx={ctx} editable={d.editable} help={<Explain q={tx.raw("k124")}><SsoExplain p={d.sso} /></Explain>} />
               {d.taxEnabled !== false && (
                 <OverrideRow
                   which="tax"
-                  title="ภาษีหัก ณ ที่จ่าย"
+                  title={tx.raw("k126")}
                   line={tax}
                   computed={d.taxComputed}
                   current={d.overrides.tax}
                   ctx={ctx}
                   editable={d.editable}
-                  help={d.taxBreak ? <Explain q="ดูวิธีคิดทีละขั้น"><TaxSteps b={d.taxBreak} /></Explain> : undefined}
+                  help={d.taxBreak ? <Explain q={tx.raw("k127")}><TaxSteps b={d.taxBreak} /></Explain> : undefined}
                 />
               )}
             </section>
 
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-bold text-emerald-800">รายการปรับเพิ่ม</h3>
+              <h3 className="text-sm font-bold text-emerald-800">{tx.raw("k128")}</h3>
               {showCommission && (
                 <OverrideRow
                   which="commission"
-                  title={commission?.label ?? "ค่าคอม (ตามเกรด)"}
+                  title={commission?.label ?? tx.raw("k129")}
                   line={commission}
                   computed={d.commissionComputed}
                   current={d.overrides.commission}
                   ctx={ctx}
                   editable={d.editable}
-                  fallbackHow={d.overrides.commission ? `ปรับเป็น 0 · ${d.overrides.commission.reason}` : undefined}
+                  fallbackHow={d.overrides.commission ? tx("k130", { p0: String(d.overrides.commission.reason) }) : undefined}
                 />
               )}
               {showDiligence && (
                 <OverrideRow
                   which="diligence"
-                  title="เบี้ยขยัน"
+                  title={tx.raw("k131")}
                   line={diligence}
                   computed={d.diligenceComputed ?? 0}
                   current={d.overrides.diligence}
                   ctx={ctx}
                   editable={d.editable}
-                  fallbackHow={d.overrides.diligence ? `ปรับเป็น 0 · ${d.overrides.diligence.reason}` : undefined}
+                  fallbackHow={d.overrides.diligence ? tx("k130", { p0: String(d.overrides.diligence.reason) }) : undefined}
                 />
               )}
-              {earn.length === 0 && !showCommission && !showDiligence && <p className={hint}>ไม่มี</p>}
+              {earn.length === 0 && !showCommission && !showDiligence && <p className={hint}>{tx.raw("k122")}</p>}
               {earn.map((l) => (
                 <Row
                   key={l.key}
@@ -159,15 +161,15 @@ export function LineEditor({ d }: { d: EditorData }) {
                   amount={l.amount}
                   badge={l.source === "ot" || l.source === "diligence" ? "auto" : l.source}
                   remove={l.source === "adjustment" && d.editable ? { ...ctx, adjustmentId: l.refId! } : undefined}
-                  help={l.formula ? <Explain q="คิดยังไง?"><div>{l.formula}</div><div className="text-(--ink-soft)">ใบ OT ที่อนุมัติแล้วในเบิกจ่าย &amp; OT เข้ารอบเอง · อนุมัติหลังจ่ายงวดนี้ไปแล้วจะเข้างวดถัดไป</div></Explain> : undefined}
+                  help={l.formula ? <Explain q={tx.raw("k124")}><div>{l.formula}</div><div className="text-(--ink-soft)">{tx.raw("k132")}</div></Explain> : undefined}
                 />
               ))}
               {d.editable && <AddForm kind="earning" items={d.items} ctx={ctx} />}
             </section>
 
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-bold text-red-800">รายการปรับลด</h3>
-              {ded.length === 0 && d.deferred.length === 0 && <p className={hint}>ไม่มี (นอกจากประกันสังคม/ภาษีด้านบน)</p>}
+              <h3 className="text-sm font-bold text-red-800">{tx.raw("k133")}</h3>
+              {ded.length === 0 && d.deferred.length === 0 && <p className={hint}>{tx.raw("k134")}</p>}
               {ded.map((l) => (
                 <Row
                   key={l.key}
@@ -178,18 +180,18 @@ export function LineEditor({ d }: { d: EditorData }) {
                   badge={l.source === "adjustment" ? "adjustment" : l.source === "recurring" ? "recurring" : "auto"}
                   remove={l.source === "adjustment" && d.editable ? { ...ctx, adjustmentId: l.refId! } : undefined}
                   defer={l.source === "advance" && d.editable ? { ...ctx, requestId: l.refId!, defer: true } : undefined}
-                  help={l.source === "advance" ? <Explain q="คืออะไร?"><AdvanceExplain /></Explain> : undefined}
+                  help={l.source === "advance" ? <Explain q={tx.raw("k135")}><AdvanceExplain /></Explain> : undefined}
                 />
               ))}
               {d.deferred.map((x) => (
                 <div key={x.refId} className="flex items-center justify-between gap-3 rounded-(--radius) border border-dashed border-(--line) px-3 py-2 text-sm">
                   <div>
-                    <div className="text-(--ink-soft) line-through">หักคืนเบิกล่วงหน้า {x.code}</div>
-                    <div className={hint}>เลื่อนไปหักงวดหน้า</div>
+                    <div className="text-(--ink-soft) line-through">{tx.raw("k136")}{x.code}</div>
+                    <div className={hint}>{tx.raw("k137")}</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="tabular-nums text-(--ink-soft)">{fmtBaht(x.amount)}</span>
-                    {d.editable && <DeferButton ctx={{ ...ctx, requestId: x.refId, defer: false }} text="กลับมาหักงวดนี้" />}
+                    {d.editable && <DeferButton ctx={{ ...ctx, requestId: x.refId, defer: false }} text={tx.raw("k138")} />}
                   </div>
                 </div>
               ))}
@@ -197,14 +199,14 @@ export function LineEditor({ d }: { d: EditorData }) {
             </section>
 
             <section className="flex flex-col gap-1.5 rounded-(--radius) bg-(--bg-soft) p-3 text-sm">
-              <div className="flex justify-between"><span>รวมเงินได้</span><span className="font-semibold tabular-nums">{fmtBaht(d.gross)}</span></div>
-              <div className="flex justify-between"><span>รวมหัก</span><span className="font-semibold tabular-nums text-red-800">({fmtBaht(d.deductions)})</span></div>
-              <div className="flex justify-between border-t border-(--line) pt-1.5 text-lg font-bold"><span>จ่ายสุทธิ</span><span className={`tabular-nums ${d.net < 0 ? "text-red-700" : ""}`}>{fmtBaht(d.net)}</span></div>
-              <div className={hint}>บริษัทสมทบประกันสังคมให้อีก {fmtBaht(d.ssoEmployer)} (ไม่หักจากพนักงาน)</div>
+              <div className="flex justify-between"><span>{tx.raw("k139")}</span><span className="font-semibold tabular-nums">{fmtBaht(d.gross)}</span></div>
+              <div className="flex justify-between"><span>{tx.raw("k140")}</span><span className="font-semibold tabular-nums text-red-800">({fmtBaht(d.deductions)})</span></div>
+              <div className="flex justify-between border-t border-(--line) pt-1.5 text-lg font-bold"><span>{tx.raw("k141")}</span><span className={`tabular-nums ${d.net < 0 ? "text-red-700" : ""}`}>{fmtBaht(d.net)}</span></div>
+              <div className={hint}>{tx.raw("k142")}{fmtBaht(d.ssoEmployer)}{tx.raw("k143")}</div>
             </section>
 
             <div className="flex flex-wrap gap-2">
-              <Link href={d.slipHref} className={outline}>ดูสลิป</Link>
+              <Link href={d.slipHref} className={outline}>{tx.raw("k144")}</Link>
               {d.editable && <ExcludeButton ctx={ctx} />}
             </div>
           </div>
@@ -235,6 +237,7 @@ function Row({
   defer?: { runId: string; employmentId: string; expectUpdatedAt: string; requestId: string; defer: boolean };
   help?: React.ReactNode;
 }) {
+  const tx = useTranslations("people.ui");
   const b = badge ? BADGE[badge] : undefined;
   const { busy, error, run } = useRun();
   return (
@@ -242,7 +245,7 @@ function Row({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-medium text-(--ink)">
-            {text} {b && <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${b.cls}`}>{b.text}</span>}
+            {text} {b && <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${b.cls}`}>{tx.raw(b.text)}</span>}
           </div>
           <div className="text-xs text-(--ink-soft)">{how}</div>
           {extra}
@@ -251,7 +254,7 @@ function Row({
         <div className="flex shrink-0 items-center gap-1.5">
           <span className={`text-sm font-semibold tabular-nums ${minus ? "text-red-800" : "text-(--ink)"}`}>{minus ? `(${fmtBaht(amount)})` : fmtBaht(amount)}</span>
           {remove && (
-            <button type="button" aria-label={`ลบ ${text}`} disabled={busy} onClick={() => run(() => removeAdjustmentAction(remove))} className="inline-flex h-8 w-8 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-red-50">
+            <button type="button" aria-label={tx("k145", { p0: String(text) })} disabled={busy} onClick={() => run(() => removeAdjustmentAction(remove))} className="inline-flex h-8 w-8 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-red-50">
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
             </button>
           )}
@@ -259,7 +262,7 @@ function Row({
       </div>
       {defer && (
         <div className="mt-1.5">
-          <DeferButton ctx={defer} text="เลื่อนไปหักงวดหน้า" />
+          <DeferButton ctx={defer} text={tx.raw("k137")} />
         </div>
       )}
       {error && <div className="mt-1 text-xs text-red-700">{error}</div>}
@@ -268,11 +271,12 @@ function Row({
 }
 
 function DeferButton({ ctx, text }: { ctx: { runId: string; employmentId: string; expectUpdatedAt: string; requestId: string; defer: boolean }; text: string }) {
+  const tx = useTranslations("people.ui");
   const { busy, error, run } = useRun();
   return (
     <>
       <button type="button" disabled={busy} onClick={() => run(() => deferAdvanceAction(ctx))} className="text-xs font-semibold text-(--app-strong) underline disabled:opacity-50">
-        {busy ? "กำลังทำ…" : text}
+        {busy ? tx.raw("k146") : text}
       </button>
       {error && <span className="ml-2 text-xs text-red-700">{error}</span>}
     </>
@@ -301,6 +305,7 @@ function OverrideRow({
   /** คำอธิบายเมื่อไม่มีบรรทัด (เช่น ปรับค่าคอมเป็น 0) */
   fallbackHow?: string;
 }) {
+  const tx = useTranslations("people.ui");
   const ceo = useCeoTitle();
   const earning = which === "commission" || which === "diligence";
   const [open, setOpen] = useState(false);
@@ -313,7 +318,7 @@ function OverrideRow({
         <div className="min-w-0">
           <div className="text-sm font-medium text-(--ink)">
             {title}{" "}
-            <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${current ? BADGE.adjustment!.cls : BADGE.auto!.cls}`}>{current ? "ปรับเอง" : "อัตโนมัติ"}</span>
+            <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${current ? BADGE.adjustment!.cls : BADGE.auto!.cls}`}>{current ? tx.raw("k147") : tx.raw("k112")}</span>
           </div>
           <div className="text-xs text-(--ink-soft)">{line?.how ?? fallbackHow}</div>
         </div>
@@ -326,28 +331,27 @@ function OverrideRow({
       {help}
       {editable && !open && (
         <div className="mt-1.5 flex gap-3">
-          <button type="button" className="text-xs font-semibold text-(--app-strong) underline" onClick={() => setOpen(true)}>ปรับยอด</button>
+          <button type="button" className="text-xs font-semibold text-(--app-strong) underline" onClick={() => setOpen(true)}>{tx.raw("k148")}</button>
           {current && (
-            <button type="button" className="text-xs font-semibold text-(--app-strong) underline" disabled={busy} onClick={() => run(() => overrideAction({ ...ctx, which, amount: null, reason: "" }))}>
-              กลับไปใช้ที่ระบบคิด ({fmtBaht(computed)})
+            <button type="button" className="text-xs font-semibold text-(--app-strong) underline" disabled={busy} onClick={() => run(() => overrideAction({ ...ctx, which, amount: null, reason: "" }))}>{tx.raw("k149")}{fmtBaht(computed)})
             </button>
           )}
         </div>
       )}
       {open && (
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[8rem_1fr_auto]">
-          <input aria-label={`${title} ยอดใหม่`} inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <input aria-label="เหตุผล" className={field} placeholder="เหตุผล (จำเป็น)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <input aria-label={tx("k150", { p0: String(title) })} inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input aria-label={tx.raw("k151")} className={field} placeholder={tx.raw("k152")} value={reason} onChange={(e) => setReason(e.target.value)} />
           <p className={`${hint} sm:col-span-3 sm:order-last`}>
             {which === "diligence"
-              ? `เช่น กรณีพิเศษที่ผู้จัดการอนุมัติ หรือใส่ 0 = ไม่ให้เบี้ยขยันงวดนี้ · รอบหน้านับขั้นต่อจากยอดนี้ · ${ceo} เห็นยอดนี้คู่กับที่ระบบคิดตอนอนุมัติ`
+              ? tx("k153", { p0: String(ceo) })
               : earning
-              ? `เช่น เพิ่ม/ลดตามผลงานจริง หรือใส่ 0 = ไม่ให้ค่าคอมงวดนี้ · ${ceo} เห็นยอดนี้คู่กับที่ระบบคิดตอนอนุมัติ`
-              : `ใช้เมื่อยอดต้องต่างจากที่ระบบคิดจริง ๆ เช่น พนักงานขอให้หักภาษีเพิ่ม · ${ceo} เห็นยอดนี้คู่กับที่ระบบคิดตอนอนุมัติ`}
+              ? tx("k154", { p0: String(ceo) })
+              : tx("k155", { p0: String(ceo) })}
           </p>
           <div className="flex gap-1.5">
-            <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>ยกเลิก</button>
-            <button type="button" className={navy} disabled={busy || !reason.trim()} onClick={() => run(() => overrideAction({ ...ctx, which, amount: Number(amount.replace(/,/g, "")), reason }), () => setOpen(false))}>บันทึก</button>
+            <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>{tx.raw("k20")}</button>
+            <button type="button" className={navy} disabled={busy || !reason.trim()} onClick={() => run(() => overrideAction({ ...ctx, which, amount: Number(amount.replace(/,/g, "")), reason }), () => setOpen(false))}>{tx.raw("k156")}</button>
           </div>
         </div>
       )}
@@ -359,6 +363,7 @@ function OverrideRow({
 const OTHER = "__other__";
 
 function AddForm({ kind, items, ctx, employerOn = false }: { kind: "earning" | "deduction"; items: EditorData["items"]; ctx: { runId: string; employmentId: string; expectUpdatedAt: string }; employerOn?: boolean }) {
+  const tx = useTranslations("people.ui");
   const ceo = useCeoTitle();
   const [open, setOpen] = useState(false);
   const choices = items.filter((i) => i.kind === kind);
@@ -388,78 +393,77 @@ function AddForm({ kind, items, ctx, employerOn = false }: { kind: "earning" | "
   };
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className={`self-start text-sm font-semibold underline ${kind === "earning" ? "text-emerald-800" : "text-red-800"}`}>
-        + เพิ่มรายการ{kind === "earning" ? "ปรับเพิ่ม" : "ปรับลด"}
+      <button type="button" onClick={() => setOpen(true)} className={`self-start text-sm font-semibold underline ${kind === "earning" ? "text-emerald-800" : "text-red-800"}`}>{tx.raw("k157")}{kind === "earning" ? tx.raw("k158") : tx.raw("k159")}
       </button>
     );
   }
   return (
     <div className="flex flex-col gap-3 rounded-(--radius) border border-dashed border-(--line) bg-(--bg-soft) p-3">
       <label className={label}>
-        <span className={labelText}>ประเภท</span>
+        <span className={labelText}>{tx.raw("k160")}</span>
         <select className={field} value={itemId} onChange={(e) => setItemId(e.target.value)}>
-          <option value="">— เลือกรายการ —</option>
+          <option value="">{tx.raw("k161")}</option>
           {choices.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
-          <option value={OTHER}>อื่นๆ (พิมพ์ชื่อเอง)</option>
+          <option value={OTHER}>{tx.raw("k162")}</option>
         </select>
       </label>
       {other && (
         <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) bg-(--bg) p-2.5">
           <label className={label}>
-            <span className={labelText}>ชื่อรายการ</span>
-            <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "earning" ? "เช่น รางวัลพนักงานดีเด่น" : "เช่น ค่าชุดยูนิฟอร์ม"} />
+            <span className={labelText}>{tx.raw("k163")}</span>
+            <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "earning" ? tx.raw("k164") : tx.raw("k165")} />
           </label>
           {kind === "earning" && (
             <div className="flex flex-wrap gap-4 text-sm">
-              <label className="flex items-center gap-2"><input type="checkbox" checked={taxable} onChange={(e) => setTaxable(e.target.checked)} className="h-4 w-4" /> คิดภาษี</label>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={ssoBase} onChange={(e) => setSsoBase(e.target.checked)} className="h-4 w-4" /> นับเป็นค่าจ้างคิดประกันสังคม</label>
-              <div className="basis-full"><Explain q="ติ๊กอันไหนดี?"><FlagsExplain /></Explain></div>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={taxable} onChange={(e) => setTaxable(e.target.checked)} className="h-4 w-4" />{tx.raw("k166")}</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={ssoBase} onChange={(e) => setSsoBase(e.target.checked)} className="h-4 w-4" />{tx.raw("k167")}</label>
+              <div className="basis-full"><Explain q={tx.raw("k168")}><FlagsExplain /></Explain></div>
             </div>
           )}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={saveName} onChange={(e) => setSaveName(e.target.checked)} className="h-4 w-4" /> จำชื่อนี้ไว้ใช้ครั้งหน้า</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={saveName} onChange={(e) => setSaveName(e.target.checked)} className="h-4 w-4" />{tx.raw("k169")}</label>
           {kind === "deduction" && (
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={savingsTick} onChange={(e) => setSavingsTick(e.target.checked)} className="mt-0.5 h-4 w-4" />
-              <span>เป็นเงินสะสม <span className="text-(--ink-soft)">เช่น กองทุนสงเคราะห์ลูกจ้าง — รวมยอดฝากในสมุดเงินสะสมของคนนี้</span></span>
+              <span>{tx.raw("k170")}<span className="text-(--ink-soft)">{tx.raw("k171")}</span></span>
             </label>
           )}
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
         <label className={label}>
-          <span className={labelText}>จำนวนเงิน</span>
+          <span className={labelText}>{tx.raw("k172")}</span>
           <input inputMode="decimal" className={field} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
         </label>
         <label className={label}>
-          <span className={labelText}>ใช้กับ</span>
+          <span className={labelText}>{tx.raw("k173")}</span>
           <select className={field} value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)}>
-            <option value="once">งวดนี้เท่านั้น</option>
-            <option value="monthly">ทุกเดือน (รายการประจำ)</option>
-            <option value="months">ผ่อน หลายเดือน</option>
+            <option value="once">{tx.raw("k174")}</option>
+            <option value="monthly">{tx.raw("k175")}</option>
+            <option value="months">{tx.raw("k176")}</option>
           </select>
         </label>
       </div>
       {isSavings && employerOn && (
         <label className={label}>
-          <span className={labelText}>บริษัทสมทบ (บาท) <span className="font-normal text-(--ink-soft)">ไม่หักจากพนักงาน · เข้าสมุดเงินสะสม{repeat !== "once" ? " ทุกงวด" : ""}</span></span>
+          <span className={labelText}>{tx.raw("k177")}<span className="font-normal text-(--ink-soft)">{tx.raw("k178")}{repeat !== "once" ? tx.raw("k179") : ""}</span></span>
           <input inputMode="decimal" className={field} value={employer} onChange={(e) => setEmployer(e.target.value)} placeholder="0.00" />
         </label>
       )}
       {repeat === "months" && (
         <label className={label}>
-          <span className={labelText}>กี่เดือน (เท่ากันทุกเดือน หยุดเอง)</span>
+          <span className={labelText}>{tx.raw("k180")}</span>
           <input inputMode="numeric" className={field} value={months} onChange={(e) => setMonths(e.target.value)} />
         </label>
       )}
       <label className={label}>
-        <span className={labelText}>หมายเหตุ <span className="font-normal text-(--ink-soft)">(จำเป็น — {ceo} เห็นตอนอนุมัติ)</span></span>
+        <span className={labelText}>{tx.raw("k181")}<span className="font-normal text-(--ink-soft)">{tx.raw("k182")}{ceo}{tx.raw("k183")}</span></span>
         <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
       {error && <Notice tone="danger">{error}</Notice>}
       <div className="flex gap-2">
-        <button type="button" className={outline} onClick={reset} disabled={busy}>ยกเลิก</button>
+        <button type="button" className={outline} onClick={reset} disabled={busy}>{tx.raw("k20")}</button>
         <button
           type="button"
           className={navy}
@@ -486,25 +490,25 @@ function AddForm({ kind, items, ctx, employerOn = false }: { kind: "earning" | "
             )
           }
         >
-          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} เพิ่ม
-        </button>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k184")}</button>
       </div>
     </div>
   );
 }
 
 function ExcludeButton({ ctx }: { ctx: { runId: string; employmentId: string } }) {
+  const tx = useTranslations("people.ui");
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const { busy, error, run } = useRun();
-  if (!open) return <button type="button" className={dangerOutline} onClick={() => setOpen(true)}>ไม่จ่ายงวดนี้</button>;
+  if (!open) return <button type="button" className={dangerOutline} onClick={() => setOpen(true)}>{tx.raw("k185")}</button>;
   return (
     <div className="flex w-full flex-col gap-2 rounded-(--radius) border border-red-200 bg-red-50 p-3">
-      <span className="text-sm text-red-900">คนนี้จะไม่อยู่ในรอบนี้ (OT/เบิกล่วงหน้าของเขายกไปงวดหน้า) — ใส่เหตุผล</span>
-      <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น พักงานไม่รับค่าจ้าง / จ่ายแยกแล้ว" />
+      <span className="text-sm text-red-900">{tx.raw("k186")}</span>
+      <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx.raw("k187")} />
       <div className="flex gap-2">
-        <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>ยกเลิก</button>
-        <button type="button" className={dangerOutline} disabled={busy || !reason.trim()} onClick={() => run(() => excludeAction({ ...ctx, exclude: true, reason }))}>ยืนยันไม่จ่ายงวดนี้</button>
+        <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>{tx.raw("k20")}</button>
+        <button type="button" className={dangerOutline} disabled={busy || !reason.trim()} onClick={() => run(() => excludeAction({ ...ctx, exclude: true, reason }))}>{tx.raw("k188")}</button>
       </div>
       {error && <span className="text-xs text-red-700">{error}</span>}
     </div>

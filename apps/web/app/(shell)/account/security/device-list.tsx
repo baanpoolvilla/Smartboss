@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Monitor, Smartphone } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { revokeOtherSessionsAction, revokeSessionAction } from "./actions";
+import { useTranslations } from "next-intl";
 
 export interface DeviceRow {
   id: string;
@@ -19,6 +20,7 @@ export interface DeviceRow {
  * "เครื่องนี้" หาจาก /api/auth/refresh/current (ที่เดียวที่อ่าน cookie ของ session เครื่องนี้ได้)
  */
 export function DeviceList({ devices }: { devices: DeviceRow[] }) {
+  const tx = useTranslations("people.ui");
   const router = useRouter();
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -55,13 +57,10 @@ export function DeviceList({ devices }: { devices: DeviceRow[] }) {
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-(--ink)">
                     {d.label}
                     {isCurrent && (
-                      <span className="rounded-full bg-(--brand-navy,var(--ink)) px-2 py-0.5 text-[11px] font-semibold text-white">
-                        เครื่องนี้
-                      </span>
+                      <span className="rounded-full bg-(--brand-navy,var(--ink)) px-2 py-0.5 text-[11px] font-semibold text-white">{tx.raw("k39")}</span>
                     )}
                   </p>
-                  <p className="text-xs text-(--ink-soft)">
-                    ใช้งานล่าสุด {d.lastActiveText}
+                  <p className="text-xs text-(--ink-soft)">{tx.raw("k40")}{d.lastActiveText}
                     {d.ip ? ` · IP ${d.ip}` : ""}
                   </p>
                 </div>
@@ -74,22 +73,20 @@ export function DeviceList({ devices }: { devices: DeviceRow[] }) {
                   disabled={pending}
                   className="h-10 shrink-0 sm:h-9"
                   onClick={() => {
-                    if (!window.confirm(`ออกจากระบบ "${d.label}" ?`)) return;
+                    if (!window.confirm(tx("k41", { p0: String(d.label) }))) return;
                     setMessage(null);
                     start(async () => {
                       const r = await revokeSessionAction(d.id);
-                      setMessage(r.ok ? `ออกจากระบบ ${d.label} แล้ว — เครื่องนั้นจะหลุดภายในไม่เกิน 15 นาที` : r.error);
+                      setMessage(r.ok ? tx("k42", { p0: String(d.label) }) : r.error);
                       router.refresh();
                     });
                   }}
-                >
-                  ออกจากระบบเครื่องนี้
-                </Button>
+                >{tx.raw("k43")}</Button>
               )}
             </li>
           );
         })}
-        {rows.length === 0 && <li className="p-3 text-sm text-(--ink-soft)">ไม่พบอุปกรณ์ที่เข้าสู่ระบบอยู่</li>}
+        {rows.length === 0 && <li className="p-3 text-sm text-(--ink-soft)">{tx.raw("k44")}</li>}
       </ul>
 
       {message && (
@@ -105,22 +102,18 @@ export function DeviceList({ devices }: { devices: DeviceRow[] }) {
           disabled={pending}
           className="h-11 w-full sm:w-64"
           onClick={() => {
-            if (!window.confirm(`ออกจากระบบอุปกรณ์อื่นทั้ง ${others} เครื่อง? (เครื่องนี้ยังใช้ต่อได้)`)) return;
+            if (!window.confirm(tx("k45", { p0: String(others) }))) return;
             setMessage(null);
             start(async () => {
               const r = await revokeOtherSessionsAction(currentId);
-              setMessage(r.ok ? `ออกจากระบบอุปกรณ์อื่น ${r.count} เครื่องแล้ว — จะหลุดภายในไม่เกิน 15 นาที` : r.error);
+              setMessage(r.ok ? tx("k46", { p0: String(r.count) }) : r.error);
               router.refresh();
             });
           }}
-        >
-          ออกจากระบบอุปกรณ์อื่นทั้งหมด
-        </Button>
+        >{tx.raw("k47")}</Button>
       )}
 
-      <p className="text-xs text-(--ink-soft)">
-        เห็นอุปกรณ์ที่ไม่รู้จัก: กดออกจากระบบเครื่องนั้น แล้วเปลี่ยนรหัสผ่านที่แท็บ “โปรไฟล์” ทันที
-      </p>
+      <p className="text-xs text-(--ink-soft)">{tx.raw("k48")}</p>
     </div>
   );
 }

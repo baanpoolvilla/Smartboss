@@ -1,6 +1,7 @@
 import { SubmitButton } from "./submit-button";
 import { Card } from "@smartboss/ui/components/card";
 import { Input } from "@smartboss/ui/components/input";
+import { getTx } from "@/lib/i18n-server";
 
 export const selectClass =
   "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
@@ -30,7 +31,7 @@ export interface PropertyDefaults {
   categoryId?: string | null;
 }
 
-export function PropertyForm({
+export async function PropertyForm({
   action,
   caretakers,
   categories,
@@ -44,21 +45,22 @@ export function PropertyForm({
   defaults?: PropertyDefaults;
   submitLabel: string;
 }) {
+  const tx = await getTx("maint");
   const d = defaults ?? {};
   return (
     <Card className="p-5">
       <form action={action} className="flex flex-col gap-4">
-        <Field label="ชื่อบ้าน *">
+        <Field label={tx.raw("m830")}>
           <Input name="name" defaultValue={d.name ?? ""} required maxLength={200} />
         </Field>
 
-        <Field label="หมวดหมู่">
+        <Field label={tx.raw("m730")}>
           <select
             name="categoryId"
             defaultValue={d.categoryId ?? ""}
             className={selectClass}
           >
-            <option value="">— ยังไม่จัดหมวด —</option>
+            <option value="">{tx.raw("m831")}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.displayName}
@@ -66,19 +68,17 @@ export function PropertyForm({
             ))}
           </select>
           {categories.length === 0 && (
-            <span className="text-xs text-(--ink-soft)">
-              ยังไม่มีหมวดหมู่ — สร้างได้ที่หน้ารายชื่อบ้าน
-            </span>
+            <span className="text-xs text-(--ink-soft)">{tx.raw("m832")}</span>
           )}
         </Field>
 
-        <Field label="ผู้จัดการบ้าน">
+        <Field label={tx.raw("m766")}>
           <select
             name="caretakerId"
             defaultValue={d.caretakerId ?? ""}
             className={selectClass}
           >
-            <option value="">ไม่ระบุ</option>
+            <option value="">{tx.raw("m833")}</option>
             {caretakers.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
@@ -87,20 +87,20 @@ export function PropertyForm({
           </select>
         </Field>
 
-        <Field label="ที่อยู่">
+        <Field label={tx.raw("m768")}>
           <Input name="address" defaultValue={d.address ?? ""} />
         </Field>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="ชื่อเจ้าของ">
+          <Field label={tx.raw("m834")}>
             <Input name="ownerName" defaultValue={d.ownerName ?? ""} />
           </Field>
-          <Field label="ติดต่อเจ้าของ">
+          <Field label={tx.raw("m770")}>
             <Input name="ownerContact" defaultValue={d.ownerContact ?? ""} />
           </Field>
         </div>
 
-        <Field label="หมายเหตุ">
+        <Field label={tx.raw("m538")}>
           <textarea
             name="notes"
             defaultValue={d.notes ?? ""}

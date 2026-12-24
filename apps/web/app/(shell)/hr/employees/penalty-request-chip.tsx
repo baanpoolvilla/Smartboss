@@ -7,6 +7,7 @@ import { Modal } from "@/components/module/dialog";
 import type { PenaltyEvidence } from "@/modules/report_task/lib/penalty-evidence";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
 /**
  * ชิป "ไม่ส่งรายงานประจำวัน -2 ×14" ที่กดได้ — แทนที่ span เดิมของหมวด
  * report_missed/report_late เท่านั้น (หมวดอื่นยังเป็นชิปธรรมดา ไม่ใช่ทุกหมวด
@@ -30,6 +31,7 @@ export function PenaltyRequestChip({
   points: number;
   count: number;
 }) {
+  const tx = useTranslations("people.ui");
   const [open, setOpen] = useState(false);
 
   return (
@@ -38,7 +40,7 @@ export function PenaltyRequestChip({
         type="button"
         onClick={() => setOpen(true)}
         className="rounded-full border border-(--line) px-2 py-0.5 text-[11px] text-(--ink-soft) hover:border-(--app) hover:text-(--ink) transition-colors"
-        title="กดเพื่อขอแก้ไข/ขอส่งย้อนหลัง"
+        title={tx.raw("k531")}
       >
         {label} <span style={{ color: "var(--danger)" }}>{points}</span>
         {count > 1 ? ` ×${count}` : ""}
@@ -94,6 +96,7 @@ export function PenaltyRequestDialog({
   fixedItem?: PenaltyEventItem;
   onClose: () => void;
 }) {
+  const tx = useTranslations("people.ui");
   const ceo = useCeoTitle();
   const [loading, setLoading] = useState(!fixedItem);
   const [items, setItems] = useState<PenaltyEventItem[]>(fixedItem ? [fixedItem] : []);
@@ -115,7 +118,7 @@ export function PenaltyRequestDialog({
         const data = (await res.json()) as { items?: PenaltyEventItem[] };
         if (!cancelled) setItems(data.items ?? []);
       } catch {
-        if (!cancelled) setError("โหลดรายการไม่สำเร็จ ลองปิดแล้วเปิดใหม่");
+        if (!cancelled) setError(tx.raw("k532"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -137,12 +140,12 @@ export function PenaltyRequestDialog({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "ยื่นคำร้องไม่สำเร็จ");
+        setError(data.error ?? tx.raw("k533"));
         return;
       }
       setDone(true);
     } catch {
-      setError("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง");
+      setError(tx.raw("k534"));
     } finally {
       setSubmitting(false);
     }
@@ -150,10 +153,8 @@ export function PenaltyRequestDialog({
 
   if (done) {
     return (
-      <Modal title="ยื่นคำร้องแล้ว" onClose={onClose} actions={<Button onClick={onClose}>ปิด</Button>}>
-        <p className="text-sm text-(--ink)">
-          ส่งคำร้องขอแก้ไขคะแนนให้ {ceo} พิจารณาแล้ว — คะแนนจะยังไม่เปลี่ยนจนกว่าจะได้รับการอนุมัติ
-        </p>
+      <Modal title={tx.raw("k535")} onClose={onClose} actions={<Button onClick={onClose}>{tx.raw("k116")}</Button>}>
+        <p className="text-sm text-(--ink)">{tx.raw("k536")}{ceo}{tx.raw("k537")}</p>
       </Modal>
     );
   }
@@ -162,16 +163,14 @@ export function PenaltyRequestDialog({
 
   return (
     <Modal
-      title={`ขอแก้ไข — ${categoryLabel}`}
+      title={tx("k538", { p0: String(categoryLabel) })}
       onClose={onClose}
       wide
       actions={
         <>
-          <Button variant="outline" onClick={onClose}>
-            ยกเลิก
-          </Button>
+          <Button variant="outline" onClick={onClose}>{tx.raw("k20")}</Button>
           <Button onClick={submit} disabled={!selectedRefId || !reason.trim() || submitting}>
-            {submitting ? "กำลังส่ง..." : `ส่งคำร้องให้ ${ceo} อนุมัติ`}
+            {submitting ? tx.raw("k539") : tx("k540", { p0: String(ceo) })}
           </Button>
         </>
       }
@@ -179,36 +178,34 @@ export function PenaltyRequestDialog({
       <div className="flex flex-col gap-4">
         {fixedItem?.evidence ? (
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm">
-            <dt className="text-(--ink-soft)">ห้อง</dt>
+            <dt className="text-(--ink-soft)">{tx.raw("k541")}</dt>
             <dd className="m-0 min-w-0">
               {fixedItem.evidence.roomName}
-              {fixedItem.evidence.roundLabel ? ` · รอบ ${fixedItem.evidence.roundLabel}` : ""}
+              {fixedItem.evidence.roundLabel ? tx("k542", { p0: String(fixedItem.evidence.roundLabel) }) : ""}
             </dd>
             {fixedItem.evidence.dueText && (
               <>
-                <dt className="text-(--ink-soft)">กำหนดส่ง</dt>
+                <dt className="text-(--ink-soft)">{tx.raw("k543")}</dt>
                 <dd className="m-0 min-w-0">
                   {fixedItem.evidence.dueText}
-                  {!isLate && fixedItem.evidence.closeTime ? ` (ปิดรับ ${fixedItem.evidence.closeTime} น.)` : ""}
+                  {!isLate && fixedItem.evidence.closeTime ? tx("k544", { p0: String(fixedItem.evidence.closeTime) }) : ""}
                 </dd>
               </>
             )}
-            <dt className="text-(--ink-soft)">โพสต์จริง</dt>
+            <dt className="text-(--ink-soft)">{tx.raw("k545")}</dt>
             <dd className="m-0 min-w-0">
               {fixedItem.evidence.post ? (
                 <>
                   <b>{fixedItem.evidence.post.text}</b>
-                  {fixedItem.evidence.post.lateText ? ` · ช้า ${fixedItem.evidence.post.lateText}` : ""}
+                  {fixedItem.evidence.post.lateText ? tx("k546", { p0: String(fixedItem.evidence.post.lateText) }) : ""}
                   {" · "}
-                  <Link href={fixedItem.evidence.post.href} className="font-medium text-(--brand-navy) underline">
-                    ดูโพสต์
-                  </Link>
+                  <Link href={fixedItem.evidence.post.href} className="font-medium text-(--brand-navy) underline">{tx.raw("k547")}</Link>
                 </>
               ) : (
-                "ไม่พบโพสต์ของรอบนี้ในห้องนี้"
+                tx.raw("k548")
               )}
             </dd>
-            <dt className="text-(--ink-soft)">คะแนน</dt>
+            <dt className="text-(--ink-soft)">{tx.raw("k549")}</dt>
             <dd className="m-0 font-mono" style={{ color: "var(--danger)" }}>
               {fixedItem.points}
             </dd>
@@ -223,14 +220,12 @@ export function PenaltyRequestDialog({
             </span>
           </div>
         ) : loading ? (
-          <p className="text-sm text-(--ink-soft)">กำลังโหลด...</p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k550")}</p>
         ) : selectable.length === 0 ? (
-          <p className="text-sm text-(--ink-soft)">
-            ไม่มีรายการที่ยื่นคำร้องได้ — อาจถูกคืนคะแนนไปแล้ว มีคำร้องรออยู่แล้ว หรือตัดรอบเกรดของรอบนั้นไปแล้ว (ยื่นได้ถึงวันตัดรอบ)
-          </p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k551")}</p>
         ) : (
           <div>
-            <div className="mb-1.5 text-sm font-medium text-(--ink)">เลือกครั้งที่จะยื่นคำร้อง</div>
+            <div className="mb-1.5 text-sm font-medium text-(--ink)">{tx.raw("k552")}</div>
             <div className="flex flex-col gap-1.5">
               {selectable.map((item) => (
                 <label
@@ -256,7 +251,7 @@ export function PenaltyRequestDialog({
         )}
 
         <div>
-          <div className="mb-1.5 text-sm font-medium text-(--ink)">ประเภทคำร้อง</div>
+          <div className="mb-1.5 text-sm font-medium text-(--ink)">{tx.raw("k553")}</div>
           <div className="flex flex-col gap-1.5">
             {!isLate && (
             <label className="flex items-start gap-2.5 rounded-(--radius) border border-(--line) px-3 py-2 text-sm has-checked:border-(--app)">
@@ -266,9 +261,7 @@ export function PenaltyRequestDialog({
                 className="mt-0.5"
                 checked={type === "retroactive"}
                 onChange={() => setType("retroactive")}
-              />
-              ขอส่งย้อนหลัง (มีเหตุสุดวิสัย เช่น ป่วยกะทันหัน ระบบขัดข้อง)
-            </label>
+              />{tx.raw("k554")}</label>
             )}
             <label className="flex items-start gap-2.5 rounded-(--radius) border border-(--line) px-3 py-2 text-sm has-checked:border-(--app)">
               <input
@@ -278,32 +271,30 @@ export function PenaltyRequestDialog({
                 checked={type === "waive"}
                 onChange={() => setType("waive")}
               />
-              {isLate ? "ส่งแล้วแต่ช้า — ขอยกเลิกการหักคะแนน (อนุมัติแล้วคืนคะแนนทันที)" : "ขอให้พิจารณายกเลิกการหักคะแนน (คิดว่าไม่เป็นธรรม)"}
+              {isLate ? tx.raw("k555") : tx.raw("k556")}
             </label>
           </div>
         </div>
 
         {!isLate && type === "retroactive" && fixedItem?.evidence && (
           <div className="rounded-(--radius) bg-[#eef3ff] px-3 py-2 text-xs text-[#1e3a8a]">
-            <div className="font-semibold">ขั้นตอนถัดไป</div>
+            <div className="font-semibold">{tx.raw("k557")}</div>
             <ol className="m-0 list-decimal pl-4">
-              <li>{ceo} พิจารณาคำร้อง ระบบจะแจ้งผลให้ทราบ</li>
-              <li>ถ้าอนุมัติ กดแจ้งเตือนเพื่อไปส่งรีพอตในห้อง {fixedItem.evidence.roomName}</li>
-              <li>
-                ส่งได้ถึง {fixedItem.retroDeadlineText ?? "วันตัดรอบ"} ส่งแล้วได้คืน {Math.abs(fixedItem.points)} คะแนน
-              </li>
+              <li>{ceo}{tx.raw("k558")}</li>
+              <li>{tx.raw("k559")}{fixedItem.evidence.roomName}</li>
+              <li>{tx.raw("k560")}{fixedItem.retroDeadlineText ?? tx.raw("k561")}{tx.raw("k562")}{Math.abs(fixedItem.points)}{tx.raw("k563")}</li>
             </ol>
           </div>
         )}
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">เหตุผล</span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("k151")}</span>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             className="rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/30"
-            placeholder={`อธิบายเหตุผลให้ ${ceo} พิจารณา`}
+            placeholder={tx("k564", { p0: String(ceo) })}
           />
         </label>
 

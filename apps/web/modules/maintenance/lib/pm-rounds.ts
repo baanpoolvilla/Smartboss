@@ -131,10 +131,16 @@ const WEEKDAY_TH = ["อาทิตย์", "จันทร์", "อังค
  * ข้อความใต้ช่องวันของฟอร์มแผน PM — "ทุกวันจันทร์" / "ทุกวันที่ 3" กันเลือกวันผิด (ช่องวันแสดงตัวเลขตามเครื่อง อ่านสลับวัน/เดือนได้)
  * รอบต่อปีกับจำกัดจำนวนครั้งไม่ได้ซ้ำแบบเดียวกันทุกรอบ จึงไม่บอกวันซ้ำ
  */
-export function pmRepeatLabel(due: string, frequency: string, mode: string): string | null {
+export function pmRepeatLabel(due: string, frequency: string, mode: string, en = false): string | null {
   if (mode !== "continuous" || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return null;
   const d = new Date(`${due}T00:00:00.000Z`);
   const weekDays = freqWeekDays(frequency);
+  if (en) {
+    const day = d.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+    if (weekDays != null) return weekDays === 7 ? `every ${day}` : `every ${weekDays / 7} weeks on ${day}`;
+    const every = freqMonths(frequency) ?? 1;
+    return every === 1 ? `day ${d.getUTCDate()} of every month` : `every ${every} months on day ${d.getUTCDate()}`;
+  }
   if (weekDays != null) {
     const name = `วัน${WEEKDAY_TH[d.getUTCDay()]}`;
     return weekDays === 7 ? `ทุก${name}` : `ทุก ${weekDays / 7} สัปดาห์ ${name}`;

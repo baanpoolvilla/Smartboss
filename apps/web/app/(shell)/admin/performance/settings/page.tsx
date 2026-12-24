@@ -5,6 +5,7 @@ import { requireOrg } from "@smartboss/auth";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { PerformanceSettingsForm } from "@/modules/admin/components/performance-settings-form";
 import { ScorePeriodForm } from "@/modules/admin/components/score-period-form";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * ตั้งเกณฑ์คะแนนผลงานของบริษัท (หลังบ้าน)
@@ -15,6 +16,7 @@ import { ScorePeriodForm } from "@/modules/admin/components/score-period-form";
 export const dynamic = "force-dynamic";
 
 export default async function PerformanceSettingsPage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
   const _data = await readData("admin.performanceSettings", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -22,7 +24,7 @@ export default async function PerformanceSettingsPage() {
 
 
   return (
-    <AppScaffold title="เกณฑ์คะแนนผลงาน" width="max-w-none" backHref="/admin/performance">
+    <AppScaffold title={tx.raw("k990")} width="max-w-none" backHref="/admin/performance">
       <div className="flex flex-col gap-4">
         <ScorePeriodForm period={period} />
         <PerformanceSettingsForm settings={settings} orgId={session.orgId} canEditCommission={(await salaryAccess(session)).canEdit} />

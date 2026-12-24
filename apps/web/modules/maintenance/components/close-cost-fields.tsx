@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MinusCircle, Plus, Receipt } from "lucide-react";
 import { lineTotal, readSettleLines, type CloseMode } from "@/modules/maintenance/lib/closer-settle";
 import { QuickExpenseFields } from "./quick-expense-fields";
+import { useTranslations } from "next-intl";
 
 const EMPTY = { name: "", qty: "1", price: "", houseId: "" };
 const input = "h-10 min-w-0 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)";
@@ -23,6 +24,7 @@ export function CloseCostFields({
   review: boolean;
   onValidChange: (ok: boolean) => void;
 }) {
+  const tx = useTranslations("maint");
   const [mode, setMode] = useState<CloseMode | "">("");
   const [rows, setRows] = useState([EMPTY]);
   const [file, setFile] = useState("");
@@ -40,14 +42,14 @@ export function CloseCostFields({
   const total = rows.reduce((n, r) => n + (lineTotal(r.qty, r.price) ?? 0), 0);
 
   const choices: [CloseMode, string, string][] = [
-    ["none", "ไม่มีค่าใช้จ่าย", review ? "ตรวจผ่านแล้วจบเลย" : "กดยืนยันแล้วจบเลย"],
-    ["price", "รู้ราคาแล้ว", review ? "ใส่ราคา ตรวจผ่านแล้วจบเลย" : "ใส่ราคาแล้วจบเลย"],
-    ["later", "ยังไม่รู้ราคา", laterText],
+    ["none", tx.raw("m90"), review ? tx.raw("m250") : tx.raw("m251")],
+    ["price", tx.raw("m252"), review ? tx.raw("m253") : tx.raw("m254")],
+    ["later", tx.raw("m255"), laterText],
   ];
 
   return (
     <div className="flex flex-col gap-3" data-testid="close-cost">
-      <p className="text-sm font-bold text-(--ink)">งานนี้มีค่าใช้จ่ายไหม *</p>
+      <p className="text-sm font-bold text-(--ink)">{tx.raw("m256")}</p>
       <div className="grid gap-2 sm:grid-cols-3">
         {choices.map(([m, label, hint]) => (
           <label
@@ -65,45 +67,44 @@ export function CloseCostFields({
 
       {mode === "price" && (
         <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) p-3" data-testid="close-price">
-          <p className="text-xs text-(--ink-soft)">เช่น ล้างแอร์ จำนวน 10 ราคาต่อหน่วย 400 รวม 4,000 บาท · รู้แค่ยอดรวม ใส่จำนวน 1</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m257")}</p>
           {rows.map((r, i) => (
             <div key={i} className="flex flex-col gap-2 border-b border-(--line) pb-2">
               <div className="flex items-center gap-2">
-                <input name="settleName" value={r.name} maxLength={200} onChange={(e) => set(i, { name: e.target.value })} placeholder="จ่ายค่าอะไร เช่น ล้างแอร์" aria-label={`รายการที่ ${i + 1}`} className={`${input} flex-1`} />
+                <input name="settleName" value={r.name} maxLength={200} onChange={(e) => set(i, { name: e.target.value })} placeholder={tx.raw("m258")} aria-label={tx("m215", { p0: String(i + 1) })} className={`${input} flex-1`} />
                 {rows.length > 1 && (
-                  <button type="button" aria-label="ลบรายการ" onClick={() => change(rows.filter((_, j) => j !== i))} className="text-[#DC2626]">
+                  <button type="button" aria-label={tx.raw("m218")} onClick={() => change(rows.filter((_, j) => j !== i))} className="text-[#DC2626]">
                     <MinusCircle className="h-5 w-5" />
                   </button>
                 )}
               </div>
               {houses.length > 1 && (
-                <select name="settleHouse" value={r.houseId} onChange={(e) => set(i, { houseId: e.target.value })} aria-label="บ้าน" className={input}>
-                  <option value="">เลือกบ้านที่จ่าย</option>
+                <select name="settleHouse" value={r.houseId} onChange={(e) => set(i, { houseId: e.target.value })} aria-label={tx.raw("m192")} className={input}>
+                  <option value="">{tx.raw("m259")}</option>
                   {houses.map((h) => (
                     <option key={h.id} value={h.id}>{h.name}</option>
                   ))}
                 </select>
               )}
               <div className="flex items-center gap-2 text-sm text-(--ink)">
-                <input name="settleQty" value={r.qty} inputMode="decimal" onChange={(e) => set(i, { qty: e.target.value })} aria-label="จำนวน" placeholder="จำนวน" className={`${input} w-16`} />
+                <input name="settleQty" value={r.qty} inputMode="decimal" onChange={(e) => set(i, { qty: e.target.value })} aria-label={tx.raw("m260")} placeholder={tx.raw("m260")} className={`${input} w-16`} />
                 ×
-                <input name="settlePrice" value={r.price} inputMode="decimal" onChange={(e) => set(i, { price: e.target.value })} aria-label="ราคาต่อหน่วย" placeholder="ราคาต่อหน่วย" className={`${input} flex-1`} />
+                <input name="settlePrice" value={r.price} inputMode="decimal" onChange={(e) => set(i, { price: e.target.value })} aria-label={tx.raw("m261")} placeholder={tx.raw("m261")} className={`${input} flex-1`} />
                 <span className="shrink-0 font-semibold">= ฿{(lineTotal(r.qty, r.price) ?? 0).toLocaleString()}</span>
               </div>
             </div>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button type="button" onClick={() => change([...rows, EMPTY])} className="inline-flex items-center gap-1 text-sm text-[#0F766E]">
-              <Plus className="h-4 w-4" /> เพิ่มรายการ
-            </button>
-            <span className="text-sm font-bold text-(--ink)">รวม ฿{total.toLocaleString()}</span>
+              <Plus className="h-4 w-4" />{tx.raw("m219")}</button>
+            <span className="text-sm font-bold text-(--ink)">{tx.raw("m262")}{total.toLocaleString()}</span>
           </div>
           <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-(--radius) border border-[#0D9488] px-3 py-2 text-sm text-[#0F766E]">
-            <Receipt className="h-4 w-4" /> {file ? "เปลี่ยนรูปใบเสร็จ" : "แนบรูปใบเสร็จ (ถ้ามี)"}
+            <Receipt className="h-4 w-4" /> {file ? tx.raw("m263") : tx.raw("m264")}
             <input type="file" name="expenseReceipt" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0]?.name ?? "")} />
           </label>
           {file && <p className="truncate text-xs text-(--ink-soft)">{file}</p>}
-          <p className="text-xs text-amber-700">{review ? "ตรวจผ่านแล้ว ยอดนี้ลงเป็นค่าใช้จ่ายให้เลย ดูตัวเลขก่อนกด" : "กดยืนยันแล้ว ยอดนี้ลงเป็นค่าใช้จ่ายทันที ดูตัวเลขก่อนกด"}</p>
+          <p className="text-xs text-amber-700">{review ? tx.raw("m265") : tx.raw("m266")}</p>
         </div>
       )}
       {mode === "later" && <QuickExpenseFields workOrderId={workOrderId} onValidChange={onValidChange} hideNone />}

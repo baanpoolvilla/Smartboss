@@ -43,7 +43,7 @@ export function PhotoStrip({
             {isVideoUrl(url) ? (
               <span className="relative block h-full w-full bg-black">
                 <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" />
-                <span className="absolute inset-0 flex items-center justify-center text-white"><Play className="h-9 w-9 drop-shadow" aria-label="วิดีโอ" /></span>
+                <span className="absolute inset-0 flex items-center justify-center text-white"><Play className="h-9 w-9 drop-shadow" aria-label={tx.raw("m141")} /></span>
               </span>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
@@ -70,7 +70,7 @@ export function PhotoStrip({
 /** พรีวิวไฟล์ที่เพิ่งเลือกในฟอร์ม (Image.memory + ปุ่มกากบาทลบ) */
 export function FilePreviewInput({
   name,
-  label = "แนบรูปภาพ",
+  label: labelProp,
   accept = "image/*",
   multiple = true,
   attachStyle = false,
@@ -89,6 +89,7 @@ export function FilePreviewInput({
   videos?: boolean;
 }) {
   const tx = useTranslations("maint");
+  const label = labelProp ?? tx.raw("attachDefault");
   const picked = usePickedPhotos(multiple ? Infinity : 1);
 
   return (
@@ -103,7 +104,7 @@ export function FilePreviewInput({
         </span>
         {attachStyle && (
           <span className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-(--line) px-3 py-1.5 text-sm text-(--ink-soft) hover:border-(--app) hover:text-(--ink)">
-            <Paperclip className="h-4 w-4" aria-hidden="true" />{videos ? "แนบรูป / วิดีโอ" : tx.raw("k45")}</span>
+            <Paperclip className="h-4 w-4" aria-hidden="true" />{videos ? tx.raw("m142") : tx.raw("k45")}</span>
         )}
         <input
           type="file"

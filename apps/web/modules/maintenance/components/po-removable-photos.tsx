@@ -32,7 +32,7 @@ export function PoRemovablePhotos({
     try {
       const drawn = await openAnnotator(await fileForEditing(url));
       if (!drawn || !onReplace) return;
-      if (!window.confirm("บันทึกรูปที่แก้แทนรูปเดิม?")) return;
+      if (!window.confirm(tx.raw("m148"))) return;
       const fd = new FormData();
       fd.append("image", await compressImage(drawn));
       start(async () => {
@@ -40,7 +40,7 @@ export function PoRemovablePhotos({
         router.refresh();
       });
     } catch {
-      toast.error("เปิดรูปนี้เพื่อแก้ไขไม่ได้");
+      toast.error(tx.raw("m149"));
     }
   };
   return (
@@ -65,7 +65,7 @@ export function PoRemovablePhotos({
             <X className="h-3.5 w-3.5" />
           </button>
           {onReplace && !isVideoUrl(u) && (
-            <button type="button" disabled={pending} title="วาด/เขียนบนรูป" aria-label="วาด/เขียนบนรูป" onClick={() => void edit(u)} className="absolute bottom-1 right-1 rounded-full bg-black/65 p-1.5 text-white">
+            <button type="button" disabled={pending} title={tx.raw("m145")} aria-label={tx.raw("m145")} onClick={() => void edit(u)} className="absolute bottom-1 right-1 rounded-full bg-black/65 p-1.5 text-white">
               <Pencil className="h-3.5 w-3.5" />
             </button>
           )}

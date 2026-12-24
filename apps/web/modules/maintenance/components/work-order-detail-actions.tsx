@@ -25,6 +25,8 @@ import { CommentTextarea } from "./comment-textarea";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { CloseCostFields } from "./close-cost-fields";
 import { QuickExpenseFields } from "./quick-expense-fields";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 type Action = (formData: FormData) => void | Promise<void>;
 /** ปุ่มเปลี่ยนสถานะคืน { error } ได้ (ข้อความเตือนสำหรับคนกด) */
@@ -44,13 +46,15 @@ export function StartJobButton({
   id: string;
   action: StatusAction;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   return (
     <form
       data-save-toast="off"
       action={async (fd) => {
         const error = errorOf(await action(fd));
         if (error) toast.error(error);
-        else toast.success(okLabel("รับงาน — เริ่มดำเนินการ"));
+        else toast.success(labelIn(en, okLabel("รับงาน — เริ่มดำเนินการ")));
       }}
     >
       <input type="hidden" name="id" value={id} />
@@ -59,8 +63,7 @@ export function StartJobButton({
         raw
         className="flex h-[52px] w-full items-center justify-center gap-2 rounded-(--radius) bg-[#2E7D32] text-base font-bold text-white hover:brightness-95 disabled:opacity-60"
       >
-        <PlayCircle className="h-6 w-6" /> รับงาน — เริ่มดำเนินการ
-      </SubmitButton>
+        <PlayCircle className="h-6 w-6" />{tx.raw("m200")}</SubmitButton>
     </form>
   );
 }
@@ -90,6 +93,7 @@ export function CompleteJobButton({
   /** บริษัทเปิด "ผู้ปิดงานจบใบเองได้" (lib/closer-settle.ts) · reason = ใบนี้จบเองไม่ได้เพราะอะไร */
   settle?: { reason: string | null; houses: { id: string; name: string }[]; laterText: string; review: boolean } | null;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<{ name: string; price: string }[]>([
     { name: "", price: "" },
@@ -121,17 +125,16 @@ export function CompleteJobButton({
         onClick={() => setOpen(true)}
         className="flex h-[52px] w-full items-center justify-center gap-2 rounded-(--radius) bg-[#2E7D32] text-base font-bold text-white hover:brightness-95"
       >
-        <CheckCircle2 className="h-6 w-6" /> ยืนยันงานเสร็จสิ้น
-      </button>
+        <CheckCircle2 className="h-6 w-6" />{tx.raw("m201")}</button>
       {settle && requiresExpense && (
         <p className="mt-1.5 text-center text-xs text-(--ink-soft)" data-testid="close-hint">
-          {settle.reason ?? (settle.review ? "ไม่มีค่าใช้จ่ายหรือรู้ราคาแล้ว ใส่ได้ตรงนี้ ตรวจผ่านแล้วจบเลย" : "ไม่มีค่าใช้จ่ายหรือรู้ราคาแล้ว ใส่ได้ตรงนี้ จบเลย")}
+          {settle.reason ?? (settle.review ? tx.raw("m202") : tx.raw("m203"))}
         </p>
       )}
 
       {open && (
         <Modal
-          title="ยืนยันทำเสร็จแล้ว"
+          title={tx.raw("m204")}
           wide
           onClose={() => setOpen(false)}
           actions={
@@ -141,43 +144,39 @@ export function CompleteJobButton({
                 variant="ghost"
                 size="sm"
                 onClick={() => setOpen(false)}
-              >
-                ยกเลิก
-              </Button>
+              >{tx.raw("m19")}</Button>
               <Button
                 type="submit"
                 form="complete-wo-form"
                 size="sm"
                 disabled={!hasValidItem || !photoOk || submitting}
               >
-                {submitting ? "กำลังบันทึก…" : "ยืนยันเสร็จ"}
+                {submitting ? tx.raw("saving") : tx.raw("m205")}
               </Button>
             </>
           }
         >
-          <PasteDropFiles label="ปล่อยเพื่อแนบรูปหลังซ่อม">
+          <PasteDropFiles label={tx.raw("m206")}>
           <form id="complete-wo-form" action={submit} className="flex flex-col gap-3">
             <input type="hidden" name="id" value={id} />
             <p className="text-sm text-(--ink-soft)">
               {direct
-                ? "แนบรูปหลังทำ แล้วเลือกว่างานนี้มีค่าใช้จ่ายไหม"
+                ? tx.raw("m207")
                 : quick
-                ? "แนบใบเสร็จหรือกรอกค่าใช้จ่ายสั้น ๆ พร้อมรูปหลังแก้ไข แล้วกดยืนยัน"
+                ? tx.raw("m208")
                 : !requiresExpense
-                ? "งานนี้ตั้งไว้ว่าไม่มีค่าใช้จ่าย — แนบรูปถ่ายแล้วกดยืนยันได้เลย"
+                ? tx.raw("m209")
                 : externalPhotoCount > 0
-                  ? "มีรูปจากช่างภายนอกแล้ว กรุณากรอกประมาณการค่าใช้จ่ายก่อนกดยืนยัน"
-                  : "กรุณากรอกประมาณการค่าใช้จ่ายและแนบรูปถ่ายก่อนกดยืนยัน"}
+                  ? tx.raw("m210")
+                  : tx.raw("m211")}
             </p>
             {direct && <CloseCostFields workOrderId={id} houses={settle!.houses} laterText={settle!.laterText} review={settle!.review} onValidChange={setQuickOk} />}
             {quick && <QuickExpenseFields workOrderId={id} onValidChange={setQuickOk} />}
             {requiresExpense && !quick && !direct && (
               <div>
-                <p className="text-sm font-bold text-(--ink)">ค่าใช้จ่าย *</p>
+                <p className="text-sm font-bold text-(--ink)">{tx.raw("m212")}</p>
                 {/* ราคาที่ใส่ตรงนี้ลงเป็นค่าใช้จ่ายของใบงานทันที (recordEstimateAsExpense) — บอกให้รู้ว่าไม่ต้องไปลงซ้ำ */}
-                <p className="text-xs text-(--ink-soft)">
-                  ใส่ราคา = บันทึกเป็นค่าใช้จ่ายของใบงานนี้ทันที ไม่ต้องไปลงซ้ำ · ไม่มีค่าใช้จ่ายใส่ 0 · ยังไม่รู้ราคาเว้นว่างไว้ให้ผู้จัดการลง
-                </p>
+                <p className="text-xs text-(--ink-soft)">{tx.raw("m213")}</p>
               </div>
             )}
             {requiresExpense && !quick && !direct && items.map((item, i) => (
@@ -192,8 +191,8 @@ export function CompleteJobButton({
                       )
                     )
                   }
-                  placeholder="เช่น ค่าวัสดุ, ค่าแรงช่าง"
-                  aria-label={`รายการที่ ${i + 1}`}
+                  placeholder={tx.raw("m214")}
+                  aria-label={tx("m215", { p0: String(i + 1) })}
                   className="h-10 min-w-0 flex-3 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                 />
                 <input
@@ -207,15 +206,15 @@ export function CompleteJobButton({
                       )
                     )
                   }
-                  placeholder="฿ ราคา"
-                  aria-label="ราคา"
+                  placeholder={tx.raw("m216")}
+                  aria-label={tx.raw("m217")}
                   className="h-10 min-w-0 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
                 />
                 {items.length > 1 && (
                   <button
                     type="button"
                     onClick={() => setItems(items.filter((_, j) => j !== i))}
-                    aria-label="ลบรายการ"
+                    aria-label={tx.raw("m218")}
                     className="mt-2 text-[#DC2626]"
                   >
                     <MinusCircle className="h-5 w-5" />
@@ -229,8 +228,7 @@ export function CompleteJobButton({
                 onClick={() => setItems([...items, { name: "", price: "" }])}
                 className="inline-flex w-fit items-center gap-1 text-sm text-[#0F766E]"
               >
-                <Plus className="h-4 w-4" /> เพิ่มรายการ
-              </button>
+                <Plus className="h-4 w-4" />{tx.raw("m219")}</button>
             )}
 
             {externalPhotoCount > 0 && (
@@ -238,9 +236,7 @@ export function CompleteJobButton({
                 className="flex items-center gap-2 rounded-(--radius) p-2.5 text-sm"
                 style={{ backgroundColor: "#F0FDF4", border: "1px solid #BBF7D0", color: "#166534" }}
               >
-                <CheckCircle2 className="h-4 w-4" />
-                ใช้รูปจากช่างภายนอก {externalPhotoCount} รูปเป็นหลักฐานปิดงานได้
-              </div>
+                <CheckCircle2 className="h-4 w-4" />{tx.raw("m220")}{externalPhotoCount}{tx.raw("m221")}</div>
             )}
 
             <PickedThumbs photos={after.photos} onRemove={after.remove} />
@@ -249,9 +245,9 @@ export function CompleteJobButton({
               <Camera className="h-4 w-4" />
               {photoCount === 0
                 ? externalPhotoCount > 0
-                  ? "แนบรูปเพิ่ม (ไม่บังคับ)"
-                  : "แนบรูปภาพหลังแก้ไข *"
-                : `เพิ่มรูป (${photoCount})`}
+                  ? tx.raw("m222")
+                  : tx.raw("m223")
+                : tx("m224", { p0: String(photoCount) })}
               <input
                 type="file"
                 name="afterPhotos"
@@ -264,9 +260,7 @@ export function CompleteJobButton({
             </label>
 
             {!photoOk && (
-              <p className="text-xs text-[#DC2626]">
-                * จำเป็นต้องแนบรูปถ่ายอย่างน้อย 1 รูป
-              </p>
+              <p className="text-xs text-[#DC2626]">{tx.raw("m225")}</p>
             )}
           </form>
           </PasteDropFiles>
@@ -293,14 +287,14 @@ export function ChangeStatusButton({
   current: string;
   action: StatusAction;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)} className="w-full">
-        เปลี่ยนสถานะ
-      </Button>
+      <Button type="button" onClick={() => setOpen(true)} className="w-full">{tx.raw("m226")}</Button>
       {open && (
-        <Modal title="เปลี่ยนสถานะ" onClose={() => setOpen(false)}>
+        <Modal title={tx.raw("m226")} onClose={() => setOpen(false)}>
           <div className="flex flex-col">
             {STATUSES.map((s) => (
               <form
@@ -311,7 +305,7 @@ export function ChangeStatusButton({
                   const error = errorOf(await action(fd));
                   if (error) toast.error(error);
                   else {
-                    toast.success(okLabel(s.label));
+                    toast.success(labelIn(en, okLabel(s.label)));
                     setOpen(false);
                   }
                 }}
@@ -330,7 +324,7 @@ export function ChangeStatusButton({
                     className="text-(--ink)"
                     style={{ fontWeight: current === s.value ? 700 : 400 }}
                   >
-                    {s.label}
+                    {labelIn(en, s.label)}
                   </span>
                   {current === s.value && (
                     <CheckCircle2 className="ml-auto h-4 w-4 text-(--ink-soft)" />
@@ -350,7 +344,7 @@ export function DeleteButton({
   id,
   action,
   title,
-  label = "ลบใบงาน",
+  label: labelProp,
   message,
   reasonHint,
 }: {
@@ -362,7 +356,9 @@ export function DeleteButton({
   /** ต้องใส่เหตุผลก่อนลบ (ใบที่โดนหักคะแนนแล้ว) — ข้อความบอกว่าเหตุผลไปถึงใคร */
   reasonHint?: string;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
+  const label = labelProp ?? tx.raw("deleteOrder");
   const [reason, setReason] = useState("");
   return (
     <>
@@ -384,27 +380,21 @@ export function DeleteButton({
                 variant="ghost"
                 size="sm"
                 onClick={() => setOpen(false)}
-              >
-                ยกเลิก
-              </Button>
+              >{tx.raw("m19")}</Button>
               <form action={action}>
                 <input type="hidden" name="id" value={id} />
                 {reasonHint && <input type="hidden" name="reason" value={reason} />}
-                <Button type="submit" variant="danger" size="sm" disabled={!!reasonHint && reason.trim().length < 2} data-testid="delete-confirm">
-                  ลบ
-                </Button>
+                <Button type="submit" variant="danger" size="sm" disabled={!!reasonHint && reason.trim().length < 2} data-testid="delete-confirm">{tx.raw("m18")}</Button>
               </form>
             </>
           }
         >
           <p className="text-sm text-(--ink)">
             {message ??
-              `ต้องการลบ "${title}" หรือไม่?\n\nการดำเนินการนี้ไม่สามารถย้อนกลับได้`}
+              tx("m227", { p0: String(title) })}
           </p>
           {reasonHint && (
-            <label className="mt-3 grid gap-1 text-xs text-(--ink-soft)">
-              เหตุผลที่ลบ (จำเป็น)
-              <textarea
+            <label className="mt-3 grid gap-1 text-xs text-(--ink-soft)">{tx.raw("m228")}<textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={2}
@@ -431,6 +421,7 @@ export function ExternalUploadCard({
   action: Action;
   currentUrl: string | null;
 }) {
+  const tx = useTranslations("maint");
   const [copied, setCopied] = useState(false);
 
   return (
@@ -438,18 +429,12 @@ export function ExternalUploadCard({
       <div className="flex items-center gap-3">
         <Link2 className="h-5 w-5 shrink-0" style={{ color: "#0D9488" }} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-(--ink)">
-            ให้ช่างภายนอกส่งรูป
-          </p>
-          <p className="text-xs text-(--ink-soft)">
-            ช่างเปิดลิงก์และลงรูปได้โดยไม่ต้อง Login
-          </p>
+          <p className="text-sm font-bold text-(--ink)">{tx.raw("m229")}</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m230")}</p>
         </div>
         <form action={action}>
           <input type="hidden" name="id" value={id} />
-          <Button type="submit" size="sm">
-            สร้างลิงก์
-          </Button>
+          <Button type="submit" size="sm">{tx.raw("m231")}</Button>
         </form>
       </div>
 
@@ -472,12 +457,11 @@ export function ExternalUploadCard({
                 }
               }}
             >
-              <Copy className="h-4 w-4" /> คัดลอกลิงก์
-            </Button>
+              <Copy className="h-4 w-4" />{tx.raw("m232")}</Button>
             <span className="text-xs text-(--ink-soft)">
               {copied
-                ? "คัดลอกลิงก์แล้ว"
-                : "ลิงก์ใช้ได้ 7 วัน — การสร้างลิงก์ใหม่จะยกเลิกลิงก์เดิม"}
+                ? tx.raw("m233")
+                : tx.raw("m234")}
             </span>
           </div>
         </div>
@@ -497,6 +481,7 @@ const MAX_COMMENT_IMAGES = 10;
  * ถ่ายจากกล้องเลยหายเงียบ) · กด ✕ บนรูปเพื่อเอาออกก่อนส่ง · วาง/ลากรูปมาก็ต่อท้ายเหมือนกัน
  */
 export function CommentComposer({ action, mentionPeople }: { action: Action; mentionPeople?: { id: string; name: string }[] }) {
+  const tx = useTranslations("maint");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
 
@@ -525,7 +510,7 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
   const full = files.length >= MAX_COMMENT_IMAGES;
 
   return (
-    <PasteDropFiles label="ปล่อยเพื่อแนบรูป">
+    <PasteDropFiles label={tx.raw("m2")}>
     <form
       action={(fd) => {
         for (const f of files) fd.append("images", f);
@@ -544,16 +529,16 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
                   // .heic จาก iPhone — เบราว์เซอร์คอม/Android วาดตัวอย่างไม่ได้ (ขึ้นรูปแตก) โชว์ป้ายแทน เซิร์ฟเวอร์แปลงเป็น JPEG ตอนส่ง
                   <span data-testid="heic-tile" className="flex h-full w-full flex-col items-center justify-center bg-(--bg-soft) text-(--ink-soft)">
                     <ImageIcon className="h-5 w-5" />
-                    <span className="mt-0.5 text-[10px]">รูป HEIC</span>
+                    <span className="mt-0.5 text-[10px]">{tx.raw("m235")}</span>
                   </span>
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={url} alt={`รูปที่ ${i + 1}`} className="h-full w-full object-cover" />
+                  <img src={url} alt={tx("m236", { p0: String(i + 1) })} className="h-full w-full object-cover" />
                 )}
                 <button
                   type="button"
                   onClick={() => removeAt(i)}
-                  aria-label={`เอารูปที่ ${i + 1} ออก`}
+                  aria-label={tx("m237", { p0: String(i + 1) })}
                   className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -561,15 +546,13 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
               </div>
             ))}
           </div>
-          <span className="text-xs text-(--ink-soft)">
-            รูปที่เลือก {files.length} รูป{full ? ` (ครบ ${MAX_COMMENT_IMAGES} รูปแล้ว)` : ""} · กด ✕ เพื่อเอาออก
-          </span>
+          <span className="text-xs text-(--ink-soft)">{tx.raw("m238")}{files.length}{tx.raw("m239")}{full ? tx("m240", { p0: String(MAX_COMMENT_IMAGES) }) : ""}{tx.raw("m241")}</span>
         </div>
       )}
       <div className="flex items-end gap-2">
         <label
           className={`flex h-10 w-10 items-center justify-center rounded-(--radius) text-(--ink-soft) hover:bg-(--bg-soft) ${full ? "pointer-events-none opacity-40" : "cursor-pointer"}`}
-          title="แนบรูป (เลือกได้หลายรูป)"
+          title={tx.raw("m242")}
         >
           <ImageIcon
             className="h-5 w-5"
@@ -590,7 +573,7 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
         </label>
         <label
           className={`flex h-10 w-10 items-center justify-center rounded-(--radius) text-(--ink-soft) hover:bg-(--bg-soft) ${full ? "pointer-events-none opacity-40" : "cursor-pointer"}`}
-          title="ถ่ายรูป"
+          title={tx.raw("m243")}
         >
           <Camera className="h-5 w-5" />
           <input
@@ -607,19 +590,19 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
         </label>
         <div className="flex-1">
           <CommentTextarea
-            placeholder="ความคิดเห็น…"
-            ariaLabel="เพิ่มความคิดเห็น"
+            placeholder={tx.raw("m244")}
+            ariaLabel={tx.raw("m245")}
             mentionPeople={mentionPeople}
           />
         </div>
-        <SubmitButton size="icon" aria-label="ส่งความคิดเห็น" pendingText={<Send className="h-4 w-4 opacity-50" />}>
+        <SubmitButton size="icon" aria-label={tx.raw("m246")} pendingText={<Send className="h-4 w-4 opacity-50" />}>
           <Send className="h-4 w-4" />
         </SubmitButton>
       </div>
       {/* ช่องพิมพ์แคบมาก (ข้างปุ่มรูป/กล้อง เหลือ 84px บนจอ 320) ข้อความยาวล้นช่อง — คำแนะนำจึงอยู่ใต้ช่องแทน · Shift+Enter ใช้ได้เฉพาะคีย์บอร์ด */}
       <p className="mt-1 text-[11px] leading-4 text-(--ink-soft)" data-testid="comment-hint">
-        {mentionPeople?.length ? "พิมพ์ @ เพื่อแท็กคน" : null}
-        <span className="hidden sm:inline">{mentionPeople?.length ? " · " : ""}Shift+Enter ขึ้นบรรทัดใหม่</span>
+        {mentionPeople?.length ? tx.raw("m247") : null}
+        <span className="hidden sm:inline">{mentionPeople?.length ? " · " : ""}{tx.raw("m248")}</span>
       </p>
     </form>
     </PasteDropFiles>
@@ -628,12 +611,12 @@ export function CommentComposer({ action, mentionPeople }: { action: Action; men
 
 /** ปุ่มกากบาทปิดแถบ (ใช้ในหน้ารายการที่มีตัวกรอง) */
 export function ClearFilterLink({ href }: { href: string }) {
+  const tx = useTranslations("maint");
   return (
     <a
       href={href}
       className="inline-flex shrink-0 items-center gap-1 rounded-[10px] px-2 py-1.5 text-sm text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
     >
-      <X className="h-4 w-4" /> ล้างตัวกรอง
-    </a>
+      <X className="h-4 w-4" />{tx.raw("m249")}</a>
   );
 }

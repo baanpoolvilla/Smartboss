@@ -17,6 +17,8 @@ import {
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
 import { deleteExpenseAction } from "./actions";
 import { AppScaffold, Fab } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 function amt(v: unknown): number {
   return Number(v);
@@ -27,6 +29,8 @@ export default async function ExpensesReportPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string; cat?: string }>;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   const session = await requireOrg();
 
 
@@ -97,14 +101,14 @@ export default async function ExpensesReportPage({
     if (ref) return ref;
     const desc = e.description?.trim();
     if (desc) return desc;
-    return e.isNoExpense ? "ไม่มีค่าใช้จ่าย" : categoryLabel(e.category);
+    return e.isNoExpense ? tx.raw("m90") : labelIn(en, categoryLabel(e.category));
   };
 
   const displayDetail = (e: (typeof filtered)[number]): string => {
-    if (e.isNoExpense) return "ไม่มีค่าใช้จ่าย";
+    if (e.isNoExpense) return tx.raw("m90");
     const desc = e.description?.trim();
     if (desc && desc !== referenceTitle(e)) return desc;
-    return categoryLabel(e.category);
+    return labelIn(en, categoryLabel(e.category));
   };
 
   /** ลิงก์ไปต้นทาง (ใบงาน / คำสั่งซื้อ) เหมือน onTap ของเดิม */
@@ -117,7 +121,7 @@ export default async function ExpensesReportPage({
 
   return (
     <AppScaffold
-      title="ค่าใช้จ่าย"
+      title={tx.raw("m99")}
       hideTitle
       leading={
         <AppBarMonthNav
@@ -132,26 +136,26 @@ export default async function ExpensesReportPage({
         <>
           <a
             href={`/maintenance/expenses/receipts?year=${year}&month=${month}`}
-            title="ใบเสร็จ"
-            aria-label="ใบเสร็จ"
+            title={tx.raw("m872")}
+            aria-label={tx.raw("m872")}
             className="inline-flex items-center gap-1.5 rounded-(--radius) p-2 text-sm font-medium text-(--app-strong) hover:bg-(--bg-soft) sm:border sm:border-(--line) sm:px-3 sm:py-1.5 sm:text-(--ink)"
           >
             <ReceiptText className="h-5 w-5 sm:hidden" />
-            <span className="hidden sm:inline">ใบเสร็จ</span>
+            <span className="hidden sm:inline">{tx.raw("m872")}</span>
           </a>
           <a
             href="/maintenance/expenses/report"
-            title="ส่งออกย้อนหลัง"
-            aria-label="ส่งออกย้อนหลัง"
+            title={tx.raw("m873")}
+            aria-label={tx.raw("m873")}
             className="inline-flex items-center gap-1.5 rounded-(--radius) p-2 text-sm font-medium text-(--app-strong) hover:bg-(--bg-soft) sm:border sm:border-(--line) sm:px-3 sm:py-1.5 sm:text-(--ink)"
           >
             <History className="h-5 w-5 sm:hidden" />
-            <span className="hidden sm:inline">ส่งออกย้อนหลัง</span>
+            <span className="hidden sm:inline">{tx.raw("m873")}</span>
           </a>
           <a
             href={`/maintenance/expenses/export?year=${year}&month=${month}${catQ}`}
-            title="Export รายงาน"
-            aria-label="Export รายงาน"
+            title={tx.raw("m874")}
+            aria-label={tx.raw("m874")}
             className="rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
           >
             <Download className="h-5 w-5" />
@@ -160,7 +164,7 @@ export default async function ExpensesReportPage({
       }
       fab={
         canManage ? (
-          <Fab href="/maintenance/expenses/new" label="เพิ่มค่าใช้จ่าย" />
+          <Fab href="/maintenance/expenses/new" label={tx.raw("m875")} />
         ) : null
       }
     >
@@ -171,9 +175,7 @@ export default async function ExpensesReportPage({
             <span
               className="rounded-full border px-3 py-1 text-xs"
               style={!cat ? { color: "#0D9488", borderColor: "#0D9488", backgroundColor: "#ECFDF7" } : { color: "var(--ink-soft)", borderColor: "var(--line)" }}
-            >
-              ทั้งหมด
-            </span>
+            >{tx.raw("m777")}</span>
           </Link>
           {categories.map((c) => (
             <Link key={c.id} href={`/maintenance/expenses?year=${year}&month=${month}&cat=${encodeURIComponent(c.id)}`}>
@@ -192,26 +194,24 @@ export default async function ExpensesReportPage({
       <Card className="mb-4 flex items-center gap-3 p-5" style={{ backgroundColor: "#ECFDF7", borderColor: "#0D948833" }}>
         <Wallet className="h-8 w-8" style={{ color: "#0D9488" }} />
         <div className="flex-1">
-          <p className="text-xs text-(--ink-soft)">รวมทั้งเดือน</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m876")}</p>
           <p className="text-2xl font-bold" style={{ color: "#0F766E" }}>
             {formatBaht(grandTotal)}
           </p>
         </div>
         <div className="text-right text-xs text-(--ink-soft)">
-          <p>{byProp.size} บ้าน</p>
-          <p>{totalCount} รายการ</p>
+          <p>{byProp.size}{tx.raw("m877")}</p>
+          <p>{totalCount}{tx.raw("m130")}</p>
         </div>
       </Card>
 
       {byProp.size === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ไม่มีค่าใช้จ่ายในเดือนนี้
-        </Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("m878")}</Card>
       ) : (
         <div className="flex flex-col gap-3">
           {Array.from(byProp.entries()).map(([pid, items]) => {
             const total = items.reduce((s, e) => s + amt(e.amount), 0);
-            const propName = pid === "unknown" ? "ไม่ระบุบ้าน" : propNames[pid] ?? "ไม่ทราบชื่อ";
+            const propName = pid === "unknown" ? tx.raw("m879") : propNames[pid] ?? tx.raw("m170");
             return (
               <Card key={pid} className="overflow-hidden">
                 <details>
@@ -220,7 +220,7 @@ export default async function ExpensesReportPage({
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-(--ink)">{propName}</p>
                       <p className="text-xs text-(--ink-soft)">
-                        {items.length} รายการ • {formatBaht(total)}
+                        {items.length}{tx.raw("m880")}{formatBaht(total)}
                       </p>
                     </div>
                   </summary>
@@ -241,7 +241,7 @@ export default async function ExpensesReportPage({
                               key={k}
                               className="flex items-center justify-between py-0.5 text-xs text-(--ink-soft)"
                             >
-                              <span>{categoryLabel(k)}</span>
+                              <span>{labelIn(en, categoryLabel(k))}</span>
                               <span className="font-semibold text-(--ink)">
                                 {formatBaht(v)}
                               </span>
@@ -254,11 +254,11 @@ export default async function ExpensesReportPage({
                     {items.map((e) => {
                       const href = linkFor(e);
                       const sourceLabel = e.purchaseOrderId
-                        ? "คำสั่งซื้อ"
-                        : costTypeLabel(e.costType);
-                      const subtitle = `${displayDetail(e)} • ${fmtThaiDate(e.expenseDate)} • ${sourceLabel} • ${paidByLabel(e.paidBy)}${
+                        ? tx.raw("m881")
+                        : labelIn(en, costTypeLabel(e.costType));
+                      const subtitle = `${displayDetail(e)} • ${fmtThaiDate(e.expenseDate)} • ${sourceLabel} • ${labelIn(en, paidByLabel(e.paidBy))}${
                         e.createdBy && creatorNames[e.createdBy]
-                          ? ` • บันทึกโดย ${creatorNames[e.createdBy]}`
+                          ? tx("m882", { p0: String(creatorNames[e.createdBy]) })
                           : ""
                       }`;
                       return (
@@ -284,7 +284,7 @@ export default async function ExpensesReportPage({
                             className="text-sm font-bold"
                             style={{ color: e.isNoExpense ? "#16A34A" : "var(--ink)" }}
                           >
-                            {e.isNoExpense ? "ไม่มีค่าใช้จ่าย" : formatBaht(amt(e.amount))}
+                            {e.isNoExpense ? tx.raw("m90") : formatBaht(amt(e.amount))}
                           </p>
                           <span
                             className="rounded px-1.5 py-0.5 text-[10px]"
@@ -294,15 +294,13 @@ export default async function ExpensesReportPage({
                                 : { color: "#EA580C", backgroundColor: "#EA580C1a" }
                             }
                           >
-                            {paidByLabel(e.paidBy)}
+                            {labelIn(en, paidByLabel(e.paidBy))}
                           </span>
                         </div>
                         {canDelete && (
                           <form action={deleteExpenseAction}>
                             <input type="hidden" name="id" value={e.id} />
-                            <Button type="submit" variant="ghost" size="sm" className="text-[#DC2626]">
-                              ลบ
-                            </Button>
+                            <Button type="submit" variant="ghost" size="sm" className="text-[#DC2626]">{tx.raw("m18")}</Button>
                           </form>
                         )}
                       </div>

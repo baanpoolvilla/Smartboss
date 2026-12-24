@@ -7,8 +7,10 @@ import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold, Fab } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { Pill } from "@/modules/admin/components/ui";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function AdminDepartmentsPage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
   const _data = await readData("admin.departments", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -18,19 +20,14 @@ export default async function AdminDepartmentsPage() {
 
   return (
     <AppScaffold
-      title="แผนก"
+      title={tx.raw("k802")}
       width="max-w-none"
-      fab={canManage ? <Fab href="/admin/departments/new" label="สร้างแผนก" /> : null}
+      fab={canManage ? <Fab href="/admin/departments/new" label={tx.raw("k803")} /> : null}
     >
-      <p className="mb-4 text-sm text-(--ink-soft)">
-        แผนกเป็นของกลาง ใช้ร่วมกันได้ทุกโมดูล — สิทธิ์การใช้งานมาจากบทบาทของแต่ละคน
-        เท่านั้น ส่วนหัวหน้าแผนกเห็น/แก้ข้อมูลของทุกคนในแผนกที่ตัวเองดูแลได้
-      </p>
+      <p className="mb-4 text-sm text-(--ink-soft)">{tx.raw("k804")}</p>
 
       {departments.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ยังไม่มีแผนก
-        </Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("k805")}</Card>
       ) : (
         <div className="flex flex-col gap-2">
           {departments.map((d) => (
@@ -46,7 +43,7 @@ export default async function AdminDepartmentsPage() {
                   <Users className="h-3 w-3" /> {d.userCount}
                 </Pill>
                 <Pill color="#0D9488">
-                  {d.headCount > 0 ? `หัวหน้า ${d.headCount} คน` : "ยังไม่มีหัวหน้า"}
+                  {d.headCount > 0 ? tx("k806", { p0: String(d.headCount) }) : tx.raw("k807")}
                 </Pill>
                 <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />
               </Card>

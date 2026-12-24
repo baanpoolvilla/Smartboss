@@ -4,6 +4,7 @@ import { AUDIT_ACTION_LABELS } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { EmptyState, Pill } from "@/modules/admin/components/ui";
+import { getTx } from "@/lib/i18n-server";
 
 /** สีตามความสำคัญของเหตุการณ์ — เรื่องความปลอดภัยให้เด่นกว่าเรื่องทั่วไป */
 function actionColor(action: string): string {
@@ -16,19 +17,18 @@ function actionColor(action: string): string {
 }
 
 export default async function AdminAuditPage() {
+  const tx = await getTx("people.page");
   const _data = await readData("admin.audit", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { logs } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
 
   return (
-    <AppScaffold title="ประวัติการใช้งาน" width="max-w-none">
-      <p className="mb-3 text-sm text-(--ink-soft)">
-        แสดง {logs.length} รายการล่าสุดของผู้ใช้ในบริษัท
-      </p>
+    <AppScaffold title={tx.raw("k827")} width="max-w-none">
+      <p className="mb-3 text-sm text-(--ink-soft)">{tx.raw("k828")}{logs.length}{tx.raw("k829")}</p>
 
       {logs.length === 0 ? (
-        <EmptyState>ยังไม่มีประวัติการใช้งาน</EmptyState>
+        <EmptyState>{tx.raw("k830")}</EmptyState>
       ) : (
         <div className="flex flex-col gap-1.5">
           {logs.map((l) => (

@@ -19,6 +19,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
 import type { PickOption } from "./multi-picker";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { useTranslations } from "next-intl";
 
 type Action = (formData: FormData) => void | Promise<void>;
 
@@ -30,14 +31,15 @@ export interface PoItemView {
 
 /** ตัวเลือกแนบรูป (กล้อง/แกลเลอรี) + สรุปจำนวนรูป — เหมือน _imagePickerRow เดิม */
 function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
+  const tx = useTranslations("maint");
   const picked = usePickedPhotos();
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span className="text-sm font-bold text-(--ink)">รูปใบเสร็จ</span>
+        <span className="text-sm font-bold text-(--ink)">{tx.raw("m539")}</span>
         <label
           className="ml-auto cursor-pointer rounded-(--radius) p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)"
-          title="ถ่ายรูป"
+          title={tx.raw("m243")}
         >
           <Camera className="h-5 w-5" />
           <input
@@ -51,7 +53,7 @@ function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
         </label>
         <label
           className="cursor-pointer rounded-(--radius) p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)"
-          title="แกลเลอรี่ (หลายรูป)"
+          title={tx.raw("m564")}
         >
           <Images className="h-5 w-5" />
           <input
@@ -67,9 +69,7 @@ function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
       </div>
       <PickedThumbs photos={picked.photos} onRemove={picked.remove} />
       {picked.count === 0 && (
-        <p className="text-xs text-(--ink-soft)">
-          ยังไม่มีรูป — กดไอคอนกล้อง 📷 หรือแกลเลอรี่ 🖼️
-        </p>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("m565")}</p>
       )}
     </div>
   );
@@ -77,6 +77,7 @@ function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
 
 /** ตารางกรอกจำนวน + ราคา/หน่วย พร้อมยอดรวมสด ๆ */
 function PricingRows({ items }: { items: PoItemView[] }) {
+  const tx = useTranslations("maint");
   const [rows, setRows] = useState(
     items.map((i) => ({
       qty: i.qty > 0 ? String(i.qty) : "1",
@@ -98,8 +99,8 @@ function PricingRows({ items }: { items: PoItemView[] }) {
               name="itemQty"
               value={rows[i]!.qty}
               inputMode="numeric"
-              aria-label="จำนวน"
-              placeholder="จำนวน"
+              aria-label={tx.raw("m260")}
+              placeholder={tx.raw("m260")}
               onChange={(e) =>
                 setRows(rows.map((r, j) => (j === i ? { ...r, qty: e.target.value } : r)))
               }
@@ -109,8 +110,8 @@ function PricingRows({ items }: { items: PoItemView[] }) {
               name="itemPrice"
               value={rows[i]!.price}
               inputMode="decimal"
-              aria-label="ราคา/หน่วย"
-              placeholder="ราคา/หน่วย (฿)"
+              aria-label={tx.raw("m532")}
+              placeholder={tx.raw("m566")}
               onChange={(e) =>
                 setRows(rows.map((r, j) => (j === i ? { ...r, price: e.target.value } : r)))
               }
@@ -119,8 +120,7 @@ function PricingRows({ items }: { items: PoItemView[] }) {
           </div>
         </div>
       ))}
-      <div className="border-t border-(--line) pt-2 text-right text-sm font-bold text-(--ink)">
-        รวม: ฿{total.toFixed(2)}
+      <div className="border-t border-(--line) pt-2 text-right text-sm font-bold text-(--ink)">{tx.raw("m534")}{total.toFixed(2)}
       </div>
     </div>
   );
@@ -136,6 +136,7 @@ export function ApproveNormalButton({
   users: PickOption[];
   action: Action;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -144,38 +145,29 @@ export function ApproveNormalButton({
         onClick={() => setOpen(true)}
         className="flex h-11 flex-1 items-center justify-center gap-2 rounded-(--radius) bg-[#2E7D32] text-sm font-medium text-white hover:brightness-95"
       >
-        <Check className="h-4 w-4" /> อนุมัติ &amp; มอบ PO
-      </button>
+        <Check className="h-4 w-4" />{tx.raw("m567")}</button>
       {open && (
         <Modal
-          title="อนุมัติ PR — มอบ PO ให้"
+          title={tx.raw("m568")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="approve-normal-form" size="sm">
-                อนุมัติ &amp; มอบ PO
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
+              <Button type="submit" form="approve-normal-form" size="sm">{tx.raw("m569")}</Button>
             </>
           }
         >
           <form id="approve-normal-form" action={action} className="flex flex-col gap-3">
             <input type="hidden" name="id" value={id} />
-            <p className="text-[13px] text-(--ink-soft)">
-              ผู้รับ PO จะเป็นคนไปซื้อของ
-              <br />
-              และกรอกราคาตอนรับของ
-            </p>
+            <p className="text-[13px] text-(--ink-soft)">{tx.raw("m570")}<br />{tx.raw("m571")}</p>
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">มอบหมายให้</span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m572")}</span>
               <select
                 name="assignee"
                 defaultValue=""
                 className="h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
               >
-                <option value="">— ไม่ระบุ —</option>
+                <option value="">{tx.raw("m573")}</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.sub ? `${u.label} (${u.sub})` : u.label}
@@ -202,6 +194,7 @@ export function ApproveEmergencyButton({
   reason: string | null;
   action: Action;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -210,22 +203,17 @@ export function ApproveEmergencyButton({
         onClick={() => setOpen(true)}
         className="flex h-11 flex-1 items-center justify-center gap-2 rounded-(--radius) bg-[#B91C1C] text-sm font-medium text-white hover:brightness-95"
       >
-        <AlertTriangle className="h-4 w-4" /> อนุมัติ (ฉุกเฉิน)
-      </button>
+        <AlertTriangle className="h-4 w-4" />{tx.raw("m574")}</button>
       {open && (
         <Modal
-          title="อนุมัติ PR ฉุกเฉิน"
+          title={tx.raw("m575")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
               <form action={action}>
                 <input type="hidden" name="id" value={id} />
-                <SubmitButton variant="danger" size="sm">
-                  อนุมัติ (จบงาน)
-                </SubmitButton>
+                <SubmitButton variant="danger" size="sm">{tx.raw("m576")}</SubmitButton>
               </form>
             </>
           }
@@ -235,20 +223,16 @@ export function ApproveEmergencyButton({
             style={{ backgroundColor: "#FEF2F2", border: "1px solid #FECACA" }}
           >
             <p className="flex items-center gap-1.5 text-[13px] font-bold text-[#B91C1C]">
-              <AlertTriangle className="h-4 w-4" /> ซื้อของแล้ว — จ่ายตังไปแล้ว
-            </p>
+              <AlertTriangle className="h-4 w-4" />{tx.raw("m577")}</p>
             {reason && (
-              <p className="mt-1 text-xs text-[#B91C1C]">เหตุผล: {reason}</p>
+              <p className="mt-1 text-xs text-[#B91C1C]">{tx.raw("m335")}{reason}</p>
             )}
           </div>
           {total > 0 && (
-            <p className="mt-3 text-base font-bold text-(--ink)">
-              ยอดรวม: ฿{total.toFixed(2)}
+            <p className="mt-3 text-base font-bold text-(--ink)">{tx.raw("m578")}{total.toFixed(2)}
             </p>
           )}
-          <p className="mt-2 text-xs text-(--ink-soft)">
-            เมื่ออนุมัติจะบันทึกสถานะเป็น &quot;เสร็จสิ้น&quot; ทันที
-          </p>
+          <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("m579")}</p>
         </Modal>
       )}
     </>
@@ -273,56 +257,45 @@ export function ConfirmOrderButton({
   defaultReceiverId?: string | null;
   action: Action;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button type="button" className="w-full" onClick={() => setOpen(true)}>
-        <Truck className="h-4 w-4" /> ยืนยันดำเนินการ — กรอกราคา + แนบรูป
-      </Button>
+        <Truck className="h-4 w-4" />{tx.raw("m580")}</Button>
       {open && (
         <Modal
-          title="ยืนยันดำเนินการสั่งซื้อ"
+          title={tx.raw("m581")}
           wide
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="confirm-order-form" size="sm">
-                ยืนยันสั่งซื้อ
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
+              <Button type="submit" form="confirm-order-form" size="sm">{tx.raw("m582")}</Button>
             </>
           }
         >
-          <PasteDropFiles label="ปล่อยเพื่อแนบรูปใบเสร็จ">
+          <PasteDropFiles label={tx.raw("m583")}>
           <form id="confirm-order-form" action={action} className="flex flex-col gap-4">
             <input type="hidden" name="id" value={id} />
-            <p className="text-xs text-(--ink-soft)">
-              กรอกจำนวนและราคาของที่ซื้อ แล้วแนบรูปใบสั่งซื้อ (ถ้ามี)
-            </p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("m584")}</p>
             <PricingRows items={items} />
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">
-                มอบหมายผู้รับของ
-              </span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m585")}</span>
               <select
                 name="receiverAssignedTo"
                 defaultValue={defaultReceiverId ?? ""}
                 className="h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
               >
-                <option value="">— ยังไม่ระบุ —</option>
+                <option value="">{tx.raw("m586")}</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.sub ? `${u.label} (${u.sub})` : u.label}
                   </option>
                 ))}
               </select>
-              <span className="text-xs text-(--ink-soft)">
-                คนซื้อกับคนรับของไม่จำเป็นต้องเป็นคนเดียวกัน — คนที่เลือกไว้จะได้รับ
-                แจ้งเตือน และกดปุ่ม &ldquo;รับของ&rdquo; ได้
-              </span>
+              <span className="text-xs text-(--ink-soft)">{tx.raw("m587")}</span>
             </label>
 
             <ImagePickerRow />
@@ -345,6 +318,7 @@ export function ReceiveButton({
   receiverName?: string | null;
   action: Action;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -354,37 +328,28 @@ export function ReceiveButton({
         className="w-full"
         onClick={() => setOpen(true)}
       >
-        <Package className="h-4 w-4" /> รับของ — แนบรูปใบเสร็จ
-      </Button>
+        <Package className="h-4 w-4" />{tx.raw("m588")}</Button>
       {open && (
         <Modal
-          title="ยืนยันรับของ"
+          title={tx.raw("m589")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="receive-form" size="sm">
-                ยืนยันรับของ
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
+              <Button type="submit" form="receive-form" size="sm">{tx.raw("m589")}</Button>
             </>
           }
         >
-          <PasteDropFiles label="ปล่อยเพื่อแนบรูปใบเสร็จ">
+          <PasteDropFiles label={tx.raw("m583")}>
           <form id="receive-form" action={action} className="flex flex-col gap-4">
             <input type="hidden" name="id" value={id} />
             {receiverName && (
               <p
                 className="rounded-(--radius) px-3 py-2 text-[13px]"
                 style={{ backgroundColor: "#EFF6FF", color: "#1D4ED8" }}
-              >
-                มอบหมายให้ <b>{receiverName}</b> เป็นผู้รับของ
-              </p>
+              >{tx.raw("m590")}<b>{receiverName}</b>{tx.raw("m591")}</p>
             )}
-            <p className="text-xs text-(--ink-soft)">
-              แนบรูปใบเสร็จหรือรูปสินค้าที่รับมา (ถ้ามี)
-            </p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("m592")}</p>
             <ImagePickerRow />
           </form>
           </PasteDropFiles>
@@ -404,6 +369,7 @@ export function SelfReceiveButton({
   items: PoItemView[];
   action: Action;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -412,25 +378,20 @@ export function SelfReceiveButton({
         onClick={() => setOpen(true)}
         className="flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) bg-[#15803D] text-sm font-medium text-white hover:brightness-95"
       >
-        <ShoppingBag className="h-4 w-4" /> รับของ → ถ่ายรูป + กรอกราคา
-      </button>
+        <ShoppingBag className="h-4 w-4" />{tx.raw("m593")}</button>
       {open && (
         <Modal
-          title="กรอกจำนวนและราคาที่ซื้อมา"
+          title={tx.raw("m594")}
           wide
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="self-receive-form" size="sm">
-                บันทึก
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
+              <Button type="submit" form="self-receive-form" size="sm">{tx.raw("m300")}</Button>
             </>
           }
         >
-          <PasteDropFiles label="ปล่อยเพื่อแนบรูปใบเสร็จ">
+          <PasteDropFiles label={tx.raw("m583")}>
           <form id="self-receive-form" action={action} className="flex flex-col gap-4">
             <input type="hidden" name="id" value={id} />
             <PricingRows items={items} />
@@ -445,6 +406,7 @@ export function SelfReceiveButton({
 
 /** ปฏิเสธ PR */
 export function RejectButton({ id, action }: { id: string; action: Action }) {
+  const tx = useTranslations("maint");
   return (
     <form action={action} className="flex-1">
       <input type="hidden" name="id" value={id} />
@@ -452,33 +414,28 @@ export function RejectButton({ id, action }: { id: string; action: Action }) {
         raw
         className="flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) border border-[#DC2626] text-sm font-medium text-[#DC2626] hover:bg-[#FEF2F2] disabled:opacity-60"
       >
-        <X className="h-4 w-4" /> ปฏิเสธ
-      </SubmitButton>
+        <X className="h-4 w-4" />{tx.raw("m595")}</SubmitButton>
     </form>
   );
 }
 
 /** ยกเลิก PO ที่สั่งซื้อแล้วแต่ของไม่มา */
 export function CancelOrderedButton({ id, action }: { id: string; action: Action }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   return (
     <>
       <Button type="button" variant="ghost" className="w-full text-[#B91C1C]" onClick={() => setOpen(true)}>
-        <X className="h-4 w-4" /> ยกเลิก PO (ของไม่มา)
-      </Button>
+        <X className="h-4 w-4" />{tx.raw("m596")}</Button>
       {open && (
         <Modal
-          title="ยกเลิก PO"
+          title={tx.raw("m597")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ไม่ยกเลิก
-              </Button>
-              <Button type="submit" form="cancel-ordered-form" size="sm" disabled={!reason.trim()}>
-                ยืนยันยกเลิก PO
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m598")}</Button>
+              <Button type="submit" form="cancel-ordered-form" size="sm" disabled={!reason.trim()}>{tx.raw("m599")}</Button>
             </>
           }
         >
@@ -489,11 +446,11 @@ export function CancelOrderedButton({ id, action }: { id: string; action: Action
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              aria-label="เหตุผลที่ยกเลิก"
-              placeholder="เหตุผลที่ยกเลิก เช่น ร้านไม่มีของ"
+              aria-label={tx.raw("m600")}
+              placeholder={tx.raw("m601")}
               className="rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)"
             />
-            <p className="text-xs text-(--ink-soft)">ถ้าใบนี้ผูกใบงานที่ปิดแล้ว ใบงานจะกลับไปรอผู้บันทึกค่าใช้จ่าย</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("m602")}</p>
           </form>
         </Modal>
       )}
@@ -509,6 +466,7 @@ export function ResolveReturnButton({
   id: string;
   action: Action;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -517,20 +475,15 @@ export function ResolveReturnButton({
         onClick={() => setOpen(true)}
         className="flex h-11 flex-1 items-center justify-center gap-2 rounded-(--radius) bg-[#2E7D32] text-sm font-medium text-white hover:brightness-95"
       >
-        <Check className="h-4 w-4" /> จบเรื่อง
-      </button>
+        <Check className="h-4 w-4" />{tx.raw("m603")}</button>
       {open && (
         <Modal
-          title="จบเรื่อง — สรุปผล"
+          title={tx.raw("m604")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="resolve-return-form" size="sm">
-                จบเรื่อง
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
+              <Button type="submit" form="resolve-return-form" size="sm">{tx.raw("m605")}</Button>
             </>
           }
         >
@@ -538,13 +491,11 @@ export function ResolveReturnButton({
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="status" value="resolved" />
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">
-                ผลการดำเนินการ
-              </span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m557")}</span>
               <textarea
                 name="resolutionNote"
                 rows={3}
-                placeholder="เช่น คืนของแล้ว / เปลี่ยนตัวใหม่ / ได้เงินคืน"
+                placeholder={tx.raw("m606")}
                 className="w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)"
               />
             </label>
@@ -590,12 +541,12 @@ export function ReturnStatusButton({
 
 /** ลิงก์แจ้งของมีปัญหา/คืนของ จากหน้า PO */
 export function ReturnLinkButton({ poId }: { poId: string }) {
+  const tx = useTranslations("maint");
   return (
     <a
       href={`/maintenance/purchase-orders/returns/new?poId=${poId}`}
       className="flex h-11 w-full items-center justify-center gap-2 rounded-(--radius) border border-[#795548] text-sm font-medium text-[#795548] hover:bg-[#EFEBE9]"
     >
-      <Undo2 className="h-4 w-4" /> แจ้งของมีปัญหา / คืนของ
-    </a>
+      <Undo2 className="h-4 w-4" />{tx.raw("m607")}</a>
   );
 }

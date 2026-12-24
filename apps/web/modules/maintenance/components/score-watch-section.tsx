@@ -5,6 +5,8 @@ import { Card } from "@smartboss/ui/components/card";
 import type { ScoreWatch, ScoreWatchItem } from "@/modules/maintenance/data/score-watch";
 import { ScoreWatchDonut } from "@/modules/maintenance/components/score-watch-donut";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 /**
  * ส่วน "ใบงานที่มีผลกับคะแนน" บนแดชบอร์ดแจ้งซ่อม — เลยกำหนด (กำลังโดนหัก) + ใกล้ครบกำหนด
@@ -25,7 +27,9 @@ function dueLabel(due: Date): string {
   return `อีก ${n} วัน`;
 }
 
-function Row({ item, late }: { item: ScoreWatchItem; late: boolean }) {
+async function Row({ item, late }: { item: ScoreWatchItem; late: boolean }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   return (
     <Link
       href={`/maintenance/work-orders/${item.id}`}
@@ -38,19 +42,17 @@ function Row({ item, late }: { item: ScoreWatchItem; late: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-(--ink)">{item.title}</p>
           <p className="truncate text-xs text-(--ink-soft)">
-            {[item.place, item.responsibleName, `ครบกำหนด ${fmtThaiDate(item.dueDate)}`].filter(Boolean).join(" · ")}
+            {[item.place, item.responsibleName, tx("m104", { p0: String(fmtThaiDate(item.dueDate)) })].filter(Boolean).join(" · ")}
           </p>
         </div>
         <span
           className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium"
           style={late ? { background: "#FEF2F2", color: "#DC2626" } : { background: "#FFF7E6", color: "#B45309" }}
         >
-          {dueLabel(item.dueDate)}
+          {labelIn(en, dueLabel(item.dueDate))}
         </span>
         {late && item.docked !== null && item.waived && (
-          <span className="shrink-0 rounded-full bg-(--bg-soft) px-2 py-0.5 text-[11px] font-medium text-(--tone-ok)" title="คำขอแก้คะแนนได้รับอนุมัติแล้ว">
-            คืนคะแนนแล้ว
-          </span>
+          <span className="shrink-0 rounded-full bg-(--bg-soft) px-2 py-0.5 text-[11px] font-medium text-(--tone-ok)" title={tx.raw("m861")}>{tx.raw("m836")}</span>
         )}
         {late && item.docked !== null && !item.waived && (
           <span className="w-7 shrink-0 text-right text-xs font-semibold tabular-nums text-[#DC2626]">
@@ -62,7 +64,7 @@ function Row({ item, late }: { item: ScoreWatchItem; late: boolean }) {
   );
 }
 
-function ListCard({
+async function ListCard({
   title,
   Icon,
   color,
@@ -79,6 +81,7 @@ function ListCard({
   late: boolean;
   empty: string;
 }) {
+  const tx = await getTx("maint");
   return (
     <Card className="min-w-0 overflow-hidden p-0">
       <div className="flex items-center gap-2 border-b border-(--line) px-3 py-2.5">
@@ -96,7 +99,7 @@ function ListCard({
             <Row key={it.id} item={it} late={late} />
           ))}
           {count > items.length && (
-            <p className="border-t border-(--line) px-3 py-2 text-xs text-(--ink-soft)">และอีก {count - items.length} ใบ</p>
+            <p className="border-t border-(--line) px-3 py-2 text-xs text-(--ink-soft)">{tx.raw("m862")}{count - items.length}{tx.raw("m863")}</p>
           )}
         </div>
       )}
@@ -104,39 +107,36 @@ function ListCard({
   );
 }
 
-export function ScoreWatchSection({ data }: { data: ScoreWatch }) {
+export async function ScoreWatchSection({ data }: { data: ScoreWatch }) {
+  const tx = await getTx("maint");
   return (
     <>
       <div className="mb-2 mt-6 flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-(--ink)">ใบงานที่มีผลกับคะแนน</h2>
-        <Link href="/hr/my-score" className="text-sm text-[#0F766E] hover:underline">
-          ดูคะแนนของฉัน
-        </Link>
+        <h2 className="text-base font-bold text-(--ink)">{tx.raw("m864")}</h2>
+        <Link href="/hr/my-score" className="text-sm text-[#0F766E] hover:underline">{tx.raw("m865")}</Link>
       </div>
       <Card className="mb-3 p-4">
         <ScoreWatchDonut data={data} />
-        <p className="mt-4 text-center text-xs text-(--ink-soft)">
-          ใบงานที่เลยกำหนดแล้วยังไม่ปิด ระบบหักคะแนนผู้รับผิดชอบ และแจ้งเตือนคนนั้นทันที · ปิดงานก่อนครบกำหนดเพื่อไม่ให้โดนหัก
-        </p>
+        <p className="mt-4 text-center text-xs text-(--ink-soft)">{tx.raw("m866")}</p>
       </Card>
       <div className="grid gap-3 lg:grid-cols-2">
         <ListCard
-          title="เลยกำหนด · กำลังโดนหัก"
+          title={tx.raw("m867")}
           Icon={AlarmClock}
           color="#DC2626"
           count={data.overdueCount}
           items={data.overdue}
           late
-          empty="ไม่มีใบงานเลยกำหนด"
+          empty={tx.raw("m868")}
         />
         <ListCard
-          title="ใกล้ครบกำหนด · ปิดก่อนโดนหัก"
+          title={tx.raw("m869")}
           Icon={CalendarClock}
           color="#B45309"
           count={data.dueSoonCount}
           items={data.dueSoon}
           late={false}
-          empty="ไม่มีใบงานครบกำหนดใน 3 วันนี้"
+          empty={tx.raw("m870")}
         />
       </div>
     </>

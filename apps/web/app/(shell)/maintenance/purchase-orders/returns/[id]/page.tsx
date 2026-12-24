@@ -15,6 +15,8 @@ import {
 } from "@/modules/maintenance/components/po-actions";
 import { setReturnStatusAction, deleteReturnAction } from "../../actions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 function Row({
   icon,
@@ -45,6 +47,8 @@ export default async function ReturnDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   const { id } = await params;
   const session = await requireOrg();
   const _data = await readData("maintenance.returnDetail", { id });
@@ -61,7 +65,7 @@ export default async function ReturnDetailPage({
 
   return (
     <AppScaffold
-      title="คืนของ / ของมีปัญหา"
+      title={tx.raw("m550")}
       width="max-w-none"
       backHref="/maintenance/purchase-orders"
     >
@@ -79,49 +83,45 @@ export default async function ReturnDetailPage({
               border: `1px solid ${meta.color}4d`,
             }}
           >
-            {meta.label}
+            {labelIn(en, meta.label)}
           </span>
         </div>
 
         <div className="mt-3">
           <Row
             icon={<Package className="h-4 w-4" />}
-            label="อุปกรณ์"
-            value={`${r.itemName || "ทั้งรายการ"}  ×${r.qty}`}
+            label={tx.raw("m551")}
+            value={`${r.itemName || tx.raw("m552")}  ×${r.qty}`}
           />
           <Row
             icon={<AlertTriangle className="h-4 w-4" />}
-            label="ชนิดปัญหา"
-            value={RETURN_PROBLEM[r.problemType] ?? r.problemType}
+            label={tx.raw("m553")}
+            value={labelIn(en, RETURN_PROBLEM[r.problemType] ?? r.problemType)}
           />
           <Row
             icon={<User className="h-4 w-4" />}
-            label="แจ้งโดย"
-            value={`${(r.createdBy && names[r.createdBy]) || "ไม่ทราบ"}  •  ${fmtThaiDate(r.createdAt)}`}
+            label={tx.raw("m554")}
+            value={`${(r.createdBy && names[r.createdBy]) || tx.raw("m527")}  •  ${fmtThaiDate(r.createdAt)}`}
           />
           {r.resolvedAt && (
             <Row
               icon={<CheckCircle2 className="h-4 w-4" />}
-              label="จบเรื่องโดย"
-              value={`${(r.resolvedBy && names[r.resolvedBy]) || "ไม่ทราบ"}  •  ${fmtThaiDate(r.resolvedAt)}`}
+              label={tx.raw("m555")}
+              value={`${(r.resolvedBy && names[r.resolvedBy]) || tx.raw("m527")}  •  ${fmtThaiDate(r.resolvedAt)}`}
               color="#15803D"
             />
           )}
         </div>
       </Card>
 
-      <h2 className="mb-2 text-base font-bold text-(--ink)">
-        รายละเอียดปัญหา
-      </h2>
+      <h2 className="mb-2 text-base font-bold text-(--ink)">{tx.raw("m556")}</h2>
       <Card className="mb-4 p-3">
         <p className="whitespace-pre-wrap text-sm text-(--ink)">{r.reason}</p>
       </Card>
 
       {r.resolutionNote && (
         <>
-          <h2 className="mb-2 text-base font-bold text-(--ink)">
-            ผลการดำเนินการ
-          </h2>
+          <h2 className="mb-2 text-base font-bold text-(--ink)">{tx.raw("m557")}</h2>
           <Card className="mb-4 bg-[#F0FDF4] p-3">
             <p className="whitespace-pre-wrap text-sm text-(--ink)">
               {r.resolutionNote}
@@ -131,7 +131,7 @@ export default async function ReturnDetailPage({
       )}
 
       {r.imageUrls.length > 0 && (
-        <SectionCard className="mb-4" title="รูปประกอบ">
+        <SectionCard className="mb-4" title={tx.raw("m558")}>
           <PhotoStrip urls={r.imageUrls} />
         </SectionCard>
       )}
@@ -143,13 +143,13 @@ export default async function ReturnDetailPage({
               <ReturnStatusButton
                 id={id}
                 status="processing"
-                label="รับเรื่อง"
+                label={tx.raw("m559")}
                 action={setReturnStatusAction}
               />
               <ReturnStatusButton
                 id={id}
                 status="cancelled"
-                label="ยกเลิก"
+                label={tx.raw("m19")}
                 tone="danger"
                 action={setReturnStatusAction}
               />
@@ -161,7 +161,7 @@ export default async function ReturnDetailPage({
               <ReturnStatusButton
                 id={id}
                 status="cancelled"
-                label="ยกเลิก"
+                label={tx.raw("m19")}
                 tone="danger"
                 action={setReturnStatusAction}
               />
@@ -174,9 +174,9 @@ export default async function ReturnDetailPage({
         <DeleteButton
           id={id}
           action={deleteReturnAction}
-          title="รายการแจ้งคืน"
-          label="ลบรายการแจ้งคืน"
-          message="ต้องการลบรายการนี้ใช่หรือไม่? ไม่สามารถกู้คืนได้"
+          title={tx.raw("m560")}
+          label={tx.raw("m561")}
+          message={tx.raw("m562")}
         />
       )}
     </AppScaffold>

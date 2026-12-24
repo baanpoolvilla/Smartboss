@@ -3,6 +3,7 @@ import { readData } from "@/lib/data-api/read";
 import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { WorkOrderCreateForm } from "@/modules/maintenance/components/wo-create-form";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function NewWorkOrderPage({
   searchParams,
@@ -21,6 +22,7 @@ export default async function NewWorkOrderPage({
     fromReport?: string;
   }>;
 }) {
+  const tx = await getTx("maint");
   const sp = await searchParams;
   const data = await readData("maintenance.workOrderNew", { pmScheduleId: sp.pmScheduleId, pmScheduleIds: sp.pmScheduleIds });
   if (data.redirect !== undefined) redirect(data.redirect);
@@ -28,7 +30,7 @@ export default async function NewWorkOrderPage({
 
   return (
     <AppScaffold
-      title="สร้างใบแจ้งซ่อม"
+      title={tx.raw("m1")}
       width="max-w-none"
       backHref="/maintenance/work-orders"
     >

@@ -4,9 +4,11 @@ import { Info, MessageSquare, Check, X } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
 
 /** Log LINE — port จาก line_log_screen.dart */
 export default async function LineLogPage() {
+  const tx = await getTx("maint");
   const _data = await readData("maintenance.lineLog", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { logs, names } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
@@ -14,19 +16,16 @@ export default async function LineLogPage() {
 
   return (
     <AppScaffold
-      title="Log การส่ง LINE"
+      title={tx.raw("m910")}
       width="max-w-none"
       backHref="/maintenance/settings"
     >
 
       <p className="mb-3 inline-flex items-center gap-1.5 text-[13px] text-(--ink-soft)">
-        <Info className="h-4 w-4" /> แสดง {logs.length} รายการล่าสุด
-      </p>
+        <Info className="h-4 w-4" />{tx.raw("m958")}{logs.length}{tx.raw("m959")}</p>
 
       {logs.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ยังไม่มีบันทึกการส่ง LINE
-        </Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("m960")}</Card>
       ) : (
         <div className="flex flex-col gap-2">
           {logs.map((l) => {

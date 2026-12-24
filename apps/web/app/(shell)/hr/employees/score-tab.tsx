@@ -19,6 +19,7 @@ import { resolveScorePeriodParam, scorePeriodOf, scorePeriodRange, scorePeriodLa
 import { ScorePeriodNotice } from "@/components/score-period-notice";
 import { ScorePeriodStatus } from "@/components/score-period-status";
 import { renderScoreSummary } from "./score-summary";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * ดูเป็นเดือนปฏิทิน (1 ถึงสิ้นเดือน) ไม่ใช่ "30 วันล่าสุด" — เกรดและค่าคอมตัดรอบรายเดือน
@@ -48,8 +49,9 @@ export async function renderScoreTab(
   rangeParam: string | undefined,
   summary?: { view?: string; year?: string; months: string[] },
 ): Promise<React.ReactNode> {
+  const tx = await getTx("people.page");
   if (!hasPermission(session, ADMIN_PERMS.performanceView)) {
-    return <NoPermission what="คะแนน & เกรด" />;
+    return <NoPermission what={tx.raw("k306")} />;
   }
 
   const period = await callData("scorePeriodConfig");
@@ -57,8 +59,8 @@ export async function renderScoreTab(
   const viewTabs = (
     <div className="flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
       {[
-        { label: "รายเดือน", href: "/hr/employees?tab=score", on: !isSummary },
-        { label: "สรุป รายปี / ไตรมาส", href: "/hr/employees?tab=score&view=sum", on: isSummary },
+        { label: tx.raw("k307"), href: "/hr/employees?tab=score", on: !isSummary },
+        { label: tx.raw("k308"), href: "/hr/employees?tab=score&view=sum", on: isSummary },
       ].map((t) => (
         <Link
           prefetch={false}
@@ -112,38 +114,35 @@ export async function renderScoreTab(
       {criteriaLooksStrict && (
         <div className="flex flex-wrap items-start gap-3 rounded-(--radius-lg) border border-(--tone-warn)/35 bg-(--tone-warn)/10 p-4">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-(--ink)">เกณฑ์คะแนนอาจตั้งไว้เข้มเกินไป</p>
-            <p className="mt-0.5 text-sm text-(--ink-soft)">
-              พนักงาน {fCount} จาก {cards.length} คนได้เกรด F
-              {negativeCount > 0 ? ` และมี ${negativeCount} คนคะแนนติดลบ` : ""} — ลองทบทวนตัวคูณการหักคะแนนดู
-            </p>
+            <p className="text-sm font-bold text-(--ink)">{tx.raw("k309")}</p>
+            <p className="mt-0.5 text-sm text-(--ink-soft)">{tx.raw("k310")}{fCount}{tx.raw("k311")}{cards.length}{tx.raw("k312")}{negativeCount > 0 ? tx("k313", { p0: String(negativeCount) }) : ""}{tx.raw("k314")}</p>
           </div>
           {canConfigure && (
             <Link prefetch={false} href="/hr/settings/scoring">
-              <Button size="sm" variant="outline">ทบทวนเกณฑ์</Button>
+              <Button size="sm" variant="outline">{tx.raw("k315")}</Button>
             </Link>
           )}
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatCard label="พนักงาน" value={String(cards.length)} hint="คน" />
+        <StatCard label={tx.raw("k316")} value={String(cards.length)} hint={tx.raw("k317")} />
         <StatCard
-          label="ต้องติดตาม"
+          label={tx.raw("k318")}
           value={String(needsAttention.length)}
-          hint={needsAttention.length === 0 ? "ไม่มีเลย" : "คะแนนต่ำกว่าตั้งต้น"}
+          hint={needsAttention.length === 0 ? tx.raw("k319") : tx.raw("k320")}
           tone={needsAttention.length > 0 ? "var(--danger)" : "var(--tone-ok)"}
         />
         <StatCard
-          label="คะแนนตั้งต้น"
+          label={tx.raw("k321")}
           value={String(settings.baseScore)}
-          hint="ทุกคนเริ่มเท่ากัน"
+          hint={tx.raw("k322")}
         />
       </div>
 
       <SectionCard
-        title="คะแนนและเกรด"
-        description={`${monthDisplay(month)} (${scorePeriodLabel(period, month)}) · คิดรวมจากงานซ่อมบำรุง งานในบอร์ด และการลงเวลา — ทุกคนเริ่มใหม่ที่คะแนนตั้งต้นทุกรอบ · เรียงจากคะแนนน้อยไปมาก`}
+        title={tx.raw("k323")}
+        description={tx("k324", { p0: String(monthDisplay(month)), p1: String(scorePeriodLabel(period, month)) })}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <form method="GET" action="/hr/employees" className="flex items-center gap-2">
@@ -155,28 +154,24 @@ export async function renderScoreTab(
               >
                 {Array.from({ length: MONTHS_BACK }, (_, i) => shiftMonth(thisMonth, -i)).map((m) => (
                   <option key={m} value={m}>
-                    {m === thisMonth ? `เดือนนี้ (${monthDisplay(m)})` : monthDisplay(m)}
+                    {m === thisMonth ? tx("k325", { p0: String(monthDisplay(m)) }) : monthDisplay(m)}
                   </option>
                 ))}
               </select>
-              <Button type="submit" size="sm" variant="outline">
-                ดูข้อมูล
-              </Button>
+              <Button type="submit" size="sm" variant="outline">{tx.raw("k326")}</Button>
             </form>
             {canConfigure && (
               <Link prefetch={false} href="/hr/settings/scoring">
-                <Button size="sm" variant="ghost">
-                  ตั้งเกณฑ์
-                </Button>
+                <Button size="sm" variant="ghost">{tx.raw("k327")}</Button>
               </Link>
             )}
           </div>
         }
       >
         {cards.length === 0 ? (
-          <EmptyState>ยังไม่มีข้อมูลผลงานในช่วงนี้</EmptyState>
+          <EmptyState>{tx.raw("k328")}</EmptyState>
         ) : (
-          <DataTable head={["พนักงาน", "เกรด", "คะแนน", "เสียคะแนนเพราะ"]}>
+          <DataTable head={[tx.raw("k316"), tx.raw("k329"), tx.raw("k330"), tx.raw("k331")]}>
             {sorted.map((card) => (
               <tr key={card.userId} className="hover:bg-(--bg-soft)">
                 <Td>
@@ -195,7 +190,7 @@ export async function renderScoreTab(
                 </Td>
                 <Td>
                   {card.byCategory.length === 0 && card.refunds.length === 0 ? (
-                    <span className="text-(--ink-soft)">ไม่มีเลย</span>
+                    <span className="text-(--ink-soft)">{tx.raw("k319")}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1">
                       {card.byCategory.length > 0 && <CategoryChipsRow userId={card.userId} rows={card.byCategory} />}
@@ -203,9 +198,9 @@ export async function renderScoreTab(
                         <span
                           key={`refund-${r.category}`}
                           className="rounded-full border border-dashed border-(--line) px-2 py-0.5 text-[11px] text-(--ink-soft)"
-                          title="โดนหักแล้วได้คืนคะแนน — ไม่มีผลกับคะแนนรวม"
+                          title={tx.raw("k332")}
                         >
-                          {r.label} · คืนแล้ว{r.count > 1 ? ` ×${r.count}` : ""}
+                          {r.label}{tx.raw("k333")}{r.count > 1 ? ` ×${r.count}` : ""}
                         </span>
                       ))}
                     </div>
@@ -216,11 +211,7 @@ export async function renderScoreTab(
           </DataTable>
         )}
 
-        <p className="mt-3 text-xs text-(--ink-soft)">
-          การแก้เกณฑ์<strong>ไม่ย้อนไปแก้คะแนนเดิม</strong> — แต้มถูกตรึงไว้ตอนบันทึก
-          ตั้งใจให้เป็นอย่างนั้น ไม่งั้นการปรับเกณฑ์วันนี้จะเปลี่ยนคะแนนย้อนหลัง
-          ของทุกคนโดยไม่มีใครรู้ตัว
-        </p>
+        <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k334")}<strong>{tx.raw("k335")}</strong>{tx.raw("k336")}</p>
       </SectionCard>
     </div>
   );

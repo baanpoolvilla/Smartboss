@@ -5,17 +5,18 @@ import { useActionState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { Field, inputClass } from "@/modules/hr/components/ui";
 import { setRecurringPatternAction, type PatternState } from "../actions";
+import { useTranslations } from "next-intl";
 
 const EMPTY: PatternState = {};
 
 const DAYS = [
-  ["monday", "จันทร์"],
-  ["tuesday", "อังคาร"],
-  ["wednesday", "พุธ"],
-  ["thursday", "พฤหัสบดี"],
-  ["friday", "ศุกร์"],
-  ["saturday", "เสาร์"],
-  ["sunday", "อาทิตย์"],
+  ["monday", "k606"],
+  ["tuesday", "k607"],
+  ["wednesday", "k608"],
+  ["thursday", "k609"],
+  ["friday", "k610"],
+  ["saturday", "k611"],
+  ["sunday", "k612"],
 ] as const;
 
 type DayField = (typeof DAYS)[number][0];
@@ -65,6 +66,7 @@ export function AssignShiftForm({
   lockedTo?: string;
   current?: CurrentPattern | null;
 }) {
+  const tx = useTranslations("people.ui");
   const [state, formAction, pending] = useActionState(setRecurringPatternAction, EMPTY);
 
   const restShiftId = shifts.find((s) => s.restDay)?.id ?? "";
@@ -72,17 +74,11 @@ export function AssignShiftForm({
 
   if (workShifts.length === 0) {
     return (
-      <p className="text-sm text-(--ink-soft)">
-        ยังไม่มีกะทำงานในระบบ — สร้างที่
-        <Link href="/hr/settings" className="mx-1 text-(--app-strong) hover:underline">
-          หน้าตั้งค่า
-        </Link>
-        ก่อน (เช่น “กะเช้า 08:00-17:00”) จึงจะผูกกะให้พนักงานได้
-      </p>
+      <p className="text-sm text-(--ink-soft)">{tx.raw("k613")}<Link href="/hr/settings" className="mx-1 text-(--app-strong) hover:underline">{tx.raw("k614")}</Link>{tx.raw("k615")}</p>
     );
   }
   if (lockedTo === undefined && employments.length === 0) {
-    return <p className="text-sm text-(--ink-soft)">ยังไม่มีพนักงานในระบบ</p>;
+    return <p className="text-sm text-(--ink-soft)">{tx.raw("k616")}</p>;
   }
 
   /*
@@ -114,7 +110,7 @@ export function AssignShiftForm({
   );
 
   const labelOf = (shiftId: string): string =>
-    shifts.find((s) => s.id === shiftId)?.label ?? "กะที่ถูกลบไปแล้ว";
+    shifts.find((s) => s.id === shiftId)?.label ?? tx.raw("k617");
 
   return (
     <>
@@ -123,45 +119,32 @@ export function AssignShiftForm({
         กับอันไหนคือค่าที่ระบบเดาให้
       */}
       {current === undefined ? (
-        <p className="mb-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-2.5 text-xs text-(--ink-soft)">
-          อ่านตารางที่ผูกไว้ไม่ได้ (ระบบบุคคลไม่ตอบ) — ช่องข้างล่างเป็นค่าตั้งต้นที่แนะนำ
-          ถ้ากดบันทึกจะทับของเดิม
-        </p>
+        <p className="mb-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-2.5 text-xs text-(--ink-soft)">{tx.raw("k618")}</p>
       ) : current === null ? (
         <p className="mb-3 rounded-(--radius) border border-(--danger) bg-(--bg-soft) p-2.5 text-sm">
-          <strong>ยังไม่เคยผูกกะ</strong> — ระบบยังไม่รู้ว่าคนนี้ควรเข้ากี่โมง
-          จึงคิดสาย/ขาด/OT ให้ไม่ได้ เลือกกะข้างล่างแล้วกดผูกกะ
-        </p>
+          <strong>{tx.raw("k619")}</strong>{tx.raw("k620")}</p>
       ) : (
         <div className="mb-4 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3">
-          <p className="text-sm">
-            ตอนนี้เข้ากะ{" "}
+          <p className="text-sm">{tx.raw("k621")}{" "}
             <strong>
               {mixed
                 ? currentWorkShiftIds.map(labelOf).join(" / ")
                 : currentWorkShiftIds[0] !== undefined
                   ? labelOf(currentWorkShiftIds[0])
-                  : "— ไม่มีวันทำงานเลย —"}
+                  : tx.raw("k622")}
             </strong>
-            <span className="ml-2 text-(--ink-soft)">
-              เริ่ม {current.effectiveFrom}
-              {current.effectiveTo === null ? "" : ` ถึง ${current.effectiveTo}`}
+            <span className="ml-2 text-(--ink-soft)">{tx.raw("k623")}{current.effectiveFrom}
+              {current.effectiveTo === null ? "" : tx("k367", { p0: String(current.effectiveTo) })}
             </span>
           </p>
           {restDays.size > 0 && (
-            <p className="mt-1 text-xs text-(--ink-soft)">
-              ตารางเดิมตั้งให้หยุดประจำทุก{" "}
+            <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k624")}{" "}
               {DAYS.filter(([field]) => restDays.has(field))
-                .map(([, label]) => label)
-                .join(" · ")}{" "}
-              — บันทึกใหม่แล้ววันพวกนี้จะกลายเป็นวันทำงาน แล้วไปลงวันหยุดจริงที่ปฏิทินข้างล่าง
-            </p>
+                .map(([, label]) => tx.raw(label))
+                .join(" · ")}{" "}{tx.raw("k625")}</p>
           )}
           {mixed && (
-            <p className="mt-2 text-xs" style={{ color: "var(--danger)" }}>
-              ตารางเดิมตั้งกะไม่เหมือนกันในแต่ละวัน — ถ้ากดบันทึกข้างล่าง
-              ทุกวันทำงานจะเปลี่ยนเป็นกะเดียวกันหมดตามที่เลือก
-            </p>
+            <p className="mt-2 text-xs" style={{ color: "var(--danger)" }}>{tx.raw("k626")}</p>
           )}
         </div>
       )}
@@ -169,11 +152,9 @@ export function AssignShiftForm({
       <form action={formAction} data-save-toast="off" className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {lockedTo === undefined ? (
-            <Field label="พนักงาน *">
+            <Field label={tx.raw("k627")}>
               <select name="employment_id" required defaultValue="" className={inputClass}>
-                <option value="" disabled>
-                  เลือกพนักงาน
-                </option>
+                <option value="" disabled>{tx.raw("k628")}</option>
                 {employments.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.label}
@@ -185,7 +166,7 @@ export function AssignShiftForm({
             <input type="hidden" name="employment_id" value={lockedTo} />
           )}
 
-          <Field label="คนนี้เข้ากะไหน *" hint="เวลาทำงานของคนนี้ · วันหยุดลงที่ปฏิทินข้างล่าง">
+          <Field label={tx.raw("k629")} hint={tx.raw("k630")}>
             <select
               name="work_shift_id"
               required
@@ -200,7 +181,7 @@ export function AssignShiftForm({
             </select>
           </Field>
 
-          <Field label="เริ่มใช้ตั้งแต่ *" hint="ผลลงเวลาก่อนวันนี้ยังใช้ตารางเดิม">
+          <Field label={tx.raw("k631")} hint={tx.raw("k632")}>
             <input
               type="date"
               name="effective_from"
@@ -215,20 +196,13 @@ export function AssignShiftForm({
           ลิสต์ในช่องมีเท่าที่บริษัทสร้างกะไว้ — บริษัทที่มีกะเดียวจะเห็นตัวเลือกเดียว
           แล้วเข้าใจว่าจอเสีย บอกจำนวนกะที่มีจริงพร้อมทางไปเพิ่ม จะได้รู้ว่าไม่ใช่ระบบพัง
         */}
-        <p className="text-xs text-(--ink-soft)">
-          ตอนนี้มีกะทำงานให้เลือก {workShifts.length} กะ — คนที่เข้างานเวลาอื่น
-          (เช่น 07:30-16:30) ต้อง
-          <Link href="/hr/settings" className="mx-1 text-(--app-strong) hover:underline">
-            สร้างกะนั้นที่หน้าตั้งค่า
-          </Link>
-          ก่อน แล้วกลับมาเลือกที่นี่
-        </p>
+        <p className="text-xs text-(--ink-soft)">{tx.raw("k633")}{workShifts.length}{tx.raw("k634")}<Link href="/hr/settings" className="mx-1 text-(--app-strong) hover:underline">{tx.raw("k635")}</Link>{tx.raw("k636")}</p>
 
         <div>
           {/* คำเดียวกับที่หน้าลงเวลาใช้ ("ยังไม่ผูกกะ") ไม่ใช่ "บันทึกตาราง"
               ซึ่งไม่มีใครเดาได้ว่าคือปุ่มผูกกะ */}
           <Button type="submit" disabled={pending} className="sm:w-56">
-            {pending ? "กำลังผูกกะ…" : current ? "บันทึกกะใหม่" : "ผูกกะให้คนนี้"}
+            {pending ? tx.raw("k637") : current ? tx.raw("k638") : tx.raw("k639")}
           </Button>
         </div>
       </form>
@@ -237,12 +211,8 @@ export function AssignShiftForm({
 
       {state.ok && (
         <div className="mt-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm">
-          <p className="font-medium">ผูกกะเรียบร้อยแล้ว</p>
-          <p className="mt-1 text-(--ink-soft)">
-            ตารางเดิมของคนนี้ถูกปิดให้อัตโนมัติ ระบบจะใช้กะใหม่คิดสาย/ขาด/OT
-            ตั้งแต่วันที่ระบุเป็นต้นไป — ผลลงเวลาที่คำนวณไปแล้วต้องสั่งคำนวณใหม่ที่หน้า
-            &ldquo;ผลลงเวลา&rdquo; ถ้าอยากให้ย้อนไปใช้เกณฑ์ใหม่
-          </p>
+          <p className="font-medium">{tx.raw("k640")}</p>
+          <p className="mt-1 text-(--ink-soft)">{tx.raw("k641")}</p>
         </div>
       )}
     </>

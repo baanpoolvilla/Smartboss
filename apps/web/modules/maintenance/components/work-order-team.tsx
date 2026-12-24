@@ -16,6 +16,7 @@ import {
   toggleChecklistItemAction, setChecklistOnCardAction,
   updateWorkOrderTeamAction,
 } from "@/app/(shell)/maintenance/work-orders/team-actions";
+import { useTranslations } from "next-intl";
 
 export function WoTeamEditButton({
   id,
@@ -37,6 +38,7 @@ export function WoTeamEditButton({
   /** ใบส่วนตัวแบบกลุ่ม — คนเปิดใบเป็นผู้รับผิดชอบหลักเสมอ เพิ่ม/เอาคนอื่นออกได้ */
   privateOrder?: boolean;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -51,10 +53,9 @@ export function WoTeamEditButton({
         data-testid="team-edit"
         className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-(--brand-navy) hover:bg-(--bg-soft)"
       >
-        <Pencil className="h-3 w-3" aria-hidden="true" /> แก้
-      </button>
+        <Pencil className="h-3 w-3" aria-hidden="true" />{tx.raw("m293")}</button>
       {open && (
-        <Modal title="แก้ผู้รับผิดชอบ" onClose={() => setOpen(false)}>
+        <Modal title={tx.raw("m294")} onClose={() => setOpen(false)}>
           <form
             className="flex flex-col gap-3"
             data-testid="team-form"
@@ -65,7 +66,7 @@ export function WoTeamEditButton({
                   setError(r.error);
                   return;
                 }
-                toast.success("บันทึกผู้รับผิดชอบแล้ว");
+                toast.success(tx.raw("m295"));
                 setOpen(false);
               })
             }
@@ -81,13 +82,13 @@ export function WoTeamEditButton({
             />
             {privateOrder ? (
               <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-(--ink-soft)" data-testid="team-private-note">
-                <li>ใบส่วนตัว: คุณเป็นผู้รับผิดชอบหลักเสมอ เพิ่มหรือเอาคนอื่นออกได้</li>
-                <li>คนที่เพิ่มเห็นใบนี้และได้แจ้งเตือน · คนที่เอาออกจะไม่เห็นใบนี้แล้ว · ไม่นับคะแนน</li>
+                <li>{tx.raw("m296")}</li>
+                <li>{tx.raw("m297")}</li>
               </ul>
             ) : (
               <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-(--ink-soft)">
-                <li>คนที่เพิ่มได้แจ้งเตือน · ถ้าใบเลยกำหนดแล้วต้องตั้งวันส่งของคนใหม่</li>
-                <li>คนที่เอาออก ถ้าโดนหักคะแนนไปแล้ว คะแนนยังอยู่ (ขอแก้ไขคะแนนได้ตามปกติ)</li>
+                <li>{tx.raw("m298")}</li>
+                <li>{tx.raw("m299")}</li>
               </ul>
             )}
             {error && (
@@ -96,11 +97,9 @@ export function WoTeamEditButton({
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
               <Button type="submit" size="sm" disabled={pending} data-testid="team-save">
-                {pending ? "กำลังบันทึก…" : "บันทึก"}
+                {pending ? tx.raw("saving") : tx.raw("m300")}
               </Button>
             </div>
           </form>
@@ -144,6 +143,7 @@ export function WoChecklist({
   /** ใบยังเปิดอยู่ — ปิดแล้วดูอย่างเดียว */
   open: boolean;
 }) {
+  const tx = useTranslations("maint");
   const [pending, start] = useTransition();
   const [text, setText] = useState("");
   const [owner, setOwner] = useState(defaultOwner ?? "");
@@ -160,8 +160,7 @@ export function WoChecklist({
     <div className="rounded-(--radius) border border-(--line) p-3 text-sm sm:col-span-2" data-testid="wo-checklist">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 font-semibold text-(--ink)">
-          <ListChecks className="h-4 w-4 text-(--ink-soft)" aria-hidden="true" />
-          เช็กลิสต์ {items.length > 0 && <span data-testid="checklist-progress">{done}/{items.length}</span>}
+          <ListChecks className="h-4 w-4 text-(--ink-soft)" aria-hidden="true" />{tx.raw("m301")}{items.length > 0 && <span data-testid="checklist-progress">{done}/{items.length}</span>}
         </p>
         {open && onCard !== undefined && items.length > 0 && (
           <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
@@ -175,9 +174,7 @@ export function WoChecklist({
                 const v = e.target.checked;
                 run(() => setChecklistOnCardAction(workOrderId, v));
               }}
-            />
-            แสดงบนการ์ด
-          </label>
+            />{tx.raw("m302")}</label>
         )}
         {open && canAdd && !adding && (
           <button
@@ -186,8 +183,7 @@ export function WoChecklist({
             data-testid="checklist-add-open"
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-(--brand-navy) hover:bg-(--bg-soft)"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" /> เพิ่มข้อ
-          </button>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />{tx.raw("m303")}</button>
         )}
       </div>
       {items.length > 0 && (
@@ -217,19 +213,19 @@ export function WoChecklist({
               <p className={`break-words ${c.done ? "text-(--ink-soft) line-through" : "text-(--ink)"}`}>{c.text}</p>
               {(c.ownerName || c.doneByName) && (
                 <p className="text-[11px] text-(--ink-soft)">
-                  {c.ownerName && <span className={c.mine ? "font-semibold text-(--brand-navy)" : ""}>{c.mine ? "ของคุณ" : c.ownerName}</span>}
+                  {c.ownerName && <span className={c.mine ? "font-semibold text-(--brand-navy)" : ""}>{c.mine ? tx.raw("m304") : c.ownerName}</span>}
                   {c.ownerName && c.doneByName && " · "}
-                  {c.doneByName && `ติ๊กโดย ${c.doneByName}`}
+                  {c.doneByName && tx("m305", { p0: String(c.doneByName) })}
                 </p>
               )}
             </div>
             {open && c.canRemove && (
               <button
                 type="button"
-                aria-label={`ลบ ${c.text}`}
+                aria-label={tx("m306", { p0: String(c.text) })}
                 disabled={pending}
                 onClick={() => {
-                  if (confirm(`ลบ "${c.text}" ออกจากเช็กลิสต์?`)) run(() => removeChecklistItemAction(workOrderId, c.id));
+                  if (confirm(tx("m307", { p0: String(c.text) }))) run(() => removeChecklistItemAction(workOrderId, c.id));
                 }}
                 className="shrink-0 p-1 text-(--ink-soft) hover:text-red-600"
               >
@@ -257,7 +253,7 @@ export function WoChecklist({
             autoFocus
             maxLength={200}
             onChange={(e) => setText(e.target.value)}
-            placeholder="พิมพ์ข้อใหม่"
+            placeholder={tx.raw("m308")}
             data-testid="checklist-add-text"
             className="h-9 min-w-0 flex-1 basis-40 rounded-lg border border-(--line) bg-(--bg) px-2.5 text-base text-(--ink) sm:text-sm"
           />
@@ -265,7 +261,7 @@ export function WoChecklist({
             <select
               value={owner}
               onChange={(e) => setOwner(e.target.value)}
-              aria-label="เจ้าของข้อนี้"
+              aria-label={tx.raw("m54")}
               className="h-9 min-w-0 max-w-[45%] rounded-lg border border-(--line) bg-(--bg) px-1.5 text-xs text-(--ink)"
             >
               {ownerOptions.map((o) => (
@@ -275,12 +271,8 @@ export function WoChecklist({
               ))}
             </select>
           )}
-          <Button type="submit" size="sm" disabled={pending || !text.trim()} data-testid="checklist-add-save">
-            เพิ่ม
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
-            ปิด
-          </Button>
+          <Button type="submit" size="sm" disabled={pending || !text.trim()} data-testid="checklist-add-save">{tx.raw("m309")}</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>{tx.raw("m183")}</Button>
         </form>
       )}
     </div>

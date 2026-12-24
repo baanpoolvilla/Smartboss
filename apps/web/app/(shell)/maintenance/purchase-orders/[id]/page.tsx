@@ -62,6 +62,8 @@ import {
 import { PoItemsEditButton } from "@/modules/maintenance/components/po-items-editor";
 import { PoDuePanel, PoInspectPanel } from "@/modules/maintenance/components/po-stage-panel";
 import { bangkokDayOf, poDueAt, poDueRequestOf, poResponsibleId } from "@/modules/report_task/lib/po-board";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 function TimelineRow({
   icon,
@@ -95,6 +97,8 @@ export default async function PoDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ from?: string; wo?: string }>;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   const ceo = await ceoTitle();
   const { id } = await params;
   // เปิดมาจากการ์ดบนบอร์ดงาน (?from=tasks — maintenance-card.tsx) = ปุ่มย้อนกลับพากลับบอร์ดงาน
@@ -116,7 +120,7 @@ export default async function PoDetailPage({
 
   return (
     <AppScaffold
-      title="รายละเอียด PR/PO"
+      title={tx.raw("m518")}
       width="max-w-none"
       backHref={backHref}
     >
@@ -126,9 +130,7 @@ export default async function PoDetailPage({
       <Card className="mb-4 p-4 sm:p-5">
         {/* บอกประเภทใบ + เลขใบ — การ์ดบนบอร์ดงานไม่มีบรรทัดนี้แล้ว (ผู้ใช้ 13/12/2569) */}
         <div className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
-          <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#2563eb] px-2 py-0.5 font-semibold text-white">
-            🛒 PR/PO สั่งซื้ออุปกรณ์
-          </span>
+          <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#2563eb] px-2 py-0.5 font-semibold text-white">{tx.raw("m519")}</span>
           <span className="font-mono text-(--ink-soft)">{po.code}</span>
         </div>
         <div className="flex flex-wrap items-start gap-2">
@@ -141,23 +143,21 @@ export default async function PoDetailPage({
               border: `1px solid ${meta.color}4d`,
             }}
           >
-            {meta.label}
+            {labelIn(en, meta.label)}
           </span>
           {po.isEmergencyPurchase && (
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px]"
               style={{ color: "#DC2626", backgroundColor: "#DC26261a", border: "1px solid #DC26264d" }}
             >
-              <AlertTriangle className="h-3 w-3" /> ฉุกเฉิน
-            </span>
+              <AlertTriangle className="h-3 w-3" />{tx.raw("m520")}</span>
           )}
           {po.isSelfPurchase && !po.isEmergencyPurchase && (
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px]"
               style={{ color: "#16A34A", backgroundColor: "#16A34A1a", border: "1px solid #16A34A4d" }}
             >
-              <ShoppingBag className="h-3 w-3" /> ซื้อเอง
-            </span>
+              <ShoppingBag className="h-3 w-3" />{tx.raw("m521")}</span>
           )}
         </div>
 
@@ -166,8 +166,7 @@ export default async function PoDetailPage({
             className="mt-2 flex items-start gap-1.5 rounded-[8px] p-2.5 text-xs"
             style={{ backgroundColor: "#FEF2F2", border: "1px solid #FEE2E2", color: "#B91C1C" }}
           >
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            เหตุผลฉุกเฉิน: {po.emergencyReason}
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{tx.raw("m522")}{po.emergencyReason}
           </div>
         )}
 
@@ -183,8 +182,7 @@ export default async function PoDetailPage({
               className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
               style={{ color: "#0F766E" }}
             >
-              <ClipboardList className="h-3.5 w-3.5 shrink-0" />
-              จากใบงาน {sourceWo.code} · {sourceWo.title}
+              <ClipboardList className="h-3.5 w-3.5 shrink-0" />{tx.raw("m523")}{sourceWo.code} · {sourceWo.title}
             </Link>
           </p>
         )}
@@ -193,7 +191,7 @@ export default async function PoDetailPage({
             className="mt-1.5 inline-flex items-center gap-1 text-sm"
             style={{ color: "#1D4ED8" }}
           >
-            <UserCog className="h-3.5 w-3.5" /> ผู้รับ PO:{" "}
+            <UserCog className="h-3.5 w-3.5" />{tx.raw("m524")}{" "}
             {names[po.poAssignedTo] ?? "-"}
           </p>
         )}
@@ -202,7 +200,7 @@ export default async function PoDetailPage({
             className="mt-1.5 inline-flex items-center gap-1 text-sm"
             style={{ color: "#0F766E" }}
           >
-            <PackageCheck className="h-3.5 w-3.5" /> ผู้รับของ:{" "}
+            <PackageCheck className="h-3.5 w-3.5" />{tx.raw("m525")}{" "}
             {names[po.receiverAssignedTo] ?? "-"}
           </p>
         )}
@@ -218,16 +216,16 @@ export default async function PoDetailPage({
         <TimelineRow
           icon={<FileEdit className="h-4 w-4" />}
           color="#C2410C"
-          label="เปิด PR"
-          who={(po.createdBy && names[po.createdBy]) || "ไม่ทราบ"}
+          label={tx.raw("m526")}
+          who={(po.createdBy && names[po.createdBy]) || tx.raw("m527")}
           when={po.createdAt}
         />
         {po.orderedAt && (
           <TimelineRow
             icon={<Truck className="h-4 w-4" />}
             color="#4338CA"
-            label="ดำเนินการซื้อ"
-            who={(po.orderedBy && names[po.orderedBy]) || "ไม่ทราบ"}
+            label={tx.raw("m528")}
+            who={(po.orderedBy && names[po.orderedBy]) || tx.raw("m527")}
             when={po.orderedAt}
           />
         )}
@@ -235,8 +233,8 @@ export default async function PoDetailPage({
           <TimelineRow
             icon={<Package className="h-4 w-4" />}
             color="#15803D"
-            label="รับของ"
-            who={(po.receivedBy && names[po.receivedBy]) || "ไม่ทราบ"}
+            label={tx.raw("m529")}
+            who={(po.receivedBy && names[po.receivedBy]) || tx.raw("m527")}
             when={po.receivedAt}
           />
         )}
@@ -248,9 +246,7 @@ export default async function PoDetailPage({
           <Card className="mb-4 p-3">
             {total === 0 ? (
               <>
-                <p className="text-xs text-(--ink-soft)">
-                  รอกรอกราคาตอนรับของ
-                </p>
+                <p className="text-xs text-(--ink-soft)">{tx.raw("m530")}</p>
                 <ul className="mt-2 flex flex-col gap-1">
                   {items.map((it, i) => (
                     <li
@@ -268,10 +264,10 @@ export default async function PoDetailPage({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-(--line) text-xs font-bold text-(--ink)">
-                      <th className="py-1.5 text-left">ชื่อ</th>
-                      <th className="py-1.5 text-center">จำนวน</th>
-                      <th className="py-1.5 text-right">ราคา/หน่วย</th>
-                      <th className="py-1.5 text-right">รวม</th>
+                      <th className="py-1.5 text-left">{tx.raw("m531")}</th>
+                      <th className="py-1.5 text-center">{tx.raw("m260")}</th>
+                      <th className="py-1.5 text-right">{tx.raw("m532")}</th>
+                      <th className="py-1.5 text-right">{tx.raw("m533")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -292,8 +288,7 @@ export default async function PoDetailPage({
                 <p
                   className="mt-2 border-t border-(--line) pt-2 text-right text-sm font-bold"
                   style={{ color: "#0D9488" }}
-                >
-                  รวม: ฿{total.toFixed(2)}
+                >{tx.raw("m534")}{total.toFixed(2)}
                 </p>
               </div>
             )}
@@ -309,13 +304,13 @@ export default async function PoDetailPage({
         if (canEditItems) {
           return (
             <PoItemsEditButton id={id} items={items} withPricing={po.isEmergencyPurchase} action={updatePoItemsAction}>
-              {items.length > 0 ? box : <p className="mb-4 text-sm text-(--ink-soft)">ยังไม่มีรายการ</p>}
+              {items.length > 0 ? box : <p className="mb-4 text-sm text-(--ink-soft)">{tx.raw("m535")}</p>}
             </PoItemsEditButton>
           );
         }
         return items.length > 0 ? (
           <>
-            <h2 className="mb-2 text-base font-bold text-(--ink)">รายการอุปกรณ์</h2>
+            <h2 className="mb-2 text-base font-bold text-(--ink)">{tx.raw("m536")}</h2>
             {box}
           </>
         ) : null;
@@ -323,7 +318,7 @@ export default async function PoDetailPage({
 
       {/* ─── รูปประกอบ PR ─── */}
       {(po.prImageUrls.length > 0 || canRemoveImages) && (
-        <SectionCard className="mb-4" title="รูปประกอบ PR">
+        <SectionCard className="mb-4" title={tx.raw("m537")}>
           {canRemoveImages ? (
             <PoRemovablePhotos urls={po.prImageUrls} onRemove={removePoImageAction.bind(null, id, "pr")} onAdd={addPoImagesAction.bind(null, id, "pr")} />
           ) : (
@@ -347,14 +342,14 @@ export default async function PoDetailPage({
 
       {/* ─── หมายเหตุ ─── */}
       {po.notes && (
-        <SectionCard className="mb-4" title="หมายเหตุ">
+        <SectionCard className="mb-4" title={tx.raw("m538")}>
           <p className="whitespace-pre-wrap text-sm text-(--ink)">{po.notes}</p>
         </SectionCard>
       )}
 
       {/* ─── รูปใบเสร็จ ─── */}
       {(receiptUrls.length > 0 || (canRemoveImages && ["ordered", "received"].includes(po.status))) && (
-        <SectionCard className="mb-4" title="รูปใบเสร็จ">
+        <SectionCard className="mb-4" title={tx.raw("m539")}>
           {canRemoveImages ? (
             <PoRemovablePhotos urls={receiptUrls} onRemove={removePoImageAction.bind(null, id, "receipt")} onAdd={addPoImagesAction.bind(null, id, "receipt")} />
           ) : (
@@ -378,16 +373,16 @@ export default async function PoDetailPage({
         return (
           <PoDuePanel
             id={id}
-            stageLabel={po.status === "approved" ? "รอเริ่มซื้อ" : "กำลังซื้อ"}
+            stageLabel={po.status === "approved" ? tx.raw("m540") : tx.raw("m541")}
             dueDay={dueDay}
             overdue={dueDay < bangkokDayOf(new Date())}
             extended={!!po.stageDueOn}
-            request={live ? { date: live.date, from: liveFrom, reason: live.reason, by: live.by, byName: names[live.by] ?? "ไม่ทราบชื่อ" } : null}
+            request={live ? { date: live.date, from: liveFrom, reason: live.reason, by: live.by, byName: names[live.by] ?? tx.raw("m170") } : null}
             canEdit={access.canEdit}
             canRequest={access.canRequest}
             canDecide={live ? access.canDecide(live.by) : false}
             myId={me}
-            history={dueHistory.map((h) => ({ ...h, byName: names[h.by] ?? "ไม่ทราบชื่อ", decidedByName: (h.decidedBy && names[h.decidedBy]) || "ไม่ทราบชื่อ" }))}
+            history={dueHistory.map((h) => ({ ...h, byName: names[h.by] ?? tx.raw("m170"), decidedByName: (h.decidedBy && names[h.decidedBy]) || tx.raw("m170") }))}
           />
         );
       })()}
@@ -398,7 +393,7 @@ export default async function PoDetailPage({
           id={id}
           status={po.inspectStatus as "pending" | "passed" | "failed"}
           canInspect={po.createdBy === session.userId || canManagePo}
-          result={po.inspectedBy ? { byName: names[po.inspectedBy] ?? "ไม่ทราบชื่อ", at: fmtThaiDateTime(po.inspectedAt), note: po.inspectNote } : null}
+          result={po.inspectedBy ? { byName: names[po.inspectedBy] ?? tx.raw("m170"), at: fmtThaiDateTime(po.inspectedAt), note: po.inspectNote } : null}
         />
       )}
 
@@ -412,7 +407,7 @@ export default async function PoDetailPage({
               users={users.map((u) => ({
                 id: u.id,
                 label: u.name,
-                sub: ROLE_LABEL_TH(u.roleCodes, ceo),
+                sub: labelIn(en, ROLE_LABEL_TH(u.roleCodes, ceo)),
               }))}
             />
             <RejectButton id={id} action={rejectAction} />
@@ -442,7 +437,7 @@ export default async function PoDetailPage({
               users={users.map((u) => ({
                 id: u.id,
                 label: u.name,
-                sub: ROLE_LABEL_TH(u.roleCodes, ceo),
+                sub: labelIn(en, ROLE_LABEL_TH(u.roleCodes, ceo)),
               }))}
             />
           )}
@@ -472,13 +467,13 @@ export default async function PoDetailPage({
       </div>
 
       {/* ─── ความเห็น ─── */}
-      <SectionCard title="ความเห็น" className="mb-4">
+      <SectionCard title={tx.raw("m542")} className="mb-4">
         <div className="mb-3 flex flex-col gap-3">
           {comments.length === 0 ? (
-            <p className="text-[13px] text-(--ink-soft)">ยังไม่มีความเห็น</p>
+            <p className="text-[13px] text-(--ink-soft)">{tx.raw("m543")}</p>
           ) : (
             comments.map((c) => {
-              const author = c.userId ? (names[c.userId] ?? "ไม่ทราบ") : "ไม่ทราบ";
+              const author = c.userId ? (names[c.userId] ?? tx.raw("m527")) : tx.raw("m527");
               return (
                 <PoCommentItem
                   key={c.id}
@@ -515,8 +510,8 @@ export default async function PoDetailPage({
           id={id}
           action={deletePoAction}
           title={po.title}
-          label="ลบ PR/PO"
-          message={`ต้องการลบ "${po.title}" ใช่หรือไม่? ไม่สามารถกู้คืนได้`}
+          label={tx.raw("m544")}
+          message={tx("m545", { p0: String(po.title) })}
         />
       )}
     </AppScaffold>

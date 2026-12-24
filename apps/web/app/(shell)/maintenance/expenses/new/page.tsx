@@ -7,11 +7,13 @@ import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { ExpenseForm } from "@/modules/maintenance/components/expense-form";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { createExpenseAction, createNoExpenseAction } from "../actions";
+import { getTx } from "@/lib/i18n-server";
 export default async function NewExpensePage({
   searchParams,
 }: {
   searchParams: Promise<{ workOrderId?: string; pmScheduleId?: string; from?: string }>;
 }) {
+  const tx = await getTx("maint");
   const ceo = await ceoTitle();
   const session = await requireOrg();
   if (!hasPermission(session, MAINT_PERMS.expenseView)) redirect("/");
@@ -29,15 +31,11 @@ export default async function NewExpensePage({
   if ("redirect" in data) redirect(data.redirect as string);
   if ("blocked" in data) {
     return (
-      <AppScaffold title="เพิ่มค่าใช้จ่าย" width="max-w-none" backHref={returnTo}>
+      <AppScaffold title={tx.raw("m875")} width="max-w-none" backHref={returnTo}>
         {data.blocked === "manage" ? (
-          <Card className="p-6 text-center text-sm text-(--ink-soft)">
-            เฉพาะ Manager, {ceo} และ Super Admin เท่านั้นที่บันทึกค่าใช้จ่ายได้
-          </Card>
+          <Card className="p-6 text-center text-sm text-(--ink-soft)">{tx.raw("m883")}{ceo}{tx.raw("m884")}</Card>
         ) : (
-          <Card className="p-6 text-center text-sm text-(--ink-soft)" data-testid="recorder-only-block">
-            ค่าใช้จ่ายของใบงานนี้ ให้ <b className="text-(--ink)">{data.recorderNames || "ผู้บันทึกค่าใช้จ่าย"}</b> หรือ {ceo} เป็นคนลง
-          </Card>
+          <Card className="p-6 text-center text-sm text-(--ink-soft)" data-testid="recorder-only-block">{tx.raw("m885")}<b className="text-(--ink)">{data.recorderNames || tx.raw("m886")}</b>{tx.raw("m887")}{ceo}{tx.raw("m888")}</Card>
         )}
       </AppScaffold>
     );
@@ -46,7 +44,7 @@ export default async function NewExpensePage({
 
   return (
     <AppScaffold
-      title="เพิ่มค่าใช้จ่าย"
+      title={tx.raw("m875")}
       width="max-w-none"
       backHref={returnTo}
     >

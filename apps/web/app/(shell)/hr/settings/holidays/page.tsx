@@ -23,15 +23,16 @@ import {
 import { formatBuddhistYear, formatDate } from "@/modules/hr/lib/labels";
 import { deleteHolidayAction } from "../../actions";
 import { AddHolidayForm } from "./add-holiday-form";
+import { getTx } from "@/lib/i18n-server";
 
 const MONTH_NAMES = [
-  "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
-  "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+  "k337", "k338", "k339", "k340", "k341", "k342",
+  "k343", "k344", "k345", "k346", "k347", "k348",
 ];
-const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+const DOW = ["k703", "k704", "k705", "k706", "k707", "k708", "k709"];
 
 /** ปฏิทินหนึ่งเดือน — จุดสีคือวันหยุด ชื่อวันหยุดอยู่ใน title ให้ hover ดู */
-function MonthGrid({
+async function MonthGrid({
   year,
   month,
   holidays,
@@ -40,6 +41,7 @@ function MonthGrid({
   month: number;
   holidays: Map<string, HolidayDate>;
 }) {
+  const tx = await getTx("people.page");
   const first = new Date(Date.UTC(year, month, 1));
   const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const leading = first.getUTCDay();
@@ -52,12 +54,12 @@ function MonthGrid({
   return (
     <div className="rounded-(--radius) border border-(--line) p-2">
       <p className="mb-1 text-center text-xs font-semibold text-(--ink)">
-        {MONTH_NAMES[month]}
+        {tx.raw(MONTH_NAMES[month]!)}
       </p>
       <div className="grid grid-cols-7 gap-0.5 text-center">
         {DOW.map((d) => (
           <span key={d} className="text-[10px] text-(--ink-soft)">
-            {d}
+            {tx.raw(d)}
           </span>
         ))}
         {cells.map((day, index) => {
@@ -93,6 +95,7 @@ export default async function HolidaysPage({
 }: {
   searchParams: Promise<{ year?: string; emp?: string; month?: string }>;
 }) {
+  const tx = await getTx("people.page");
   const sp = await searchParams;
   const thisYear = new Date().getFullYear();
   const year =
@@ -103,13 +106,13 @@ export default async function HolidaysPage({
 
   return (
     <HrPage
-      title="วันหยุด"
+      title={tx.raw("k710")}
       backHref="/hr/settings"
       permission={HR_PERMS.settingManage}
       load={async () => {
         const companies = await wfFetch<Paged<Company>>("/companies");
         const companyId = companies.items[0]?.id;
-        if (companyId === undefined) return <NotProvisioned what="ตั้งวันหยุด" />;
+        if (companyId === undefined) return <NotProvisioned what={tx.raw("k711")} />;
 
         const daysInMonth = new Date(
           Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0),
@@ -159,27 +162,25 @@ export default async function HolidaysPage({
           <SettingsSubnav active="/hr/settings/holidays" />
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <SectionCard
-              title="วันหยุดของพนักงานรายคน"
-              description="ย้ายไปอยู่ในหน้าของพนักงานแต่ละคนแล้ว — ตั้งค่าของคนหนึ่งคนจบในหน้าเดียว"
+              title={tx.raw("k712")}
+              description={tx.raw("k713")}
             >
               <Link prefetch={false}
                 href="/hr/employees"
                 className="text-sm text-(--app-strong) hover:underline"
-              >
-                ไปที่ทะเบียนพนักงาน → เลือกคน → “วันหยุดของคนนี้”
-              </Link>
+              >{tx.raw("k714")}</Link>
             </SectionCard>
 
             <SectionCard
-              title="วันหยุดบริษัท (ทุกคนหยุดพร้อมกัน)"
-              description="ใช้เฉพาะวันที่ทั้งบริษัทหยุดเหมือนกัน เช่นวันหยุดราชการ — ถ้าไม่มีก็ไม่ต้องลง"
+              title={tx.raw("k715")}
+              description={tx.raw("k716")}
             >
               <AddHolidayForm companyId={companyId} defaultDate={`${year}-01-01`} />
             </SectionCard>
 
             <SectionCard
-              title={`ปฏิทิน พ.ศ. ${formatBuddhistYear(year)}`}
-              description={`วันหยุด ${dates.length} วัน · เลื่อนเมาส์บนวันที่สีแดงเพื่อดูชื่อ`}
+              title={tx("k717", { p0: String(formatBuddhistYear(year)) })}
+              description={tx("k718", { p0: String(dates.length) })}
               action={
                 <div className="flex gap-1">
                   {[year - 1, year, year + 1].map((y) => (
@@ -199,38 +200,33 @@ export default async function HolidaysPage({
               </div>
             </SectionCard>
 
-            <SectionCard title={`รายการวันหยุด ${formatBuddhistYear(year)}`}>
+            <SectionCard title={tx("k719", { p0: String(formatBuddhistYear(year)) })}>
               {sorted.length === 0 ? (
-                <EmptyState>ยังไม่มีวันหยุดในปีนี้</EmptyState>
+                <EmptyState>{tx.raw("k720")}</EmptyState>
               ) : (
-                <DataTable head={["วันที่", "ชื่อวันหยุด", "ค่าจ้าง", "ลบ"]}>
+                <DataTable head={[tx.raw("k721"), tx.raw("k722"), tx.raw("k723"), tx.raw("k724")]}>
                   {sorted.map((d) => (
                     <tr key={d.id} className="hover:bg-(--bg-soft)">
                       <Td className="text-xs">{formatDate(d.holiday_date)}</Td>
                       <Td className="font-medium">{d.name}</Td>
                       <Td>
                         {d.paid ? (
-                          <Pill tone="var(--tone-ok)">ได้ค่าจ้าง</Pill>
+                          <Pill tone="var(--tone-ok)">{tx.raw("k725")}</Pill>
                         ) : (
-                          <Pill tone="var(--tone-muted)">ไม่ได้ค่าจ้าง</Pill>
+                          <Pill tone="var(--tone-muted)">{tx.raw("k726")}</Pill>
                         )}
                       </Td>
                       <Td>
                         <form action={deleteHolidayAction}>
                           <input type="hidden" name="holidayDateId" value={d.id} />
-                          <Button type="submit" size="sm" variant="danger">
-                            ลบ
-                          </Button>
+                          <Button type="submit" size="sm" variant="danger">{tx.raw("k724")}</Button>
                         </form>
                       </Td>
                     </tr>
                   ))}
                 </DataTable>
               )}
-              <p className="mt-3 text-xs text-(--ink-soft)">
-                แก้วันหยุดแล้วต้องสั่งคำนวณผลลงเวลาใหม่ที่หน้า “ผลลงเวลา” —
-                ผลที่คำนวณไปแล้วยังใช้ข้อมูลวันหยุดตอนที่คำนวณครั้งนั้น
-              </p>
+              <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k727")}</p>
             </SectionCard>
           </div>
           </div>

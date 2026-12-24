@@ -13,6 +13,7 @@ import { monthDisplay, shiftMonth } from "@/lib/performance-month";
 import { resolveScorePeriodParam } from "@/lib/score-period";
 import { ScorePeriodNotice } from "@/components/score-period-notice";
 import { ScorePeriodStatus } from "@/components/score-period-status";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * สรุปผลงานรายคน — รวมคะแนนจากทุกโมดูลไว้ที่เดียว
@@ -34,9 +35,9 @@ export const dynamic = "force-dynamic";
 const TREND_MONTHS = 6;
 
 const SOURCE_META = [
-  { key: "report_task", label: "งาน", Icon: ClipboardList, color: "var(--mod-report)" },
-  { key: "maintenance", label: "ซ่อมบำรุง", Icon: Wrench, color: "var(--mod-maintenance)" },
-  { key: "workforce", label: "ลงเวลา", Icon: AlertTriangle, color: "var(--mod-hr)" },
+  { key: "report_task", label: "k911", Icon: ClipboardList, color: "var(--mod-report)" },
+  { key: "maintenance", label: "k912", Icon: Wrench, color: "var(--mod-maintenance)" },
+  { key: "workforce", label: "k913", Icon: AlertTriangle, color: "var(--mod-hr)" },
 ] as const;
 
 /*
@@ -49,6 +50,7 @@ export default async function PerformancePage({
 }: {
   searchParams: Promise<{ month?: string }>;
 }) {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
 
 
@@ -74,7 +76,7 @@ export default async function PerformancePage({
   const canConfigure = hasPermission(session, ADMIN_PERMS.performanceSettingManage);
 
   return (
-    <AppScaffold title="ผลงานรายคน" width="max-w-none" backHref="/admin">
+    <AppScaffold title={tx.raw("k914")} width="max-w-none" backHref="/admin">
       <div className="mb-4">
         <ScorePeriodNotice
           period={period}
@@ -87,34 +89,24 @@ export default async function PerformancePage({
       <Card className="mb-4 p-4">
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link href={`/admin/performance?month=${shiftMonth(month, -1)}`}>
-            <Button type="button" variant="outline" size="sm">
-              ◀ เดือนก่อน
-            </Button>
+            <Button type="button" variant="outline" size="sm">{tx.raw("k915")}</Button>
           </Link>
           <div className="min-w-[150px] text-center">
             <span className="text-base font-bold text-(--ink)">{monthDisplay(month)}</span>
             {isCurrentMonth && (
-              <span className="ml-2 rounded-full bg-(--brand-green)/15 px-2 py-0.5 text-[11px] font-semibold text-(--brand-green)">
-                เดือนนี้
-              </span>
+              <span className="ml-2 rounded-full bg-(--brand-green)/15 px-2 py-0.5 text-[11px] font-semibold text-(--brand-green)">{tx.raw("k916")}</span>
             )}
           </div>
           {isCurrentMonth ? (
-            <Button type="button" variant="outline" size="sm" disabled>
-              เดือนถัดไป ▶
-            </Button>
+            <Button type="button" variant="outline" size="sm" disabled>{tx.raw("k917")}</Button>
           ) : (
             <Link href={`/admin/performance?month=${shiftMonth(month, 1)}`}>
-              <Button type="button" variant="outline" size="sm">
-                เดือนถัดไป ▶
-              </Button>
+              <Button type="button" variant="outline" size="sm">{tx.raw("k917")}</Button>
             </Link>
           )}
           {!isCurrentMonth && (
             <Link href="/admin/performance">
-              <Button type="button" variant="ghost" size="sm">
-                กลับเดือนนี้
-              </Button>
+              <Button type="button" variant="ghost" size="sm">{tx.raw("k447")}</Button>
             </Link>
           )}
         </div>
@@ -122,21 +114,17 @@ export default async function PerformancePage({
 
       {!settings.enabled && (
         <Card className="mb-3 border-(--tone-warn) p-4 text-sm">
-          <span className="font-semibold text-(--tone-warn)">ระบบคะแนนถูกปิดอยู่</span>{" "}
-          <span className="text-(--ink-soft)">
-            จะไม่มีการบันทึกเหตุการณ์ใหม่ ตัวเลขด้านล่างเป็นของเดิมที่เคยบันทึกไว้
-          </span>
+          <span className="font-semibold text-(--tone-warn)">{tx.raw("k918")}</span>{" "}
+          <span className="text-(--ink-soft)">{tx.raw("k919")}</span>
         </Card>
       )}
 
       <p className="mb-3 text-sm text-(--ink-soft)">
-        {cards.length} คน ·{" "}
+        {cards.length}{tx.raw("k920")}{" "}
         {needsAttention.length > 0 ? (
-          <span className="font-semibold text-(--tone-warn)">
-            ต้องติดตาม {needsAttention.length} คน
-          </span>
+          <span className="font-semibold text-(--tone-warn)">{tx.raw("k921")}{needsAttention.length}{tx.raw("k851")}</span>
         ) : (
-          <span className="text-(--tone-ok)">ยังไม่มีใครถูกหักคะแนน</span>
+          <span className="text-(--tone-ok)">{tx.raw("k922")}</span>
         )}
       </p>
 
@@ -145,14 +133,12 @@ export default async function PerformancePage({
           <Link
             href="/admin/performance/settings"
             className="text-(--brand-green) hover:underline"
-          >
-            ตั้งค่าเกณฑ์คะแนนของบริษัท →
-          </Link>
+          >{tx.raw("k923")}</Link>
         </p>
       )}
 
       {cards.length === 0 ? (
-        <EmptyState>ยังไม่มีผู้ใช้งานในบริษัทนี้</EmptyState>
+        <EmptyState>{tx.raw("k924")}</EmptyState>
       ) : (
         <div className="flex flex-col gap-2">
           {cards.map((c) => {
@@ -179,8 +165,7 @@ export default async function PerformancePage({
                         color,
                         backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
                       }}
-                    >
-                      เกรด {c.grade}
+                    >{tx.raw("k430")}{c.grade}
                     </span>
                   </div>
 
@@ -190,9 +175,7 @@ export default async function PerformancePage({
                         {c.name}
                       </Link>
                       {c.userId === session.userId && (
-                        <span className="ml-2 text-[11px] font-normal text-(--ink-soft)">
-                          (คุณ)
-                        </span>
+                        <span className="ml-2 text-[11px] font-normal text-(--ink-soft)">{tx.raw("k925")}</span>
                       )}
                     </p>
                     <p className="truncate text-xs text-(--ink-soft)">{c.email}</p>
@@ -225,8 +208,7 @@ export default async function PerformancePage({
                         )}
                         {delta === 0 && (
                           <span className="flex items-center gap-0.5 text-(--ink-soft)">
-                            <Minus className="h-3 w-3" /> เท่าเดิม
-                          </span>
+                            <Minus className="h-3 w-3" />{tx.raw("k926")}</span>
                         )}
                       </p>
                     )}
@@ -238,7 +220,7 @@ export default async function PerformancePage({
                             <Link
                               href={`/admin/performance/${c.userId}?month=${month}`}
                               className="block rounded-full border border-(--line) px-2 py-0.5 text-[11px] text-(--ink-soft) hover:border-(--ink-soft)"
-                              title="ดูวันที่และรายละเอียดของแต่ละครั้ง"
+                              title={tx.raw("k927")}
                             >
                               {cat.label}{" "}
                               <span className={`font-semibold tabular-nums ${cat.points < 0 ? "text-(--tone-danger)" : cat.points > 0 ? "text-(--tone-ok)" : "text-(--ink-soft)"}`}>
@@ -263,22 +245,21 @@ export default async function PerformancePage({
                           return (
                             <span
                               key={m}
-                              title={h ? `${monthDisplay(m)} · เกรด ${h.grade} · ${h.score} คะแนน` : monthDisplay(m)}
+                              title={h ? tx("k928", { p0: String(monthDisplay(m)), p1: String(h.grade), p2: String(h.score) }) : monthDisplay(m)}
                               className="h-2.5 w-2.5 rounded-sm"
                               style={{ backgroundColor: h ? hColor : "var(--line)" }}
                             />
                           );
                         })}
                         <span className="ml-1 text-[10px] text-(--ink-soft)">
-                          {TREND_MONTHS} เดือนล่าสุด
-                        </span>
+                          {TREND_MONTHS}{tx.raw("k929")}</span>
                       </div>
                     )}
                   </div>
 
                   {/* แยกตามโมดูล — บอกว่าเสียคะแนนมาจากงานฝั่งไหน */}
                   <div className="flex shrink-0 gap-3">
-                    {SOURCE_META.map(({ key: src, label: srcLabel, Icon, color: srcColor }) => {
+                    {SOURCE_META.map(({ key: src, label: srcKey, Icon, color: srcColor }) => {
                       const v = c.bySource[src];
                       return (
                         <div key={src} className="flex flex-col items-center gap-0.5">
@@ -289,7 +270,7 @@ export default async function PerformancePage({
                           >
                             {v === 0 ? "—" : v}
                           </span>
-                          <span className="text-[10px] text-(--ink-soft)">{srcLabel}</span>
+                          <span className="text-[10px] text-(--ink-soft)">{tx.raw(srcKey)}</span>
                         </div>
                       );
                     })}
@@ -297,16 +278,12 @@ export default async function PerformancePage({
                 </div>
 
                 {c.eventCount === 0 ? (
-                  <p className="mt-2 text-xs text-(--ink-soft)">
-                    ไม่มีเหตุการณ์ที่ถูกบันทึกในเดือนนี้
-                  </p>
+                  <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k930")}</p>
                 ) : (
                   <Link
                     href={`/admin/performance/${c.userId}?month=${month}`}
                     className="mt-2 inline-block text-xs text-(--brand-green) hover:underline"
-                  >
-                    ดูวันที่และรายละเอียดทีละครั้ง →
-                  </Link>
+                  >{tx.raw("k931")}</Link>
                 )}
               </Card>
             );
@@ -314,12 +291,8 @@ export default async function PerformancePage({
         </div>
       )}
 
-      <p className="mt-4 text-xs text-(--ink-soft)">
-        คะแนนตั้งต้น {settings.baseScore} แล้วหักตามเหตุการณ์จากทุกโมดูลเฉพาะที่เกิดขึ้นใน{" "}
-        {monthDisplay(month)} · คำนวณใหม่ทุกครั้งที่เปิดหน้าจากเหตุการณ์ดิบ ไม่ได้เก็บยอดสะสมไว้
-        จึงย้อนดูที่มาได้ทุกแต้ม — แก้เกณฑ์การหักคะแนนแล้วจะไม่กระทบแต้มของเดือนที่ปิดไปแล้ว
-        เพราะแต้มถูกตรึงไว้ตอนบันทึกจริง
-      </p>
+      <p className="mt-4 text-xs text-(--ink-soft)">{tx.raw("k431")}{settings.baseScore}{tx.raw("k932")}{" "}
+        {monthDisplay(month)}{tx.raw("k933")}</p>
     </AppScaffold>
   );
 }

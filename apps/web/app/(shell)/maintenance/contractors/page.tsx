@@ -12,12 +12,14 @@ import {
 import { ContactList } from "@/modules/maintenance/components/contact-list";
 import { createContractorAction } from "./actions";
 import { AppScaffold, Fab } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function ContractorsPage({
   searchParams,
 }: {
   searchParams: Promise<{ add?: string }>;
 }) {
+  const tx = await getTx("maint");
 
   const { add } = await searchParams;  const _data = await readData("maintenance.contractorsList", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -26,83 +28,79 @@ export default async function ContractorsPage({
 
   return (
     <AppScaffold
-      title="รายชื่อ Contact"
+      title={tx.raw("m703")}
       width="max-w-none"
       fab={
         canAdd ? (
-          <Fab href="/maintenance/contractors?add=1" label="เพิ่ม Contact" />
+          <Fab href="/maintenance/contractors?add=1" label={tx.raw("m704")} />
         ) : null
       }
     >
       {canAdd && (
         <details className="mb-4" open={add === "1"}>
           <summary className="mb-2 inline-flex cursor-pointer items-center gap-1 text-sm font-medium text-(--brand-green)">
-            <Plus className="h-4 w-4" /> เพิ่ม Contact
-          </summary>
+            <Plus className="h-4 w-4" />{tx.raw("m705")}</summary>
           <Card className="p-4 sm:p-5">
             <form action={createContractorAction} className="flex flex-col gap-3">
-              <Field label="ชื่อ *">
-                <Input name="name" placeholder="ชื่อผู้ติดต่อ" required />
+              <Field label={tx.raw("m706")}>
+                <Input name="name" placeholder={tx.raw("m707")} required />
               </Field>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="เบอร์โทร">
+                <Field label={tx.raw("m708")}>
                   <Input name="phone" inputMode="tel" placeholder="08x-xxx-xxxx" />
                 </Field>
-                <Field label="ช่องทางอื่น" hint="(LINE ID, Facebook)">
-                  <Input name="email" placeholder="เช่น LINE: @changyai" />
+                <Field label={tx.raw("m709")} hint="(LINE ID, Facebook)">
+                  <Input name="email" placeholder={tx.raw("m710")} />
                 </Field>
-                <Field label="หมวดหมู่ *" hint="พิมพ์ใหม่ได้">
+                <Field label={tx.raw("m711")} hint={tx.raw("m712")}>
                   <ComboInput
                     name="category"
                     listId="contact-categories"
                     options={catOptions}
-                    placeholder="เช่น งานช่าง"
+                    placeholder={tx.raw("m713")}
                     required
                   />
                 </Field>
-                <Field label="โซน / พื้นที่" hint="พิมพ์ใหม่ได้">
+                <Field label={tx.raw("m714")} hint={tx.raw("m712")}>
                   <ComboInput
                     name="zone"
                     listId="contact-zones"
                     options={zoneOptions}
-                    placeholder="เช่น บางแสน"
+                    placeholder={tx.raw("m715")}
                   />
                 </Field>
-                <Field label="คุณสมบัติ">
+                <Field label={tx.raw("m716")}>
                   <Input
                     name="specialty"
-                    placeholder="เช่น ไฟฟ้า, ประปา, แอร์"
+                    placeholder={tx.raw("m717")}
                   />
                 </Field>
-                <Field label="บริษัท">
-                  <Input name="companyName" placeholder="ชื่อบริษัท/ร้าน" />
+                <Field label={tx.raw("m718")}>
+                  <Input name="companyName" placeholder={tx.raw("m719")} />
                 </Field>
-                <Field label="ราคา/ค่าบริการ *">
+                <Field label={tx.raw("m720")}>
                   <Input
                     name="price"
                     inputMode="decimal"
-                    placeholder="ระบุเป็นตัวเลข"
+                    placeholder={tx.raw("m721")}
                     required
                   />
                 </Field>
-                <Field label="เรตติ้ง">
+                <Field label={tx.raw("m722")}>
                   <select name="rating" defaultValue="" className={selectClass}>
-                    <option value="">— ไม่ระบุ —</option>
+                    <option value="">{tx.raw("m573")}</option>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <option key={n} value={n}>
-                        {n} ดาว
-                      </option>
+                        {n}{tx.raw("m723")}</option>
                     ))}
                   </select>
                 </Field>
               </div>
-              <Field label="หมายเหตุ">
-                <Input name="notes" placeholder="หมายเหตุเพิ่มเติม" />
+              <Field label={tx.raw("m538")}>
+                <Input name="notes" placeholder={tx.raw("m724")} />
               </Field>
               <div>
-                <Button type="submit" className="sm:w-40">
-                  บันทึก
-                </Button>
+                <Button type="submit" className="sm:w-40">{tx.raw("m300")}</Button>
               </div>
             </form>
           </Card>
@@ -110,8 +108,7 @@ export default async function ContractorsPage({
       )}
 
       {rows.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ยังไม่มี Contact {canAdd ? "— เพิ่ม Contact แรกได้เลย" : ""}
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("m725")}{canAdd ? tx.raw("m726") : ""}
         </Card>
       ) : (
         <ContactList contacts={rows} />

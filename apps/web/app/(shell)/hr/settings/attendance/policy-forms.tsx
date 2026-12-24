@@ -10,6 +10,7 @@ import {
   assignUnassignedToCheckinPolicyAction,
   createCheckinPolicyAction,
 } from "../../actions";
+import { useTranslations } from "next-intl";
 
 /**
  * ค่าตั้งต้นที่ฟอร์มเปิดมาให้ = ชุดที่ "ใช้งานได้จริงตั้งแต่วันแรก"
@@ -33,6 +34,7 @@ const checkboxClass = "h-5 w-5 rounded border-(--line) accent-(--app)";
  * กลับมาติ๊กอะไรอีก · เดิมช่องนี้ทำให้ไซต์ใหม่ลงเวลาไม่ผ่านแบบไม่มีใครรู้สาเหตุ
  */
 export function CreatePolicyForm({ companyId }: { companyId: string }) {
+  const tx = useTranslations("people.ui");
   const [photoRequired, setPhotoRequired] = useState("DISABLED");
 
   return (
@@ -40,17 +42,17 @@ export function CreatePolicyForm({ companyId }: { companyId: string }) {
       <input type="hidden" name="company_id" value={companyId} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Field label="ชื่อนโยบาย *">
+        <Field label={tx.raw("k642")}>
           <input
             name="name"
             required
             maxLength={120}
-            placeholder="พนักงานหน้างาน"
+            placeholder={tx.raw("k643")}
             className={inputClass}
           />
         </Field>
 
-        <Field label="รัศมีที่ยอมรับ (เมตร)" hint="ใช้เมื่อสถานที่ไม่ได้ตั้งรัศมีเอง">
+        <Field label={tx.raw("k644")} hint={tx.raw("k645")}>
           <input
             name="radius_m"
             type="number"
@@ -62,8 +64,8 @@ export function CreatePolicyForm({ companyId }: { companyId: string }) {
         </Field>
 
         <Field
-          label="ความแม่นยำต่ำสุดที่รับได้ (เมตร)"
-          hint="GPS ในอาคารมักแย่กว่า 50 ม."
+          label={tx.raw("k646")}
+          hint={tx.raw("k647")}
         >
           <input
             name="max_accuracy_m"
@@ -77,25 +79,17 @@ export function CreatePolicyForm({ companyId }: { companyId: string }) {
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">วิธีลงเวลาที่อนุญาต *</legend>
+        <legend className="mb-2 text-sm font-medium">{tx.raw("k648")}</legend>
         <div className="flex flex-wrap gap-4">
-          <Check name="allowed_methods" value="MOBILE_PHOTO" defaultChecked>
-            มือถือ (Mini App)
-          </Check>
-          <Check name="allowed_methods" value="FINGERPRINT_DEVICE" defaultChecked>
-            เครื่องสแกนนิ้ว
-          </Check>
-          <Check name="allowed_methods" value="WEB">
-            เว็บ
-          </Check>
-          <Check name="allowed_methods" value="MANUAL">
-            บันทึกย้อนหลังโดย HR
-          </Check>
+          <Check name="allowed_methods" value="MOBILE_PHOTO" defaultChecked>{tx.raw("k649")}</Check>
+          <Check name="allowed_methods" value="FINGERPRINT_DEVICE" defaultChecked>{tx.raw("k650")}</Check>
+          <Check name="allowed_methods" value="WEB">{tx.raw("k651")}</Check>
+          <Check name="allowed_methods" value="MANUAL">{tx.raw("k652")}</Check>
         </div>
       </fieldset>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Field label="การถ่ายรูป">
+        <Field label={tx.raw("k653")}>
           {CHECKIN_PHOTO_ENABLED ? (
             <select
               name="photo_required"
@@ -103,27 +97,27 @@ export function CreatePolicyForm({ companyId }: { companyId: string }) {
               onChange={(e) => setPhotoRequired(e.target.value)}
               className={inputClass}
             >
-              <option value="DISABLED">ไม่ต้องถ่ายรูป</option>
-              <option value="ALWAYS">บังคับถ่ายทุกครั้ง</option>
-              <option value="RISK_BASED">ถ่ายเมื่อพบความเสี่ยง</option>
+              <option value="DISABLED">{tx.raw("k654")}</option>
+              <option value="ALWAYS">{tx.raw("k655")}</option>
+              <option value="RISK_BASED">{tx.raw("k656")}</option>
             </select>
           ) : (
             // ปิดกล้องทั้งระบบอยู่ (modules/hr/lib/app-clock.ts) — ลงเวลาด้วย GPS อย่างเดียว
             <>
               <input type="hidden" name="photo_required" value="DISABLED" />
-              <p className="flex h-11 items-center text-sm text-(--ink-soft)">ไม่ถ่ายรูป · ใช้ GPS อย่างเดียว</p>
+              <p className="flex h-11 items-center text-sm text-(--ink-soft)">{tx.raw("k657")}</p>
             </>
           )}
         </Field>
 
         {/* ไม่มีคิวรอตรวจแล้ว (เจ้าของงานตัดสิน 2026-10-07): GPS ไม่ตรง = ลงไม่ได้ตั้งแต่หน้าแอป
             ผ่านแล้วมีข้อสังเกต = นับเวลาเลย ขึ้นในหน้า "ลงเวลาผิดปกติ" ให้ HR ไปถามเอง */}
-        <Field label="เมื่อพบข้อสังเกต">
+        <Field label={tx.raw("k658")}>
           <input type="hidden" name="risk_action" value="WARN" />
-          <p className="flex h-11 items-center text-sm text-(--ink-soft)">นับเวลาเลย · ขึ้นรายการให้ HR ดู</p>
+          <p className="flex h-11 items-center text-sm text-(--ink-soft)">{tx.raw("k659")}</p>
         </Field>
 
-        <Field label="เก็บรูปไว้กี่วัน" hint="ลบอัตโนมัติเมื่อครบ">
+        <Field label={tx.raw("k660")} hint={tx.raw("k661")}>
           <input
             name="photo_retention_days"
             type="number"
@@ -136,24 +130,14 @@ export function CreatePolicyForm({ companyId }: { companyId: string }) {
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
-        <Check name="location_required" value="1" defaultChecked>
-          บังคับส่งพิกัด
-        </Check>
-        <Check name="require_live_capture" value="1" defaultChecked>
-          รูปต้องถ่ายสด ไม่ใช่เลือกจากคลัง
-        </Check>
-        <Check name="require_enrolled_device" value="1">
-          เครื่องต้องได้รับอนุมัติก่อน
-        </Check>
+        <Check name="location_required" value="1" defaultChecked>{tx.raw("k662")}</Check>
+        <Check name="require_live_capture" value="1" defaultChecked>{tx.raw("k663")}</Check>
+        <Check name="require_enrolled_device" value="1">{tx.raw("k664")}</Check>
       </div>
 
-      <p className="rounded-(--radius) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">
-        “เครื่องต้องได้รับอนุมัติก่อน” ไม่ได้ติ๊กไว้ให้โดยตั้งใจ — เปิดแล้ว HR ต้องกด
-        อนุมัติเครื่องของพนักงานทุกคนก่อนถึงจะลงเวลาได้ครั้งแรก และบนเว็บใน LINE
-        ตัวระบุเครื่องเป็นค่าที่ล้าง/คัดลอกได้ จึงกันการยืมเครื่องกันได้น้อยกว่าที่คิด
-      </p>
+      <p className="rounded-(--radius) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">{tx.raw("k665")}</p>
 
-      <Button type="submit">สร้างนโยบาย</Button>
+      <Button type="submit">{tx.raw("k666")}</Button>
     </form>
   );
 }
@@ -192,11 +176,10 @@ export function AssignPanel({
   employees: { id: string; label: string; groupId: string | null }[];
   unassignedCount: number;
 }) {
+  const tx = useTranslations("people.ui");
   if (groups.length === 0) {
     return (
-      <p className="text-sm text-(--ink-soft)">
-        สร้างนโยบายอย่างน้อยหนึ่งกลุ่มก่อน แล้วถึงจะจัดพนักงานเข้ากลุ่มได้
-      </p>
+      <p className="text-sm text-(--ink-soft)">{tx.raw("k667")}</p>
     );
   }
 
@@ -207,30 +190,25 @@ export function AssignPanel({
           action={assignUnassignedToCheckinPolicyAction}
           className="rounded-(--radius) border border-(--tone-warn)/40 bg-(--bg-soft) p-3"
         >
-          <p className="mb-2 text-sm">
-            มีพนักงาน <strong>{unassignedCount} คน</strong> ที่ยังไม่ได้อยู่กลุ่มไหนเลย —
-            คนกลุ่มนี้จะตกไปใช้ค่ามาตรฐานที่เข้มมาก และมักลงเวลาไม่ผ่าน
-          </p>
+          <p className="mb-2 text-sm">{tx.raw("k668")}<strong>{unassignedCount}{tx.raw("k669")}</strong>{tx.raw("k670")}</p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <select name="policy_group_id" required className={`${inputClass} sm:max-w-xs`}>
-              <option value="">— เลือกกลุ่มที่จะจัดให้ —</option>
+              <option value="">{tx.raw("k671")}</option>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
                   {group.name}
                 </option>
               ))}
             </select>
-            <Button type="submit">จัดทุกคนที่ยังไม่มีกลุ่มเข้ากลุ่มนี้</Button>
+            <Button type="submit">{tx.raw("k672")}</Button>
           </div>
-          <p className="mt-2 text-xs text-(--ink-soft)">
-            ไม่แตะคนที่ถูกจัดกลุ่มไว้แล้ว
-          </p>
+          <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k673")}</p>
         </form>
       )}
 
       <form action={assignCheckinPolicyAction} className="flex flex-col gap-2 sm:flex-row">
         <select name="employment_id" required className={inputClass}>
-          <option value="">— เลือกพนักงาน —</option>
+          <option value="">{tx.raw("k674")}</option>
           {employees.map((employee) => (
             <option key={employee.id} value={employee.id}>
               {employee.label}
@@ -238,16 +216,14 @@ export function AssignPanel({
           ))}
         </select>
         <select name="policy_group_id" required className={inputClass}>
-          <option value="">— เลือกกลุ่ม —</option>
+          <option value="">{tx.raw("k675")}</option>
           {groups.map((group) => (
             <option key={group.id} value={group.id}>
               {group.name}
             </option>
           ))}
         </select>
-        <Button type="submit" variant="ghost">
-          ย้ายเข้ากลุ่ม
-        </Button>
+        <Button type="submit" variant="ghost">{tx.raw("k676")}</Button>
       </form>
     </div>
   );

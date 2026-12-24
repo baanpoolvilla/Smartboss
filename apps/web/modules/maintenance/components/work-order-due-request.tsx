@@ -13,6 +13,7 @@ import {
 } from "@/app/(shell)/maintenance/work-orders/due-request-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
 export interface DueRequestView {
   id: string;
   requestedBy: string;
@@ -35,18 +36,15 @@ export interface DueRequestView {
  * แบบเดียวกับ DueTargetPicker ของงานบนบอร์ดงาน (ผู้ใช้ 10/11/2569 "ให้เหมือนของ task") · value null = ทั้งกลุ่ม
  */
 function DueTargetPicker({ members, value, onChange, label }: { members: { id: string; name: string }[]; value: string[] | null; onChange: (v: string[] | null) => void; label: string }) {
+  const tx = useTranslations("maint");
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${active ? "border-(--brand-navy) bg-(--brand-navy) text-white" : "border-(--line) bg-white text-(--ink) hover:bg-(--bg-soft)"}`;
   return (
     <div className="grid gap-1.5 text-[12.5px] text-(--ink-soft)" data-testid="due-target-picker">
       {label}
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" className={chip(value === null)} onClick={() => onChange(null)}>
-          ทั้งกลุ่ม ({members.length} คน)
-        </button>
-        <button type="button" className={chip(value !== null)} onClick={() => onChange(value ?? members.map((m) => m.id))}>
-          เลือกคน
-        </button>
+        <button type="button" className={chip(value === null)} onClick={() => onChange(null)}>{tx.raw("m310")}{members.length}{tx.raw("m311")}</button>
+        <button type="button" className={chip(value !== null)} onClick={() => onChange(value ?? members.map((m) => m.id))}>{tx.raw("m33")}</button>
       </div>
       {value !== null && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-(--ink)">
@@ -58,7 +56,7 @@ function DueTargetPicker({ members, value, onChange, label }: { members: { id: s
           ))}
         </div>
       )}
-      {value !== null && value.length === 0 && <p className="m-0 text-[11.5px] text-red-600">เลือกอย่างน้อย 1 คน</p>}
+      {value !== null && value.length === 0 && <p className="m-0 text-[11.5px] text-red-600">{tx.raw("m312")}</p>}
     </div>
   );
 }
@@ -100,6 +98,7 @@ export function WorkOrderDueRequest({
   /** ใบ "ช่วยกันทำ": ขอเลื่อนเริ่มที่ทั้งกลุ่ม · แบบอื่นเริ่มที่ตัวเอง (เหมือนงาน) */
   requestForAllByDefault?: boolean;
 }) {
+  const tx = useTranslations("maint");
   const ceo = useCeoTitle();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -117,7 +116,7 @@ export function WorkOrderDueRequest({
   const [requestFor, setRequestFor] = useState<string[] | null>(requestForAllByDefault ? null : [myId]);
   // คนอนุมัติปรับ "อนุมัติให้ใคร" ต่อคำขอ — ไม่มีคีย์ = ตามที่ขอ
   const [approveFor, setApproveFor] = useState<Record<string, string[] | null>>({});
-  const forLabel = (ids: string[]) => (ids.length === allIds.length && ids.length > 1 ? `ทั้งกลุ่ม (${ids.length} คน)` : ids.map(nameOf).join(", "));
+  const forLabel = (ids: string[]) => (ids.length === allIds.length && ids.length > 1 ? tx("m313", { p0: String(ids.length) }) : ids.map(nameOf).join(", "));
   const editSome = isGroup && editFor !== null;
   const [pending, start] = useTransition();
   // ใบกลุ่มมีคำขอค้างพร้อมกันได้หลายคน · ใบเดี่ยวมีได้ใบเดียว
@@ -138,30 +137,25 @@ export function WorkOrderDueRequest({
       {canEdit && !editing && (
         <button type="button" onClick={() => setEditing(true)}
           className="inline-flex w-max items-center gap-1.5 rounded-lg border border-(--line) bg-white px-3 py-1.5 text-[13px] font-semibold text-(--ink) hover:bg-(--bg-soft)">
-          <Pencil className="h-4 w-4" /> แก้กำหนดส่ง
-        </button>
+          <Pencil className="h-4 w-4" />{tx.raw("m314")}</button>
       )}
 
       {editing && (
         <div className="grid gap-2 rounded-xl border border-(--line) bg-(--bg-soft) p-3">
-          <b className="text-[13.5px]">แก้กำหนดส่ง</b>
-          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">
-            กำหนดส่งใหม่ (ไม่ก่อนวันนี้)
-            <FormDateField value={editDate} minDate={today} onChange={(v) => v && setEditDate(v)} className="text-(--ink)" />
+          <b className="text-[13.5px]">{tx.raw("m315")}</b>
+          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">{tx.raw("m316")}<FormDateField value={editDate} minDate={today} onChange={(v) => v && setEditDate(v)} className="text-(--ink)" />
           </label>
-          {isGroup && <DueTargetPicker members={members!} value={editFor} onChange={setEditFor} label="ใช้กับใคร" />}
-          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">
-            เหตุผล (ไม่บังคับ)
-            <textarea value={editReason} onChange={(e) => setEditReason(e.target.value)} rows={2}
+          {isGroup && <DueTargetPicker members={members!} value={editFor} onChange={setEditFor} label={tx.raw("m317")} />}
+          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">{tx.raw("m318")}<textarea value={editReason} onChange={(e) => setEditReason(e.target.value)} rows={2}
               className="w-full rounded-lg border border-(--line) bg-white px-2.5 py-1.5 text-base text-(--ink) sm:text-sm" />
           </label>
-          {hasPending && <p className="m-0 text-[12px] text-amber-800">คำขอเลื่อนที่รออนุมัติอยู่จะถูกปิดไปด้วย</p>}
+          {hasPending && <p className="m-0 text-[12px] text-amber-800">{tx.raw("m319")}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="rounded-lg px-3 py-1.5 text-[13px] text-(--ink-soft)" onClick={() => setEditing(false)}>ยกเลิก</button>
+            <button type="button" className="rounded-lg px-3 py-1.5 text-[13px] text-(--ink-soft)" onClick={() => setEditing(false)}>{tx.raw("m19")}</button>
             <button type="button" disabled={pending || editDate < today || (!isGroup && editDate === dueDate) || (editSome && editFor!.length === 0)}
               className="rounded-lg bg-[#2E7D32] px-4 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50"
-              onClick={() => run(async () => { const r = await editDueDateAction(workOrderId, editDate, editReason, editSome ? editFor! : undefined); if (!r.error) { setEditing(false); setEditReason(""); } return r; }, `แก้กำหนดส่งแล้ว · ${th(editDate)}`)}>
-              {isGroup ? (editSome ? `ใช้กับ ${editFor!.length} คน` : `ใช้กับทุกคน (${allIds.length} คน)`) : "บันทึก"}
+              onClick={() => run(async () => { const r = await editDueDateAction(workOrderId, editDate, editReason, editSome ? editFor! : undefined); if (!r.error) { setEditing(false); setEditReason(""); } return r; }, tx("m320", { p0: String(th(editDate)) }))}>
+              {isGroup ? (editSome ? tx("m321", { p0: String(editFor!.length) }) : tx("m322", { p0: String(allIds.length) })) : tx.raw("m300")}
             </button>
           </div>
         </div>
@@ -170,37 +164,31 @@ export function WorkOrderDueRequest({
       {canRequest && !canEdit && !myPending && !open && (
         <button type="button" onClick={() => setOpen(true)}
           className="inline-flex w-max items-center gap-1.5 rounded-lg border border-(--line) bg-white px-3 py-1.5 text-[13px] font-semibold text-(--ink) hover:bg-(--bg-soft)">
-          <CalendarClock className="h-4 w-4" /> ขอเลื่อนกำหนดส่ง
-        </button>
+          <CalendarClock className="h-4 w-4" />{tx.raw("m323")}</button>
       )}
 
       {open && (
         <div className="grid gap-2 rounded-xl border border-(--line) bg-(--bg-soft) p-3">
-          <b className="text-[13.5px]">ขอเลื่อนกำหนดส่ง</b>
-          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">
-            กำหนดส่งใหม่ (ต้องหลัง {th(dueDate)})
+          <b className="text-[13.5px]">{tx.raw("m324")}</b>
+          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">{tx.raw("m325")}{th(dueDate)})
             <FormDateField value={date} minDate={addDay(dueDate, 1)} onChange={(v) => v && setDate(v)} className="text-(--ink)" />
           </label>
           {isGroup && (
             <>
-              <DueTargetPicker members={members!} value={requestFor} onChange={setRequestFor} label="ขอเลื่อนให้ใคร" />
+              <DueTargetPicker members={members!} value={requestFor} onChange={setRequestFor} label={tx.raw("m326")} />
               <p className="m-0 text-[11.5px] text-(--ink-soft)">
-                {requestForAllByDefault ? "งานนี้ช่วยกันทำ — เลือกทั้งกลุ่มไว้ให้ เปลี่ยนได้" : "เลือกไว้แค่คุณ — กด \"ทั้งกลุ่ม\" ถ้าทุกคนต้องเลื่อนด้วย"}
+                {requestForAllByDefault ? tx.raw("m327") : tx.raw("m328")}
               </p>
             </>
           )}
-          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">
-            เหตุผล (เช่น รออะไหล่ ช่างภายนอกยังไม่ว่าง ลูกค้าเข้าพัก)
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
+          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">{tx.raw("m329")}<textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
               className="w-full rounded-lg border border-(--line) bg-white px-2.5 py-1.5 text-base text-(--ink) sm:text-sm" />
           </label>
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="rounded-lg px-3 py-1.5 text-[13px] text-(--ink-soft)" onClick={() => setOpen(false)}>ยกเลิก</button>
+            <button type="button" className="rounded-lg px-3 py-1.5 text-[13px] text-(--ink-soft)" onClick={() => setOpen(false)}>{tx.raw("m19")}</button>
             <button type="button" disabled={pending || !reason.trim() || date <= dueDate || (isGroup && requestFor !== null && requestFor.length === 0)}
               className="rounded-lg bg-[#2E7D32] px-4 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50"
-              onClick={() => run(async () => { const r = await requestDueDateAction(workOrderId, date, reason, isGroup ? (requestFor ?? allIds) : undefined); if (!r.error) { setOpen(false); setReason(""); } return r; }, `ส่งคำขอแล้ว · รอ ${ceo} / คนเปิดใบงานอนุมัติ`)}>
-              ส่งคำขอ
-            </button>
+              onClick={() => run(async () => { const r = await requestDueDateAction(workOrderId, date, reason, isGroup ? (requestFor ?? allIds) : undefined); if (!r.error) { setOpen(false); setReason(""); } return r; }, tx("m330", { p0: String(ceo) }))}>{tx.raw("m331")}</button>
           </div>
         </div>
       )}
@@ -208,53 +196,46 @@ export function WorkOrderDueRequest({
       {pendingReqs.map((pendingReq) => (
         <div key={pendingReq.id} className="grid gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13px]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11.5px] font-bold text-amber-900">รออนุมัติ</span>
-            <span><b>{pendingReq.requestedByName}</b> ขอเลื่อน {th(pendingReq.previousDate)} → <b>{th(pendingReq.newDate)}</b></span>
+            <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11.5px] font-bold text-amber-900">{tx.raw("m332")}</span>
+            <span><b>{pendingReq.requestedByName}</b>{tx.raw("m333")}{th(pendingReq.previousDate)} → <b>{th(pendingReq.newDate)}</b></span>
           </div>
           {isGroup && (
-            <p className="m-0 text-(--ink)" data-testid="due-request-for">
-              ขอให้: <b>{forLabel(pendingReq.forUserIds.length ? pendingReq.forUserIds : [pendingReq.requestedBy])}</b>
+            <p className="m-0 text-(--ink)" data-testid="due-request-for">{tx.raw("m334")}<b>{forLabel(pendingReq.forUserIds.length ? pendingReq.forUserIds : [pendingReq.requestedBy])}</b>
             </p>
           )}
-          <p className="m-0 text-(--ink)">เหตุผล: {pendingReq.reason}</p>
+          <p className="m-0 text-(--ink)">{tx.raw("m335")}{pendingReq.reason}</p>
           {pendingReq.canDecide && (
             <div className="grid gap-2">
               {isGroup && (() => {
                 const asked = pendingReq.forUserIds.length ? pendingReq.forUserIds : [pendingReq.requestedBy];
                 const v = approveFor[pendingReq.id] !== undefined ? approveFor[pendingReq.id]! : asked.length === allIds.length ? null : asked;
-                return <DueTargetPicker members={members!} value={v} onChange={(nv) => setApproveFor({ ...approveFor, [pendingReq.id]: nv })} label="อนุมัติให้ใคร (เปลี่ยนได้)" />;
+                return <DueTargetPicker members={members!} value={v} onChange={(nv) => setApproveFor({ ...approveFor, [pendingReq.id]: nv })} label={tx.raw("m336")} />;
               })()}
-              <input value={notes[pendingReq.id] ?? ""} onChange={(e) => setNotes({ ...notes, [pendingReq.id]: e.target.value })} placeholder="เหตุผล (ไม่อนุมัติต้องใส่ · อนุมัติไม่บังคับ)"
+              <input value={notes[pendingReq.id] ?? ""} onChange={(e) => setNotes({ ...notes, [pendingReq.id]: e.target.value })} placeholder={tx.raw("m337")}
                 className="w-full rounded-lg border border-(--line) bg-white px-2.5 py-1.5 text-base text-(--ink) sm:text-sm" />
               <div className="flex flex-wrap justify-end gap-2">
                 {/* ไม่อนุมัติต้องบอกเหตุผล (ผู้ใช้ 2/11/2569) — คนขอต้องรู้ว่าทำไม จะได้ทำทันหรือหาทางอื่น */}
-                <button type="button" disabled={pending || !(notes[pendingReq.id] ?? "").trim()} title={(notes[pendingReq.id] ?? "").trim() ? undefined : "ใส่เหตุผลก่อนกดไม่อนุมัติ"} className="rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-700 disabled:opacity-50"
-                  onClick={() => run(() => decideDueRequestAction(pendingReq.id, false, notes[pendingReq.id] ?? ""), "ไม่อนุมัติแล้ว · แจ้งคนขอแล้ว")}>
-                  ไม่อนุมัติ
-                </button>
-                <button type="button" disabled={pending || (approveFor[pendingReq.id] ?? null)?.length === 0} className="rounded-lg bg-[#2E7D32] px-4 py-1.5 font-semibold text-white disabled:opacity-50"
-                  onClick={() => run(() => decideDueRequestAction(pendingReq.id, true, notes[pendingReq.id] ?? "", isGroup && approveFor[pendingReq.id] !== undefined ? (approveFor[pendingReq.id] ?? allIds) : undefined), `อนุมัติแล้ว · กำหนดส่งใหม่ ${th(pendingReq.newDate)}`)}>
-                  อนุมัติ
-                </button>
+                <button type="button" disabled={pending || !(notes[pendingReq.id] ?? "").trim()} title={(notes[pendingReq.id] ?? "").trim() ? undefined : tx.raw("m338")} className="pointer-coarse:min-h-11 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-700 disabled:opacity-50"
+                  onClick={() => run(() => decideDueRequestAction(pendingReq.id, false, notes[pendingReq.id] ?? ""), tx.raw("m339"))}>{tx.raw("m340")}</button>
+                <button type="button" disabled={pending || (approveFor[pendingReq.id] ?? null)?.length === 0} className="pointer-coarse:min-h-11 rounded-lg bg-[#2E7D32] px-4 py-1.5 font-semibold text-white disabled:opacity-50"
+                  onClick={() => run(() => decideDueRequestAction(pendingReq.id, true, notes[pendingReq.id] ?? "", isGroup && approveFor[pendingReq.id] !== undefined ? (approveFor[pendingReq.id] ?? allIds) : undefined), tx("m341", { p0: String(th(pendingReq.newDate)) }))}>{tx.raw("m342")}</button>
               </div>
             </div>
           )}
           {pendingReq.requestedBy === myId && (
             <button type="button" disabled={pending} className="justify-self-end rounded-lg px-2 py-1 text-[12.5px] text-(--ink-soft) hover:underline"
-              onClick={() => run(() => cancelDueRequestAction(pendingReq.id), "ยกเลิกคำขอแล้ว")}>
-              ยกเลิกคำขอ
-            </button>
+              onClick={() => run(() => cancelDueRequestAction(pendingReq.id), tx.raw("m343"))}>{tx.raw("m344")}</button>
           )}
-          {!pendingReq.canDecide && pendingReq.requestedBy !== myId && <span className="text-[12px] text-(--ink-soft)">รอ {ceo} หรือคนเปิดใบงานอนุมัติ</span>}
+          {!pendingReq.canDecide && pendingReq.requestedBy !== myId && <span className="text-[12px] text-(--ink-soft)">{tx.raw("m345")}{ceo}{tx.raw("m346")}</span>}
         </div>
       ))}
 
       {history.map((r) => (
         <div key={r.id} className="flex flex-wrap items-center gap-2 text-[12.5px] text-(--ink-soft)">
           <span className={r.status === "approved" ? "rounded-full bg-green-100 px-2 py-0.5 font-bold text-green-800" : "rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-700"}>
-            {r.status === "approved" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}
+            {r.status === "approved" ? tx.raw("m347") : tx.raw("m348")}
           </span>
-          <span>{r.requestedByName} ขอ {th(r.previousDate)} → {th(r.newDate)}{r.decidedByName ? ` · โดย ${r.decidedByName}` : ""}{r.decisionNote ? ` · ${r.decisionNote}` : ""}</span>
+          <span>{r.requestedByName}{tx.raw("m349")}{th(r.previousDate)} → {th(r.newDate)}{r.decidedByName ? tx("m350", { p0: String(r.decidedByName) }) : ""}{r.decisionNote ? ` · ${r.decisionNote}` : ""}</span>
         </div>
       ))}
     </div>

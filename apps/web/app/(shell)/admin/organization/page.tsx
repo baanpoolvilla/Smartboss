@@ -13,8 +13,10 @@ import {
 } from "@/modules/admin/components/ui";
 import { updateCeoTitleAction, updateOrganizationAction } from "../actions";
 import { OwnerCard } from "@/modules/admin/components/owner-card";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function AdminOrganizationPage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
   const _data = await readData("admin.organization", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -25,14 +27,14 @@ export default async function AdminOrganizationPage() {
   const canClaim = !ownership.owner && (session.roles.includes("CEO") || session.roles.includes("ADMIN"));
 
   return (
-    <AppScaffold title="ข้อมูลบริษัท" width="max-w-none">
+    <AppScaffold title={tx.raw("k811")} width="max-w-none">
       <div className="flex flex-col gap-4">
         {billingConfig() && isBillableOrg(org) && (
-          <SectionCard title="ค่าบริการ">
-            <Link href="/billing" className="text-sm underline">ดูอายุการใช้งาน / ชำระค่าบริการ</Link>
+          <SectionCard title={tx.raw("k812")}>
+            <Link href="/billing" className="text-sm underline">{tx.raw("k813")}</Link>
           </SectionCard>
         )}
-        <SectionCard title="เจ้าของบริษัท">
+        <SectionCard title={tx.raw("k814")}>
           <OwnerCard
             view={{
               owner: ownership.owner,
@@ -45,9 +47,9 @@ export default async function AdminOrganizationPage() {
           />
         </SectionCard>
 
-        <SectionCard title="ข้อมูลทั่วไป">
+        <SectionCard title={tx.raw("k815")}>
           <form action={updateOrganizationAction} className="flex flex-col gap-3">
-            <Field label="ชื่อบริษัท *">
+            <Field label={tx.raw("k816")}>
               <input
                 name="name"
                 defaultValue={org.name}
@@ -57,20 +59,18 @@ export default async function AdminOrganizationPage() {
               />
             </Field>
             <div>
-              <Button type="submit" size="sm">
-                บันทึก
-              </Button>
+              <Button type="submit" size="sm">{tx.raw("k533")}</Button>
             </div>
           </form>
         </SectionCard>
 
         {/* ผู้ใช้ 8/11/2569 "เปลี่ยนจาก CEO เป็น Boss" — แสดงแทนคำว่า CEO ทั้งระบบ (ป้าย ข้อความอนุมัติ แจ้งเตือน @แท็ก) */}
         <SectionCard
-          title="ชื่อเรียกตำแหน่งสูงสุด"
-          description="คำที่ระบบใช้แทน “CEO” ทุกหน้า เช่น “รอ CEO อนุมัติ” → “รอ Boss อนุมัติ” · สิทธิ์ของบทบาทไม่เปลี่ยน"
+          title={tx.raw("k817")}
+          description={tx.raw("k818")}
         >
           <form action={updateCeoTitleAction} className="flex flex-col gap-3">
-            <Field label="ชื่อเรียก">
+            <Field label={tx.raw("k819")}>
               <input
                 name="ceo_title"
                 defaultValue={title}
@@ -80,42 +80,39 @@ export default async function AdminOrganizationPage() {
               />
             </Field>
             <div>
-              <Button type="submit" size="sm">
-                บันทึก
-              </Button>
+              <Button type="submit" size="sm">{tx.raw("k533")}</Button>
             </div>
           </form>
         </SectionCard>
 
         <SectionCard
-          title="ข้อมูลระบบ"
-          description="แก้ไขได้จากผู้ดูแลแพลตฟอร์มเท่านั้น"
+          title={tx.raw("k820")}
+          description={tx.raw("k821")}
         >
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-4">
-              <dt className="text-(--ink-soft)">รหัสบริษัท (slug)</dt>
+              <dt className="text-(--ink-soft)">{tx.raw("k822")}</dt>
               <dd className="font-mono text-(--ink)">{org.slug}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-(--ink-soft)">แพ็กเกจ</dt>
+              <dt className="text-(--ink-soft)">{tx.raw("k766")}</dt>
               <dd className="font-medium text-(--ink)">
                 {org.planCode ?? "-"}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-(--ink-soft)">สถานะ</dt>
+              <dt className="text-(--ink-soft)">{tx.raw("k72")}</dt>
               <dd className="font-medium text-(--ink)">
-                {org.isActive ? "ใช้งานอยู่" : "ระงับการใช้งาน"}
+                {org.isActive ? tx.raw("k823") : tx.raw("k824")}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-(--ink-soft)">จำนวนผู้ใช้</dt>
+              <dt className="text-(--ink-soft)">{tx.raw("k825")}</dt>
               <dd className="font-medium text-(--ink)">
-                {users.active} / {users.total} คน
-              </dd>
+                {users.active} / {users.total}{tx.raw("k57")}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-(--ink-soft)">เปิดใช้เมื่อ</dt>
+              <dt className="text-(--ink-soft)">{tx.raw("k826")}</dt>
               <dd className="text-(--ink)">
                 {new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(
                   org.createdAt

@@ -23,26 +23,28 @@ import {
   AppBarLink,
   Fab,
 } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
 
-function StatusDot({
+async function StatusDot({
   propertyId,
   counts,
 }: {
   propertyId: string;
   counts?: { open: number; in_progress: number };
 }) {
+  const tx = await getTx("maint");
   const open = counts?.open ?? 0;
   const inProgress = counts?.in_progress ?? 0;
   let color = "#16A34A"; // green
-  let label = "ไม่มีใบงานค้าง";
+  let label = tx.raw("m746");
   let n = 0;
   if (inProgress > 0) {
     color = "#D97706"; // amber
-    label = `กำลังดำเนินการ ${inProgress} ใบงาน`;
+    label = tx("m747", { p0: String(inProgress) });
     n = inProgress;
   } else if (open > 0) {
     color = "#DC2626"; // red
-    label = `รอดำเนินการ ${open} ใบงาน`;
+    label = tx("m748", { p0: String(open) });
     n = open;
   }
   const dot = (
@@ -64,6 +66,7 @@ function StatusDot({
 }
 
 export default async function PropertiesListPage() {
+  const tx = await getTx("maint");
   const _data = await readData("maintenance.propertiesList", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { canManage, categories, properties, archivedProperties, counts, caretakerNames, pickerOptions, sections } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
@@ -71,9 +74,9 @@ export default async function PropertiesListPage() {
 
   return (
     <AppScaffold
-      title="รายชื่อบ้าน"
+      title={tx.raw("m749")}
       actions={
-        <AppBarLink href="/maintenance/assets" label="อุปกรณ์ทั้งหมด">
+        <AppBarLink href="/maintenance/assets" label={tx.raw("m674")}>
           <Package className="h-5 w-5" />
         </AppBarLink>
       }
@@ -93,16 +96,15 @@ export default async function PropertiesListPage() {
             moveAction={moveCategoryAction}
           />
           <span className="text-xs text-(--ink-soft)">
-            {categories.length} หมวด · {properties.length} หลัง
-          </span>
+            {categories.length}{tx.raw("m750")}{properties.length}{tx.raw("m751")}</span>
         </div>
       )}
 
       {properties.length === 0 ? (
         <Card className="p-10 text-center text-sm text-(--ink-soft)">
           {archivedProperties.length > 0
-            ? "ไม่มีบ้านที่ใช้อยู่ — บ้านที่เลิกใช้อยู่ในกล่องด้านล่าง"
-            : `ยังไม่มีข้อมูลบ้าน ${canManage ? "— เพิ่มบ้านแรกได้เลย" : ""}`}
+            ? tx.raw("m752")
+            : tx("m754", { p0: String(canManage ? tx.raw("m753") : "") })}
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
@@ -135,9 +137,7 @@ export default async function PropertiesListPage() {
               </div>
 
               {sec.rows.length === 0 ? (
-                <p className="px-1 text-xs text-(--ink-soft)">
-                  ยังไม่มีบ้านในหมวดนี้
-                </p>
+                <p className="px-1 text-xs text-(--ink-soft)">{tx.raw("m755")}</p>
               ) : (
                 <div className="flex flex-col gap-2">
                   {sec.rows.map((p) => (
@@ -161,8 +161,8 @@ export default async function PropertiesListPage() {
                           </span>
                           <span className="block truncate text-xs text-(--ink-soft)">
                             {p.caretakerId
-                              ? `ผู้จัดการ: ${caretakerNames[p.caretakerId] ?? "-"}`
-                              : "ไม่มีผู้จัดการ"}
+                              ? tx("m756", { p0: String(caretakerNames[p.caretakerId] ?? "-") })
+                              : tx.raw("m757")}
                           </span>
                         </span>
                       </Link>
@@ -179,7 +179,7 @@ export default async function PropertiesListPage() {
                       {/* ทางลัดไป PM ของบ้านนี้ */}
                       <Link
                         href={`/maintenance/pm?propertyId=${p.id}`}
-                        title="PM ของบ้านนี้"
+                        title={tx.raw("m758")}
                         className="inline-flex shrink-0 items-center rounded-full border px-2 py-1"
                         style={{
                           borderColor: "#2563EB66",
@@ -205,9 +205,7 @@ export default async function PropertiesListPage() {
 
       {archivedProperties.length > 0 && (
         <details className="mt-6 rounded-lg border border-(--line) bg-(--bg) px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-(--ink-soft)">
-            บ้านที่เลิกใช้แล้ว ({archivedProperties.length}) — ใบงานและค่าใช้จ่ายเก่ายังอยู่ · เปิดบ้านแล้วกด “ใช้บ้านนี้ต่อ” ได้
-          </summary>
+          <summary className="cursor-pointer text-sm font-semibold text-(--ink-soft)">{tx.raw("m759")}{archivedProperties.length}{tx.raw("m760")}</summary>
           <div className="mt-3 flex flex-col gap-1.5">
             {archivedProperties.map((p) => (
               <Link

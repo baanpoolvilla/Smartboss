@@ -11,6 +11,7 @@ import { IDLE_LOGOUT_LIMITS, SECURITY_DEFAULTS, SECURITY_LIMITS, ipAllowed } fro
 
 const checkRow = "flex items-start gap-3 rounded-lg border border-(--line) p-3 text-sm text-(--ink)";
 import { saveSecuritySettingsAction } from "../actions";
+import { getTx } from "@/lib/i18n-server";
 
 const checkBox = "mt-0.5 h-5 w-5 shrink-0 accent-(--brand-navy)";
 
@@ -43,6 +44,7 @@ function Explain({ rows }: { rows: [label: string, text: React.ReactNode][] }) {
 export const dynamic = "force-dynamic";
 
 export default async function SecuritySettingsPage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
 
   const _data = await readData("admin.security");
@@ -55,29 +57,26 @@ export default async function SecuritySettingsPage() {
   const myIpBlocked = s.salaryAllowedIps.length > 0 && !ipAllowed(s.salaryAllowedIps, myIp);
 
   return (
-    <AppScaffold title="ความปลอดภัยการเข้าสู่ระบบ" width="max-w-none" backHref="/admin">
+    <AppScaffold title={tx.raw("k831")} width="max-w-none" backHref="/admin">
       <form action={saveSecuritySettingsAction} className="flex flex-col gap-4">
         <Card className="p-4">
-          <p className="text-sm font-semibold text-(--ink)">หน้านี้ใช้ทำอะไร</p>
+          <p className="text-sm font-semibold text-(--ink)">{tx.raw("k832")}</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-(--ink-soft)">
-            <li>สองหัวข้อแรกคือเกณฑ์ล็อกบัญชีและความยาวรหัสผ่าน ใช้อยู่แล้วทุกบริษัท</li>
-            <li>
-              หัวข้อที่เหลือเป็น<strong className="text-(--ink)">ตัวเลือกเสริม ปิดไว้ทั้งหมด</strong>{" "}
-              ไม่แตะ ระบบก็ทำงานเหมือนเดิม
-            </li>
-            <li>เปลี่ยนอะไรแล้วต้องกดปุ่มบันทึกการตั้งค่าท้ายหน้า ถึงจะมีผล และมีผลทันที</li>
-            <li>ยกเลิกได้ทุกตัวที่หน้านี้ เอาติ๊กออกหรือลบค่าทิ้งแล้วบันทึก</li>
+            <li>{tx.raw("k833")}</li>
+            <li>{tx.raw("k834")}<strong className="text-(--ink)">{tx.raw("k835")}</strong>{" "}{tx.raw("k836")}</li>
+            <li>{tx.raw("k837")}</li>
+            <li>{tx.raw("k838")}</li>
           </ul>
         </Card>
 
         <SectionCard
-          title="ล็อกบัญชีเมื่อกรอกรหัสผิด"
-          description="กันคนเดารหัสผ่านไปเรื่อย ๆ — ตั้งให้พอดีกับหน้างานจริง"
+          title={tx.raw("k839")}
+          description={tx.raw("k840")}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
-              label="ผิดกี่ครั้งถึงล็อก"
-              hint={`ค่าเริ่มต้น ${SECURITY_DEFAULTS.maxFailedLogins} · ตั้งได้ ${SECURITY_LIMITS.maxFailedLogins.min}–${SECURITY_LIMITS.maxFailedLogins.max}`}
+              label={tx.raw("k841")}
+              hint={tx("k842", { p0: String(SECURITY_DEFAULTS.maxFailedLogins), p1: String(SECURITY_LIMITS.maxFailedLogins.min), p2: String(SECURITY_LIMITS.maxFailedLogins.max) })}
             >
               <input
                 type="number"
@@ -90,8 +89,8 @@ export default async function SecuritySettingsPage() {
               />
             </Field>
             <Field
-              label="ล็อกนานกี่นาที"
-              hint={`ค่าเริ่มต้น ${SECURITY_DEFAULTS.lockMinutes} · ตั้งได้ ${SECURITY_LIMITS.lockMinutes.min}–${SECURITY_LIMITS.lockMinutes.max}`}
+              label={tx.raw("k843")}
+              hint={tx("k842", { p0: String(SECURITY_DEFAULTS.lockMinutes), p1: String(SECURITY_LIMITS.lockMinutes.min), p2: String(SECURITY_LIMITS.lockMinutes.max) })}
             >
               <input
                 type="number"
@@ -104,20 +103,17 @@ export default async function SecuritySettingsPage() {
               />
             </Field>
           </div>
-          <p className="mt-3 text-xs text-(--ink-soft)">
-            ตั้งสั้นเกินไปคนเดารหัสจะลองได้เรื่อย ๆ · ตั้งยาวเกินไปพนักงานที่พิมพ์ผิด
-            จะทำงานไม่ได้ทั้งกะ · แอดมินปลดล็อกให้ก่อนครบเวลาได้ที่หน้าผู้ใช้งาน
-          </p>
+          <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k844")}</p>
         </SectionCard>
 
         <SectionCard
-          title="รหัสผ่านและอายุการเข้าสู่ระบบ"
-          description="มีผลกับการตั้งรหัสใหม่และการเข้าระบบครั้งถัดไป ไม่ย้อนหลัง"
+          title={tx.raw("k845")}
+          description={tx.raw("k846")}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
-              label="รหัสผ่านสั้นสุดกี่ตัวอักษร"
-              hint={`ค่าเริ่มต้น ${SECURITY_DEFAULTS.passwordMinLength} · ตั้งได้ ${SECURITY_LIMITS.passwordMinLength.min}–${SECURITY_LIMITS.passwordMinLength.max}`}
+              label={tx.raw("k847")}
+              hint={tx("k842", { p0: String(SECURITY_DEFAULTS.passwordMinLength), p1: String(SECURITY_LIMITS.passwordMinLength.min), p2: String(SECURITY_LIMITS.passwordMinLength.max) })}
             >
               <input
                 type="number"
@@ -130,15 +126,12 @@ export default async function SecuritySettingsPage() {
               />
             </Field>
           </div>
-          <p className="mt-3 text-xs text-(--ink-soft)">
-            มีผลกับการตั้งรหัสใหม่เท่านั้น — รหัสเดิมที่สั้นกว่าเกณฑ์ใหม่ยังใช้เข้าระบบได้
-            จนกว่าเจ้าตัวจะเปลี่ยนเอง (ถ้าบังคับทันทีจะมีคนเข้าระบบไม่ได้โดยไม่รู้ตัว)
-          </p>
+          <p className="mt-3 text-xs text-(--ink-soft)">{tx.raw("k848")}</p>
         </SectionCard>
 
         <SectionCard
-          title="ยืนยันตัวตน 2 ชั้น (2FA)"
-          description="ทุกคนเปิดใช้เองได้อยู่แล้วที่ บัญชีของฉัน › ความปลอดภัย — ตรงนี้เลือกว่าบทบาทไหนต้องเปิด"
+          title={tx.raw("k8")}
+          description={tx.raw("k849")}
         >
           <div className="grid gap-2 sm:grid-cols-2">
             {usedRoles.map((r) => {
@@ -155,8 +148,7 @@ export default async function SecuritySettingsPage() {
                   <span className="min-w-0">
                     <span className="block font-medium">{r.code === "CEO" ? boss : r.name}</span>
                     <span className="block text-xs text-(--ink-soft)">
-                      {st.total} คน · เปิด 2 ชั้นแล้ว {st.ready} คน
-                    </span>
+                      {st.total}{tx.raw("k850")}{st.ready}{tx.raw("k851")}</span>
                   </span>
                 </label>
               );
@@ -164,56 +156,49 @@ export default async function SecuritySettingsPage() {
           </div>
           <Explain
             rows={[
-              ["คืออะไร", "ตอนเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน ต้องพิมพ์เลข 6 หลักจากแอปในมือถือของตัวเองเพิ่มอีกขั้น รหัสผ่านหลุดอย่างเดียวคนอื่นจึงเข้าไม่ได้"],
-              ["ไม่ติ๊กเลย", "ไม่บังคับใคร ใครอยากใช้ก็เปิดเองได้ ใครไม่เปิดก็เข้าระบบแบบเดิม"],
-              ["ติ๊กบทบาทไหน", "คนในบทบาทนั้นที่ยังไม่ได้เปิด จะถูกพาไปหน้าตั้งค่าทันทีที่เปิดระบบ ใช้เวลาราว 2 นาที ตั้งเสร็จใช้งานต่อได้เลย ระหว่างยังไม่ตั้ง เปิดหน้าจัดการเงินเดือนไม่ได้"],
+              [tx.raw("k852"), tx.raw("k853")],
+              [tx.raw("k854"), tx.raw("k855")],
+              [tx.raw("k856"), tx.raw("k857")],
               [
-                "ก่อนติ๊ก",
-                <>
-                  บอกคนในบทบาทนั้นล่วงหน้า และให้โหลดแอป Google Authenticator หรือ Microsoft Authenticator ไว้ก่อน{" "}
-                  <strong className="text-(--ink)">ติ๊กแล้วมีผลทันทีที่บันทึก</strong>
+                tx.raw("k858"),
+                <>{tx.raw("k859")}{" "}
+                  <strong className="text-(--ink)">{tx.raw("k860")}</strong>
                 </>,
               ],
-              ["มือถือหาย", "ใช้รหัสสำรองที่ได้ตอนเปิด หรือให้ผู้ดูแลกดล้างยืนยันตัวตน 2 ชั้น ที่หน้าผู้ใช้งานของคนนั้น"],
-              ["เข้าทาง LINE", "ไม่ถามเลข 6 หลัก เพราะต้องถือมือถือที่ล็อกอิน LINE ของตัวเองอยู่แล้ว"],
+              [tx.raw("k861"), tx.raw("k862")],
+              [tx.raw("k863"), tx.raw("k864")],
             ]}
           />
         </SectionCard>
 
         <SectionCard
-          title="ระหว่างใช้งาน"
-          description="ปิดไว้ทั้งหมดเป็นค่าเริ่มต้น — เปิดเฉพาะที่เหมาะกับบริษัท"
+          title={tx.raw("k865")}
+          description={tx.raw("k866")}
         >
           <div className="grid gap-3">
             <label className={checkRow}>
               <input type="checkbox" name="requireCurrentPassword" defaultChecked={s.requireCurrentPassword} className={checkBox} />
               <span>
-                <span className="block font-medium">เปลี่ยนรหัสผ่านต้องกรอกรหัสปัจจุบันก่อน</span>
+                <span className="block font-medium">{tx.raw("k867")}</span>
                 <span className="mt-1 block text-xs text-(--ink-soft)">
-                  <strong className="text-(--ink)">เปิดแล้ว:</strong> หน้าเปลี่ยนรหัสผ่านมีช่องรหัสผ่านปัจจุบันเพิ่ม
-                  คนที่หยิบเครื่องที่ล็อกอินค้างไว้จึงเปลี่ยนรหัสยึดบัญชีไม่ได้
-                </span>
+                  <strong className="text-(--ink)">{tx.raw("k868")}</strong>{tx.raw("k869")}</span>
                 <span className="block text-xs text-(--ink-soft)">
-                  <strong className="text-(--ink)">ข้อเสีย:</strong> คนที่ลืมรหัสเปลี่ยนเองไม่ได้ ต้องให้ผู้ดูแลตั้งรหัสใหม่ให้
-                </span>
+                  <strong className="text-(--ink)">{tx.raw("k870")}</strong>{tx.raw("k871")}</span>
               </span>
             </label>
             <label className={checkRow}>
               <input type="checkbox" name="notifyNewDevice" defaultChecked={s.notifyNewDevice} className={checkBox} />
               <span>
-                <span className="block font-medium">แจ้งเจ้าของบัญชีเมื่อเข้าสู่ระบบจากอุปกรณ์ใหม่</span>
+                <span className="block font-medium">{tx.raw("k872")}</span>
                 <span className="mt-1 block text-xs text-(--ink-soft)">
-                  <strong className="text-(--ink)">เปิดแล้ว:</strong> เมื่อบัญชีถูกเข้าจากเครื่องหรือเบราว์เซอร์ชนิดที่ไม่เคยใช้
-                  เจ้าของบัญชีได้แจ้งเตือน ถ้าไม่ใช่ตัวเองจะรู้ทันที
-                </span>
+                  <strong className="text-(--ink)">{tx.raw("k868")}</strong>{tx.raw("k873")}</span>
                 <span className="block text-xs text-(--ink-soft)">
-                  <strong className="text-(--ink)">ไม่เปิด:</strong> ไม่แจ้งเตือน แต่ยังบันทึกไว้ให้ผู้ดูแลดูได้ที่ ประวัติการใช้งาน
-                </span>
+                  <strong className="text-(--ink)">{tx.raw("k874")}</strong>{tx.raw("k875")}</span>
               </span>
             </label>
             <Field
-              label="ออกจากระบบเองเมื่อไม่ได้ใช้งาน (นาที)"
-              hint={`0 = ไม่ใช้ (แบบเดิม) · ตั้งได้ ${IDLE_LOGOUT_LIMITS.min}–${IDLE_LOGOUT_LIMITS.max} นาที`}
+              label={tx.raw("k876")}
+              hint={tx("k877", { p0: String(IDLE_LOGOUT_LIMITS.min), p1: String(IDLE_LOGOUT_LIMITS.max) })}
             >
               <input
                 type="number"
@@ -227,69 +212,56 @@ export default async function SecuritySettingsPage() {
             </Field>
             <Explain
               rows={[
-                ["ใส่ 0", "ไม่ใช้ ล็อกอินค้างไว้ได้เหมือนเดิม"],
-                ["ใส่ตัวเลข", "ไม่แตะหน้าจอครบจำนวนนาทีนั้น ระบบออกจากระบบให้เอง มีกล่องเตือนนับถอยหลัง 1 นาทีก่อน กดใช้งานต่อได้"],
-                ["มีผลกับ", "ทุกคนในบริษัท ทั้งคอมและมือถือ ยกเว้นหน้าลงเวลาในแอป LINE"],
-                ["ควรรู้", "ปิดแอปมือถือทิ้งไว้นานเกินเวลานี้ เปิดใหม่ต้องเข้าสู่ระบบใหม่ทุกครั้ง ข้อมูลที่พิมพ์ค้างไว้และยังไม่บันทึกจะหาย ส่วนตอนโทรหรือดูวิดีโอไม่นับว่าไม่ได้ใช้งาน"],
-                ["แนะนำ", "เครื่องที่ใช้ร่วมกันหลายคน 15–30 นาที ถ้าทุกคนใช้เครื่องตัวเอง ไม่ต้องตั้งก็ได้"],
+                [tx.raw("k878"), tx.raw("k879")],
+                [tx.raw("k880"), tx.raw("k881")],
+                [tx.raw("k882"), tx.raw("k883")],
+                [tx.raw("k884"), tx.raw("k885")],
+                [tx.raw("k886"), tx.raw("k887")],
               ]}
             />
           </div>
         </SectionCard>
 
         <SectionCard
-          title="จำกัดที่ที่เปิดหน้าจัดการเงินเดือนได้"
-          description="เว้นว่าง = เปิดได้จากทุกที่ (แบบเดิม)"
+          title={tx.raw("k888")}
+          description={tx.raw("k889")}
         >
           <Field
-            label="IP ที่อนุญาต (บรรทัดละ 1 รายการ)"
-            hint="เว้นว่าง = ไม่จำกัด · ลงท้าย * ได้ เช่น 203.0.113.*"
+            label={tx.raw("k890")}
+            hint={tx.raw("k891")}
           >
             <textarea
               name="salaryAllowedIps"
               defaultValue={s.salaryAllowedIps.join("\n")}
               rows={3}
               spellCheck={false}
-              placeholder="เช่น 203.0.113.25"
+              placeholder={tx.raw("k892")}
               className={`${inputClass} h-auto py-2 font-mono`}
             />
           </Field>
-          <p className="mt-2 text-sm text-(--ink)">
-            IP ของคุณตอนนี้: <strong className="font-mono">{myIp || "ไม่ทราบ"}</strong>
-            <span className="text-xs text-(--ink-soft)"> (นั่งอยู่ที่ออฟฟิศ ใส่เลขนี้ได้เลย)</span>
+          <p className="mt-2 text-sm text-(--ink)">{tx.raw("k893")}<strong className="font-mono">{myIp || tx.raw("k894")}</strong>
+            <span className="text-xs text-(--ink-soft)">{tx.raw("k895")}</span>
           </p>
           <Explain
             rows={[
-              ["IP คืออะไร", "เลขประจำเครือข่ายอินเทอร์เน็ต ทุกเครื่องที่ต่อ Wi-Fi ออฟฟิศเดียวกันจะเป็นเลขเดียวกัน"],
-              ["ใส่แล้ว", "หน้าจัดการเงินเดือน สลิปของคนอื่น และไฟล์ส่งออก เปิดได้เฉพาะจากเครือข่ายในรายการ คนที่อยู่นอกรายการเห็นข้อความบอกเหตุผล และยังดูสลิปของตัวเองได้"],
-              ["ไม่กระทบ", "สิทธิ์ของแต่ละคนยังอยู่ครบ กลับมาใช้เครือข่ายในรายการก็เห็นเมนูเดิมทันที พนักงานทั่วไปไม่เกี่ยวเลย"],
+              [tx.raw("k896"), tx.raw("k897")],
+              [tx.raw("k898"), tx.raw("k899")],
+              [tx.raw("k900"), tx.raw("k901")],
               [
-                "ระวัง",
-                <>
-                  ใช้ได้เฉพาะออฟฟิศที่มี <strong className="text-(--ink)">IP คงที่</strong> ถามผู้ให้บริการอินเทอร์เน็ตก่อน
-                  เน็ตบ้านและเน็ตมือถือเลขเปลี่ยนเอง วันที่เลขเปลี่ยนจะเปิดหน้าเงินเดือนไม่ได้จนกว่าจะมาแก้ที่นี่
-                </>,
+                tx.raw("k902"),
+                <>{tx.raw("k903")}<strong className="text-(--ink)">{tx.raw("k904")}</strong>{tx.raw("k905")}</>,
               ],
-              ["ตั้งผิด", "แก้หรือลบได้ที่หน้านี้เสมอ หน้านี้ไม่ถูกจำกัดด้วย IP"],
+              [tx.raw("k906"), tx.raw("k907")],
             ]}
           />
           {myIpBlocked && (
-            <p role="alert" className="mt-2 rounded-(--radius) border border-(--tone-warn) p-2 text-xs text-(--ink)">
-              ⚠ IP ของคุณตอนนี้ไม่อยู่ในรายการ — คุณเปิดหน้าจัดการเงินเดือนจากที่นี่ไม่ได้
-            </p>
+            <p role="alert" className="mt-2 rounded-(--radius) border border-(--tone-warn) p-2 text-xs text-(--ink)">{tx.raw("k908")}</p>
           )}
         </SectionCard>
 
         <Card className="p-4">
-          <p className="mb-3 text-xs text-(--ink-soft)">
-            การจำกัดจำนวนครั้งต่อ IP (10 ครั้ง/นาที) ตั้งที่นี่ไม่ได้โดยตั้งใจ —
-            ด่านนั้นทำงานก่อนระบบจะรู้ว่าอีเมลที่ส่งมาเป็นของบริษัทไหน
-            ถ้าตั้งรายบริษัทได้ คนยิงสุ่มรหัสจะเลี่ยงด้วยการส่งอีเมลของบริษัท
-            ที่ตั้งค่าหลวมที่สุด
-          </p>
-          <Button type="submit" className="w-full sm:w-40">
-            บันทึกการตั้งค่า
-          </Button>
+          <p className="mb-3 text-xs text-(--ink-soft)">{tx.raw("k909")}</p>
+          <Button type="submit" className="w-full sm:w-40">{tx.raw("k910")}</Button>
         </Card>
       </form>
     </AppScaffold>

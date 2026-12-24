@@ -25,6 +25,8 @@ import { PendingBand, usePendingFor } from "@/modules/notifications/pending-for-
 import type { NotifCategory } from "@/modules/notifications/types";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 export interface BoardPo {
   id: string;
@@ -76,6 +78,8 @@ const PHASE_ICON: Record<string, typeof FileEdit> = {
 };
 
 function PoCard({ po }: { po: BoardPo }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const PhaseIcon = PHASE_ICON[po.phase.label] ?? FileEdit;
   // มีแจ้งเตือนที่ยังไม่อ่านของใบนี้ = พื้นแดงอ่อน + ป้ายบอกเรื่อง (ผู้ใช้ขอ 18/10/2569 "พื้นการ์ดเป็นสีแดง")
   const pending = usePendingFor(po.id, PO_CATEGORIES);
@@ -95,8 +99,7 @@ function PoCard({ po }: { po: BoardPo }) {
               className="inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-0.5 text-[10px]"
               style={{ color: "#B91C1C", backgroundColor: "#FEF2F2", border: "1px solid #FECACA" }}
             >
-              <AlertTriangle className="h-2.5 w-2.5" /> ฉุกเฉิน
-            </span>
+              <AlertTriangle className="h-2.5 w-2.5" />{tx.raw("m520")}</span>
           )}
           <span
             className="shrink-0 rounded-full px-2 py-0.5 text-[11px]"
@@ -106,7 +109,7 @@ function PoCard({ po }: { po: BoardPo }) {
               border: `1px solid ${po.statusColor}4d`,
             }}
           >
-            {po.statusLabel}
+            {labelIn(en, po.statusLabel)}
           </span>
         </div>
 
@@ -125,12 +128,12 @@ function PoCard({ po }: { po: BoardPo }) {
         )}
         {po.itemCount > 0 && (
           <p className="mt-1 text-xs text-(--ink-soft)">
-            {po.itemCount} รายการ • ฿{po.totalPrice.toFixed(0)}
+            {po.itemCount}{tx.raw("m608")}{po.totalPrice.toFixed(0)}
           </p>
         )}
         {po.assigneeName && (
           <p className="mt-1 inline-flex items-center gap-1 text-xs" style={{ color: "#1D4ED8" }}>
-            <UserCog className="h-3 w-3" /> ผู้ซื้อ: {po.assigneeName}
+            <UserCog className="h-3 w-3" />{tx.raw("m609")}{po.assigneeName}
           </p>
         )}
         {po.receiverName && (
@@ -138,16 +141,16 @@ function PoCard({ po }: { po: BoardPo }) {
             className="mt-1 inline-flex items-center gap-1 text-xs"
             style={{ color: "#0F766E" }}
           >
-            <PackageCheck className="h-3 w-3" /> ผู้รับของ: {po.receiverName}
+            <PackageCheck className="h-3 w-3" />{tx.raw("m610")}{po.receiverName}
           </p>
         )}
 
         <p className="mt-1.5 flex items-center gap-1 truncate text-xs text-(--ink-soft)">
           <PhaseIcon className="h-3 w-3 shrink-0" style={{ color: po.phase.color }} />
           <span style={{ color: po.phase.color, fontWeight: 600 }}>
-            {po.phase.label} ·
+            {labelIn(en, po.phase.label)} ·
           </span>
-          <span className="text-(--ink)">{po.phase.who}</span>
+          <span className="text-(--ink)">{labelIn(en, po.phase.who)}</span>
           <span>· {po.phase.when}</span>
         </p>
       </Card>
@@ -156,6 +159,8 @@ function PoCard({ po }: { po: BoardPo }) {
 }
 
 function ReturnCard({ r }: { r: BoardReturn }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   return (
     <Link href={`/maintenance/purchase-orders/returns/${r.id}`} className="block">
       <Card className="p-3 transition-colors hover:bg-(--bg-soft)">
@@ -171,11 +176,11 @@ function ReturnCard({ r }: { r: BoardReturn }) {
               border: `1px solid ${r.statusColor}4d`,
             }}
           >
-            {r.statusLabel}
+            {labelIn(en, r.statusLabel)}
           </span>
         </div>
         <p className="mt-1 text-xs text-(--ink-soft)">
-          {r.itemLabel} ×{r.qty} • {r.problemLabel}
+          {labelIn(en, r.itemLabel)} ×{r.qty} • {labelIn(en, r.problemLabel)}
         </p>
         {r.propertyName && (
           <p className="mt-1 inline-flex items-center gap-1 text-xs text-(--ink-soft)">
@@ -237,6 +242,8 @@ export function PoBoard({
   /** true = ผู้ดูแล/เห็นทั้งบริษัท — เลือกดูรายคนได้ · false = พนักงานทั่วไป มีแค่ "ของฉัน" */
   canPickPeople?: boolean;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const ceo = useCeoTitle();
   // ?tab=returns มาจากตอนเพิ่ง "แจ้งคืน" เสร็จ (ดู actions.ts) — คืนของที่เพิ่ง
   // แจ้งยังไม่จบเรื่อง จึงอยู่แท็บ "ดำเนินการ" ไม่ใช่แท็บที่ 5 ที่ไม่มีแล้ว
@@ -289,7 +296,7 @@ export function PoBoard({
         ((canPickPeople && people.length > 0) || !!currentUserId) &&
         createPortal(
           <PersonFilter
-            label="ผู้รับผิดชอบ"
+            label={tx.raw("m71")}
             value={person}
             onChange={setPerson}
             people={people}
@@ -315,7 +322,7 @@ export function PoBoard({
                 fontWeight: tab === i ? 700 : 400,
               }}
             >
-              {label}
+              {labelIn(en, label)}
               {counts[i]! > 0 && (
                 <span
                   className="rounded-full px-1.5 text-[10px] font-bold text-white"
@@ -335,9 +342,7 @@ export function PoBoard({
             const rets = returnsOf(returns, key);
             if (pos.length === 0 && rets.length === 0) {
               return (
-                <p className="py-10 text-center text-sm text-(--ink-soft)">
-                  ไม่มีรายการ
-                </p>
+                <p className="py-10 text-center text-sm text-(--ink-soft)">{tx.raw("m611")}</p>
               );
             }
             return (
@@ -361,10 +366,10 @@ export function PoBoard({
               <c.Icon className="h-4 w-4 shrink-0" style={{ color: c.color }} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold" style={{ color: c.color }}>
-                  {c.title}
+                  {labelIn(en, c.title)}
                 </p>
                 <p className="truncate text-[11px]" style={{ color: `${c.color}b3` }}>
-                  {ceoText(c.subtitle, ceo)}
+                  {labelIn(en, ceoText(c.subtitle, ceo))}
                 </p>
               </div>
               <span
@@ -376,9 +381,7 @@ export function PoBoard({
             </div>
             <div className="flex flex-col gap-2">
               {buckets[c.key]!.length === 0 && returnsOf(returns, c.key).length === 0 ? (
-                <p className="px-2 py-4 text-center text-xs text-(--ink-soft)">
-                  ไม่มีรายการ
-                </p>
+                <p className="px-2 py-4 text-center text-xs text-(--ink-soft)">{tx.raw("m611")}</p>
               ) : (
                 <>
                   {buckets[c.key]!.map((po) => <PoCard key={po.id} po={po} />)}

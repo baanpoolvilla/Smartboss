@@ -7,6 +7,7 @@ import { SettingsSubnav } from "@/modules/hr/components/design-kit";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { PerformanceSettingsForm } from "@/modules/admin/components/performance-settings-form";
 import { ScorePeriodForm } from "@/modules/admin/components/score-period-form";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * เกณฑ์คะแนนผลงาน ในหน้าตั้งค่าของระบบบุคคล — เดิมเมนูนี้ลิงก์ออกไปหลังบ้าน
@@ -18,6 +19,7 @@ import { ScorePeriodForm } from "@/modules/admin/components/score-period-form";
 export const dynamic = "force-dynamic";
 
 export default async function HrScoringSettingsPage() {
+  const tx = await getTx("people.page");
   const session = await requireOrg();
   const _data = await readData("hr.settingsScoring", {  });
   const {  } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
@@ -25,7 +27,7 @@ export default async function HrScoringSettingsPage() {
 
   return (
     <HrPage
-      title="เกณฑ์คะแนน"
+      title={tx.raw("k996")}
       backHref="/hr/settings"
       permission={ADMIN_PERMS.performanceSettingManage}
       load={async () => {

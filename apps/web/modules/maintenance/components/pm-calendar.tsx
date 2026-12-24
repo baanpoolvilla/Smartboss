@@ -45,6 +45,8 @@ import {
   type PmStatusKey,
   type YearMonth,
 } from "@/modules/maintenance/lib/pm-calendar";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 /** สถานะ PM — สี/ไอคอน/คำอธิบาย (ตรรกะการตัดสินอยู่ที่ lib/pm-calendar.ts) */
 export const PM_STATUS: Record<
@@ -225,6 +227,8 @@ export function PmCalendar({
   /** เวลาทำของใบรอบ (วัน) */
   windowDays?: number;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const [ym, setYm] = useState<YearMonth>(() => monthOfIso(todayIso));
   const [pick, setPick] = useState<
     { kind: "day"; iso: string } | { kind: "overdue" } | { kind: "awaiting" }
@@ -328,22 +332,22 @@ export function PmCalendar({
   const panel: { title: string; rows: PmRow[]; empty: string } =
     pick.kind === "overdue"
       ? {
-          title: `เกินกำหนด (${overdue.length})`,
+          title: tx("m381", { p0: String(overdue.length) }),
           rows: overdue,
-          empty: "ไม่มีงานเกินกำหนด",
+          empty: tx.raw("m382"),
         }
       : pick.kind === "awaiting"
         ? {
-            title: `รอนัดวัน (${awaiting.length})`,
+            title: tx("m383", { p0: String(awaiting.length) }),
             rows: awaiting,
-            empty: "ไม่มีงานที่รอนัดวัน",
+            empty: tx.raw("m384"),
           }
         : {
             title: `${shortThaiDate(pick.iso)}${
-              pick.iso === todayIso ? " (วันนี้)" : ""
+              pick.iso === todayIso ? tx.raw("m385") : ""
             }`,
             rows: [...new Map(occOfPick.map((o) => [o.row.id, o.row])).values()],
-            empty: "ไม่มีงาน PM ในวันที่เลือก",
+            empty: tx.raw("m386"),
           };
 
   const chipStyle = (active: boolean) =>
@@ -360,7 +364,7 @@ export function PmCalendar({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            aria-label="เดือนก่อนหน้า"
+            aria-label={tx.raw("m387")}
             onClick={() => setYm(shiftMonth(ym, -1))}
             className="rounded-full p-2 text-(--app-strong) hover:bg-(--bg-soft)"
           >
@@ -371,7 +375,7 @@ export function PmCalendar({
           </h2>
           <button
             type="button"
-            aria-label="เดือนถัดไป"
+            aria-label={tx.raw("m388")}
             onClick={() => setYm(shiftMonth(ym, 1))}
             className="rounded-full p-2 text-(--app-strong) hover:bg-(--bg-soft)"
           >
@@ -387,13 +391,10 @@ export function PmCalendar({
             setYm(monthOfIso(todayIso));
             setPick({ kind: "day", iso: todayIso });
           }}
-        >
-          วันนี้
-        </Button>
+        >{tx.raw("m389")}</Button>
 
         <span className="text-xs text-(--ink-soft)">
-          {visible.length} แผน PM
-        </span>
+          {visible.length}{tx.raw("m390")}</span>
 
         {canManage && (
           <Button
@@ -403,8 +404,7 @@ export function PmCalendar({
             className="ml-auto"
             onClick={() => setBatchOpen(true)}
           >
-            <Layers className="h-4 w-4" /> รวมใบงาน
-          </Button>
+            <Layers className="h-4 w-4" />{tx.raw("m391")}</Button>
         )}
       </div>
 
@@ -420,9 +420,7 @@ export function PmCalendar({
               }}
               className="rounded-full border px-3 py-1 text-xs"
               style={chipStyle(group === null && propertyId === null)}
-            >
-              ทุกโครงการ
-            </button>
+            >{tx.raw("m392")}</button>
             {groups.map((g) => (
               <button
                 key={g}
@@ -445,9 +443,7 @@ export function PmCalendar({
                 onClick={() => setPropertyId(null)}
                 className="rounded-full border px-3 py-1 text-xs"
                 style={chipStyle(propertyId === null)}
-              >
-                ทุกหลังในโครงการ
-              </button>
+              >{tx.raw("m393")}</button>
               {propertiesInGroup.map((p) => (
                 <button
                   key={p.id}
@@ -503,14 +499,12 @@ export function PmCalendar({
       {locking && (
         <Card className="mb-3 flex flex-col gap-2 p-3" style={{ borderColor: "#1D4ED8", backgroundColor: "#E8EFFD" }}>
           <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: "#1D4ED8" }}>
-            <Lock className="h-4 w-4" aria-hidden="true" /> ล็อกวันของ “{locking.title}”
+            <Lock className="h-4 w-4" aria-hidden="true" />{tx.raw("m394")}{locking.title}”
           </div>
-          <p className="text-xs text-(--ink-soft)">
-            กดวันบนปฏิทินเพื่อเลือกหรือเอาออก วันที่เลือกจะซ้ำทุกปีตามเดือน-วันนั้น (เช่น ล้างแอร์ 3 ครั้งต่อปี เลือก 3 มี.ค. · 3 ก.ย. · 3 ธ.ค.) เปลี่ยนเดือนดูได้ตามปกติ
-          </p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m395")}</p>
           <div className="flex flex-wrap gap-1.5">
             {locking.dates.length === 0 ? (
-              <span className="text-xs text-(--ink-soft)">ยังไม่ได้เลือกวัน</span>
+              <span className="text-xs text-(--ink-soft)">{tx.raw("m396")}</span>
             ) : (
               locking.dates.map((d) => (
                 <button
@@ -519,7 +513,7 @@ export function PmCalendar({
                   onClick={() => toggleLockDay(`2024-${d}`)}
                   className="rounded-full border px-2.5 py-0.5 text-xs font-semibold"
                   style={{ color: "#1D4ED8", borderColor: "#1D4ED8", backgroundColor: "#fff" }}
-                  aria-label={`เอาวัน ${mdLabel(d)} ออก`}
+                  aria-label={tx("m397", { p0: String(mdLabel(d)) })}
                 >
                   {mdLabel(d)} ✕
                 </button>
@@ -529,15 +523,11 @@ export function PmCalendar({
           {lockError && <p className="text-xs" style={{ color: "#B91C1C" }}>{lockError}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" disabled={lockPending || locking.dates.length === 0} onClick={() => saveLock(locking.dates)}>
-              {lockPending ? "กำลังบันทึก…" : `บันทึก (${locking.dates.length} วัน/ปี)`}
+              {lockPending ? tx.raw("saving") : tx("m398", { p0: String(locking.dates.length) })}
             </Button>
-            <Button type="button" size="sm" variant="ghost" disabled={lockPending} onClick={() => { setLocking(null); setLockError(null); }}>
-              ยกเลิก
-            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={lockPending} onClick={() => { setLocking(null); setLockError(null); }}>{tx.raw("m19")}</Button>
             {schedules.find((r) => r.id === locking.id)?.fixedDates.length ? (
-              <Button type="button" size="sm" variant="outline" disabled={lockPending} onClick={() => saveLock([])}>
-                เลิกล็อก กลับไปใช้ความถี่เดิม
-              </Button>
+              <Button type="button" size="sm" variant="outline" disabled={lockPending} onClick={() => saveLock([])}>{tx.raw("m399")}</Button>
             ) : null}
           </div>
         </Card>
@@ -581,7 +571,7 @@ export function PmCalendar({
                 type="button"
                 onClick={() => (locking ? toggleLockDay(cell.iso) : setPick({ kind: "day", iso: cell.iso }))}
                 aria-pressed={locking ? locking.dates.includes(cell.iso.slice(5)) : isPicked}
-                aria-label={`${shortThaiDate(cell.iso)} — ${occs.length} งาน PM`}
+                aria-label={tx("m400", { p0: String(shortThaiDate(cell.iso)), p1: String(occs.length) })}
                 className={`flex min-h-[62px] flex-col gap-1 p-1.5 text-left transition-colors sm:min-h-[94px] ${
                   i % 7 !== 0 ? "border-l border-(--line)" : ""
                 } ${i >= 7 ? "border-t border-(--line)" : ""} ${
@@ -604,7 +594,7 @@ export function PmCalendar({
                 </span>
                 {locked && (
                   <span className="flex items-center gap-0.5 text-[10px] font-semibold leading-none" style={{ color: "#1D4ED8" }}>
-                    <Lock className="h-3 w-3" aria-hidden="true" /> <span className="hidden sm:inline">ล็อก</span>
+                    <Lock className="h-3 w-3" aria-hidden="true" /> <span className="hidden sm:inline">{tx.raw("m401")}</span>
                   </span>
                 )}
 
@@ -634,7 +624,7 @@ export function PmCalendar({
                         key={`${o.row.id}-${o.kind}-${o.workOrderId ?? ""}`}
                         className="truncate rounded px-1 py-0.5 text-[10px] leading-tight"
                         style={{ backgroundColor: `${color}1a`, color, opacity: fadeOf(o) }}
-                        title={`${o.row.title} · ${o.row.propertyName} · ${OCC_LABEL[o.kind]}`}
+                        title={`${o.row.title} · ${o.row.propertyName} · ${labelIn(en, OCC_LABEL[o.kind])}`}
                       >
                         {o.kind === "done" ? "✓ " : ""}
                         {o.row.propertyName || o.row.title}
@@ -643,8 +633,7 @@ export function PmCalendar({
                   })}
                   {occs.length > 2 && (
                     <span className="px-1 text-[10px] text-(--ink-soft)">
-                      +{occs.length - 2} รายการ
-                    </span>
+                      +{occs.length - 2}{tx.raw("m130")}</span>
                   )}
                 </span>
               </button>
@@ -655,21 +644,19 @@ export function PmCalendar({
 
       {/* ─── คำอธิบายสี ─── */}
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-(--ink-soft)" title="ใบงานของรอบนั้นปิดแล้ว">
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: DONE_COLOR }} />
-          ✓ ทำแล้ว
-        </span>
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-(--ink-soft)" title={tx.raw("m402")}>
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: DONE_COLOR }} />{tx.raw("m403")}</span>
         {(Object.keys(PM_STATUS) as PmStatusKey[]).map((k) => (
           <span
             key={k}
-            title={PM_STATUS[k].hint}
+            title={labelIn(en, PM_STATUS[k].hint)}
             className="inline-flex items-center gap-1.5 text-[11px] text-(--ink-soft)"
           >
             <span
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: PM_STATUS[k].color }}
             />
-            {PM_STATUS[k].label}
+            {labelIn(en, PM_STATUS[k].label)}
           </span>
         ))}
       </div>
@@ -682,8 +669,7 @@ export function PmCalendar({
             className="rounded-full px-2.5 py-1 text-[11px] font-bold"
             style={{ backgroundColor: "#CCFBF1", color: "#0F766E" }}
           >
-            {panel.rows.length} รายการ
-          </span>
+            {panel.rows.length}{tx.raw("m130")}</span>
         )}
       </div>
 
@@ -700,12 +686,9 @@ export function PmCalendar({
             return (
             <div key={s.id} className="flex flex-col gap-1">
             {occ && (
-              <span className="self-start rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ color: occColor(occ, pick.kind === "day" ? pick.iso : todayIso), backgroundColor: `${occColor(occ, pick.kind === "day" ? pick.iso : todayIso)}1a` }}>
-                รอบวันนี้: {occ.kind === "done" ? "✓ " : ""}{OCC_LABEL[occ.kind]}
+              <span className="self-start rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={{ color: occColor(occ, pick.kind === "day" ? pick.iso : todayIso), backgroundColor: `${occColor(occ, pick.kind === "day" ? pick.iso : todayIso)}1a` }}>{tx.raw("m404")}{occ.kind === "done" ? "✓ " : ""}{labelIn(en, OCC_LABEL[occ.kind])}
                 {occ.workOrderId && (
-                  <a href={`/maintenance/work-orders/${occ.workOrderId}`} className="ml-1.5 underline">
-                    เปิดใบงาน
-                  </a>
+                  <a href={`/maintenance/work-orders/${occ.workOrderId}`} className="ml-1.5 underline">{tx.raw("m405")}</a>
                 )}
               </span>
             )}
@@ -729,7 +712,7 @@ export function PmCalendar({
       {/* ─── นัดวันครั้งถัดไป ─── */}
       {scheduling && (
         <Modal
-          title={`นัดวันครั้งที่ ${scheduling.roundsDone + 1}`}
+          title={tx("m406", { p0: String(scheduling.roundsDone + 1) })}
           onClose={() => setScheduling(null)}
           actions={
             <>
@@ -738,22 +721,16 @@ export function PmCalendar({
                 variant="ghost"
                 size="sm"
                 onClick={() => setScheduling(null)}
-              >
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="pm-schedule-next" size="sm">
-                บันทึก
-              </Button>
+              >{tx.raw("m19")}</Button>
+              <Button type="submit" form="pm-schedule-next" size="sm">{tx.raw("m300")}</Button>
             </>
           }
         >
           <form id="pm-schedule-next" action={scheduleNextAction}>
             <input type="hidden" name="id" value={scheduling.id} />
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">
-                วันที่นัดครั้งถัดไป
-              </span>
-              <FormDateField name="date" required minDate={todayBangkok()} aboveModal label="วันที่นัดครั้งถัดไป" />
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m407")}</span>
+              <FormDateField name="date" required minDate={todayBangkok()} aboveModal label={tx.raw("m407")} />
             </div>
           </form>
         </Modal>
@@ -762,7 +739,7 @@ export function PmCalendar({
       {/* ─── แก้ไข PM ─── */}
       {editing && (
         <Modal
-          title="แก้ไข PM"
+          title={tx.raw("m408")}
           onClose={() => setEditing(null)}
           actions={
             <>
@@ -771,12 +748,8 @@ export function PmCalendar({
                 variant="ghost"
                 size="sm"
                 onClick={() => setEditing(null)}
-              >
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="pm-edit" size="sm">
-                บันทึก
-              </Button>
+              >{tx.raw("m19")}</Button>
+              <Button type="submit" form="pm-edit" size="sm">{tx.raw("m300")}</Button>
             </>
           }
         >
@@ -785,7 +758,7 @@ export function PmCalendar({
             {/* วันที่เห็นตอนเปิดฟอร์ม — เซิร์ฟเวอร์เปลี่ยนวันกำหนดเฉพาะเมื่อผู้ใช้แก้ช่องนี้จริง (ดู updatePmAction) */}
             <input type="hidden" name="originalNextDueDate" value={editing.firstOpenRoundInput ?? editing.nextDueInput} />
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">ชื่องาน PM</span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m409")}</span>
               <input
                 name="title"
                 defaultValue={editing.title}
@@ -794,7 +767,7 @@ export function PmCalendar({
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">ความถี่</span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m410")}</span>
               <select
                 name="frequency"
                 defaultValue={
@@ -805,18 +778,18 @@ export function PmCalendar({
               >
                 {frequencyOptions.map((f) => (
                   <option key={f.value} value={f.value}>
-                    {f.label}
+                    {labelIn(en, f.label)}
                   </option>
                 ))}
               </select>
             </label>
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium text-(--ink)">
-                {editing.firstOpenRoundInput ? "ครบกำหนดรอบนี้" : "วันกำหนดถัดไป"}
+                {editing.firstOpenRoundInput ? tx.raw("m411") : tx.raw("m412")}
               </span>
               <FormDateField
                 aboveModal
-                label="วันกำหนด"
+                label={tx.raw("m413")}
                 name="nextDueDate"
                 defaultValue={editing.firstOpenRoundInput ?? editing.nextDueInput}
                 disabled={!!editing.firstOpenRoundInput && !editing.canMoveRounds}
@@ -824,7 +797,7 @@ export function PmCalendar({
                 minDate={(editing.firstOpenRoundInput ?? editing.nextDueInput) < todayBangkok() ? (editing.firstOpenRoundInput ?? editing.nextDueInput) : todayBangkok()}
               />
               {editing.openRoundLabels.length > 0 && (
-                <span className="text-xs text-(--ink-soft)" data-testid="pm-open-rounds-hint">{editing.canMoveRounds ? `ใบรอบ ${editing.openRoundLabels.join(", ")} เปิดอยู่ เปลี่ยนวันแล้วใบเลื่อนตาม รอบต่อไปนับจากวันที่เลือก` : editing.roundsHidden ? `ใบรอบ ${editing.openRoundLabels.join(", ")} เปิดอยู่ และมีใบที่คุณไม่มีสิทธิ์เห็น จึงแก้วันที่ไม่ได้ — ให้คนสร้างแผนหรือผู้ดูแลแก้ หรือให้ผู้รับผิดชอบกดขอเลื่อนในใบงาน` : `ใบรอบ ${editing.openRoundLabels.join(", ")} เปิดอยู่ แก้วันที่ได้เฉพาะคนสร้างแผนหรือผู้ดูแล ถ้าทำไม่ทันให้กดขอเลื่อนในใบงาน`}</span>
+                <span className="text-xs text-(--ink-soft)" data-testid="pm-open-rounds-hint">{editing.canMoveRounds ? tx("m414", { p0: String(editing.openRoundLabels.join(", ")) }) : editing.roundsHidden ? tx("m415", { p0: String(editing.openRoundLabels.join(", ")) }) : tx("m416", { p0: String(editing.openRoundLabels.join(", ")) })}</span>
               )}
             </div>
             <div className="flex flex-col gap-1" data-testid="pm-team">
@@ -837,7 +810,7 @@ export function PmCalendar({
                 withMemberDue={false}
                 withChecklist
               />
-              <span className="text-[11px] text-(--ink-soft)">มีผลกับใบรอบถัดไป · ใบที่เปิดอยู่แก้ทีมในใบเอง</span>
+              <span className="text-[11px] text-(--ink-soft)">{tx.raw("m417")}</span>
             </div>
             <label className="flex items-start gap-2.5 rounded-(--radius) border border-(--line) p-2.5">
               <input
@@ -848,16 +821,12 @@ export function PmCalendar({
                 className="mt-0.5 h-4 w-4"
               />
               <span>
-                <span className="block text-sm font-medium text-(--ink)">
-                  แผนนี้ไม่มีค่าใช้จ่าย
-                </span>
-                <span className="block text-xs text-(--ink-soft)">
-                  มีผลกับใบงานที่ระบบสร้างหลังจากนี้ ใบที่เปิดค้างอยู่ไม่เปลี่ยนตาม
-                </span>
+                <span className="block text-sm font-medium text-(--ink)">{tx.raw("m418")}</span>
+                <span className="block text-xs text-(--ink-soft)">{tx.raw("m419")}</span>
               </span>
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">รายละเอียด</span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m5")}</span>
               <textarea
                 name="description"
                 rows={2}
@@ -893,12 +862,14 @@ function AlertStrip({
   active: boolean;
   onClick: () => void;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      title={meta.hint}
+      title={labelIn(en, meta.hint)}
       className="inline-flex items-center gap-2 rounded-(--radius) border px-3 py-2 text-sm transition-colors"
       style={{
         borderColor: meta.color,
@@ -908,8 +879,8 @@ function AlertStrip({
       }}
     >
       <meta.Icon className="h-4 w-4" />
-      <span className="font-bold">{meta.label}</span>
-      <span className="tabular-nums">{count} รายการ</span>
+      <span className="font-bold">{labelIn(en, meta.label)}</span>
+      <span className="tabular-nums">{count}{tx.raw("m130")}</span>
     </button>
   );
 }
@@ -935,15 +906,17 @@ function PmDetailCard({
   earlyRoundAction?: (formData: FormData) => Promise<{ error?: string; id?: string }>;
   windowDays: number;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const status = pmStatusOf(s);
   const meta = PM_STATUS[status];
   const statusText = s.awaitingSchedule
-    ? "รอนัดวัน"
+    ? tx.raw("m420")
     : s.daysUntilDue < 0
-      ? `เกินกำหนด ${-s.daysUntilDue} วัน`
+      ? tx("m421", { p0: String(-s.daysUntilDue) })
       : s.daysUntilDue === 0
-        ? "ครบกำหนดวันนี้"
-        : `อีก ${s.daysUntilDue} วัน`;
+        ? tx.raw("m422")
+        : tx("m423", { p0: String(s.daysUntilDue) });
 
   const body = (
     <>
@@ -963,7 +936,7 @@ function PmDetailCard({
         {canManage && (
           <button
             type="button"
-            title="แก้ไข PM"
+            title={tx.raw("m408")}
             onClick={(e) => {
               e.preventDefault();
               onEdit();
@@ -983,23 +956,23 @@ function PmDetailCard({
         {s.mode === "limitedCount" ? (
           <Chip
             icon={<Hash className="h-3.5 w-3.5" />}
-            label={`ครั้งที่ ${s.roundsDone}/${s.totalRounds}`}
+            label={tx("m424", { p0: String(s.roundsDone), p1: String(s.totalRounds) })}
           />
         ) : (
           <Chip
             icon={<Repeat className="h-3.5 w-3.5" />}
-            label={s.frequencyLabel}
+            label={labelIn(en, s.frequencyLabel)}
           />
         )}
         {!s.awaitingSchedule && (
           <Chip
             icon={<CalendarCheck className="h-3.5 w-3.5" />}
-            label={s.openRoundLabels.length > 0 ? `รอบที่เปิดอยู่ ${s.openRoundLabels[0]} · รอบถัดไป ${s.nextDueLabel}` : s.nextDueLabel}
+            label={s.openRoundLabels.length > 0 ? tx("m425", { p0: String(s.openRoundLabels[0]), p1: String(s.nextDueLabel) }) : s.nextDueLabel}
           />
         )}
         <Chip
           icon={<Clock className="h-3.5 w-3.5" />}
-          label={`สร้างเมื่อ ${s.createdAtLabel}`}
+          label={tx("m426", { p0: String(s.createdAtLabel) })}
         />
         {s.assignedToName && (
           <Chip icon={<User className="h-3.5 w-3.5" />} label={s.groupMemberIds.length > 0 ? `${s.assignedToName} +${s.groupMemberIds.length}` : s.assignedToName} />
@@ -1028,7 +1001,7 @@ function PmDetailCard({
           className="mt-2 w-full"
           onClick={onSchedule}
         >
-          <CalendarCheck className="h-4 w-4" /> นัดวันครั้งที่ {s.roundsDone + 1}
+          <CalendarCheck className="h-4 w-4" />{tx.raw("m427")}{s.roundsDone + 1}
         </Button>
       )}
       {canManage &&
@@ -1042,8 +1015,7 @@ function PmDetailCard({
                 className="w-full"
                 style={{ color: meta.color, borderColor: meta.color }}
               >
-                <Plus className="h-4 w-4" /> สร้างใบงาน
-              </Button>
+                <Plus className="h-4 w-4" />{tx.raw("m428")}</Button>
             </Link>
           </div>
         )}
@@ -1056,28 +1028,24 @@ function PmDetailCard({
             href={`/maintenance/work-orders/${s.pendingWorkOrderId}`}
             className="mt-2 block rounded-(--radius) px-3 py-2 text-center text-xs underline-offset-2 hover:underline"
             style={{ backgroundColor: "#1565C014", color: "#1565C0" }}
-          >
-            มีใบงานรอดำเนินการอยู่แล้ว — เปิดดูใบงาน
-          </Link>
+          >{tx.raw("m429")}</Link>
         ) : (
           <p
             className="mt-2 rounded-(--radius) px-3 py-2 text-center text-xs"
             style={{ backgroundColor: "#1565C014", color: "#1565C0" }}
-          >
-            มีใบงานรอดำเนินการอยู่แล้ว
-          </p>
+          >{tx.raw("m430")}</p>
         )
       )}
 
       {s.fixedDates.length > 0 && (
         <p className="mt-2 flex items-start gap-1.5 text-xs" style={{ color: "#1D4ED8" }}>
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>ล็อกวันไว้: {s.fixedDates.map(mdLabel).join(" · ")} (ซ้ำทุกปี)</span>
+          <span>{tx.raw("m431")}{s.fixedDates.map(mdLabel).join(" · ")}{tx.raw("m432")}</span>
         </p>
       )}
       {canManage && onLock && (
         <Button type="button" variant="outline" className="mt-2 w-full" onClick={onLock}>
-          <Lock className="h-4 w-4" /> {s.fixedDates.length > 0 ? "แก้วันที่ล็อกจากปฏิทิน" : "ล็อกวันจากปฏิทิน"}
+          <Lock className="h-4 w-4" /> {s.fixedDates.length > 0 ? tx.raw("m433") : tx.raw("m434")}
         </Button>
       )}
 
@@ -1104,6 +1072,7 @@ function BatchWorkOrderDialog({
   selfIdForAssign: string | null;
   onClose: () => void;
 }) {
+  const tx = useTranslations("maint");
   const [picked, setPicked] = useState<string[]>([]);
 
   const sorted = [...candidates].sort((a, b) =>
@@ -1139,32 +1108,25 @@ function BatchWorkOrderDialog({
 
   return (
     <Modal
-      title="รวมใบงานจากหลาย PM"
+      title={tx.raw("m435")}
       wide
       onClose={onClose}
       actions={
         <>
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            ยกเลิก
-          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>{tx.raw("m19")}</Button>
           {selected.length > 0 ? (
             <Link href={href}>
-              <Button type="button" size="sm">
-                สร้างใบงาน ({selected.length})
+              <Button type="button" size="sm">{tx.raw("m436")}{selected.length})
               </Button>
             </Link>
           ) : (
-            <Button type="button" size="sm" disabled>
-              สร้างใบงาน
-            </Button>
+            <Button type="button" size="sm" disabled>{tx.raw("m437")}</Button>
           )}
         </>
       }
     >
       {sorted.length === 0 ? (
-        <p className="text-sm text-(--ink-soft)">
-          ไม่มี PM ที่สามารถรวมใบงานได้
-        </p>
+        <p className="text-sm text-(--ink-soft)">{tx.raw("m438")}</p>
       ) : (
         <div className="flex flex-col">
           {sorted.map((s) => (
@@ -1188,7 +1150,7 @@ function BatchWorkOrderDialog({
                 <span className="block text-(--ink)">{s.title}</span>
                 <span className="block text-xs text-(--ink-soft)">
                   {s.propertyName}
-                  {s.assetName ? ` · ${s.assetName}` : ""} · ครบกำหนด{" "}
+                  {s.assetName ? ` · ${s.assetName}` : ""}{tx.raw("m439")}{" "}
                   {s.nextDueLabel}
                 </span>
               </span>

@@ -3,15 +3,20 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React, { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
 
 // tsx รันเทสต์ด้วย JSX แบบเก่า (React.createElement) — Next ใช้แบบอัตโนมัติ จึงไม่ต้องมีตัวนี้ในโค้ดจริง
 (globalThis as { React?: typeof React }).React = React;
 
+import { messagesFor } from "../../../../lib/i18n";
 import { PmDatePicker, mdShort } from "../../components/pm-date-picker";
 import { cleanFixedDates, firstLockedRound } from "../pm-schedule";
 
 const noop = () => undefined;
-const render = (value: string[], today = "2026-12-21") => renderToStaticMarkup(createElement(PmDatePicker, { value, onChange: noop, today }));
+const render = (value: string[], today = "2026-12-21") => renderToStaticMarkup(
+  // ครอบแบบเดียวกับ app/layout.tsx — ข้อความมาจากไฟล์ภาษา (I18N ปิด = ไทย)
+  createElement(NextIntlClientProvider, { locale: "th", messages: messagesFor("th"), timeZone: "Asia/Bangkok", children: createElement(PmDatePicker, { value, onChange: noop, today }) }),
+);
 
 test("เปิดมาที่เดือนปัจจุบัน (พ.ศ.) และมีครบ 31 วันของ ธ.ค.", () => {
   const html = render([]);

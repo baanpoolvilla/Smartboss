@@ -9,6 +9,8 @@ import { FormDateField } from "@/modules/maintenance/components/form-date-field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/modules/report_task/components/ui/select";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 /**
  * ช่องของฟอร์มสร้างใบงานที่ต้องมี state ฝั่งเครื่อง (ผู้ใช้ 2/11/2569 "ให้เหมือนรูปแบบของ task")
  * ส่งค่าผ่าน input ชื่อเดิมทุกช่อง (dueDate, noExpense, openPr) — createWorkOrderAction ไม่ต้องแก้
@@ -23,6 +25,7 @@ import { useCeoTitle } from "@/lib/ceo-title-client";
  * (หัวข้อ/ผู้รับผิดชอบมี required ให้เบราว์เซอร์เตือนอยู่แล้ว ตรวจซ้ำกันพลาด)
  */
 export function WoRequiredGuard() {
+  const tx = useTranslations("maint");
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const form = ref.current?.closest("form");
@@ -31,18 +34,18 @@ export function WoRequiredGuard() {
       if (e.target !== form) return;
       const missing: { text: string; el: Element | null }[] = [];
       const title = form.querySelector<HTMLInputElement>('input[name="title"]');
-      if (!title?.value.trim()) missing.push({ text: "หัวข้องาน", el: title });
+      if (!title?.value.trim()) missing.push({ text: tx.raw("m4"), el: title });
       if (form.querySelectorAll('input[name="propertyIds"]').length === 0)
-        missing.push({ text: "บ้าน (อย่างน้อย 1 หลัง)", el: form.querySelector("[data-wo-field='house']") });
+        missing.push({ text: tx.raw("m70"), el: form.querySelector("[data-wo-field='house']") });
       const assignee = form.querySelector<HTMLSelectElement>('select[name="assignedTo"]');
-      if (assignee && !assignee.disabled && !assignee.value) missing.push({ text: "ผู้รับผิดชอบ", el: assignee });
+      if (assignee && !assignee.disabled && !assignee.value) missing.push({ text: tx.raw("m71"), el: assignee });
       // กำหนดส่งบังคับ (req 19/11/2569 "เปิดใบงานแล้วต้องบังคับให้เลือกวันจบงาน")
       const due = form.querySelector<HTMLInputElement>('input[name="dueDate"]');
-      if (due && !due.value) missing.push({ text: "กำหนดส่ง", el: form.querySelector("[data-wo-field='due']") });
+      if (due && !due.value) missing.push({ text: tx.raw("m72"), el: form.querySelector("[data-wo-field='due']") });
       if (missing.length === 0) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      toast.error("ยังสร้างใบแจ้งซ่อมไม่ได้ — ข้อมูลไม่ครบ", { description: `กรุณาใส่: ${missing.map((m) => m.text).join(", ")}` });
+      toast.error(tx.raw("m73"), { description: tx("m74", { p0: String(missing.map((m) => m.text).join(", ")) }) });
       missing[0]!.el?.scrollIntoView({ behavior: "smooth", block: "center" });
     };
     window.addEventListener("submit", onSubmit, true);
@@ -57,6 +60,7 @@ export function WoRequiredGuard() {
  * (class group-data-[private=1]/wo:hidden ในหน้า) · เซิร์ฟเวอร์บังคับซ้ำ: ผู้รับคือคนเปิด ไม่มี CC ไม่มีค่าใช้จ่าย
  */
 export function WoPrivateToggle() {
+  const tx = useTranslations("maint");
   const ceo = useCeoTitle();
   const [on, setOn] = useState(false);
   // ใบส่วนตัวแบบกลุ่ม (ผู้ใช้ 10/11/2569) — data-private="g": ช่องผู้รับผิดชอบกลับมาให้เลือกคนที่ทำด้วย, CC/ค่าใช้จ่ายยังซ่อน
@@ -79,21 +83,19 @@ export function WoPrivateToggle() {
       <label
         ref={ref}
         className={`flex w-fit cursor-pointer items-center gap-1.5 text-xs font-medium ${on ? "text-(--brand-navy)" : "text-(--ink-soft)"}`}
-        title={`ใบงานส่วนตัว — เห็นเฉพาะคุณกับ ${ceo} ไม่มีผลกับคะแนน`}
+        title={tx("m75", { p0: String(ceo) })}
       >
         <input
           type="checkbox"
           checked={on}
           onChange={(e) => apply(e.target.checked, false)}
-          aria-label="ใบงานส่วนตัว"
+          aria-label={tx.raw("m76")}
           className="h-4 w-4"
         />
-        <Lock className="h-3 w-3" aria-hidden="true" />
-        ส่วนตัว
-      </label>
+        <Lock className="h-3 w-3" aria-hidden="true" />{tx.raw("m77")}</label>
       {on && (
-        <div className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-(--line) bg-(--bg-soft) p-0.5" role="radiogroup" aria-label="ใบส่วนตัวแบบ">
-          {([[false, "คนเดียว"], [true, "ทำเป็นกลุ่ม"]] as const).map(([g, text]) => (
+        <div className="inline-flex h-7 items-center gap-0.5 rounded-lg border border-(--line) bg-(--bg-soft) p-0.5" role="radiogroup" aria-label={tx.raw("m78")}>
+          {([[false, tx.raw("m79")], [true, tx.raw("m80")]] as const).map(([g, text]) => (
             <button
               key={text}
               type="button"
@@ -110,8 +112,8 @@ export function WoPrivateToggle() {
       {on && (
         <span className="text-xs text-(--ink-soft)" data-testid="wo-private-hint">
           {asGroup
-            ? `ใบส่วนตัวแบบกลุ่ม · เลือกคนที่ทำด้วยที่ช่องผู้รับผิดชอบ (คุณอยู่ในใบเสมอ) · เห็นเฉพาะคนในใบกับ ${ceo} · ไม่หักคะแนน · คนในใบได้แจ้งเตือน`
-            : `กันลืมของคุณเอง · เห็นเฉพาะคุณกับ ${ceo} · ไม่หักคะแนน ไม่นับสถิติ ไม่แจ้งใคร`}
+            ? tx("m81", { p0: String(ceo) })
+            : tx("m82", { p0: String(ceo) })}
         </span>
       )}
       {on && <input type="hidden" name="isPrivate" value="1" />}
@@ -129,6 +131,8 @@ const WO_PRIORITIES = [
 
 /** ความสำคัญ — ป้ายเล็กท้ายหัวข้อ หน้าตาเดียวกับหน้าสร้างงาน (ผู้ใช้ 2/11/2569 "แก้ให้เหมือน task") */
 export function WoPriorityField({ defaultValue }: { defaultValue?: string }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const [value, setValue] = useState<string>(WO_PRIORITIES.some((p) => p.value === defaultValue) ? defaultValue! : "medium");
   const current = WO_PRIORITIES.find((p) => p.value === value) ?? WO_PRIORITIES[1];
   return (
@@ -136,20 +140,20 @@ export function WoPriorityField({ defaultValue }: { defaultValue?: string }) {
       <Select value={value} onValueChange={(v) => v && setValue(v as string)}>
         <SelectTrigger
           size="sm"
-          title="ความสำคัญ"
-          aria-label="ความสำคัญ"
+          title={tx.raw("m83")}
+          aria-label={tx.raw("m83")}
           className="h-7 w-auto shrink-0 gap-1 rounded-full border-transparent bg-transparent px-2 text-xs text-[var(--ink-soft)] shadow-none hover:border-[var(--line)] hover:bg-[var(--bg-soft)]"
         >
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: current.color }} />
           <Flag className="h-3 w-3" />
-          <SelectValue>{current.label}</SelectValue>
+          <SelectValue>{labelIn(en, current.label)}</SelectValue>
         </SelectTrigger>
         <SelectContent align="end" alignItemWithTrigger={false}>
           {WO_PRIORITIES.map((p) => (
             <SelectItem key={p.value} value={p.value}>
               <span className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
-                {p.label}
+                {labelIn(en, p.label)}
               </span>
             </SelectItem>
           ))}
@@ -162,31 +166,28 @@ export function WoPriorityField({ defaultValue }: { defaultValue?: string }) {
 
 /** วันครบกำหนด แสดง วัน/เดือน/ปี (ช่องวันที่ของเบราว์เซอร์ขึ้น mm/dd/yyyy ตามภาษาเครื่อง) */
 export function WoDueDateField({ defaultValue, minDate }: { defaultValue?: string; minDate: string }) {
+  const tx = useTranslations("maint");
   const [value, setValue] = useState(defaultValue ?? "");
   return (
     // เรียงแบบหน้าสร้างงาน: วันเริ่มซ้าย กำหนดส่งขวา (ผู้ใช้ 5/11/2569) · ใบงานไม่มีวันเริ่มให้ตั้ง ช่องซ้ายคือวันที่เปิดใบ แก้ไม่ได้
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs text-(--ink-soft)">วันที่เปิด</span>
+          <span className="text-xs text-(--ink-soft)">{tx.raw("m84")}</span>
           <div data-testid="wo-open-date">
-            <FormDateField value={minDate} disabled label="วันที่เปิด" className="h-10 gap-1.5 whitespace-nowrap px-2 text-[13px] max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm [&>svg:last-child]:hidden sm:[&>svg:last-child]:block" />
+            <FormDateField value={minDate} disabled label={tx.raw("m84")} className="h-10 gap-1.5 whitespace-nowrap px-2 text-[13px] max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm [&>svg:last-child]:hidden sm:[&>svg:last-child]:block" />
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-1" data-wo-field="due">
-          <span className="flex items-center justify-between gap-2 text-xs text-(--ink-soft)">
-            กำหนดส่ง *
-            {value && (
-              <button type="button" onClick={() => setValue("")} className="hover:underline">
-                ล้าง
-              </button>
+          <span className="flex items-center justify-between gap-2 text-xs text-(--ink-soft)">{tx.raw("m85")}{value && (
+              <button type="button" onClick={() => setValue("")} className="hover:underline">{tx.raw("m86")}</button>
             )}
           </span>
-          <FormDateField value={value} minDate={minDate} onChange={setValue} label="กำหนดส่ง" className="h-10 gap-1.5 whitespace-nowrap px-2 text-[13px] max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm [&>svg:last-child]:hidden sm:[&>svg:last-child]:block" />
+          <FormDateField value={value} minDate={minDate} onChange={setValue} label={tx.raw("m72")} className="h-10 gap-1.5 whitespace-nowrap px-2 text-[13px] max-[359px]:[&>svg]:hidden sm:px-3 sm:text-sm [&>svg:last-child]:hidden sm:[&>svg:last-child]:block" />
         </div>
       </div>
       <input type="hidden" name="dueDate" value={value} />
-      <span className="text-[11px] text-(--ink-soft)" data-testid="wo-due-hint">ต้องเลือกวันจบงาน · เลยกำหนดหักคะแนน</span>
+      <span className="text-[11px] text-(--ink-soft)" data-testid="wo-due-hint">{tx.raw("m87")}</span>
     </div>
   );
 }
@@ -208,6 +209,7 @@ export function WoAdvancedOptions({
   /** ผู้รับสำเนา — ย้ายมาจากแถวผู้รับผิดชอบ ให้แถวหลักไม่กินที่ (ผู้ใช้ 5/11/2569) */
   ccOptions: PickOption[];
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   const [ccCount, setCcCount] = useState(0);
   // คนที่เป็นผู้รับผิดชอบอยู่แล้วไม่ต้องอยู่ใน CC — ช่องอยู่คนละส่วนของฟอร์ม อ่านค่าจาก select
@@ -239,7 +241,7 @@ export function WoAdvancedOptions({
   // สร้างจากแผน PM ที่ตั้ง "ไม่มีค่าใช้จ่าย" ⇒ เลือกไว้ให้ก่อน (เปลี่ยนเองได้) — ดู pmPlansSkipExpense
   const [noExpense, setNoExpense] = useState(defaultNoExpense);
   const [openPr, setOpenPr] = useState(false);
-  const summary = [checklistSlotId && checkCount > 0 ? `เช็กลิสต์ ${checkCount} ข้อ` : null, ccCount > 0 ? `CC ${ccCount} คน` : null, noExpense ? "ไม่มีค่าใช้จ่าย" : null, openPr ? "เปิด PR ต่อ" : null].filter(Boolean).join(" · ");
+  const summary = [checklistSlotId && checkCount > 0 ? tx("m88", { p0: String(checkCount) }) : null, ccCount > 0 ? tx("m89", { p0: String(ccCount) }) : null, noExpense ? tx.raw("m90") : null, openPr ? tx.raw("m91") : null].filter(Boolean).join(" · ");
 
   return (
     <div ref={rootRef} className="flex flex-col gap-2">
@@ -250,7 +252,7 @@ export function WoAdvancedOptions({
         className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-(--line) bg-white px-3 py-1.5 text-[13px] font-semibold text-(--ink) hover:bg-(--bg-soft)"
       >
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-        {open ? "ซ่อนตัวเลือกขั้นสูง" : "ตัวเลือกขั้นสูง"}
+        {open ? tx.raw("m92") : tx.raw("m93")}
         {summary && <span className="font-normal text-(--ink-soft)">· {summary}</span>}
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
@@ -267,12 +269,12 @@ export function WoAdvancedOptions({
           <div className="contents group-data-[private=1]/wo:hidden group-data-[private=g]/wo:hidden">
           <MultiPicker
             name="ccUserIds"
-            title="เพิ่ม CC (แจ้งสำเนา)"
-            heading="CC (แจ้งสำเนา)"
+            title={tx.raw("m94")}
+            heading={tx.raw("m95")}
             boxed
-            hint="เลือกผู้รับสำเนาการแจ้งเตือน (LINE + in-app)"
-            emptyText="เลือก CC (ไม่บังคับ)"
-            addLabel="เพิ่ม CC"
+            hint={tx.raw("m96")}
+            emptyText={tx.raw("m97")}
+            addLabel={tx.raw("m98")}
             options={ccOptions}
             exclude={assignee ? [assignee] : []}
             chipBg="#FFF7ED"
@@ -280,11 +282,11 @@ export function WoAdvancedOptions({
             onChange={(ids) => setCcCount(ids.length)}
           />
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-(--ink-soft)">ค่าใช้จ่าย</span>
-            <div role="radiogroup" aria-label="ค่าใช้จ่าย" className="inline-flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
+            <span className="text-xs text-(--ink-soft)">{tx.raw("m99")}</span>
+            <div role="radiogroup" aria-label={tx.raw("m99")} className="inline-flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
               {[
-                { v: false, label: "มีค่าใช้จ่าย" },
-                { v: true, label: "ไม่มีค่าใช้จ่าย" },
+                { v: false, label: tx.raw("m100") },
+                { v: true, label: tx.raw("m90") },
               ].map((o) => (
                 <button
                   key={o.label}
@@ -302,15 +304,15 @@ export function WoAdvancedOptions({
                 </button>
               ))}
             </div>
-            <span className="text-[11px] text-(--ink-soft)">ไม่มีค่าใช้จ่าย = ปิดงานได้โดยไม่ต้องกรอกยอด</span>
+            <span className="text-[11px] text-(--ink-soft)">{tx.raw("m101")}</span>
           </div>
 
           {canOpenPr && (
             <label className="flex items-start gap-2.5">
               <input type="checkbox" checked={openPr} onChange={(e) => setOpenPr(e.target.checked)} className="mt-0.5 h-4 w-4" />
               <span>
-                <span className="block text-sm font-medium text-(--ink)">เปิด PR ขอซื้ออุปกรณ์ต่อเลย</span>
-                <span className="block text-xs text-(--ink-soft)">บันทึกแล้วพาไปหน้าเปิด PR</span>
+                <span className="block text-sm font-medium text-(--ink)">{tx.raw("m102")}</span>
+                <span className="block text-xs text-(--ink-soft)">{tx.raw("m103")}</span>
               </span>
             </label>
           )}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@smartboss/ui/components/button";
+import { useTranslations } from "next-intl";
 
 /**
  * ปุ่มลบผู้ใช้ — เมื่อคนนี้เป็นหัวหน้าแผนกอยู่ ต้องมีการ "ยืนยันจริง" ก่อนถึงจะ
@@ -22,6 +23,7 @@ export function DeleteUserButton({
   headOfCount: number;
   disabled?: boolean;
 }) {
+  const tx = useTranslations("people.ui");
   const [acknowledged, setAcknowledged] = useState(false);
 
   if (headOfCount > 0 && !acknowledged) {
@@ -34,15 +36,13 @@ export function DeleteUserButton({
         onClick={() => {
           if (
             confirm(
-              `"${userName}" เป็นหัวหน้าแผนกอยู่ ${headOfCount} แผนก — ลบแล้วแผนกนั้นจะไม่มีหัวหน้า ต้องการลบต่อไหม?`
+              tx("k778", { p0: String(userName), p1: String(headOfCount) })
             )
           ) {
             setAcknowledged(true);
           }
         }}
-      >
-        ลบผู้ใช้
-      </Button>
+      >{tx.raw("k779")}</Button>
     );
   }
 
@@ -55,13 +55,11 @@ export function DeleteUserButton({
         variant="danger"
         disabled={disabled}
         onClick={(e) => {
-          if (headOfCount === 0 && !confirm(`ต้องการลบผู้ใช้ "${userName}" ใช่หรือไม่? ข้อมูลนี้กู้คืนไม่ได้`)) {
+          if (headOfCount === 0 && !confirm(tx("k780", { p0: String(userName) }))) {
             e.preventDefault();
           }
         }}
-      >
-        ลบผู้ใช้
-      </Button>
+      >{tx.raw("k779")}</Button>
     </>
   );
 }

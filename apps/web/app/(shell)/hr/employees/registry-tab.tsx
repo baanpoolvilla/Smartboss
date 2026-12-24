@@ -17,6 +17,7 @@ import {
 } from "@/modules/hr/components/ui";
 import { employmentTypeLabel, formatDate } from "@/modules/hr/lib/labels";
 import { scorePeriodOf } from "@/lib/score-period";
+import { getTx } from "@/lib/i18n-server";
 
 /** แท็บ "ทะเบียน" ของหน้าพนักงาน — เดิมคือทั้งหน้า /hr/employees ก่อนมี tab คะแนน */
 export async function renderRegistryTab(
@@ -25,6 +26,7 @@ export async function renderRegistryTab(
   status: string | undefined,
   imported: string | undefined,
 ): Promise<React.ReactNode> {
+  const tx = await getTx("people.page");
   const [data, people, users] = await Promise.all([
     wfFetch<Paged<Employment>>("/employments"),
     wfTry<Paged<Person>>("/people"),
@@ -90,7 +92,7 @@ export async function renderRegistryTab(
     <>
       {imported !== undefined && (
         <div className="mb-3">
-          <ApiProblem heading={`นำเข้าพนักงานแล้ว ${imported} คน`} />
+          <ApiProblem heading={tx("k365", { p0: String(imported) })} />
         </div>
       )}
 
@@ -100,17 +102,10 @@ export async function renderRegistryTab(
           className="mb-3 flex items-center justify-between gap-3 rounded-(--radius) border border-(--app) bg-(--app-pale) p-3 transition-colors hover:bg-(--app-soft)"
         >
           <span className="min-w-0">
-            <span className="block text-sm font-medium text-(--ink)">
-              มีผู้ใช้อีก {missing} คนที่ยังไม่อยู่ในทะเบียนพนักงาน
-            </span>
-            <span className="mt-0.5 block text-xs text-(--ink-soft)">
-              คนที่ไม่อยู่ในทะเบียนจะลงเวลาและรับเงินเดือนไม่ได้ —
-              นำเข้าได้เลย ระบบเติมชื่อกับอีเมลให้แล้ว
-            </span>
+            <span className="block text-sm font-medium text-(--ink)">{tx.raw("k366")}{missing}{tx.raw("k367")}</span>
+            <span className="mt-0.5 block text-xs text-(--ink-soft)">{tx.raw("k368")}</span>
           </span>
-          <span className="shrink-0 text-sm font-medium text-(--app-strong)">
-            นำเข้า →
-          </span>
+          <span className="shrink-0 text-sm font-medium text-(--app-strong)">{tx.raw("k369")}</span>
         </Link>
       )}
 
@@ -127,8 +122,7 @@ export async function renderRegistryTab(
                 }
               : { color: "var(--ink-soft)", borderColor: "var(--line)" }
           }
-        >
-          ทั้งหมด ({all.length})
+        >{tx.raw("k370")}{all.length})
         </Link>
         {statuses.map((s) => (
           <Link prefetch={false}
@@ -153,29 +147,24 @@ export async function renderRegistryTab(
       {rows.length === 0 ? (
         <EmptyState>
           {all.length === 0 && canManage ? (
-            <>
-              ยังไม่มีพนักงานในทะเบียน —{" "}
+            <>{tx.raw("k371")}{" "}
               <Link prefetch={false}
                 href="/hr/employees/import"
                 className="text-(--app-strong) hover:underline"
-              >
-                นำเข้าจากผู้ใช้ที่มีอยู่แล้ว
-              </Link>{" "}
-              หรือเพิ่มทีละคน
-            </>
+              >{tx.raw("k372")}</Link>{" "}{tx.raw("k373")}</>
           ) : (
-            "ไม่พบพนักงาน"
+            tx.raw("k374")
           )}
         </EmptyState>
       ) : (
         <DataTable
           head={[
-            "รหัส",
-            "ชื่อ-นามสกุล",
-            "ประเภทจ้าง",
-            "วันเริ่มงาน",
-            "เกรดเดือนนี้",
-            "สถานะ",
+            tx.raw("k375"),
+            tx.raw("k376"),
+            tx.raw("k377"),
+            tx.raw("k378"),
+            tx.raw("k379"),
+            tx.raw("k72"),
             "",
           ]}
         >

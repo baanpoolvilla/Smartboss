@@ -7,12 +7,14 @@ import { Card } from "@smartboss/ui/components/card";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { paymentMethodLabel } from "@/modules/maintenance/lib/receipt-read";
+import { getTx } from "@/lib/i18n-server";
 
 const MONTHS = ["", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const baht = (n: number) => `฿${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
 /** ใบเสร็จของแจ้งซ่อม รายเดือน แยกตามบ้าน (ผู้ใช้ 3/11/2569 "โมดูลใครโมดูลมัน เอามาสรุปยอดได้") */
 export default async function ReceiptsPage({ searchParams }: { searchParams: Promise<{ year?: string; month?: string; house?: string }> }) {
+  const tx = await getTx("maint");
 
   const sp = await searchParams;
   const now = new Date();
@@ -28,7 +30,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
 
   return (
     <AppScaffold
-      title="ใบเสร็จ"
+      title={tx.raw("m872")}
       width="max-w-none"
       hideTitle
       leading={
@@ -46,8 +48,8 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       actions={
         <a
           href={`/maintenance/expenses/receipts/export?year=${year}&month=${month}${house ? `&house=${house}` : ""}`}
-          title="ดาวน์โหลด CSV"
-          aria-label="ดาวน์โหลด CSV"
+          title={tx.raw("m890")}
+          aria-label={tx.raw("m890")}
           className="rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"
         >
           <Download className="h-5 w-5" />
@@ -58,40 +60,40 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
         <form method="get" className="flex items-center gap-2">
           <input type="hidden" name="year" value={year} />
           <input type="hidden" name="month" value={month} />
-          <select name="house" defaultValue={house ?? ""} aria-label="เลือกบ้าน" className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)">
-            <option value="">ทุกบ้าน</option>
+          <select name="house" defaultValue={house ?? ""} aria-label={tx.raw("m7")} className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)">
+            <option value="">{tx.raw("m173")}</option>
             {data.houses.map((h) => (
               <option key={h.id} value={h.id}>{h.name}</option>
             ))}
           </select>
-          <button type="submit" className="h-9 rounded-(--radius) border border-(--line) px-3 text-sm hover:bg-(--bg-soft)">ดู</button>
+          <button type="submit" className="h-9 rounded-(--radius) border border-(--line) px-3 text-sm hover:bg-(--bg-soft)">{tx.raw("m891")}</button>
         </form>
       </div>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <Card className="p-4">
-          <p className="text-xs text-(--ink-soft)">จ่ายจริงเดือนนี้</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m892")}</p>
           <p className="text-xl font-bold tabular-nums text-(--ink)" data-testid="real-total">{baht(data.realTotal)}</p>
-          <p className="text-xs text-(--ink-soft)">ใบหลายบ้านนับครั้งเดียว</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m893")}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-(--ink-soft)">รวมตามบ้าน (ตรงกับรายงานค่าใช้จ่าย)</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m894")}</p>
           <p className="text-xl font-bold tabular-nums text-(--ink)" data-testid="house-total">{baht(data.houseTotal)}</p>
-          <p className="text-xs text-(--ink-soft)">ใบหลายบ้านลงเต็มยอดทุกบ้าน</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m895")}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-(--ink-soft)">ใบเสร็จ</p>
-          <p className="text-xl font-bold tabular-nums text-(--ink)">{data.withReceipt} <span className="text-sm font-normal text-(--ink-soft)">ใบ · ไม่มีใบเสร็จ {data.without}</span></p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m872")}</p>
+          <p className="text-xl font-bold tabular-nums text-(--ink)">{data.withReceipt} <span className="text-sm font-normal text-(--ink-soft)">{tx.raw("m896")}{data.without}</span></p>
         </Card>
       </div>
 
       {!house && data.byHouse.length > 0 && (
         <Card className="mb-4 p-4">
-          <h2 className="mb-2 text-sm font-bold text-(--ink)">สรุปรายบ้าน</h2>
+          <h2 className="mb-2 text-sm font-bold text-(--ink)">{tx.raw("m897")}</h2>
           <div className="flex flex-col divide-y divide-(--line)">
             {data.byHouse.map((h) => (
               <Link key={h.id} href={h.id ? q(year, month, h.id) : "#"} className="flex items-center justify-between gap-3 py-1.5 text-sm hover:underline">
-                <span className="text-(--ink)">{h.name} <span className="text-xs text-(--ink-soft)">{h.count} รายการ</span></span>
+                <span className="text-(--ink)">{h.name} <span className="text-xs text-(--ink-soft)">{h.count}{tx.raw("m130")}</span></span>
                 <span className="font-semibold tabular-nums text-(--ink)">{baht(h.total)}</span>
               </Link>
             ))}
@@ -100,7 +102,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       )}
 
       {data.items.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-(--ink-soft)">ไม่มีรายการในเดือนนี้</Card>
+        <Card className="p-8 text-center text-sm text-(--ink-soft)">{tx.raw("m898")}</Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {data.items.map((i) => (
@@ -108,11 +110,11 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
               {i.receiptUrl && !i.fromRequest ? (
                 <a href={i.receiptUrl} target="_blank" rel="noreferrer" className="shrink-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={i.receiptUrl} alt={`ใบเสร็จ ${i.description ?? ""}`} loading="lazy" className="h-20 w-16 rounded-md border border-(--line) object-cover" />
+                  <img src={i.receiptUrl} alt={tx("m899", { p0: String(i.description ?? "") })} loading="lazy" className="h-20 w-16 rounded-md border border-(--line) object-cover" />
                 </a>
               ) : (
                 <span className="flex h-20 w-16 shrink-0 items-center justify-center rounded-md border border-dashed border-(--line) p-1 text-center text-[10px] text-(--ink-soft)">
-                  {i.fromRequest ? "รูปอยู่ในใบเบิก" : i.noReceipt ? "ไม่มีใบเสร็จ" : "ไม่ได้แนบ"}
+                  {i.fromRequest ? tx.raw("m900") : i.noReceipt ? tx.raw("m272") : tx.raw("m901")}
                 </span>
               )}
               <div className="min-w-0 text-sm">
@@ -120,7 +122,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                 <p className="truncate text-(--ink)">{i.description ?? "-"}</p>
                 <p className="truncate text-xs text-(--ink-soft)">{i.houseNames.join(", ")}</p>
                 <p className="truncate text-xs text-(--ink-soft)">
-                  {[i.paidAt ? fmtThaiDateTime(i.paidAt) : fmtThaiDate(i.date), i.payee, paymentMethodLabel(i.paymentMethod), i.receiptNo ? `เลขที่ ${i.receiptNo}` : null].filter(Boolean).join(" · ")}
+                  {[i.paidAt ? fmtThaiDateTime(i.paidAt) : fmtThaiDate(i.date), i.payee, paymentMethodLabel(i.paymentMethod), i.receiptNo ? tx("m902", { p0: String(i.receiptNo) }) : null].filter(Boolean).join(" · ")}
                 </p>
                 {i.workOrder && (
                   <Link href={`/maintenance/work-orders/${i.workOrder.id}`} className="text-xs text-[#0F766E] hover:underline">

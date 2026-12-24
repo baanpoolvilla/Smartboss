@@ -6,16 +6,18 @@ import { Field, inputClass } from "@/modules/hr/components/ui";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { cn } from "@/modules/report_task/lib/utils";
 import { addOutingAction, type OutingState } from "./actions";
+import { useTranslations } from "next-intl";
 
 const EMPTY: OutingState = {};
 
 const AUDIENCES: { value: "staff" | "worker" | "all"; label: string }[] = [
-  { value: "staff", label: "เฉพาะพนักงาน" },
-  { value: "worker", label: "เฉพาะคนงานรายวัน" },
-  { value: "all", label: "ทุกคน" },
+  { value: "staff", label: "k712" },
+  { value: "worker", label: "k713" },
+  { value: "all", label: "k714" },
 ];
 
 export function OutingForm({ defaultDate }: { defaultDate: string }) {
+  const tx = useTranslations("people.ui");
   const [state, formAction, pending] = useActionState(addOutingAction, EMPTY);
   const [from, setFrom] = useState(defaultDate);
   const [to, setTo] = useState(defaultDate);
@@ -25,7 +27,7 @@ export function OutingForm({ defaultDate }: { defaultDate: string }) {
     <>
       <form action={formAction} data-save-toast="off" className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Field label="วันแรก *">
+          <Field label={tx.raw("k715")}>
             <FormDateField
               name="starts_on"
               value={from}
@@ -36,15 +38,15 @@ export function OutingForm({ defaultDate }: { defaultDate: string }) {
               required
             />
           </Field>
-          <Field label="วันสุดท้าย *">
+          <Field label={tx.raw("k716")}>
             <FormDateField name="ends_on" value={to} onChange={setTo} minDate={from} required />
           </Field>
-          <Field label="ชื่อ *">
-            <input name="name" required maxLength={120} placeholder="เที่ยวบริษัทประจำปี" className={inputClass} />
+          <Field label={tx.raw("k717")}>
+            <input name="name" required maxLength={120} placeholder={tx.raw("k718")} className={inputClass} />
           </Field>
         </div>
         <div>
-          <p className="mb-1.5 text-xs font-medium text-(--ink-soft)">ใครได้หยุด</p>
+          <p className="mb-1.5 text-xs font-medium text-(--ink-soft)">{tx.raw("k719")}</p>
           <input type="hidden" name="applies_to" value={audience} />
           <div className="flex flex-wrap gap-2">
             {AUDIENCES.map((a) => (
@@ -60,14 +62,14 @@ export function OutingForm({ defaultDate }: { defaultDate: string }) {
                     : "border-(--line) text-(--ink) hover:bg-(--bg-soft)",
                 )}
               >
-                {a.label}
+                {tx.raw(a.label)}
               </button>
             ))}
           </div>
         </div>
         <div>
           <Button type="submit" disabled={pending}>
-            {pending ? "กำลังบันทึก…" : "บันทึกวันหยุดพิเศษ"}
+            {pending ? tx.raw("k576") : tx.raw("k720")}
           </Button>
         </div>
       </form>

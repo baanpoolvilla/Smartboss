@@ -6,6 +6,8 @@ import { History, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { ACTION_LABELS, ACTIVITY_PAGE_SIZE, ENTITY_LABELS, type ActivityEntity, type ActivityKind } from "@/modules/maintenance/data/activity";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +85,8 @@ export default async function ActivityLogPage({
 }: {
   searchParams: Promise<{ user?: string; entity?: string; from?: string; to?: string; q?: string; page?: string }>;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
 
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
@@ -100,7 +104,7 @@ export default async function ActivityLogPage({
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { rows, total, actorIds, names } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
-  const actors = actorIds.map((id) => ({ id, name: names[id] ?? "ผู้ใช้" })).sort((a, b) => a.name.localeCompare(b.name, "th"));
+  const actors = actorIds.map((id) => ({ id, name: names[id] ?? tx.raw("m942") })).sort((a, b) => a.name.localeCompare(b.name, "th"));
   const pages = Math.max(1, Math.ceil(total / ACTIVITY_PAGE_SIZE));
 
   const groups: { key: string; label: string; items: typeof rows }[] = [];
@@ -112,52 +116,48 @@ export default async function ActivityLogPage({
   }
 
   return (
-    <AppScaffold title="Log การใช้งาน" width="max-w-none" backHref="/maintenance/settings">
+    <AppScaffold title={tx.raw("m943")} width="max-w-none" backHref="/maintenance/settings">
       <form method="get" className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-6">
-        <select id="al-user" name="user" defaultValue={sp.user ?? ""} className={`${field} col-span-2 sm:col-span-2`} aria-label="คน">
-          <option value="">ทุกคน</option>
+        <select id="al-user" name="user" defaultValue={sp.user ?? ""} className={`${field} col-span-2 sm:col-span-2`} aria-label={tx.raw("m944")}>
+          <option value="">{tx.raw("m187")}</option>
           {actors.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
             </option>
           ))}
         </select>
-        <select id="al-entity" name="entity" defaultValue={entity ?? ""} className={`${field} col-span-2 sm:col-span-2`} aria-label="ประเภท">
-          <option value="">ทุกเมนู</option>
+        <select id="al-entity" name="entity" defaultValue={entity ?? ""} className={`${field} col-span-2 sm:col-span-2`} aria-label={tx.raw("m28")}>
+          <option value="">{tx.raw("m945")}</option>
           {(Object.keys(ENTITY_LABELS) as ActivityEntity[]).map((k) => (
             <option key={k} value={k}>
-              {ENTITY_LABELS[k]}
+              {labelIn(en, ENTITY_LABELS[k])}
             </option>
           ))}
         </select>
-        <FormDateField name="from" defaultValue={sp.from ?? ""} clearable label="ตั้งแต่วันที่" placeholder="ตั้งแต่วันที่" />
-        <FormDateField name="to" defaultValue={sp.to ?? ""} clearable label="ถึงวันที่" placeholder="ถึงวันที่" />
+        <FormDateField name="from" defaultValue={sp.from ?? ""} clearable label={tx.raw("m946")} placeholder={tx.raw("m946")} />
+        <FormDateField name="to" defaultValue={sp.to ?? ""} clearable label={tx.raw("m947")} placeholder={tx.raw("m947")} />
         <input
           id="al-q"
           name="q"
           defaultValue={sp.q ?? ""}
-          placeholder="ค้นหา เช่น WO-2569-0323, ชื่อบ้าน, ลบ"
+          placeholder={tx.raw("m948")}
           className={`${field} col-span-2 sm:col-span-4`}
         />
-        <button type="submit" className="rounded-(--radius) bg-[#0F766E] px-3 py-2 text-sm font-semibold text-white">
-          ค้นหา
-        </button>
+        <button type="submit" className="rounded-(--radius) bg-[#0F766E] px-3 py-2 text-sm font-semibold text-white">{tx.raw("m949")}</button>
         {filtered ? (
-          <Link href="?" className="rounded-(--radius) border border-(--line) px-3 py-2 text-center text-sm">
-            ล้างตัวกรอง
-          </Link>
+          <Link href="?" className="rounded-(--radius) border border-(--line) px-3 py-2 text-center text-sm">{tx.raw("m950")}</Link>
         ) : (
           <span />
         )}
       </form>
 
       <p className="mb-3 inline-flex items-center gap-1.5 text-[13px] text-(--ink-soft)">
-        <History className="h-4 w-4" /> {total.toLocaleString()} รายการ{pages > 1 ? ` · หน้า ${page}/${pages}` : ""}
+        <History className="h-4 w-4" /> {total.toLocaleString()}{tx.raw("m130")}{pages > 1 ? tx("m951", { p0: String(page), p1: String(pages) }) : ""}
       </p>
 
       {rows.length === 0 ? (
         <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          {filtered ? "ไม่พบรายการตามตัวกรองนี้" : "ยังไม่มีบันทึก — เริ่มเก็บตั้งแต่อัปเดตนี้ ทุกครั้งที่มีคนสร้าง แก้ ลบ หรือเปลี่ยนสถานะในโมดูลนี้"}
+          {filtered ? tx.raw("m952") : tx.raw("m953")}
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
@@ -166,7 +166,7 @@ export default async function ActivityLogPage({
               <h2 className="text-xs font-semibold tracking-wide text-(--ink-soft)">{g.label}</h2>
               <Card className="divide-y divide-(--line) p-0">
                 {g.items.map((r) => {
-                  const who = r.userId ? (names[r.userId] ?? "ผู้ใช้") : (r.actorLabel ?? "ระบบ");
+                  const who = r.userId ? (names[r.userId] ?? tx.raw("m942")) : (r.actorLabel ?? tx.raw("m954"));
                   const href = hrefFor(r.entity, r.entityId, r.action);
                   const lines = detailLines(r.detail);
                   const action = (r.action in ACTION_LABELS ? r.action : "other") as ActivityKind;
@@ -176,8 +176,8 @@ export default async function ActivityLogPage({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <b className="text-sm">{who}</b>
-                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ACTION_TONE[action]}`}>{ACTION_LABELS[action]}</span>
-                          <span className="text-[11px] text-(--ink-soft)">{ENTITY_LABELS[r.entity as ActivityEntity] ?? r.entity}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${ACTION_TONE[action]}`}>{labelIn(en, ACTION_LABELS[action])}</span>
+                          <span className="text-[11px] text-(--ink-soft)">{labelIn(en, ENTITY_LABELS[r.entity as ActivityEntity] ?? r.entity)}</span>
                         </div>
                         <p className="mt-0.5 break-words text-sm text-(--ink)">
                           {href ? (
@@ -190,7 +190,7 @@ export default async function ActivityLogPage({
                         </p>
                         {lines.length > 0 && (
                           <details className="mt-1 text-xs text-(--ink-soft)">
-                            <summary className="cursor-pointer select-none">รายละเอียด</summary>
+                            <summary className="cursor-pointer select-none">{tx.raw("m5")}</summary>
                             <ul className="mt-1 flex flex-col gap-0.5 break-all pl-3">
                               {lines.map((l, i) => (
                                 <li key={i}>{l}</li>
@@ -212,15 +212,12 @@ export default async function ActivityLogPage({
         <div className="mt-4 flex items-center justify-center gap-2 text-sm">
           {page > 1 ? (
             <Link href={pageHref(page - 1)} className="inline-flex items-center gap-1 rounded-(--radius) border border-(--line) px-3 py-1.5">
-              <ChevronLeft className="h-4 w-4" /> ใหม่กว่า
-            </Link>
+              <ChevronLeft className="h-4 w-4" />{tx.raw("m955")}</Link>
           ) : null}
-          <span className="text-(--ink-soft)">
-            หน้า {page} / {pages}
+          <span className="text-(--ink-soft)">{tx.raw("m956")}{page} / {pages}
           </span>
           {page < pages ? (
-            <Link href={pageHref(page + 1)} className="inline-flex items-center gap-1 rounded-(--radius) border border-(--line) px-3 py-1.5">
-              เก่ากว่า <ChevronRight className="h-4 w-4" />
+            <Link href={pageHref(page + 1)} className="inline-flex items-center gap-1 rounded-(--radius) border border-(--line) px-3 py-1.5">{tx.raw("m957")}<ChevronRight className="h-4 w-4" />
             </Link>
           ) : null}
         </div>

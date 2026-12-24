@@ -11,6 +11,7 @@ import { PenaltyRequestDialog, type PenaltyEventItem } from "@/app/(shell)/hr/em
 import { createScoreRequestAction } from "./score-request-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
 /**
  * ปุ่ม "ขอแก้ไข" + สถานะ ใต้แต่ละรายการที่โดนหักในหน้า "คะแนนของฉัน" (ผู้ใช้ขอ 21/10/2569)
  * ปุ่มเดียวกันทุกหมวด แต่เปิดฟอร์มที่ถูกต้องของเรื่องนั้น — พนักงานไม่ต้องรู้ว่าไปยื่นที่ไหน:
@@ -52,6 +53,7 @@ const TONE: Record<RowTone, string> = {
 };
 
 export function ScoreRowAction({ spec }: { spec: RowActionSpec }) {
+  const tx = useTranslations("people.ui");
   const ceo = useCeoTitle();
   // เก็บสเปกของหน้าต่างไว้เอง — ส่งแล้วหน้ารีเฟรช แถวนี้กลายเป็น "รอพิจารณา" (spec.open หาย)
   // ถ้าอิง spec.open ตรง ๆ หน้าต่าง "ส่งคำขอแล้ว" จะปิดเองก่อนผู้ใช้ทันเห็น
@@ -87,9 +89,7 @@ export function ScoreRowAction({ spec }: { spec: RowActionSpec }) {
             setDeadline(spec.deadline);
           }}
           className="inline-flex h-7 items-center rounded-full border border-(--brand-navy) bg-white px-3 text-xs font-semibold text-(--brand-navy) transition-colors hover:bg-[#dde3ee] active:scale-[0.97]"
-        >
-          ขอแก้ไข
-        </button>
+        >{tx.raw("k590")}</button>
       )}
       {spec.open && spec.deadline && <span className="text-[11.5px] text-(--ink-soft)">{spec.deadline}</span>}
 
@@ -104,12 +104,10 @@ export function ScoreRowAction({ spec }: { spec: RowActionSpec }) {
         />
       )}
       {dialog?.kind === "attendance" && (
-        <Modal title="ขอแก้เวลาเข้า-ออก" onClose={() => setDialog(null)} wide>
+        <Modal title={tx.raw("k591")} onClose={() => setDialog(null)} wide>
           <div className="flex flex-col gap-3">
-            <WhatBox label={dialog.label} points={dialog.points} sub={`${dialog.day} · ใช้ฟอร์มเดียวกับหน้า "ลงเวลา"`} />
-            <p className="rounded-(--radius) bg-[#eef3ff] px-3 py-2 text-xs text-[#1e3a8a]">
-              ส่งให้ HR / {ceo} อนุมัติ (2 คน ต้องเป็นคนละคน) · อนุมัติแล้วระบบคิดวันนั้นใหม่และคืนคะแนนให้เอง
-              {deadline ? ` · ต้องอนุมัติ${deadline.replace("ขอได้", "")} ถึงจะคืนคะแนนรอบนี้` : ""}
+            <WhatBox label={dialog.label} points={dialog.points} sub={tx("k592", { p0: String(dialog.day) })} />
+            <p className="rounded-(--radius) bg-[#eef3ff] px-3 py-2 text-xs text-[#1e3a8a]">{tx.raw("k593")}{ceo}{tx.raw("k594")}{deadline ? tx("k595", { p0: String(deadline.replace("ขอได้", "")) }) : ""}
             </p>
             <ManualAttendanceForm
               employees={[]}
@@ -148,6 +146,7 @@ function ScoreRequestDialog({
   deadline?: string;
   onClose: () => void;
 }) {
+  const tx = useTranslations("people.ui");
   const [tag, setTag] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -166,36 +165,30 @@ function ScoreRequestDialog({
 
   if (done) {
     return (
-      <Modal title="ส่งคำขอแล้ว" onClose={onClose} actions={<Button onClick={onClose}>ปิด</Button>}>
-        <p className="text-sm text-(--ink)">
-          ส่งให้ {spec.approverText} พิจารณาแล้ว — คะแนนยังไม่เปลี่ยนจนกว่าจะได้รับอนุมัติ ติดตามสถานะได้ที่แถวนี้
-        </p>
+      <Modal title={tx.raw("k596")} onClose={onClose} actions={<Button onClick={onClose}>{tx.raw("k116")}</Button>}>
+        <p className="text-sm text-(--ink)">{tx.raw("k597")}{spec.approverText}{tx.raw("k598")}</p>
       </Modal>
     );
   }
 
   return (
     <Modal
-      title={`ขอแก้คะแนน — ${spec.label}`}
+      title={tx("k599", { p0: String(spec.label) })}
       onClose={onClose}
       actions={
         <>
-          <Button variant="outline" onClick={onClose}>
-            ยกเลิก
-          </Button>
+          <Button variant="outline" onClick={onClose}>{tx.raw("k20")}</Button>
           <Button onClick={submit} disabled={!ready || pending}>
-            {pending ? "กำลังส่ง..." : "ส่งคำขอ"}
+            {pending ? tx.raw("k539") : tx.raw("k600")}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3">
         <WhatBox label={spec.title} points={spec.points} sub={`${spec.label} · ${spec.day}`} />
-        <p className="rounded-(--radius) bg-[#eef3ff] px-3 py-2 text-xs text-[#1e3a8a]">
-          ส่งให้ <b>{spec.approverText}</b> พิจารณา · อนุมัติแล้วคืนคะแนนทันที และบันทึกเหตุผลไว้ในประวัติ
-        </p>
+        <p className="rounded-(--radius) bg-[#eef3ff] px-3 py-2 text-xs text-[#1e3a8a]">{tx.raw("k597")}<b>{spec.approverText}</b>{tx.raw("k601")}</p>
         <div>
-          <div className="mb-1.5 text-sm font-medium text-(--ink)">เหตุผล (เหตุสุดวิสัย)</div>
+          <div className="mb-1.5 text-sm font-medium text-(--ink)">{tx.raw("k602")}</div>
           <div className="flex flex-wrap gap-1.5">
             {spec.reasonTags.map((t) => (
               <button
@@ -215,20 +208,18 @@ function ScoreRequestDialog({
           </div>
         </div>
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">รายละเอียด</span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("k211")}</span>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             maxLength={500}
             className="rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink) focus-visible:border-(--brand-navy) focus-visible:outline-hidden"
-            placeholder="เช่น ร้านส่งท่อช้า 3 วัน มีแชทกับร้านยืนยัน"
+            placeholder={tx.raw("k603")}
           />
         </label>
         <p className="text-xs text-(--ink-soft)">
-          {deadline ? `ต้องอนุมัติ${deadline.replace("ขอได้", "")} ถึงจะคืนคะแนนรอบนี้ · ` : ""}
-          ยังไม่เลยกำหนด ให้ใช้ &quot;ขอเลื่อนกำหนดส่ง&quot; แทน (ไม่โดนหักเลย)
-        </p>
+          {deadline ? tx("k604", { p0: String(deadline.replace("ขอได้", "")) }) : ""}{tx.raw("k605")}</p>
         {error && (
           <p className="text-sm" style={{ color: "var(--danger)" }}>
             {error}

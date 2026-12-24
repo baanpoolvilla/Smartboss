@@ -25,6 +25,7 @@ import {
 } from "@/modules/hr/components/ui";
 import { importEmployeesAction } from "../../actions";
 import { employeeCodeAllocator } from "@/modules/hr/lib/employee-code";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * นำเข้าพนักงานจากบัญชีผู้ใช้ที่มีอยู่แล้วใน Smartboss
@@ -41,6 +42,7 @@ export default async function ImportEmployeesPage({
 }: {
   searchParams: Promise<{ ok?: string; fail?: string; msg?: string }>;
 }) {
+  const tx = await getTx("people.page");
   const { ok, fail, msg } = await searchParams;
   const session = await requireOrg();
 
@@ -50,7 +52,7 @@ export default async function ImportEmployeesPage({
 
   return (
     <HrPage
-      title="นำเข้าพนักงานจากผู้ใช้ในระบบ"
+      title={tx.raw("k406")}
       permission={HR_PERMS.employeeManage}
       backHref="/hr/employees"
       load={async () => {
@@ -62,7 +64,7 @@ export default async function ImportEmployeesPage({
         ]);
 
         const company = companies.items[0];
-        if (company === undefined) return <NotProvisioned what="นำเข้าพนักงาน" />;
+        if (company === undefined) return <NotProvisioned what={tx.raw("k407")} />;
         // ฐานค่าจ้าง: ช่องขึ้นเฉพาะ CEO + คนที่ CEO เลือก (เซิร์ฟเวอร์ก็ข้ามช่องนี้ให้คนอื่นอยู่แล้ว)
         const canSetPay = await callData("salaryCanEdit");
 
@@ -97,28 +99,20 @@ export default async function ImportEmployeesPage({
             {ok !== undefined && (
               <div className="mb-4">
                 <ApiProblem
-                  heading={`นำเข้าสำเร็จ ${ok} คน · ไม่สำเร็จ ${fail ?? 0} คน`}
+                  heading={tx("k408", { p0: String(ok), p1: String(fail ?? 0) })}
                   detail={msg ?? undefined}
                 />
               </div>
             )}
 
             <Card className="mb-4 p-4">
-              <p className="text-sm text-(--ink)">
-                ระบบเติมชื่อกับอีเมลจากบัญชีผู้ใช้ให้แล้ว เหลือกรอกเฉพาะสิ่งที่
-                ทะเบียนผู้ใช้ไม่มี
-              </p>
+              <p className="text-sm text-(--ink)">{tx.raw("k409")}</p>
               <p className="mt-1 text-sm text-(--ink-soft)">
-                <b>วันเริ่มงาน</b>ใช้คำนวณลงเวลา เงินเดือน และสิทธิ์ลาโดยตรง —
-                ใส่วันจริงเท่านั้น ถ้ายังไม่รู้ให้ข้ามคนนั้นไปก่อน ดีกว่าใส่มั่วแล้วได้
-                ตัวเลขผิดโดยไม่มีใครรู้ตัว
-              </p>
+                <b>{tx.raw("k378")}</b>{tx.raw("k410")}</p>
             </Card>
 
             {pending.length === 0 ? (
-              <EmptyState>
-                ผู้ใช้ที่ใช้งานอยู่ทุกคนถูกนำเข้าเป็นพนักงานแล้ว
-              </EmptyState>
+              <EmptyState>{tx.raw("k411")}</EmptyState>
             ) : (
               <form action={importEmployeesAction} className="flex flex-col gap-3">
                 <input type="hidden" name="company_id" value={company.id} />
@@ -155,7 +149,7 @@ export default async function ImportEmployeesPage({
                     />
 
                     <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      <Field label="ชื่อจริง *">
+                      <Field label={tx.raw("k412")}>
                         <input
                           name={`first_name.${user.id}`}
                           defaultValue={firstNameOf(user.name)}
@@ -163,22 +157,22 @@ export default async function ImportEmployeesPage({
                           className={inputClass}
                         />
                       </Field>
-                      <Field label="นามสกุล *" hint="ทะเบียนผู้ใช้ไม่มีข้อมูลนี้">
+                      <Field label={tx.raw("k388")} hint={tx.raw("k413")}>
                         <input
                           name={`last_name.${user.id}`}
                           maxLength={100}
                           className={inputClass}
                         />
                       </Field>
-                      <Field label="รหัสพนักงาน" hint={`เว้นว่างได้ ระบบตั้งให้เอง (ถัดไปคือ ${nextCode})`}>
+                      <Field label={tx.raw("k397")} hint={tx("k398", { p0: String(nextCode) })}>
                         <input
                           name={`employee_code.${user.id}`}
                           maxLength={32}
-                          placeholder="อัตโนมัติ"
+                          placeholder={tx.raw("k399")}
                           className={`${inputClass} font-mono`}
                         />
                       </Field>
-                      <Field label="วันเริ่มงาน *" hint="วันที่เริ่มงานจริง">
+                      <Field label={tx.raw("k403")} hint={tx.raw("k414")}>
                         <input
                           type="date"
                           name={`hired_on.${user.id}`}
@@ -186,19 +180,19 @@ export default async function ImportEmployeesPage({
                           className={inputClass}
                         />
                       </Field>
-                      <Field label="ประเภทการจ้าง *">
+                      <Field label={tx.raw("k400")}>
                         <select
                           name={`employment_type.${user.id}`}
                           defaultValue="MONTHLY"
                           className={selectClass}
                         >
-                          <option value="MONTHLY">รายเดือน</option>
-                          <option value="DAILY">รายวัน</option>
-                          <option value="HOURLY">รายชั่วโมง</option>
+                          <option value="MONTHLY">{tx.raw("k307")}</option>
+                          <option value="DAILY">{tx.raw("k401")}</option>
+                          <option value="HOURLY">{tx.raw("k402")}</option>
                         </select>
                       </Field>
                       {canSetPay && (
-                        <Field label="ฐานค่าจ้าง" hint="เว้นว่างได้ ตั้งทีหลังก็ได้">
+                        <Field label={tx.raw("k404")} hint={tx.raw("k415")}>
                           <input
                             name={`amount.${user.id}`}
                             inputMode="decimal"
@@ -212,18 +206,14 @@ export default async function ImportEmployeesPage({
                 ))}
 
                 <div className="sticky bottom-3 flex justify-end">
-                  <Button type="submit" className="w-full sm:w-auto">
-                    นำเข้าคนที่เลือก
-                  </Button>
+                  <Button type="submit" className="w-full sm:w-auto">{tx.raw("k416")}</Button>
                 </div>
               </form>
             )}
 
             {rows.some((user) => user.imported) && (
               <>
-                <h2 className="mb-2 mt-6 text-base font-bold text-(--ink)">
-                  นำเข้าไปแล้ว
-                </h2>
+                <h2 className="mb-2 mt-6 text-base font-bold text-(--ink)">{tx.raw("k417")}</h2>
                 <div className="flex flex-col gap-2">
                   {rows
                     .filter((user) => user.imported)
@@ -240,9 +230,7 @@ export default async function ImportEmployeesPage({
                         <Link
                           href="/hr/employees"
                           className="shrink-0 text-sm text-(--app-strong) hover:underline"
-                        >
-                          ดูทะเบียน
-                        </Link>
+                        >{tx.raw("k418")}</Link>
                       </Card>
                     ))}
                 </div>

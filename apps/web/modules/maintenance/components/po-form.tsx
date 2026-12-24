@@ -21,6 +21,7 @@ import type { PickOption } from "./multi-picker";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTranslations } from "next-intl";
 const inputClass =
   "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
 
@@ -56,6 +57,7 @@ export function PoForm({
   /** มาจากบอร์ดงาน → บันทึกแล้วกลับใบงานพร้อม ?from=tasks (ปุ่มย้อนกลับของใบงานยังพากลับบอร์ดได้) */
   fromTasks?: boolean;
 }) {
+  const tx = useTranslations("maint");
   const ceo = useCeoTitle();
   const [openAsPo, setOpenAsPo] = useState(canOpenPo);
   const [isEmergency, setEmergency] = useState(false);
@@ -70,11 +72,11 @@ export function PoForm({
   return (
     <>
       <h1 className="mb-4 text-2xl font-semibold text-(--ink)">
-        {openAsPo ? "เปิด PO (สั่งซื้ออุปกรณ์)" : "เปิด PR (คำขอซื้ออุปกรณ์)"}
+        {openAsPo ? tx.raw("m612") : tx.raw("m613")}
       </h1>
 
       <Card className="p-5">
-        <PasteDropFiles label="ปล่อยเพื่อแนบรูป">
+        <PasteDropFiles label={tx.raw("m2")}>
         <form action={action} className="flex flex-col gap-4">
           <input type="hidden" name="openAsPo" value={openAsPo ? "1" : "0"} />
           <input type="hidden" name="isEmergency" value={isEmergency ? "1" : "0"} />
@@ -93,16 +95,13 @@ export function PoForm({
                 style={{ color: "#0F766E" }}
               />
               <div className="min-w-0">
-                <p className="font-bold" style={{ color: "#0F766E" }}>
-                  เปิดจากใบงาน {workOrder.code}
+                <p className="font-bold" style={{ color: "#0F766E" }}>{tx.raw("m614")}{workOrder.code}
                 </p>
                 <p className="truncate text-(--ink)">{workOrder.title}</p>
                 <p className="text-xs text-(--ink-soft)">
                   {workOrder.propertyName
-                    ? `บ้าน ${workOrder.propertyName} — `
-                    : ""}
-                  ค่าใช้จ่ายที่เกิดขึ้นจะถูกบันทึกเข้าใบงานนี้ให้อัตโนมัติ
-                </p>
+                    ? tx("m615", { p0: String(workOrder.propertyName) })
+                    : ""}{tx.raw("m616")}</p>
               </div>
             </div>
           )}
@@ -121,8 +120,7 @@ export function PoForm({
                       : { color: "var(--ink-soft)" }
                   }
                 >
-                  <ReceiptText className="h-4 w-4" /> เปิด PR
-                </button>
+                  <ReceiptText className="h-4 w-4" />{tx.raw("m617")}</button>
                 <button
                   type="button"
                   onClick={() => {
@@ -136,20 +134,19 @@ export function PoForm({
                       : { color: "var(--ink-soft)" }
                   }
                 >
-                  <ClipboardCheck className="h-4 w-4" /> เปิด PO เลย
-                </button>
+                  <ClipboardCheck className="h-4 w-4" />{tx.raw("m618")}</button>
               </div>
               <p className="mt-1.5 text-xs text-(--ink-soft)">
                 {openAsPo
-                  ? "เปิด PO เลย — ข้ามการรออนุมัติ มอบหมายคนไปซื้อได้ทันที"
-                  : `เปิด PR — ส่งให้ ${ceo} อนุมัติก่อน`}
+                  ? tx.raw("m619")
+                  : tx("m620", { p0: String(ceo) })}
               </p>
             </div>
           )}
 
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-(--ink)">
-              {openAsPo ? "ชื่อ PO *" : "ชื่อ PR *"}
+              {openAsPo ? tx.raw("m621") : tx.raw("m622")}
             </span>
             <Input
               name="title"
@@ -162,17 +159,15 @@ export function PoForm({
                   ? `อุปกรณ์สำหรับ: ${workOrder.title}`.slice(0, 200)
                   : ""
               }
-              placeholder="เช่น สั่งซื้ออุปกรณ์ซ่อมแอร์"
+              placeholder={tx.raw("m623")}
             />
           </label>
 
           {openAsPo && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">
-                มอบหมายให้ไปซื้อ
-              </span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m624")}</span>
               <select name="poAssignedTo" defaultValue="" className={inputClass}>
-                <option value="">— ยังไม่ระบุ —</option>
+                <option value="">{tx.raw("m586")}</option>
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.sub ? `${u.label} (${u.sub})` : u.label}
@@ -184,11 +179,9 @@ export function PoForm({
 
           {!workOrder && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-(--ink)">
-                บ้าน / ทรัพย์สิน
-              </span>
+              <span className="text-sm font-medium text-(--ink)">{tx.raw("m625")}</span>
               <select name="propertyId" defaultValue="" className={inputClass}>
-                <option value="">— ไม่ระบุ —</option>
+                <option value="">{tx.raw("m573")}</option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}
@@ -199,11 +192,11 @@ export function PoForm({
           )}
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">รายละเอียด</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m5")}</span>
             <textarea
               name="description"
               rows={2}
-              placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)"
+              placeholder={tx.raw("m626")}
               className="w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)"
             />
           </label>
@@ -211,23 +204,20 @@ export function PoForm({
           {/* ─── รายการอุปกรณ์ ─── */}
           <div>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-(--ink)">
-                รายการอุปกรณ์ที่ต้องการ
-              </h2>
+              <h2 className="text-sm font-bold text-(--ink)">{tx.raw("m627")}</h2>
               <button
                 type="button"
                 onClick={() => setItems([...items, { name: "", qty: "1", price: "" }])}
                 className="inline-flex items-center gap-1 text-sm text-[#0F766E]"
               >
-                <Plus className="h-4 w-4" /> เพิ่มรายการ
-              </button>
+                <Plus className="h-4 w-4" />{tx.raw("m219")}</button>
             </div>
             <p className="mt-1 text-xs text-(--ink-soft)">
               {isEmergency
-                ? "ใส่ชื่ออุปกรณ์ จำนวน และราคาที่จ่ายไปแล้ว"
+                ? tx.raw("m628")
                 : openAsPo
-                  ? "ใส่ชื่ออุปกรณ์ — ผู้รับ PO จะกรอกจำนวนและราคาตอนไปซื้อ"
-                  : `ใส่ชื่ออุปกรณ์ — ${ceo} จะใส่จำนวนและราคาตอนอนุมัติ`}
+                  ? tx.raw("m629")
+                  : tx("m630", { p0: String(ceo) })}
             </p>
 
             <div className="mt-2 flex flex-col gap-2">
@@ -243,8 +233,8 @@ export function PoForm({
                         )
                       )
                     }
-                    placeholder={`อุปกรณ์ที่ ${i + 1}`}
-                    aria-label={`อุปกรณ์ที่ ${i + 1}`}
+                    placeholder={tx("m631", { p0: String(i + 1) })}
+                    aria-label={tx("m631", { p0: String(i + 1) })}
                     className={`${inputClass} flex-3 max-sm:basis-full`}
                   />
                   {isEmergency && (
@@ -260,8 +250,8 @@ export function PoForm({
                             )
                           )
                         }
-                        placeholder="จำนวน"
-                        aria-label="จำนวน"
+                        placeholder={tx.raw("m260")}
+                        aria-label={tx.raw("m260")}
                         className={`${inputClass} w-20! flex-none`}
                       />
                       <input
@@ -275,8 +265,8 @@ export function PoForm({
                             )
                           )
                         }
-                        placeholder="ราคา/หน่วย"
-                        aria-label="ราคา/หน่วย"
+                        placeholder={tx.raw("m532")}
+                        aria-label={tx.raw("m532")}
                         className={`${inputClass} w-28! flex-none`}
                       />
                     </>
@@ -285,7 +275,7 @@ export function PoForm({
                     <button
                       type="button"
                       onClick={() => setItems(items.filter((_, j) => j !== i))}
-                      aria-label="ลบรายการ"
+                      aria-label={tx.raw("m218")}
                       className="mt-2.5 text-[#DC2626]"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -296,18 +286,17 @@ export function PoForm({
             </div>
 
             {isEmergency && (
-              <p className="mt-2 border-t border-(--line) pt-2 text-right text-base font-bold text-[#B91C1C]">
-                รวม: ฿{total.toFixed(2)}
+              <p className="mt-2 border-t border-(--line) pt-2 text-right text-base font-bold text-[#B91C1C]">{tx.raw("m534")}{total.toFixed(2)}
               </p>
             )}
           </div>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">หมายเหตุ</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m538")}</span>
             <textarea
               name="notes"
               rows={2}
-              placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"
+              placeholder={tx.raw("m632")}
               className="w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)"
             />
           </label>
@@ -316,11 +305,11 @@ export function PoForm({
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-(--ink)">
-                {isEmergency ? "แนบใบเสร็จ / รูปสินค้า *" : "รูปประกอบ PR (ถ้ามี)"}
+                {isEmergency ? tx.raw("m633") : tx.raw("m634")}
               </span>
               <label
                 className="ml-auto cursor-pointer rounded-(--radius) p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)"
-                title="ถ่ายรูป"
+                title={tx.raw("m243")}
               >
                 <Camera className="h-5 w-5" />
                 <input
@@ -334,7 +323,7 @@ export function PoForm({
               </label>
               <label
                 className="cursor-pointer rounded-(--radius) p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)"
-                title="แกลเลอรี่ (หลายรูป)"
+                title={tx.raw("m564")}
               >
                 <Images className="h-5 w-5" />
                 <input
@@ -352,8 +341,8 @@ export function PoForm({
             {picked.count === 0 && (
               <p className="mt-1 text-xs text-(--ink-soft)">
                 {isEmergency
-                  ? "แนบรูปใบเสร็จ หรือรูปสินค้าที่ซื้อมาแล้ว"
-                  : "แนบรูปอ้างอิง เช่น รูปของที่ชำรุด หรืออุปกรณ์ที่ต้องการ"}
+                  ? tx.raw("m635")
+                  : tx.raw("m636")}
               </p>
             )}
           </div>
@@ -379,15 +368,11 @@ export function PoForm({
                   <span
                     className="block text-sm font-bold"
                     style={isEmergency ? { color: "#B91C1C" } : undefined}
-                  >
-                    กรณีฉุกเฉิน — ซื้อของแล้ว / จบงานแล้ว
-                  </span>
+                  >{tx.raw("m637")}</span>
                   <span
                     className="block text-xs"
                     style={{ color: isEmergency ? "#DC2626" : "var(--ink-soft)" }}
-                  >
-                    ใส่ราคาได้เลย — {ceo} อนุมัติแล้วจบทันที
-                  </span>
+                  >{tx.raw("m638")}{ceo}{tx.raw("m639")}</span>
                 </span>
               </label>
               {isEmergency && (
@@ -395,8 +380,8 @@ export function PoForm({
                   name="emergencyReason"
                   required
                   rows={2}
-                  placeholder="ระบุเหตุผลที่ต้องซื้อก่อน"
-                  aria-label="เหตุผลกรณีฉุกเฉิน"
+                  placeholder={tx.raw("m640")}
+                  aria-label={tx.raw("m641")}
                   className="mt-3 w-full rounded-[8px] border border-(--line) bg-white px-3 py-2 text-sm text-(--ink)"
                 />
               )}
@@ -413,16 +398,13 @@ export function PoForm({
           >
             {openAsPo ? (
               <>
-                <ClipboardCheck className="h-4 w-4" /> เปิด PO — มอบหมายให้ไปซื้อ
-              </>
+                <ClipboardCheck className="h-4 w-4" />{tx.raw("m642")}</>
             ) : isEmergency ? (
               <>
-                <AlertTriangle className="h-4 w-4" /> เปิด PR (ฉุกเฉิน) — ส่งให้ {ceo} อนุมัติ
-              </>
+                <AlertTriangle className="h-4 w-4" />{tx.raw("m643")}{ceo}{tx.raw("m366")}</>
             ) : (
               <>
-                <Send className="h-4 w-4" /> เปิด PR — ส่งให้ {ceo} อนุมัติ
-              </>
+                <Send className="h-4 w-4" />{tx.raw("m644")}{ceo}{tx.raw("m366")}</>
             )}
           </SubmitButton>
         </form>

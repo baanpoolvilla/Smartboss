@@ -13,6 +13,7 @@ import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
 import { Modal } from "./dialog";
+import { useTranslations } from "next-intl";
 
 export interface CategoryItem {
   id: string;
@@ -39,6 +40,7 @@ export function CategoryManager({
   deleteAction: (formData: FormData) => void | Promise<void>;
   moveAction: (formData: FormData) => void | Promise<void>;
 }) {
+  const tx = useTranslations("maint");
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState<CategoryItem | null>(null);
   const [deleting, setDeleting] = useState<CategoryItem | null>(null);
@@ -46,18 +48,15 @@ export function CategoryManager({
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Settings2 className="h-4 w-4" /> จัดการหมวดหมู่
-      </Button>
+        <Settings2 className="h-4 w-4" />{tx.raw("m816")}</Button>
 
       {open && (
         <Modal
-          title="หมวดหมู่บ้าน"
+          title={tx.raw("m817")}
           wide
           onClose={() => setOpen(false)}
           actions={
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-              ปิด
-            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m183")}</Button>
           }
         >
           {/* ─── เพิ่มหมวดใหม่ ─── */}
@@ -66,18 +65,15 @@ export function CategoryManager({
               name="displayName"
               required
               maxLength={100}
-              placeholder="ชื่อหมวดใหม่ เช่น พูลวิลล่าพัทยา"
+              placeholder={tx.raw("m818")}
               className="flex-1"
             />
             <Button type="submit" size="sm">
-              <FolderPlus className="h-4 w-4" /> เพิ่ม
-            </Button>
+              <FolderPlus className="h-4 w-4" />{tx.raw("m57")}</Button>
           </form>
 
           {categories.length === 0 ? (
-            <p className="py-6 text-center text-sm text-(--ink-soft)">
-              ยังไม่มีหมวดหมู่ — สร้างหมวดแรกจากช่องด้านบน
-            </p>
+            <p className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("m819")}</p>
           ) : (
             <ul className="flex flex-col">
               {categories.map((c, i) => (
@@ -105,13 +101,12 @@ export function CategoryManager({
                       {c.displayName}
                     </span>
                     <span className="block text-xs text-(--ink-soft)">
-                      {c.propertyCount} หลัง
-                    </span>
+                      {c.propertyCount}{tx.raw("m751")}</span>
                   </span>
 
                   <button
                     type="button"
-                    title="เปลี่ยนชื่อ"
+                    title={tx.raw("m820")}
                     onClick={() => setRenaming(c)}
                     className="shrink-0 rounded-(--radius) p-2 text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
                   >
@@ -119,7 +114,7 @@ export function CategoryManager({
                   </button>
                   <button
                     type="button"
-                    title="ลบหมวด"
+                    title={tx.raw("m821")}
                     onClick={() => setDeleting(c)}
                     className="shrink-0 rounded-(--radius) p-2 text-[#DC2626] hover:bg-[#FEF2F2]"
                   >
@@ -135,16 +130,12 @@ export function CategoryManager({
       {/* ─── เปลี่ยนชื่อหมวด ─── */}
       {renaming && (
         <Modal
-          title="เปลี่ยนชื่อหมวด"
+          title={tx.raw("m822")}
           onClose={() => setRenaming(null)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)}>
-                ยกเลิก
-              </Button>
-              <Button type="submit" form="cat-rename" size="sm">
-                บันทึก
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)}>{tx.raw("m19")}</Button>
+              <Button type="submit" form="cat-rename" size="sm">{tx.raw("m300")}</Button>
             </>
           }
         >
@@ -163,21 +154,17 @@ export function CategoryManager({
       {/* ─── ยืนยันลบ ─── */}
       {deleting && (
         <Modal
-          title={`ลบหมวด "${deleting.displayName}"`}
+          title={tx("m823", { p0: String(deleting.displayName) })}
           onClose={() => setDeleting(null)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDeleting(null)}>
-                ยกเลิก
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDeleting(null)}>{tx.raw("m19")}</Button>
               <Button
                 type="submit"
                 form="cat-delete"
                 size="sm"
                 className="bg-[#DC2626] hover:bg-[#B91C1C]"
-              >
-                ลบหมวด
-              </Button>
+              >{tx.raw("m821")}</Button>
             </>
           }
         >
@@ -186,11 +173,9 @@ export function CategoryManager({
             <p className="text-sm text-(--ink)">
               {deleting.propertyCount > 0 ? (
                 <>
-                  <b>บ้าน {deleting.propertyCount} หลังไม่ถูกลบ</b> —
-                  จะย้ายไปกอง &ldquo;ยังไม่จัดหมวด&rdquo; ให้จัดใหม่ทีหลัง
-                </>
+                  <b>{tx.raw("m824")}{deleting.propertyCount}{tx.raw("m825")}</b>{tx.raw("m826")}</>
               ) : (
-                "หมวดนี้ยังไม่มีบ้านอยู่"
+                tx.raw("m827")
               )}
             </p>
           </form>
@@ -211,6 +196,7 @@ function MoveButton({
   dir: "up" | "down";
   disabled: boolean;
 }) {
+  const tx = useTranslations("maint");
   const Icon = dir === "up" ? ChevronUp : ChevronDown;
   return (
     <form action={action}>
@@ -219,7 +205,7 @@ function MoveButton({
       <button
         type="submit"
         disabled={disabled}
-        aria-label={dir === "up" ? "เลื่อนขึ้น" : "เลื่อนลง"}
+        aria-label={dir === "up" ? tx.raw("m828") : tx.raw("m829")}
         className="flex h-5 w-6 items-center justify-center text-(--ink-soft) hover:text-(--ink) disabled:opacity-25"
       >
         <Icon className="h-4 w-4" />

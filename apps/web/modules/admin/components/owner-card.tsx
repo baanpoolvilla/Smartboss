@@ -11,6 +11,7 @@ import {
   decideTransferAction,
   requestTransferAction,
 } from "@/app/(shell)/admin/organization/owner-actions";
+import { useTranslations } from "next-intl";
 
 /** วันที่ภาษาไทยสั้น */
 const thDate = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
@@ -39,6 +40,7 @@ export function OwnerCard({
   /** เจ้าของ + คนที่จัดการผู้ใช้ได้ ที่ยังใช้งานอยู่ */
   controllers: number;
 }) {
+  const tx = useTranslations("people.ui");
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +49,7 @@ export function OwnerCard({
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, ok: string, after?: () => void) =>
     start(async () => {
       const r = await fn();
-      if (!r.ok) toast.error(r.error ?? "ทำรายการไม่สำเร็จ");
+      if (!r.ok) toast.error(r.error ?? tx.raw("k754"));
       else {
         toast.success(ok);
         after?.();
@@ -64,82 +66,64 @@ export function OwnerCard({
           <div className="min-w-0">
             <p className="m-0 font-semibold text-(--ink)" data-testid="owner-name">
               {view.owner.name}
-              {iAmOwner && <span className="ml-2 rounded-full bg-(--bg-soft) px-2 py-0.5 text-xs font-medium text-(--ink-soft)">คุณ</span>}
+              {iAmOwner && <span className="ml-2 rounded-full bg-(--bg-soft) px-2 py-0.5 text-xs font-medium text-(--ink-soft)">{tx.raw("k755")}</span>}
             </p>
             <p className="m-0 truncate text-sm text-(--ink-soft)">{view.owner.email}</p>
           </div>
         </div>
       ) : (
-        <p className="m-0 text-sm text-(--ink-soft)">บริษัทนี้ยังไม่ได้ตั้งเจ้าของ</p>
+        <p className="m-0 text-sm text-(--ink-soft)">{tx.raw("k756")}</p>
       )}
 
-      <p className="m-0 text-sm text-(--ink-soft)">
-        เจ้าของบริษัทมีได้คนเดียว จัดการได้ทุกอย่าง และเป็นคนเดียวที่โอนบริษัทให้คนอื่นได้ เจ้าของปิดบัญชีหรือถูกลบไม่ได้จนกว่าจะโอนให้คนอื่นก่อน
-      </p>
+      <p className="m-0 text-sm text-(--ink-soft)">{tx.raw("k757")}</p>
 
       {controllers < 2 && (
         <p className="m-0 flex items-start gap-2 rounded-(--radius) bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="owner-backup-warning">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          ตอนนี้มีคนจัดการบริษัทได้แค่คนเดียว แนะนำให้มีผู้ดูแลระบบอย่างน้อย 2 คน ถ้าคนเดียวลาออกหรือลืมรหัส บริษัทจะยังมีคนดูแลต่อได้
-        </p>
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />{tx.raw("k758")}</p>
       )}
 
       {!view.owner && canClaim && (
         <div>
-          <Button type="button" size="sm" disabled={pending} data-testid="owner-claim" onClick={() => run(() => claimOwnershipAction(), "คุณเป็นเจ้าของบริษัทแล้ว")}>
-            รับเป็นเจ้าของบริษัท
-          </Button>
+          <Button type="button" size="sm" disabled={pending} data-testid="owner-claim" onClick={() => run(() => claimOwnershipAction(), tx.raw("k759"))}>{tx.raw("k760")}</Button>
         </div>
       )}
 
       {view.pending && (
-        <div className="rounded-(--radius) border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="owner-pending">
-          รอ <b>{view.pending.toName}</b> กดยอมรับเป็นเจ้าของ (ภายใน {thDate(view.pending.expiresAt)}) · ระหว่างนี้คุณยังเป็นเจ้าของ
-          {view.pending.fromUserId === meId && (
-            <button type="button" disabled={pending} className="ml-2 font-semibold underline" data-testid="owner-cancel" onClick={() => run(() => cancelTransferAction(), "ยกเลิกคำขอแล้ว")}>
-              ยกเลิกคำขอ
-            </button>
+        <div className="rounded-(--radius) border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="owner-pending">{tx.raw("k761")}<b>{view.pending.toName}</b>{tx.raw("k762")}{thDate(view.pending.expiresAt)}{tx.raw("k763")}{view.pending.fromUserId === meId && (
+            <button type="button" disabled={pending} className="ml-2 font-semibold underline" data-testid="owner-cancel" onClick={() => run(() => cancelTransferAction(), tx.raw("k764"))}>{tx.raw("k765")}</button>
           )}
         </div>
       )}
 
       {iAmOwner && !view.pending && !open && (
         <div>
-          <Button type="button" size="sm" variant="outline" data-testid="owner-transfer-open" onClick={() => setOpen(true)}>
-            โอนความเป็นเจ้าของ
-          </Button>
+          <Button type="button" size="sm" variant="outline" data-testid="owner-transfer-open" onClick={() => setOpen(true)}>{tx.raw("k766")}</Button>
         </div>
       )}
 
       {iAmOwner && open && (
         <div className="grid gap-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3" data-testid="owner-transfer-form">
-          <p className="m-0 text-sm font-semibold text-(--ink)">โอนความเป็นเจ้าของให้</p>
+          <p className="m-0 text-sm font-semibold text-(--ink)">{tx.raw("k767")}</p>
           <select value={to} onChange={(e) => setTo(e.target.value)} className={selectClass} data-testid="owner-transfer-to">
-            <option value="">เลือกคนในบริษัท</option>
+            <option value="">{tx.raw("k768")}</option>
             {members.filter((m) => m.id !== meId).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
               </option>
             ))}
           </select>
-          <label className="grid gap-1 text-sm text-(--ink-soft)">
-            ยืนยันด้วยรหัสผ่านของคุณ
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} autoComplete="current-password" data-testid="owner-transfer-password" />
+          <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k769")}<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} autoComplete="current-password" data-testid="owner-transfer-password" />
           </label>
-          <p className="m-0 text-xs text-(--ink-soft)">คนรับจะได้แจ้งเตือนให้กดยอมรับ เมื่อกดแล้วเขาเป็นเจ้าของทันที และคุณใช้งานต่อได้ตามบทบาทเดิม</p>
+          <p className="m-0 text-xs text-(--ink-soft)">{tx.raw("k770")}</p>
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               size="sm"
               disabled={pending || !to || !password}
               data-testid="owner-transfer-submit"
-              onClick={() => run(() => requestTransferAction({ toUserId: to, password }), "ส่งคำขอโอนแล้ว รอคนรับกดยอมรับ", () => { setOpen(false); setPassword(""); })}
-            >
-              ส่งคำขอโอน
-            </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
-              ยกเลิก
-            </Button>
+              onClick={() => run(() => requestTransferAction({ toUserId: to, password }), tx.raw("k771"), () => { setOpen(false); setPassword(""); })}
+            >{tx.raw("k772")}</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>{tx.raw("k20")}</Button>
           </div>
         </div>
       )}
@@ -149,28 +133,23 @@ export function OwnerCard({
 
 /** คำขอโอนที่ส่งมาหาคนที่ดูอยู่ — หน้าบัญชีของฉัน */
 export function IncomingTransferCard({ id, fromName, expiresAt }: { id: string; fromName: string; expiresAt: string }) {
+  const tx = useTranslations("people.ui");
   const [pending, start] = useTransition();
   const decide = (accept: boolean) =>
     start(async () => {
       const r = await decideTransferAction({ id, accept });
       if (!r.ok) toast.error(r.error);
-      else toast.success(accept ? "คุณเป็นเจ้าของบริษัทแล้ว" : "ปฏิเสธแล้ว");
+      else toast.success(accept ? tx.raw("k759") : tx.raw("k773"));
     });
   return (
     <div className="flex flex-col gap-3 rounded-(--radius-lg) border border-amber-300 bg-amber-50 p-4" data-testid="owner-incoming">
       <p className="m-0 flex items-center gap-2 font-semibold text-amber-900">
-        <Crown className="h-5 w-5" /> {fromName} ขอโอนความเป็นเจ้าของบริษัทให้คุณ
-      </p>
-      <p className="m-0 text-sm text-amber-900">
-        เจ้าของบริษัทจัดการได้ทุกอย่าง (ผู้ใช้ สิทธิ์ โมดูล การตั้งค่า) และเป็นคนเดียวที่โอนบริษัทต่อได้ · ตอบได้ถึง {thDate(expiresAt)}
+        <Crown className="h-5 w-5" /> {fromName}{tx.raw("k774")}</p>
+      <p className="m-0 text-sm text-amber-900">{tx.raw("k775")}{thDate(expiresAt)}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" disabled={pending} data-testid="owner-accept" onClick={() => decide(true)}>
-          ยอมรับเป็นเจ้าของ
-        </Button>
-        <Button type="button" size="sm" variant="outline" disabled={pending} data-testid="owner-decline" onClick={() => decide(false)}>
-          ปฏิเสธ
-        </Button>
+        <Button type="button" size="sm" disabled={pending} data-testid="owner-accept" onClick={() => decide(true)}>{tx.raw("k776")}</Button>
+        <Button type="button" size="sm" variant="outline" disabled={pending} data-testid="owner-decline" onClick={() => decide(false)}>{tx.raw("k777")}</Button>
       </div>
     </div>
   );

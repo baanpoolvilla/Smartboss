@@ -14,6 +14,7 @@ import { bangkokToday, fmtBaht, periodDates, periodLabel, shiftPeriod, thaiDate 
 import { bangkokDay, scorePeriodRange } from "@/lib/score-period";
 
 import { ceoText } from "@/lib/ceo-title-shared";
+import { getTx } from "@/lib/i18n-server";
 export const dynamic = "force-dynamic";
 
 /**
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
  * (แบบหน้า รายการเงินเดือน/ค่าจ้าง ของ FlowAccount: ช่วงวันที่ · วันที่ชำระ · รวมเงินเดือน · ยอดจ่ายสุทธิ · สถานะ)
  */
 export default async function SalaryHome() {
+  const tx = await getTx("people.page");
   const ceo = await ceoTitle();
   const session = await requireOrg();
   const data = await readData("salary.home");
@@ -28,21 +30,19 @@ export default async function SalaryHome() {
   const { access } = data;
   if (!access.canEdit) {
     return (
-      <AppScaffold title="สลิปเงินเดือน" width="max-w-none">
+      <AppScaffold title={tx.raw("k33")} width="max-w-none">
         {access.blocked && (
           <div role="alert" className="mb-4 rounded-(--radius) border border-(--tone-warn) p-3 sm:p-4">
             <p className="text-sm font-semibold text-(--ink)">
-              {access.blocked === "ip" ? "เปิดหน้าจัดการเงินเดือนจากที่นี่ไม่ได้" : "ต้องเปิดยืนยันตัวตน 2 ชั้นก่อนจัดการเงินเดือน"}
+              {access.blocked === "ip" ? tx.raw("k34") : tx.raw("k35")}
             </p>
             <p className="mt-1 text-sm text-(--ink-soft)">
               {access.blocked === "ip"
-                ? "บริษัทจำกัดให้จัดการเงินเดือนได้เฉพาะจากเครือข่ายที่กำหนด (เช่น ที่ออฟฟิศ) — สิทธิ์ของคุณยังอยู่ครบ กลับไปใช้เครือข่ายนั้นแล้วจะเห็นเมนูตามเดิม · สลิปของคุณเองดูได้ตามปกติด้านล่าง · ผู้ดูแลแก้รายการได้ที่ หลังบ้าน › ความปลอดภัย"
-                : "บริษัทกำหนดให้บทบาทของคุณต้องเปิดก่อน — สิทธิ์ของคุณยังอยู่ครบ ตั้งเสร็จแล้วเมนูจัดการเงินเดือนจะกลับมาทันที"}
+                ? tx.raw("k36")
+                : tx.raw("k37")}
             </p>
             {access.blocked === "two_factor" && (
-              <Link href="/account/security?setup=required" className="mt-3 inline-flex h-11 items-center rounded-(--radius) bg-(--brand-navy,var(--ink)) px-4 text-sm font-semibold text-white">
-                ไปตั้งค่า 2 ชั้น (ราว 2 นาที)
-              </Link>
+              <Link href="/account/security?setup=required" className="mt-3 inline-flex h-11 items-center rounded-(--radius) bg-(--brand-navy,var(--ink)) px-4 text-sm font-semibold text-white">{tx.raw("k38")}</Link>
             )}
           </div>
         )}
@@ -71,31 +71,28 @@ export default async function SalaryHome() {
   const noBank = staff.filter((s) => s.profile.payChannel === "transfer" && !s.profile.bankAccount && s.salary !== null).length;
 
   return (
-    <AppScaffold title="เงินเดือน" width="max-w-none">
+    <AppScaffold title={tx.raw("k39")} width="max-w-none">
       <div className="flex flex-col gap-4">
         <SalaryTabs active="runs" />
         {/* เตือนเฉพาะคนที่ปิดเองได้ — สวิตช์นี้เปิดไว้ตั้งแต่ติดตั้ง ถ้าไม่มีใครบอก จะไม่มีใครรู้ว่ายังเปิดอยู่ */}
         {access.canManageAccess && access.isCeo && settings.superAdminAccess && (
           <div role="status" className="flex flex-col gap-2 rounded-(--radius) border border-(--tone-warn) p-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-(--ink)">
-              <strong>ผู้ดูแลระบบสูงสุด (ผู้ให้บริการระบบ) ยังเห็นข้อมูลเงินเดือนของบริษัทนี้ได้</strong>
-              <span className="text-(--ink-soft)"> — เปิดไว้สำหรับช่วงติดตั้ง ใช้งานจริงแล้วควรปิด</span>
+              <strong>{tx.raw("k40")}</strong>
+              <span className="text-(--ink-soft)">{tx.raw("k41")}</span>
             </p>
-            <Link href="/salary/settings" className="inline-flex h-10 shrink-0 items-center justify-center rounded-(--radius) border border-(--line) px-3 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">
-              ไปปิดที่ตั้งค่า
-            </Link>
+            <Link href="/salary/settings" className="inline-flex h-10 shrink-0 items-center justify-center rounded-(--radius) border border-(--line) px-3 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">{tx.raw("k42")}</Link>
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold text-(--ink)">รายการเงินเดือน</h1>
-            <p className="text-xs text-(--ink-soft)">
-              เห็นหน้านี้: {ceo} และคนที่ {ceo} เลือก{access.via === "super_admin" ? " · คุณเห็นในฐานะผู้ดูแลระบบสูงสุด (ช่วงติดตั้ง)" : ""}
+            <h1 className="text-lg font-bold text-(--ink)">{tx.raw("k43")}</h1>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k44")}{ceo}{tx.raw("k45")}{ceo}{tx.raw("k46")}{access.via === "super_admin" ? tx.raw("k47") : ""}
             </p>
           </div>
           <CreateRun
             defaults={{ period: nextPeriod, periodLabel: periodLabel(nextPeriod), ...d }}
-            blocked={open ? `งวด ${periodLabel(open.period)} ยังไม่ได้บันทึกจ่าย — ทำให้เสร็จก่อน` : null}
+            blocked={open ? tx("k48", { p0: String(periodLabel(open.period)) }) : null}
             grade={grade}
             lastEndsOn={runs[0]?.endsOn ?? null}
             carried={carried}
@@ -104,22 +101,20 @@ export default async function SalaryHome() {
 
         {runs.length === 0 && (
           <section className={`${card} p-4`}>
-            <h2 className="text-sm font-bold text-(--ink)">เริ่มต้นใช้งาน (ทำครั้งเดียว)</h2>
+            <h2 className="text-sm font-bold text-(--ink)">{tx.raw("k49")}</h2>
             <ol className="mt-2 flex flex-col gap-2 text-sm">
               <li>
-                1. <Link href="/salary/settings" className="font-semibold text-(--app-strong) underline">ตั้งค่า</Link> — เลขนายจ้างประกันสังคม บัญชีจ่ายเงินเดือน วันตัดงวด/วันจ่าย{" "}
-                {settings.ssoEmployerNo ? <span className="text-emerald-700">✓ ใส่แล้ว</span> : <span className="text-amber-700">ยังไม่ได้ใส่เลขนายจ้าง</span>}
+                1. <Link href="/salary/settings" className="font-semibold text-(--app-strong) underline">{tx.raw("k50")}</Link>{tx.raw("k51")}{" "}
+                {settings.ssoEmployerNo ? <span className="text-emerald-700">{tx.raw("k52")}</span> : <span className="text-amber-700">{tx.raw("k53")}</span>}
               </li>
               <li>
-                2. <Link href="/salary/employees" className="font-semibold text-(--app-strong) underline">รายชื่อพนักงาน</Link> — เงินเดือน วิธีรับเงิน บัญชีธนาคาร ค่าลดหย่อน{" "}
-                {staff.length === 0 ? null : noSalary + noBank === 0 ? <span className="text-emerald-700">✓ ครบ {staff.length} คน</span> : <span className="text-amber-700">ยังไม่มีเงินเดือน {noSalary} คน · ขาดเลขบัญชี {noBank} คน</span>}
-                <span className="block text-xs text-(--ink-soft)">เริ่มใช้กลางปี? ใส่ &quot;ยอดยกมา&quot; ของแต่ละคนด้วย ภาษีจะตรงตั้งแต่เดือนแรก</span>
+                2. <Link href="/salary/employees" className="font-semibold text-(--app-strong) underline">{tx.raw("k54")}</Link>{tx.raw("k55")}{" "}
+                {staff.length === 0 ? null : noSalary + noBank === 0 ? <span className="text-emerald-700">{tx.raw("k56")}{staff.length}{tx.raw("k57")}</span> : <span className="text-amber-700">{tx.raw("k58")}{noSalary}{tx.raw("k59")}{noBank}{tx.raw("k57")}</span>}
+                <span className="block text-xs text-(--ink-soft)">{tx.raw("k60")}</span>
               </li>
-              <li>3. กด &quot;สร้างใหม่&quot; ด้านบน — ระบบเติมทุกคนให้ ตรวจ แก้เฉพาะคนที่ต่างจากปกติ แล้วส่งให้ {ceo} อนุมัติ</li>
+              <li>{tx.raw("k61")}{ceo}{tx.raw("k62")}</li>
             </ol>
-            <p className="mt-3 text-sm">
-              ไม่เคยทำเงินเดือนมาก่อน? อ่าน <Link href="/salary/guide" className="font-semibold text-(--app-strong) underline">คู่มือเงินเดือน</Link> (5 นาที) — ทำอะไรวันไหน คำศัพท์ และคำถามที่เจอบ่อย
-            </p>
+            <p className="mt-3 text-sm">{tx.raw("k63")}<Link href="/salary/guide" className="font-semibold text-(--app-strong) underline">{tx.raw("k64")}</Link>{tx.raw("k65")}</p>
           </section>
         )}
 
@@ -128,14 +123,14 @@ export default async function SalaryHome() {
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-(--bg-soft) text-left text-xs text-(--ink-soft)">
                 <tr>
-                  <th className="px-4 py-2.5 font-semibold">ช่วงวันที่</th>
-                  <th className="px-3 py-2.5 font-semibold">วันที่จ่าย</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">รวมเงินได้</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">ยอดจ่ายรวมสุทธิ</th>
-                  {internTotals && <th className="px-3 py-2.5 text-right font-semibold">ค่าแรงฝึกงาน</th>}
-                  {internTotals && <th className="px-3 py-2.5 text-right font-semibold">รวมจ่ายทั้งหมด</th>}
-                  <th className="px-3 py-2.5 font-semibold">สถานะ</th>
-                  <th className="px-3 py-2.5"><span className="sr-only">เปิด</span></th>
+                  <th className="px-4 py-2.5 font-semibold">{tx.raw("k66")}</th>
+                  <th className="px-3 py-2.5 font-semibold">{tx.raw("k67")}</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">{tx.raw("k68")}</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">{tx.raw("k69")}</th>
+                  {internTotals && <th className="px-3 py-2.5 text-right font-semibold">{tx.raw("k70")}</th>}
+                  {internTotals && <th className="px-3 py-2.5 text-right font-semibold">{tx.raw("k71")}</th>}
+                  <th className="px-3 py-2.5 font-semibold">{tx.raw("k72")}</th>
+                  <th className="px-3 py-2.5"><span className="sr-only">{tx.raw("k73")}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-(--line)">
@@ -153,7 +148,7 @@ export default async function SalaryHome() {
                       <td className="px-3 py-3 text-right tabular-nums">{fmtBaht(r.totals?.gross ?? 0)}</td>
                       <td className="px-3 py-3 text-right font-bold tabular-nums">
                         {fmtBaht(r.totals?.net ?? 0)}
-                        <div className="text-[11px] font-normal text-(--ink-soft)">{r.totals?.people ?? 0} คน</div>
+                        <div className="text-[11px] font-normal text-(--ink-soft)">{r.totals?.people ?? 0}{tx.raw("k57")}</div>
                       </td>
                       {internTotals && <td className="px-3 py-3 text-right tabular-nums">{fmtBaht(internTotals[i]!)}</td>}
                       {internTotals && <td className="px-3 py-3 text-right font-bold tabular-nums">{fmtBaht((r.totals?.net ?? 0) + internTotals[i]!)}</td>}
@@ -161,7 +156,7 @@ export default async function SalaryHome() {
                         <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
                       </td>
                       <td className="px-3 py-3 text-right">
-                        <Link href={`/salary/runs/${r.id}`} aria-label={`เปิด ${periodLabel(r.period)}`} className="inline-flex h-9 w-9 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-(--bg)">
+                        <Link href={`/salary/runs/${r.id}`} aria-label={tx("k74", { p0: String(periodLabel(r.period)) })} className="inline-flex h-9 w-9 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-(--bg)">
                           <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
                       </td>

@@ -8,6 +8,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
+import { useTranslations } from "next-intl";
 
 /** รายการเกินเท่านี้ถึงมีช่องค้นหา */
 const SEARCH_FROM = 8;
@@ -55,6 +56,7 @@ export function MultiPicker({
   /** แตะชื่อแล้วเลือกและปิดเลย ไม่ต้องกด "ตกลง" (แบบช่องผู้รับผิดชอบ) · เลือกหลายรายการ = กดสวิตช์ในหน้าต่างก่อน */
   quickPick?: boolean;
 }) {
+  const tx = useTranslations("maint");
   const [multi, setMulti] = useState(defaultSelected.length > 1);
   const quick = quickPick && !multi;
   const [selected, setSelected] = useState<string[]>(defaultSelected);
@@ -113,7 +115,7 @@ export function MultiPicker({
                     e.stopPropagation();
                     set(selected.filter((x) => x !== id));
                   }}
-                  aria-label={`เอา ${labelOf(id)} ออก`}
+                  aria-label={tx("m17", { p0: String(labelOf(id)) })}
                   className="shrink-0 text-[#EF5350]"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -169,7 +171,7 @@ export function MultiPicker({
               <button
                 type="button"
                 onClick={() => set(selected.filter((x) => x !== id))}
-                aria-label="ลบ"
+                aria-label={tx.raw("m18")}
                 className="text-[#EF5350]"
               >
                 <X className="h-3.5 w-3.5" />
@@ -198,9 +200,7 @@ export function MultiPicker({
                 variant="ghost"
                 size="sm"
                 onClick={() => setOpen(false)}
-              >
-                ยกเลิก
-              </Button>
+              >{tx.raw("m19")}</Button>
               {!quick && (
                 <Button
                   type="button"
@@ -209,9 +209,7 @@ export function MultiPicker({
                     set(draft.filter((id) => !exclude.includes(id)));
                     setOpen(false);
                   }}
-                >
-                  ตกลง
-                </Button>
+                >{tx.raw("m20")}</Button>
               )}
             </>
           }
@@ -220,10 +218,10 @@ export function MultiPicker({
             <p className="mb-2 text-xs text-(--ink-soft)">{hint}</p>
           )}
           {quickPick && (
-            <div role="radiogroup" aria-label="จำนวนที่เลือก" className="mb-2 flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
+            <div role="radiogroup" aria-label={tx.raw("m21")} className="mb-2 flex w-fit gap-0.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-0.5">
               {[
-                { v: false, label: "หลังเดียว" },
-                { v: true, label: "หลายหลัง" },
+                { v: false, label: tx.raw("m22") },
+                { v: true, label: tx.raw("m23") },
               ].map((t) => (
                 <button
                   key={t.label}
@@ -255,14 +253,14 @@ export function MultiPicker({
                     onKeyDown={(e) => {
                       if (e.key === "Enter") e.preventDefault();
                     }}
-                    placeholder="พิมพ์เพื่อค้นหา"
-                    aria-label="ค้นหาในรายชื่อ"
+                    placeholder={tx.raw("m24")}
+                    aria-label={tx.raw("m25")}
                     data-testid="picker-search"
                     className="h-10 w-full rounded-(--radius) border border-(--line) bg-(--bg) pl-9 pr-3 text-base text-(--ink) outline-none focus:border-(--app) sm:text-sm"
                   />
                 </label>
               )}
-              {!quick && <p className="text-xs font-semibold text-(--ink)" data-testid="picker-count">เลือกแล้ว {draft.length}</p>}
+              {!quick && <p className="text-xs font-semibold text-(--ink)" data-testid="picker-count">{tx.raw("m26")}{draft.length}</p>}
             </div>
           )}
           <div className="flex flex-col">
@@ -317,7 +315,7 @@ export function MultiPicker({
                 </label>
               ))}
             {q && !options.some((o) => !exclude.includes(o.id) && `${o.label} ${o.sub ?? ""}`.toLowerCase().includes(q)) && (
-              <p className="py-6 text-center text-sm text-(--ink-soft)">ไม่พบ &quot;{query.trim()}&quot;</p>
+              <p className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("m27")}{query.trim()}&quot;</p>
             )}
           </div>
         </Modal>
@@ -366,6 +364,7 @@ export function AssigneeAndCc({
   /** วางแถวเช็กลิสต์ไว้ที่อื่นในฟอร์ม (เช่น ในตัวเลือกขั้นสูง) — id ของกล่องปลายทาง */
   checklistSlotId?: string;
 }) {
+  const tx = useTranslations("maint");
   // ลำดับที่เลือก: คนแรกคือ assignedTo คนที่เหลือคือสมาชิกกลุ่ม · ใบเดี่ยวมีคนเดียว
   const [picked, setPicked] = useState<string[]>(defaultAssignee ? [defaultAssignee, ...defaultMembers.filter((x) => x !== defaultAssignee)] : []);
   const [draft, setDraft] = useState<string[]>([]);
@@ -414,9 +413,9 @@ export function AssigneeAndCc({
     <div className="flex min-w-0 items-start gap-2">
       {allowGroup && (
         <div className="flex shrink-0 flex-col gap-1">
-          <span className="text-xs text-(--ink-soft)">ประเภท</span>
+          <span className="text-xs text-(--ink-soft)">{tx.raw("m28")}</span>
           <div className="inline-flex h-10 items-center gap-0.5 rounded-lg border border-(--line) bg-(--bg-soft) p-0.5">
-            {([[false, "เดี่ยว"], [true, "กลุ่ม"]] as const).map(([v, text]) => (
+            {([[false, tx.raw("m29")], [true, tx.raw("m30")]] as const).map(([v, text]) => (
               <button
                 key={text}
                 type="button"
@@ -437,7 +436,7 @@ export function AssigneeAndCc({
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <span className="truncate text-xs text-(--ink-soft)">{group && picked.length > 0 ? `ผู้รับผิดชอบ · ${picked.length} คน *` : "ผู้รับผิดชอบ *"}</span>
+      <span className="truncate text-xs text-(--ink-soft)">{group && picked.length > 0 ? tx("m31", { p0: String(picked.length) }) : tx.raw("m32")}</span>
       {/* select ตัวจริงยังอยู่ในฟอร์ม ตัวตรวจช่องบังคับ ใบส่วนตัว และ CC อ่านค่าจากตัวนี้ */}
       <select
         ref={selectRef}
@@ -449,7 +448,7 @@ export function AssigneeAndCc({
         tabIndex={-1}
         className="sr-only"
       >
-        <option value="" disabled>เลือกคน</option>
+        <option value="" disabled>{tx.raw("m33")}</option>
         {users.map((u) => (
           <option key={u.id} value={u.id}>
             {u.label}
@@ -466,7 +465,7 @@ export function AssigneeAndCc({
         title={picked.map((id) => users.find((u) => u.id === id)?.label).filter(Boolean).join(", ") || undefined}
         className="flex h-10 w-full items-center justify-between gap-1 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-left text-sm hover:bg-(--bg-soft)"
       >
-        <span className={`truncate ${current ? "text-(--ink)" : "text-(--ink-soft)"}`}>{current?.label ?? (group ? "เลือกหลายคน" : "เลือกคน")}</span>
+        <span className={`truncate ${current ? "text-(--ink)" : "text-(--ink-soft)"}`}>{current?.label ?? (group ? tx.raw("m34") : tx.raw("m33"))}</span>
         <span className="flex shrink-0 items-center gap-1">
           {picked.length > 1 && <span className="text-xs font-semibold text-(--ink-soft)" data-testid="assignee-more">+{picked.length - 1}</span>}
           <ChevronDown className="h-4 w-4 text-(--ink-soft)" aria-hidden="true" />
@@ -477,9 +476,9 @@ export function AssigneeAndCc({
       {group && (
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xs text-(--ink-soft) max-[359px]:hidden">ปิดงานเมื่อ</span>
+            <span className="text-xs text-(--ink-soft) max-[359px]:hidden">{tx.raw("m35")}</span>
             <div className="inline-flex gap-0.5 rounded-md border border-(--line) bg-(--bg-soft) p-0.5">
-              {([["all", "ครบทุกคน"], ["any", "คนใดคนหนึ่ง"], ["shared", "ช่วยกันทำ"]] as const).map(([v, text]) => (
+              {([["all", tx.raw("m36")], ["any", tx.raw("m37")], ["shared", tx.raw("m38")]] as const).map(([v, text]) => (
                 <button
                   key={v}
                   type="button"
@@ -497,11 +496,11 @@ export function AssigneeAndCc({
           </div>
           <p className="text-[10px] leading-snug text-(--ink-soft)" data-testid="group-rule-hint">
             {rule === "all"
-              ? "ทุกคนกดเสร็จ คนสุดท้ายปิดงาน · เลยกำหนดหักคนที่ยังไม่เสร็จ"
+              ? tx.raw("m39")
               : rule === "any"
-                ? "ใครเสร็จก่อนปิดงานได้เลย · เลยกำหนดหักทุกคน"
-                : "ใครในกลุ่มปิดงานก็ได้ · เลยกำหนดหักทุกคน"}
-            {lockMode && " · มีคนกดเสร็จแล้ว เปลี่ยนวิธีปิดงานไม่ได้"}
+                ? tx.raw("m40")
+                : tx.raw("m41")}
+            {lockMode && tx.raw("m42")}
           </p>
           {/* บรรทัดเดียว กดแล้วตั้งในหน้าต่าง ฟอร์มจะได้ไม่ยาวตามจำนวนคน (ผู้ใช้ 5/11/2569) */}
           {withMemberDue && (<>
@@ -515,9 +514,9 @@ export function AssigneeAndCc({
             data-testid="member-due-open"
             className="mt-0.5 flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-(--line) px-2.5 text-left text-xs text-(--ink) hover:bg-(--bg-soft) disabled:opacity-50"
           >
-            <span className="truncate">กำหนดส่งแยกรายคน</span>
+            <span className="truncate">{tx.raw("m43")}</span>
             <span className="flex shrink-0 items-center gap-0.5 text-(--ink-soft)" data-testid="member-due-summary">
-              {dueCount > 0 ? `ตั้งแล้ว ${dueCount} คน` : "ไม่แยก"}
+              {dueCount > 0 ? tx("m44", { p0: String(dueCount) }) : tx.raw("m45")}
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
           </button>
@@ -535,22 +534,20 @@ export function AssigneeAndCc({
           <div className="mt-0.5 flex flex-col gap-2 rounded-lg border border-(--line) p-2.5" data-testid="checklist-open">
             <p className="flex items-center justify-between gap-2 text-xs text-(--ink)">
               <span className="flex items-center gap-1.5 font-semibold">
-                <ListChecks className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />
-                เช็กลิสต์
-              </span>
+                <ListChecks className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-hidden="true" />{tx.raw("m46")}</span>
               <span className="text-(--ink-soft)" data-testid="checklist-summary">
-                {checklist.length > 0 ? `${checklist.length} ข้อ` : "ไม่บังคับ"}
+                {checklist.length > 0 ? tx("m47", { p0: String(checklist.length) }) : tx.raw("m48")}
               </span>
             </p>
             {checklist.length > 0 && (
               <p className="text-[11px] text-(--ink-soft)" data-testid="checklist-rule-hint">
                 {!group
-                  ? "ติ๊กครบทุกข้อถึงปิดงานได้"
+                  ? tx.raw("m49")
                   : rule === "shared"
-                    ? "ช่วยกันทำ: ใครในกลุ่มติ๊กข้อไหนก็ได้ ครบทุกข้อถึงปิดงานได้"
+                    ? tx.raw("m50")
                     : rule === "any"
-                      ? "แต่ละข้อมีเจ้าของ · คนที่ติ๊กข้อของตัวเองครบก่อน ปิดงานได้"
-                      : "แต่ละข้อมีเจ้าของ · ติ๊กข้อของตัวเองครบ = ส่วนของคนนั้นเสร็จ"}
+                      ? tx.raw("m51")
+                      : tx.raw("m52")}
               </p>
             )}
             {checklist.map((c, i) => (
@@ -558,7 +555,7 @@ export function AssigneeAndCc({
                 <input
                   value={c.text}
                   maxLength={200}
-                  aria-label={`ข้อที่ ${i + 1}`}
+                  aria-label={tx("m53", { p0: String(i + 1) })}
                   onChange={(e) => setChecklist((d) => d.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
                   onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
                   className="h-9 min-w-0 flex-1 rounded-lg border border-(--line) bg-(--bg) px-2.5 text-base text-(--ink) sm:text-sm"
@@ -567,7 +564,7 @@ export function AssigneeAndCc({
                   <select
                     value={picked.includes(c.ownerId ?? "") ? (c.ownerId ?? "") : (picked[0] ?? "")}
                     onChange={(e) => setChecklist((d) => d.map((x, j) => (j === i ? { ...x, ownerId: e.target.value } : x)))}
-                    aria-label="เจ้าของข้อนี้"
+                    aria-label={tx.raw("m54")}
                     data-testid="checklist-owner"
                     className="h-9 w-[38%] min-w-0 shrink-0 rounded-lg border border-(--line) bg-(--bg) px-1.5 text-xs text-(--ink)"
                   >
@@ -578,7 +575,7 @@ export function AssigneeAndCc({
                     ))}
                   </select>
                 )}
-                <button type="button" aria-label="ลบข้อนี้" onClick={() => setChecklist((d) => d.filter((_, j) => j !== i))} className="shrink-0 p-2 text-(--ink-soft)">
+                <button type="button" aria-label={tx.raw("m55")} onClick={() => setChecklist((d) => d.filter((_, j) => j !== i))} className="shrink-0 p-2 text-(--ink-soft)">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -587,7 +584,7 @@ export function AssigneeAndCc({
               <input
                 value={newItem}
                 maxLength={200}
-                placeholder="พิมพ์ข้อใหม่ เช่น ล้างแผ่นกรอง"
+                placeholder={tx.raw("m56")}
                 data-testid="checklist-new"
                 onChange={(e) => setNewItem(e.target.value)}
                 onKeyDown={(e) => {
@@ -598,11 +595,10 @@ export function AssigneeAndCc({
                 className="h-9 min-w-0 flex-1 rounded-lg border border-dashed border-(--line) bg-(--bg) px-2.5 text-base text-(--ink) sm:text-sm"
               />
               <Button type="button" size="sm" variant="outline" data-testid="checklist-add" disabled={!newItem.trim() || checklist.length >= 40} onClick={addItem}>
-                <Plus className="h-4 w-4" /> เพิ่ม
-              </Button>
+                <Plus className="h-4 w-4" />{tx.raw("m57")}</Button>
             </div>
             {perOwner && checklist.length > 0 && (
-              <p className="text-[11px] text-(--ink-soft)">คนที่ไม่มีข้อของตัวเอง กด &quot;เสร็จส่วนของฉันแล้ว&quot; ในใบงานแทน</p>
+              <p className="text-[11px] text-(--ink-soft)">{tx.raw("m58")}</p>
             )}
           </div>
           <input
@@ -618,13 +614,11 @@ export function AssigneeAndCc({
 
       {dueOpen && (
         <Modal
-          title="กำหนดส่งแยกรายคน"
+          title={tx.raw("m43")}
           onClose={() => setDueOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDueOpen(false)}>
-                ยกเลิก
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDueOpen(false)}>{tx.raw("m19")}</Button>
               <Button
                 type="button"
                 size="sm"
@@ -632,13 +626,11 @@ export function AssigneeAndCc({
                   setMemberDue(dueDraft);
                   setDueOpen(false);
                 }}
-              >
-                ตกลง
-              </Button>
+              >{tx.raw("m20")}</Button>
             </>
           }
         >
-          <p className="mb-2 text-xs text-(--ink-soft)">คนที่ไม่ใส่ใช้กำหนดส่งของใบ · เลยวันของใคร หักคนนั้น</p>
+          <p className="mb-2 text-xs text-(--ink-soft)">{tx.raw("m59")}</p>
           <div className="flex flex-col gap-2">
             {picked.map((id) => (
               <div key={id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-2" data-testid="member-due-row">
@@ -657,7 +649,7 @@ export function AssigneeAndCc({
                   {dueDraft[id] && (
                     <button
                       type="button"
-                      aria-label="ล้างวันที่"
+                      aria-label={tx.raw("m60")}
                       onClick={() => setDueDraft((m) => ({ ...m, [id]: "" }))}
                       className="shrink-0 text-(--ink-soft)"
                     >
@@ -673,13 +665,11 @@ export function AssigneeAndCc({
 
       {open && (
         <Modal
-          title={group ? "เลือกผู้รับผิดชอบหลายคน" : "เลือกผู้รับผิดชอบ"}
+          title={group ? tx.raw("m61") : tx.raw("m62")}
           onClose={() => setOpen(false)}
           actions={
             <>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
-                ยกเลิก
-              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>{tx.raw("m19")}</Button>
               {group && (
                 <Button
                   type="button"
@@ -689,9 +679,7 @@ export function AssigneeAndCc({
                     setOpen(false);
                     announce();
                   }}
-                >
-                  ตกลง
-                </Button>
+                >{tx.raw("m20")}</Button>
               )}
             </>
           }
@@ -707,14 +695,14 @@ export function AssigneeAndCc({
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.preventDefault();
                   }}
-                  placeholder="พิมพ์เพื่อค้นหา"
-                  aria-label="ค้นหาในรายชื่อ"
+                  placeholder={tx.raw("m24")}
+                  aria-label={tx.raw("m25")}
                   data-testid="picker-search"
                   className="h-10 w-full rounded-(--radius) border border-(--line) bg-(--bg) pl-9 pr-3 text-base text-(--ink) outline-none focus:border-(--app) sm:text-sm"
                 />
               </label>
             )}
-            {group && <p className="text-xs font-semibold text-(--ink)" data-testid="assignee-count">เลือกแล้ว {draft.length}</p>}
+            {group && <p className="text-xs font-semibold text-(--ink)" data-testid="assignee-count">{tx.raw("m26")}{draft.length}</p>}
           </div>
           <div className="flex flex-col">
             {matches.map((u) =>
@@ -747,11 +735,11 @@ export function AssigneeAndCc({
                     <span className="block text-(--ink)">{u.label}</span>
                     {u.sub && <span className="block text-xs text-(--ink-soft)">{u.sub}</span>}
                   </span>
-                  {u.id === assignee && <Check className="h-4 w-4 shrink-0 text-(--brand-navy)" aria-label="เลือกอยู่" />}
+                  {u.id === assignee && <Check className="h-4 w-4 shrink-0 text-(--brand-navy)" aria-label={tx.raw("m63")} />}
                 </button>
               ),
             )}
-            {matches.length === 0 && <p className="py-6 text-center text-sm text-(--ink-soft)">ไม่พบ &quot;{query.trim()}&quot;</p>}
+            {matches.length === 0 && <p className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("m27")}{query.trim()}&quot;</p>}
           </div>
         </Modal>
       )}

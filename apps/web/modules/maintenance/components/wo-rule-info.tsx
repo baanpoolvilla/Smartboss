@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Info } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 /**
  * (i) ข้าง "ปิดงานเมื่อ" ของใบแจ้งซ่อมกลุ่ม — แบบเดียวกับงาน (report_task completion-rule-guide.tsx)
@@ -49,14 +51,16 @@ const RULES: { v: Rule; name: string; tagline: string; lines: [string, string][]
 ];
 
 export function WoRuleInfo({ selected }: { selected: Rule }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="ปิดงานเมื่อ ต่างกันยังไง"
-        title="ปิดงานเมื่อ ต่างกันยังไง"
+        aria-label={tx.raw("m64")}
+        title={tx.raw("m64")}
         data-testid="wo-rule-info"
         className="-m-2 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:text-(--brand-navy,#1b2537)"
       >
@@ -64,13 +68,11 @@ export function WoRuleInfo({ selected }: { selected: Rule }) {
       </button>
       {open && (
         <Modal
-          title="ปิดงานเมื่อ — ต่างกันยังไง"
+          title={tx.raw("m65")}
           wide
           onClose={() => setOpen(false)}
           actions={
-            <Button type="button" onClick={() => setOpen(false)} className="w-full sm:w-auto">
-              เข้าใจแล้ว
-            </Button>
+            <Button type="button" onClick={() => setOpen(false)} className="w-full sm:w-auto">{tx.raw("m66")}</Button>
           }
         >
           <div className="space-y-3 text-sm text-(--ink)" data-testid="wo-rule-guide">
@@ -81,14 +83,14 @@ export function WoRuleInfo({ selected }: { selected: Rule }) {
                   className={`rounded-lg p-3 ${selected === r.v ? "border-2 border-(--brand-navy,#1b2537)" : "border border-(--line)"}`}
                 >
                   <h3 className="font-semibold">
-                    {r.name} <span className="font-normal text-(--ink-soft)">· {r.tagline}</span>
+                    {labelIn(en, r.name)} <span className="font-normal text-(--ink-soft)">· {labelIn(en, r.tagline)}</span>
                   </h3>
-                  {selected === r.v && <p className="text-[11px] text-(--ink-soft)">เลือกอยู่</p>}
+                  {selected === r.v && <p className="text-[11px] text-(--ink-soft)">{tx.raw("m63")}</p>}
                   <dl className="mt-1.5 space-y-1">
                     {r.lines.map(([k, v]) => (
                       <div key={k} className="flex gap-2 sm:block">
-                        <dt className="w-16 shrink-0 text-xs font-medium text-(--ink-soft)">{k}</dt>
-                        <dd className="min-w-0">{v}</dd>
+                        <dt className="w-16 shrink-0 text-xs font-medium text-(--ink-soft)">{labelIn(en, k)}</dt>
+                        <dd className="min-w-0">{labelIn(en, v)}</dd>
                       </div>
                     ))}
                   </dl>
@@ -96,9 +98,8 @@ export function WoRuleInfo({ selected }: { selected: Rule }) {
               ))}
             </div>
             <p className="rounded-lg bg-(--bg-soft) px-3 py-2">
-              <b>ทุกแบบ:</b> ใบที่คนเปิด ปิดงานแล้วรอคนเปิดใบกด ผ่าน / ไม่ผ่าน ก่อนไปบันทึกค่าใช้จ่าย · ส่งงานทันกำหนด = ไม่โดนหัก แม้ตรวจทีหลัง
-            </p>
-            <p className="text-xs text-(--ink-soft)">คะแนนที่หักเป็นไปตามตั้งค่าคะแนน (ใบงานเกินกำหนด ปกติ −3) · ขอเลื่อนกำหนดส่งได้รายคน</p>
+              <b>{tx.raw("m67")}</b>{tx.raw("m68")}</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("m69")}</p>
           </div>
         </Modal>
       )}

@@ -18,6 +18,8 @@ import { RefreshCw, ReceiptText, Check, CheckCircle2, Clock, MessageCircle, Sear
 import { useUnreadCommentCounts } from "@/modules/notifications/pending-for-you";
 import type { NotifCategory } from "@/modules/notifications/types";
 import { groupByPriority } from "@/modules/maintenance/lib/priority";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 
 export interface BoardOrder {
@@ -209,19 +211,17 @@ function pageOf<T extends { id: string; pendingDue?: number }>(rows: T[], shown:
 }
 
 function ColumnMore({ remaining, step, canLess, onMore, onLess }: { remaining: number; step: number; canLess: boolean; onMore: () => void; onLess: () => void }) {
+  const tx = useTranslations("maint");
   if (remaining <= 0 && !canLess) return null;
   const pill = "inline-flex items-center rounded-full border border-(--line) bg-white px-3.5 py-1.5 text-xs font-medium text-(--ink-soft) hover:bg-(--bg-soft)";
   return (
     <div className="mt-2.5 flex flex-wrap justify-center gap-2">
       {remaining > 0 && (
-        <button type="button" data-testid="wo-show-more" onClick={onMore} className={pill}>
-          แสดงเพิ่มเติม {Math.min(step, remaining)} รายการ (เหลือ {remaining})
+        <button type="button" data-testid="wo-show-more" onClick={onMore} className={pill}>{tx.raw("m150")}{Math.min(step, remaining)}{tx.raw("m151")}{remaining})
         </button>
       )}
       {canLess && (
-        <button type="button" data-testid="wo-show-less" onClick={onLess} className={pill}>
-          แสดงน้อยลง
-        </button>
+        <button type="button" data-testid="wo-show-less" onClick={onLess} className={pill}>{tx.raw("m152")}</button>
       )}
     </div>
   );
@@ -274,6 +274,7 @@ function OrderCard({
   /** ใบกลุ่ม: จำนวนคนที่เหลือ */
   assigneeMore?: number;
 }) {
+  const tx = useTranslations("maint");
   // การ์ดแบบการ์ดงาน ตัวเดียวกับบอร์ดงาน (ผู้ใช้ 3/11/2569) — wo-card.tsx
   const settled = wo.hasExpense || !wo.requiresExpense;
   // สติกเกอร์ (13/12/2569) — ชิ้นเดียวกับบอร์ดงาน · ติด/ยกเลิกแล้วอัปเดตบนการ์ดนี้ทันที แจ้งผู้รับจากเซิร์ฟเวอร์
@@ -284,8 +285,8 @@ function OrderCard({
     canSticker: !!cfg?.canSticker && wo.status !== "cancelled",
     stickers: cfg?.stickers ?? [],
     viewerId: cfg?.viewerId ?? "",
-    recipientName: wo.assignedTo ? (assigneeName ?? "ผู้รับผิดชอบ") : null,
-    noRecipientText: "ใบงานนี้ยังไม่มีผู้รับผิดชอบ — มอบหมายก่อนถึงจะให้คะแนนได้",
+    recipientName: wo.assignedTo ? (assigneeName ?? tx.raw("m71")) : null,
+    noRecipientText: tx.raw("m153"),
     title: `${wo.code} ${wo.title}`,
     itemLabel: "ใบงาน",
     onReact: async (stickerId) => {
@@ -296,11 +297,11 @@ function OrderCard({
           body: JSON.stringify({ workOrderId: wo.id, stickerId, notify: true }),
         });
         const body = (await res.json().catch(() => ({}))) as { reaction?: WorkOrderReaction; error?: string };
-        if (!res.ok || !body.reaction) return body.error ?? "บันทึกสติกเกอร์ไม่สำเร็จ";
+        if (!res.ok || !body.reaction) return body.error ?? tx.raw("m154");
         setReactions((list) => [...list, body.reaction!]);
         return null;
       } catch {
-        return "ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง";
+        return tx.raw("m155");
       }
     },
     onUnreact: async (reactionId) => {
@@ -310,11 +311,11 @@ function OrderCard({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reactionId }),
         });
-        if (!res.ok) return ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "ยกเลิกไม่สำเร็จ";
+        if (!res.ok) return ((await res.json().catch(() => ({}))) as { error?: string }).error ?? tx.raw("m156");
         setReactions((list) => list.filter((r) => r.id !== reactionId));
         return null;
       } catch {
-        return "ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง";
+        return tx.raw("m155");
       }
     },
   });
@@ -336,7 +337,7 @@ function OrderCard({
       autoCreated={wo.autoCreated}
       status={wo.status}
       doneLabel={
-        wo.status === "cancelled" ? "ยกเลิก" : !wo.requiresExpense ? "เสร็จแล้ว · ไม่มีค่าใช้จ่าย" : settled ? "เสร็จแล้ว" : wo.expenseHeld ? "รอ PR/PO หรือใบเบิกจบ" : "ยังไม่บันทึกค่าใช้จ่าย"
+        wo.status === "cancelled" ? tx.raw("m127") : !wo.requiresExpense ? tx.raw("m157") : settled ? tx.raw("m128") : wo.expenseHeld ? tx.raw("m158") : tx.raw("m159")
       }
       doneTone={wo.status === "cancelled" ? "gray" : settled ? "green" : "orange"}
       dueDate={wo.dueDateIso ?? null}
@@ -352,7 +353,7 @@ function OrderCard({
       reviewFailed={wo.reviewState === "failed"}
       score={wo.score}
       isPrivate={wo.isPrivate}
-      subline={wo.pmRound ? <>รอบ {wo.pmRound.label}</> : undefined}
+      subline={wo.pmRound ? <>{tx.raw("m160")}{wo.pmRound.label}</> : undefined}
       // หน้าตาเดียวกับการ์ดงาน เหมือนบอร์ดงาน (ผู้ใช้ 13/12/2569 "ในนี้ด้วยนะให้เหมือน task เลย") — ประเภท/เลขใบดูในหน้ารายละเอียด
       look="task"
       checklist={wo.checklist}
@@ -414,10 +415,9 @@ export function WorkOrderFilteredList({
 }
 
 function MoreExpenseLink({ href, count }: { href: string; count: number }) {
+  const tx = useTranslations("maint");
   return (
-    <Link href={href} data-testid="expense-more" className="block rounded-(--radius) border border-(--line) bg-white px-3 py-2.5 text-center text-sm font-semibold text-(--app-strong)">
-      ดูอีก {count} ใบ
-    </Link>
+    <Link href={href} data-testid="expense-more" className="block rounded-(--radius) border border-(--line) bg-white px-3 py-2.5 text-center text-sm font-semibold text-(--app-strong)">{tx.raw("m161")}{count}{tx.raw("m162")}</Link>
   );
 }
 
@@ -458,6 +458,8 @@ function ColumnHeader({
   /** ใบในคอลัมน์นี้ที่ไม่ได้ส่งมาแสดง (นับรวมให้ตรงของจริง) */
   extra?: number;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const total = orders.length + extra;
   const percent = boardTotal > 0 ? Math.round((total / boardTotal) * 100) : 0;
   const dueRequests = orders.filter((w) => (w.pendingDue ?? 0) > 0).length;
@@ -472,8 +474,7 @@ function ColumnHeader({
   return (
     <div
       className="relative mb-2.5 h-[42px] w-full shrink-0 overflow-hidden rounded-xl border border-(--line) bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
-      title={`${col.title} ${total} ใบ · ${percent}% ของบอร์ด${late > 0 ? `
-ตรงเวลา ${total - late} · เลยกำหนด ${late}` : ""}`}
+      title={tx("m164", { p0: String(labelIn(en, col.title)), p1: String(total), p2: String(percent), p3: String(late > 0 ? tx("m163", { p0: String(total - late), p1: String(late) }) : "") })}
     >
       {segments.length > 0 && (
         <>
@@ -500,13 +501,13 @@ function ColumnHeader({
         >
           {total}
         </span>
-        <span className="min-w-0 truncate text-sm font-bold tracking-tight text-(--ink)">{col.title}</span>
+        <span className="min-w-0 truncate text-sm font-bold tracking-tight text-(--ink)">{labelIn(en, col.title)}</span>
         <span className="-ml-0.5 shrink-0 text-xs font-semibold tabular-nums text-(--ink-soft)">{percent}%</span>
         {/* แบบบอร์ดงาน: ใบที่เลยกำหนดบอกด้วยพื้นแดงอย่างเดียว · ป้ายแดงขวา = คำขอเลื่อนที่รออนุมัติ (ผู้ใช้ 3/11/2569) */}
         {dueRequests > 0 && (
           <span
             className="ml-auto inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-[var(--chart-red)] px-2 text-xs font-bold tabular-nums text-white shadow-[0_1px_3px_rgba(229,72,77,0.35)]"
-            title={`มี ${dueRequests} ใบในคอลัมน์นี้ที่ขอเลื่อนกำหนดส่ง รออนุมัติ`}
+            title={tx("m165", { p0: String(dueRequests) })}
           >
             <Clock className="h-3.5 w-3.5" />
             {dueRequests}
@@ -515,7 +516,7 @@ function ColumnHeader({
         {unreadComments > 0 && (
           <span
             className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-[var(--chart-red)] px-2 text-xs font-bold tabular-nums text-white shadow-[0_1px_3px_rgba(229,72,77,0.35)] ${dueRequests === 0 ? "ml-auto" : ""}`}
-            title={`มีความคิดเห็นที่ยังไม่ได้อ่าน ${unreadComments} รายการ ในคอลัมน์นี้`}
+            title={tx("m166", { p0: String(unreadComments) })}
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {unreadComments}
@@ -571,10 +572,11 @@ function ColumnList({
   col: string;
   pagingKey: string;
 }) {
+  const tx = useTranslations("maint");
   const paging = useColumnPaging(col, pagingKey);
   const unread = useUnreadCommentCounts(WO_COMMENT_NOTIF);
   if (orders.length === 0) {
-    return <p className={emptyClass}>ไม่มีใบงาน</p>;
+    return <p className={emptyClass}>{tx.raw("m167")}</p>;
   }
 
   const card = (wo: BoardOrder) => (
@@ -623,6 +625,7 @@ function DoneColumnList({
   emptyClass: string;
   pagingKey: string;
 }) {
+  const tx = useTranslations("maint");
   const paging = useColumnPaging("done", pagingKey);
   const unread = useUnreadCommentCounts(WO_COMMENT_NOTIF);
   const page = pageOf(stubs, paging.shown, unread);
@@ -632,7 +635,7 @@ function DoneColumnList({
     if (missingKey) onNeed(missingKey.split(","));
   }, [missingKey, onNeed]);
 
-  if (stubs.length === 0) return <p className={emptyClass}>ไม่มีใบงาน</p>;
+  if (stubs.length === 0) return <p className={emptyClass}>{tx.raw("m167")}</p>;
   return (
     <>
       <div className={`flex flex-col ${gap}`}>
@@ -654,11 +657,8 @@ function DoneColumnList({
         })}
       </div>
       {failed && missing.length > 0 && (
-        <div className="mt-2.5 text-center text-xs text-(--ink-soft)">
-          โหลดไม่สำเร็จ{" "}
-          <button type="button" className="underline" onClick={() => onNeed(missing)}>
-            ลองอีกครั้ง
-          </button>
+        <div className="mt-2.5 text-center text-xs text-(--ink-soft)">{tx.raw("m168")}{" "}
+          <button type="button" className="underline" onClick={() => onNeed(missing)}>{tx.raw("m169")}</button>
         </div>
       )}
       <ColumnMore remaining={stubs.length - page.length} step={paging.step} canLess={paging.canLess} onMore={paging.more} onLess={paging.less} />
@@ -751,6 +751,8 @@ export function WorkOrderBoard({
   /** ผู้บันทึก: ใบรอบันทึกที่ไม่ได้แสดงบนบอร์ด */
   expenseMore?: number;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   // ช่องบนแถบหัว (หน้าใบงานส่ง leading = <div id="wo-board-toolbar">) — หาเจอหลังเมาท์ แล้ววางตัวกรองผ่าน portal
   // เซิร์ฟเวอร์ = null (วาดตัวกรองไว้ในบอร์ดก่อน ตรงกับ HTML ที่ส่งมา) · ฝั่งเครื่อง = ช่องจริง แล้วย้ายขึ้นแถบหัว
   const isMobile = useIsMobile();
@@ -777,7 +779,7 @@ export function WorkOrderBoard({
   const assigneeOptions = useMemo(() => {
     const ids = new Set(everyRow.flatMap((w) => [w.assignedTo, ...(w.groupMemberIds ?? [])]).filter((id): id is string => !!id));
     return [...ids]
-      .map((id) => ({ id, name: creatorNames[id] ?? "ไม่ทราบชื่อ" }))
+      .map((id) => ({ id, name: creatorNames[id] ?? tx.raw("m170") }))
       .sort((a, b) => a.name.localeCompare(b.name, "th"));
   }, [everyRow, creatorNames]);
   const hasUnassigned = everyRow.some((w) => !w.assignedTo);
@@ -986,9 +988,9 @@ export function WorkOrderBoard({
             : "relative inline-flex h-8 min-w-0 items-center rounded-(--radius) border border-(--line) bg-(--bg) pl-2 pr-6 text-[13px] sm:shrink-0 lg:h-9 lg:pl-3 lg:pr-8 lg:text-sm"
         }
       >
-        <span className="mr-1 shrink-0 text-(--ink-soft)">🏠<span className={wide ? "hidden" : "hidden sm:inline"}> บ้าน:</span></span>
+        <span className="mr-1 shrink-0 text-(--ink-soft)">🏠<span className={wide ? "hidden" : "hidden sm:inline"}>{tx.raw("m171")}</span></span>
         <select
-          aria-label="กรองตามบ้าน"
+          aria-label={tx.raw("m172")}
           className={
             wide
               ? "w-full min-w-0 appearance-none truncate bg-transparent pr-1 font-medium text-(--ink) outline-none"
@@ -1010,10 +1012,10 @@ export function WorkOrderBoard({
             }
           }}
         >
-          <option value="">ทุกบ้าน</option>
+          <option value="">{tx.raw("m173")}</option>
           {groups.map((g) => (
-            <optgroup key={g} label={g}>
-              <option value={`g:${g}`}>ทุกหลังใน {g}</option>
+            <optgroup key={g} label={labelIn(en, g)}>
+              <option value={`g:${g}`}>{tx.raw("m174")}{labelIn(en, g)}</option>
               {Object.entries(propertyNames)
                 .filter(([id]) => (propertyCategories[id] ?? NO_CATEGORY) === g)
                 .sort((a, b) => a[1].localeCompare(b[1], "th"))
@@ -1046,8 +1048,8 @@ export function WorkOrderBoard({
           autoFocus
           type="search"
           data-testid="wo-board-search"
-          aria-label="ค้นหาใบงาน"
-          placeholder="ค้นชื่องาน เลขใบ บ้าน"
+          aria-label={tx.raw("m175")}
+          placeholder={tx.raw("m176")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && closeSearch()}
@@ -1057,7 +1059,7 @@ export function WorkOrderBoard({
         {/* ✕ = ล้างคำค้นและปิดช่อง */}
         <button
           type="button"
-          aria-label="ล้างคำค้น"
+          aria-label={tx.raw("m177")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={closeSearch}
           className="absolute right-1.5 rounded p-0.5 text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
@@ -1073,8 +1075,8 @@ export function WorkOrderBoard({
       <button
         type="button"
         data-testid="wo-board-search-open"
-        aria-label="ค้นหาใบงาน"
-        title="ค้นหาใบงาน"
+        aria-label={tx.raw("m175")}
+        title={tx.raw("m175")}
         onClick={() => setSearchOpen(true)}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-(--radius) border border-(--line) bg-(--bg) text-(--ink-soft) hover:text-(--ink) lg:h-9 lg:w-9"
       >
@@ -1147,7 +1149,7 @@ export function WorkOrderBoard({
                 fontWeight: tab === i ? 700 : 400,
               }}
             >
-              {c.short}
+              {labelIn(en, c.short)}
               {countOf(c.key) > 0 && (
                 <span
                   className="rounded-[10px] px-1.5 py-px text-[10px] font-bold text-white"

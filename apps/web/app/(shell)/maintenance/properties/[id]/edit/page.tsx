@@ -3,12 +3,14 @@ import { redirect, notFound } from "next/navigation";
 import { PropertyForm } from "@/modules/maintenance/components/property-form";
 import { updatePropertyAction } from "../../actions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function EditPropertyPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tx = await getTx("maint");
   const { id } = await params;
   const _data = await readData("maintenance.propertyEdit", { id });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -20,7 +22,7 @@ export default async function EditPropertyPage({
 
   return (
     <AppScaffold
-      title="แก้ไขบ้าน"
+      title={tx.raw("m790")}
       width="max-w-none"
       backHref={`/maintenance/properties/${id}`}
     >
@@ -28,7 +30,7 @@ export default async function EditPropertyPage({
         action={action}
         caretakers={caretakers}
         categories={categories}
-        submitLabel="บันทึก"
+        submitLabel={tx.raw("m300")}
         defaults={{
           name: property.name,
           caretakerId: property.caretakerId,

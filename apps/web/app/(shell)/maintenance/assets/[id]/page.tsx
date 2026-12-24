@@ -26,6 +26,8 @@ import { updateAssetAction, deleteAssetAction } from "../actions";
 import { deletePmAction, updatePmAction } from "../../pm/actions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 function fmtDate(d: Date | null | undefined): string {
   if (!d) return "-";
@@ -49,6 +51,8 @@ export default async function AssetDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   const { id } = await params;
   const session = await requireOrg();
   const data = await readData("maintenance.asset", { id });
@@ -78,9 +82,7 @@ export default async function AssetDetailPage({
               name="back"
               value={property ? `/maintenance/properties/${property.id}` : "/maintenance/assets"}
             />
-            <Button type="submit" variant="ghost" size="sm">
-              ลบอุปกรณ์
-            </Button>
+            <Button type="submit" variant="ghost" size="sm">{tx.raw("m676")}</Button>
           </form>
         )}
       </header>
@@ -95,14 +97,14 @@ export default async function AssetDetailPage({
       )}
 
       <Card className="mb-4 p-5">
-        <h2 className="mb-2 text-sm font-semibold text-(--ink)">ข้อมูลอุปกรณ์</h2>
-        <InfoRow label="บ้าน" value={property?.name ?? "-"} />
-        <InfoRow label="หมวด" value={asset.category || "-"} />
-        <InfoRow label="ยี่ห้อ" value={asset.brand || "-"} />
-        <InfoRow label="รุ่น" value={asset.model || "-"} />
-        <InfoRow label="วันติดตั้ง" value={fmtDate(asset.installDate)} />
+        <h2 className="mb-2 text-sm font-semibold text-(--ink)">{tx.raw("m677")}</h2>
+        <InfoRow label={tx.raw("m192")} value={property?.name ?? "-"} />
+        <InfoRow label={tx.raw("m678")} value={asset.category || "-"} />
+        <InfoRow label={tx.raw("m679")} value={asset.brand || "-"} />
+        <InfoRow label={tx.raw("m680")} value={asset.model || "-"} />
+        <InfoRow label={tx.raw("m681")} value={fmtDate(asset.installDate)} />
         <div className="flex justify-between gap-4 py-1.5 text-sm">
-          <span className="text-(--ink-soft)">ประกัน</span>
+          <span className="text-(--ink-soft)">{tx.raw("m682")}</span>
           <span
             className="inline-flex items-center gap-1 text-right font-medium"
             style={{ color: warrantyExpired ? "#DC2626" : "var(--ink)" }}
@@ -115,49 +117,46 @@ export default async function AssetDetailPage({
                   <ShieldCheck className="h-4 w-4" />
                 )}
                 {fmtDate(asset.warrantyExpiry)}
-                {warrantyExpired ? " (หมดแล้ว)" : ""}
+                {warrantyExpired ? tx.raw("m683") : ""}
               </>
             ) : (
               "-"
             )}
           </span>
         </div>
-        {asset.notes && <InfoRow label="หมายเหตุ" value={asset.notes} />}
-        <InfoRow label="ซ่อมบำรุงล่าสุด" value={fmtDate(lastMap[id])} />
+        {asset.notes && <InfoRow label={tx.raw("m538")} value={asset.notes} />}
+        <InfoRow label={tx.raw("m684")} value={fmtDate(lastMap[id])} />
       </Card>
 
       {canManage && (
         <details className="mb-6">
           <summary className="mb-2 inline-flex cursor-pointer items-center gap-1 text-sm text-(--brand-green)">
-            <Pencil className="h-4 w-4" /> แก้ไขอุปกรณ์
-          </summary>
+            <Pencil className="h-4 w-4" />{tx.raw("m685")}</summary>
           <Card className="p-4">
-            <PasteDropFiles label="ปล่อยเพื่อแนบรูป">
+            <PasteDropFiles label={tx.raw("m2")}>
             <form
               action={updateAssetAction.bind(null, id)}
               className="flex flex-col gap-3"
             >
               <Input name="name" defaultValue={asset.name} required />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Input name="category" defaultValue={asset.category ?? ""} placeholder="หมวด" />
-                <Input name="brand" defaultValue={asset.brand ?? ""} placeholder="ยี่ห้อ" />
-                <Input name="model" defaultValue={asset.model ?? ""} placeholder="รุ่น" />
+                <Input name="category" defaultValue={asset.category ?? ""} placeholder={tx.raw("m678")} />
+                <Input name="brand" defaultValue={asset.brand ?? ""} placeholder={tx.raw("m679")} />
+                <Input name="model" defaultValue={asset.model ?? ""} placeholder={tx.raw("m680")} />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="text-xs text-(--ink-soft)">
-                  <div className="mb-1">วันติดตั้ง</div>
-                  <FormDateField name="installDate" defaultValue={dateInput(asset.installDate)} clearable startYear={2000} label="วันติดตั้ง" />
+                  <div className="mb-1">{tx.raw("m681")}</div>
+                  <FormDateField name="installDate" defaultValue={dateInput(asset.installDate)} clearable startYear={2000} label={tx.raw("m681")} />
                 </div>
                 <div className="text-xs text-(--ink-soft)">
-                  <div className="mb-1">ประกันหมดอายุ</div>
-                  <FormDateField name="warrantyExpiry" defaultValue={dateInput(asset.warrantyExpiry)} clearable startYear={2000} label="ประกันหมดอายุ" />
+                  <div className="mb-1">{tx.raw("m686")}</div>
+                  <FormDateField name="warrantyExpiry" defaultValue={dateInput(asset.warrantyExpiry)} clearable startYear={2000} label={tx.raw("m686")} />
                 </div>
               </div>
-              <Input name="notes" defaultValue={asset.notes ?? ""} placeholder="หมายเหตุ" />
+              <Input name="notes" defaultValue={asset.notes ?? ""} placeholder={tx.raw("m538")} />
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs text-(--ink-soft)">
-                  เปลี่ยนรูปอุปกรณ์ (ไม่เลือก = ใช้รูปเดิม)
-                </span>
+                <span className="text-xs text-(--ink-soft)">{tx.raw("m687")}</span>
                 <input
                   type="file"
                   name="image"
@@ -165,7 +164,7 @@ export default async function AssetDetailPage({
                   className="text-sm text-(--ink) file:mr-3 file:rounded-(--radius) file:border file:border-(--line) file:bg-(--bg-soft) file:px-3 file:py-1.5 file:text-sm"
                 />
               </label>
-              <Button type="submit" className="sm:w-40">บันทึก</Button>
+              <Button type="submit" className="sm:w-40">{tx.raw("m300")}</Button>
             </form>
             </PasteDropFiles>
           </Card>
@@ -175,8 +174,7 @@ export default async function AssetDetailPage({
       <PmRulesNote points={perf.rulePoints.pm_missed} leadDays={perf.pmLeadDays} className="mb-3" />
       {/* แผน PM ของอุปกรณ์นี้ */}
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-(--ink)">
-          แผน PM ({schedules.length})
+        <h2 className="text-base font-semibold text-(--ink)">{tx.raw("m688")}{schedules.length})
         </h2>
         {canManagePm && (
           <Link
@@ -187,16 +185,13 @@ export default async function AssetDetailPage({
               size="sm"
               className="gap-1 bg-[#CCFBF1] text-[#0F766E] hover:brightness-95"
             >
-              <Plus className="h-4 w-4" /> เพิ่ม PM
-            </Button>
+              <Plus className="h-4 w-4" />{tx.raw("m689")}</Button>
           </Link>
         )}
       </div>
       {schedules.length === 0 ? (
         <Card className="p-8 text-center text-sm text-(--ink-soft)">
-          <CalendarClock className="mx-auto mb-2 h-12 w-12 opacity-40" />
-          ยังไม่มีแผน PM
-        </Card>
+          <CalendarClock className="mx-auto mb-2 h-12 w-12 opacity-40" />{tx.raw("m690")}</Card>
       ) : (
         <div className="flex flex-col gap-2">
           {schedules.map((s) => {
@@ -209,8 +204,8 @@ export default async function AssetDetailPage({
             const dueSoon = left >= 0 && left <= 7;
             const color = overdue ? "#DC2626" : dueSoon ? "#EA580C" : "#0D9488";
             const statusText = overdue
-              ? `เกินกำหนด ${-left} วัน`
-              : `${left} วัน`;
+              ? tx("m421", { p0: String(-left) })
+              : tx("m691", { p0: String(left) });
             const openWo = pending.get(s.id);
             const openWos = openWosOf(s.id);
             const firstDue = openWos[0]?.dueDate ?? null;
@@ -228,10 +223,9 @@ export default async function AssetDetailPage({
                     <p className="truncate text-sm font-medium text-(--ink)">
                       {s.title}
                     </p>
-                    <p className="truncate text-xs text-(--ink-soft)">
-                      ทุก {freqLabel(s.frequency)} • ครบกำหนด{" "}
+                    <p className="truncate text-xs text-(--ink-soft)">{tx.raw("m692")}{labelIn(en, freqLabel(s.frequency))}{tx.raw("m693")}{" "}
                       {fmtDate(firstDue ?? s.nextDueDate)}
-                      {firstDue && ` • รอบถัดไป ${fmtDate(s.nextDueDate)}`}
+                      {firstDue && tx("m694", { p0: String(fmtDate(s.nextDueDate)) })}
                     </p>
                   </div>
                   <span
@@ -242,7 +236,7 @@ export default async function AssetDetailPage({
                         : { color, backgroundColor: `${color}1a` }
                     }
                   >
-                    {openWo ? "สร้างใบงานแล้ว · รอปิดงาน" : statusText}
+                    {openWo ? tx.raw("m695") : statusText}
                   </span>
                 </div>
                 {openWos.length > 0 && (
@@ -257,11 +251,10 @@ export default async function AssetDetailPage({
                           href={`/maintenance/work-orders/${w.id}`}
                           className="inline-flex items-center gap-1.5 rounded-lg bg-(--bg-soft) px-2.5 py-1 text-xs text-(--ink) hover:underline"
                         >
-                          <ClipboardList className="h-3.5 w-3.5 text-(--ink-soft)" />
-                          ใบงาน {w.code}
-                          {w.dueDate && ` · ครบกำหนด ${fmtDate(w.dueDate)}`} · {w.status === "in_progress" ? "กำลังดำเนินการ" : "รอรับงาน"}
-                          {lateDays > 0 && <span className="text-[#DC2626]">· เลยกำหนด {lateDays} วัน</span>}
-                          <span className="text-(--ink-soft)">· ดูใบงาน →</span>
+                          <ClipboardList className="h-3.5 w-3.5 text-(--ink-soft)" />{tx.raw("m696")}{w.code}
+                          {w.dueDate && tx("m697", { p0: String(fmtDate(w.dueDate)) })} · {w.status === "in_progress" ? tx.raw("m698") : tx.raw("m699")}
+                          {lateDays > 0 && <span className="text-[#DC2626]">{tx.raw("m700")}{lateDays}{tx.raw("m490")}</span>}
+                          <span className="text-(--ink-soft)">{tx.raw("m701")}</span>
                         </Link>
                       );
                     })}
@@ -285,8 +278,7 @@ export default async function AssetDetailPage({
                       href={`/maintenance/work-orders/new?pmScheduleId=${s.id}&assetId=${id}&propertyId=${s.propertyId}&title=${encodeURIComponent(s.title)}`}
                     >
                       <Button type="button" size="sm" variant="outline" className="gap-1">
-                        <Plus className="h-3.5 w-3.5" /> สร้างใบงาน
-                      </Button>
+                        <Plus className="h-3.5 w-3.5" />{tx.raw("m428")}</Button>
                     </Link>
                     )}
                     <div className="ml-auto">
@@ -310,7 +302,7 @@ const fieldClass = "h-10 w-full rounded-(--radius) border border-(--line) bg-(--
  * บนปฏิทิน PM ส่งเข้า updatePmAction ตัวเดิม (กติกาเดิมทั้งหมด: วันย้อนหลังไม่ได้, ต้องมีผู้รับผิดชอบ,
  * originalNextDueDate กันวันเก่าทับ)
  */
-function PmEditForm({
+async function PmEditForm({
   s,
   users,
   today,
@@ -327,34 +319,31 @@ function PmEditForm({
   canMoveRounds: boolean;
   roundsHidden?: boolean;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   // มีใบเปิดอยู่ ช่องนี้คือวันครบกำหนดของใบนั้น ไม่ใช่รอบถัดไปที่ยังไม่เปิด
   const due = toDateInput(firstOpenRound ?? s.nextDueDate);
   const locked = !!firstOpenRound && !canMoveRounds;
   return (
     <details className="mt-2">
       <summary className="inline-flex cursor-pointer items-center gap-1 text-xs text-(--brand-green)">
-        <Pencil className="h-3.5 w-3.5" /> แก้ไขแผน PM
-      </summary>
+        <Pencil className="h-3.5 w-3.5" />{tx.raw("m702")}</summary>
       <form action={updatePmAction} className="mt-2 grid grid-cols-1 gap-3 rounded-(--radius) border border-(--line) p-3 sm:grid-cols-2">
         <input type="hidden" name="id" value={s.id} />
         <input type="hidden" name="originalNextDueDate" value={due} />
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft) sm:col-span-2">
-          ชื่องาน PM
-          <input name="title" defaultValue={s.title} required className={fieldClass} />
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft) sm:col-span-2">{tx.raw("m409")}<input name="title" defaultValue={s.title} required className={fieldClass} />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          ความถี่
-          <select name="frequency" defaultValue={s.frequency} className={fieldClass}>
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("m410")}<select name="frequency" defaultValue={s.frequency} className={fieldClass}>
             {PM_FREQUENCIES.map((f) => (
-              <option key={f.value} value={f.value}>{f.label}</option>
+              <option key={f.value} value={f.value}>{labelIn(en, f.label)}</option>
             ))}
           </select>
         </label>
         <div className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-          {firstOpenRound ? "ครบกำหนดรอบนี้" : "วันกำหนดถัดไป"}
-          <FormDateField name="nextDueDate" defaultValue={due} minDate={due < today ? due : today} disabled={locked} label="วันกำหนด" />
+          {firstOpenRound ? tx.raw("m411") : tx.raw("m412")}
+          <FormDateField name="nextDueDate" defaultValue={due} minDate={due < today ? due : today} disabled={locked} label={tx.raw("m413")} />
           {openRoundLabels.length > 0 && (
-            <span data-testid="pm-open-rounds-hint">{locked && roundsHidden ? `ใบรอบ ${openRoundLabels.join(", ")} เปิดอยู่ และมีใบที่คุณไม่มีสิทธิ์เห็น จึงแก้วันที่ไม่ได้ — ให้คนสร้างแผนหรือผู้ดูแลแก้ หรือให้ผู้รับผิดชอบกดขอเลื่อนในใบงาน` : locked ? `ใบรอบ ${openRoundLabels.join(", ")} เปิดอยู่ แก้วันที่ได้เฉพาะคนสร้างแผนหรือผู้ดูแล ถ้าทำไม่ทันให้กดขอเลื่อนในใบงาน` : `ใบรอบ ${openRoundLabels.join(", ")} เปิดอยู่ เปลี่ยนวันแล้วใบเลื่อนตาม รอบต่อไปนับจากวันที่เลือก`}</span>
+            <span data-testid="pm-open-rounds-hint">{locked && roundsHidden ? tx("m415", { p0: String(openRoundLabels.join(", ")) }) : locked ? tx("m416", { p0: String(openRoundLabels.join(", ")) }) : tx("m414", { p0: String(openRoundLabels.join(", ")) })}</span>
           )}
         </div>
         <div className="flex flex-col gap-1 sm:col-span-2" data-testid="pm-team">
@@ -367,20 +356,18 @@ function PmEditForm({
             withMemberDue={false}
             withChecklist
           />
-          <span className="text-[11px] text-(--ink-soft)">มีผลกับใบรอบถัดไป · ใบที่เปิดอยู่แก้ทีมในใบเอง</span>
+          <span className="text-[11px] text-(--ink-soft)">{tx.raw("m417")}</span>
         </div>
         <label className="flex items-start gap-2.5 rounded-(--radius) border border-(--line) p-2.5 sm:col-span-2">
           <input type="checkbox" name="noExpense" value="1" defaultChecked={!s.requiresExpense} className="mt-0.5 h-4 w-4" />
           <span>
-            <span className="block text-sm font-medium text-(--ink)">แผนนี้ไม่มีค่าใช้จ่าย</span>
-            <span className="block text-xs text-(--ink-soft)">มีผลกับใบงานที่ระบบสร้างหลังจากนี้ ใบที่เปิดค้างอยู่ไม่เปลี่ยนตาม</span>
+            <span className="block text-sm font-medium text-(--ink)">{tx.raw("m418")}</span>
+            <span className="block text-xs text-(--ink-soft)">{tx.raw("m419")}</span>
           </span>
         </label>
-        <label className="flex flex-col gap-1 text-xs text-(--ink-soft) sm:col-span-2">
-          รายละเอียด
-          <textarea name="description" rows={2} defaultValue={s.description ?? ""} className="w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)" />
+        <label className="flex flex-col gap-1 text-xs text-(--ink-soft) sm:col-span-2">{tx.raw("m5")}<textarea name="description" rows={2} defaultValue={s.description ?? ""} className="w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink)" />
         </label>
-        <Button type="submit" size="sm" className="sm:w-32">บันทึก</Button>
+        <Button type="submit" size="sm" className="sm:w-32">{tx.raw("m300")}</Button>
       </form>
     </details>
   );

@@ -6,6 +6,8 @@ import { freqLabel } from "@/modules/maintenance/lib/pm-schedule";
 import { ChipLink } from "@/modules/maintenance/components/ui";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { AppBarBack } from "@/modules/maintenance/components/app-bar-month-nav";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 /** 3 ประเภทอุปกรณ์ + คำค้น — ตรงกับ _EquipType เดิม */
 const TYPES = [
@@ -28,6 +30,8 @@ export default async function EquipmentOverviewPage({
 }: {
   searchParams: Promise<{ type?: string }>;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
 
   const { type } = await searchParams;  const _data = await readData("maintenance.equipmentOverview", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -53,7 +57,7 @@ export default async function EquipmentOverviewPage({
 
   return (
     <AppScaffold
-      title="สรุปอุปกรณ์ทุกหลัง"
+      title={tx.raw("m374")}
       width="max-w-none"
       hideTitle
       leading={
@@ -66,7 +70,7 @@ export default async function EquipmentOverviewPage({
                 href={`/maintenance/equipment-overview?type=${t.key}`}
                 active={selected.key === t.key}
               >
-                {t.label}
+                {labelIn(en, t.label)}
               </ChipLink>
             ))}
           </div>
@@ -74,9 +78,7 @@ export default async function EquipmentOverviewPage({
       }
     >
       {filtered.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ไม่พบ PM ประเภทนี้
-        </Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("m741")}</Card>
       ) : (
         <div className="flex flex-col gap-2.5">
           {Array.from(byProperty.entries()).map(([pid, items]) => (
@@ -90,8 +92,8 @@ export default async function EquipmentOverviewPage({
                 const dueSoon = !overdue && left <= 14;
                 const color = overdue ? "#DC2626" : dueSoon ? "#EA580C" : "#16A34A";
                 const label = overdue
-                  ? `เกินกำหนด ${-left} วัน`
-                  : `อีก ${left} วัน`;
+                  ? tx("m421", { p0: String(-left) })
+                  : tx("m423", { p0: String(left) });
                 const assetName = s.assetId ? assetNames[s.assetId] : null;
                 return (
                   <div key={s.id} className="mb-2 flex items-start gap-2">
@@ -103,14 +105,12 @@ export default async function EquipmentOverviewPage({
                       <p className="text-sm font-medium text-(--ink)">
                         {assetName ? `${s.title} (${assetName})` : s.title}
                       </p>
-                      <p className="text-xs text-(--ink-soft)">
-                        ครบกำหนด: {fmtThaiDate(s.nextDueDate)} | ทำล่าสุด:{" "}
+                      <p className="text-xs text-(--ink-soft)">{tx.raw("m742")}{fmtThaiDate(s.nextDueDate)}{tx.raw("m743")}{" "}
                         {s.lastCompletedDate
                           ? fmtThaiDate(s.lastCompletedDate)
-                          : "ยังไม่เคยทำ"}
+                          : tx.raw("m744")}
                       </p>
-                      <p className="text-xs text-(--ink-soft)">
-                        ความถี่: {freqLabel(s.frequency)}
+                      <p className="text-xs text-(--ink-soft)">{tx.raw("m745")}{labelIn(en, freqLabel(s.frequency))}
                       </p>
                     </div>
                     <span

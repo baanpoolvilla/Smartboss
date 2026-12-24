@@ -6,6 +6,7 @@ import { twoFactorRequiredFor } from "@/lib/security-settings";
 import { AccountTabs } from "../account-tabs";
 import { DeviceList, type DeviceRow } from "./device-list";
 import { TwoFactorPanel } from "./two-factor-panel";
+import { getTx } from "@/lib/i18n-server";
 
 /**
  * บัญชีของฉัน › ความปลอดภัย — ทุกคนที่ล็อกอินได้เข้าได้
@@ -21,6 +22,7 @@ export default async function AccountSecurityPage({
 }: {
   searchParams: Promise<{ setup?: string; recovery?: string }>;
 }) {
+  const tx = await getTx("people.page");
   const session = await requireAuth();
   const { setup, recovery } = await searchParams;
 
@@ -38,31 +40,26 @@ export default async function AccountSecurityPage({
   const recoveryLeft = Number(recovery);
 
   return (
-    <LauncherPage title="บัญชีของฉัน" width="max-w-none" tabs={<AccountTabs active="/account/security" inline />}>
+    <LauncherPage title={tx.raw("k1")} width="max-w-none" tabs={<AccountTabs active="/account/security" inline />}>
 
       {required && !enabled && (
         <div role="alert" className="mb-4 rounded-(--radius) border border-(--tone-warn) p-3 sm:p-4">
-          <p className="text-sm font-semibold text-(--ink)">ต้องเปิดยืนยันตัวตน 2 ชั้นก่อนใช้งานต่อ</p>
-          <p className="mt-1 text-sm text-(--ink-soft)">
-            บริษัทกำหนดให้บทบาทของคุณต้องเปิด เพราะเข้าถึงข้อมูลสำคัญได้ — ใช้เวลาประมาณ 2 นาที
-            ตั้งเสร็จแล้วเมนูอื่นจะกลับมาใช้ได้ทันที {setup === "required" ? "(ระบบพามาหน้านี้เพราะยังไม่ได้ตั้ง)" : ""}
+          <p className="text-sm font-semibold text-(--ink)">{tx.raw("k2")}</p>
+          <p className="mt-1 text-sm text-(--ink-soft)">{tx.raw("k3")}{setup === "required" ? tx.raw("k4") : ""}
           </p>
         </div>
       )}
 
       {recovery !== undefined && Number.isFinite(recoveryLeft) && (
         <div role="status" className="mb-4 rounded-(--radius) border border-(--tone-warn) p-3 sm:p-4">
-          <p className="text-sm font-semibold text-(--ink)">คุณเพิ่งเข้าสู่ระบบด้วยรหัสสำรอง</p>
-          <p className="mt-1 text-sm text-(--ink-soft)">
-            รหัสนั้นใช้ซ้ำไม่ได้แล้ว เหลืออีก {recoveryLeft} รหัส — ถ้ามือถือหายหรือเปลี่ยนเครื่อง ให้ปิด 2 ชั้นแล้วตั้งใหม่กับมือถือเครื่องใหม่
-            หรือออกรหัสสำรองชุดใหม่ด้านล่าง
-          </p>
+          <p className="text-sm font-semibold text-(--ink)">{tx.raw("k5")}</p>
+          <p className="mt-1 text-sm text-(--ink-soft)">{tx.raw("k6")}{recoveryLeft}{tx.raw("k7")}</p>
         </div>
       )}
 
       <SectionCard
-        title="ยืนยันตัวตน 2 ชั้น (2FA)"
-        description="นอกจากรหัสผ่าน ต้องมีรหัส 6 หลักจากแอปในมือถือของคุณด้วย — รหัสผ่านหลุดอย่างเดียวเข้าบัญชีไม่ได้"
+        title={tx.raw("k8")}
+        description={tx.raw("k9")}
       >
         <TwoFactorPanel
           enabled={enabled}
@@ -73,31 +70,28 @@ export default async function AccountSecurityPage({
       </SectionCard>
 
       <SectionCard
-        title="อุปกรณ์ที่เข้าสู่ระบบอยู่"
-        description="ทุกเครื่องที่ยังเปิดบัญชีนี้ค้างไว้ — ไม่ได้ใช้เกิน 7 วันจะหลุดเอง"
+        title={tx.raw("k10")}
+        description={tx.raw("k11")}
         className="mt-4"
       >
         <DeviceList devices={devices} />
       </SectionCard>
 
-      <SectionCard title="ระบบดูแลบัญชีนี้อย่างไร" className="mt-4">
+      <SectionCard title={tx.raw("k12")} className="mt-4">
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-(--ink)">
-          <li>
-            กรอกรหัสผ่านผิด {settings.maxFailedLogins} ครั้ง บัญชีถูกล็อก {settings.lockMinutes} นาที
-            (ผู้ดูแลของบริษัทปลดให้ก่อนได้)
-          </li>
-          <li>เปลี่ยนรหัสผ่าน / เปิด-ปิด 2 ชั้น ระบบแจ้งเตือนคุณทุกครั้ง — ถ้าไม่ได้ทำเองจะรู้ทันที</li>
+          <li>{tx.raw("k13")}{settings.maxFailedLogins}{tx.raw("k14")}{settings.lockMinutes}{tx.raw("k15")}</li>
+          <li>{tx.raw("k16")}</li>
           <li>
             {settings.idleLogoutMinutes > 0
-              ? `ไม่ได้ใช้งานเกิน ${settings.idleLogoutMinutes} นาที ระบบออกจากระบบให้เอง (เตือนก่อน 1 นาที) — บริษัทของคุณตั้งไว้`
-              : "บริษัทของคุณไม่ได้ตั้งให้ออกจากระบบเองเมื่อไม่ใช้งาน — ใช้เครื่องร่วมกับคนอื่นให้กดออกจากระบบทุกครั้ง"}
+              ? tx("k17", { p0: String(settings.idleLogoutMinutes) })
+              : tx.raw("k18")}
           </li>
           <li>
             {settings.notifyNewDevice
-              ? "มีการเข้าสู่ระบบจากอุปกรณ์ที่ไม่เคยใช้ ระบบแจ้งเตือนคุณ"
-              : "การเข้าสู่ระบบจากอุปกรณ์ใหม่ถูกบันทึกไว้ในประวัติ (บริษัทยังไม่ได้เปิดให้แจ้งเตือน)"}
+              ? tx.raw("k19")
+              : tx.raw("k20")}
           </li>
-          {user.lineUserId && <li>บัญชีนี้ผูกกับ LINE — เข้าผ่านแอป LINE ได้โดยไม่ต้องพิมพ์รหัสผ่าน</li>}
+          {user.lineUserId && <li>{tx.raw("k21")}</li>}
         </ul>
       </SectionCard>
     </LauncherPage>

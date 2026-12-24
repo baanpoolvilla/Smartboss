@@ -12,6 +12,8 @@ import { PmDatePicker, mdShort } from "./pm-date-picker";
 import { firstLockedRound } from "@/modules/maintenance/lib/pm-schedule";
 import { Card } from "@smartboss/ui/components/card";
 import { AssigneeAndCc, MultiPicker, type PickOption } from "./multi-picker";
+import { useTranslations } from "next-intl";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 const inputClass =
   "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
@@ -55,6 +57,8 @@ export function PmForm({
   /** คะแนนต่อรอบที่เลยกำหนด จากการตั้งค่าของบริษัท */
   missedPoints: number;
 }) {
+  const tx = useTranslations("maint");
+  const en = tx.raw("lang") === "en";
   const [mode, setMode] = useState<
     "continuous" | "yearlyRounds" | "limitedCount"
   >("continuous");
@@ -66,7 +70,7 @@ export function PmForm({
   const datesMode = kind === "dates" && mode === "continuous";
   const pickedGuard = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    pickedGuard.current?.setCustomValidity(picked.length > 0 ? "" : "เลือกวันที่ต้องทำ PM อย่างน้อย 1 วัน");
+    pickedGuard.current?.setCustomValidity(picked.length > 0 ? "" : tx.raw("m443"));
   }, [picked, datesMode]);
   const today = todayBangkok();
   const firstPicked = datesMode && picked.length > 0 ? firstLockedRound(picked, new Date(`${today}T00:00:00.000Z`)) : null;
@@ -76,7 +80,7 @@ export function PmForm({
   );
 
   const rounds = roundOptions[frequency] ?? [];
-  const repeat = pmRepeatLabel(due, frequency, mode);
+  const repeat = pmRepeatLabel(due, frequency, mode, en);
   const dueDate = due ? new Date(`${due}T00:00:00.000Z`) : null;
   const opens = dueDate ? roundOpensOn(dueDate, leadDays) : null;
   const opensNow = !!opens && ymd(opens) <= todayBangkok();
@@ -93,12 +97,12 @@ export function PmForm({
       <form action={action} className="flex flex-col gap-4">
         <PmRulesNote points={missedPoints} leadDays={leadDays} />
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">ชื่องาน PM *</span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m444")}</span>
           <input
             name="title"
             required
             maxLength={200}
-            placeholder="เช่น ล้างแอร์ประจำปี"
+            placeholder={tx.raw("m445")}
             className={inputClass}
           />
         </label>
@@ -106,11 +110,11 @@ export function PmForm({
         {/* อุปกรณ์หลายชิ้น — เลือกแล้วบ้านยึดตามอุปกรณ์ */}
         <MultiPicker
           name="assetIds"
-          title="เลือกอุปกรณ์"
-          heading="อุปกรณ์ (เลือกได้หลายชิ้น)"
-          hint="เลือกอุปกรณ์ที่ต้องทำ PM แบบเดียวกัน — ระบบจะสร้าง 1 แผนต่อ 1 อุปกรณ์"
-          emptyText="ไม่เลือก (ผูกกับบ้านอย่างเดียว)"
-          addLabel="เลือกอุปกรณ์"
+          title={tx.raw("m446")}
+          heading={tx.raw("m447")}
+          hint={tx.raw("m448")}
+          emptyText={tx.raw("m449")}
+          addLabel={tx.raw("m446")}
           options={assetOptions}
           defaultSelected={assetIds}
           onChange={setAssetIds}
@@ -118,7 +122,7 @@ export function PmForm({
 
         {assetIds.length === 0 && (
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">บ้าน *</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m8")}</span>
             <select
               name="propertyId"
               required
@@ -126,7 +130,7 @@ export function PmForm({
               onChange={(e) => setPropertyId(e.target.value)}
               className={inputClass}
             >
-              <option value="">— เลือกบ้าน —</option>
+              <option value="">{tx.raw("m450")}</option>
               {properties.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
@@ -141,12 +145,12 @@ export function PmForm({
 
         {/* ─── ประเภท PM ─── */}
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-(--ink)">ประเภท PM *</span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m451")}</span>
           {(
             [
-              ["continuous", "ทำต่อเนื่อง", "ทำซ้ำตามความถี่ไปเรื่อย ๆ"],
-              ["yearlyRounds", "ทำเป็นรอบต่อปี", "ทำ N รอบ/ปีแล้วเว้นยาว"],
-              ["limitedCount", "จำกัดจำนวนครั้ง", "ทำครบ N ครั้งแล้วจบ"],
+              ["continuous", tx.raw("m452"), tx.raw("m453")],
+              ["yearlyRounds", tx.raw("m454"), tx.raw("m455")],
+              ["limitedCount", tx.raw("m456"), tx.raw("m457")],
             ] as const
           ).map(([v, label, hint]) => (
             <label
@@ -177,12 +181,12 @@ export function PmForm({
 
         {mode === "continuous" && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">ทำเมื่อไหร่ *</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m458")}</span>
             <div className="inline-flex w-full rounded-(--radius) border border-(--line) bg-(--bg-soft) p-1 sm:w-fit" role="group">
               {(
                 [
-                  ["freq", "ตามความถี่"],
-                  ["dates", "เลือกวันเองจากปฏิทิน"],
+                  ["freq", tx.raw("m459")],
+                  ["dates", tx.raw("m460")],
                 ] as const
               ).map(([v, label]) => (
                 <button
@@ -217,16 +221,14 @@ export function PmForm({
               className="sr-only"
             />
             {firstPicked && (
-              <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">
-                รอบแรก {fmtThaiDate(firstPicked)} · ถัดไป {picked.map(mdShort).join(" · ")} ทุกปี · ใบงานขึ้นในวันนั้น
-              </span>
+              <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">{tx.raw("m461")}{fmtThaiDate(firstPicked)}{tx.raw("m462")}{picked.map(mdShort).join(" · ")}{tx.raw("m463")}</span>
             )}
           </>
         )}
 
         {mode !== "limitedCount" && !datesMode && (
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">ความถี่ *</span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m464")}</span>
             <select
               name="frequency"
               value={frequency}
@@ -235,7 +237,7 @@ export function PmForm({
             >
               {frequencies.map((f) => (
                 <option key={f.value} value={f.value}>
-                  {f.label}
+                  {labelIn(en, f.label)}
                 </option>
               ))}
             </select>
@@ -244,9 +246,7 @@ export function PmForm({
 
         {mode === "yearlyRounds" && (
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">
-              จำนวนรอบต่อปี
-              {rounds.length > 0 ? ` (สูงสุด ${rounds[rounds.length - 1]})` : ""}
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m465")}{rounds.length > 0 ? tx("m466", { p0: String(rounds[rounds.length - 1]) }) : ""}
             </span>
             {rounds.length > 0 ? (
               <select
@@ -257,14 +257,11 @@ export function PmForm({
               >
                 {rounds.map((n) => (
                   <option key={n} value={n}>
-                    {n} รอบ/ปี
-                  </option>
+                    {n}{tx.raw("m467")}</option>
                 ))}
               </select>
             ) : (
-              <span className="text-xs text-[#DC2626]">
-                ความถี่นี้กำหนดรอบต่อปีไม่ได้ — ระบบจะบันทึกเป็นแบบทำต่อเนื่อง
-              </span>
+              <span className="text-xs text-[#DC2626]">{tx.raw("m468")}</span>
             )}
           </label>
         )}
@@ -277,21 +274,14 @@ export function PmForm({
             className="mt-0.5 h-4 w-4"
           />
           <span>
-            <span className="block text-sm font-medium text-(--ink)">
-              แผนนี้ไม่มีค่าใช้จ่าย
-            </span>
-            <span className="block text-xs text-(--ink-soft)">
-              เช่น ล้างแอร์ตามรอบที่จ้างเหมารายปีไว้แล้ว — ใบงานที่ระบบสร้างตามรอบ
-              จะไม่ถามค่าใช้จ่ายตอนปิดงาน
-            </span>
+            <span className="block text-sm font-medium text-(--ink)">{tx.raw("m418")}</span>
+            <span className="block text-xs text-(--ink-soft)">{tx.raw("m469")}</span>
           </span>
         </label>
 
         {mode === "limitedCount" && (
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-(--ink)">
-              จำนวนครั้งทั้งหมด *
-            </span>
+            <span className="text-sm font-medium text-(--ink)">{tx.raw("m470")}</span>
             <input
               name="totalRounds"
               type="number"
@@ -300,25 +290,20 @@ export function PmForm({
               defaultValue={6}
               className={inputClass}
             />
-            <span className="text-xs text-(--ink-soft)">
-              ทำครบแล้วปิดสัญญา — แต่ละครั้งนัดวันเองหลังจบงานก่อนหน้า
-            </span>
+            <span className="text-xs text-(--ink-soft)">{tx.raw("m471")}</span>
           </label>
         )}
 
         {!datesMode && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">
-            วันกำหนดรอบแรก *
-          </span>
-          <FormDateField name="nextDueDate" required minDate={todayBangkok()} value={due} onChange={setDue} label="วันกำหนดรอบแรก" />
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m472")}</span>
+          <FormDateField name="nextDueDate" required minDate={todayBangkok()} value={due} onChange={setDue} label={tx.raw("m473")} />
           {dueDate && (
-            <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">
-              รอบแรก {fmtThaiDate(dueDate)}
+            <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">{tx.raw("m461")}{fmtThaiDate(dueDate)}
               {repeat ? ` · ${repeat}` : ""}
               {mode === "limitedCount"
                 ? ""
-                : `${opensNow ? " · ใบงานขึ้นทันทีหลังกดสร้าง" : ` · ใบงานขึ้นวันที่ ${fmtThaiDate(opens)}`} · ทำให้เสร็จภายใน ${fmtThaiDate(finishBy)}`}
+                : tx("m476", { p0: String(opensNow ? tx.raw("m474") : tx("m475", { p0: String(fmtThaiDate(opens)) })), p1: String(fmtThaiDate(finishBy)) })}
             </span>
           )}
         </div>
@@ -326,23 +311,23 @@ export function PmForm({
 
         <div className="flex flex-col gap-1" data-testid="pm-team">
           <AssigneeAndCc users={users} withMemberDue={false} withChecklist />
-          <span className="text-[11px] text-(--ink-soft)">แผนแบบกลุ่ม: ใบทุกรอบเปิดให้ทุกคนในทีม · เช็กลิสต์คัดลอกไปทุกใบรอบ</span>
+          <span className="text-[11px] text-(--ink-soft)">{tx.raw("m477")}</span>
         </div>
 
         <MultiPicker
           name="ccUserIds"
-          title="เพิ่ม CC (แจ้งสำเนา)"
-          heading="CC (แจ้งสำเนา)"
-          hint="เลือกผู้รับสำเนาการแจ้งเตือน (LINE + in-app)"
-          emptyText="ไม่มี (ไม่บังคับ)"
-          addLabel="เพิ่ม CC"
+          title={tx.raw("m94")}
+          heading={tx.raw("m95")}
+          hint={tx.raw("m96")}
+          emptyText={tx.raw("m478")}
+          addLabel={tx.raw("m98")}
           options={users}
           chipBg="#FFF7ED"
           icon="user"
         />
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-(--ink)">รายละเอียด</span>
+          <span className="text-sm font-medium text-(--ink)">{tx.raw("m5")}</span>
           <textarea
             name="description"
             rows={2}
@@ -350,7 +335,7 @@ export function PmForm({
           />
         </label>
 
-        <SubmitButton className="w-full sm:w-40">สร้าง PM</SubmitButton>
+        <SubmitButton className="w-full sm:w-40">{tx.raw("m479")}</SubmitButton>
       </form>
     </Card>
   );

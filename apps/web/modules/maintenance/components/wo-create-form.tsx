@@ -14,6 +14,8 @@ import { WoAdvancedOptions, WoDueDateField, WoPriorityField, WoPrivateToggle, Wo
 import { WoCancel, WoCloseOnSaved } from "@/modules/maintenance/components/wo-create-dialog";
 import { InitialAvatar } from "@/modules/maintenance/components/wo-card";
 import { AlignLeft, CalendarDays, House, Paperclip, Type, type LucideIcon } from "lucide-react";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 export interface WorkOrderPrefillParams {
   title?: string;
@@ -40,7 +42,7 @@ function Row({ icon: Icon, children, className = "" }: { icon: LucideIcon; child
 }
 
 /** ฟอร์มสร้างใบแจ้งซ่อม — ใช้ทั้งหน้า /work-orders/new และหน้าต่างซ้อนบนบอร์ด (inDialog) */
-export function WorkOrderCreateForm({
+export async function WorkOrderCreateForm({
   sp = {},
   plan = null,
   properties,
@@ -59,17 +61,19 @@ export function WorkOrderCreateForm({
   defaultNoExpense?: boolean;
   inDialog?: boolean;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   // ทุกคนที่สร้างใบได้ เลือกผู้รับผิดชอบได้ทั้งองค์กร — เดิมผู้ดูแลบ้านเห็นแค่ช่าง/ผู้ดูแลบ้าน (ผู้ใช้ 6/11/2569)
   const assignable = users;
   const prefillProps = [
     ...(sp.propertyId ? [sp.propertyId] : []),
     ...(sp.additionalPropertyIds ? sp.additionalPropertyIds.split(",").filter(Boolean) : []),
   ];
-  const userOptions = users.map((u) => ({ id: u.id, label: u.name, sub: roleLabel(u.roleCodes) }));
+  const userOptions = users.map((u) => ({ id: u.id, label: u.name, sub: labelIn(en, roleLabel(u.roleCodes)) }));
   const session = { userId: currentUserId };
 
   return (
-    <PasteDropFiles label="ปล่อยเพื่อแนบรูป">
+    <PasteDropFiles label={tx.raw("m2")}>
     {/* noValidate: ให้ WoRequiredGuard บอกเป็นภาษาไทยทีเดียวว่าขาดอะไรบ้าง — ไม่งั้นเบราว์เซอร์เด้ง
         "Please select an item in the list." (อังกฤษ ทีละช่อง) ก่อน แล้วข้อความไทยไม่ขึ้นเลย (ทดสอบ 3/11/2569)
         ช่องที่ต้องกรอกถูกตรวจซ้ำที่เซิร์ฟเวอร์อยู่แล้ว (createWorkOrderAction) */}
@@ -98,8 +102,8 @@ export function WorkOrderCreateForm({
             required
             maxLength={200}
             defaultValue={sp.title ?? ""}
-            placeholder="หัวข้องาน เช่น แอร์ไม่เย็น ห้องนอน"
-            aria-label="หัวข้องาน"
+            placeholder={tx.raw("m3")}
+            aria-label={tx.raw("m4")}
             className="h-10 flex-1 border-0 px-0 text-base font-semibold shadow-none focus-visible:ring-0"
           />
           <WoPriorityField defaultValue={sp.priority} />
@@ -108,13 +112,13 @@ export function WorkOrderCreateForm({
 
       <Row icon={AlignLeft}>
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-(--ink-soft)">รายละเอียด</span>
+          <span className="text-xs text-(--ink-soft)">{tx.raw("m5")}</span>
           <textarea
             name="description"
             rows={3}
             maxLength={2000}
             defaultValue={sp.description ?? ""}
-            placeholder="อาการ ตำแหน่ง หรือสิ่งที่ช่างควรรู้"
+            placeholder={tx.raw("m6")}
             className={textareaClass}
           />
         </label>
@@ -127,12 +131,12 @@ export function WorkOrderCreateForm({
           <div data-wo-field="house" className="min-w-0 sm:group-data-[private=1]/wo:col-span-2">
           <MultiPicker
           name="propertyIds"
-          title="เลือกบ้าน"
-          heading="บ้าน *"
+          title={tx.raw("m7")}
+          heading={tx.raw("m8")}
           boxed
           quickPick
-          emptyText="เลือกบ้าน"
-          addLabel="เลือกบ้าน"
+          emptyText={tx.raw("m7")}
+          addLabel={tx.raw("m7")}
           options={properties.filter((p) => !p.archivedAt).map((p) => ({ id: p.id, label: p.name }))}
           defaultSelected={prefillProps}
         />
@@ -142,7 +146,7 @@ export function WorkOrderCreateForm({
             users={assignable.map((u) => ({
               id: u.id,
               label: u.name,
-              sub: roleLabel(u.roleCodes),
+              sub: labelIn(en, roleLabel(u.roleCodes)),
             }))}
             defaultAssignee={sp.technicianId ?? plan?.assignedTo ?? ""}
             defaultMembers={plan?.groupMemberIds ?? []}
@@ -164,7 +168,7 @@ export function WorkOrderCreateForm({
       {/* รูปและลิงก์อยู่หน้าฟอร์มเลย ไม่ต้องเปิดตัวเลือกขั้นสูง (ผู้ใช้ 21/12/2569 — แทนกติกา 6/11 ที่ซ่อนรูปไว้) */}
       <Row icon={Paperclip}>
         <div className="flex min-w-0 flex-col gap-2">
-          <FilePreviewInput name="photos" label="รูปภาพ / วิดีโอ (รวมกันไม่เกิน 24 MB)" attachStyle editable videos />
+          <FilePreviewInput name="photos" label={tx.raw("m9")} attachStyle editable videos />
           <WoLinkInputs />
         </div>
       </Row>
@@ -175,15 +179,15 @@ export function WorkOrderCreateForm({
 
       <div className="-mx-5 -mb-5 mt-1 flex items-center justify-between gap-2 border-t border-(--line) px-5 py-3">
         <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-(--ink-soft)">
-          <InitialAvatar name={users.find((u) => u.id === session.userId)?.name ?? "คุณ"} />
+          <InitialAvatar name={users.find((u) => u.id === session.userId)?.name ?? tx.raw("m10")} />
           <span className="truncate max-[359px]:hidden">
-            <span className="hidden sm:inline">เปิดโดย </span>
-            <span className="font-medium text-(--ink)">{users.find((u) => u.id === session.userId)?.name ?? "คุณ"}</span>
+            <span className="hidden sm:inline">{tx.raw("m11")}</span>
+            <span className="font-medium text-(--ink)">{users.find((u) => u.id === session.userId)?.name ?? tx.raw("m10")}</span>
           </span>
         </span>
         <div className="flex shrink-0 gap-2">
           <WoCancel inDialog={inDialog} />
-          <SubmitButton className="w-auto px-5">สร้างใบแจ้งซ่อม</SubmitButton>
+          <SubmitButton className="w-auto px-5">{tx.raw("m1")}</SubmitButton>
         </div>
       </div>
     </form>

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Loader2, Receipt, Sparkles } from "lucide-react";
 import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
+import { useTranslations } from "next-intl";
 
 /**
  * ช่องค่าใช้จ่ายแบบสั้นตอนช่างปิดงาน (เปิดใช้กำหนดบันทึกแล้ว) — ผู้ใช้ 3/11/2569 "ไม่ต้องเยอะขนาดนั้น"
@@ -10,6 +11,7 @@ import type { ReceiptData } from "@/modules/maintenance/lib/receipt-read";
  * ยังไม่ลงยอด — เก็บไว้ให้ผู้บันทึกตรวจแล้วบันทึก (completeWorkOrderAction)
  */
 export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = false }: { workOrderId: string; onValidChange: (ok: boolean) => void; hideNone?: boolean }) {
+  const tx = useTranslations("maint");
   const [none, setNone] = useState(false);
   const [noReceipt, setNoReceipt] = useState(false);
   const [hasFile, setHasFile] = useState(false);
@@ -48,16 +50,16 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
       setWarnings(json?.warnings ?? []);
       const d = json?.data;
       if (!d || (d.amount === null && !d.summary)) {
-        setNote(json?.error ?? "อ่านรูปนี้ไม่ได้ กรอกราคากับรายการเองได้เลย");
+        setNote(json?.error ?? tx.raw("m267"));
         return;
       }
       setAi(d);
       if (d.amount !== null) setPrice(String(d.amount));
       if (d.summary) setName((cur) => cur || d.summary!);
-      setNote("ระบบอ่านให้แล้ว ถ้าเลขผิดแก้ได้เลย");
+      setNote(tx.raw("m268"));
       report({ hasFile: true, price: d.amount !== null ? String(d.amount) : undefined, name: d.summary ?? undefined });
     } catch {
-      if (mine === seq.current) setNote("อ่านไม่สำเร็จ กรอกราคากับรายการเองได้เลย");
+      if (mine === seq.current) setNote(tx.raw("m269"));
     } finally {
       if (mine === seq.current) setReading(false);
     }
@@ -65,7 +67,7 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
 
   return (
     <div className="flex flex-col gap-2 rounded-(--radius) border border-(--line) p-3" data-testid="quick-expense">
-      <p className="text-sm font-bold text-(--ink)">ค่าใช้จ่าย</p>
+      <p className="text-sm font-bold text-(--ink)">{tx.raw("m99")}</p>
       {!hideNone && <label className="inline-flex w-fit items-center gap-2 text-sm text-(--ink)">
         <input
           type="checkbox"
@@ -77,9 +79,7 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
             report({ none: e.target.checked });
           }}
           className="h-4 w-4"
-        />
-        งานนี้ไม่มีค่าใช้จ่าย
-      </label>}
+        />{tx.raw("m270")}</label>}
 
       {!none && (
         <>
@@ -87,7 +87,7 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
             {!noReceipt && (
               <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-(--radius) border border-[#0D9488] px-3 py-2 text-sm text-[#0F766E]">
                 <Receipt className="h-4 w-4" />
-                {hasFile ? "เปลี่ยนรูปใบเสร็จ" : "แนบรูปใบเสร็จ"}
+                {hasFile ? tx.raw("m263") : tx.raw("m271")}
                 <input
                   type="file"
                   name="expenseReceipt"
@@ -121,14 +121,11 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
                   }
                 }}
                 className="h-4 w-4"
-              />
-              ไม่มีใบเสร็จ
-            </label>
+              />{tx.raw("m272")}</label>
           </div>
           {reading && (
             <p className="inline-flex items-center gap-1.5 text-xs text-(--ink-soft)">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังอ่านใบเสร็จ...
-            </p>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />{tx.raw("m273")}</p>
           )}
           {note && (
             <p role="status" className="inline-flex items-center gap-1.5 text-xs text-[#0F766E]">
@@ -148,8 +145,8 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
                 setName(e.target.value);
                 report({ name: e.target.value });
               }}
-              placeholder="จ่ายค่าอะไร เช่น ค่าอะไหล่"
-              aria-label="รายการ"
+              placeholder={tx.raw("m274")}
+              aria-label={tx.raw("m275")}
               className="h-10 min-w-0 flex-3 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
             />
             <input
@@ -160,13 +157,13 @@ export function QuickExpenseFields({ workOrderId, onValidChange, hideNone = fals
                 setPrice(e.target.value);
                 report({ price: e.target.value });
               }}
-              placeholder="฿ ราคา"
-              aria-label="ราคา"
+              placeholder={tx.raw("m216")}
+              aria-label={tx.raw("m217")}
               className="h-10 min-w-0 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
             />
           </div>
           {ai && <input type="hidden" name="receiptAi" value={JSON.stringify(ai)} />}
-          <p className="text-xs text-(--ink-soft)">ผู้บันทึกค่าใช้จ่ายจะตรวจและลงยอดให้ · ยังไม่รู้ราคาเว้นว่างได้</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m276")}</p>
         </>
       )}
     </div>

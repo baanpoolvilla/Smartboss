@@ -13,6 +13,8 @@ import {
 } from "@/modules/maintenance/lib/expense";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
+import { labelIn } from "@/modules/maintenance/lib/label-en";
 
 /** รายงานค่าใช้จ่ายรายเดือน — port จาก expense_report_screen.dart */
 export default async function ExpenseReportPage({
@@ -20,6 +22,8 @@ export default async function ExpenseReportPage({
 }: {
   searchParams: Promise<{ year?: string; month?: string }>;
 }) {
+  const tx = await getTx("maint");
+  const en = tx.raw("lang") === "en";
   const session = await requireOrg();
 
 
@@ -49,7 +53,7 @@ export default async function ExpenseReportPage({
 
   return (
     <AppScaffold
-      title="รายงานค่าใช้จ่ายรายเดือน"
+      title={tx.raw("m903")}
       width="max-w-none"
       hideTitle
       leading={
@@ -72,31 +76,25 @@ export default async function ExpenseReportPage({
       >
         <Wallet className="h-8 w-8" style={{ color: "#0D9488" }} />
         <div className="flex-1">
-          <p className="text-xs text-(--ink-soft)">รวมทั้งเดือน</p>
+          <p className="text-xs text-(--ink-soft)">{tx.raw("m876")}</p>
           <p className="text-2xl font-bold" style={{ color: "#0F766E" }}>
             {formatBaht(grand)}
           </p>
         </div>
         <div className="text-right text-xs text-(--ink-soft)">
-          <p>{byProp.size} บ้าน</p>
-          <p>{expenses.length} รายการ</p>
+          <p>{byProp.size}{tx.raw("m877")}</p>
+          <p>{expenses.length}{tx.raw("m130")}</p>
         </div>
       </Card>
 
       <Card className="mb-4 p-4">
-          <p className="mb-2 text-sm font-semibold text-(--ink)">ส่งออก CSV ย้อนหลัง (หลายเดือน)</p>
+          <p className="mb-2 text-sm font-semibold text-(--ink)">{tx.raw("m904")}</p>
           <form method="get" action="/maintenance/expenses/export" className="flex flex-wrap items-end gap-3 text-sm">
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              ตั้งแต่วันที่ (ว่าง = ตั้งแต่เริ่มระบบ)
-              <input type="date" name="from" className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)" />
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("m905")}<input type="date" name="from" className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)" />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              ถึงวันที่ (ว่าง = ปัจจุบัน)
-              <input type="date" name="to" className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)" />
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("m906")}<input type="date" name="to" className="h-9 rounded-(--radius) border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)" />
             </label>
-            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">
-              บ้าน (กด Ctrl/⌘ เลือกหลายหลัง · ไม่เลือก = ทุกบ้าน)
-              <select name="property" multiple size={6} className="min-w-52 rounded-(--radius) border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)">
+            <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("m907")}<select name="property" multiple size={6} className="min-w-52 rounded-(--radius) border border-(--line) bg-(--bg) px-2 py-1 text-sm text-(--ink)">
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -105,20 +103,18 @@ export default async function ExpenseReportPage({
               </select>
             </label>
             <input type="hidden" name="all" value="1" />
-            <Button type="submit">ดาวน์โหลด CSV</Button>
+            <Button type="submit">{tx.raw("m890")}</Button>
           </form>
         </Card>
 
       {byProp.size === 0 ? (
-        <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ไม่มีค่าใช้จ่ายในเดือนนี้
-        </Card>
+        <Card className="p-10 text-center text-sm text-(--ink-soft)">{tx.raw("m878")}</Card>
       ) : (
         <div className="flex flex-col gap-3">
           {Array.from(byProp.entries()).map(([pid, items]) => {
             const total = items.reduce((s, e) => s + Number(e.amount), 0);
             const name =
-              pid === "unknown" ? "ไม่ระบุบ้าน" : (propNames[pid] ?? "ไม่ทราบชื่อ");
+              pid === "unknown" ? tx.raw("m879") : (propNames[pid] ?? tx.raw("m170"));
             const catTotals = new Map<string, number>();
             for (const e of items) {
               if (e.isNoExpense) continue;
@@ -137,7 +133,7 @@ export default async function ExpenseReportPage({
                         {name}
                       </p>
                       <p className="text-xs text-(--ink-soft)">
-                        {items.length} รายการ • {formatBaht(total)}
+                        {items.length}{tx.raw("m880")}{formatBaht(total)}
                       </p>
                     </div>
                   </summary>
@@ -149,7 +145,7 @@ export default async function ExpenseReportPage({
                             key={k}
                             className="flex items-center justify-between py-0.5 text-xs text-(--ink-soft)"
                           >
-                            <span>{categoryLabel(k)}</span>
+                            <span>{labelIn(en, categoryLabel(k))}</span>
                             <span className="font-semibold text-(--ink)">
                               {formatBaht(v)}
                             </span>
@@ -165,11 +161,11 @@ export default async function ExpenseReportPage({
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm text-(--ink)">
                             {e.isNoExpense
-                              ? "ไม่มีค่าใช้จ่าย"
-                              : (e.description ?? categoryLabel(e.category))}
+                              ? tx.raw("m90")
+                              : (e.description ?? labelIn(en, categoryLabel(e.category)))}
                           </p>
                           <p className="truncate text-xs text-(--ink-soft)">
-                            {fmtThaiDate(e.expenseDate)} • บันทึกเมื่อ{" "}
+                            {fmtThaiDate(e.expenseDate)}{tx.raw("m908")}{" "}
                             {fmtThaiDateTime(e.createdAt)}
                           </p>
                         </div>
@@ -178,7 +174,7 @@ export default async function ExpenseReportPage({
                           style={{ color: e.isNoExpense ? "#16A34A" : "var(--ink)" }}
                         >
                           {e.isNoExpense
-                            ? "ไม่มีค่าใช้จ่าย"
+                            ? tx.raw("m90")
                             : formatBaht(Number(e.amount))}
                         </p>
                       </div>

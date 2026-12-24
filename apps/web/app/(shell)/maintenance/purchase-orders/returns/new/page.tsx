@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { ReturnForm } from "@/modules/maintenance/components/return-form";
 import { createReturnAction } from "../../actions";
 import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
+import { getTx } from "@/lib/i18n-server";
 
 export default async function NewReturnPage({
   searchParams,
 }: {
   searchParams: Promise<{ poId?: string }>;
 }) {
+  const tx = await getTx("maint");
 
   const { poId } = await searchParams;  const _data = await readData("maintenance.returnNew", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
@@ -17,7 +19,7 @@ export default async function NewReturnPage({
 
   return (
     <AppScaffold
-      title="แจ้งคืนของ / ของมีปัญหา"
+      title={tx.raw("m563")}
       width="max-w-none"
       backHref="/maintenance/purchase-orders"
     >

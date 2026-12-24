@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { CircleHelp, Info, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 /*
  * ระบบสอนในโมดูลเงินเดือน (ผู้ใช้ขอ 23/10/2569: "อันไหนที่คนส่วนใหญ่ไม่รู้ ให้มีรายละเอียด แบบสอน")
@@ -15,6 +16,7 @@ import { CircleHelp, Info, X } from "lucide-react";
  * วางแบบ fixed ตามตำแหน่งปุ่ม (ไม่โดนตัดในตารางที่เลื่อนข้างได้) · มือถือขึ้นเป็นแผ่นด้านล่างจอ
  */
 export function InfoTip({ label, title, children, align = "left" }: { label: string; title?: string; children: React.ReactNode; align?: "left" | "right" }) {
+  const tx = useTranslations("people.ui");
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const box = useRef<HTMLSpanElement>(null);
@@ -57,7 +59,7 @@ export function InfoTip({ label, title, children, align = "left" }: { label: str
       <button
         ref={btn}
         type="button"
-        aria-label={`อธิบาย: ${label}`}
+        aria-label={tx("k836", { p0: String(label) })}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
@@ -75,7 +77,7 @@ export function InfoTip({ label, title, children, align = "left" }: { label: str
         >
           <span className="mb-1.5 flex items-start justify-between gap-3">
             <span className="block font-bold">{title ?? label}</span>
-            <button type="button" aria-label="ปิด" onClick={() => setOpen(false)} className="-mr-1 -mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-(--bg-soft)">
+            <button type="button" aria-label={tx.raw("k116")} onClick={() => setOpen(false)} className="-mr-1 -mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-(--bg-soft)">
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </span>
@@ -93,12 +95,13 @@ export function Example({ children }: { children: React.ReactNode }) {
 
 /** ลิงก์ "คิดยังไง?" ใต้บรรทัด — กดแล้วกางคำอธิบายในที่ */
 export function Explain({ q, children, defaultOpen = false }: { q: string; children: React.ReactNode; defaultOpen?: boolean }) {
+  const tx = useTranslations("people.ui");
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   return (
     <div className="print:hidden">
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="mt-1 min-h-7 text-xs font-semibold text-(--brand-navy,#1b2537) underline">
-        {open ? "ซ่อน" : q}
+        {open ? tx.raw("k837") : q}
       </button>
       {open && (
         <div id={id} className="mt-1.5 flex flex-col gap-1.5 rounded-(--radius) bg-(--bg-soft) px-3 py-2.5 text-[13px] leading-relaxed text-(--ink)">
@@ -123,6 +126,7 @@ const seenKey = (id: string) => `salary-tour-seen:${id}`;
  * ไฮไลต์ด้วยเงาทึบรอบจุดที่ชี้ ไม่ต้องย้าย DOM · การ์ดวางใต้/เหนือจุด และไม่ล้นจอ
  */
 export function PageTour({ id, steps, auto = true }: { id: string; steps: TourStep[]; auto?: boolean }) {
+  const tx = useTranslations("people.ui");
   const [active, setActive] = useState<TourStep[] | null>(null);
   const [i, setI] = useState(0);
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -205,19 +209,18 @@ export function PageTour({ id, steps, auto = true }: { id: string; steps: TourSt
       <style>{`.salary-tour-lit{position:relative;z-index:45;border-radius:10px;box-shadow:0 0 0 4px #f59e0b!important;background:var(--bg)}`}</style>
       {active && step && <div aria-hidden="true" data-tour-backdrop className="fixed inset-0 z-[44]" style={{ background: "rgba(15,23,42,.55)" }} onClick={finish} />}
       <button type="button" onClick={start} className="inline-flex h-11 items-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) px-4 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">
-        <CircleHelp className="h-4 w-4" aria-hidden="true" /> วิธีใช้หน้านี้
-      </button>
+        <CircleHelp className="h-4 w-4" aria-hidden="true" />{tx.raw("k838")}</button>
       {active && step && pos && (
-        <div role="dialog" aria-modal="false" aria-label={`วิธีใช้ ขั้นที่ ${i + 1}`} className="fixed z-[60] rounded-(--radius-lg) bg-(--bg) p-4 shadow-2xl" style={{ top: pos.top, left: pos.left, width: pos.width }}>
-          <div className="text-xs font-semibold text-amber-800">วิธีใช้ · ขั้นที่ {i + 1} จาก {active.length}</div>
+        <div role="dialog" aria-modal="false" aria-label={tx("k839", { p0: String(i + 1) })} className="fixed z-[60] rounded-(--radius-lg) bg-(--bg) p-4 shadow-2xl" style={{ top: pos.top, left: pos.left, width: pos.width }}>
+          <div className="text-xs font-semibold text-amber-800">{tx.raw("k840")}{i + 1}{tx.raw("k841")}{active.length}</div>
           <div className="mt-1 text-base font-bold text-(--ink)">{step.title}</div>
           <p className="mt-1 text-sm leading-relaxed text-(--ink)">{step.body}</p>
           <div className="mt-3 flex items-center justify-between">
-            <button type="button" onClick={finish} className="h-10 px-1 text-sm font-medium text-(--ink-soft) hover:text-(--ink)">ข้าม</button>
+            <button type="button" onClick={finish} className="h-10 px-1 text-sm font-medium text-(--ink-soft) hover:text-(--ink)">{tx.raw("k842")}</button>
             <div className="flex gap-2">
-              {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="h-10 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold">ย้อน</button>}
+              {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="h-10 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold">{tx.raw("k843")}</button>}
               <button type="button" onClick={() => (i + 1 < active.length ? setI(i + 1) : finish())} className="h-10 rounded-(--radius) bg-(--brand-navy,#1b2537) px-4 text-sm font-semibold text-white">
-                {i + 1 < active.length ? "ถัดไป" : "เข้าใจแล้ว"}
+                {i + 1 < active.length ? tx.raw("k844") : tx.raw("k845")}
               </button>
             </div>
           </div>

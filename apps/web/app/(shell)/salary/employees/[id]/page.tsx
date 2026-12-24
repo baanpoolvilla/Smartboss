@@ -11,11 +11,13 @@ import { card } from "@/modules/salary/components/ui";
 import { companyKey, hasMultipleCompanies } from "@/modules/salary/lib/companies";
 import { SavingsSection } from "@/modules/salary/components/savings-section";
 import { bangkokToday, periodDates, shiftPeriod, thaiDate } from "@/modules/salary/lib/types";
+import { getTx } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
 /** ข้อมูลเงินเดือนรายคน — 5 หมวด (เงินเดือน · การรับเงิน · ประกันสังคม · ภาษี · รายการประจำ) */
 export default async function SalaryEmployeePage({ params }: { params: Promise<{ id: string }> }) {
+  const tx = await getTx("people.page");
   const ceo = await ceoTitle();
   const session = await requireOrg();
 
@@ -30,29 +32,27 @@ export default async function SalaryEmployeePage({ params }: { params: Promise<{
   const ownLocked = ownSalaryLocked(access, row.userId === session.userId);
   const thisPeriod = periodDates(p, settings.cutoffDay, settings.payDay).endsOn >= today ? p : shiftPeriod(p, 1);
   return (
-    <AppScaffold title="ข้อมูลเงินเดือน" backHref="/salary/employees" width="max-w-none">
+    <AppScaffold title={tx.raw("k271")} backHref="/salary/employees" width="max-w-none">
       <div className="flex flex-col gap-4">
         <div>
           <h1 className="text-xl font-bold text-(--ink)">{row.name}</h1>
           <p className="text-sm text-(--ink-soft)">
-            {[row.employeeCode, row.department, `เริ่มงาน ${thaiDate(row.hiredOn)}`].filter(Boolean).join(" · ")}
-            {row.terminatedOn ? ` · ทำงานวันสุดท้าย ${thaiDate(row.terminatedOn)}` : ""} (จากระบบบุคคล)
-          </p>
+            {[row.employeeCode, row.department, tx("k272", { p0: String(thaiDate(row.hiredOn)) })].filter(Boolean).join(" · ")}
+            {row.terminatedOn ? tx("k273", { p0: String(thaiDate(row.terminatedOn)) }) : ""}{tx.raw("k274")}</p>
         </div>
         {ownLocked ? (
           <div className="rounded-(--radius) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            <strong>นี่คือข้อมูลเงินเดือนของคุณเอง</strong> — แก้เองไม่ได้ ให้ {ceo} เป็นคนแก้ให้ (หลักแยกหน้าที่: คนทำเงินเดือนห้ามแก้ของตัวเอง)
-            <div className="mt-1 tabular-nums">เงินเดือนปัจจุบัน {row.salary !== null ? `${row.salary.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท` : "ยังไม่ได้ตั้ง"}</div>
+            <strong>{tx.raw("k275")}</strong>{tx.raw("k276")}{ceo}{tx.raw("k277")}<div className="mt-1 tabular-nums">{tx.raw("k278")}{row.salary !== null ? tx("k279", { p0: String(row.salary.toLocaleString("th-TH", { minimumFractionDigits: 2 })) }) : tx.raw("k280")}</div>
           </div>
         ) : (
         <>
         {hasMultipleCompanies(companies) && (
           <section className={`${card} flex flex-col gap-2 p-4 sm:p-5`}>
-            <h2 className="text-base font-bold text-(--ink)">ออกเงินเดือนในนามบริษัท</h2>
+            <h2 className="text-base font-bold text-(--ink)">{tx.raw("k281")}</h2>
             <div className="max-w-md">
               <PayCompanySelect employmentId={row.employmentId} value={companyKey(row.profile.payCompanyId)} companies={companies} name={row.name} />
             </div>
-            <p className="text-xs text-(--ink-soft)">ใช้กับหัวสลิป ไฟล์ประกันสังคม ภ.ง.ด.1 และไฟล์โอน · มีผลกับรอบที่ยังเป็นร่างเมื่อกดคำนวณใหม่ · รอบที่ส่งอนุมัติ/จ่ายแล้วไม่เปลี่ยน</p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k282")}</p>
           </section>
         )}
         <SalarySection employmentId={row.employmentId} salary={row.salary} history={row.history} hiredOn={row.hiredOn} today={today} log={salaryLog} />

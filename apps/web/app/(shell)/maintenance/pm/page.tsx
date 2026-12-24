@@ -17,6 +17,7 @@ import {
   setPmFixedDatesAction,
   updatePmAction,
 } from "./actions";
+import { getTx } from "@/lib/i18n-server";
 
 /** ประวัติรอบบนปฏิทิน PM ย้อนหลังราว 13 เดือน */
 function historyStart(): Date {
@@ -36,6 +37,7 @@ export default async function PmListPage({
 }: {
   searchParams: Promise<{ propertyId?: string }>;
 }) {
+  const tx = await getTx("maint");
   const session = await requireOrg();
   const { propertyId } = await searchParams;
   const data = await readData("maintenance.pmList", { propertyId });
@@ -45,17 +47,17 @@ export default async function PmListPage({
 
   return (
     <AppScaffold
-      title="ปฏิทิน PM"
+      title={tx.raw("m373")}
       width="max-w-none"
       actions={
         <AppBarLink
           href="/maintenance/equipment-overview"
-          label="สรุปอุปกรณ์ทุกหลัง"
+          label={tx.raw("m374")}
         >
           <ListChecks className="h-5 w-5" />
         </AppBarLink>
       }
-      fab={canManage ? <Fab href="/maintenance/pm/new" label="เพิ่ม PM" /> : null}
+      fab={canManage ? <Fab href="/maintenance/pm/new" label={tx.raw("m375")} /> : null}
     >
       <PmRulesNote points={perf.rulePoints.pm_missed} leadDays={perf.pmLeadDays} className="mb-3" />
       <PmCalendar
