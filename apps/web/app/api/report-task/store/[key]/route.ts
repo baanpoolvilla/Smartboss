@@ -146,10 +146,11 @@ function jsonBody(body: string, version: number, extra?: Record<string, string>)
 
 /** ?part=0 = ชุดแรก + บอกจำนวนชุด · ?part=N&v=รุ่น = ชุดถัดไป (รุ่นเปลี่ยนไปแล้ว = 409 ให้โหลดใหม่) · ไม่ส่ง part = ทั้งก้อนแบบเดิม */
 function feedResponse(request: NextRequest, parts: FeedParts, version: number) {
-  const part = request.nextUrl.searchParams.get("part");
+  const query = new URL(request.url).searchParams;
+  const part = query.get("part");
   if (part === null || !/^\d{1,6}$/.test(part)) return jsonBody(wholeBody(parts), version);
   const index = Number(part);
-  if (index > 0 && request.nextUrl.searchParams.get("v") !== String(version)) {
+  if (index > 0 && query.get("v") !== String(version)) {
     return Response.json({ error: "version changed" }, { status: 409, headers: { "Cache-Control": "no-store" } });
   }
   const body = partBody(parts, index);

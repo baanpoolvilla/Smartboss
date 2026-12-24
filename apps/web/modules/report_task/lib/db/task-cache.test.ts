@@ -11,7 +11,7 @@ vi.mock("@/modules/report_task/lib/db/task-repo", () => ({
   }),
 }));
 
-const { readTasksCached } = await import("./task-cache");
+const { readTasksCached, readTasksJson } = await import("./task-cache");
 
 describe("readTasksCached — งานเบื้องหลังใช้ชุดที่จำไว้เมื่อไม่มีใครแก้งาน", () => {
   beforeEach(() => {
@@ -55,5 +55,36 @@ describe("readTasksCached — งานเบื้องหลังใช้�
     await readTasksCached("org-a");
     await readTasksCached("org-b");
     expect(db.reads).toBe(2);
+  });
+});
+
+describe("readTasksJson — รายการงานที่ส่งให้หน้าจอ", () => {
+  const all = () => true;
+  beforeEach(() => {
+    (globalThis as { __taskCache?: Map<string, unknown> }).__taskCache?.clear();
+    db.version = 1;
+    db.tasks = [{ id: "t1", title: "งานเดิม" }, { id: "t2", title: "ส่วนตัวของคนอื่น" }];
+    db.reads = 0;
+  });
+
+  it("ข้อความเหมือน JSON.stringify ของรายการเดิม และอ่านฐานข้อมูลครั้งเดียว", async () => {
+    expect((await readTasksJson("org")).bodyFor(all)).toBe(JSON.stringify(db.tasks));
+    await readTasksJson("org");
+    expect(db.reads).toBe(1);
+  });
+
+  it("คัดตามผู้ขอทุกครั้ง — คนก่อนหน้าเห็นครบ ไม่ทำให้คนถัดไปเห็นงานส่วนตัวของคนอื่น", async () => {
+    expect(JSON.parse((await readTasksJson("org")).bodyFor(all))).toHaveLength(2);
+    expect(JSON.parse((await readTasksJson("org")).bodyFor((t) => t.id === "t1"))).toEqual([db.tasks[0]]);
+    expect((await readTasksJson("org")).bodyFor(() => false)).toBe("[]");
+  });
+
+  it("มีคนแก้ (เลขรุ่นขยับ) → ได้ของใหม่ทันที", async () => {
+    await readTasksJson("org");
+    db.version = 2;
+    db.tasks = [{ id: "t1", title: "แก้แล้ว" }];
+    const next = await readTasksJson("org");
+    expect(next.version).toBe(2);
+    expect(JSON.parse(next.bodyFor(all))).toEqual(db.tasks);
   });
 });

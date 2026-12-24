@@ -13,7 +13,8 @@ import { readTasks, readTasksVersion, type TaskCollection } from "@/modules/repo
  * และเก็บชุดที่อ่านไว้ใต้เลขรุ่นที่อ่าน "ก่อน" อ่านงาน — ถ้ามีการเขียนแทรกระหว่างนั้น เลขรุ่นจะไม่ตรงในรอบหน้า → อ่านใหม่
  * ส่งสำเนาออกไปทุกครั้ง ผู้เรียกแก้ข้อมูลที่ได้ไปได้ (ตัวหักคะแนนแก้แล้วบันทึกกลับ) โดยไม่กระทบชุดที่จำไว้
  */
-const g = globalThis as unknown as { __taskCache?: Map<string, { version: number; tasks: TaskCollection["tasks"] }> };
+type Entry = { version: number; tasks: TaskCollection["tasks"]; json?: string[] };
+const g = globalThis as unknown as { __taskCache?: Map<string, Entry> };
 const cache = (g.__taskCache ??= new LruMap(300));
 
 export async function readTasksCached(orgId: string): Promise<TaskCollection> {
@@ -23,4 +24,24 @@ export async function readTasksCached(orgId: string): Promise<TaskCollection> {
   const fresh = await readTasks(orgId);
   cache.set(orgId, { version, tasks: structuredClone(fresh.tasks) });
   return fresh;
+}
+
+/**
+ * รายการงานเป็นข้อความ JSON พร้อมส่ง สำหรับ GET /api/report-task/tasks (TOR แถว 159 · prod 24/12/2569 p95 366 ms)
+ * งานที่ไม่มีใครแก้ไม่ต้องอ่านทุกแถวและแปลงเป็น JSON ใหม่ทุกครั้งที่มีคนเปิดหน้า · bodyFor คัดงานที่ผู้ขอเห็นได้ทุกคำขอ ไม่จำผลไว้
+ * เลขรุ่นที่ส่งออกคือเลขที่อ่าน "ก่อน" อ่านงาน — ข้อมูลใหม่กว่าเลขได้ แต่เก่ากว่าเลขไม่ได้ (บันทึกกลับจะไม่ทับของคนอื่น)
+ */
+export async function readTasksJson(
+  orgId: string,
+): Promise<{ version: number; bodyFor: (visible: (task: TaskCollection["tasks"][number]) => boolean) => string }> {
+  const version = await readTasksVersion(orgId);
+  let entry = cache.get(orgId);
+  if (!entry || entry.version !== version) {
+    entry = { version, tasks: (await readTasks(orgId)).tasks };
+    const cur = cache.get(orgId);
+    if (!cur || version >= cur.version) cache.set(orgId, entry);
+  }
+  const { tasks } = entry;
+  const json = (entry.json ??= tasks.map((t) => JSON.stringify(t)));
+  return { version, bodyFor: (visible) => `[${json.filter((_, i) => visible(tasks[i]!)).join(",")}]` };
 }
