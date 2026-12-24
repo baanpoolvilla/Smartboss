@@ -267,7 +267,7 @@ export function toRequest(r: RequestRow, payments: PaymentRow[]): RequestView {
 
 /** ใบหลายใบพร้อมการจ่ายของแต่ละใบ (query ละสองครั้ง ไม่ใช่ทีละใบ) */
 export async function loadRequests(tx: Tx, orgId: string, where: Record<string, unknown>, take = 500): Promise<RequestView[]> {
-  const rows = await tx.moneyRequest.findMany({ where: { ...where, orgId }, orderBy: { createdAt: "desc" }, take });
+  const rows = await tx.moneyRequest.findMany({ where: { ...where, orgId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take });
   if (rows.length === 0) return [];
   const pays = await tx.moneyRequestPayment.findMany({ where: { orgId, requestId: { in: rows.map((r) => r.id) } }, orderBy: { createdAt: "asc" } });
   const byReq = new Map<string, PaymentRow[]>();

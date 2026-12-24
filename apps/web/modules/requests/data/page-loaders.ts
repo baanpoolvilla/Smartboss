@@ -18,7 +18,9 @@ import { readSettings } from "@/modules/requests/lib/db";
 import { usersWithPermission } from "@/modules/maintenance/data/notify";
 import { pettyBalances } from "@/modules/requests/lib/db";
 import { listPettyHolders } from "@/modules/requests/lib/holders";
-import { canSetOtAmount, listVisibleRequests, needsOtAmount } from "@/modules/requests/lib/data";
+import { canSetOtAmount, listVisibleRequests, needsOtAmount, type Viewer } from "@/modules/requests/lib/data";
+import { loadHomePage } from "@/modules/requests/lib/home-page";
+import { ceoTitle } from "@/lib/ceo-title";
 import { pettyAccess } from "@/modules/requests/lib/page";
 import { canSeePay, maskRequest, payPrivacy } from "@/modules/requests/lib/pay-privacy";
 import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
@@ -109,6 +111,26 @@ async function requestNew(session: OrgSession, params: Params) {
   };
 }
 
+/** ส่วนที่หน้ารวมใช้เหมือนกันทั้งสองแบบ: เงินสดย่อย · รายชื่อ HR ที่ไม่ใช่ CEO · จ่ายเงินสดไม่ต้องถ่ายรูป */
+async function homeExtras(session: OrgSession, viewer: Viewer) {
+  // เงินสดย่อยคงเหลือของคนถือเงินแต่ละคน — เห็นเฉพาะคนถือเงิน/HR/ผู้ดูทั้งหมด (คนถือเห็นแค่ของตัวเอง)
+  const pettyAll = pettyAccess(session).view;
+  const seesPetty = pettyAll || viewer.isPettyHolder;
+  const petty = seesPetty
+    ? await (async () => {
+        const holders = await listPettyHolders(session.orgId);
+        const bal = await withRequestsTenant(session.orgId, (tx) => pettyBalances(tx, session.orgId)).catch(() => new Map<string, number>());
+        return holders
+          .filter((h) => pettyAll || h.id === viewer.userId)
+          .map((h) => ({ id: h.id, name: h.name, balance: bal.get(h.id) ?? 0 }));
+      })()
+    : [];
+  const ceoIds = new Set(await usersWithPermission(session.orgId, REQ_PERMS.approveCeo));
+  const pureHr = (await usersWithPermission(session.orgId, REQ_PERMS.approve)).filter((id) => !ceoIds.has(id));
+  const cashConfirm = (await loadSettings(session.orgId)).cashConfirmMode;
+  return { petty, pureHr, cashConfirm };
+}
+
 async function requestsHome(session: OrgSession) {
   const gate = await requestsGate(session);
   if ("redirect" in gate) return gate;
@@ -128,22 +150,26 @@ async function requestsHome(session: OrgSession) {
       console.error("[requests] list failed", error);
       return null;
     });
-  // เงินสดย่อยคงเหลือของคนถือเงินแต่ละคน — เห็นเฉพาะคนถือเงิน/HR/ผู้ดูทั้งหมด (คนถือเห็นแค่ของตัวเอง)
-  const pettyAll = pettyAccess(session).view;
-  const seesPetty = pettyAll || viewer.isPettyHolder;
-  const petty = seesPetty
-    ? await (async () => {
-        const holders = await listPettyHolders(session.orgId);
-        const bal = await withRequestsTenant(session.orgId, (tx) => pettyBalances(tx, session.orgId)).catch(() => new Map<string, number>());
-        return holders
-          .filter((h) => pettyAll || h.id === viewer.userId)
-          .map((h) => ({ id: h.id, name: h.name, balance: bal.get(h.id) ?? 0 }));
-      })()
-    : [];
-  const ceoIds = new Set(await usersWithPermission(session.orgId, REQ_PERMS.approveCeo));
-  const pureHr = (await usersWithPermission(session.orgId, REQ_PERMS.approve)).filter((id) => !ceoIds.has(id));
-  const cashConfirm = (await loadSettings(session.orgId)).cashConfirmMode;
+  const { petty, pureHr, cashConfirm } = await homeExtras(session, viewer);
   return { viewer, today, month, all, awaitingAmount, petty, pureHr, cashConfirm };
+}
+
+/** หน้ารวมแบบแบ่งหน้าที่ฐานข้อมูล (REQUESTS_SERVER_PAGE=1 · TOR แถว 153) — ไม่ส่งรายการทั้งหมดออกไป */
+async function requestsHomePage(session: OrgSession, params: Params) {
+  const gate = await requestsGate(session);
+  if ("redirect" in gate) return gate;
+  const { viewer } = gate;
+  const today = bangkokToday();
+  const month = today.slice(0, 7);
+  const privacy = await payPrivacy(session);
+  const { petty, pureHr, cashConfirm } = await homeExtras(session, viewer);
+  const ceo = await ceoTitle(session.orgId);
+  const { en, ...query } = params;
+  const page = await withRequestsTenant(session.orgId, (tx) => loadHomePage(tx, session.orgId, { viewer, privacy, pureHr, cashConfirm, today, month, en: en === "1", ceo, query })).catch((error: unknown) => {
+    console.error("[requests] page failed", error);
+    return null;
+  });
+  return { viewer, month, petty, page };
 }
 
 async function internPay(session: OrgSession, params: Params) {
@@ -225,6 +251,7 @@ export const requestsLoaders = {
   "requests.report": monthReport,
   "requests.vendors": vendorsPage,
   "requests.home": requestsHome,
+  "requests.homePage": requestsHomePage,
   "requests.new": requestNew,
   "requests.settings": settingsPage,
   "requests.edit": requestEdit,

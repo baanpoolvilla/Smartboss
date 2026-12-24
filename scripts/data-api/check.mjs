@@ -13,6 +13,7 @@ const PURE = new Set(
 categoryLabel commentImages commissionForUser currentPayPeriod currentThaiMonth displayCategory eventDay expenseHasSource filterChangeLog gradeColor gradeOf
 groupBy hideBaht ipAllowed isOpen isReversalEvent isSyncing isUnlinkedOt isUnlinkedPerson kindTotals maskRequest needsOtAmount orgQuotaBytes outingNameOn
 overrideDaysFor ownSalaryLocked payPeriodRange payableByHolder personKeyOf pettyAccess resolveAttendanceRange resolveDayOffDays returnStatusMeta statusOf
+monthNumbers openNumbers payQueueItems seesAllRequests toListRow
 summarize toGB twoFactorRequiredFor unlinkedBorrowLeft withoutSupersededLateReports`.split(/\s+/),
 );
 const directive = /^(\s|\/\/.*\n|\/\*[\s\S]*?\*\/)*["']use (client|server)["']/;

@@ -36,7 +36,15 @@ export interface PettyMonth {
   review: { pendingCount: number; pendingAmount: number; shortCount: number; shortAmount: number };
   byCategory: { category: string; amount: number }[];
   entries: PettyMonthEntry[];
+  /** จำนวนรายการทั้งเดือน (entries อาจเป็นแค่ชุดแรกเมื่อขอแบบแบ่งหน้า) */
+  entriesTotal: number;
 }
+
+/** คอลัมน์ที่ใช้คิดยอดของเดือน — ไม่ดึงไฟล์แนบ/ข้อความ */
+const TOTAL_COLUMNS = {
+  holderUserId: true, kind: true, delta: true, requestId: true, category: true, voidedAt: true,
+  billAmount: true, vatAmount: true, whtAmount: true, payeeKind: true,
+} as const;
 
 /** ช่วงเวลาของเดือนตามเวลาไทย */
 export function monthBounds(month: string): { start: Date; end: Date } {
@@ -45,19 +53,23 @@ export function monthBounds(month: string): { start: Date; end: Date } {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export async function pettyMonth(orgId: string, month: string, holders: { userId: string; name: string }[], onlyHolder?: string): Promise<PettyMonth> {
+/** limit = เอารายการล่าสุดแค่ N แถว (TOR แถว 153) · ยอดทุกช่องยังเป็นของทั้งเดือนเสมอ · ไม่ใส่ = ทุกรายการ (Excel) */
+export async function pettyMonth(orgId: string, month: string, holders: { userId: string; name: string }[], onlyHolder?: string, limit?: number): Promise<PettyMonth> {
   const { start, end } = monthBounds(month);
   const ids = holders.map((h) => h.userId);
+  const inMonth = { orgId, createdAt: { gte: start, lt: end } };
+  const listIds = onlyHolder ? ids.filter((id) => id === onlyHolder) : ids;
   return withRequestsTenant(orgId, async (tx) => {
-    const [before, rows, open] = await Promise.all([
+    const [before, rows, list, open] = await Promise.all([
       tx.moneyPettyCashEntry.groupBy({ by: ["holderUserId"], where: { orgId, voidedAt: null, createdAt: { lt: start }, holderUserId: { in: ids } }, _sum: { delta: true } }),
-      tx.moneyPettyCashEntry.findMany({ where: { orgId, createdAt: { gte: start, lt: end }, holderUserId: { in: ids } }, orderBy: { createdAt: "desc" } }),
+      tx.moneyPettyCashEntry.findMany({ where: { ...inMonth, holderUserId: { in: ids } }, select: TOTAL_COLUMNS, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
+      tx.moneyPettyCashEntry.findMany({ where: { ...inMonth, holderUserId: { in: listIds } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], ...(limit ? { take: limit } : {}) }),
       tx.moneyPettyCashEntry.findMany({
         where: { orgId, voidedAt: null, reviewStatus: { in: ["pending", "rejected"] }, holderUserId: { in: onlyHolder ? [onlyHolder] : ids } },
         select: { reviewStatus: true, delta: true },
       }),
     ]);
-    const requestIds = [...new Set(rows.map((e) => e.requestId).filter((x): x is string => !!x))];
+    const requestIds = [...new Set(list.map((e) => e.requestId).filter((x): x is string => !!x))];
     const reqs = requestIds.length
       ? await tx.moneyRequest.findMany({ where: { orgId, id: { in: requestIds } }, select: { id: true, code: true, beneficiaryName: true } })
       : [];
@@ -106,12 +118,11 @@ export async function pettyMonth(orgId: string, month: string, holders: { userId
         shortAmount: round2(short.reduce((t, e) => t - num0(e.delta), 0)),
       },
       byCategory: [...cats.entries()].map(([category, amount]) => ({ category, amount: round2(amount) })).sort((a, b) => b.amount - a.amount),
-      entries: rows
-        .filter((e) => !onlyHolder || e.holderUserId === onlyHolder)
-        .map((e) => {
-          const r = e.requestId ? reqOf.get(e.requestId) : undefined;
-          return { ...toPetty(e), requestCode: r?.code ?? null, paidTo: r?.beneficiaryName ?? null };
-        }),
+      entriesTotal: rows.filter((e) => !onlyHolder || e.holderUserId === onlyHolder).length,
+      entries: list.map((e) => {
+        const r = e.requestId ? reqOf.get(e.requestId) : undefined;
+        return { ...toPetty(e), requestCode: r?.code ?? null, paidTo: r?.beneficiaryName ?? null };
+      }),
     };
   });
 }

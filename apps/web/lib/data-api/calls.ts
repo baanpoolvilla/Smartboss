@@ -69,7 +69,7 @@ export const calls = {
       // "ซื้อของเอง" ที่จ่ายไปก่อน: รอตรวจ + ไม่ผ่านที่ยังไม่ได้เงินคืน (ทุกเดือน ไม่ใช่แค่เดือนที่เลือก)
       toReview: (await tx.moneyPettyCashEntry.findMany({ where: { orgId: s.orgId, voidedAt: null, reviewStatus: { in: ["pending", "rejected"] } }, orderBy: { createdAt: "asc" } })).map(toPetty),
     })),
-  pettyMonth: (s: OrgSession, month: string, monthHolders: { userId: string; name: string }[], holder: string | undefined) => pettyMonth(s.orgId, month, monthHolders, holder),
+  pettyMonth: (s: OrgSession, month: string, monthHolders: { userId: string; name: string }[], holder: string | undefined, limit?: number) => pettyMonth(s.orgId, month, monthHolders, holder, limit),
   /** รายชื่อให้ติ๊กตั้งคนถือเงิน = ทุกคนที่ยังใช้งานอยู่ ยกเว้นคนงานรายวัน */
   holderCandidates: (s: OrgSession) =>
     prisma.user.findMany({

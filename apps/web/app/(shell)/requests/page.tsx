@@ -1,16 +1,13 @@
-import { requestsPage, ceoTitle } from "@/lib/data-api/remote";
+import { ceoTitle } from "@/lib/data-api/remote";
 import { redirect } from "next/navigation";
 import { readData } from "@/lib/data-api/read";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
-import { canDecide } from "@/modules/requests/lib/data";
-import { PayQueue, type QueueItem } from "@/modules/requests/components/pay-queue";
-import { beneficiaryLabel, isOpen, payableByHolder, statusOf } from "@/modules/requests/lib/page";
-import { RequestsHome, type ListRow } from "@/modules/requests/components/request-list";
-import { maskRequest } from "@/modules/requests/lib/pay-privacy";
+import { PayQueue } from "@/modules/requests/components/pay-queue";
+import { RequestsHome } from "@/modules/requests/components/request-list";
 import { Notice } from "@/modules/requests/components/ui";
-import { baht, costOf, hoursText, monthTitle, round2, type RequestKind } from "@/modules/requests/lib/types";
-import { defaultTab, filterRows, fromQuery, summarize, tabCounts, toQuery } from "@/modules/requests/lib/list-page";
+import { monthNumbers, openNumbers, payQueueItems, seesAllRequests, toListRow } from "@/modules/requests/lib/home-rows";
+import { baht, hoursText, monthTitle } from "@/modules/requests/lib/types";
 import { getTx } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
@@ -21,154 +18,82 @@ export const dynamic = "force-dynamic";
  */
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const createdCount = Math.floor(Number(sp.created));
-  const data = await readData("requests.home");
-  if ("redirect" in data) redirect(data.redirect);
-  const { viewer, today, month, all, awaitingAmount, petty, pureHr, cashConfirm } = data;
-  return <Body all={all} viewer={viewer} today={today} month={month} petty={petty} pureHr={pureHr} createdCount={createdCount} awaitingAmount={awaitingAmount} cashConfirm={cashConfirm} sp={sp} />;
-}
-
-async function Body({
-  all,
-  viewer,
-  today,
-  month,
-  petty,
-  pureHr,
-  createdCount,
-  awaitingAmount,
-  cashConfirm,
-  sp,
-}: {
-  sp: Record<string, string | undefined>;
-  all: ReturnType<typeof maskRequest>[] | null;
-  viewer: Awaited<ReturnType<typeof requestsPage>>["viewer"];
-  today: string;
-  month: string;
-  petty: { id: string; name: string; balance: number }[];
-  pureHr: string[];
-  createdCount: number;
-  awaitingAmount: Map<string, boolean>;
-  cashConfirm: boolean;
-}) {
   const tx = await getTx("req");
   const en = tx.raw("lang") === "en";
-  const ceo = await ceoTitle();
-  if (!all) {
+  const home = await loadHome(sp, en);
+  if (!home) {
     return (
       <AppScaffold title={tx.raw("k66")} width="max-w-none">
         <Notice tone="danger">{tx.raw("k67")}</Notice>
       </AppScaffold>
     );
   }
-  const live = all.filter((r) => r.status !== "rejected" && r.status !== "cancelled");
-  const thisMonth = live.filter((r) => r.workDate.startsWith(month));
-  const sumKind = (kinds: RequestKind[]) => round2(thisMonth.filter((r) => kinds.includes(r.kind) && !r.payHidden).reduce((s, r) => s + costOf(r), 0));
-  const otThisMonth = thisMonth.filter((r) => r.kind === "ot");
-  const hiddenOt = thisMonth.filter((r) => r.kind === "ot" && r.payHidden).length;
-  const otMinutes = otThisMonth.reduce((s, r) => s + (r.otMinutes ?? 0), 0);
-  const advanceOutstanding = round2(
-    live.filter((r) => r.kind === "advance" && r.beneficiaryKind === "staff" && r.deductAmount > 0 && !r.deductedAt).reduce((s, r) => s + r.deductAmount, 0),
-  );
-  const unclear = live.filter((r) => r.kind === "cash_advance" && r.status === "paid" && r.clearStatus !== "cleared");
-  const overdueClear = unclear.filter((r) => r.clearDueDate && r.clearDueDate < today);
+  const { viewer, month, petty, rows, server, numbers, open, queue } = home;
+  const createdCount = Math.floor(Number(sp.created));
+  const seesAll = seesAllRequests(viewer);
 
-  // ใบระดับ HR มี HR (ที่ไม่ใช่ CEO) อนุมัติได้ไหม — มี = ไม่ขึ้นเป็น "รอฉันอนุมัติ" ของ CEO
-  const hasPureHr = (r: (typeof all)[number]) => pureHr.some((id) => id !== r.createdBy && id !== r.beneficiaryUserId);
-  const rows: ListRow[] = all.map((r) => {
-    const meta = [
-      r.kind === "ot" && r.otMinutes ? `${r.otStart}–${r.otEnd} (${hoursText(r.otMinutes, en)})` : null,
-      r.propertyName,
-      r.workOrderCode,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    return {
-      id: r.id,
-      code: r.code,
-      kind: r.kind,
-      title: r.title,
-      meta,
-      beneficiaryName: r.beneficiaryName,
-      beneficiaryKind: r.beneficiaryKind,
-      beneficiaryLabel: beneficiaryLabel(r, en),
-      createdByName: r.createdByName,
-      workDate: r.workDate,
-      createdDate: new Date(r.createdAt).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }),
-      amount: r.netAmount,
-      amountHidden: r.payHidden,
-      status: statusOf(r, ceo, en),
-      waitingMe: awaitingAmount.has(r.id)
-        ? awaitingAmount.get(r.id)! && (!viewer.canApproveCeo || !hasPureHr(r))
-        : canDecide(r, viewer) && (r.approverLevel === "ceo" || !viewer.canApproveCeo || !hasPureHr(r)),
-      toPay:
-        (viewer.canPay && r.status === "approved" && r.beneficiaryUserId !== viewer.userId && !(r.kind === "ot" && r.beneficiaryKind === "worker")) ||
-        (viewer.canPay && r.kind === "cash_advance" && r.clearStatus === "submitted" && r.beneficiaryUserId !== viewer.userId) ||
-        // คนถือเงินสดย่อยจ่ายจากเงินในมือได้ (ผู้ใช้ 31/10/2569 "คนจ่ายเลือกเลยไม่ได้หรอว่าจ่ายบิลไหน")
-        (!viewer.canPay && viewer.isPettyHolder && payableByHolder(r, viewer.userId)),
-      mine: r.createdBy === viewer.userId || r.beneficiaryUserId === viewer.userId,
-      open: isOpen(r),
-    };
-  });
-  const seesAll = viewer.canViewAll || viewer.canApprove || viewer.canApproveCeo || viewer.canPay;
-  // คิวจ่ายรวดเดียว (ผู้ใช้ 22/11/2569) — บริษัทเปิด "จ่ายเงินสดไม่ต้องถ่ายรูป" · พนักงานที่มีบัญชี · ใบที่อนุมัติแล้ว หรือที่ฉันอนุมัติพร้อมจ่ายได้
-  const queueItems: QueueItem[] =
-    cashConfirm && (viewer.canPay || viewer.isPettyHolder)
-      ? live
-          .filter(
-            (r) =>
-              (r.kind === "expense" || r.kind === "cash_advance" || r.kind === "advance") && r.beneficiaryKind === "staff" && !!r.beneficiaryUserId && r.beneficiaryUserId !== viewer.userId && !r.payHidden &&
-              ((r.status === "approved" && round2(r.netAmount - r.paidTotal) > 0.005) || (r.status === "pending" && r.approverLevel === "hr" && !r.needCeo && canDecide(r, viewer))),
-          )
-          .map((r) => ({ id: r.id, code: r.code, title: r.title, beneficiaryName: r.beneficiaryName, meta: [r.propertyName, r.category].filter(Boolean).join(" · "), amount: round2(r.netAmount - r.paidTotal), pending: r.status === "pending", autoApproved: !!r.limitRuleId }))
-      : [];
-
-  const stats = [
+  const stats = numbers && [
     {
       label: "OT",
-      value: sumKind(["ot"]),
+      value: numbers.ot,
       // "N รายการ · N วัน · N คน · N ชม." (ผู้ใช้ 21/12/2569) — วัน = วันที่ทำงานไม่ซ้ำ · คน = ชื่อผู้ทำ OT ไม่ซ้ำ
       sub: tx("k69", {
-        p0: otThisMonth.length,
-        p1: `${new Set(otThisMonth.map((r) => r.workDate)).size}${en ? " days" : " วัน"} · ${new Set(otThisMonth.map((r) => r.beneficiaryName.trim().toLowerCase())).size}${en ? " people" : " คน"} · ${hoursText(otMinutes, en)}`,
-        p2: hiddenOt > 0 ? tx("k68", { p0: hiddenOt }) : "",
+        p0: numbers.otCount,
+        p1: `${numbers.otDays}${en ? " days" : " วัน"} · ${numbers.otPeople}${en ? " people" : " คน"} · ${hoursText(numbers.otMinutes, en)}`,
+        p2: numbers.otHidden > 0 ? tx("k68", { p0: numbers.otHidden }) : "",
       }),
     },
-    { label: tx.raw("k70"), value: sumKind(["expense", "cash_advance"]), sub: tx.raw("k71") },
-    { label: tx.raw("k72"), value: sumKind(["advance"]), sub: advanceOutstanding > 0 ? tx("k73", { p0: baht(advanceOutstanding) }) : tx.raw("k74") },
-    { label: tx.raw("k75"), value: sumKind(["contractor"]), sub: tx("k76", { p0: thisMonth.filter((r) => r.kind === "contractor").length }) },
+    { label: tx.raw("k70"), value: numbers.expense, sub: tx.raw("k71") },
+    { label: tx.raw("k72"), value: numbers.advance, sub: open.advanceOutstanding > 0 ? tx("k73", { p0: baht(open.advanceOutstanding) }) : tx.raw("k74") },
+    { label: tx.raw("k75"), value: numbers.contractor, sub: tx("k76", { p0: numbers.contractorCount }) },
   ];
-
-  // TOR แถว 153: REQUESTS_SERVER_PAGE=1 ส่งให้เบราว์เซอร์เฉพาะชุดที่กำลังดู (ปิดอยู่ = ส่งทั้งรายการแบบเดิม)
-  let sent = rows;
-  let server: React.ComponentProps<typeof RequestsHome>["server"] = null;
-  if (process.env.REQUESTS_SERVER_PAGE === "1") {
-    const counts = tabCounts(rows);
-    const showPayTab = viewer.canPay || viewer.isPettyHolder;
-    const { filter, limit } = fromQuery(sp, { tab: defaultTab(counts, showPayTab, seesAll), viewMonth: month });
-    const shown = filterRows(rows, filter);
-    sent = shown.slice(0, limit);
-    server = { query: toQuery(filter, limit), filter, counts, summary: summarize(shown) };
-  }
 
   return (
     <RequestsHome
       server={server}
-      rows={sent}
+      rows={rows}
       month={month}
-      stats={seesAll ? stats : null}
+      stats={stats}
       statsTitle={monthTitle(month, en)}
       petty={petty}
       createdNote={Number.isFinite(createdCount) && createdCount > 1 ? tx("k77", { p0: createdCount }) : null}
       overdueNote={
-        overdueClear.length > 0 && seesAll
-          ? tx("k78", { p0: overdueClear.length, p1: overdueClear.map((r) => `${r.code} ${r.beneficiaryName}`).join(", ") })
+        open.overdue.length > 0 && seesAll
+          ? tx("k78", { p0: open.overdue.length, p1: open.overdue.map((r) => `${r.code} ${r.beneficiaryName}`).join(", ") })
           : null
       }
       showPayTab={viewer.canPay || viewer.isPettyHolder}
       showAllTab={seesAll}
       showApproveTab={viewer.canApprove || viewer.canApproveCeo}
-      queue={queueItems.length > 0 ? <PayQueue items={queueItems} holders={petty} canPayCash={viewer.canPay} myUserId={viewer.userId} /> : null}
+      queue={queue.length > 0 ? <PayQueue items={queue} holders={petty} canPayCash={viewer.canPay} myUserId={viewer.userId} /> : null}
     />
   );
+}
+
+/** null = อ่านรายการไม่สำเร็จ */
+async function loadHome(sp: Record<string, string | undefined>, en: boolean) {
+  // TOR แถว 153: REQUESTS_SERVER_PAGE=1 อ่านจากฐานและส่งให้เบราว์เซอร์เฉพาะชุดที่กำลังดู (ปิดอยู่ = ส่งทั้งรายการแบบเดิม)
+  if (process.env.REQUESTS_SERVER_PAGE === "1") {
+    const { tab, m, n, kinds, who, q, from, to } = sp;
+    const data = await readData("requests.homePage", { tab, m, n, kinds, who, q, from, to, en: en ? "1" : undefined });
+    if ("redirect" in data) redirect(data.redirect);
+    if (!data.page) return null;
+    const { rows, numbers, open, queue, ...server } = data.page;
+    return { viewer: data.viewer, month: data.month, petty: data.petty, rows, server, numbers, open, queue };
+  }
+  const data = await readData("requests.home");
+  if ("redirect" in data) redirect(data.redirect);
+  const { viewer, today, month, all, awaitingAmount, petty, pureHr, cashConfirm } = data;
+  if (!all) return null;
+  const ctx = { viewer, pureHr, awaitingAmount, en, ceo: await ceoTitle() };
+  return {
+    viewer,
+    month,
+    petty,
+    rows: all.map((r) => toListRow(r, ctx)),
+    server: null,
+    numbers: seesAllRequests(viewer) ? monthNumbers(all, month) : null,
+    open: openNumbers(all, today),
+    queue: payQueueItems(all, viewer, cashConfirm),
+  };
 }

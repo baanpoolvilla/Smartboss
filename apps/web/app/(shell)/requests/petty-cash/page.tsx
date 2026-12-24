@@ -17,6 +17,8 @@ import { MoneyBackButton, PendingTopupRow, PettyHolderCard, PettyHoldersButton, 
 import { bangkokToday, baht, monthTitle, shiftMonthOf, thaiDateTime } from "@/modules/requests/lib/types";
 
 import { getTx } from "@/lib/i18n-server";
+import { ScrollMore } from "@/modules/requests/components/scroll-more";
+import { scrollLimit } from "@/modules/requests/lib/page-size";
 export const dynamic = "force-dynamic";
 
 /** ภาษีของ "ซื้อของเอง" — บิลเต็ม · VAT · หัก ณ ที่จ่าย · จ่ายจริง (ผู้ใช้ 8/11/2569) */
@@ -43,7 +45,7 @@ const KIND_LABEL = { top_up: "รับเงินเติม", spend: "จ่
  * 31/10/2569: ใครเห็น/เติม/ปรับยอด ใช้สิทธิ์เงินสดย่อยแยก (REQ_PERMS.petty*) ไม่ผูกกับสิทธิ์ใบเบิกแล้ว
  *             ใครถือเงิน = HR/CEO ติ๊กรายคนที่ปุ่ม "ตั้งคนถือเงิน" บนหน้านี้ (lib/holders.ts)
  */
-export default async function PettyCashPage({ searchParams }: { searchParams: Promise<{ holder?: string; month?: string }> }) {
+export default async function PettyCashPage({ searchParams }: { searchParams: Promise<{ holder?: string; month?: string; n?: string }> }) {
   const tx = await getTx("req");
   const ceo = await ceoTitle();
   const { session, viewer } = await requestsPage();
@@ -62,7 +64,9 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month ?? "") ? sp.month! : thisMonth;
   const holder = seesAll ? sp.holder : session.userId;
   const monthHolders = (seesAll ? holders : holders.filter((h) => h.userId === session.userId)).map((h) => ({ userId: h.userId, name: h.name }));
-  const summary = await callData("pettyMonth", month, monthHolders, holder);
+  // ประวัติทยอยโหลดชุดละ 40 (TOR แถว 153) — ยอดสรุปมาจากเซิร์ฟเวอร์ เป็นของทั้งเดือนเสมอ
+  const limit = scrollLimit(sp.n);
+  const summary = await callData("pettyMonth", month, monthHolders, holder, limit);
   const sumRows = holder ? summary.rows.filter((r) => r.userId === holder) : summary.rows;
   const totalOf = (k: "opening" | "topUp" | "paidRequests" | "selfSpend" | "other" | "closing") => sumRows.reduce((t, r) => t + r[k], 0);
   const catMax = Math.max(1, ...summary.byCategory.map((c) => c.amount));
@@ -373,6 +377,7 @@ export default async function PettyCashPage({ searchParams }: { searchParams: Pr
               ))}
             </ul>
           )}
+          <ScrollMore key={qs(month, sp.holder)} shown={visibleEntries.length} total={summary.entriesTotal} baseQuery={qs(month, sp.holder)} />
         </section>
       </div>
     </AppScaffold>

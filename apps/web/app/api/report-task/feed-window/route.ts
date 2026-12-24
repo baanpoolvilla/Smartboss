@@ -1,0 +1,94 @@
+import type { NextRequest } from "next/server";
+import { requireOrg } from "@smartboss/auth";
+
+import { PUT as putStore } from "@/app/api/report-task/store/[key]/route";
+import { readStore, readStoreVersion } from "@/modules/report_task/lib/db/org-store";
+import { rememberSnapshot, snapshotAt } from "@/modules/report_task/lib/db/store-delta-log";
+import { applyFeedWrite, feedPostsByIds, FeedWriteError, feedWindow } from "@/modules/report_task/lib/feed-window";
+import { diffSlice } from "@/modules/report_task/lib/store-delta";
+
+/**
+ * ฟีดรายงานแบบถือไม่ครบ (TOR แถว 153) — ดูกติกาใน modules/report_task/lib/feed-window.ts
+ * ปิดอยู่จนกว่าหน้าจอจะรองรับ: เปิดด้วย env FEED_WINDOW=1 เท่านั้น ยังไม่ใส่ในหน้าตั้งค่า
+ *
+ *   GET  ?topic=&before=&limit=   โพสต์ล่าสุดทีละชุด
+ *   GET  ?ids=a,b                 โพสต์ตาม id
+ *   PUT  { lists, set }           เฉพาะสิ่งที่เปลี่ยน — บันทึกผ่านเส้นทางเดิม (/store/report-feed)
+ *                                 การตรวจรูปแบบ คะแนนสติกเกอร์ และแจ้งเครื่องอื่น จึงเหมือนเดิมทุกอย่าง
+ */
+export const dynamic = "force-dynamic";
+
+const KEY = "report-feed";
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const TRIES = 5;
+const enabled = () => process.env.FEED_WINDOW === "1";
+const reply = (body: unknown, status = 200, version?: number) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store", ...(version === undefined ? {} : { "X-Data-Version": String(version) }) } });
+/** 409 ไม่ใช่ 400: เครื่องเก็บของที่ยังไม่บันทึกไว้ ไม่ทิ้ง */
+const refuse = (code: string, error: string) => reply({ code, error }, 409);
+
+/** ฟีดปัจจุบัน — ห้ามแก้ค่าที่ได้ (ใช้ชุดที่จำไว้ร่วมกัน) */
+async function current(orgId: string): Promise<{ data: unknown; version: number }> {
+  const version = await readStoreVersion(orgId, KEY);
+  const held = snapshotAt(orgId, KEY, version);
+  if (held !== undefined) return { data: held, version };
+  const read = await readStore<unknown>(orgId, KEY);
+  rememberSnapshot(orgId, KEY, read.version, read.data);
+  return read;
+}
+
+export async function GET(request: NextRequest) {
+  if (!enabled()) return reply({ error: "ไม่ได้เปิดใช้" }, 404);
+  const { orgId } = await requireOrg();
+  const q = new URL(request.url).searchParams;
+  try {
+    const { data, version } = await current(orgId);
+    const ids = q.get("ids");
+    if (ids !== null) return reply(feedPostsByIds(data, ids.split(",").filter(Boolean).slice(0, 500)), 200, version);
+    return reply(feedWindow(data, { topicId: q.get("topic") || undefined, before: q.get("before") || undefined, limit: Number(q.get("limit")) || undefined }), 200, version);
+  } catch (error) {
+    if (error instanceof FeedWriteError) return reply({ error: error.message }, 400);
+    throw error;
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  if (!enabled()) return reply({ error: "ไม่ได้เปิดใช้" }, 404);
+  const { orgId } = await requireOrg();
+  const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) return refuse("feed_too_large", "ข้อมูลใหญ่เกินไป แบ่งส่งทีละส่วน");
+  let write: unknown = null;
+  try {
+    write = JSON.parse(raw);
+  } catch {
+    // applyFeedWrite ตอบว่ารูปแบบไม่ถูกต้อง
+  }
+
+  for (let i = 0; i < TRIES; i++) {
+    const { data, version } = await current(orgId);
+    let result;
+    try {
+      result = applyFeedWrite(data, write);
+    } catch (error) {
+      if (error instanceof FeedWriteError) return refuse("feed_write_refused", error.message);
+      throw error;
+    }
+    const { next, changed, skipped } = result;
+    if (!changed) return reply({ ok: true, version, skipped });
+
+    // ส่งต่อเป็น "ส่วนที่เปลี่ยนจากรุ่นนี้" — มีคนบันทึกแทรกจะได้ 409 แล้วคำนวณใหม่จากของล่าสุด
+    const patch = diffSlice(data, next);
+    if (!patch) return refuse("feed_write_refused", "ฟีดเดิมรูปแบบไม่ถูกต้อง");
+    const inner = new Request(new URL(`/api/report-task/store/${KEY}`, request.url), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patch, baseVersion: version }),
+    });
+    const res = await putStore(inner as NextRequest, { params: Promise.resolve({ key: KEY }) });
+    if (res.status === 409) continue;
+    if (!res.ok) return res;
+    const saved = (await res.json()) as { version: number };
+    return reply({ ok: true, version: saved.version, skipped });
+  }
+  return refuse("feed_busy", "มีคนบันทึกพร้อมกันหลายคน ลองใหม่อีกครั้ง");
+}
