@@ -15,9 +15,14 @@ spec:
   template:
     metadata: { labels: { app: worker } }
     spec:
+      # Service ชื่อ gateway ทำให้ k8s เติม GATEWAY_PORT=tcp://… มาเอง ชนกับชื่อตัวแปรของแอป
+      enableServiceLinks: false
       terminationGracePeriodSeconds: 30
       containers:
         - name: worker
           image: smartboss:VERSION
+          workingDir: /app
           command: ["node", "apps/workforce-worker/dist/main.js"]
           envFrom: [{ secretRef: { name: smartboss-env } }]
+          env:
+            - { name: SERVICE_NAME, value: workforce-worker }

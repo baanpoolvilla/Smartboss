@@ -1,0 +1,33 @@
+# แยกฐานข้อมูลไปอยู่ network ของ Docker ที่มีมันตัวเดียว (TOR แถว 130)
+#   docker compose -f deploy/docker-compose.yml -f deploy/extras/compose.private-db.yml up -d postgres
+# ยังไม่เคยรันจริง · คำสั่งนี้สร้างคอนเทนเนอร์ฐานข้อมูลใหม่ เว็บต่อฐานไม่ได้ราว 10-30 วินาที ให้ทำนอกเวลาใช้งาน
+#
+# ได้อะไรเพิ่มจริง:
+#   - เดิมฐานผูกกับ 127.0.0.1 อยู่แล้ว คนนอกต่อไม่ได้ตั้งแต่ก่อนมีไฟล์นี้
+#   - ที่เพิ่ม: คอนเทนเนอร์อื่น (redis, minio, meili) มองไม่เห็นฐาน ถ้าตัวใดถูกเจาะก็ต่อฐานตรง ๆ ไม่ได้
+#   - ที่เพิ่ม: ถ้ามีคนเผลอเขียนพอร์ตเป็น "5432:5432" Docker จะยังผูกแค่ 127.0.0.1
+# ไม่ได้อะไร:
+#   - เครื่องยังมี IP สาธารณะเพราะเว็บอยู่เครื่องเดียวกัน ถ้าผู้ตรวจต้องการฐานบนเครื่องที่ไม่มี IP สาธารณะ
+#     ต้องแยกเครื่องหรือใช้ฐานแบบมีผู้ดูแลใน VPC (มีค่าใช้จ่าย)
+#   - คนที่เข้าเครื่องได้แล้วยังต่อ 127.0.0.1:5432 ได้เหมือนเดิม
+#
+# ข้อมูลไม่ถูกแตะ: ไฟล์นี้ไม่มี volumes ใช้ pgdata เดิม · ห้ามใช้ `down -v`
+# ไม่ใช้ internal: true เพราะจะทำให้พอร์ต 127.0.0.1:5432 ที่เว็บใช้อยู่หายไป
+#
+# ตรวจหลังรัน:
+#   docker inspect smartboss-postgres-1 --format '{{json .NetworkSettings.Networks}}'   → มี smartboss_dbprivate อย่างเดียว
+#   docker inspect smartboss-postgres-1 --format '{{range .Mounts}}{{.Name}} {{end}}'   → มี smartboss_pgdata
+#   sudo ss -ltnp | grep 5432                                    → 127.0.0.1:5432 เท่านั้น
+#   sudo bash deploy/psql.sh -c 'select count(*) from core.users' → ได้จำนวนเดิม
+#   docker compose -f deploy/docker-compose.yml exec redis getent hosts postgres   → ต้องไม่ได้คำตอบ
+#
+# ย้อนกลับ: docker compose -f deploy/docker-compose.yml up -d postgres
+# ⚠ เพราะฉะนั้นครั้งต่อไปที่สั่ง up กับ postgres ต้องใส่ -f ทั้งสองไฟล์ ไม่งั้นจะย้อนกลับเองเงียบ ๆ
+services:
+  postgres:
+    networks: [dbprivate]
+networks:
+  dbprivate:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: "127.0.0.1"

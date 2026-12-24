@@ -1,10 +1,27 @@
 **/node_modules
 **/.next
 **/dist
-.env
+# ความลับ — ห้ามติดไปกับอิมเมจ
 **/.env
-.git/objects
+**/.env.*
+!**/.env.example
+**/*.env
+**/.device-sim.json
+.claude
+# ไม่มี git ในอิมเมจ: รหัส build ใช้เวลาแทน (next.config.mjs)
+.git
+# แคชและของชั่วคราวในเครื่องพัฒนา (.turbo ใหญ่หลายสิบ GB)
+**/.turbo
+**/*.tsbuildinfo
+.pnpm-store
+.local-storage
+**/.uploads
 **/.scratch*
 .shots
 .local-pglite
-*.dump
+_tmp_*
+scratch-repro
+Claude outputs
+UX-preview-17Dec
+*.xlsx
+**/*.dump

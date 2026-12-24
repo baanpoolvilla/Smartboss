@@ -5,6 +5,7 @@
 #   BACKUP_ENDPOINT             เช่น https://blr1.digitaloceanspaces.com — เลือกคนละ Region กับเครื่อง
 #   BACKUP_ACCESS_KEY_ID        กุญแจของบัคเก็ตปลายทาง
 #   BACKUP_SECRET_ACCESS_KEY
+#   RCLONE_NETWORK              (ไม่ต้องตั้ง) network ของ Docker เมื่อปลายทางอยู่ในคอนเทนเนอร์ ใช้ตอนซ้อม
 #   BACKUP_PASSPHRASE_FILE      ไฟล์รหัสเข้ารหัสก่อนส่ง · ต้องจดเก็บไว้นอกเครื่องด้วย หายแล้วกู้ไม่ได้
 #
 # แนะนำ: ออกกุญแจที่ใช้ได้เฉพาะบัคเก็ตนี้ หรือใช้ปลายทางที่ล็อกห้ามลบได้ (object lock)
@@ -30,8 +31,10 @@ rc() {
   for v in $(compgen -e | grep '^RCLONE_CONFIG_'); do names+=(-e "$v"); done
   local mount=()
   [ "$src" = - ] || mount=(-v "$src:/src:ro")
-  docker run --rm "${names[@]}" "${mount[@]}" "${RCLONE_IMAGE:-rclone/rclone:1}" --s3-no-check-bucket "$@"
+  local net=()
+  [ -z "${RCLONE_NETWORK:-}" ] || net=(--network "$RCLONE_NETWORK")
+  docker run --rm "${net[@]}" "${names[@]}" "${mount[@]}" "${RCLONE_IMAGE:-rclone/rclone:1}" --s3-no-check-bucket "$@"
 }
 
-# เข้ารหัส AES-256 ก่อนส่ง · ถอด: openssl enc -d -aes-256-cbc -pbkdf2 -pass file:backup.pass -in x.enc -out x
-offsite_encrypt() { openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$BACKUP_PASSPHRASE_FILE" -in "$1" -out "$2"; }
+# เข้ารหัส AES-256 (ต้นทางเป็น /dev/stdin ได้) ก่อนส่ง · ถอด: openssl enc -d -aes-256-cbc -pbkdf2 -pass file:backup.pass -in x.enc -out x
+offsite_encrypt() { openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$BACKUP_PASSPHRASE_FILE" -out "$2" < "$1"; }

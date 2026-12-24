@@ -26,9 +26,13 @@ mkdir "$TMP/db" "$TMP/env"
 
 # 1) ฐานข้อมูล
 DUMP="$TMP/smartboss-$STAMP.dump"
-docker compose -f "$COMPOSE" exec -T postgres pg_dump -Fc -d "$DATABASE_URL" > "$DUMP"
+pg() { docker compose -f "$COMPOSE" exec -T postgres "$@"; }
+pg pg_dump -Fc -d "$DATABASE_URL" > "$DUMP"
 [ "$(stat -c%s "$DUMP")" -ge 10000 ] || { echo "dump ขนาดผิดปกติ — ถือว่าล้มเหลว" >&2; exit 1; }
 offsite_encrypt "$DUMP" "$TMP/db/smartboss-$STAMP.dump.enc"
+# role ไม่ได้อยู่ใน dump — ต้องใช้ตอนกู้ลงเครื่องใหม่ (วิธีกู้อยู่หัวไฟล์ restore-drill.sh)
+pg pg_dumpall --globals-only --no-role-passwords -d "$DATABASE_URL" > "$TMP/roles.sql"
+offsite_encrypt "$TMP/roles.sql" "$TMP/db/smartboss-$STAMP.roles.sql.enc"
 rc "$TMP/db" copy /src "off:$BACKUP_BUCKET/db"
 
 # 2) ไฟล์ค่าตั้ง (มี FIELD_ENCRYPTION_KEY — หายแล้วเลขบัญชี/รหัส 2 ชั้นอ่านไม่ได้)

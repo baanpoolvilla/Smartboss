@@ -1,0 +1,31 @@
+# ปรับโครงสร้างฐานข้อมูลก่อนปล่อยรุ่นใหม่ — อยู่โฟลเดอร์ย่อยเพื่อไม่ให้ `kubectl apply -f deploy/k8s/` รันมันเอง
+#   kubectl -n smartboss delete job migrate --ignore-not-found   (Job แก้ของเดิมไม่ได้ ต้องลบก่อน)
+#   kubectl apply -f deploy/k8s/jobs/migrate.yaml
+#   kubectl -n smartboss wait --for=condition=complete --timeout=10m job/migrate
+# ฐานใหม่เอี่ยมต้องสร้าง role ก่อน (packages/workforce/db/sql/00-create-role.sql) ดู README
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  namespace: smartboss
+spec:
+  # ล้มแล้วหยุดให้คนดู ไม่ลองซ้ำเอง
+  backoffLimit: 0
+  template:
+    metadata: { labels: { app: migrate } }
+    spec:
+      enableServiceLinks: false
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: smartboss:VERSION
+          command:
+            - sh
+            - -ec
+            - |
+              export DATABASE_URL="${DATABASE_URL_UNPOOLED:-$DATABASE_URL}"
+              cd /app/packages/database
+              node node_modules/prisma/build/index.js migrate deploy
+              cd /app
+              node_modules/.bin/tsx packages/workforce/db/src/cli/migrate.ts
+          envFrom: [{ secretRef: { name: smartboss-env } }]
