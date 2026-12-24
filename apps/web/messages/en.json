@@ -1,5 +1,8 @@
 {
   "ui": {
+    "setupGuide": "Setup guide",
+    "switchOn": "On",
+    "switchOff": "Off",
     "home": "Home",
     "chat": "Chat",
     "reports": "Reports",
@@ -114,6 +117,12 @@
     "year": "Year"
   },
   "account": {
+    "setupGuide": "Company setup guide",
+    "setupGuideDesc": "{done} of {total} done · applies to every manager in the company",
+    "setupGuideShow": "Show on home page",
+    "setupGuideOn": "On",
+    "setupGuideOff": "Off",
+    "setupGuideOpen": "Open the setup list",
     "title": "My account",
     "ownerCard": "Company owner",
     "info": "Account details",

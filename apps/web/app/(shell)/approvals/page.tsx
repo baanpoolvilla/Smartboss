@@ -1,6 +1,6 @@
 import { requireOrg } from "@smartboss/auth";
 
-import { AppScaffold } from "@/components/module/app-scaffold";
+import { LauncherPage } from "@/components/shell/launcher-page";
 import { readData } from "@/lib/data-api/read";
 import { ApprovalRow } from "@/modules/approvals/components/approval-row";
 
@@ -12,7 +12,7 @@ export default async function ApprovalsPage() {
   const total = groups.reduce((n, g) => n + g.items.length, 0);
 
   return (
-    <AppScaffold title="รอคุณอนุมัติ" width="max-w-3xl">
+    <LauncherPage title="รอคุณอนุมัติ" width="max-w-3xl">
       <div className="flex flex-col gap-6">
         {groups.length === 0 && <p className="rounded-2xl border border-(--line) bg-(--bg) p-6 text-sm text-(--ink-soft)">ตอนนี้ไม่มีรายการรอคุณอนุมัติ</p>}
         {total > 0 && <p className="text-sm text-(--ink-soft)">ทั้งหมด {total} รายการ เรียงจากรายการที่รอนานสุด</p>}
@@ -34,6 +34,6 @@ export default async function ApprovalsPage() {
           </section>
         ))}
       </div>
-    </AppScaffold>
+    </LauncherPage>
   );
 }

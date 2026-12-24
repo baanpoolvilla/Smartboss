@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronRight, Lock, Volume2 } from "lucide-react";
 import { Icon } from "@/components/icon";
+import { BackLink } from "@/components/module/back-link";
 import { cn } from "@smartboss/ui/cn";
 import { ChatSettings } from "@/modules/chat/components/chat-settings";
 import {
@@ -233,13 +233,14 @@ export function NotificationSettingsClient() {
       <div className={cn("lg:grid lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-8", selected && "max-lg:hidden")}>
         <div className="flex flex-col gap-4">
           <header className="flex items-center gap-2">
-            <Link
+            {/* กลับหน้าที่เพิ่งมา (เปิดจากกระดิ่งหน้าไหนกลับหน้านั้น) — /notifications ใช้เมื่อไม่มีประวัติ */}
+            <BackLink
               href="/notifications"
               className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)"
-              aria-label={tx.raw("k40")}
+              label={tx.raw("k40")}
             >
               <ArrowLeft className="h-5 w-5" />
-            </Link>
+            </BackLink>
             <h1 className="text-xl font-bold text-(--ink)">{tx.raw("k7")}</h1>
           </header>
 

@@ -4,7 +4,10 @@ import { cookies } from "next/headers";
 import { createTranslator } from "next-intl";
 import { LanguageSwitch } from "@/components/language-switch";
 import { i18nEnabled, LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i18n";
-import { requireAuth } from "@smartboss/auth";
+import { hasPermission, requireAuth } from "@smartboss/auth";
+import { loadOnboarding } from "@/lib/data-api/remote";
+import { ADMIN_PERMS } from "@/modules/admin/permissions";
+import { SetupGuideToggle } from "./setup-guide-card";
 import { readData } from "@/lib/data-api/read";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
@@ -38,6 +41,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { pw } = await searchParams;
 
   const { user, nameParts, passwordMinLength, requireCurrentPassword, ownership } = await readData("account.home");
+
+  const setup = session.orgId && hasPermission(session, ADMIN_PERMS.orgManage) ? await loadOnboarding(session.orgId) : null;
 
   const roleNames = user.roles.map((r) => r.role.name).join(" · ") || "—";
   const incoming = ownership?.pending && ownership.pending.toUserId === session.userId ? ownership.pending : null;
@@ -83,6 +88,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
       {/* ปุ่มสอนบนแถบบนหายหลังเรียนแล้ว — เปิดเรียนใหม่ได้ที่นี่ (ผู้ใช้ 15/12/2569) */}
       <TourReplayRow />
+
+      {/* แถบ "ตั้งค่าบริษัท" บนหน้าแรกกด "ซ่อน" ได้ — เปิดคืนที่นี่ · ตั้งครบแล้วแถบไม่ขึ้นอีก จึงไม่ต้องมีช่องนี้ */}
+      {setup && setup.done < setup.total && (
+        <SectionCard title={t("setupGuide")} description={t("setupGuideDesc", { done: setup.done, total: setup.total })}>
+          <SetupGuideToggle dismissed={setup.dismissed} labels={{ show: t("setupGuideShow"), on: t("setupGuideOn"), off: t("setupGuideOff"), open: t("setupGuideOpen") }} />
+        </SectionCard>
+      )}
 
       {/* ทางเข้าหน้าตั้งค่าแจ้งเตือนอีกทาง (มือถือ: แท็บ "บัญชี") — ระดับปัจจุบันอยู่ในหน้านั้น */}
       <SectionCard title={t("notifications")} description={t("notificationsDesc")}>

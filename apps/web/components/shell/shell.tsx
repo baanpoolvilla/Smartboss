@@ -34,6 +34,7 @@ import { Toaster } from "@/modules/report_task/components/ui/sonner";
 import { StickerManagerHost } from "@/components/sticker-manager";
 import { setEmojiRecentOwner } from "@/components/emoji-picker";
 import { LogoutButton } from "./logout-button";
+import { SetupGuideMenuRow } from "@/app/(shell)/account/setup-guide-card";
 import { InstallAppButton, InstallGate } from "./app-install";
 import { ThemeToggleButton } from "@/components/shell/theme-picker";
 import { AppUpdateNotice } from "./app-update-notice";
@@ -249,6 +250,8 @@ function LauncherFrame({
                 {t("myAccount")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
+              {/* เปิด/ซ่อนแถบตั้งค่าบริษัทบนหน้าแรก — "ออกจากระบบ" อยู่ล่างสุดใต้สวิตช์นี้ */}
+              <SetupGuideMenuRow />
               <div className="px-1 py-0.5">
                 <LogoutButton variant="menu" />
               </div>

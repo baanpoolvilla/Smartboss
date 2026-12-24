@@ -1,5 +1,8 @@
 {
   "ui": {
+    "setupGuide": "คำแนะนำตั้งค่า",
+    "switchOn": "เปิด",
+    "switchOff": "ปิด",
     "home": "หน้าหลัก",
     "chat": "แชท",
     "reports": "รายงาน",
@@ -114,6 +117,12 @@
     "year": "ปี"
   },
   "account": {
+    "setupGuide": "คำแนะนำตั้งค่าบริษัท",
+    "setupGuideDesc": "ทำแล้ว {done} จาก {total} ข้อ · เปิด/ปิดแล้วมีผลกับผู้ดูแลทุกคนในบริษัท",
+    "setupGuideShow": "แสดงบนหน้าแรก",
+    "setupGuideOn": "เปิด",
+    "setupGuideOff": "ปิด",
+    "setupGuideOpen": "เปิดรายการตั้งค่า",
     "title": "บัญชีของฉัน",
     "ownerCard": "เจ้าของบริษัท",
     "info": "ข้อมูลบัญชี",
