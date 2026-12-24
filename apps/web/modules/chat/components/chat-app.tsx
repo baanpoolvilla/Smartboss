@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { cn } from "@smartboss/ui/cn";
 
 import { useChatStore } from "../store/chat-store";
-import type { ChatUser } from "../types";
+import type { ChatFirstRows, ChatUser } from "../types";
 import { createGroupChannel, startDm } from "../lib/api";
 import { jumpToMessage, loadChannels, openChannel, useChatSync } from "../lib/chat-actions";
 import { ChannelList } from "./channel-list";
@@ -112,7 +112,7 @@ function useIsMobile(): boolean {
  * ห้องที่เปิดอยู่เก็บใน URL (?c=<id>) ลิงก์จากแจ้งเตือนเปิดห้องตรง ๆ ได้ และปุ่มย้อนกลับ
  * ของมือถือพากลับมารายการห้อง
  */
-export function ChatApp({ currentUser }: { currentUser: ChatUser }) {
+export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?: Promise<ChatFirstRows | null> }) {
   useChatSync(currentUser.id);
   const router = useRouter();
   const pathname = usePathname();
@@ -265,7 +265,7 @@ export function ChatApp({ currentUser }: { currentUser: ChatUser }) {
           activeChannel ? "hidden md:block" : "block",
         )}
       >
-        <ChannelList onSelect={select} onStartNew={() => setDialogOpen(true)} onOpenKeep={openKeep} />
+        <ChannelList onSelect={select} onStartNew={() => setDialogOpen(true)} onOpenKeep={openKeep} first={first} firstMeId={currentUser.id} />
       </div>
 
       {/* มือถือ: เข้าห้องแล้วเต็มจอแบบ LINE — ทับแถบบนและเมนูล่างของระบบ (เมนูล่าง z-40)

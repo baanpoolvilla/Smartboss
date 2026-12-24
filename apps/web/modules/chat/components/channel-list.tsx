@@ -1,12 +1,12 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
+import { memo, Suspense, use, useEffect, useMemo, useState } from "react";
 import { BellOff, Bookmark, Building2, CalendarCheck, Clock, Lock, MoreHorizontal, Pin, Search, Settings, SquarePen, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@smartboss/ui/cn";
 
 import { useChatStore } from "../store/chat-store";
-import { CLOCK_CHANNEL_PREFIX, isAdsBotChannelId, isApproveChannelId, isKeepChannelId, type ChatChannelSummary, type ChatUser } from "../types";
+import { CLOCK_CHANNEL_PREFIX, isAdsBotChannelId, isApproveChannelId, isKeepChannelId, type ChatChannelSummary, type ChatFirstRows, type ChatUser } from "../types";
 import { channelPreview, channelTitle, formatListTime } from "../lib/format";
 import { updateChannel } from "../lib/api";
 import { collapseGroups, pickGroupRoom, type ChannelListItem } from "../lib/project-group-rooms";
@@ -158,7 +158,7 @@ const ChannelRow = memo(function ChannelRow({
             {memberCount != null && <span className="shrink-0 text-[12px] text-(--ink-soft)">({memberCount})</span>}
             {channel.muted && <BellOff className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-label="ปิดเสียงอยู่" />}
             {channel.closed && <Lock className="h-3.5 w-3.5 shrink-0 text-(--ink-soft)" aria-label="ห้องปิดแล้ว" />}
-            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)">{formatListTime(channel.activityAt)}</span>
+            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)" suppressHydrationWarning>{formatListTime(channel.activityAt)}</span>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5">
             <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", unread ? "text-(--ink)" : "text-(--ink-soft)")}>
@@ -249,7 +249,7 @@ const GroupRow = memo(function GroupRow({
           <div className="flex items-center gap-1.5">
             <span className={cn("truncate text-[14.5px] text-(--ink)", unread ? "font-semibold" : "font-medium")}>{ref.name}</span>
             <span className="shrink-0 text-[12px] text-(--ink-soft)">({item.rooms.length} ห้อง)</span>
-            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)">{formatListTime(item.latest.activityAt)}</span>
+            <span className="ml-auto shrink-0 pl-1 text-[11px] text-(--ink-soft)" suppressHydrationWarning>{formatListTime(item.latest.activityAt)}</span>
           </div>
           <div className="mt-0.5 flex items-center gap-1.5">
             <span className={cn("min-w-0 flex-1 truncate text-[12.5px]", unread ? "text-(--ink)" : "text-(--ink-soft)")}>
@@ -272,11 +272,49 @@ const GroupRow = memo(function GroupRow({
   );
 });
 
+function RowsSkeleton() {
+  return (
+    <div className="space-y-1 px-3 py-2">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 py-2">
+          <div className="h-12 w-12 animate-pulse rounded-full bg-(--bg-soft)" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3 w-1/2 animate-pulse rounded bg-(--bg-soft)" />
+            <div className="h-3 w-3/4 animate-pulse rounded bg-(--bg-soft)" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** แถวห้องชุดแรกจากเซิร์ฟเวอร์ — แสดงระหว่างรอรายการจริงเท่านั้น (TOR แถว 156) */
+function FirstRows({ first, meId, onSelect }: { first: Promise<ChatFirstRows | null>; meId: string; onSelect: (id: string) => void }) {
+  const data = use(first);
+  // รายการจริงมาถึงก่อนรายชื่อคน → ใช้ชื่อชุดนี้ไปก่อน ไม่งั้นชื่อกระพริบเป็น "แชทส่วนตัว"
+  useEffect(() => {
+    if (data) useChatStore.setState((s) => (Object.keys(s.users).length ? s : { users: data.users }));
+  }, [data]);
+  if (!data?.items.length) return <RowsSkeleton />;
+  return data.items.map((item) =>
+    item.kind === "group" ? (
+      <GroupRow key={`group:${item.groupId}`} item={item} active={false} meId={meId} users={data.users} onSelect={onSelect} />
+    ) : (
+      <ChannelRow key={item.channel.id} channel={item.channel} active={false} meId={meId} users={data.users} online={false} onSelect={onSelect} />
+    ),
+  );
+}
+
 export function ChannelList({
   onSelect,
   onStartNew,
   onOpenKeep,
+  first,
+  firstMeId = "",
 }: {
+  /** แถวชุดแรกที่มากับหน้า + id ของเรา (ตอนนั้น store ยังว่าง) */
+  first?: Promise<ChatFirstRows | null>;
+  firstMeId?: string;
   onSelect: (id: string) => void;
   onStartNew: () => void;
   /** เปิดคลัง Keep (ปุ่ม 🔖 บนหัวรายการ) */
@@ -396,19 +434,14 @@ export function ChannelList({
       {settingsOpen && <ChatSettings onClose={() => setSettingsOpen(false)} />}
 
       <NewMentionsScroll className="min-h-0 flex-1 overflow-y-auto">
-        {!loaded && (
-          <div className="space-y-1 px-3 py-2">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="flex items-center gap-3 py-2">
-                <div className="h-12 w-12 animate-pulse rounded-full bg-(--bg-soft)" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3 w-1/2 animate-pulse rounded bg-(--bg-soft)" />
-                  <div className="h-3 w-3/4 animate-pulse rounded bg-(--bg-soft)" />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {!loaded &&
+          (first && tab === "all" && !q ? (
+            <Suspense fallback={<RowsSkeleton />}>
+              <FirstRows first={first} meId={firstMeId} onSelect={onSelect} />
+            </Suspense>
+          ) : (
+            <RowsSkeleton />
+          ))}
         {loaded && filtered.length === 0 && peopleMatches.length === 0 && (
           <p className="px-4 py-10 text-center text-sm text-(--ink-soft)">{q ? "ไม่พบชื่อที่ค้นหา" : tab === "unread" ? "อ่านครบทุกห้องแล้ว" : "ยังไม่มีห้องแชท"}</p>
         )}

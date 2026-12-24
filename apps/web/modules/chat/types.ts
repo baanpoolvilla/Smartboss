@@ -406,6 +406,12 @@ export interface ChatUser {
   departmentName?: string | null;
 }
 
+/** แถวห้องชุดแรกที่เซิร์ฟเวอร์ส่งมากับหน้าแชท (data/first-rows.ts) */
+export interface ChatFirstRows {
+  items: import("./lib/project-group-rooms").ChannelListItem[];
+  users: Record<string, ChatUser>;
+}
+
 /** เหตุการณ์ที่ส่งผ่านท่อสด (/api/realtime) */
 export type ChatRealtimeEvent =
   | {

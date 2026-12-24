@@ -7,6 +7,7 @@ import { listOpenInvites } from "@/modules/admin/data/invites";
 import { ceoTitle } from "@/lib/ceo-title";
 import { redirect } from "next/navigation";
 import { CHAT_PERMS } from "@/modules/chat/permissions";
+import { chatFirstRows } from "@/modules/chat/data/first-rows";
 
 /**
  * ข้อมูลของหน้าเว็บ — หน้าเรียกผ่าน lib/data-api (TOR แถว 8, 63, 69)
@@ -22,6 +23,12 @@ async function acc_chat(session: OrgSession, params: Params) {
     select: { id: true, name: true, avatarUrl: true },
   });
   return { me };
+}
+
+/** แถวห้องชุดแรก — แยกจาก account.chat เพราะหน้าไม่รอ (ส่งตามมาในคำขอเดียวกัน) */
+async function acc_chatFirst(session: OrgSession, params: Params) {
+  if (!session.orgId || !hasPermission(session, CHAT_PERMS.access)) return null;
+  return chatFirstRows(session.orgId, session.userId);
 }
 
 async function acc_formLab(session: OrgSession, params: Params) {
@@ -60,4 +67,5 @@ export const welcomeLoaders = {
   "account.startLab": acc_startLab,
   "account.formLab": acc_formLab,
   "account.chat": acc_chat,
+  "account.chatFirst": acc_chatFirst,
 };
