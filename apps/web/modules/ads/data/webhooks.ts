@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { fetchPublicUrl } from "@/modules/report_task/lib/ssrf-guard";
 import { webhookTarget } from "./agent-settings";
 
 /**
@@ -31,7 +32,11 @@ export async function sendAgentWebhook(
   const ts = String(Math.floor(Date.now() / 1000));
   const signature = createHmac("sha256", target.secret).update(`${ts}.${body}`).digest("hex");
   try {
-    const res = await fetch(target.url, {
+    // เซิร์ฟเวอร์จริง: ตรวจทุกทอดว่าไม่ใช่ที่อยู่ภายใน
+    const send = process.env.NODE_ENV === "production"
+      ? (init: RequestInit) => fetchPublicUrl(target.url, init, { allowHttp: true })
+      : (init: RequestInit) => fetch(target.url, init);
+    const res = await send({
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -1,4 +1,5 @@
 import { requireAuth } from "@smartboss/auth";
+import { logErrorRef } from "@/lib/error-ref";
 import { listNotifications, listOrgNotifications, markAllRead, markRead, markReadByReference } from "@/modules/maintenance/data/notify";
 import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
 
@@ -38,8 +39,8 @@ export async function GET(request: Request) {
     return Response.json({ items, orgItems });
   } catch (err) {
     const status = (err as Error & { status?: number })?.status ?? 500;
+    if (status === 500) return Response.json({ error: `เกิดข้อผิดพลาด (รหัส ${logErrorRef("notifications/maintenance GET", err)})` }, { status });
     const message = err instanceof Error ? err.message : "เกิดข้อผิดพลาด";
-    if (status === 500) console.error("[notifications/maintenance GET]", err);
     return Response.json({ error: message }, { status });
   }
 }
@@ -63,8 +64,8 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   } catch (err) {
     const status = (err as Error & { status?: number })?.status ?? 500;
+    if (status === 500) return Response.json({ error: `เกิดข้อผิดพลาด (รหัส ${logErrorRef("notifications/maintenance POST", err)})` }, { status });
     const message = err instanceof Error ? err.message : "เกิดข้อผิดพลาด";
-    if (status === 500) console.error("[notifications/maintenance POST]", err);
     return Response.json({ error: message }, { status });
   }
 }

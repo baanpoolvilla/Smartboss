@@ -129,6 +129,11 @@ describe("สติกเกอร์บนโพสต์ — เลือก�
     expect(recorded[0]).toMatchObject({ userId: "author" });
   });
 
+  it("พนักงานใส่รหัสของเจ้าของบริษัทเป็นคนแปะ → ไม่ได้คะแนน", async () => {
+    await recordReportStickerEvents("org", post([]), post([r("x1", "star", "head", "staff")]), "staff");
+    expect(recorded).toHaveLength(0);
+  });
+
   it("เลือก CEO → ไม่หักใครเลย", async () => {
     await recordReportStickerEvents("org", post([]), post([r("x1", "angry", "head", "ceo")]), "head");
     expect(recorded).toHaveLength(0);

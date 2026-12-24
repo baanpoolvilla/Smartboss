@@ -10,6 +10,7 @@ import { COMPANY_FILES_PERMS } from "@/modules/company-files/permissions";
 import { MAX_FILE_MB } from "@/modules/company-files/constants";
 import { checkOrgQuota, toGB } from "@/modules/company-files/lib/quota";
 
+import { logErrorRef } from "@/lib/error-ref";
 import { fileTooLargeMessage } from "@/lib/file-limits";
 /**
  * อัปโหลดไฟล์ของโมดูล "ไฟล์บริษัท" — เก็บผ่านชั้นเก็บไฟล์กลางเดียวกับ
@@ -114,8 +115,7 @@ export async function POST(request: Request) {
       name: originalName || file.name || `ไฟล์.${ext}`,
     });
   } catch (err) {
-    console.error("[company-files/uploads] failed", err);
-    const detail = err instanceof Error ? err.message : String(err);
-    return Response.json({ error: `อัปโหลดไม่สำเร็จ: ${detail}` }, { status: 500 });
+    const ref = logErrorRef("company-files/uploads", err);
+    return Response.json({ error: `อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง — ถ้ายังไม่ได้ แจ้งผู้ดูแลพร้อมรหัส ${ref}` }, { status: 500 });
   }
 }

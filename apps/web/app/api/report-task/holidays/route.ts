@@ -11,6 +11,10 @@ export async function GET(request: NextRequest) {
   if (!year || !country) {
     return Response.json({ error: "ต้องระบุปีและประเทศ" }, { status: 400 });
   }
+  // ค่านี้ไปต่อใน URL ของผู้ให้บริการ — รับเฉพาะปี ค.ศ. และรหัสประเทศ 2 ตัว
+  if (!/^\d{4}$/.test(year) || !/^[A-Za-z]{2}$/.test(country)) {
+    return Response.json({ error: "ปีหรือประเทศไม่ถูกต้อง" }, { status: 400 });
+  }
   try {
     const res = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`, {
       headers: { Accept: "application/json" },

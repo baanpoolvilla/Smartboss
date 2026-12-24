@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import ical from "node-ical";
 import { requireOrg } from "@smartboss/auth";
 import { addIcsLink, removeIcsLink, updateIcsLink, type IcsLinkTarget } from "@/modules/report_task/lib/db/ics-link-repo";
-import { assertPublicHttpsUrl } from "@/modules/report_task/lib/ssrf-guard";
+import { assertPublicHttpsUrl, fetchPublicText } from "@/modules/report_task/lib/ssrf-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     // Validate it's actually reachable and parses as a calendar before
     // saving — catches a mistyped/expired link immediately instead of
     // failing silently on the next background sync.
-    await ical.async.fromURL(url);
+    await ical.async.parseICS(await fetchPublicText(url));
   } catch {
     return Response.json({ error: "เปิดลิงก์นี้ไม่ได้ ตรวจสอบว่าคัดลอกมาถูกต้อง" }, { status: 400 });
   }

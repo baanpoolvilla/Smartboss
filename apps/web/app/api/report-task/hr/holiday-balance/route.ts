@@ -1,3 +1,4 @@
+import { logErrorRef } from "@/lib/error-ref";
 import type { NextRequest } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 import { wfTry, type HolidayAllowance, type LeaveRequest, type LeaveType, type Paged } from "@/modules/hr/lib/api";
@@ -93,7 +94,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (err) {
     const status = (err as Error & { status?: number })?.status ?? 500;
-    if (status === 500) console.error("[report-task/hr/holiday-balance GET]", err);
+    if (status === 500) return Response.json({ error: `เชื่อมต่อระบบบุคคลไม่ได้ (รหัส ${logErrorRef("report-task/hr/holiday-balance GET", err)})` }, { status });
     return Response.json({ error: err instanceof Error ? err.message : "เชื่อมต่อระบบบุคคลไม่ได้" }, { status });
   }
 }

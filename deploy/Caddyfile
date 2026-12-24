@@ -31,6 +31,8 @@
 
 	# กันไม่ให้หน้าเก่าค้างในเบราว์เซอร์นานหลังแก้ข้อความ
 	header Cache-Control "public, max-age=300"
+	header X-Content-Type-Options nosniff
+	header X-Frame-Options SAMEORIGIN
 
 	log {
 		output file /data/log/www.log {
@@ -57,6 +59,18 @@
 	# (กันดักรหัสผ่าน/cookie บน Wi-Fi สาธารณะด้วยการบังคับลดเป็น http) Caddy ออกใบรับรองและ
 	# เด้ง http→https ให้อยู่แล้ว จึงไม่กระทบการใช้งาน · ไม่ใส่ includeSubDomains เพราะโดเมนย่อยอื่นไม่ได้อยู่ใต้ไฟล์นี้ทั้งหมด
 	header Strict-Transport-Security "max-age=31536000"
+
+	# กันเว็บอื่นสั่งเขียนข้อมูลแทนผู้ใช้ (CSRF) — รวมไฟล์ .html ที่ผู้ใช้อัปโหลดซึ่งเปิดบนโดเมนไฟล์: โดเมนย่อยเดียวกัน
+	# คุกกี้ SameSite=Lax จึงติดไปด้วย · เบราว์เซอร์ใส่ Sec-Fetch-Site ให้เองและหน้าเว็บปลอมค่าไม่ได้
+	# หน้าเว็บของเราเอง = same-origin · เซิร์ฟเวอร์อื่น (webhook, n8n, cron) ไม่มีหัวนี้ ⇒ ผ่านตามเดิม
+	@crossSiteWrite {
+		method POST PUT PATCH DELETE
+		path /api/*
+		header Sec-Fetch-Site cross-site
+		header Sec-Fetch-Site same-site
+	}
+	respond @crossSiteWrite 403
+
 	reverse_proxy 127.0.0.1:3000 {
 		# ส่งต่อทันทีทุกไบต์ ไม่พักไว้ (Caddy ทำเองกับ text/event-stream อยู่แล้ว ใส่ไว้ให้ชัด)
 		flush_interval -1

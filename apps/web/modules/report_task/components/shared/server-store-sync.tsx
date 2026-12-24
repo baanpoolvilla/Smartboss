@@ -267,6 +267,13 @@ export function ServerStoreSync<T, S>({
           // เซิร์ฟเวอร์ล่ม/กำลังรีสตาร์ต (5xx) · ถูกจำกัดความถี่ · session ต่ออายุไม่ทัน (401) · และ 404 ซึ่งคีย์ที่
           // ถูกต้องเจอได้เฉพาะตอนกำลัง deploy (build ทับไฟล์ของตัวที่รันอยู่) — เดิมเคสพวกนี้ตกไป "โหลดของ
           // เซิร์ฟเวอร์กลับมาทับ" โพสต์ที่เพิ่งกดส่งระหว่าง deploy เลยหาย
+          // ไม่มีสิทธิ์แก้การตั้งค่านี้ (store-write-policy.ts) — ส่งซ้ำก็ไม่ผ่าน กลับไปใช้ค่าของบริษัทเงียบ ๆ
+          if (res.status === 403) {
+            const denied = (await res.json().catch(() => null)) as { code?: string } | null;
+            if (denied?.code !== "store_forbidden") return false;
+            await load();
+            return true;
+          }
           if (res.status !== 400 && res.status !== 413) return false;
           // ปฏิเสธจริง — ส่งซ้ำก็ไม่ผ่าน ให้หน้าจอตรงกับเซิร์ฟเวอร์
           // รีพอตไม่ครบรูปแบบ (report-format-guard.ts) — บอกเหตุผลจากเซิร์ฟเวอร์ตรง ๆ

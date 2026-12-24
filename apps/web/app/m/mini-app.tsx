@@ -365,6 +365,9 @@ function CredentialForm({
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // บัญชีที่เปิดยืนยันตัวตน 2 ชั้น — ล็อกอินตอบ 401 TOTP_REQUIRED แล้วค่อยถามรหัส (ผูก LINE ตอบ 403 = ขึ้นข้อความเฉย ๆ)
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -376,13 +379,20 @@ function CredentialForm({
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...extraBody, email, password }),
+        body: JSON.stringify({ ...extraBody, email, password, ...(needCode && code.trim() ? { code: code.trim() } : {}) }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         user?: { name: string };
         error?: string;
+        code?: string;
       };
       if (!response.ok || !data.user) {
+        if (response.status === 401 && data.code === "TOTP_REQUIRED") {
+          setNeedCode(true);
+          setCode("");
+          return;
+        }
+        if (data.code === "TOTP_INVALID") setCode("");
         setError(data.error ?? "เข้าสู่ระบบไม่สำเร็จ");
         return;
       }
@@ -419,6 +429,21 @@ function CredentialForm({
         onChange={(e) => setPassword(e.target.value)}
         className={inputClass}
       />
+
+      {needCode && (
+        <input
+          type="text"
+          autoComplete="one-time-code"
+          aria-label="รหัสยืนยันจากแอป Authenticator"
+          placeholder="รหัส 6 หลักจากแอป Authenticator"
+          required
+          autoFocus
+          maxLength={20}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className={inputClass}
+        />
+      )}
 
       {error && <p className="text-sm text-(--danger)">{error}</p>}
 

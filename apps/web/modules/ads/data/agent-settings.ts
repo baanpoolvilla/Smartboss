@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { prisma, type Prisma } from "@smartboss/database";
+import { assertPublicUrl } from "@/modules/report_task/lib/ssrf-guard";
 import { PROPOSAL_TYPES, isProposalType, type ProposalType } from "../lib/proposal-types";
 
 /**
@@ -65,6 +66,8 @@ export async function saveAgentSettings(orgId: string, input: Record<string, unk
       throw new Error("Webhook URL ไม่ถูกต้อง");
     }
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("Webhook URL ต้องขึ้นต้นด้วย https://");
+    // เครื่อง dev ชี้ n8n ที่ localhost ได้ · เซิร์ฟเวอร์จริงห้ามชี้ที่อยู่ภายใน
+    if (process.env.NODE_ENV === "production") await assertPublicUrl(url, { allowHttp: true });
   }
   const types = Array.isArray(input.allowed_types) ? input.allowed_types.filter(isProposalType) : DEFAULTS.allowedTypes;
   const pct = Number(input.max_budget_change_pct);

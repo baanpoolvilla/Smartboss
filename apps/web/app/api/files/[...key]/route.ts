@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@smartboss/auth";
 import { canServeOwnedFileKey } from "@/lib/file-access";
+import { canServeLegacyMaintenanceKey, isPlainFileKey } from "@/lib/legacy-file-owner";
 import {
   getSignedFileUrl,
   readStoredFile,
 } from "@/modules/maintenance/lib/storage";
+import { htmlFileHeaders } from "@/lib/html-file-headers";
 import { signedUrlCacheSeconds } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -43,8 +45,8 @@ export async function GET(
   // เดิมของคนอัปโหลด ไม่ใช่ชื่อสุ่มของที่เก็บ
   const inlineFileName = url.searchParams.get("name") || undefined;
 
-  // กัน path traversal และ key ว่าง
-  if (!joined || joined.includes("..")) {
+  // กัน path traversal · key ว่าง · ชื่ออื่นของไฟล์เดียวกัน ("a//b", "a/./b") ที่หลุดการเช็คสิทธิ์
+  if (!isPlainFileKey(joined)) {
     return new NextResponse("Bad request", { status: 400 });
   }
 
@@ -52,14 +54,16 @@ export async function GET(
   const ownedByOrg = !!session.orgId && firstSegment === session.orgId;
 
   /*
-   * Grandfather ชั่วคราว: ไฟล์ maintenance ที่อัปโหลด "ก่อน" เพิ่ม orgId prefix จะมี
-   * key ขึ้นต้นด้วย "maintenance/..." (ไม่มี orgId) — ปล่อยผ่านไว้ให้ของเดิมไม่พัง
-   * ⚠ นี่ยังเป็นช่องที่ผู้ใช้บริษัทอื่นเปิดไฟล์ maintenance เก่าด้วย URL ได้อยู่
-   * ให้ทำ migration ย้าย key เก่าไปเป็น `<orgId>/maintenance/...` แล้ว **ลบเงื่อนไขนี้ทิ้ง**
+   * ไฟล์ maintenance ที่อัปโหลด "ก่อน" เพิ่ม orgId prefix — key ไม่บอกว่าเป็นของบริษัทไหน
+   * จึงดูจากรายการที่อ้างถึงไฟล์แทน (lib/legacy-file-owner.ts) · ย้าย key เก่าครบเมื่อไหร่ค่อยลบทางนี้
    */
   const legacyMaintenance = joined.startsWith("maintenance/");
 
   if (!ownedByOrg && !legacyMaintenance) {
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  if (legacyMaintenance && !(await canServeLegacyMaintenanceKey(session, joined))) {
     return new NextResponse("Forbidden", { status: 403 });
   }
 
@@ -122,6 +126,7 @@ export async function GET(
   return new NextResponse(new Uint8Array(result.data), {
     headers: {
       "Content-Type": result.contentType,
+      ...htmlFileHeaders(result.contentType),
       "Cache-Control": "private, max-age=31536000, immutable",
       ...(downloadFileName
         ? { "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(downloadFileName)}` }

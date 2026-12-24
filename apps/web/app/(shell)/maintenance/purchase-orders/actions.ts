@@ -515,7 +515,7 @@ export async function confirmOrderAction(formData: FormData) {
   const total = poItemsTotal(items);
 
   const urls = await putFiles(
-    "maintenance/purchase-orders",
+    `${s.orgId}/maintenance/purchase-orders`,
     formData.getAll("receiptImages").filter((f): f is File => f instanceof File)
   );
 
@@ -576,7 +576,7 @@ export async function receiveAction(formData: FormData) {
   await assertCanProcess(po, s);
 
   const urls = await putFiles(
-    "maintenance/purchase-orders",
+    `${s.orgId}/maintenance/purchase-orders`,
     formData.getAll("receiptImages").filter((f): f is File => f instanceof File)
   );
   const all = [...po.receiptImageUrls, ...urls];
@@ -621,7 +621,7 @@ export async function selfReceiveAction(formData: FormData) {
   }));
   const total = poItemsTotal(items);
   const urls = await putFiles(
-    "maintenance/purchase-orders",
+    `${s.orgId}/maintenance/purchase-orders`,
     formData.getAll("receiptImages").filter((f): f is File => f instanceof File)
   );
   const all = [...po.receiptImageUrls, ...urls];
@@ -1153,7 +1153,7 @@ export async function addPoImagesAction(poId: string, kind: "pr" | "receipt", fo
   if (!po) return;
   await assertCanProcess(po, s);
   const urls = await putFiles(
-    "maintenance/purchase-orders",
+    `${s.orgId}/maintenance/purchase-orders`,
     formData.getAll("images").filter((f): f is File => f instanceof File && f.size > 0)
   );
   if (urls.length === 0) return;

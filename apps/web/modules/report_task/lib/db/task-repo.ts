@@ -300,7 +300,10 @@ export async function writeTasks(
       // + ฟิลด์อื่นของงานไว้ทั้งหมด ไม่ทำทั้ง request พัง)
       if (newReactions.length > 0) {
         const owners = await ownerIds();
-        const rejected = newReactions.filter((r) => !owners.has(r.byUserId));
+        const rejected = newReactions.filter(
+          // ใส่ชื่อเจ้าของคนอื่นแทนตัวเองไม่ได้ (userId null = ระบบ)
+          (r) => !owners.has(r.byUserId) || (userId !== null && r.byUserId !== userId)
+        );
         if (rejected.length > 0) {
           const rejectedIds = new Set(rejected.map((r) => r.id));
           task = { ...task, reactions: (task.reactions ?? []).filter((r) => !rejectedIds.has(r.id)) };

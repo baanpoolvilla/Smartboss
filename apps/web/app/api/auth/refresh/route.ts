@@ -84,7 +84,8 @@ function redirectTo(req: NextRequest, url: URL): NextResponse {
   const host = first(req.headers.get("x-forwarded-host")) ?? first(req.headers.get("host"));
   const proto = first(req.headers.get("x-forwarded-proto")) ?? req.nextUrl.protocol.replace(":", "");
   const origin = host ? `${proto}://${host}` : req.nextUrl.origin;
-  return NextResponse.redirect(new URL(url.pathname + url.search, origin));
+  // "/.//เว็บอื่น" ถูกย่อเป็น "//เว็บอื่น" = พาออกนอกเว็บ — เหลือ / ตัวเดียว
+  return NextResponse.redirect(new URL(url.pathname.replace(/^\/{2,}/, "/") + url.search, origin));
 }
 
 /** ปลายทางภายในเว็บเท่านั้น — กัน open redirect (//evil.com, https://...) */

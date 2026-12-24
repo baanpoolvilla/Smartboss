@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import ical from "node-ical";
 import { requireOrg } from "@smartboss/auth";
+import { fetchPublicText } from "@/modules/report_task/lib/ssrf-guard";
 import { getAllIcsLinks } from "@/modules/report_task/lib/db/ics-link-repo";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
       .filter((link) => link.visible || link.ownerUserId === viewerId)
       .map(async (link) => {
       try {
-        const data = await ical.async.fromURL(link.url);
+        const data = await ical.async.parseICS(await fetchPublicText(link.url));
         for (const raw of Object.values(data)) {
           if (!raw || raw.type !== "VEVENT") continue;
           const item = raw;

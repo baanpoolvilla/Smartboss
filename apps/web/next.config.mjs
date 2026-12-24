@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { securityHeaderRules } from "./lib/security-headers.mjs";
 
 /**
  * รากของ monorepo — ต้องบอกเอง: Next 16.4 ไม่เดาให้เมื่อรากนั้นเป็น home ของผู้ใช้
@@ -31,16 +32,14 @@ function buildId() {
  * จะตั้งค่าอะไรมาก็ตาม (ทดสอบจริงตอนไล่บั๊กนี้) — ถ้าประกาศ DENY แบบ blanket
  * ไว้ที่นี่จะไม่มีทางยกเว้นเส้นทางไหนได้เลยไม่ว่าจะเขียน source pattern ยังไง
  */
-const securityHeaders = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-];
+// หัวอื่น (nosniff, CSP, Permissions-Policy) อยู่ใน lib/security-headers.mjs
 
 // 7z-wasm / heic-convert โหลดไฟล์ .wasm ข้างแพ็กเกจเอง — ให้ Node require ตรงจาก node_modules (หน้าดูไฟล์)
 const NATIVE_EXTERNALS = ["argon2", "@prisma/client", ".prisma/client", "ioredis", "7z-wasm", "heic-convert"];
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
   env: {
@@ -91,7 +90,7 @@ const nextConfig = {
     proxyClientMaxBodySize: "25mb",
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return securityHeaderRules;
   },
   /*
    * report-feed ย้ายไปอยู่ใต้ /report-task/report-feed แล้ว แต่แจ้งเตือนเก่าที่

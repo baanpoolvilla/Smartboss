@@ -15,7 +15,7 @@ export async function uploadExternalAction(token: string, formData: FormData) {
 
   const note = String(formData.get("note") ?? "");
   const files = formData.getAll("photos").filter((f): f is File => f instanceof File);
-  const urls = await putFiles(`maintenance/external/${token}`, files);
+  const urls = await putFiles(`${ctx.orgId}/maintenance/external/${token}`, files);
 
   if (urls.length === 0) {
     // ไม่มีรูปแต่มีข้อความ — ช่างที่เข้าไม่ได้/รออะไหล่ ไม่มีรูปจะส่งแต่ต้องบอกได้

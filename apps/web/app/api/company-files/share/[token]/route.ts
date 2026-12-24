@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getSession } from "@smartboss/auth";
 import { shareUnlockCookieName } from "@/modules/company-files/lib/share-password";
 import { getSignedFileUrl, readStoredFile } from "@/lib/storage";
+import { htmlFileHeaders } from "@/lib/html-file-headers";
 import { resolveShareAccess } from "@/modules/company-files/data/files";
 
 export const runtime = "nodejs";
@@ -36,6 +37,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   const result = await readStoredFile(key);
   if (!result) return new NextResponse("Not found", { status: 404 });
   return new NextResponse(new Uint8Array(result.data), {
-    headers: { "Content-Type": result.contentType, "Cache-Control": "private, max-age=60" },
+    headers: { "Content-Type": result.contentType, ...htmlFileHeaders(result.contentType), "Cache-Control": "private, max-age=60" },
   });
 }

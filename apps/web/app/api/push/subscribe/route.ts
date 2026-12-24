@@ -1,6 +1,7 @@
 import { requireOrg } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 
+import { assertPublicHttpsUrl } from "@/modules/report_task/lib/ssrf-guard";
 import { isWebPushConfigured, vapidPublicKey } from "@/lib/web-push";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,12 @@ export async function POST(request: Request) {
   const p256dh = typeof body?.keys?.p256dh === "string" ? body.keys.p256dh : "";
   const auth = typeof body?.keys?.auth === "string" ? body.keys.auth : "";
   if (!/^https:\/\//.test(endpoint) || !p256dh || !auth) {
+    return Response.json({ error: "ข้อมูลการสมัครไม่ถูกต้อง" }, { status: 400 });
+  }
+  // เซิร์ฟเวอร์จะยิงไปที่อยู่นี้เอง — ต้องเป็นที่อยู่สาธารณะ
+  try {
+    await assertPublicHttpsUrl(endpoint);
+  } catch {
     return Response.json({ error: "ข้อมูลการสมัครไม่ถูกต้อง" }, { status: 400 });
   }
   const userAgent = request.headers.get("user-agent")?.slice(0, 300) ?? null;

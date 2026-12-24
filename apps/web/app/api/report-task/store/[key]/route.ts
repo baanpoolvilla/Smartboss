@@ -24,6 +24,7 @@ import { recordReportStickerEvents, refundDeletedReportRoundEvents } from "@/mod
 import { reviewNewReports } from "@/modules/report_task/lib/boss-brief/instant-review";
 import { findReportFormatViolations } from "@/modules/report_task/lib/report-format-guard";
 import type { Department } from "@/modules/report_task/types";
+import { checkStoreWrite } from "@/modules/report_task/lib/db/store-write-guard";
 import { DELTA_KEYS, deltasSince, rememberSnapshot, snapshotAt } from "@/modules/report_task/lib/db/store-delta-log";
 import { forgetProjectRooms } from "@/modules/chat/data/project-room";
 import { applyDelta, type StoreDelta } from "@/modules/report_task/lib/store-delta";
@@ -224,6 +225,13 @@ async function put(request: NextRequest, key: string) {
       },
       { status: 409 }
     );
+  }
+
+  // คีย์ตั้งค่าของบริษัท: เฉพาะเจ้าของ/คนที่ได้รับมอบสิทธิ์ (store-write-policy.ts) — เดิมกันแค่ซ่อนปุ่มที่หน้าจอ
+  const allowed = await checkStoreWrite(session, key, body.data);
+  if (allowed.result === "same") return Response.json({ ok: true, version: allowed.version });
+  if (allowed.result === "denied") {
+    return Response.json({ error: "คุณไม่มีสิทธิ์แก้การตั้งค่านี้", code: "store_forbidden" }, { status: 403 });
   }
 
   if (key === DIRECTORY_KEY) {

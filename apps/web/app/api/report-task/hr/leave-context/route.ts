@@ -1,3 +1,4 @@
+import { logErrorRef } from "@/lib/error-ref";
 import type { NextRequest } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 import { loadDayOffOverrides, loadWeeklyDayOff, overrideDaysFor } from "@/lib/day-off-quota";
@@ -97,8 +98,8 @@ export async function GET(request: NextRequest) {
     });
   } catch (err) {
     const status = (err as Error & { status?: number })?.status ?? 500;
+    if (status === 500) return Response.json({ error: `เชื่อมต่อระบบบุคคลไม่ได้ (รหัส ${logErrorRef("report-task/hr/leave-context GET", err)})` }, { status });
     const message = err instanceof Error ? err.message : "เชื่อมต่อระบบบุคคลไม่ได้";
-    if (status === 500) console.error("[report-task/hr/leave-context GET]", err);
     return Response.json({ error: message }, { status });
   }
 }

@@ -99,6 +99,8 @@ export async function recordReportStickerEvents(
   const events: PerformanceEventInput[] = [];
   for (const { post, reaction } of additions) {
     if (!owners.has(reaction.byUserId)) continue;
+    // ต้องเป็นคนที่ล็อกอินอยู่เอง — ไม่งั้นพนักงานใส่รหัสของเจ้าของบริษัทแล้วให้คะแนนตัวเองได้
+    if (reaction.byUserId !== removedBy) continue;
     // เลือก CEO มาโดยตรงไม่ได้ (ของเก่าที่ตกเป็นของเจ้าของโพสต์ยังนับตามเดิม)
     if (reaction.targetUserId && ceoIds.has(reaction.targetUserId)) continue;
     const points = pointsById.get(reaction.stickerId);

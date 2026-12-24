@@ -13,6 +13,7 @@ import {
   type AttachmentSettings,
 } from "@/modules/report_task/store/attachment-settings-store";
 
+import { logErrorRef } from "@/lib/error-ref";
 import { fileTooLargeMessage } from "@/lib/file-limits";
 import { programFileError } from "@/lib/upload-file-kind";
 /**
@@ -168,14 +169,8 @@ export async function POST(request: Request) {
   } catch (err) {
     // Wraps the whole handler, not just putFile — readStore (a Postgres
     // query) can throw too, and a narrower try/catch would leave that path
-    // as a bare, unexplained 500 again. Log the real cause server-side
-    // (journalctl) AND echo it back in the response — the client already
-    // surfaces `error` as a toast (see task-attachment-upload.ts/
-    // image-resize.ts), so whoever's reporting the bug sees the real reason
-    // immediately instead of a dead end that needs server access to chase
-    // down separately.
-    console.error("[uploads] failed", err);
-    const detail = err instanceof Error ? err.message : String(err);
-    return Response.json({ error: `อัปโหลดไม่สำเร็จ: ${detail}` }, { status: 500 });
+    // as a bare, unexplained 500 again. สาเหตุจริงอยู่ใน log ค้นด้วยรหัส ref ที่ผู้ใช้เห็น
+    const ref = logErrorRef("uploads", err);
+    return Response.json({ error: `อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง — ถ้ายังไม่ได้ แจ้งผู้ดูแลพร้อมรหัส ${ref}` }, { status: 500 });
   }
 }

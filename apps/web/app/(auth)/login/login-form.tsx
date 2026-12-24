@@ -9,9 +9,15 @@ import { Input } from "@smartboss/ui/components/input";
 
 /** ยอมรับเฉพาะ relative path เพื่อกัน open redirect */
 function safeNext(next: string | undefined): string {
-  if (!next) return "/";
-  if (next.startsWith("/") && !next.startsWith("//")) return next;
-  return "/";
+  if (!next?.startsWith("/")) return "/";
+  try {
+    // แปลงก่อนแล้วค่อยเทียบโดเมน — "/\\evil.com" กับ "/.//evil.com" หลุดการดูแค่ตัวอักษรต้น
+    const url = new URL(next, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname.startsWith("//")) return "/";
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return "/";
+  }
 }
 
 /** ตัวนับ "ไม่ได้ใช้งาน" ของ components/shell/security-guards.tsx — เข้าระบบใหม่ต้องเริ่มนับใหม่ */
