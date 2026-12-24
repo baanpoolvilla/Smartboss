@@ -1,4 +1,5 @@
 import "server-only";
+import { LruMap } from "@/lib/lru-map";
 import { dropDuplicateNotifications } from "@/modules/report_task/lib/notification-dedupe";
 import { prisma } from "@smartboss/database";
 import { announceNotification } from "@/lib/notify-push";
@@ -62,7 +63,7 @@ const BIG_READ_KEYS =
 
 type BigEntry = { version: number; stamp: number; data: unknown };
 const gBig = globalThis as unknown as { __bigStoreRead?: Map<string, BigEntry> };
-const bigStoreRead = (gBig.__bigStoreRead ??= new Map<string, BigEntry>());
+const bigStoreRead = (gBig.__bigStoreRead ??= new LruMap<string, BigEntry>(600)); // 3 คีย์ × 200 บริษัท
 
 const stampOf = (d: unknown): number => (d instanceof Date ? d.getTime() : 0);
 

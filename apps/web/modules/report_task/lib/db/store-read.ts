@@ -1,5 +1,6 @@
 import "server-only";
 
+import { LruMap } from "@/lib/lru-map";
 import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
 import { listDepartmentsWithOverlay } from "@/modules/report_task/lib/db/departments";
 import { ownNotifications, readStore, readStoreVersion } from "@/modules/report_task/lib/db/org-store";
@@ -96,7 +97,7 @@ export async function readStorePayload(
  * เขียนยังผ่าน readStore/writeStore ตามเดิม ไม่ได้ใช้ก้อนนี้ · โปรเซสเดียว (ดู store-delta-log.ts)
  */
 const g = globalThis as unknown as { __notifShared?: Map<string, { version: number; data: unknown }> };
-const notifShared = (g.__notifShared ??= new Map());
+const notifShared = (g.__notifShared ??= new LruMap(300));
 
 async function readNotificationsShared(orgId: string): Promise<{ data: unknown; version: number }> {
   const version = await readStoreVersion(orgId, NOTIFICATIONS_KEY);

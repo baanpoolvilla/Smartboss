@@ -1,5 +1,6 @@
 import "server-only";
 
+import { LruMap } from "@/lib/lru-map";
 import { readTasks, readTasksVersion, type TaskCollection } from "@/modules/report_task/lib/db/task-repo";
 
 /**
@@ -13,7 +14,7 @@ import { readTasks, readTasksVersion, type TaskCollection } from "@/modules/repo
  * ส่งสำเนาออกไปทุกครั้ง ผู้เรียกแก้ข้อมูลที่ได้ไปได้ (ตัวหักคะแนนแก้แล้วบันทึกกลับ) โดยไม่กระทบชุดที่จำไว้
  */
 const g = globalThis as unknown as { __taskCache?: Map<string, { version: number; tasks: TaskCollection["tasks"] }> };
-const cache = (g.__taskCache ??= new Map());
+const cache = (g.__taskCache ??= new LruMap(300));
 
 export async function readTasksCached(orgId: string): Promise<TaskCollection> {
   const version = await readTasksVersion(orgId);

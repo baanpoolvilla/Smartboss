@@ -1,5 +1,6 @@
 import "server-only";
 
+import { LruMap } from "@/lib/lru-map";
 import { diffSlice, type StoreDelta } from "@/modules/report_task/lib/store-delta";
 
 /**
@@ -20,7 +21,7 @@ type Entry = { version: number; delta: StoreDelta };
 type State = { snap: { version: number; data: unknown } | null; log: Entry[] };
 
 const g = globalThis as unknown as { __storeDeltaLog?: Map<string, State> };
-const states = (g.__storeDeltaLog ??= new Map<string, State>());
+const states = (g.__storeDeltaLog ??= new LruMap<string, State>(300));
 
 function stateFor(orgId: string, key: string): State {
   const id = `${orgId}:${key}`;
