@@ -7,6 +7,7 @@ import { MyNotices } from "./my-notices";
 import { MyRequests } from "./my-requests";
 import { MyTasks } from "./my-tasks";
 import { Today } from "./today";
+import { useMiniTabs } from "./use-mini-tabs";
 import { PasswordInput } from "@/components/password-input";
 
 /**
@@ -260,6 +261,7 @@ function SignedIn({
 }) {
   const [tab, setTab] = useState<"today" | "days-off" | "tasks" | "requests" | "notices">("today");
   const openPage = (path: string) => void openWebPage(liffId, path);
+  const show = useMiniTabs();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -289,12 +291,16 @@ function SignedIn({
         >
           วันหยุด
         </TabButton>
-        <TabButton active={tab === "tasks"} onClick={() => setTab("tasks")} icon={<ClipboardList className="h-5 w-5" />}>
-          งาน
-        </TabButton>
-        <TabButton active={tab === "requests"} onClick={() => setTab("requests")} icon={<FileText className="h-5 w-5" />}>
-          คำขอ
-        </TabButton>
+        {show.work && (
+          <TabButton active={tab === "tasks"} onClick={() => setTab("tasks")} icon={<ClipboardList className="h-5 w-5" />}>
+            งาน
+          </TabButton>
+        )}
+        {show.requests && (
+          <TabButton active={tab === "requests"} onClick={() => setTab("requests")} icon={<FileText className="h-5 w-5" />}>
+            คำขอ
+          </TabButton>
+        )}
         <TabButton active={tab === "notices"} onClick={() => setTab("notices")} icon={<Bell className="h-5 w-5" />}>
           แจ้งเตือน
         </TabButton>

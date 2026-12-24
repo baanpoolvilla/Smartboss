@@ -6,6 +6,7 @@ import { listMaintenanceBoardItems } from "@/modules/report_task/lib/db/maintena
 import { readTasksCached } from "@/modules/report_task/lib/db/task-cache";
 import { REPORT_TASK_PERMS } from "@/modules/report_task/permissions";
 import { todayIso } from "@/modules/hr/lib/date";
+import { canTick, closeState, myPartState } from "./options";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,13 +25,15 @@ export interface MiniTask {
   from: string;
   /** งานกลุ่ม: ส่วนของฉันเสร็จแล้ว รอคนอื่น */
   myPartDone: boolean;
-  checklist: { text: string; done: boolean }[];
+  checklist: { id: string; text: string; done: boolean; canTick: boolean }[];
+  /** ปุ่มที่กดได้จาก Mini App (เฉพาะงาน · ใบงานซ่อมไม่มี = เปิดหน้าเว็บ) */
+  act?: { start: boolean; part: boolean | null; close: ReturnType<typeof closeState> };
   link: string;
 }
 
 /**
- * งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App — ดูอย่างเดียว
- * ปิดงานไม่ได้จากที่นี่: กติกาปิดงาน (รอตรวจ เช็คลิสต์ งานกลุ่ม มอบต่อ) อยู่ที่หน้างานบนเว็บ ไม่ทำซ้ำอีกชุด
+ * งานของฉันที่ยังไม่เสร็จ (งาน + ใบงานซ่อม) สำหรับ Mini App
+ * กดเดินงานได้ที่ ./act (ใช้กติกาของ task-store ตัวเดียวกับหน้าเว็บ) · ใบงานซ่อมยังเปิดหน้าเว็บ
  */
 export async function GET() {
   const session = await getSession();
@@ -65,7 +68,8 @@ export async function GET() {
           myPartDone,
           checklist: (t.checklist ?? [])
             .filter((c) => !c.ownerId || c.ownerId === userId)
-            .map((c) => ({ text: c.text, done: c.done })),
+            .map((c) => ({ id: c.id, text: c.text, done: c.done, canTick: canTick(tasks, t, c, userId) })),
+          act: { start: t.status === "todo" && !myPartDone, part: myPartState(t, userId), close: closeState(t) },
           link: `/report-task/tasks?task=${encodeURIComponent(t.id)}`,
         };
       });

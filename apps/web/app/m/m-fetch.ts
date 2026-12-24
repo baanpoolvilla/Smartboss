@@ -8,7 +8,11 @@ export async function mFetch<T>(path: string, body?: unknown): Promise<T> {
   const call = () =>
     fetch(path, {
       cache: "no-store",
-      ...(body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+      ...(body === undefined
+        ? {}
+        : body instanceof FormData
+          ? { method: "POST", body }
+          : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
     });
   let response: Response;
   try {

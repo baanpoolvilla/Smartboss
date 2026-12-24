@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { LeaveForm } from "./leave-form";
 import { mFetch, shortDay } from "./m-fetch";
+import { MoneyForm } from "./money-form";
 import { LoadState, plainButton, Screen, type OpenPage } from "./ui";
 
 interface RequestRow {
@@ -23,11 +24,12 @@ const TONE: Record<string, string> = {
   ok: "text-(--tone-ok)",
 };
 
-/** ยื่นวันหยุด/วันลา + ดูสถานะคำขอเบิกจ่าย · ยื่นเบิกเงินใหม่เปิดฟอร์มเต็มบนเว็บ (แนบใบเสร็จ วงเงิน ผู้อนุมัติ) */
+/** ยื่นวันหยุด/วันลา · ยื่นเบิกเงิน/OT · ดูสถานะคำขอเบิกจ่าย */
 export function MyRequests({ openPage }: { openPage: OpenPage }) {
   const [data, setData] = useState<{ canLeave: boolean; canMoney: boolean; items: RequestRow[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [moneyOpen, setMoneyOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -43,6 +45,17 @@ export function MyRequests({ openPage }: { openPage: OpenPage }) {
   }, [load]);
 
   if (leaveOpen) return <LeaveForm onClose={() => setLeaveOpen(false)} />;
+  if (moneyOpen) {
+    return (
+      <MoneyForm
+        openPage={openPage}
+        onClose={() => {
+          setMoneyOpen(false);
+          void load();
+        }}
+      />
+    );
+  }
 
   return (
     <Screen title="คำขอ">
@@ -50,13 +63,13 @@ export function MyRequests({ openPage }: { openPage: OpenPage }) {
       {data && (
         <div className="flex gap-2">
           {data.canLeave && (
-            <button type="button" onClick={() => setLeaveOpen(true)} className={`${plainButton} flex-1`}>
+            <button type="button" onClick={() => setLeaveOpen(true)} className={`${plainButton} h-12 flex-1`}>
               ลงวันหยุด / ลา
             </button>
           )}
           {data.canMoney && (
-            <button type="button" onClick={() => openPage("/requests/new")} className={`${plainButton} flex-1`}>
-              เบิกเงิน
+            <button type="button" onClick={() => setMoneyOpen(true)} className={`${plainButton} h-12 flex-1`}>
+              เบิกเงิน / OT
             </button>
           )}
         </div>

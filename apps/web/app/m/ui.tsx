@@ -32,4 +32,6 @@ export function LoadState({ error, loading, onRetry }: { error: string | null; l
 }
 
 export const plainButton = "h-11 shrink-0 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold text-(--ink)";
+export const bigButton = "min-h-12 w-full rounded-(--radius) border border-(--line) px-4 py-2 text-base font-semibold text-(--ink) disabled:opacity-60";
+export const field = "h-12 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink)";
 export const navyButton = "h-12 w-full rounded-(--radius) bg-(--brand-navy) text-base font-semibold text-white disabled:opacity-60";
