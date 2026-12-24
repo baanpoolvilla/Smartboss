@@ -1,5 +1,7 @@
 import "server-only";
 
+import { sendWithTextFallback } from "@/lib/line-flex";
+
 /**
  * ตัวเชื่อมกับ LINE — OA กลางของ Smartboss ตัวเดียวสำหรับทุกบริษัท
  * (เหตุผลและข้อแลกเปลี่ยนอยู่ใน docs/line-mini-app-checkin-spec.md ข้อ 0.1)
@@ -104,20 +106,24 @@ export async function verifyLineIdToken(idToken: string): Promise<VerifyResult> 
 export async function pushLineText(
   lineUserId: string,
   text: string,
+  /** หน้าที่ปุ่มบนการ์ดเปิด (lib/line-flex.ts) */
+  url?: string | null,
 ): Promise<boolean> {
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN ?? "";
   if (token === "") return false;
 
   try {
-    const response = await fetch(PUSH_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ to: lineUserId, messages: [{ type: "text", text }] }),
-      cache: "no-store",
-    });
+    const response = await sendWithTextFallback(text, url, (messages) =>
+      fetch(PUSH_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ to: lineUserId, messages }),
+        cache: "no-store",
+      }),
+    );
     return response.ok;
   } catch {
     return false;

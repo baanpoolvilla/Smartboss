@@ -1,3 +1,4 @@
+import { fallbackRetryKey, sendWithTextFallback } from "@/lib/line-flex";
 import { isTransientPushStatus, TransientSendError } from "@/lib/push-retry";
 
 /**
@@ -11,15 +12,19 @@ export async function postLineOnce(
   text: string,
   retryKey: string,
   fetcher: typeof fetch = fetch,
+  /** หน้าที่ปุ่มบนการ์ดเปิด (lib/line-flex.ts) */
+  url?: string | null,
 ): Promise<{ ok: boolean; status: number }> {
   let res: Response;
   try {
-    res = await fetcher("https://api.line.me/v2/bot/message/push", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "X-Line-Retry-Key": retryKey },
-      body: JSON.stringify({ to, messages: [{ type: "text", text }] }),
-      signal: AbortSignal.timeout(8000),
-    });
+    res = await sendWithTextFallback(text, url, (messages, fallback) =>
+      fetcher("https://api.line.me/v2/bot/message/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "X-Line-Retry-Key": fallback ? fallbackRetryKey(retryKey) : retryKey },
+        body: JSON.stringify({ to, messages }),
+        signal: AbortSignal.timeout(8000),
+      }),
+    );
   } catch (err) {
     throw new TransientSendError(`LINE: ${err instanceof Error ? err.message : String(err)}`);
   }

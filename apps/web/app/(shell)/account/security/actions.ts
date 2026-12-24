@@ -16,6 +16,7 @@ import {
 import { prisma } from "@smartboss/database";
 import { fieldEncryptionConfigured, openField, sealField } from "@smartboss/database/field-crypto";
 import { linePushConfigured, pushLineText } from "@/lib/line";
+import { appLink } from "@/lib/line-flex";
 import { queuedLine } from "@/lib/queue";
 import { notifyUser } from "@/modules/maintenance/data/notify";
 
@@ -35,7 +36,8 @@ async function tellOwner(user: { id: string; orgId: string | null; lineUserId: s
   const { lineUserId } = user;
   if (lineUserId && linePushConfigured()) {
     const message = `SmartBoss: ${title}\n${body}`;
-    await queuedLine({ to: "central", lineUserId, message }, async () => void (await pushLineText(lineUserId, message))).catch(() => undefined);
+    const url = appLink("/account/security");
+    await queuedLine({ to: "central", lineUserId, message, url }, async () => void (await pushLineText(lineUserId, message, url))).catch(() => undefined);
   }
 }
 

@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 
+import { appLink, sendWithTextFallback } from "@/lib/line-flex";
 import { announceNotification } from "@/lib/notify-push";
 import { queuedLine } from "@/lib/queue";
 import { maintenanceHrefFor } from "@/modules/notifications/derive";
@@ -95,7 +96,10 @@ export async function notifyUser(
     });
   }
   const line = input.line;
-  if (line) await queuedLine({ to: "org", orgId, userId, message: line }, () => sendLine(orgId, userId, line));
+  if (line) {
+    const url = appLink(maintenanceHrefFor(type, input.referenceId ?? null));
+    await queuedLine({ to: "org", orgId, userId, message: line, url }, () => sendLine(orgId, userId, line, url));
+  }
 }
 
 /** แจ้งเตือนหลายคนพร้อมกัน (ตัดคนซ้ำออก) */
@@ -346,7 +350,9 @@ export function listLineLogs(orgId: string) {
 export async function sendLine(
   orgId: string,
   userId: string,
-  message: string
+  message: string,
+  /** หน้าที่ปุ่มบนการ์ดเปิด (lib/line-flex.ts) */
+  url?: string | null
 ): Promise<void> {
   try {
     const cfg = await prisma.lineConfig.findUnique({ where: { orgId } });
@@ -357,19 +363,19 @@ export async function sendLine(
     });
     if (!user?.lineUserId) return;
 
-    const res = await fetch("https://api.line.me/v2/bot/message/push", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${cfg.channelAccessToken}`,
-      },
-      body: JSON.stringify({
-        to: user.lineUserId,
-        messages: [{ type: "text", text: message }],
-      }),
-      // LINE ช้า/ค้างต้องไม่ถ่วงการกดบันทึกจนหมดเวลา
-      signal: AbortSignal.timeout(8000),
-    });
+    const { lineUserId } = user;
+    const res = await sendWithTextFallback(message, url, (messages) =>
+      fetch("https://api.line.me/v2/bot/message/push", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cfg.channelAccessToken}`,
+        },
+        body: JSON.stringify({ to: lineUserId, messages }),
+        // LINE ช้า/ค้างต้องไม่ถ่วงการกดบันทึกจนหมดเวลา
+        signal: AbortSignal.timeout(8000),
+      })
+    );
     await prisma.lineNotificationLog.create({
       data: {
         orgId,

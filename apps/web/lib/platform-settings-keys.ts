@@ -30,6 +30,7 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { key: "CACHE_TTL_SECONDS", label: "อายุแคช Redis (วินาที, 0 = ปิด)", type: "number", tor: "13, 150", advice: "30–60 พอ · ยิ่งนาน ข้อมูลที่แก้แล้วยิ่งเห็นช้า", min: 0, max: 3600 },
   { key: "REQUESTS_SERVER_PAGE", label: "หน้าเบิกจ่ายส่งรายการจากเซิร์ฟเวอร์ทีละชุด", type: "bool", tor: "153", advice: "เปิดเมื่อใบเบิกหลายร้อยขึ้นไป · สลับแท็บจะรอโหลดแวบหนึ่ง" },
   { key: "QUEUE_BULL", label: "ส่งแจ้งเตือนผ่านคิว Bull", type: "bool", tor: "25–27, 81", advice: "ตั้ง Redis ให้เก็บลงดิสก์ก่อน (deploy/extras/compose.queue.yml) ไม่งั้นรีสตาร์ตแล้วงานค้างหาย" },
+  { key: "LINE_FLEX", label: "ส่งแจ้งเตือน LINE เป็นการ์ดมีปุ่ม", type: "bool", tor: "19", advice: "ลองส่งหาตัวเองดูบนมือถือก่อนเปิด · ปุ่มขึ้นเมื่อตั้ง NEXT_PUBLIC_APP_ORIGIN เป็น https" },
   { key: "WEB_READS_VIA_API", label: "หน้าเว็บอ่านข้อมูลผ่าน API กลาง (ทยอยทำทีละโมดูล)", type: "bool", tor: "8, 63, 69", advice: "เปิดตอนตรวจรับ · ปิดไว้เร็วกว่าเมื่อทุกอย่างอยู่เครื่องเดียว · ตอนนี้ครอบบางหน้าของแจ้งซ่อม" },
   { key: "SEMANTIC_SEARCH", label: "ผู้ช่วย AI ค้นรายงานตามความหมาย", type: "bool", tor: "50, 51", advice: "มีค่า AI · เมื่อข้อมูลหลายหมื่นรายการควรย้ายไป pgvector" },
   { key: "BILLING_PRICE_PER_MONTH", label: "ค่าบริการต่อเดือน (บาท)", type: "number", tor: "21", advice: "ว่าง = ปิดหน้าค่าบริการ", min: 0, max: 1000000 },

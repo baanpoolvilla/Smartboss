@@ -1,0 +1,35 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+/** เปิดหน้าเต็มของเว็บจาก Mini App (mini-app.tsx openPage) */
+export type OpenPage = (path: string) => void;
+
+export function Screen({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col gap-4 p-5 pt-8">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h1 className="text-lg font-bold">{title}</h1>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function LoadState({ error, loading, onRetry }: { error: string | null; loading: boolean; onRetry: () => void }) {
+  if (error) {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p role="alert" className="text-sm text-(--danger)">{error}</p>
+        <button type="button" onClick={onRetry} className="h-11 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold">
+          ลองใหม่
+        </button>
+      </div>
+    );
+  }
+  return loading ? <p className="text-sm text-(--ink-soft)">กำลังโหลด…</p> : null;
+}
+
+export const plainButton = "h-11 shrink-0 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold text-(--ink)";
+export const navyButton = "h-12 w-full rounded-(--radius) bg-(--brand-navy) text-base font-semibold text-white disabled:opacity-60";

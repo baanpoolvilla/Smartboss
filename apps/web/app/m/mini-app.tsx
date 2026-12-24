@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, Clock } from "lucide-react";
+import { Bell, CalendarDays, ClipboardList, Clock, FileText } from "lucide-react";
 import { DaysOff } from "./days-off";
+import { MyNotices } from "./my-notices";
+import { MyRequests } from "./my-requests";
+import { MyTasks } from "./my-tasks";
 import { Today } from "./today";
 import { PasswordInput } from "@/components/password-input";
 
@@ -29,6 +32,7 @@ interface Liff {
   getIDToken(): string | null;
   isInClient(): boolean;
   getFriendship(): Promise<{ friendFlag: boolean }>;
+  openWindow(options: { url: string; external?: boolean }): void;
 }
 
 declare global {
@@ -56,6 +60,30 @@ function loadLiffSdk(): Promise<void> {
     script.onerror = () => reject(new Error("โหลด LIFF SDK ไม่สำเร็จ"));
     document.head.appendChild(script);
   });
+}
+
+/**
+ * เปิดหน้าเต็มของเว็บ — ในแอป LINE เปิดเป็นหน้าต่างใหม่ เพราะหน้าอื่นนอกจาก /m ห้ามถูกฝังในเว็บวิวของ Mini App
+ * (X-Frame-Options ใน proxy.ts) · เบราว์เซอร์ธรรมดา หรือ LIFF ใช้ไม่ได้ = ไปหน้านั้นตรง ๆ
+ */
+async function openWebPage(liffId: string, path: string): Promise<void> {
+  const target = new URL(path, window.location.origin);
+  if (target.origin !== window.location.origin) return; // เปิดเฉพาะหน้าในเว็บนี้ (กัน javascript: / เว็บอื่น)
+  const url = target.href;
+  if (liffId && /\bLine\//.test(navigator.userAgent)) {
+    try {
+      // เปิดแอปซ้ำโดยมีเซสชันอยู่แล้ว จะยังไม่ได้โหลด LIFF
+      if (!window.liff) {
+        await loadLiffSdk();
+        await window.liff!.init({ liffId });
+      }
+      window.liff!.openWindow({ url, external: false });
+      return;
+    } catch {
+      // ตกไปเปิดตรง ๆ ข้างล่าง
+    }
+  }
+  window.location.assign(url);
 }
 
 export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: boolean }) {
@@ -210,7 +238,7 @@ export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: bool
     return <LoginForm reason={phase.reason} onDone={finishSignedIn} />;
   }
 
-  return <SignedIn userName={phase.name} showFriendHint={notFriend} />;
+  return <SignedIn userName={phase.name} showFriendHint={notFriend} liffId={liffId} />;
 }
 
 /**
@@ -224,19 +252,28 @@ export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: bool
 function SignedIn({
   userName,
   showFriendHint,
+  liffId,
 }: {
   userName: string;
   showFriendHint: boolean;
+  liffId: string;
 }) {
-  const [tab, setTab] = useState<"today" | "days-off">("today");
+  const [tab, setTab] = useState<"today" | "days-off" | "tasks" | "requests" | "notices">("today");
+  const openPage = (path: string) => void openWebPage(liffId, path);
 
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="flex-1 pb-20">
         {tab === "today" ? (
           <Today userName={userName} showFriendHint={showFriendHint} />
-        ) : (
+        ) : tab === "days-off" ? (
           <DaysOff />
+        ) : tab === "tasks" ? (
+          <MyTasks openPage={openPage} />
+        ) : tab === "requests" ? (
+          <MyRequests openPage={openPage} />
+        ) : (
+          <MyNotices openPage={openPage} />
         )}
       </div>
 
@@ -251,6 +288,15 @@ function SignedIn({
           icon={<CalendarDays className="h-5 w-5" />}
         >
           วันหยุด
+        </TabButton>
+        <TabButton active={tab === "tasks"} onClick={() => setTab("tasks")} icon={<ClipboardList className="h-5 w-5" />}>
+          งาน
+        </TabButton>
+        <TabButton active={tab === "requests"} onClick={() => setTab("requests")} icon={<FileText className="h-5 w-5" />}>
+          คำขอ
+        </TabButton>
+        <TabButton active={tab === "notices"} onClick={() => setTab("notices")} icon={<Bell className="h-5 w-5" />}>
+          แจ้งเตือน
         </TabButton>
       </nav>
     </div>
@@ -272,8 +318,9 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs ${
-        active ? "font-semibold text-(--app-strong)" : "text-(--ink-soft)"
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-11 min-w-0 flex-1 flex-col items-center gap-0.5 py-2.5 text-xs ${
+        active ? "bg-(--brand-navy) font-semibold text-white" : "text-(--ink-soft)"
       }`}
     >
       {icon}

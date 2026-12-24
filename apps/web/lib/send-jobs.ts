@@ -14,8 +14,8 @@ import { pushDevices, sendWebPush } from "@/lib/web-push";
  */
 export type DeviceJob = PushJob & { deviceId: string };
 export type LineJob =
-  | { to: "org"; orgId: string; userId: string; message: string }
-  | { to: "central"; lineUserId: string; message: string };
+  | { to: "org"; orgId: string; userId: string; message: string; url?: string | null }
+  | { to: "central"; lineUserId: string; message: string; url?: string | null };
 export type SendJobData = { id?: string } & (PushJob | DeviceJob | LineJob);
 
 export interface RunnableJob {
@@ -62,7 +62,7 @@ export async function runSendJob(job: RunnableJob, addChildren: (children: Child
 async function sendLineJob(job: LineJob & { id: string }, lastAttempt: boolean): Promise<void> {
   if (job.to === "central") {
     const token = process.env.LINE_CHANNEL_ACCESS_TOKEN ?? "";
-    if (token) await postLineOnce(token, job.lineUserId, job.message, job.id);
+    if (token) await postLineOnce(token, job.lineUserId, job.message, job.id, fetch, job.url);
     return;
   }
   const { orgId, userId, message } = job;
@@ -75,7 +75,7 @@ async function sendLineJob(job: LineJob & { id: string }, lastAttempt: boolean):
   const log = (success: boolean, error: string | null) =>
     prisma.lineNotificationLog.create({ data: { orgId, userId, lineUserId: user.lineUserId, message, success, error } }).then(() => {}, () => {});
   try {
-    const res = await postLineOnce(cfg.channelAccessToken, user.lineUserId, message, job.id);
+    const res = await postLineOnce(cfg.channelAccessToken, user.lineUserId, message, job.id, fetch, job.url);
     await log(res.ok, res.ok ? null : `HTTP ${res.status}`);
   } catch (err) {
     if (lastAttempt) await log(false, err instanceof Error ? err.message : String(err));
