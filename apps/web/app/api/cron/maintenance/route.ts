@@ -82,8 +82,9 @@ async function runRemindersAllOrgs() {
     }
   };
   // สองคิว: บริษัทที่มีประชุม/นัดใกล้ถึงก่อน แล้วที่เหลือใช้เวลาที่เหลือของรอบ (อย่างน้อย 5 วิ กันคิวปกติอดตาย)
+  // คิวด่วนทำพร้อมกัน 16 บริษัท: ตอนคนใช้หนัก เวลาเกือบทั้งหมดคือรอคิวของโปรเซส (4 บริษัทพร้อมกันเตือนได้แค่ราว 60 บริษัท/นาที · 24/12/2569)
   const startedAt = Date.now();
-  const first = await forEachOrg("reminders-urgent", plan.urgent, sweep, { budgetMs: 25_000, concurrency: 4 });
+  const first = await forEachOrg("reminders-urgent", plan.urgent, sweep, { budgetMs: 40_000, concurrency: 16 });
   const run = await forEachOrg("reminders", plan.due, sweep, {
     budgetMs: Math.max(5_000, 25_000 - (Date.now() - startedAt)),
     concurrency: 4,
@@ -161,6 +162,9 @@ export async function GET(req: NextRequest) {
   if (task === "swap-forfeit") {
     Object.assign(result, { swapForfeit: await settleUnapprovedSwaps() });
   }
+  // เตือนประชุม/นัด มาช้าไม่ได้ — เริ่มพร้อมงานอื่นของรอบทุกนาที ไม่ต่อคิวหลังงานเหล่านั้น (รับผลที่บล็อก reminders ข้างล่าง)
+  const reminders = task === "reminders" || task === "attendance-chat" ? runRemindersAllOrgs() : null;
+  reminders?.catch(() => {}); // งานอื่นล้มก่อนถึงบล็อกนั้น ต้องไม่กลายเป็น error ที่ไม่มีใครรับ
   if (task === "attendance-chat") {
     Object.assign(result, { attendanceChat: await postAttendanceToChat() });
   }
@@ -174,10 +178,10 @@ export async function GET(req: NextRequest) {
       Object.assign(result, { bossBrief: { error: error instanceof Error ? error.message : String(error) } });
     }
   }
-  if (task === "reminders" || task === "attendance-chat") {
+  if (reminders) {
     // พ่วงกับรอบทุกนาทีของ attendance-chat — ล้มเองได้ ไม่ทำให้การเด้งเวลาเข้า/ออกงานล้มตาม
     try {
-      Object.assign(result, { reminders: await runRemindersAllOrgs() });
+      Object.assign(result, { reminders: await reminders });
     } catch (error) {
       console.error("[cron] reminders", error);
       Object.assign(result, { reminders: { error: error instanceof Error ? error.message : String(error) } });
