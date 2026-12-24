@@ -17,6 +17,7 @@ import { listExampleItems } from "@/modules/example/data";
 import { loadOnboarding } from "@/lib/onboarding/progress";
 import { loadAttendanceReportRaw, loadPayCutoffDay } from "@/modules/hr/lib/attendance-export-data";
 import { loadCommissionMonth, loadGradeCommissionColumn } from "@/modules/hr/lib/commission-data";
+import { readPeriodClose } from "@/modules/hr/lib/period-close";
 import { loadDayOffOverrides, loadWeeklyDayOff, overrideDaysFor } from "@/lib/day-off-quota";
 import { accountOfEmployment } from "@/lib/offboarding";
 import { loadChangeLog } from "@/modules/hr/lib/change-log";
@@ -73,6 +74,7 @@ export const moreCalls = {
   payCutoffDay: (s: OrgSession) => loadPayCutoffDay(s.orgId),
   attendanceReport: (s: OrgSession, from: string, to: string) => loadAttendanceReportRaw(s.orgId, from, to),
   commissionMonth: (s: OrgSession, month: string) => loadCommissionMonth(s.orgId, month),
+  periodClose: (s: OrgSession, month: string) => readPeriodClose(s.orgId, month),
   gradeCommissionColumn: (s: OrgSession, grades: Parameters<typeof loadGradeCommissionColumn>[1]) => loadGradeCommissionColumn(s.orgId, grades),
   commissionTierScores: async (s: OrgSession, month: string) =>
     (await prisma.commissionPool.findUnique({ where: { orgId_month: { orgId: s.orgId, month } }, select: { tierScores: true } }))?.tierScores ?? null,

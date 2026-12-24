@@ -1,3 +1,4 @@
+import { LruMap } from "@/lib/lru-map";
 import { removeMeetingCards, syncMeetingCards } from "@/modules/chat/data/task-cards";
 import { resetRemindersForMovedMeetings } from "@/modules/report_task/lib/server/meeting-reminder-reset";
 import type { NextRequest } from "next/server";
@@ -133,7 +134,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ key
  * มีคนแก้ฟีด เลขรุ่นขยับ → รอบหน้าอ่านใหม่เอง
  */
 const gFeed = globalThis as unknown as { __feedBody?: Map<string, { version: number; body: string }> };
-const feedBody = (gFeed.__feedBody ??= new Map());
+const feedBody = (gFeed.__feedBody ??= new LruMap(300));
 
 function jsonBody(body: string, version: number) {
   return new Response(body, {

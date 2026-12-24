@@ -126,7 +126,12 @@ function toObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
-export async function loadCommissionMonth(orgId: string, month: string): Promise<CommissionMonth> {
+export async function loadCommissionMonth(
+  orgId: string,
+  month: string,
+  /** อีเมลพนักงานของรอบ — ค่าเริ่มต้นอ่านผ่าน API ระบบบุคคลด้วย token ของคนที่เปิดหน้า · งานเบื้องหลังส่งตัวอ่านจากฐานมาแทน */
+  readEmployed: (first: string, last: string) => Promise<Map<string, string> | null> = employedEmails,
+): Promise<CommissionMonth> {
   // เกรดของค่าคอม = รอบเกรดเดียวกับหน้าคะแนน (ตัดวันที่ 25 — score-period.ts)
   const period = await loadScorePeriodConfig(orgId);
   const range = scorePeriodRange(period, month);
@@ -134,7 +139,7 @@ export async function loadCommissionMonth(orgId: string, month: string): Promise
     buildPeriodScorecards(orgId, period, month),
     prisma.commissionSetting.findUnique({ where: { orgId } }),
     prisma.commissionPool.findUnique({ where: { orgId_month: { orgId, month } } }),
-    employedEmails(bangkokDay(range.from), bangkokDay(range.to)),
+    readEmployed(bangkokDay(range.from), bangkokDay(range.to)),
     prisma.department.findMany({ where: { orgId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
 

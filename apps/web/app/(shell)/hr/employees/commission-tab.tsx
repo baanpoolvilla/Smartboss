@@ -1,4 +1,4 @@
-import { loadCommissionMonth } from "@/lib/data-api/remote";
+import { loadCommissionMonth, readPeriodClose } from "@/lib/data-api/remote";
 import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
 import type { OrgSession } from "@smartboss/auth";
@@ -21,6 +21,7 @@ import { ScorePeriodStatus } from "@/components/score-period-status";
 import { COMMISSION_METHODS, TIER_INPUT_PATTERN, formatExact, formatSatang } from "@/modules/hr/lib/commission";
 import { commissionForUser } from "@/modules/hr/lib/commission-data";
 import {
+  computePeriodCloseAction,
   saveCommissionEligibilityAction,
   saveCommissionGradeShareAction,
   saveCommissionMethodAction,
@@ -76,6 +77,7 @@ export async function renderCommissionTab(
   const readyAt = await callData("scorePeriodReadyAt", period, month);
   const rankOrder = gradeOrder.filter((g) => g !== "F");
   const label = monthDisplay(month);
+  const closed = await readPeriodClose(session.orgId, month);
 
   const eligibleMembers = members.filter((m) => m.eligible);
   const countByGrade = new Map<string, number>();
@@ -111,6 +113,17 @@ export async function renderCommissionTab(
 
   return (
     <div className="flex flex-col gap-4">
+      {canManage && method !== "off" && Date.now() >= new Date(readyAt).getTime() && (
+        <form action={computePeriodCloseAction} className="flex flex-wrap items-center gap-2 text-xs text-(--ink-soft)">
+          <input type="hidden" name="month" value={month} />
+          <Button type="submit" variant="outline" size="sm">{closed ? "คำนวณยอดปิดรอบใหม่" : "คำนวณยอดปิดรอบ"}</Button>
+          <span>
+            {closed
+              ? `คำนวณไว้เมื่อ ${new Date(closed.computedAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} น.${closed.totalSatang > 0 ? ` · ค่าคอมรวมตอนนั้น ${formatSatang(closed.totalSatang)}` : ""} · ตัวเลขด้านล่างเป็นค่าปัจจุบัน`
+              : "เก็บยอดของรอบนี้ไว้เทียบภายหลัง ไม่เปลี่ยนยอดในหน้านี้หรือเงินเดือน"}
+          </span>
+        </form>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Link prefetch={false} href={monthLink(shiftMonth(month, -1))}>
           <Button size="sm" variant="outline" aria-label="เดือนก่อน">

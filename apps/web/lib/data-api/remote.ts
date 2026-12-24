@@ -31,6 +31,7 @@ export const loadOnboarding = (_orgId: string): R<"onboarding"> => callData("onb
 export const loadPayCutoffDay = (_orgId: string): R<"payCutoffDay"> => callData("payCutoffDay");
 export const loadAttendanceReport = async (_orgId: string, from: string, to: string) => toAttendanceReport(await callData("attendanceReport", from, to));
 export const loadCommissionMonth = (_orgId: string, month: string): R<"commissionMonth"> => callData("commissionMonth", month);
+export const readPeriodClose = (_orgId: string, month: string): R<"periodClose"> => callData("periodClose", month);
 export const loadGradeCommissionColumn = (_orgId: string, grades: Parameters<M["gradeCommissionColumn"]>[1]): R<"gradeCommissionColumn"> => callData("gradeCommissionColumn", grades);
 export const loadDayOffOverrides = (_orgId: string, employmentId: string, month: string): R<"dayOffOverrides"> => callData("dayOffOverrides", employmentId, month);
 export const loadWeeklyDayOff = (_orgId: string, employmentId: string): R<"weeklyDayOff"> => callData("weeklyDayOff", employmentId);

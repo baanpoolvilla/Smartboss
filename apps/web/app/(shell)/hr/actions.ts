@@ -35,6 +35,10 @@ import {
   saveDayOffQuota,
   saveWeeklyDayOff,
 } from "@/lib/day-off-quota";
+import { computePeriodClose } from "@/modules/hr/lib/period-close";
+import { enqueuePeriodClose } from "@/lib/queue";
+import { bullEnabled } from "@/lib/queue-rules";
+import { loadScorePeriodConfig, loadScorePeriodReadyAt } from "@/lib/score-period-config";
 import { saveCommissionEligibility, saveCommissionGradeShare, saveCommissionMethod, saveCommissionPool, saveCommissionRound, saveCommissionValues, saveCommissionWeights } from "@/modules/hr/lib/commission-data";
 import { syncAllUserNames, syncUserName } from "@/modules/hr/lib/name-sync";
 import { clearApprovalNotifications, notifyApprovers, notifyLeaveOwner, notifyRequester } from "@/modules/hr/lib/hr-notify";
@@ -550,6 +554,19 @@ export async function saveCommissionRoundAction(formData: FormData) {
     tierUserIds: formData.getAll("tierUserId").map(String),
     tierValues: formData.getAll("tier").map(String),
   });
+  revalidatePath("/hr/employees");
+  revalidatePath("/salary/commission");
+}
+
+/** กดคำนวณ "ยอดปิดรอบ" เอง — เปิดคิว Bull = ทำเบื้องหลัง · ปิด = ทำทันที (TOR แถว 25–26) */
+export async function computePeriodCloseAction(formData: FormData) {
+  const session = await guardSalary();
+  const month = String(formData.get("month") ?? "");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return;
+  const config = await loadScorePeriodConfig(session.orgId);
+  if (Date.now() < (await loadScorePeriodReadyAt(session.orgId, config, month)).getTime()) return;
+  if (bullEnabled()) await enqueuePeriodClose(session.orgId, month);
+  else await computePeriodClose(session.orgId, month);
   revalidatePath("/hr/employees");
   revalidatePath("/salary/commission");
 }
