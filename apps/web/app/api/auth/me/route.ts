@@ -5,7 +5,7 @@ import { jsonError } from "../_lib";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const session = await getSession();
+  const session = await getSession({ twoFactorSetup: true });
   if (!session) {
     return jsonError("ไม่ได้เข้าสู่ระบบ", 401);
   }

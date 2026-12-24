@@ -1,5 +1,7 @@
 "use client";
 
+import { TWO_FACTOR_REQUIRED_HEADER, TWO_FACTOR_SETUP_PATH, TWO_FACTOR_SETUP_URL } from "@smartboss/auth/two-factor-policy";
+
 /**
  * ต่ออายุ session ฝั่งหน้าเว็บ — ใช้ร่วมกันระหว่างตัวต่ออายุตามเวลา (components/shell/session-refresher.tsx)
  * กับ fetch ที่เจอ 401
@@ -12,6 +14,12 @@
  */
 
 const EXP_COOKIE = "sb_access_exp";
+
+/** เซิร์ฟเวอร์ตอบ 403 เพราะยังไม่เปิดยืนยันตัวตน 2 ชั้น (เช่น เพิ่งถูกบังคับระหว่างเปิดเว็บค้างไว้) → พาไปหน้าตั้งค่า */
+function goSetupTwoFactor(res: Response): void {
+  if (res.status !== 403 || !res.headers.has(TWO_FACTOR_REQUIRED_HEADER)) return;
+  if (!window.location.pathname.startsWith(TWO_FACTOR_SETUP_PATH)) window.location.assign(TWO_FACTOR_SETUP_URL);
+}
 /** ต่ออายุเมื่อเหลือน้อยกว่านี้ */
 export const REFRESH_BEFORE_MS = 3 * 60_000;
 
@@ -107,6 +115,7 @@ export function installAuthFetch(expired: () => void): void {
     // Request ที่มี body อ่านได้ครั้งเดียว — เก็บสำเนาไว้ลองใหม่
     const retryInput = input instanceof Request ? input.clone() : input;
     const res = await original(input, init);
+    goSetupTwoFactor(res);
     if (res.status !== 401) return res;
 
     const outcome = await refreshSession(true);

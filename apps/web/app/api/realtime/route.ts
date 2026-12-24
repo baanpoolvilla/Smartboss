@@ -1,4 +1,4 @@
-import { requireOrg } from "@smartboss/auth";
+import { mustSetupTwoFactor, requireOrg } from "@smartboss/auth";
 
 import { clearPresenceIfIdle, subscribeUser, touchPresence, type RealtimeEvent } from "@/lib/realtime/server";
 import { isWorkerUser } from "@/lib/worker-role";
@@ -50,6 +50,8 @@ export async function GET(request: Request) {
       // เป็น event จริง (ไม่ใช่ comment) ให้เบราว์เซอร์เห็น — เงียบเกิน ~60 วิ = ท่อตาย/ค้าง
       // (เช่น proxy พักข้อมูลไว้) ฝั่งเครื่องจะต่อใหม่แล้วดึงของที่พลาดเอง (lib/realtime-client.ts)
       const heartbeat = setInterval(() => {
+        // เพิ่งถูกบังคับ 2 ชั้นระหว่างต่อท่อค้างไว้ → ปิดท่อ (ต่อใหม่ไม่ได้จนกว่าจะเปิด) · ไม่มีใครบังคับ = ไม่ query เพิ่ม (TOR แถว 136)
+        void mustSetupTwoFactor(session).then((blocked) => blocked && cleanup());
         touchPresence(userId);
         send(`event: ping\ndata: {}\n\n`);
       }, HEARTBEAT_MS);

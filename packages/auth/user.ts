@@ -20,6 +20,8 @@ export interface AuthUser {
    * token หมดอายุ/refresh (ดู PLAN_role_only_department_heads_2.md Phase 2.1)
    */
   headOfDepartmentIds: string[];
+  /** เปิดยืนยันตัวตน 2 ชั้นแล้ว (ใช้กับ two-factor-gate.ts) */
+  twoFactorOn?: boolean;
 }
 
 async function rolePermissionCodes(roleId: string): Promise<string[]> {
@@ -79,5 +81,6 @@ export async function loadAuthUser(userId: string): Promise<AuthUser | null> {
     permissions,
     isOwner,
     headOfDepartmentIds: user.headOf.map((h) => h.departmentId),
+    twoFactorOn: !!user.totpEnabledAt,
   };
 }

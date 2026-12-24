@@ -27,7 +27,7 @@
       "k24": "Enter the 6-digit code shown in the app, then save your backup codes",
       "k25": "Preparing…",
       "k26": "Start setup",
-      "k27": "Signing in through the LINE app does not ask for a 6-digit code, because the LINE account on your phone already counts as the second step",
+      "k27": "After turning it on, a LINE account alone cannot sign you in. Use your email, password and the 6-digit code.",
       "k28": "QR code for the authenticator app",
       "k29": "1. Add the account to your authenticator app",
       "k30": "Open the app on your phone, press +, and scan this QR code",
@@ -1852,7 +1852,9 @@
       "k1001": "Display name format",
       "k1002": "Pay and legal rules",
       "k1003": "Activity history",
-      "k1004": "Data due for deletion (PDPA)"
+      "k1004": "Data due for deletion (PDPA)",
+      "k1005": "Every platform super admin must turn on 2-step verification before using the system. It takes about 2 minutes, and the other menus come back as soon as you finish. ",
+      "k1006": "Platform super admins must use 2-step verification. If you turn it off, you must set it up again before continuing (use this when changing phones)."
     }
   }
 }

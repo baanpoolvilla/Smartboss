@@ -8,6 +8,7 @@ import {
   generateTotpSecret,
   hashRecoveryCode,
   requireAuth,
+  requireAuthForTwoFactorSetup,
   totpUri,
   verifyPassword,
   verifyTotp,
@@ -38,15 +39,16 @@ async function tellOwner(user: { id: string; orgId: string | null; lineUserId: s
   }
 }
 
-async function me() {
-  const session = await requireAuth();
+/** setup: ปุ่มที่คนถูกบังคับ 2 ชั้นต้องกดได้ก่อนเปิดเสร็จ (เริ่ม / ยืนยัน / ยกเลิก) — ปุ่มอื่นต้องผ่านด่านตามปกติ */
+async function me(setup = false) {
+  const session = await (setup ? requireAuthForTwoFactorSetup() : requireAuth());
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.userId } });
   return { session, user };
 }
 
 /** ขั้นที่ 1 — สร้างกุญแจ (ยังไม่มีผลจนกว่าจะยืนยันรหัสแรกผ่าน) คืน QR + ตัวกุญแจให้พิมพ์เอง + ลิงก์เปิดแอป */
 export async function startTwoFactorAction(): Promise<Result<{ secret: string; uri: string; qr: string }>> {
-  const { user } = await me();
+  const { user } = await me(true);
   if (user.totpEnabledAt) return { ok: false, error: "บัญชีนี้เปิดยืนยันตัวตน 2 ชั้นอยู่แล้ว" };
   if (!fieldEncryptionConfigured()) {
     // ไม่เก็บกุญแจ 2FA แบบไม่เข้ารหัสเด็ดขาด — ใครอ่านฐานข้อมูลได้จะสร้างรหัส 6 หลักของทุกคนได้
@@ -61,7 +63,7 @@ export async function startTwoFactorAction(): Promise<Result<{ secret: string; u
 
 /** ขั้นที่ 2 — กรอกรหัส 6 หลักจากแอปเพื่อพิสูจน์ว่าตั้งสำเร็จ → เปิดใช้ + ออกรหัสสำรอง (แสดงครั้งเดียว) */
 export async function confirmTwoFactorAction(code: string): Promise<Result<{ recoveryCodes: string[] }>> {
-  const { user } = await me();
+  const { user } = await me(true);
   if (user.totpEnabledAt) return { ok: false, error: "บัญชีนี้เปิดยืนยันตัวตน 2 ชั้นอยู่แล้ว" };
   const secret = user.totpSecret ? openField(user.totpSecret) : "";
   if (!secret) return { ok: false, error: "ยังไม่ได้เริ่มตั้งค่า — กด \"เริ่มตั้งค่า\" ใหม่อีกครั้ง" };
@@ -82,7 +84,7 @@ export async function confirmTwoFactorAction(code: string): Promise<Result<{ rec
 
 /** ยกเลิกการตั้งค่าที่ค้างไว้ (สแกนแล้วไม่ได้ยืนยัน) */
 export async function cancelTwoFactorSetupAction(): Promise<Result> {
-  const { user } = await me();
+  const { user } = await me(true);
   if (!user.totpEnabledAt) await prisma.user.update({ where: { id: user.id }, data: { totpSecret: null, totpLastStep: null } });
   return { ok: true };
 }

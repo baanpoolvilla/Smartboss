@@ -13,4 +13,6 @@ export * from "./scope";
 export * from "./sso";
 export * from "./totp";
 export * from "./two-factor";
+export * from "./two-factor-policy";
+export * from "./two-factor-gate";
 export * from "./device";

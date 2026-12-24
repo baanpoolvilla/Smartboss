@@ -73,13 +73,17 @@ export function TwoFactorPanel({
   enabledAtText,
   recoveryLeft,
   required,
+  byPlatform,
 }: {
   enabled: boolean;
   enabledAtText: string | null;
   recoveryLeft: number;
   required: boolean;
+  /** ระบบกลางบังคับผู้ดูแลสูงสุด (ไม่ใช่บริษัทตั้ง) */
+  byPlatform: boolean;
 }) {
   const tx = useTranslations("people.ui");
+  const pageTx = useTranslations("people.page");
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +148,9 @@ export function TwoFactorPanel({
             <p className="text-sm text-(--ink)">
               {mode === "disable"
                 ? required
-                  ? tx.raw("k14")
+                  ? byPlatform
+                    ? pageTx.raw("k1006")
+                    : tx.raw("k14")
                   : tx.raw("k15")
                 : tx.raw("k16")}{" "}{tx.raw("k17")}</p>
             <PasswordInput

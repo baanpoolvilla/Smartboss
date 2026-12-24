@@ -1,8 +1,11 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { loadAuthUser, type AuthUser } from "./user";
 import { COOKIE_ACCESS } from "./env";
 import { verifyAccessToken, type AccessTokenClaims } from "./jwt";
+import { mustSetupTwoFactor } from "./two-factor-gate";
+import { TWO_FACTOR_MODE_HEADER, TWO_FACTOR_SETUP_URL } from "./two-factor-policy";
 
 export interface Session {
   userId: string;
@@ -11,8 +14,13 @@ export interface Session {
   permissions: string[];
 }
 
-/** อ่าน session จาก access-token cookie (สำหรับ Server Component / Route Handler) */
-export async function getSession(): Promise<Session | null> {
+/**
+ * อ่าน session จาก access-token cookie (สำหรับ Server Component / Route Handler)
+ *
+ * คนที่ถูกบังคับยืนยันตัวตน 2 ชั้นแต่ยังไม่เปิด ใช้ session ไม่ได้ (TOR แถว 136) — หน้าเว็บ/ปุ่มถูกพาไปหน้าตั้งค่า /api ได้ 403
+ * twoFactorSetup: true = ใช้ได้แม้ยังไม่เปิด — เฉพาะปุ่มตั้งค่า 2 ชั้น และหน้า/เส้นที่บอกแค่ "ใครเข้าอยู่"
+ */
+export async function getSession(opts?: { twoFactorSetup?: boolean }): Promise<Session | null> {
   const store = await cookies();
   const token = store.get(COOKIE_ACCESS)?.value;
   if (!token) return null;
@@ -20,7 +28,20 @@ export async function getSession(): Promise<Session | null> {
   const claims = await verifyAccessToken(token);
   if (!claims) return null;
 
-  return liveSession(claims);
+  const live = await liveSession(claims);
+  if (!live) return null;
+  const { twoFactorOn, ...session } = live;
+  if (!opts?.twoFactorSetup && (await mustSetupTwoFactor({ ...session, enabled: twoFactorOn }))) await denyWithoutTwoFactor();
+  return session;
+}
+
+/** คืนค่ากลับมา = คำขอนี้ผ่านได้ (เปิดหน้าตั้งค่า 2 ชั้นอยู่) · ปกติ proxy.ts ตอบ 403 พร้อมข้อความไปก่อนแล้ว ตรงนี้เป็นด่านสุดท้าย */
+async function denyWithoutTwoFactor(): Promise<void> {
+  const mode = (await headers()).get(TWO_FACTOR_MODE_HEADER);
+  if (mode === "allow") return;
+  // รูปแบบเดียวกับ forbidden() ของ Next — route handler ตอบ 403
+  if (mode === "api") throw Object.assign(new Error("ต้องเปิดยืนยันตัวตน 2 ชั้นก่อน"), { digest: "NEXT_HTTP_ERROR_FALLBACK;403" });
+  redirect(TWO_FACTOR_SETUP_URL);
 }
 
 /**
@@ -64,7 +85,7 @@ function loadLiveUser(userId: string): Promise<AuthUser | null> {
   return user;
 }
 
-async function liveSession(claims: AccessTokenClaims): Promise<Session | null> {
+async function liveSession(claims: AccessTokenClaims): Promise<(Session & { twoFactorOn?: boolean }) | null> {
   let user;
   try {
     user = await loadLiveUser(claims.sub);
@@ -81,6 +102,7 @@ async function liveSession(claims: AccessTokenClaims): Promise<Session | null> {
     roles: user.roles,
     permissions: user.permissions,
   };
+    twoFactorOn: user.twoFactorOn,
 }
 
 function toSession(claims: AccessTokenClaims): Session {

@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccessToken } from "@smartboss/auth/jwt";
 import { rateLimitResponse } from "./lib/api-rate-limit";
+import { INTERNAL_HEADER, internalKey } from "./lib/data-api/internal";
+import { twoFactorDenied } from "./lib/two-factor-proxy";
+import { TWO_FACTOR_MODE_HEADER, TWO_FACTOR_SETUP_URL, twoFactorMode } from "@smartboss/auth/two-factor-policy";
 
 /*
  * เดิมชื่อ middleware.ts — Next 16 เปลี่ยนชื่อ convention เป็น proxy
@@ -92,6 +95,12 @@ export async function proxy(req: NextRequest) {
 
   if (isPublic(pathname)) {
     return withFrameProtection(NextResponse.next(), pathname);
+    // หัวนี้ proxy ตั้งเองเท่านั้น — ส่งมาจากข้างนอกต้องลบทิ้ง ไม่งั้นข้ามด่าน 2 ชั้นได้
+    if (req.headers.has(TWO_FACTOR_MODE_HEADER)) {
+      const clean = new Headers(req.headers);
+      clean.delete(TWO_FACTOR_MODE_HEADER);
+      return withFrameProtection(NextResponse.next({ request: { headers: clean } }), pathname);
+    }
   }
 
   const token = req.cookies.get(COOKIE_ACCESS)?.value;
@@ -125,9 +134,16 @@ export async function proxy(req: NextRequest) {
   }
 
   // ส่งเส้นทางต่อให้ layout (server component ไม่รู้เส้นทางเอง) — ใช้ตรวจสิทธิ์ตามค่าบริการตอนโหลดหน้า (lib/billing/entitlement.ts)
+  // ถูกบังคับยืนยันตัวตน 2 ชั้นแต่ยังไม่เปิด (TOR แถว 136): เปิดหน้าเว็บ → หน้าตั้งค่า · /api และปุ่มบันทึก → 403
+  const mode = twoFactorMode(req.method, pathname, pathname.startsWith("/api/data/") && req.headers.get(INTERNAL_HEADER) === internalKey());
+  const denied = await twoFactorDenied(req, pathname, mode, claims);
+  if (denied === "setup") return withFrameProtection(redirectTo(req, new URL(TWO_FACTOR_SETUP_URL, req.url)), pathname);
+  if (denied) return withFrameProtection(denied, pathname);
+
   const forward = new Headers(req.headers);
   forward.set("x-sb-path", pathname);
   return withFrameProtection(NextResponse.next({ request: { headers: forward } }), pathname);
+  forward.set(TWO_FACTOR_MODE_HEADER, mode);
 }
 
 export const config = {

@@ -6,6 +6,7 @@ import type { WorkerTextKey } from "@/modules/daily_worker/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { MapBoundary } from "./map-boundary";
+import { TWO_FACTOR_REQUIRED_CODE } from "@smartboss/auth/two-factor-policy";
 import { checkinFlagLabel } from "@/modules/hr/lib/checkin-flags";
 import { CLOCK_CHANGED_EVENT, clockState } from "@/modules/hr/lib/clock-state";
 import { DesktopQr, useIsDesktop } from "./desktop-qr";
@@ -357,6 +358,8 @@ export function Today({
       if (!response.ok) {
         setNoEmployment(payload.code === "NO_EMPLOYMENT");
         setLoadError(lang === "th" ? (payload.error ?? t("loadFailed")) : t("loadFailed"));
+        // ถูกบังคับ 2 ชั้นแต่ยังไม่เปิด: บอกทางไปตั้งค่า ไม่พาไปเอง (หน้าเว็บหลักอาจเปิดในแอป LINE ไม่ขึ้น — ดู proxy.ts)
+        if (payload.code === TWO_FACTOR_REQUIRED_CODE && lang !== "th") setLoadError("Turn on 2-step verification first. Open SmartBoss in a browser, then My account › Security");
         return;
       }
       setData(payload);

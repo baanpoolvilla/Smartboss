@@ -1,4 +1,4 @@
-import { torStrict } from "./tor-strict";
+import { platformRequiresTwoFactor } from "@smartboss/auth/two-factor-policy";
 
 /**
  * นโยบายของบัญชีระดับแพลตฟอร์ม (SUPER_ADMIN) — TOR แถว 135, 136
@@ -11,7 +11,7 @@ import { torStrict } from "./tor-strict";
 export function platformAdminPolicy(env: Record<string, string | undefined> = process.env) {
   const minutes = Number(env.PLATFORM_SUPERADMIN_IDLE_MINUTES || 0);
   return {
-    requireTwoFactor: env.PLATFORM_SUPERADMIN_2FA ? env.PLATFORM_SUPERADMIN_2FA === "1" : torStrict(env),
+    requireTwoFactor: platformRequiresTwoFactor(env),
     // ช่วงเดียวกับที่บริษัทตั้งได้ (IDLE_LOGOUT_LIMITS: 5–720 นาที) · ไฟล์นี้ไม่ import security-settings เพราะเป็น server-only
     idleMinutes: minutes > 0 ? Math.min(720, Math.max(5, Math.round(minutes))) : 0,
   };

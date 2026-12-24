@@ -16,6 +16,16 @@ export async function requireAuth(nextPath?: string): Promise<Session> {
   return session;
 }
 
+/**
+ * เหมือน requireAuth แต่คนที่ถูกบังคับ 2 ชั้นและยังไม่ได้เปิดก็เรียกได้
+ * ใช้เฉพาะปุ่มที่ทำให้ตั้งค่า 2 ชั้นจนเสร็จ (account/security/actions.ts) ห้ามใช้ที่อื่น
+ */
+export async function requireAuthForTwoFactorSetup(): Promise<Session> {
+  const session = await getSession({ twoFactorSetup: true });
+  if (!session) redirect("/login");
+  return session;
+}
+
 export {
   SUPER_ADMIN_ROLE,
   SUPER_ADMIN_DENIED_PERMISSIONS,

@@ -19,6 +19,11 @@ export function startPerfMonitor() {
   load();
   setInterval(load, 30_000).unref();
 
+  // ให้ proxy.ts ถามได้ว่าใครยังไม่เปิด 2 ชั้นทั้งที่ถูกบังคับ (TOR แถว 136) — proxy ไม่ต่อฐานข้อมูลเอง · โหลดไม่ได้ = getSession ยังกันอยู่
+  void import("@smartboss/auth/two-factor-gate")
+    .then((m) => void ((globalThis as { __sbTwoFactorBlocked?: typeof m.proxyTwoFactorBlocked }).__sbTwoFactorBlocked = m.proxyTwoFactorBlocked))
+    .catch((error) => console.error("[auth] โหลดด่าน 2 ชั้นของ proxy ไม่ได้", error));
+
   const h = monitorEventLoopDelay({ resolution: 20 });
   h.enable();
   const ms = (ns: number) => Math.round(ns / 1e6);

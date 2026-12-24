@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function JoinPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const { invite, minPassword } = await readData("pub.join", { token });
-  const session = await getSession();
+  const session = await getSession({ twoFactorSetup: true });
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   const t = createTranslator({ locale, messages: messagesFor(locale), namespace: "join" });
   return (
