@@ -125,6 +125,26 @@ export function dueRounds(
   return { rounds, nextDueDate: cur.nextDueDate, anchorDate: cur.anchorDate };
 }
 
+/**
+ * รอบไหนต้องเปิดใบ เมื่อแผนนี้ไม่มีใบเดิมเกี่ยวข้อง — รอบก่อนวันเริ่มใช้ไม่เปิดย้อน
+ * ยกเว้นทั้งชุดเป็นรอบเก่าหมด ให้เปิดรอบล่าสุดที่ค้าง 1 ใบ
+ */
+export function roundsToOpen(rounds: Date[], from: Date | null): Date[] {
+  if (!from) return rounds;
+  const current = rounds.filter((r) => r.getTime() >= from.getTime());
+  return current.length > 0 ? current : rounds.slice(-1);
+}
+
+/**
+ * เปิดเป็นชุดได้ไหม — ใบเดิมของแผน (dates = วันของรอบ, null = ใบที่ยังไม่ผูกรอบ) ต้องไม่มีผลกับรอบที่จะเปิด
+ * ใบค้างของรอบอื่นมีผลเฉพาะตอนจะเปิดรอบที่ค้างก่อนวันเริ่มใช้
+ */
+export function canOpenInBatch(rounds: Date[], from: Date | null, dates: (number | null)[]): boolean {
+  if (dates.length === 0) return true;
+  if (from && rounds.some((r) => r.getTime() < from.getTime())) return false;
+  return dates.every((d) => d !== null && !rounds.some((r) => r.getTime() === d));
+}
+
 const WEEKDAY_TH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 
 /**

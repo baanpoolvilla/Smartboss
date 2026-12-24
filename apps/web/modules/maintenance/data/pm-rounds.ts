@@ -1,16 +1,18 @@
 import { workOrderMemberIds } from "@/modules/maintenance/lib/work-order-members";
 import "server-only";
 import { roundOrderTeam } from "@/modules/maintenance/lib/pm-team";
-import { prisma } from "@smartboss/database";
+import { prisma, type PmSchedule } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 
-import { nextWorkOrderCode } from "@/lib/document-code";
+import { nextWorkOrderCode, nextWorkOrderCodes } from "@/lib/document-code";
 import { fmtThaiDate } from "@/modules/maintenance/lib/format";
-import { logActivity } from "@/modules/maintenance/data/activity";
+import { logActivities, logActivity } from "@/modules/maintenance/data/activity";
 import { deleteNotificationsByReference, notifyUser } from "@/modules/maintenance/data/notify";
 import { postWorkOrderCard } from "@/modules/chat/data/task-cards";
 import {
   dueRounds,
+  canOpenInBatch,
+  roundsToOpen,
   nextRound,
   PILEUP_MIN_ROUNDS,
   pmUsesRounds,
@@ -74,89 +76,219 @@ export async function generateRoundWorkOrders(orgs: Map<string, RoundOrg>, pmIds
     }),
   );
 
-  let created = 0;
+  const byOrg = new Map<string, DuePlan[]>();
   for (const pm of pms) {
     const st = orgs.get(pm.orgId);
     if (!st || !pmUsesRounds(st, pm)) continue;
     const plan = dueRounds(pm, st.pmLeadDays);
     if (plan.rounds.length === 0) continue;
-    // รอบที่ครบก่อนวันเริ่มใช้ (ค้างจากแบบเดิม): ไม่เปิดย้อนทุกรอบ แต่ถ้าแผนนี้ไม่มีใบเปิดค้างเลย และรอบนี้ไม่มีรอบปัจจุบัน
-    // ให้เปิด "รอบล่าสุดที่ค้าง" 1 ใบ (ผู้ใช้ 3/11/2569 "ออโต้ pm ทำไมไม่เปิดเอง") — งานไม่หายตอนเปิดใช้ · ไม่หักคะแนน (roundBeforeStart)
-    const from = st.pmRoundsFrom;
-    const hasCurrentRound = !from || plan.rounds.some((r) => r.getTime() >= from.getTime());
-    const lastPast = from ? plan.rounds.filter((r) => r.getTime() < from.getTime()).at(-1) : undefined;
+    const list = byOrg.get(pm.orgId);
+    if (list) list.push({ pm, plan });
+    else byOrg.set(pm.orgId, [{ pm, plan }]);
+  }
 
-    for (const round of plan.rounds) {
-      const made = await prisma.$transaction(async (tx) => {
-        // ล็อกเดียวกับตัวเปิดใบแบบเดิม — cron ทับกันต้องไม่เปิดรอบเดียวกันสองใบ
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`pm-auto-wo:${pm.id}`}))`;
-        const linked = { OR: [{ pmScheduleId: pm.id }, { pmScheduleIds: { has: pm.id } }] };
-        // รอบนี้มีใบแล้ว (ทุกสถานะ — ยกเลิก/รวบไปแล้วก็ไม่เปิดใหม่)
-        const has = await tx.workOrder.findFirst({ where: { orgId: pm.orgId, pmRoundDate: round, ...linked }, select: { id: true } });
-        if (has) return null;
-        const loose = await tx.workOrder.findFirst({
-          where: { orgId: pm.orgId, status: { in: OPEN }, pmRoundDate: null, ...linked },
-          orderBy: { createdAt: "asc" },
-          select: { id: true, dueDate: true },
-        });
-        if (loose) {
-          await tx.workOrder.update({
-            where: { id: loose.id },
-            data: { pmRoundDate: round, dueDate: loose.dueDate ?? roundDueAt(round, st.pmLeadDays) },
-          });
-          return null;
+  let created = 0;
+  const failed: unknown[] = [];
+  const queue = [...byOrg];
+  let next = 0;
+  const worker = async () => {
+    while (next < queue.length) {
+      const [orgId, due] = queue[next++]!;
+      const st = orgs.get(orgId)!;
+      try {
+        for (let i = 0; i < due.length; i += ROUND_CHUNK) {
+          created += await openRoundsChunk(orgId, st, due.slice(i, i + ROUND_CHUNK));
         }
-        if (from && round.getTime() < from.getTime()) {
-          if (hasCurrentRound || round.getTime() !== lastPast?.getTime()) return null;
-          const anyOpen = await tx.workOrder.findFirst({ where: { orgId: pm.orgId, status: { in: OPEN }, ...linked }, select: { id: true } });
-          if (anyOpen) return null;
-        }
-        const code = await nextWorkOrderCode(tx, pm.orgId);
-        return tx.workOrder.create({
-          data: {
-            orgId: pm.orgId,
-            code,
-            propertyId: pm.propertyId,
-            assetId: pm.assetId,
-            // เหมือนตัวเปิดใบแบบเดิม (data/cron.ts generateWorkOrdersForDuePms)
-            assignedTo: pm.assignedTo ?? pm.createdBy ?? pm.property?.caretakerId ?? null,
-            // แผนแบบกลุ่ม: ใบรอบได้ทีม วิธีปิดงาน และเช็กลิสต์จากแผน · แผนเดี่ยวได้ใบเดี่ยวเหมือนเดิม
-            ...roundOrderTeam(pm, pm.assignedTo ?? pm.createdBy ?? pm.property?.caretakerId ?? null),
-            title: pm.title,
-            description: `PM: ${pm.title}\n${roundDescLine(fmtThaiDate(round), fmtThaiDate(roundDueAt(round, st.pmLeadDays)))}`,
-            status: "open",
-            priority: "medium",
-            pmScheduleId: pm.id,
-            pmRoundDate: round,
-            dueDate: roundDueAt(round, st.pmLeadDays),
-            ccUserIds: pm.ccUserIds,
-            requiresExpense: pm.requiresExpense,
-            autoCreated: true,
-          },
-        });
-      });
-      if (made) {
-        created++;
-        await logActivity(pm.orgId, {
-          userId: null,
-          actorLabel: "ระบบ (PM ตามรอบ)",
-          entity: "work_order",
-          entityId: made.id,
-          entityCode: made.code,
-          action: "create",
-          summary: `เปิดใบงานอัตโนมัติจาก PM รอบ ${fmtThaiDate(round)} ${made.code} "${made.title}"`,
-          detail: { pmScheduleId: pm.id, round: round.toISOString().slice(0, 10) },
-        });
-        await announceRound(pm, made, round);
+      } catch (error) {
+        failed.push(error); // บริษัทอื่นต้องได้ใบตามปกติ แล้วค่อยแจ้งว่ารอบนี้มีที่พัง
       }
     }
+  };
+  // บริษัทเดียวกันทำทีละชุด (เลขใบงานใช้ตัวนับเดียวกัน) · ต่างบริษัททำพร้อมกันได้
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+  if (failed.length > 0) throw failed[0];
+  return { created };
+}
 
-    await prisma.pmSchedule.update({
-      where: { id: pm.id },
+const ROUND_CHUNK = 50;
+
+type RoundPm = PmSchedule & { property: { caretakerId: string | null } | null };
+type DuePlan = { pm: RoundPm; plan: ReturnType<typeof dueRounds> };
+
+/**
+ * เปิดใบของหลายแผนในบริษัทเดียวด้วยทรานแซกชันเดียว (10,000 บริษัท: ทีละใบเกิน 5 นาที)
+ * เฉพาะแผนที่ไม่มีใบค้างและยังไม่มีใบของรอบนั้น — แผนที่มีใบเดิมเกี่ยวข้องใช้ทางทีละแผน (openRoundsOfPlan) เหมือนเดิม
+ */
+async function openRoundsChunk(orgId: string, st: RoundOrg, due: DuePlan[]): Promise<number> {
+  let slow = due;
+  let fast: DuePlan[] = [];
+  let made: OpenedRound[] = [];
+  if (due.length > 1) {
+    try {
+      const res = await prisma.$transaction(async (tx) => {
+        const ids = due.map((d) => d.pm.id).sort();
+        // ล็อกเดียวกับตัวเปิดใบแบบเดิม เรียงลำดับเดียวกันเสมอ กันล็อกไขว้
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('pm-auto-wo:' || id)) FROM unnest(${ids}::text[]) AS id`;
+        const linked = await tx.workOrder.findMany({
+          where: {
+            orgId,
+            AND: [
+              { OR: [{ pmScheduleId: { in: ids } }, { pmScheduleIds: { hasSome: ids } }] },
+              { OR: [{ status: { in: OPEN } }, { pmRoundDate: { in: due.flatMap((d) => d.plan.rounds) } }] },
+            ],
+          },
+          select: { pmScheduleId: true, pmScheduleIds: true, pmRoundDate: true },
+        });
+        const datesOf = new Map<string, (number | null)[]>();
+        for (const w of linked) {
+          for (const id of new Set([w.pmScheduleId, ...w.pmScheduleIds])) {
+            if (id) datesOf.set(id, [...(datesOf.get(id) ?? []), w.pmRoundDate?.getTime() ?? null]);
+          }
+        }
+        const clean = due.filter((d) => canOpenInBatch(d.plan.rounds, st.pmRoundsFrom, datesOf.get(d.pm.id) ?? []));
+        const jobs = clean.flatMap((d) => roundsToOpen(d.plan.rounds, st.pmRoundsFrom).map((round) => ({ pm: d.pm, round })));
+        if (jobs.length === 0) return { clean, rows: [] as OpenedRound[] };
+        const codes = await nextWorkOrderCodes(tx, orgId, jobs.length);
+        const rows = await tx.workOrder.createManyAndReturn({
+          select: { id: true, code: true, title: true, assignedTo: true, groupMemberIds: true, dueDate: true, pmScheduleId: true, pmRoundDate: true },
+          data: jobs.map((j, n) => roundOrderData(j.pm, st, j.round, codes[n]!)),
+        });
+        return { clean, rows };
+      });
+      fast = res.clean;
+      made = res.rows;
+      const done = new Set(fast);
+      slow = due.filter((d) => !done.has(d));
+    } catch (error) {
+      // มีแผนหนึ่งเปิดไม่ได้ ทั้งชุดถูกยกเลิก — ทำทีละแผน แผนที่ดียังได้ใบเหมือนเดิม
+      console.error("[pm-rounds] batch", error);
+    }
+  }
+
+  if (made.length > 0) {
+    const pmById = new Map(fast.map((d) => [d.pm.id, d.pm]));
+    await logActivities(orgId, made.map((wo) => openedLog(pmById.get(wo.pmScheduleId!)!, wo, wo.pmRoundDate!)));
+    for (const wo of made) await announceRound(pmById.get(wo.pmScheduleId!)!, wo, wo.pmRoundDate!);
+  }
+  // แผนที่รอบถัดไปตรงกันบันทึกด้วยคำสั่งเดียว
+  const steps = new Map<string, { ids: string[]; plan: DuePlan["plan"] }>();
+  for (const { pm, plan } of fast) {
+    const key = `${plan.nextDueDate.getTime()}|${plan.anchorDate?.getTime() ?? ""}`;
+    const step = steps.get(key);
+    if (step) step.ids.push(pm.id);
+    else steps.set(key, { ids: [pm.id], plan });
+  }
+  for (const { ids, plan } of steps.values()) {
+    await prisma.pmSchedule.updateMany({
+      where: { orgId, id: { in: ids } },
       data: { nextDueDate: plan.nextDueDate, anchorDate: plan.anchorDate },
     });
   }
-  return { created };
+
+  let created = made.length;
+  let failure: { error: unknown } | null = null;
+  for (const d of slow) {
+    try {
+      created += await openRoundsOfPlan(st, d);
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+  if (failure) throw failure.error;
+  return created;
+}
+
+type OpenedRound = {
+  id: string; code: string; title: string; assignedTo: string | null; groupMemberIds: string[];
+  dueDate: Date | null; pmScheduleId: string | null; pmRoundDate: Date | null;
+};
+
+/** ข้อมูลใบงานของรอบหนึ่ง — เหมือนตัวเปิดใบแบบเดิม (data/cron.ts generateWorkOrdersForDuePms) */
+function roundOrderData(pm: RoundPm, st: RoundOrg, round: Date, code: string) {
+  const assignee = pm.assignedTo ?? pm.createdBy ?? pm.property?.caretakerId ?? null;
+  return {
+    orgId: pm.orgId,
+    code,
+    propertyId: pm.propertyId,
+    assetId: pm.assetId,
+    assignedTo: assignee,
+    // แผนแบบกลุ่ม: ใบรอบได้ทีม วิธีปิดงาน และเช็กลิสต์จากแผน · แผนเดี่ยวได้ใบเดี่ยวเหมือนเดิม
+    ...roundOrderTeam(pm, assignee),
+    title: pm.title,
+    description: `PM: ${pm.title}\n${roundDescLine(fmtThaiDate(round), fmtThaiDate(roundDueAt(round, st.pmLeadDays)))}`,
+    status: "open" as const,
+    priority: "medium" as const,
+    pmScheduleId: pm.id,
+    pmRoundDate: round,
+    dueDate: roundDueAt(round, st.pmLeadDays),
+    ccUserIds: pm.ccUserIds,
+    requiresExpense: pm.requiresExpense,
+    autoCreated: true,
+  };
+}
+
+function openedLog(pm: { id: string }, made: { id: string; code: string; title: string }, round: Date) {
+  return {
+    userId: null,
+    actorLabel: "ระบบ (PM ตามรอบ)",
+    entity: "work_order" as const,
+    entityId: made.id,
+    entityCode: made.code,
+    action: "create" as const,
+    summary: `เปิดใบงานอัตโนมัติจาก PM รอบ ${fmtThaiDate(round)} ${made.code} "${made.title}"`,
+    detail: { pmScheduleId: pm.id, round: round.toISOString().slice(0, 10) },
+  };
+}
+
+/** เปิดใบของแผนเดียว ทีละรอบ — ดูใบเดิมของแผนครบทุกกรณี */
+async function openRoundsOfPlan(st: RoundOrg, { pm, plan }: DuePlan): Promise<number> {
+  let created = 0;
+  // รอบที่ครบก่อนวันเริ่มใช้ (ค้างจากแบบเดิม): ไม่เปิดย้อนทุกรอบ แต่ถ้าแผนนี้ไม่มีใบเปิดค้างเลย และรอบนี้ไม่มีรอบปัจจุบัน
+  // ให้เปิด "รอบล่าสุดที่ค้าง" 1 ใบ (ผู้ใช้ 3/11/2569 "ออโต้ pm ทำไมไม่เปิดเอง") — งานไม่หายตอนเปิดใช้ · ไม่หักคะแนน (roundBeforeStart)
+  const from = st.pmRoundsFrom;
+  const hasCurrentRound = !from || plan.rounds.some((r) => r.getTime() >= from.getTime());
+  const lastPast = from ? plan.rounds.filter((r) => r.getTime() < from.getTime()).at(-1) : undefined;
+
+  for (const round of plan.rounds) {
+    const made = await prisma.$transaction(async (tx) => {
+      // ล็อกเดียวกับตัวเปิดใบแบบเดิม — cron ทับกันต้องไม่เปิดรอบเดียวกันสองใบ
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`pm-auto-wo:${pm.id}`}))`;
+      const linked = { OR: [{ pmScheduleId: pm.id }, { pmScheduleIds: { has: pm.id } }] };
+      // รอบนี้มีใบแล้ว (ทุกสถานะ — ยกเลิก/รวบไปแล้วก็ไม่เปิดใหม่)
+      const has = await tx.workOrder.findFirst({ where: { orgId: pm.orgId, pmRoundDate: round, ...linked }, select: { id: true } });
+      if (has) return null;
+      const loose = await tx.workOrder.findFirst({
+        where: { orgId: pm.orgId, status: { in: OPEN }, pmRoundDate: null, ...linked },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, dueDate: true },
+      });
+      if (loose) {
+        await tx.workOrder.update({
+          where: { id: loose.id },
+          data: { pmRoundDate: round, dueDate: loose.dueDate ?? roundDueAt(round, st.pmLeadDays) },
+        });
+        return null;
+      }
+      if (from && round.getTime() < from.getTime()) {
+        if (hasCurrentRound || round.getTime() !== lastPast?.getTime()) return null;
+        const anyOpen = await tx.workOrder.findFirst({ where: { orgId: pm.orgId, status: { in: OPEN }, ...linked }, select: { id: true } });
+        if (anyOpen) return null;
+      }
+      const code = await nextWorkOrderCode(tx, pm.orgId);
+      return tx.workOrder.create({ data: roundOrderData(pm, st, round, code) });
+    });
+    if (made) {
+      created++;
+      await logActivity(pm.orgId, openedLog(pm, made, round));
+      await announceRound(pm, made, round);
+    }
+  }
+
+  await prisma.pmSchedule.update({
+    where: { id: pm.id },
+    data: { nextDueDate: plan.nextDueDate, anchorDate: plan.anchorDate },
+  });
+  return created;
 }
 
 /** ใบรอบที่ยังไม่ปิดของแผนนี้ เรียงตามรอบ — ใบที่รวมหลายแผนไม่นับ เพราะเลื่อนตามแผนเดียวไม่ได้ */

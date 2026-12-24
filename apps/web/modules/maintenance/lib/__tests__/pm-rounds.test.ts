@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { dueRounds, overdueGraceDays, pmRepeatLabel, pmUsesRounds, roundBeforeStart, roundDueAt, shouldRemindRound, todayBkkDate, upcomingRounds, windowTransition } from "../pm-rounds";
+import { canOpenInBatch, dueRounds, overdueGraceDays, pmRepeatLabel, pmUsesRounds, roundBeforeStart, roundDueAt, roundsToOpen, shouldRemindRound, todayBkkDate, upcomingRounds, windowTransition } from "../pm-rounds";
 import { workOrderDockRevokeReason } from "../dock-validity";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
@@ -141,4 +141,22 @@ test("ใบรอบ: เลื่อนแล้วปิดทันวัน
 test("ใบงานทั่วไป: เลื่อนหลังโดนหัก — ไม่คืน เหมือนใบรอบ", () => {
   const wo = { ...roundWo, pmRoundDate: null, dueDate: roundDueAt(d("2026-12-08")) };
   assert.equal(workOrderDockRevokeReason({ ...dock, occurredAt: new Date("2026-12-09T03:00:00Z") }, { ...wo, dueDate: roundDueAt(d("2026-12-10")) }, { ...st, workOrderGraceDays: 0 }), null);
+});
+
+test("รอบที่ต้องเปิด: รอบก่อนวันเริ่มใช้ไม่เปิดย้อน ยกเว้นค้างหมดให้เปิดรอบล่าสุด 1 ใบ", () => {
+  const r = [d("2026-10-01"), d("2026-11-01"), d("2026-12-01")];
+  assert.deepEqual(roundsToOpen(r, null), r);
+  assert.deepEqual(roundsToOpen(r, d("2026-11-10")), [r[2]]);
+  assert.deepEqual(roundsToOpen(r, d("2026-12-10")), [r[2]]);
+  assert.deepEqual(roundsToOpen([], d("2026-12-10")), []);
+});
+
+test("เปิดเป็นชุดเฉพาะแผนที่ใบเดิมไม่มีผล", () => {
+  const r = [d("2026-12-01")];
+  const at = (s: string) => d(s).getTime();
+  assert.equal(canOpenInBatch(r, null, []), true);
+  assert.equal(canOpenInBatch(r, null, [at("2026-11-01")]), true); // ใบค้างของรอบก่อน
+  assert.equal(canOpenInBatch(r, null, [at("2026-12-01")]), false); // รอบนี้มีใบแล้ว
+  assert.equal(canOpenInBatch(r, null, [null]), false); // ใบยังไม่ผูกรอบ ต้องเอามาใช้แทน
+  assert.equal(canOpenInBatch(r, d("2026-12-10"), [at("2026-11-01")]), false); // รอบเก่าเปิดได้เมื่อไม่มีใบค้างเลย
 });
