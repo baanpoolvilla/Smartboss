@@ -55,9 +55,23 @@ function periodQueue(): Queue<PeriodJob> {
   return (gp.__periodQueue = q);
 }
 
-/** jobId ซ้ำ = งานเดิมยังรออยู่ กดรัว ๆ ไม่เพิ่มซ้ำ */
+/** jobId ซ้ำ = งานเดิมยังรออยู่ กดรัว ๆ ไม่เพิ่มซ้ำ · เข้าคิวไม่ได้ (Redis ล่ม/ช้า) = คำนวณทันทีแบบตอนปิดคิว */
 export async function enqueuePeriodClose(orgId: string, month: string): Promise<void> {
-  await periodQueue().add("close", { orgId, month }, { jobId: `close-${orgId}-${month}` });
+  await dispatch(
+    { orgId, month },
+    {
+      enabled: true,
+      enqueue: async (data) => void (await periodQueue().add("close", data, { jobId: `close-${data.orgId}-${data.month}` })),
+      direct: async (data) => void (await computePeriodClose(data.orgId, data.month)),
+    },
+  );
+}
+
+/** เปิดตัวรับงานตอนเว็บสตาร์ต — ไม่งั้นงานที่ค้างก่อนรีสตาร์ตจะรอจนกว่าจะมีคนส่งงานใหม่ · เรียกซ้ำได้ */
+export function startQueues(): void {
+  if (!bullEnabled()) return;
+  queue();
+  periodQueue();
 }
 
 export function queuedWebPush(job: PushJob): Promise<void> {

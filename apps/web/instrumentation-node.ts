@@ -7,7 +7,13 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 
 export function startPerfMonitor() {
   // ค่าตั้งจากหน้า /platform-settings ทับ env — โหลดตอนสตาร์ตและทุก 30 วินาที · ยังไม่มีตาราง/ฐานล่ม = ใช้ env ตามเดิม
-  const load = () => void import("./lib/platform-settings").then((m) => m.applyPlatformSettings()).catch(() => {});
+  const load = () =>
+    void import("./lib/platform-settings")
+      .then((m) => m.applyPlatformSettings())
+      .catch(() => {})
+      // เปิดคิว Bull อยู่ = ให้ตัวรับงานทำงานที่ค้างก่อนรีสตาร์ตต่อ (ปิดอยู่ไม่โหลดอะไรเพิ่ม)
+      .then(() => (process.env.QUEUE_BULL === "1" ? import("./lib/queue").then((m) => m.startQueues()) : undefined))
+      .catch((error) => console.error("[queue] เปิดตัวรับงานไม่ได้", error));
   load();
   setInterval(load, 30_000).unref();
 

@@ -7,9 +7,9 @@ export interface PushJob {
 
 export const bullEnabled = (env: Record<string, string | undefined> = process.env) => env.QUEUE_BULL === "1" && !!env.REDIS_URL;
 
-export async function dispatch(
-  job: PushJob,
-  io: { enabled: boolean; enqueue: (job: PushJob) => Promise<void>; direct: (job: PushJob) => Promise<void> },
+export async function dispatch<T>(
+  job: T,
+  io: { enabled: boolean; enqueue: (job: T) => Promise<void>; direct: (job: T) => Promise<void> },
   timeoutMs = 1500,
 ): Promise<void> {
   if (io.enabled) {
@@ -18,7 +18,7 @@ export async function dispatch(
       await Promise.race([io.enqueue(job), new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("queue timeout")), timeoutMs)))]);
       return;
     } catch (error) {
-      console.warn("[queue] เข้าคิวไม่ได้ ส่งตรงแทน:", error instanceof Error ? error.message : error);
+      console.warn("[queue] เข้าคิวไม่ได้ ทำทันทีแทน:", error instanceof Error ? error.message : error);
     } finally {
       clearTimeout(timer);
     }
