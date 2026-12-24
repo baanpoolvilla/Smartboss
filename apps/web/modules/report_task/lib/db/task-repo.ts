@@ -360,6 +360,8 @@ export async function writeTasks(
       for (const reaction of prior.reactions ?? []) removedReactions.push({ task: prior, reaction });
     }
     if (removed.length > 0) {
+      // ใครลบ — ลง core.data_changes (TOR แถว 144)
+      await tx.$executeRaw`SELECT set_config('smartboss.actor', ${userId ?? ""}, true)`;
       await tx.reportTask.deleteMany({ where: { orgId, id: { in: removed } } });
     }
 

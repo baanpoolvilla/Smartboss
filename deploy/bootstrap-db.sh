@@ -65,6 +65,9 @@ sql packages/workforce/db/sql/02-lookup-functions-owner.sql
 sql packages/workforce/db/sql/04-performance-lookup.sql
 # Discord Report Sync (ชั่วคราว) — ทางอ่านวันทำงานรายคนสำหรับตัวตัดสิน
 sql packages/workforce/db/sql/05-report-working-days.sql
+# ประวัติการแก้ไข (TOR แถว 144): ตารางของ workforce เพิ่งเกิดตอน wf:migrate — ติดตัวบันทึกให้ครบ
+psql "$DATABASE_URL" -P pager=off -v ON_ERROR_STOP=1 -c 'SELECT * FROM core.attach_change_triggers()'
+
 
 step "5/6 ข้อมูลตั้งต้น"
 pnpm db:seed     # role / permission / ผู้ใช้แอดมิน

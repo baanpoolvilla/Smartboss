@@ -1,6 +1,7 @@
 import "server-only";
 import { appendEditHistory } from "@/lib/edit-history";
 import { prisma, Prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 
 import { nextWorkOrderCode } from "@/lib/document-code";
 import {
@@ -311,7 +312,7 @@ export async function updateWorkOrderStatus(
 }
 
 export async function deleteWorkOrder(orgId: string, id: string) {
-  await prisma.workOrder.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.workOrder.deleteMany({ where: { orgId, id } }));
 }
 
 // ─── Comments ─────────────────────────────────────────
@@ -371,7 +372,7 @@ export async function deleteWorkOrderComment(
     select: { id: true, imageUrl: true },
   });
   if (!row) return [];
-  await prisma.workOrderComment.delete({ where: { id: row.id } });
+  await withActor(prisma.workOrderComment.delete({ where: { id: row.id } }));
   return row.imageUrl ? [row.imageUrl] : [];
 }
 

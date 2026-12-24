@@ -7,6 +7,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { checklistAllowsClose, checklistFromTemplate, itemsOf, readChecklist, readChecklistTemplate, remainingCount } from "@/modules/maintenance/lib/work-order-checklist";
 import { z } from "zod";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import { Prisma } from "@smartboss/database";
 import { closerSettleFor, loadExpenseTracking, settleBlockFor } from "@/modules/maintenance/data/expense-tracking";
 import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
@@ -1163,7 +1164,7 @@ export async function deleteWorkOrderAction(formData: FormData) {
   if (wo) await woLog(s, wo, "delete", "ลบใบงาน", { status: wo.status, propertyId: wo.propertyId, ...(deleteReason ? { reason: deleteReason } : {}), ...(liveDocks.length ? { refundedDocks: liveDocks.length } : {}) });
   if (wo && dockRows.length > 0) {
     // ลบทั้งการหักและคู่คืนคะแนน (ถ้ามี) เหมือนงานหักคะแนนทำตอนต้นเรื่องหาย — ไม่งั้นคืนซ้ำ
-    await prisma.performanceEvent.deleteMany({ where: { orgId: s.orgId, id: { in: dockRows.map((e) => e.id) } } });
+    await withActor(prisma.performanceEvent.deleteMany({ where: { orgId: s.orgId, id: { in: dockRows.map((e) => e.id) } } }));
     const who = (await notifyActorName(s.userId)) ?? "ผู้ดูแล";
     const byUser = new Map<string, number>();
     for (const e of liveDocks) byUser.set(e.userId, (byUser.get(e.userId) ?? 0) + Math.abs(Number(e.points)));

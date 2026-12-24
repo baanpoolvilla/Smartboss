@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { requireOrg, hasPermission, rateLimit, type OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import { deleteFile as deleteStoredFile } from "@/lib/storage";
 import { canUserAccessReportTopic, listAccessibleTopicIds } from "@/modules/report_task/lib/room-access-server";
 import { COMPANY_FILES_PERMS } from "../permissions";
@@ -223,7 +224,7 @@ export async function purgeFolder(folderId: string) {
   await assertFolderAccess(session, folderId);
   if (!canModify(session, folder.createdBy)) throw new Error("ไม่มีสิทธิ์ลบถาวรโฟลเดอร์นี้");
   const storageKeys = await collectStorageKeysUnderFolder(session.orgId, folderId);
-  await prisma.companyFolder.delete({ where: { id: folderId } });
+  await withActor(prisma.companyFolder.delete({ where: { id: folderId } }));
   await deleteOwnedStorage(session.orgId, storageKeys);
   await logActivity(session, { action: "purge", detail: `โฟลเดอร์ ${folder.name}` });
 }
@@ -413,7 +414,7 @@ export async function purgeCompanyFile(fileId: string) {
   await assertFolderAccess(session, file.folderId);
   if (!canModify(session, file.createdBy)) throw new Error("ไม่มีสิทธิ์ลบถาวรไฟล์นี้");
   const versions = await prisma.companyFileVersion.findMany({ where: { fileId }, select: { storageKey: true } });
-  await prisma.companyFile.delete({ where: { id: fileId } });
+  await withActor(prisma.companyFile.delete({ where: { id: fileId } }));
   await deleteOwnedStorage(session.orgId, versions.map((v) => v.storageKey));
   await logActivity(session, { action: "purge", detail: file.name });
 }

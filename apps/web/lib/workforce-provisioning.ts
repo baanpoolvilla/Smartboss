@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { currentActorId } from "@/lib/audit-actor";
 import {
   mapSmartbossRoles,
   SYSTEM_ROLES,
@@ -35,10 +36,11 @@ async function withWorkforceTenant<T>(
   tenantId: string,
   run: (tx: PrismaTx) => Promise<T>
 ): Promise<T> {
+  const actor = (await currentActorId()) ?? "";
   return prisma.$transaction(async (tx) => {
     // SET LOCAL ผูกกับ transaction จึงหมดผลเองเมื่อจบ ไม่รั่วไปคำขออื่น
     await tx.$executeRawUnsafe("SET LOCAL ROLE workforce_app");
-    await tx.$executeRaw`SELECT set_config('workforce.tenant_id', ${tenantId}, true)`;
+    await tx.$executeRaw`SELECT set_config('workforce.tenant_id', ${tenantId}, true), set_config('smartboss.actor', ${actor}, true)`;
     return run(tx);
   });
 }

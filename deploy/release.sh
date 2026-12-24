@@ -78,6 +78,11 @@ EOF
   exit 1
 fi
 
+# ประวัติการแก้ไข (TOR แถว 144): ติดตัวบันทึกให้ตารางที่เพิ่งเกิด — รันซ้ำได้ ไม่ครบก็ไม่หยุด deploy แค่เตือน
+step "ตัวบันทึกประวัติการแก้ไข"
+audit=$(psql "$DATABASE_URL" -At -v ON_ERROR_STOP=1 -c 'SELECT * FROM core.attach_change_triggers()' || echo "attach|failed: เรียกไม่ได้")
+if grep -E '\|(failed|missing)' <<<"$audit"; then echo "⚠ ตารางข้างบนยังไม่มีตัวบันทึกประวัติ — รัน release.sh --no-pull อีกครั้งนอกเวลางาน" >&2; fi
+
 step "รีสตาร์ตบริการ"
 # -n = ไม่ยอมถามรหัสผ่าน ล้มทันทีแทน
 #

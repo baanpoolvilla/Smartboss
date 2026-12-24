@@ -267,6 +267,11 @@ model AuditLog {
   detail    Json?
   createdAt DateTime @default(now()) @map("created_at")
 
+  /// ผู้ใช้ที่ถูกลบไปแล้ว — ฐานข้อมูลเติมเองตอนลบ (TOR แถว 144)
+  actorId    String? @map("actor_id")
+  actorName  String? @map("actor_name")
+  actorOrgId String? @map("actor_org_id")
+
   user User? @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])

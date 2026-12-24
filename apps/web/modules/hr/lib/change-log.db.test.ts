@@ -43,19 +43,12 @@ describe.skipIf(!RUN)("Log การบันทึกระบบบุคค�
     const ceo = await prisma.user.findFirstOrThrow({ where: { orgId: ORG, roles: { some: { role: { code: "CEO" } } } }, select: { id: true } });
     const emp = entries.find((e) => e.target && !e.target.id.startsWith("user:"))!.target!;
     const row = await prisma.auditLog.create({ data: { userId: ceo.id, action: "DAY_OFF_QUOTA_UPDATED", detail: { orgId: ORG, employmentId: emp.id, kind: "month", month: "2031-01", leaveTypeId: null, before: -1, after: 6, note: "เทส" } } });
-    try {
-      const again = await loadChangeLog(ORG, { from: new Date(Date.now() - 60_000), to: new Date(Date.now() + 60_000), includeCheckins: false });
-      const hit = again.entries.find((e) => e.id === `core:${row.id}`);
-      expect(hit?.category).toBe("leave");
-      expect(hit?.target?.name).toBe(emp.name);
-      expect(hit?.details).toEqual([{ label: "วันต่อเดือน", before: "ตามค่าของประเภท", after: "6 วัน" }]);
-    } finally {
-      // ตาราง log ห้ามลบภายใน 90 วัน — เทสเปิดช่องเฉพาะ transaction นี้เพื่อเก็บกวาดแถวทดสอบ
-      await prisma.$transaction([
-        prisma.$executeRawUnsafe(`SET LOCAL smartboss.audit_purge = 'on'`),
-        prisma.auditLog.delete({ where: { id: row.id } }),
-      ]);
-    }
+    // แถวทดสอบค้างไว้ในฐานเครื่องเอง — บัญชีของเว็บลบประวัติไม่ได้ภายใน 90 วัน (TOR แถว 144)
+    const again = await loadChangeLog(ORG, { from: new Date(Date.now() - 60_000), to: new Date(Date.now() + 60_000), includeCheckins: false });
+    const hit = again.entries.find((e) => e.id === `core:${row.id}`);
+    expect(hit?.category).toBe("leave");
+    expect(hit?.target?.name).toBe(emp.name);
+    expect(hit?.details).toEqual([{ label: "วันต่อเดือน", before: "ตามค่าของประเภท", after: "6 วัน" }]);
   }, 60_000);
 
   it("เปลี่ยนวิธีคิดค่าคอม → ขึ้นใน log หมวดค่าคอม เดิม→ใหม่ (แล้วคืนค่าเดิม)", async () => {

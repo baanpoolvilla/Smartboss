@@ -1,6 +1,7 @@
 import "server-only";
 import { appendEditHistory } from "@/lib/edit-history";
 import { prisma, Prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 
 import { nextPurchaseOrderCode } from "@/lib/document-code";
 import { poItemsToJson, type PoItem } from "@/modules/maintenance/lib/po";
@@ -99,7 +100,7 @@ export async function updatePurchaseOrder(
   id: string,
   data: Record<string, unknown>
 ) {
-  await prisma.purchaseOrder.updateMany({ where: { orgId, id }, data });
+  await withActor(prisma.purchaseOrder.updateMany({ where: { orgId, id }, data }));
 }
 
 /**
@@ -117,12 +118,12 @@ export async function transitionPurchaseOrder(
 ): Promise<boolean> {
   // เปลี่ยนขั้นแล้ว กำหนดส่งที่เลื่อนไว้/คำขอเลื่อนของขั้นเดิมไม่มีผลอีก (ผู้ใช้ 7/12/2569)
   const next = "status" in data ? { stageDueOn: null, dueRequest: Prisma.DbNull, ...data } : data;
-  const res = await prisma.purchaseOrder.updateMany({ where: { orgId, id, status: { in: from } }, data: next });
+  const res = await withActor(prisma.purchaseOrder.updateMany({ where: { orgId, id, status: { in: from } }, data: next }));
   return res.count > 0;
 }
 
 export async function deletePurchaseOrder(orgId: string, id: string) {
-  await prisma.purchaseOrder.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.purchaseOrder.deleteMany({ where: { orgId, id } }));
 }
 
 export async function pendingPrCount(orgId: string): Promise<number> {
@@ -162,7 +163,7 @@ export async function deletePoComment(
     select: { id: true, imageUrls: true },
   });
   if (!row) return [];
-  await prisma.purchaseOrderComment.delete({ where: { id: row.id } });
+  await withActor(prisma.purchaseOrderComment.delete({ where: { id: row.id } }));
   return row.imageUrls;
 }
 

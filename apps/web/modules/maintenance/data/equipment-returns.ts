@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 
 /** คืนของ / ของมีปัญหา — port จาก equipment_returns (migration 059) */
 
@@ -84,5 +85,5 @@ export async function updateEquipmentReturnStatus(
 }
 
 export async function deleteEquipmentReturn(orgId: string, id: string) {
-  await prisma.equipmentReturn.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.equipmentReturn.deleteMany({ where: { orgId, id } }));
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 
 export interface AssetInput {
   propertyId: string;
@@ -51,8 +52,8 @@ export async function updateAsset(
 
 /** ลบอุปกรณ์ — ลบ PM schedule ที่ผูกก่อน (เหมือนของเดิม) */
 export async function deleteAsset(orgId: string, id: string) {
-  await prisma.pmSchedule.deleteMany({ where: { orgId, assetId: id } });
-  await prisma.asset.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.pmSchedule.deleteMany({ where: { orgId, assetId: id } }));
+  await withActor(prisma.asset.deleteMany({ where: { orgId, id } }));
 }
 
 /**

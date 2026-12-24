@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma, type Prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import { pettyTax } from "@/modules/requests/lib/types";
 
 export interface ExpenseFilters {
@@ -254,11 +255,11 @@ export async function updateExpenseBatch(
         createdAt: { gte: new Date(row.createdAt.getTime() - 10_000), lte: new Date(row.createdAt.getTime() + 10_000) },
       }
     : { orgId, id };
-  await prisma.expense.updateMany({ where, data: { ...data, isNoExpense: false } });
+  await withActor(prisma.expense.updateMany({ where, data: { ...data, isNoExpense: false } }));
 }
 
 export async function deleteExpense(orgId: string, id: string) {
-  await prisma.expense.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.expense.deleteMany({ where: { orgId, id } }));
 }
 
 export function getExpense(orgId: string, id: string) {
@@ -274,5 +275,5 @@ export function listPoOrderExpenses(orgId: string, purchaseOrderId: string) {
 }
 
 export async function setExpenseAmount(orgId: string, id: string, amount: number) {
-  await prisma.expense.updateMany({ where: { orgId, id }, data: { amount } });
+  await withActor(prisma.expense.updateMany({ where: { orgId, id }, data: { amount } }));
 }

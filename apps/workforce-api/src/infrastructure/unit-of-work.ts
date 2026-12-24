@@ -68,7 +68,8 @@ export class UnitOfWork {
           publish: async (input) => this.writeOutbox(tx, tenantId, input),
         };
         return handler(context);
-      });
+        // subject = รหัสผู้ใช้ของเว็บ (core.users.id)
+      }, actor.type === 'PRINCIPAL' ? actor.principal.subject : actorDisplay(actor));
     } catch (error) {
       // constraint ที่ทำงานคือ invariant ที่ถูกบังคับ ไม่ใช่ระบบพัง — ตอบ 409/400 ไม่ใช่ 500
       throw mapDatabaseError(error);

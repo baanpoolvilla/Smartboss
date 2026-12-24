@@ -1,3 +1,4 @@
+import { currentActorId } from "@/lib/audit-actor";
 import "server-only";
 import { prisma } from "@smartboss/database";
 
@@ -40,10 +41,11 @@ export async function withRequestsTenant<T>(orgId: string, run: (tx: Tx) => Prom
  */
 export async function withRequestsTenantAfter<P, T>(orgId: string, pre: (tx: Tx) => Promise<P>, run: (tx: Tx, pre: P) => Promise<T>): Promise<T> {
   if (!orgId) throw new Error("ไม่มีบริษัท");
+  const actor = (await currentActorId()) ?? "";
   return prisma.$transaction(async (tx) => {
     const before = await pre(tx);
     await tx.$executeRawUnsafe("SET LOCAL ROLE workforce_app");
-    await tx.$executeRaw`SELECT set_config('requests.org_id', ${orgId}, true)`;
+    await tx.$executeRaw`SELECT set_config('requests.org_id', ${orgId}, true), set_config('smartboss.actor', ${actor}, true)`;
     await tx.$executeRaw`SELECT set_config('daily_worker.org_id', ${orgId}, true)`;
     return run(tx, before);
   });

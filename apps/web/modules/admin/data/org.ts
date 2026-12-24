@@ -43,14 +43,15 @@ export async function listAuditLogs(orgId: string, limit = 100) {
   const nameById = new Map(users.map((u) => [u.id, u.name]));
 
   const logs = await prisma.auditLog.findMany({
-    where: { userId: { in: users.map((u) => u.id) } },
+    // actorOrgId = คนที่ลบบัญชีไปแล้ว ประวัติของเขายังต้องเห็น
+    where: { OR: [{ userId: { in: users.map((u) => u.id) } }, { actorOrgId: orgId }] },
     orderBy: { createdAt: "desc" },
     take: limit,
   });
 
   return logs.map((l) => ({
     id: l.id,
-    userName: l.userId ? (nameById.get(l.userId) ?? "-") : "ระบบ",
+    userName: l.userId ? (nameById.get(l.userId) ?? "-") : (l.actorName ?? "ระบบ"),
     module: l.module,
     action: l.action,
     targetId: l.targetId,

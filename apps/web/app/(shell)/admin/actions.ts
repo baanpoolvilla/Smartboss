@@ -13,6 +13,7 @@ import {
   type OrgSession,
 } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import { uncache } from "@/lib/cache";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { organizationExists } from "@/modules/admin/data/orgs";
@@ -145,7 +146,7 @@ export async function createUserAction(formData: FormData) {
   const existing = await prisma.user.findUnique({ where: { email: parsed.email } });
   if (existing) throw new Error("อีเมลนี้ถูกใช้งานแล้ว");
 
-  const user = await prisma.user.create({
+  const user = await withActor(prisma.user.create({
     data: {
       email: parsed.email,
       name: parsed.name,
@@ -154,7 +155,7 @@ export async function createUserAction(formData: FormData) {
       departmentId: departmentId || null,
       roles: { create: { roleId: parsed.roleId } },
     },
-  });
+  }));
 
   await syncUserToWorkforce(user.id, targetOrgId, session.userId);
 
@@ -177,10 +178,10 @@ export async function updateUserAction(formData: FormData) {
   const lineUserId = String(formData.get("lineUserId") ?? "").trim();
   if (!name) throw new Error("กรุณากรอกชื่อ");
 
-  await prisma.user.update({
+  await withActor(prisma.user.update({
     where: { id: userId },
     data: { name, lineUserId: lineUserId || null },
-  });
+  }));
 
   await syncUserToWorkforce(userId, target.orgId ?? "", session.userId);
 
@@ -213,6 +214,7 @@ export async function moveUserOrgAction(formData: FormData) {
   await assertAssignableRole(targetOrgId, roleId);
 
   await prisma.$transaction([
+    prisma.$executeRaw`SELECT set_config('smartboss.actor', ${session.userId}, true)`,
     // role ระบบ (SUPER_ADMIN) ไม่ผูกบริษัท จึงคงไว้ ตัดเฉพาะ role ของบริษัทเดิม
     prisma.userRole.deleteMany({ where: { userId, role: { isSystem: false } } }),
     // แผนก/สถานะหัวหน้าแผนกเดิมเป็นของบริษัทที่กำลังจะย้ายออกไป — ไม่ล้างจะ
@@ -268,6 +270,7 @@ export async function setUserRolesAction(formData: FormData) {
   ).map((r) => r.roleId);
 
   await prisma.$transaction([
+    prisma.$executeRaw`SELECT set_config('smartboss.actor', ${session.userId}, true)`,
     prisma.userRole.deleteMany({
       where: { userId, roleId: { notIn: systemRoleIds.length ? systemRoleIds : ["-"] } },
     }),
@@ -306,11 +309,11 @@ export async function setUserActiveAction(formData: FormData) {
     throw new Error("คนนี้เป็นเจ้าของบริษัท — โอนความเป็นเจ้าของให้คนอื่นก่อน ถึงจะปิดบัญชีได้");
   }
 
-  await prisma.user.update({
+  await withActor(prisma.user.update({
     where: { id: userId },
     // เปิดคืน = ล้างวันปิดอัตโนมัติที่ตั้งไว้ตอนแจ้งพ้นสภาพด้วย ไม่งั้นจะถูกปิดซ้ำเอง
     data: { isActive, disableOn: null, ...(isActive ? { failedLogins: 0, lockedUntil: null } : {}) },
-  });
+  }));
 
   // ปิดใช้งาน = ตัด session ที่ค้างอยู่ทิ้งด้วย ไม่งั้น token เดิมยังใช้ได้จนหมดอายุ
   if (!isActive) {
@@ -347,14 +350,14 @@ export async function resetPasswordAction(formData: FormData) {
     throw new Error("คนนี้เป็นเจ้าของบริษัท — ตั้งรหัสผ่านใหม่ได้เฉพาะเจ้าตัว (กด \"ลืมรหัสผ่าน\" ที่หน้าเข้าสู่ระบบ)");
   }
 
-  await prisma.user.update({
+  await withActor(prisma.user.update({
     where: { id: userId },
     data: {
       passwordHash: await hashPassword(password),
       failedLogins: 0,
       lockedUntil: null,
     },
-  });
+  }));
   // เปลี่ยนรหัสผ่านแล้วต้องเตะ session เดิมออกทั้งหมด
   await prisma.refreshToken.updateMany({
     where: { userId, revokedAt: null },
@@ -403,7 +406,7 @@ export async function deleteUserAction(formData: FormData) {
     }
   }
 
-  await prisma.user.delete({ where: { id: userId } });
+  await withActor(prisma.user.delete({ where: { id: userId } }));
   await audit({ userId: session.userId, action: "USER_DELETED", targetId: userId });
   redirect("/admin/users");
 }
@@ -426,9 +429,9 @@ export async function createRoleAction(formData: FormData) {
   });
   if (dup) throw new Error("มีบทบาทรหัสนี้อยู่แล้ว");
 
-  const role = await prisma.role.create({
+  const role = await withActor(prisma.role.create({
     data: { orgId: session.orgId, code, name, description: description || null },
-  });
+  }));
 
   // บทบาทที่สร้างใหม่ได้ชุดพื้นฐานติดตัวไปเลย — กติกาของระบบคือทุกคนเข้าถึงได้
   // ทุกโมดูล ต่างกันที่สิทธิ์การใช้งานข้างใน ถ้าเริ่มจากศูนย์ คนที่ถูกย้ายมาถือ
@@ -437,10 +440,10 @@ export async function createRoleAction(formData: FormData) {
     where: { code: { in: BASELINE_PERMS } },
     select: { id: true },
   });
-  await prisma.rolePermission.createMany({
+  await withActor(prisma.rolePermission.createMany({
     data: baseline.map((p) => ({ roleId: role.id, permissionId: p.id })),
     skipDuplicates: true,
-  });
+  }));
 
   await audit({
     userId: session.userId,
@@ -465,10 +468,10 @@ export async function updateRoleAction(formData: FormData) {
   const departmentId = String(formData.get("departmentId") ?? "").trim();
   if (departmentId) await assertEditableDepartment(session.orgId, departmentId);
 
-  await prisma.role.update({
+  await withActor(prisma.role.update({
     where: { id: roleId },
     data: { name, description: description || null, departmentId: departmentId || null },
-  });
+  }));
   await audit({
     userId: session.userId,
     action: "ROLE_UPDATED",
@@ -504,6 +507,7 @@ export async function setRolePermissionsAction(formData: FormData) {
   }
 
   await prisma.$transaction([
+    prisma.$executeRaw`SELECT set_config('smartboss.actor', ${session.userId}, true)`,
     prisma.rolePermission.deleteMany({ where: { roleId } }),
     prisma.rolePermission.createMany({
       data: valid.map((p) => ({ roleId, permissionId: p.id })),
@@ -535,7 +539,7 @@ export async function deleteRoleAction(formData: FormData) {
     throw new Error(`ยังมีผู้ใช้ ${inUse} คนถือบทบาทนี้อยู่ — ย้ายผู้ใช้ออกก่อน`);
   }
 
-  await prisma.role.delete({ where: { id: roleId } });
+  await withActor(prisma.role.delete({ where: { id: roleId } }));
   await uncache(`role-perms:${roleId}`);
   await audit({ userId: session.userId, action: "ROLE_DELETED", targetId: roleId });
   redirect("/admin/roles");
@@ -549,9 +553,9 @@ export async function createDepartmentAction(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   if (!name) throw new Error("กรุณากรอกชื่อแผนก");
 
-  const department = await prisma.department.create({
+  const department = await withActor(prisma.department.create({
     data: { orgId: session.orgId, name, description: description || null },
-  });
+  }));
   await uncache(`departments:${session.orgId}`);
   await audit({
     userId: session.userId,
@@ -571,10 +575,10 @@ export async function updateDepartmentAction(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   if (!name) throw new Error("กรุณากรอกชื่อแผนก");
 
-  await prisma.department.update({
+  await withActor(prisma.department.update({
     where: { id: departmentId },
     data: { name, description: description || null },
-  });
+  }));
   await uncache(`departments:${session.orgId}`);
   await audit({ userId: session.userId, action: "DEPARTMENT_UPDATED", targetId: departmentId });
   revalidatePath(`/admin/departments/${departmentId}`);
@@ -599,13 +603,13 @@ async function setDepartmentHead(
   if (present) {
     const target = await prisma.user.findFirst({ where: { id: userId, orgId: session.orgId } });
     if (!target) throw new Error("ไม่พบผู้ใช้รายนี้ในบริษัท");
-    await prisma.departmentHead.upsert({
+    await withActor(prisma.departmentHead.upsert({
       where: { departmentId_userId: { departmentId, userId } },
       create: { departmentId, userId },
       update: {},
-    });
+    }));
   } else {
-    await prisma.departmentHead.deleteMany({ where: { departmentId, userId } });
+    await withActor(prisma.departmentHead.deleteMany({ where: { departmentId, userId } }));
   }
 
   await audit({
@@ -677,7 +681,7 @@ export async function deleteDepartmentAction(formData: FormData) {
     throw new Error(`ยังมีหัวหน้าแผนก ${headCount} คน — ถอดหัวหน้าออกก่อน`);
   }
 
-  await prisma.department.delete({ where: { id: departmentId } });
+  await withActor(prisma.department.delete({ where: { id: departmentId } }));
   await uncache(`departments:${session.orgId}`);
   await audit({ userId: session.userId, action: "DEPARTMENT_DELETED", targetId: departmentId });
   redirect("/admin/departments");
@@ -697,10 +701,10 @@ export async function setUserDepartmentAction(formData: FormData) {
   const departmentId = String(formData.get("departmentId") ?? "").trim();
   if (departmentId) await assertEditableDepartment(target.orgId, departmentId);
 
-  await prisma.user.update({
+  await withActor(prisma.user.update({
     where: { id: userId },
     data: { departmentId: departmentId || null },
-  });
+  }));
 
   await audit({
     userId: session.userId,
@@ -722,11 +726,11 @@ export async function toggleModuleAction(formData: FormData) {
   const mod = await prisma.module.findUnique({ where: { id: moduleId } });
   if (!mod) throw new Error("ไม่พบโมดูล");
 
-  await prisma.orgModule.upsert({
+  await withActor(prisma.orgModule.upsert({
     where: { orgId_moduleId: { orgId: session.orgId, moduleId } },
     update: { isEnabled: enable },
     create: { orgId: session.orgId, moduleId, isEnabled: enable },
-  });
+  }));
   await uncache(`modules:${session.orgId}`);
 
   await audit({
@@ -744,10 +748,10 @@ export async function updateOrganizationAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   if (!name) throw new Error("กรุณากรอกชื่อบริษัท");
 
-  await prisma.organization.update({
+  await withActor(prisma.organization.update({
     where: { id: session.orgId },
     data: { name },
-  });
+  }));
 
   // 1 บริษัท = 1 นิติบุคคลฝั่ง workforce ชื่อจึงต้องเป็นค่าเดียวกันเสมอ
   try {
@@ -777,10 +781,10 @@ export async function updateCeoTitleAction(formData: FormData) {
   const saved = await writeStore(session.orgId, CEO_TITLE_KEY, { ceo: title }, version, session.userId);
   if (!saved.ok) throw new Error("มีคนแก้พร้อมกัน — ลองบันทึกอีกครั้ง");
   forgetCeoTitle(session.orgId);
-  await prisma.role.updateMany({
+  await withActor(prisma.role.updateMany({
     where: { orgId: session.orgId, code: "CEO", name: { in: [before, "CEO"] } },
     data: { name: title },
-  });
+  }));
   await audit({ userId: session.userId, action: "ORG_UPDATED", targetId: session.orgId });
   revalidatePath("/", "layout");
 }
@@ -883,6 +887,7 @@ export async function savePerformanceSettingsAction(formData: FormData) {
   };
 
   await prisma.$transaction([
+    prisma.$executeRaw`SELECT set_config('smartboss.actor', ${session.userId}, true)`,
     prisma.performanceSetting.upsert({
       where: { orgId },
       update: data,
@@ -986,11 +991,11 @@ export async function saveSecuritySettingsAction(formData: FormData) {
     updatedBy: session.userId,
   };
 
-  await prisma.securitySetting.upsert({
+  await withActor(prisma.securitySetting.upsert({
     where: { orgId },
     update: data,
     create: { orgId, ...data },
-  });
+  }));
 
   await audit({
     userId: session.userId,
@@ -1022,10 +1027,10 @@ export async function resetTwoFactorAction(formData: FormData) {
   const target = await prisma.user.findUnique({ where: { id: userId }, select: { orgId: true, totpEnabledAt: true } });
   if (!target?.totpEnabledAt) return;
 
-  await prisma.user.update({
+  await withActor(prisma.user.update({
     where: { id: userId },
     data: { totpSecret: null, totpEnabledAt: null, totpRecoveryHashes: [], totpLastStep: null },
-  });
+  }));
   await audit({ userId: session.userId, action: "TWO_FACTOR_RESET_BY_ADMIN", targetId: userId });
   if (target.orgId) {
     await notifyUser(target.orgId, userId, {
@@ -1055,10 +1060,10 @@ export async function unlockUserAction(formData: FormData) {
   });
   if (!target) throw new Error("ไม่พบผู้ใช้รายนี้ในบริษัท");
 
-  await prisma.user.update({
+  await withActor(prisma.user.update({
     where: { id: target.id },
     data: { failedLogins: 0, lockedUntil: null },
-  });
+  }));
 
   await audit({
     userId: session.userId,
@@ -1140,6 +1145,7 @@ export async function createOrganizationAction(formData: FormData) {
   });
 
   const org = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('smartboss.actor', ${session.userId}, true)`;
     const created = await tx.organization.create({
       data: {
         // รหัส SM0001 จองในทรานแซกชันเดียวกับการสร้างบริษัท —

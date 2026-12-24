@@ -162,6 +162,8 @@ export async function withTenant<R>(
   db: Db,
   tenantId: string,
   handler: (tx: Tx) => Promise<R>,
+  /** ใครทำ — ลงช่อง actor_id ของ core.data_changes (TOR แถว 144) */
+  actor = '',
 ): Promise<R> {
   return db.transaction(async (tx) => {
     // SET LOCAL ROLE ก่อนเสมอ: FORCE ROW LEVEL SECURITY ไม่มีผลกับ superuser
@@ -171,7 +173,9 @@ export async function withTenant<R>(
     // production: connection เป็น workforce_app อยู่แล้ว คำสั่งนี้เป็น no-op
     // dev/test: connection เป็น owner/superuser คำสั่งนี้ลดสิทธิ์ลงมาให้ตรงกับ production
     await tx.execute(sql`SET LOCAL ROLE workforce_app`);
-    await tx.execute(sql`SELECT set_config('workforce.tenant_id', ${tenantId}, true)`);
+    await tx.execute(
+      sql`SELECT set_config('workforce.tenant_id', ${tenantId}, true), set_config('smartboss.actor', ${actor}, true)`,
+    );
     return handler(tx as unknown as Tx);
   });
 }

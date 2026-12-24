@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { currentActorId } from "@/lib/audit-actor";
 
 import {
   DEFAULT_SETTINGS,
@@ -29,10 +30,11 @@ export type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 export async function withSalaryTenant<T>(orgId: string, run: (tx: Tx) => Promise<T>): Promise<T> {
   if (!orgId) throw new Error("ไม่มีบริษัท");
+  const actor = (await currentActorId()) ?? "";
   return prisma.$transaction(
     async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL ROLE workforce_app");
-      await tx.$executeRaw`SELECT set_config('salary.org_id', ${orgId}, true)`;
+      await tx.$executeRaw`SELECT set_config('salary.org_id', ${orgId}, true), set_config('smartboss.actor', ${actor}, true)`;
       await tx.$executeRaw`SELECT set_config('requests.org_id', ${orgId}, true)`;
       return run(tx);
     },

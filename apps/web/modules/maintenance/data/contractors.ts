@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 
 import { facetsOf, UNSET } from "@/modules/maintenance/lib/contacts";
 
@@ -72,11 +73,11 @@ export async function updateContractor(
   id: string,
   data: Partial<ContractorInput>
 ) {
-  await prisma.contractor.updateMany({ where: { orgId, id }, data });
+  await withActor(prisma.contractor.updateMany({ where: { orgId, id }, data }));
 }
 
 export async function deleteContractor(orgId: string, id: string) {
-  await prisma.contractor.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.contractor.deleteMany({ where: { orgId, id } }));
 }
 
 export function listContractorHistory(orgId: string, contractorId: string) {

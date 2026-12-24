@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { prisma, Prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission, isSuperAdmin, canViewAll } from "@smartboss/auth";
@@ -1244,7 +1245,7 @@ export async function updatePoMetaAction(formData: FormData): Promise<{ ok: bool
   await updatePurchaseOrder(s.orgId, id, { notes, propertyId, poAssignedTo, receiverAssignedTo });
   // ค่าใช้จ่ายที่ผูกกับใบนี้ตามบ้านใหม่ด้วย (ไม่งั้นรายงานค่าใช้จ่ายรายบ้านผิด)
   if (propertyId !== po.propertyId) {
-    await prisma.expense.updateMany({ where: { orgId: s.orgId, purchaseOrderId: id }, data: { propertyId } });
+    await withActor(prisma.expense.updateMany({ where: { orgId: s.orgId, purchaseOrderId: id }, data: { propertyId } }));
   }
   const names: Record<string, [unknown, unknown]> = {};
   if (notes !== po.notes) names["หมายเหตุ"] = [po.notes, notes];

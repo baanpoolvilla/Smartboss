@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 
 export interface PropertyInput {
   name: string;
@@ -116,7 +117,7 @@ export function isActiveProperty(p: { archivedAt: Date | null }) {
 }
 
 export async function deleteProperty(orgId: string, id: string) {
-  await prisma.property.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.property.deleteMany({ where: { orgId, id } }));
 }
 
 /**

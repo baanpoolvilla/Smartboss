@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import { buildPeriodScorecards } from "@/lib/performance";
 import { bangkokDay, scorePeriodRange } from "@/lib/score-period";
 import { wfTry, type Employment, type Paged, type Person } from "@/modules/hr/lib/api";
@@ -300,8 +301,8 @@ export async function saveCommissionPool(input: {
     // มีคะแนน Tier ค้างอยู่ (เคยใช้วิธี Grade + Tier) — ล้างแค่ยอด ไม่ลบคะแนนที่กรอกไว้
     const row = await prisma.commissionPool.findUnique({ where: { orgId_month: { orgId: input.orgId, month: input.month } }, select: { tierScores: true } });
     const hasTiers = !!row && typeof row.tierScores === "object" && row.tierScores !== null && Object.keys(row.tierScores).length > 0;
-    if (hasTiers) await prisma.commissionPool.update({ where: { orgId_month: { orgId: input.orgId, month: input.month } }, data: { amount: null, note: null, updatedBy: input.userId } });
-    else await prisma.commissionPool.deleteMany({ where: { orgId: input.orgId, month: input.month } });
+    if (hasTiers) await withActor(prisma.commissionPool.update({ where: { orgId_month: { orgId: input.orgId, month: input.month } }, data: { amount: null, note: null, updatedBy: input.userId } }));
+    else await withActor(prisma.commissionPool.deleteMany({ where: { orgId: input.orgId, month: input.month } }));
     await logPool(null, null);
     return;
   }
@@ -315,11 +316,11 @@ export async function saveCommissionPool(input: {
     note: input.note.trim().slice(0, 500) || null,
     updatedBy: input.userId,
   };
-  await prisma.commissionPool.upsert({
+  await withActor(prisma.commissionPool.upsert({
     where: { orgId_month: { orgId: input.orgId, month: input.month } },
     update: data,
     create: { orgId: input.orgId, month: input.month, ...data },
-  });
+  }));
   await logPool(data.amount, data.note);
 }
 
@@ -359,11 +360,11 @@ export async function saveCommissionRound(input: {
     updatedBy: input.userId,
   };
   const prev = await prisma.commissionPool.findUnique({ where: { orgId_month: { orgId: input.orgId, month: input.month } }, select: { amount: true, note: true, tierScores: true } });
-  await prisma.commissionPool.upsert({
+  await withActor(prisma.commissionPool.upsert({
     where: { orgId_month: { orgId: input.orgId, month: input.month } },
     update: data,
     create: { orgId: input.orgId, month: input.month, ...data },
-  });
+  }));
   const prevTiers = toObject(prev?.tierScores);
   const names = await userNames(input.orgId, [...new Set([...Object.keys(prevTiers), ...Object.keys(tierScores)])]);
   await logCommission(input.orgId, input.userId, `แก้ค่าคอมรอบ ${input.month} (ยอดรวม / คะแนน Tier)`, [
@@ -379,11 +380,11 @@ export async function saveCommissionGradeShare(input: { orgId: string; userId: s
   if (v === null) throw new Error("% ก้อน Grade ต้องเป็น 0–100");
   const prevShare = await prisma.commissionSetting.findUnique({ where: { orgId: input.orgId }, select: { gradeShare: true } });
   await logCommission(input.orgId, input.userId, "แก้ % ก้อน Grade ของค่าคอม", numText(prevShare?.gradeShare?.toString()) !== numText(v) ? [{ label: "% ก้อน Grade", before: numText(prevShare?.gradeShare?.toString()), after: numText(v) }] : []);
-  await prisma.commissionSetting.upsert({
+  await withActor(prisma.commissionSetting.upsert({
     where: { orgId: input.orgId },
     update: { gradeShare: v, updatedBy: input.userId },
     create: { orgId: input.orgId, gradeShare: v, updatedBy: input.userId },
-  });
+  }));
 }
 
 /** บันทึกตัวคูณต่อเกรด — คู่ gradeName[i] กับ weight[i] จากฟอร์ม */
@@ -406,11 +407,11 @@ export async function saveCommissionWeights(input: {
 
   const prevW = await prisma.commissionSetting.findUnique({ where: { orgId: input.orgId }, select: { gradeWeights: true } });
   await logCommission(input.orgId, input.userId, "แก้ตัวคูณค่าคอมต่อเกรด", mapChanges(toObject(prevW?.gradeWeights), gradeWeights, (g) => `ตัวคูณเกรด ${g}`));
-  await prisma.commissionSetting.upsert({
+  await withActor(prisma.commissionSetting.upsert({
     where: { orgId: input.orgId },
     update: { gradeWeights, updatedBy: input.userId },
     create: { orgId: input.orgId, gradeWeights, updatedBy: input.userId },
-  });
+  }));
 }
 
 /** เลือกวิธีคิดค่าคอม */
@@ -419,11 +420,11 @@ export async function saveCommissionMethod(input: { orgId: string; userId: strin
   const prevM = await prisma.commissionSetting.findUnique({ where: { orgId: input.orgId }, select: { method: true } });
   const was = toCommissionMethod(prevM?.method);
   await logCommission(input.orgId, input.userId, "เปลี่ยนวิธีคิดค่าคอม", was !== method ? [{ label: "วิธีคิดค่าคอม", before: METHOD_LABEL[was] ?? was, after: METHOD_LABEL[method] ?? method }] : []);
-  await prisma.commissionSetting.upsert({
+  await withActor(prisma.commissionSetting.upsert({
     where: { orgId: input.orgId },
     update: { method, updatedBy: input.userId },
     create: { orgId: input.orgId, method, updatedBy: input.userId },
-  });
+  }));
 }
 
 /** % หรือบาทต่อเกรด (วิธี percent/fixed) — คู่ gradeName[i] กับ value[i] จากฟอร์ม */
@@ -440,11 +441,11 @@ export async function saveCommissionValues(input: { orgId: string; userId: strin
   });
   const all = { ...toObject(setting?.gradeValues), [method]: gradeValues };
   await logCommission(input.orgId, input.userId, method === "percent" ? "แก้ค่าคอม % ของเงินเดือนต่อเกรด" : "แก้ค่าคอมบาทต่อคนต่อเกรด", mapChanges(toObject(toObject(setting?.gradeValues)[method]), gradeValues, (g) => `เกรด ${g}`));
-  await prisma.commissionSetting.upsert({
+  await withActor(prisma.commissionSetting.upsert({
     where: { orgId: input.orgId },
     update: { gradeValues: all, updatedBy: input.userId },
     create: { orgId: input.orgId, gradeValues: all, updatedBy: input.userId },
-  });
+  }));
 }
 
 /** ใครได้ค่าคอม: แผนกที่ได้ (ว่าง = ทุกแผนก) + ยกเว้นรายคน — รับเฉพาะ id ของบริษัทนี้ */
@@ -462,7 +463,7 @@ export async function saveCommissionEligibility(input: { orgId: string; userId: 
     ...[...shownNew].filter((id) => !excluded.has(id)),
   ];
   const data = { eligibleDepartmentIds: depts.map((d) => d.id), excludedUserIds: users.map((u) => u.id), probationPassedUserIds, updatedBy: input.userId };
-  await prisma.commissionSetting.upsert({ where: { orgId: input.orgId }, update: data, create: { orgId: input.orgId, ...data } });
+  await withActor(prisma.commissionSetting.upsert({ where: { orgId: input.orgId }, update: data, create: { orgId: input.orgId, ...data } }));
   const names = await userNames(input.orgId, [...new Set([...(before?.excludedUserIds ?? []), ...data.excludedUserIds, ...(before?.probationPassedUserIds ?? []), ...probationPassedUserIds])]);
   const deptIds = [...new Set([...(before?.eligibleDepartmentIds ?? []), ...data.eligibleDepartmentIds])];
   const deptNames = new Map(

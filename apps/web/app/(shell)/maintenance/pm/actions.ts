@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOrg, hasPermission, audit, canViewAll } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import {
   createPmSchedule,
@@ -450,7 +451,7 @@ export async function deletePmAction(formData: FormData) {
   // ใบที่มีคะแนนผูกอยู่ยังยกเลิกไว้เหมือนเดิม — คะแนนที่หักต้องมีใบให้ย้อนดูได้
   const droppedWos = cancelledWos.filter((w) => !hasDock(w.id));
   if (droppedWos.length > 0) {
-    await prisma.workOrder.deleteMany({ where: { orgId, id: { in: droppedWos.map((w) => w.id) } } });
+    await withActor(prisma.workOrder.deleteMany({ where: { orgId, id: { in: droppedWos.map((w) => w.id) } } }));
   }
   await closeAutoWorkOrdersOfPm(orgId, id, "cancelled");
   await Promise.all(cancelledWos.map((w) => deleteNotificationsByReference(w.id, "work_order")));

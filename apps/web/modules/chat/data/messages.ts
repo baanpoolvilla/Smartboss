@@ -242,6 +242,7 @@ export async function deleteMessage(actor: ChatActor, channelId: string, message
   if (message.authorId !== actor.userId && !access.canManage) throw new ChatError("ลบได้เฉพาะข้อความที่ตัวเองส่ง", 403);
 
   await prisma.$transaction([
+    prisma.$executeRaw`SELECT set_config('smartboss.actor', ${actor.userId}, true)`,
     prisma.chatMessage.update({ where: { id: messageId }, data: { deletedAt: new Date() } }),
     prisma.chatReaction.deleteMany({ where: { orgId: actor.orgId, messageId } }),
     prisma.chatChannel.updateMany({ where: { orgId: actor.orgId, id: channelId, announcementId: messageId }, data: { announcementId: null } }),

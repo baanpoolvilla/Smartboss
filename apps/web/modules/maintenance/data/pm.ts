@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma, Prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 import {
   nextDueAfterCompletion,
   toDateOnly,
@@ -131,7 +132,7 @@ export async function closeAutoWorkOrdersOfPm(
 }
 
 export async function deletePmSchedule(orgId: string, id: string) {
-  await prisma.pmSchedule.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.pmSchedule.deleteMany({ where: { orgId, id } }));
 }
 
 /**

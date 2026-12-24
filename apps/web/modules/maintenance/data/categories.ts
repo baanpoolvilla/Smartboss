@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
+import { withActor } from "@/lib/audit-actor";
 
 /**
  * หมวดหมู่บ้าน — เป็นของที่บริษัทสร้างเอง ไม่ใช่ค่าที่เดาจากชื่อบ้านอีกต่อไป
@@ -62,7 +63,7 @@ export async function renameCategory(
  * (ดูจำนวนบ้านก่อนลบได้จาก listCategoriesWithCount)
  */
 export async function deleteCategory(orgId: string, id: string) {
-  await prisma.propertyCategory.deleteMany({ where: { orgId, id } });
+  await withActor(prisma.propertyCategory.deleteMany({ where: { orgId, id } }));
 }
 
 /** สลับลำดับกับหมวดที่อยู่ติดกัน — คืน false เมื่อขยับต่อไม่ได้แล้ว */
