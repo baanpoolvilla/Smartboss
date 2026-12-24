@@ -1,4 +1,5 @@
 import { LruMap } from "@/lib/lru-map";
+import { partBody, partCount, splitFeed, wholeBody, type FeedParts } from "@/modules/report_task/lib/feed-parts";
 import { removeMeetingCards, syncMeetingCards } from "@/modules/chat/data/task-cards";
 import { resetRemindersForMovedMeetings } from "@/modules/report_task/lib/server/meeting-reminder-reset";
 import type { NextRequest } from "next/server";
@@ -111,16 +112,17 @@ export async function GET(request: NextRequest, context: { params: Promise<{ key
   if (key === REPORT_FEED_KEY) {
     const current = await readStoreVersion(session.orgId, key);
     const hit = feedBody.get(session.orgId);
-    if (hit && hit.version === current) return jsonBody(hit.body, current);
+    if (hit && hit.version === current) return feedResponse(request, hit.parts, current);
   }
 
   const { payload, version } = await readStorePayload(session.orgId, session.userId, key);
   if (DELTA_KEYS.has(key)) rememberSnapshot(session.orgId, key, version, payload);
   if (key === REPORT_FEED_KEY) {
-    const body = JSON.stringify(payload);
+    const parts = splitFeed(payload);
+    if (!parts) return jsonBody(JSON.stringify(payload), version);
     const cur = feedBody.get(session.orgId);
-    if (!cur || version >= cur.version) feedBody.set(session.orgId, { version, body });
-    return jsonBody(body, version);
+    if (!cur || version >= cur.version) feedBody.set(session.orgId, { version, parts });
+    return feedResponse(request, parts, version);
   }
   return Response.json(payload, { headers: { "Cache-Control": "no-store", "X-Data-Version": String(version) } });
 }
@@ -133,13 +135,26 @@ export async function GET(request: NextRequest, context: { params: Promise<{ key
  * ข้อความที่ส่งเหมือนเดิมทุกไบต์ (มาจากการอ่านฐานข้อมูลแบบเดิม แล้ว JSON.stringify แบบเดียวกับ Response.json)
  * มีคนแก้ฟีด เลขรุ่นขยับ → รอบหน้าอ่านใหม่เอง
  */
-const gFeed = globalThis as unknown as { __feedBody?: Map<string, { version: number; body: string }> };
+const gFeed = globalThis as unknown as { __feedBody?: Map<string, { version: number; parts: FeedParts }> };
 const feedBody = (gFeed.__feedBody ??= new LruMap(300));
 
-function jsonBody(body: string, version: number) {
+function jsonBody(body: string, version: number, extra?: Record<string, string>) {
   return new Response(body, {
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Data-Version": String(version) },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Data-Version": String(version), ...extra },
   });
+}
+
+/** ?part=0 = ชุดแรก + บอกจำนวนชุด · ?part=N&v=รุ่น = ชุดถัดไป (รุ่นเปลี่ยนไปแล้ว = 409 ให้โหลดใหม่) · ไม่ส่ง part = ทั้งก้อนแบบเดิม */
+function feedResponse(request: NextRequest, parts: FeedParts, version: number) {
+  const part = request.nextUrl.searchParams.get("part");
+  if (part === null || !/^\d{1,6}$/.test(part)) return jsonBody(wholeBody(parts), version);
+  const index = Number(part);
+  if (index > 0 && request.nextUrl.searchParams.get("v") !== String(version)) {
+    return Response.json({ error: "version changed" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+  }
+  const body = partBody(parts, index);
+  if (body === null) return notFound();
+  return jsonBody(body, version, { "X-Parts": String(partCount(parts)) });
 }
 
 async function put(request: NextRequest, key: string) {

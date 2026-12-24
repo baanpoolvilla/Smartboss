@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { batchRead } from "@/modules/report_task/lib/store-batch";
+import { assembleFeed } from "@/modules/report_task/lib/feed-parts";
 import { applyDelta, diffSlice, type StoreDelta } from "@/modules/report_task/lib/store-delta";
 import { toast } from "sonner";
 import type { StoreApi, UseBoundStore } from "zustand";
@@ -129,13 +130,15 @@ export function ServerStoreSync<T, S>({
 
     // GET the current server slice + version. `slice` is null for a store the
     // company has never saved yet.
-    async function fetchServer(known?: { version: number; slice: unknown }): Promise<{ slice: S | null; version: number | null }> {
+    // whole = ขอทั้งก้อนแบบเดิม (ทางสำรองเมื่อประกอบทีละชุดไม่สำเร็จ)
+    async function fetchServer(known?: { version: number; slice: unknown }, whole = false): Promise<{ slice: S | null; version: number | null }> {
       const headers: Record<string, string> = {};
       if (known) {
         headers["X-Known-Version"] = String(known.version);
         if (DELTA_SYNC.has(apiKey) && known.slice != null) headers["X-Delta-Ok"] = "1";
       }
-      const res = await fetch(`/api/report-task/store/${apiKey}`, { cache: "no-store", headers });
+      const inParts = !whole && apiKey === "report-feed";
+      const res = await fetch(`/api/report-task/store/${apiKey}${inParts ? "?part=0" : ""}`, { cache: "no-store", headers });
       // ไม่มีอะไรเปลี่ยนตั้งแต่ครั้งก่อนที่เปิด — ใช้ชุดที่เซิร์ฟเวอร์ยืนยันไว้ ไม่ต้องโหลดก้อนใหญ่ใหม่
       // บัญชีที่ไม่สังกัดบริษัท (ผู้ดูแลแพลตฟอร์ม) ถูกเซิร์ฟเวอร์พาไปหน้าแรก — ไม่มีข้อมูลให้โหลด ไม่ใช่ข้อผิดพลาด
       if (res.redirected && new URL(res.url).pathname === "/") return { slice: null, version: null };
@@ -150,6 +153,20 @@ export function ServerStoreSync<T, S>({
         }
       }
       const slice = (await res.json()) as S | null;
+      const total = inParts ? Number(res.headers.get("X-Parts")) || 1 : 1;
+      if (total > 1 && slice) {
+        // ฟีดรายงานมาทีละชุด — ต้องครบทุกชุดของรุ่นเดียวกันก่อนใช้ (ถือไม่ครบแล้วบันทึก = ลบโพสต์ที่ขาด)
+        try {
+          const full = await assembleFeed(slice as { posts?: unknown[] }, total, async (i) => {
+            const r = await fetch(`/api/report-task/store/${apiKey}?part=${i}&v=${version}`, { cache: "no-store" });
+            if (r.status !== 200) throw new Error(String(r.status));
+            return ((await r.json()) as { posts: unknown[] }).posts;
+          });
+          return { slice: full as S, version };
+        } catch {
+          return fetchServer(undefined, true);
+        }
+      }
       return { slice, version };
     }
 
