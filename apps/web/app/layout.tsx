@@ -58,9 +58,9 @@ export default async function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SCHEMA_ORG }} />
         <I18nProvider locale={locale} messages={clientMessagesFor(locale)} timeZone="Asia/Bangkok">
           {children}
+          {/* ลิงก์ไฟล์ทุกที่เปิดในหน้าดูไฟล์ แทนการเปิดแท็บใหม่ (components/file-preview) · ต้องอยู่ในตัวจ่ายคำแปล ไม่งั้นทุกหน้าเป็น 500 */}
+          <FileLinkInterceptor />
         </I18nProvider>
-        {/* ลิงก์ไฟล์ทุกที่เปิดในหน้าดูไฟล์ แทนการเปิดแท็บใหม่ (components/file-preview) */}
-        <FileLinkInterceptor />
       </body>
     </html>
   );
