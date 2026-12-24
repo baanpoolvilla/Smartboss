@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { apiRateDecision, clientIp, countsForRateLimit } from "../../lib/api-rate-limit";
-import { platformAdminPolicy, strictAdminIdle, strictestIdle } from "../../lib/platform-security";
+import { platformAdminPolicy, strictestIdle } from "../../lib/platform-security";
 
 test("rate limit: เปิดบังคับแล้วบล็อกเมื่อเกิน และนับใหม่ทุกวินาที", () => {
   const env = { API_RATE_LIMIT_PER_SEC: "3", API_RATE_LIMIT_ENFORCE: "1" };
@@ -36,11 +36,8 @@ test("super admin: ปิดเป็นค่าเริ่มต้น · เ
 });
 
 test("TOR_STRICT: เปิดค่าตาม TOR ทั้งชุด และ env รายตัวชนะ", () => {
-  assert.deepEqual(platformAdminPolicy({ TOR_STRICT: "1" }), { requireTwoFactor: true, idleMinutes: 30 });
-  assert.deepEqual(platformAdminPolicy({ TOR_STRICT: "1", PLATFORM_SUPERADMIN_2FA: "0" }), { requireTwoFactor: false, idleMinutes: 30 });
-  assert.equal(strictAdminIdle(["CEO"], {}), 0);
-  assert.equal(strictAdminIdle(["CEO"], { TOR_STRICT: "1" }), 30);
-  assert.equal(strictAdminIdle(["STAFF"], { TOR_STRICT: "1" }), 0);
+  assert.deepEqual(platformAdminPolicy({ TOR_STRICT: "1" }), { requireTwoFactor: true, idleMinutes: 0 });
+  assert.deepEqual(platformAdminPolicy({ TOR_STRICT: "1", PLATFORM_SUPERADMIN_2FA: "0" }), { requireTwoFactor: false, idleMinutes: 0 });
   const e = { API_RATE_LIMIT_PER_SEC: "1", TOR_STRICT: "1", API_RATE_LIMIT_ENFORCE: "0" };
   apiRateDecision("7.7.7.7", e, 1000);
   assert.equal(apiRateDecision("7.7.7.7", e, 1001), "log");

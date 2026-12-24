@@ -105,6 +105,9 @@ export async function POST(req: NextRequest) {
     return jsonError(GENERIC_INVALID, 401);
   }
 
+  // รหัสผ่านอย่างเดียวไม่พอสำหรับบัญชีที่เปิด 2 ชั้น
+  if (user.totpEnabledAt) return jsonError("บัญชีนี้เปิดยืนยันตัวตน 2 ชั้นไว้ กรุณาเข้าด้วยรหัสผ่านที่หน้าเข้าสู่ระบบ", 403, { code: "TOTP_REQUIRED" });
+
   // บัญชี LINE ใบนี้ถูกใช้ผูกกับพนักงานคนอื่นไปแล้วหรือยัง
   const taken = await crossOrg("auth:lookup-by-globally-unique-external-id", () =>
     prisma.user.findFirst({

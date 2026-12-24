@@ -50,6 +50,8 @@ export async function POST(req: NextRequest) {
     await consumeEmailCode(check.id);
     await revokeAllForUser(user.id);
     await audit({ userId: user.id, action: "PASSWORD_RESET_BY_EMAIL", ip });
+    // เปิดยืนยัน 2 ชั้นไว้ → ต้องเข้าด้วยรหัสผ่านใหม่ + รหัส 6 หลัก ไม่งั้นใครได้อีเมลไปก็ข้ามชั้นที่สองได้ (TOR แถว 136)
+    if (user.totpEnabledAt) return NextResponse.json({ ok: true, next: "/login" });
     await startSession(user.id, ip, userAgent(req), "LOGIN_SUCCESS");
     return NextResponse.json({ ok: true, next: "/" });
   }

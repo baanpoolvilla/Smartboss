@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
   const user = await crossOrg("auth:lookup-by-globally-unique-external-id", () =>
     prisma.user.findFirst({
       where: { lineUserId, isActive: true },
-      select: { id: true },
+      select: { id: true, totpEnabledAt: true },
     })
   );
 
@@ -70,6 +70,9 @@ export async function POST(req: NextRequest) {
       code: "NOT_LINKED",
     });
   }
+
+  // LINE ข้ามชั้นที่สองไม่ได้ (เหมือนเข้าด้วย Google)
+  if (user.totpEnabledAt) return jsonError("บัญชีนี้เปิดยืนยันตัวตน 2 ชั้นไว้ กรุณาเข้าด้วยรหัสผ่านที่หน้าเข้าสู่ระบบ", 403, { code: "TOTP_REQUIRED" });
 
   const authUser = await establishSession(user.id, ua, ip);
   if (!authUser) return jsonError("บัญชีนี้ถูกปิดใช้งาน", 401);
