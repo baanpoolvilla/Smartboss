@@ -68,6 +68,7 @@ notify() {
 }
 
 if [ "${1:-}" = "--test" ]; then
+  [ -n "$(get ALERT_EMAIL_TO)$(get ALERT_WEBHOOK_URL)$(get ALERT_LINE_TOKEN)" ] || { echo "ยังไม่ได้ตั้งผู้รับ (ALERT_EMAIL_TO) ใน $ENV_FILE" >&2; exit 1; }
   notify "ทดสอบการแจ้งเตือนของ SmartBoss — ได้รับข้อความนี้แปลว่าใช้งานได้" && echo "ส่งแล้ว" || { echo "ส่งไม่สำเร็จ" >&2; exit 1; }
   exit 0
 fi
