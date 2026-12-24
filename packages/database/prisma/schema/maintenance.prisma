@@ -109,6 +109,8 @@ model WorkOrder {
   removedMemberIds      String[]  @default([]) @map("removed_member_ids")
   /// เช็กลิสต์แบบงาน [{ id, text, done, ownerId, doneBy, doneAt }] · null = ไม่มี ปิดงานแบบเดิม
   checklist             Json?
+  /// แท็กที่พิมพ์เอง ไม่เกิน 10 อัน อันละ 30 ตัวอักษร (lib/wo-tags.ts)
+  tags                  String[]  @default([])
   additionalPropertyIds String[]  @map("additional_property_ids")
   /// เปิดจากรีพอต: ข้อความบอกที่มา + ลิงก์กลับไปข้อความต้นทาง (ใบงานอื่นเป็น null)
   sourceLabel           String?   @map("source_label")

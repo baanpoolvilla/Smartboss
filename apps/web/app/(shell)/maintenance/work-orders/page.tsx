@@ -48,7 +48,7 @@ export default async function WorkOrdersPage({
   // ใบค้างเก่าที่ไม่โดนหักไปท้าย · ที่เหลือบอกจำนวนแล้วกดดูต่อ · คนอื่นเห็นเหมือนเดิม
   const recorderLimit = filter === "no-expense" ? Math.max(Number(show) || 0, RECORDER_LIST_STEP) : RECORDER_BOARD_LIMIT;  const _data = await readData("maintenance.woList", { propertyId, filter, show });
   if ("redirect" in _data) redirect(_data.redirect as string);
-  const { showHowto, directory, customStickers, access, formUsers, properties, expenseSet, propCats, doneStubRows, doneFirstIds, hiddenPending, creatorNames, builtRows } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { showHowto, directory, customStickers, access, formUsers, properties, expenseSet, propCats, doneStubRows, doneFirstIds, hiddenPending, creatorNames, builtRows, tagSuggestions } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   const orgId = session.orgId;
 
@@ -75,6 +75,7 @@ export default async function WorkOrdersPage({
     propertyId: o.propertyId,
     additionalPropertyIds: o.additionalPropertyIds,
     assignedTo: o.assignedTo,
+    ...(o.tags?.length ? { tags: o.tags } : {}),
     groupMemberIds: o.groupMemberIds,
     createdBy: o.createdBy,
     createdAtIso: o.createdAt.toISOString(),
@@ -105,6 +106,7 @@ export default async function WorkOrdersPage({
               currentUserId={session.userId}
               canOpenPr={hasPermission(session, MAINT_PERMS.poCreate)}
             />
+              tagSuggestions={tagSuggestions}
           </WoCreateDialog>
         ) : null
       }

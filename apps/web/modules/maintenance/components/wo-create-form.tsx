@@ -1,6 +1,7 @@
 import { Input } from "@smartboss/ui/components/input";
 import { textareaClass } from "@/modules/maintenance/components/ui";
 import { FilePreviewInput } from "@/modules/maintenance/components/photos";
+import { WoTagsInput } from "@/modules/maintenance/components/wo-tags";
 import { WoLinkInputs } from "@/modules/maintenance/components/wo-link-inputs";
 import { MultiPicker, AssigneeAndCc } from "@/modules/maintenance/components/multi-picker";
 import { createWorkOrderAction } from "@/app/(shell)/maintenance/work-orders/actions";
@@ -13,7 +14,7 @@ import { ReportPrefill } from "@/modules/maintenance/components/report-prefill";
 import { WoAdvancedOptions, WoDueDateField, WoPriorityField, WoPrivateToggle, WoRequiredGuard } from "@/modules/maintenance/components/wo-form-fields";
 import { WoCancel, WoCloseOnSaved } from "@/modules/maintenance/components/wo-create-dialog";
 import { InitialAvatar } from "@/modules/maintenance/components/wo-card";
-import { AlignLeft, CalendarDays, House, Paperclip, Type, type LucideIcon } from "lucide-react";
+import { AlignLeft, CalendarDays, House, Paperclip, Tag, Type, type LucideIcon } from "lucide-react";
 import { getTx } from "@/lib/i18n-server";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 
@@ -51,6 +52,7 @@ export async function WorkOrderCreateForm({
   canOpenPr,
   defaultNoExpense = false,
   inDialog = false,
+  tagSuggestions,
 }: {
   sp?: WorkOrderPrefillParams;
   plan?: { assignedTo: string | null; groupMemberIds: string[]; completionRule: string | null; checklist: unknown } | null;
@@ -60,6 +62,8 @@ export async function WorkOrderCreateForm({
   canOpenPr: boolean;
   defaultNoExpense?: boolean;
   inDialog?: boolean;
+  /** แท็กที่บริษัทเคยใช้ */
+  tagSuggestions?: string[];
 }) {
   const tx = await getTx("maint");
   const en = tx.raw("lang") === "en";
@@ -171,6 +175,9 @@ export async function WorkOrderCreateForm({
           <FilePreviewInput name="photos" label={tx.raw("m9")} attachStyle editable videos />
           <WoLinkInputs />
         </div>
+      </Row>
+      <Row icon={Tag}>
+        <WoTagsInput suggestions={tagSuggestions} />
       </Row>
       <div className="pl-8">
         <WoAdvancedOptions canOpenPr={canOpenPr} defaultNoExpense={defaultNoExpense} ccOptions={userOptions}>

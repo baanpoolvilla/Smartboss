@@ -73,6 +73,7 @@ export async function buildBoardRows(
       id: o.id,
       code: o.code,
       title: o.title,
+      ...(o.tags.length > 0 ? { tags: o.tags } : {}),
       description: o.description,
       status: o.status,
       priority: o.priority,

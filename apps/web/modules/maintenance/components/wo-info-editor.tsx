@@ -5,6 +5,7 @@ import { Pencil } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Card } from "@smartboss/ui/components/card";
 import { useTranslations } from "next-intl";
+import { WoTagsInput } from "@/modules/maintenance/components/wo-tags";
 
 const field =
   "w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
@@ -15,12 +16,16 @@ export function WoInfoEditor({
   description,
   priority,
   priorities,
+  tags,
+  tagSuggestions,
   action,
 }: {
   title: string;
   description: string | null;
   priority: string;
   priorities: { value: string; label: string }[];
+  tags: string[];
+  tagSuggestions: string[];
   action: (fd: FormData) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const tx = useTranslations("maint");
@@ -30,7 +35,7 @@ export function WoInfoEditor({
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} data-testid="wo-info-edit" className="mt-2 inline-flex items-center gap-1 text-sm text-[#0F766E] hover:underline">
-        <Pencil className="h-3.5 w-3.5" />{tx.raw("k47")}</button>
+        <Pencil className="h-3.5 w-3.5" />{tx.raw("m1077")}</button>
     );
   }
   return (
@@ -59,6 +64,8 @@ export function WoInfoEditor({
             ))}
           </select>
         </label>
+        <div className="flex flex-col gap-1 text-sm font-medium text-(--ink)">{tx.raw("m1073")}<WoTagsInput defaultTags={tags} suggestions={tagSuggestions} />
+        </div>
         {error && <p className="text-sm text-[#DC2626]">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)} disabled={pending}>{tx.raw("k52")}</Button>

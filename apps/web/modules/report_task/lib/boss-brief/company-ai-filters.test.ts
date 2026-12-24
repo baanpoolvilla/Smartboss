@@ -45,5 +45,16 @@ describe("ตัวกรองแท็ก/หมวด", () => {
     expect(out.rows[0].category).toBe("พูลวิลล่า, แอร์");
     await runCompanyToolForTest("o1", "work_orders", {});
     expect(h.where.OR).toBeUndefined();
+    expect(h.where.tags).toBeUndefined();
+  });
+
+  it("ใบแจ้งซ่อม: กรองตามแท็กบางส่วน ไม่สนตัวพิมพ์ · ไม่มีแท็กตรง = ไม่ได้ใบไหน", async () => {
+    h.orders[0].tags = ["Pump เสีย", "ด่วนลูกค้า"];
+    const out = JSON.parse(await runCompanyToolForTest("o1", "work_orders", { tag: "pump" }));
+    expect(h.where.orgId).toBe("o1");
+    expect(h.where.tags).toEqual({ hasSome: ["Pump เสีย"] });
+    expect(out.rows[0].tags).toBe("Pump เสีย, ด่วนลูกค้า");
+    await runCompanyToolForTest("o1", "work_orders", { tag: "ไม่มีจริง" });
+    expect(h.where.tags).toEqual({ hasSome: [] });
   });
 });

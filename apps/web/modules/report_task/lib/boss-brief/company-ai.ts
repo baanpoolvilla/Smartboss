@@ -320,17 +320,23 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
     }
     case "work_orders": {
       const { from, to } = span(a, ctx, 60);
-      const kw = s(a.keyword, 60), house = s(a.house, 60), st = s(a.status, 20), category = s(a.category, 60);
+      const kw = s(a.keyword, 60), house = s(a.house, 60), st = s(a.status, 20), category = s(a.category, 60), tag = s(a.tag, 60);
       const who = peopleMatching(ctx, s(a.person, 60));
       const props = await prisma.property.findMany({ where: { orgId }, select: { id: true, name: true } });
       const pName = new Map(props.map((p) => [p.id, p.name]));
+      const createdAt = { gte: new Date(`${from}T00:00:00+07:00`), lte: new Date(`${to}T23:59:59+07:00`) };
+      // แท็กค้นบางส่วน/ไม่สนตัวพิมพ์ในฐานข้อมูลตรง ๆ ไม่ได้ — หาแท็กจริงที่ตรงก่อน แล้วกรองด้วยแท็กนั้น · ไม่ตรงเลย = ไม่ได้ใบไหน
+      const tagHits = tag
+        ? [...new Set((await prisma.workOrder.findMany({ where: { orgId, createdAt, tags: { isEmpty: false } }, select: { tags: true } })).flatMap((w) => w.tags))].filter((t) => has(t, tag))
+        : null;
       const rows = await prisma.workOrder.findMany({
         where: {
           orgId,
-          createdAt: { gte: new Date(`${from}T00:00:00+07:00`), lte: new Date(`${to}T23:59:59+07:00`) },
+          createdAt,
+          ...(tagHits ? { tags: { hasSome: tagHits } } : {}),
           ...(st ? { status: st } : {}),
           ...(who ? { assignedTo: { in: [...who] } } : {}),
-          // ใบแจ้งซ่อมไม่มีช่องแท็ก — ใช้หมวดบ้าน/หมวดอุปกรณ์ที่มีอยู่แทน · กรองในฐานข้อมูล ไม่ใช่หลังตัด 400 ใบ
+          // หมวดบ้าน/หมวดอุปกรณ์ · กรองในฐานข้อมูล ไม่ใช่หลังตัด 400 ใบ
           ...(category
             ? {
                 OR: [
@@ -342,7 +348,7 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
         },
         orderBy: { createdAt: "desc" },
         take: 400,
-        select: { id: true, code: true, title: true, status: true, priority: true, propertyId: true, assignedTo: true, dueDate: true, completedAt: true, createdAt: true, autoCreated: true, completionNotes: true, property: { select: { category: { select: { displayName: true } } } }, asset: { select: { category: true } } },
+        select: { id: true, code: true, title: true, tags: true, status: true, priority: true, propertyId: true, assignedTo: true, dueDate: true, completedAt: true, createdAt: true, autoCreated: true, completionNotes: true, property: { select: { category: { select: { displayName: true } } } }, asset: { select: { category: true } } },
       });
       const out = rows
         .filter((w) => has(`${w.title} ${w.code}`, kw) && (!house || has(pName.get(w.propertyId) ?? "", house)))
@@ -351,6 +357,7 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
           code: w.code, title: w.title, house: pName.get(w.propertyId), status: w.status, priority: w.priority, pm: w.autoCreated || undefined,
           to: nameOf(ctx, w.assignedTo), opened: dayOf(w.createdAt), due: dayOf(w.dueDate), done: dayOf(w.completedAt), note: s(w.completionNotes, 120) || undefined,
           category: [w.property?.category?.displayName, w.asset?.category].filter(Boolean).join(", ") || undefined,
+          tags: w.tags?.join(", ") || undefined,
         }));
       return clip(out, `ใบงาน ${from} ถึง ${to}: ${out.length} ใบ`);
     }

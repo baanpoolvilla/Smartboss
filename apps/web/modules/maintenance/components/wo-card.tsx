@@ -10,6 +10,7 @@ import { isCommentNotif, PendingBand, splitNotifTitle, usePendingFor } from "@/m
 import type { NotifCategory } from "@/modules/notifications/types";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { WoTagChips } from "./wo-tags";
 
 /**
  * การ์ดใบแจ้งซ่อมแบบการ์ดงาน (ผู้ใช้ 3/11/2569 "การ์ดอยากให้เป็นแบบของ task ... เอาไปแสดงที่ task ก็เป็นแบบในแจ้งซ่อมเลย")
@@ -45,6 +46,8 @@ export interface WoCardProps {
   title: string;
   place: string | null;
   tags: WoCardTag[];
+  /** แท็กที่คนพิมพ์ใส่ใบ (คนละอย่างกับป้ายประเภทด้านบน) — ไม่มี = ไม่แสดง */
+  userTags?: string[];
   /** low | medium | high | urgent | critical — ใบอัตโนมัติไม่แสดง (ไม่มีใครประเมิน) */
   priority: string;
   autoCreated: boolean;
@@ -305,6 +308,7 @@ export function WoCard(p: WoCardProps) {
               </p>
             )}
             {p.subline && <div className="mt-0.5 text-[11px] text-(--ink-soft)">{p.subline}</div>}
+            <WoTagChips tags={p.userTags} className="mt-1" />
           </div>
         </div>
 

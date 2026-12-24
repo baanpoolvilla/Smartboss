@@ -179,6 +179,10 @@
           "category": {
             "type": "string",
             "description": "หมวดบ้านหรือหมวดอุปกรณ์ (บางส่วนก็ได้) เช่น แอร์"
+          },
+          "tag": {
+            "type": "string",
+            "description": "แท็กที่ติดไว้กับใบแจ้งซ่อม (บางส่วนก็ได้)"
           }
         },
         "additionalProperties": false

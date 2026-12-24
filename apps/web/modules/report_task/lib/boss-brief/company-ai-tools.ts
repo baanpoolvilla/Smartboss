@@ -29,6 +29,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
   fn("work_orders", "ใบแจ้งซ่อม / PM ของบ้าน: เรื่องอะไร บ้านไหน ใครรับ สถานะ กำหนดเสร็จ", {
     from: day, to: day, status: str("open | in_progress | completed | cancelled | ว่าง=ทั้งหมด"), keyword: str("คำในหัวข้อ/เลขใบ"), house: str("ชื่อบ้าน"), person: str("ชื่อผู้รับผิดชอบ"),
     category: str("หมวดบ้านหรือหมวดอุปกรณ์ (บางส่วนก็ได้) เช่น แอร์"),
+    tag: str("แท็กที่ติดไว้กับใบแจ้งซ่อม (บางส่วนก็ได้)"),
   }),
   fn("purchases_expenses", "ใบสั่งซื้อ (PR/PO) และค่าใช้จ่ายซ่อมบำรุง: ซื้ออะไร เท่าไร บ้านไหน รวมยอด", { from: day, to: day, keyword: str("คำในรายการ"), house: str("ชื่อบ้าน") }),
   fn("money_requests", "คำขอเบิกเงิน / เงินทดรอง / OT / เงินสดย่อย: ใครขอ เท่าไร อนุมัติหรือยัง", {

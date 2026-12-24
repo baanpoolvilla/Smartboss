@@ -76,6 +76,7 @@
 | house | string | ชื่อบ้าน |
 | person | string | ชื่อผู้รับผิดชอบ |
 | category | string | หมวดบ้านหรือหมวดอุปกรณ์ (บางส่วนก็ได้) เช่น แอร์ |
+| tag | string | แท็กที่ติดไว้กับใบแจ้งซ่อม (บางส่วนก็ได้) |
 
 ## purchases_expenses
 

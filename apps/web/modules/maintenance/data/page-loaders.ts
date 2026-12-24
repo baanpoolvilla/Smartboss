@@ -3,7 +3,7 @@ import { hasPermission, type OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 import { checklistOnCardIds } from "@/modules/report_task/lib/db/wo-checklist-on-card";
 import { isExpenseBacklog } from "@/modules/maintenance/lib/expense-deadline";
-import { listWorkOrderStubs } from "@/modules/maintenance/data/work-orders";
+import { listWorkOrderStubs, listWorkOrderTags } from "@/modules/maintenance/data/work-orders";
 import { buildBoardRows } from "@/modules/maintenance/data/work-order-board-rows";
 import { ENTITY_LABELS, activityActors, listActivity } from "@/modules/maintenance/data/activity";
 import { loadMonthReceipts } from "@/modules/maintenance/data/expense-receipts";
@@ -153,10 +153,11 @@ function daysUntil(due: Date): number {
 async function workOrderNew(session: OrgSession, params: Params) {
   if (!hasPermission(session, MAINT_PERMS.workorderManage)) return { redirect: "/maintenance/work-orders" as const };
   const pmIds = [params.pmScheduleId, ...(params.pmScheduleIds?.split(",") ?? [])].filter((x): x is string => !!x);
-  const [properties, users, defaultNoExpense] = await Promise.all([
+  const [properties, users, defaultNoExpense, tagSuggestions] = await Promise.all([
     listProperties(session.orgId),
     listOrgUsers(session.orgId),
     pmPlansSkipExpense(session.orgId, pmIds),
+    listWorkOrderTags(session.orgId),
   ]);
   // เปิดใบจากแผน PM: ทีม วิธีปิดงาน และเช็กลิสต์ตามแผน (แก้ในฟอร์มได้)
   const plan = params.pmScheduleId
@@ -168,7 +169,7 @@ async function workOrderNew(session: OrgSession, params: Params) {
   // เห็นช่อง "เปิด PR ต่อเลย" เฉพาะคนที่เปิด PR ได้จริง — ติ๊กแล้วไปต่อหน้า PR
   // ซึ่ง guard ด้วยสิทธิ์เดียวกัน คนที่เปิดไม่ได้ติ๊กไปก็เจอแค่หน้าเด้งกลับ
   const canOpenPr = hasPermission(session, MAINT_PERMS.poCreate);
-  return { redirect: undefined, properties, users, defaultNoExpense, plan, canOpenPr, currentUserId: session.userId };
+  return { redirect: undefined, properties, users, defaultNoExpense, plan, canOpenPr, currentUserId: session.userId, tagSuggestions };
 }
 
 async function expenseEdit(session: OrgSession, params: Params) {
@@ -814,7 +815,9 @@ async function woDetail(session: OrgSession, params: Params) {
   const scoreQueue = await buildScoreQueue(session, (r) => r.target.kind === "work_order" && r.target.id === wo.id);
   // ติ๊กเช็กลิสต์ขึ้นการ์ดบนบอร์ดงานได้หรือไม่ (คิดจากข้อมูลของบริษัท)
   const checklistOnCard = isWorkOrderMember(wo, session.userId) || wo.createdBy === session.userId || canEditTeam ? (await checklistOnCardIds(session.orgId)).has(id) : undefined;
-  return { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue, checklistOnCard };
+  // แท็กแนะนำ — เฉพาะคนที่แก้ใบได้ (เงื่อนไขเดียวกับ updateWorkOrderInfoAction)
+  const tagSuggestions = (canManage || wo.createdBy === session.userId) && wo.status !== "cancelled" ? await listWorkOrderTags(orgId) : [];
+  return { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue, checklistOnCard, tagSuggestions };
 }
 
 async function assetsList(session: OrgSession, params: Params) {
@@ -1361,7 +1364,7 @@ async function woList(session: OrgSession, params: Params) {
   const access = await workOrderAccess(session);
   const tracking = await loadExpenseTracking(orgId);
   // ฟอร์มสร้างใบงานในหน้าต่างซ้อน — โหลดรายชื่อมากับบอร์ดเลย กดแล้วเด้งทันที
-  const formUsers = canCreate ? await listOrgUsers(orgId) : [];
+  const [formUsers, tagSuggestions] = canCreate ? await Promise.all([listOrgUsers(orgId), listWorkOrderTags(orgId)]) : [[], []];
 
   const [stubs, properties, expenseSet, propCats] = await Promise.all([
     isFilterMode ? Promise.resolve([]) : listWorkOrderStubs(orgId, { propertyId, access }),
@@ -1419,7 +1422,7 @@ async function woList(session: OrgSession, params: Params) {
     tracking,
     session.userId,
   );
-  return { showHowto, directory, customStickers, access, formUsers, properties, expenseSet, propCats, doneStubRows, doneFirstIds, hiddenPending, creatorNames, builtRows };
+  return { showHowto, directory, customStickers, access, formUsers, properties, expenseSet, propCats, doneStubRows, doneFirstIds, hiddenPending, creatorNames, builtRows, tagSuggestions };
 }
 
 export const maintenanceLoaders = {

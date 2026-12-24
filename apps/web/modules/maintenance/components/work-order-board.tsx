@@ -27,6 +27,8 @@ export interface BoardOrder {
   /** เลขที่ให้คนอ่าน เช่น WO-2569-0001 — ใช้อ้างถึงกันทางโทรศัพท์/LINE */
   code: string;
   title: string;
+  /** แท็กของใบ (ไม่มี = ไม่ส่ง) */
+  tags?: string[];
   description: string | null;
   status: string;
   priority: string;
@@ -87,7 +89,7 @@ export interface BoardOrder {
 /** แถวเบาของใบในคอลัมน์เสร็จแล้ว — พอสำหรับนับและกรอง ข้อมูลการ์ดโหลดตอนจะแสดง */
 export type BoardStub = Pick<BoardOrder, "id" | "propertyId" | "additionalPropertyIds" | "assignedTo" | "groupMemberIds" | "createdBy"> &
   /** ค้นหาบนบอร์ด — ไม่มี (ข้อมูลเก่าในแคช) = ค้นไม่เจอใบนั้นเท่านั้น ไม่พัง */
-  Partial<Pick<BoardOrder, "code" | "title" | "createdAtIso" | "completedAtIso" | "isPm">>;
+  Partial<Pick<BoardOrder, "code" | "title" | "tags" | "createdAtIso" | "completedAtIso" | "isPm">>;
 
 
 const NO_STUBS: BoardStub[] = [];
@@ -327,6 +329,7 @@ function OrderCard({
       href={`/maintenance/work-orders/${wo.id}`}
       code={wo.code}
       title={wo.title}
+      userTags={wo.tags}
       place={propertyName || null}
       tags={[
         ...(wo.isPm ? [{ label: "PM", bg: "#7c3aed" }] : []),
@@ -883,7 +886,7 @@ export function WorkOrderBoard({
     const byText = !q
       ? byPerson
       : byPerson.filter((w) =>
-          [w.title, w.code, ...[w.propertyId, ...w.additionalPropertyIds].map((id) => propertyNames[id])].some((t) => !!t && t.toLowerCase().includes(q)),
+          [w.title, w.code, ...(w.tags ?? []), ...[w.propertyId, ...w.additionalPropertyIds].map((id) => propertyNames[id])].some((t) => !!t && t.toLowerCase().includes(q)),
         );
     if (houseId) {
       return byText.filter(

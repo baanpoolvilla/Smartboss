@@ -4,6 +4,7 @@ import { prisma, Prisma } from "@smartboss/database";
 import { withActor } from "@/lib/audit-actor";
 
 import { nextWorkOrderCode } from "@/lib/document-code";
+import { rankWoTags } from "@/modules/maintenance/lib/wo-tags";
 import {
   workOrderVisibilityWhere,
   type WorkOrderAccess,
@@ -77,6 +78,7 @@ export function listWorkOrderStubs(orgId: string, f: WorkOrderFilters = {}) {
       // ค้นหาบนบอร์ด (ชื่อหัวข้อ / เลขใบ) ต้องรวมคอลัมน์เสร็จแล้วที่ส่งมาแค่แถวเบาด้วย
       code: true,
       title: true,
+      tags: true,
       status: true,
       reviewState: true,
       requiresExpense: true,
@@ -91,6 +93,17 @@ export function listWorkOrderStubs(orgId: string, f: WorkOrderFilters = {}) {
       pmScheduleIds: true,
     },
   });
+}
+
+/** แท็กที่บริษัทเคยใช้ (แนะนำในฟอร์ม) — ไม่เอาจากใบส่วนตัว คนอื่นต้องไม่เห็น */
+export async function listWorkOrderTags(orgId: string): Promise<string[]> {
+  const rows = await prisma.workOrder.findMany({
+    where: { orgId, isPrivate: false, tags: { isEmpty: false } },
+    select: { tags: true },
+    orderBy: { createdAt: "desc" },
+    take: 500,
+  });
+  return rankWoTags(rows);
 }
 
 export function getWorkOrder(orgId: string, id: string) {
@@ -185,6 +198,8 @@ export interface WorkOrderInput {
   memberDueDates?: Record<string, string>;
   /** เช็กลิสต์ (ไม่บังคับ) — ว่าง = ไม่มี */
   checklist?: { id: string; text: string; done: boolean; ownerId: string | null }[];
+  /** ผ่าน cleanWoTags แล้ว */
+  tags?: string[];
   additionalPropertyIds?: string[];
   pmScheduleId?: string | null;
   pmScheduleIds?: string[];
@@ -272,6 +287,7 @@ export function createWorkOrder(orgId: string, data: WorkOrderInput) {
         completionRule: data.completionRule ?? null,
         ...(data.memberDueDates && Object.keys(data.memberDueDates).length > 0 ? { memberDueDates: data.memberDueDates } : {}),
         ...(data.checklist && data.checklist.length > 0 ? { checklist: data.checklist } : {}),
+        tags: data.tags ?? [],
         additionalPropertyIds: data.additionalPropertyIds ?? [],
         pmScheduleId: data.pmScheduleId ?? null,
         pmScheduleIds: data.pmScheduleIds ?? [],

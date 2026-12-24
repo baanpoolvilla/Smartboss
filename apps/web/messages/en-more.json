@@ -178,7 +178,7 @@
     "m173": "All properties",
     "m174": "All in ",
     "m175": "Search orders",
-    "m176": "Search by title, order number or property",
+    "m176": "Search by title, order number, property or tag",
     "m177": "Clear search",
     "m178": "Filters ({p0} on)",
     "m179": "Filters",
@@ -1074,6 +1074,12 @@
     "m1068": "Overdue: points are lost{p0} at 00:05 the next night (same as an overdue maintenance order)",
     "m1069": "Reminder every morning at 08:05, in the app and on LINE",
     "m1070": "Shows how many costs are waiting, and which are due soon or overdue",
-    "m1071": "Choose at least 1 person to record costs before saving"
+    "m1071": "Choose at least 1 person to record costs before saving",
+    "m1072": "Remove tag {p0}",
+    "m1073": "Tags",
+    "m1074": "Tags (optional): type and press Enter",
+    "m1075": "All {p0} tags used",
+    "m1076": "Used before:",
+    "m1077": " Edit title / details / tags / urgency"
   }
 }

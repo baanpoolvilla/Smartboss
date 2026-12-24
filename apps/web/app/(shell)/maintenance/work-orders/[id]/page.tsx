@@ -35,6 +35,7 @@ import { returnStatusMeta } from "@/modules/maintenance/data/equipment-returns";
 import { poItemsFromJson, poStatusMeta } from "@/modules/maintenance/lib/po";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { priorityLabel, PRIORITY_ORDER } from "@/modules/maintenance/lib/priority";
+import { WoTagChips } from "@/modules/maintenance/components/wo-tags";
 import { WoInfoEditor } from "@/modules/maintenance/components/wo-info-editor";
 import { InfoRow, SectionCard } from "@/modules/maintenance/components/ui";
 import { PhotoStrip } from "@/modules/maintenance/components/photos";
@@ -117,7 +118,7 @@ export default async function WorkOrderDetailPage({
   const data = await readData("maintenance.workOrder", { id });
   if ("redirect" in data) redirect(data.redirect as string);
   if ("notFound" in data) notFound();
-  const { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue, checklistOnCard } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
+  const { pmMissedPoints, wo, canManage, canEditPhotos, waitingOnGroup, groupAll, viewerDue, canChangeStatus, canSeePo, seeOwnPoStatus, canOpenPoHere, mentionPeople, isSuperAdmin, isTechnicianOnly, properties, asset, comments, linkedPos, openReturns, propNames, names, uploadLink, hasExpense, canEditProperties, pmForExpense, pr, overdue, isOpenOrRunning, lastDueChange, ownerId, dueBoss, isOpenNow, scoreChip, deleteDocked, pastDue, canEditTeam, teamUsers, checkItems, isGroupWo, sharedWo, myItems, checklistReady, checklistViews, checklistHint, dueRequestViews, tracking, canRecordExpense, expenseOn, reviewPassText, pmReview, settleReview, settleInfo, expenseHeld, expenseDue, expenseRequestViews, canSeeExpense, expenseTotal, closerDraft, expenseBatches, expenseRequestLinks, expenseRecorderNames, externalUrls, externalNotes, scoreQueue, checklistOnCard, tagSuggestions } = data as Exclude<typeof data, { redirect: unknown } | { notFound: unknown }>;
   const recordExpenseHref = `/maintenance/expenses/new?workOrderId=${id}${pmForExpense ? `&pmScheduleId=${pmForExpense}` : ""}${fromTasks ? "&from=tasks" : ""}`;
 
   const host = (await headers()).get("host") ?? "localhost:3000";
@@ -225,12 +226,15 @@ export default async function WorkOrderDetailPage({
             {wo.description ? <LinkedText text={wo.description} /> : <span className="text-(--ink-soft)">ไม่มีรายละเอียด</span>}
           </div>
           {(canManage || wo.createdBy === session.userId) && wo.status !== "cancelled" && (
+          <WoTagChips tags={wo.tags} className="mt-2" />
             <WoInfoEditor
               title={wo.title}
               description={wo.description ?? null}
               priority={wo.priority}
               priorities={PRIORITY_ORDER.map((v) => ({ value: v, label: priorityLabel(v) }))}
               action={updateWorkOrderInfoAction.bind(null, wo.id)}
+              tags={wo.tags ?? []}
+              tagSuggestions={tagSuggestions}
             />
           )}
         </div>

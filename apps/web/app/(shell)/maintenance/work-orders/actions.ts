@@ -1,6 +1,7 @@
 "use server";
 
 import { appendLinks } from "@/modules/maintenance/lib/wo-links";
+import { cleanWoTags } from "@/modules/maintenance/lib/wo-tags";
 import { putWoFiles } from "@/modules/maintenance/lib/wo-media-store";
 import { roundDockRefId } from "@/modules/maintenance/lib/pm-rounds";
 import { createHash, randomUUID } from "node:crypto";
@@ -222,6 +223,7 @@ export async function createWorkOrderAction(formData: FormData) {
     completionRule,
     memberDueDates,
     checklist,
+    tags: cleanWoTags(formData.getAll("tags")),
     createdBy: s.userId,
     ccUserIds: cc,
     assetId: d.assetId || null,
@@ -1311,7 +1313,7 @@ export async function replaceWoPhotoAction(workOrderId: string, kind: WoPhotoKin
   revalidatePath(`/maintenance/work-orders/${workOrderId}`);
 }
 
-/** แก้หัวข้อ / รายละเอียด / ความเร่งด่วน ของใบงานที่สร้างแล้ว (พิมพ์ผิดแล้วแก้ไม่ได้ — 15/12/2569) · เก่า→ใหม่ลง Log */
+/** แก้หัวข้อ / รายละเอียด / แท็ก / ความเร่งด่วน ของใบงานที่สร้างแล้ว (พิมพ์ผิดแล้วแก้ไม่ได้ — 15/12/2569) · เก่า→ใหม่ลง Log */
 export async function updateWorkOrderInfoAction(workOrderId: string, formData: FormData): Promise<{ ok: boolean; error?: string }> {
   const s = await requireOrg();
   const wo = await getWorkOrder(s.orgId, workOrderId);
@@ -1325,15 +1327,19 @@ export async function updateWorkOrderInfoAction(workOrderId: string, formData: F
   const description = tidyThaiMarks(String(formData.get("description") ?? "").trim()).slice(0, 4000) || null;
   const pr = String(formData.get("priority") ?? wo.priority);
   const priority = ["urgent", "high", "medium", "low"].includes(pr) ? pr : wo.priority;
-  if (title === wo.title && description === (wo.description ?? null) && priority === wo.priority) return { ok: true };
-  await updateWorkOrder(s.orgId, workOrderId, { title, description, priority });
+  // ฟอร์มที่ไม่มีช่องแท็ก = คงแท็กเดิม
+  const tags = formData.has("tags") ? cleanWoTags(formData.getAll("tags")) : wo.tags;
+  const tagsChanged = tags.join("\n") !== wo.tags.join("\n");
+  if (title === wo.title && description === (wo.description ?? null) && priority === wo.priority && !tagsChanged) return { ok: true };
+  await updateWorkOrder(s.orgId, workOrderId, { title, description, priority, ...(tagsChanged ? { tags } : {}) });
   const diff: string[] = [];
   if (title !== wo.title) diff.push("หัวข้อ");
   if (description !== (wo.description ?? null)) diff.push("รายละเอียด");
   if (priority !== wo.priority) diff.push("ความเร่งด่วน");
+  if (tagsChanged) diff.push("แท็ก");
   await woLog(s, wo, "update", `แก้${diff.join("/")}ของ`, {
-    from: { title: wo.title, description: wo.description, priority: wo.priority },
-    to: { title, description, priority },
+    from: { title: wo.title, description: wo.description, priority: wo.priority, ...(tagsChanged ? { tags: wo.tags } : {}) },
+    to: { title, description, priority, ...(tagsChanged ? { tags } : {}) },
   });
   revalidatePath(`/maintenance/work-orders/${workOrderId}`);
   revalidatePath("/maintenance/work-orders");

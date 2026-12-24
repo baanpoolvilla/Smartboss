@@ -26,7 +26,7 @@ export default async function NewWorkOrderPage({
   const sp = await searchParams;
   const data = await readData("maintenance.workOrderNew", { pmScheduleId: sp.pmScheduleId, pmScheduleIds: sp.pmScheduleIds });
   if (data.redirect !== undefined) redirect(data.redirect);
-  const { properties, users, defaultNoExpense, plan, canOpenPr, currentUserId } = data;
+  const { properties, users, defaultNoExpense, plan, canOpenPr, currentUserId, tagSuggestions } = data;
 
   return (
     <AppScaffold
@@ -41,6 +41,7 @@ export default async function NewWorkOrderPage({
           plan={plan}
           properties={properties}
           users={users}
+          tagSuggestions={tagSuggestions}
           currentUserId={currentUserId}
           canOpenPr={canOpenPr}
           defaultNoExpense={defaultNoExpense}
