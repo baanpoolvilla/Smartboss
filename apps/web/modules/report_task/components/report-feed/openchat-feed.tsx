@@ -26,6 +26,7 @@ import { canSeeReportTopic } from "@/modules/report_task/lib/permissions";
 import { unreadSnapshot } from "@/modules/report_task/lib/report-unread";
 import { useScrollToLinked } from "@/modules/report_task/lib/use-scroll-to-linked";
 import { useOpenAtUnread } from "@/modules/report_task/lib/use-open-at-unread";
+import { LightPostRow, useFeedBodies } from "@/modules/report_task/components/shared/feed-window-sync";
 import { groupByDay } from "@/modules/report_task/lib/format";
 import {
   htmlEditorToBulletsText,
@@ -395,7 +396,9 @@ export function OpenchatFeed({
     }
   }
 
-  useOpenAtUnread(scrollRef, topic.id, !!highlightPostId);
+  // FEED_WINDOW: ห้องที่เนื้อหาชุดแรกมาครบแล้ว (ปิดสวิตช์ = ครบตั้งแต่แรก) — มาครบแล้วจัดตำแหน่งอีกรอบ
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  useOpenAtUnread(scrollRef, openedFor === topic.id ? topic.id : `${topic.id}:loading`, !!highlightPostId);
 
   const prevCount = useRef(messages.length);
   useEffect(() => {
@@ -523,6 +526,16 @@ export function OpenchatFeed({
   const olderCount = Math.max(0, messages.length - visibleCount);
   const visibleMessages = olderCount > 0 ? messages.slice(olderCount) : messages;
   const dayGroups = groupByDay(visibleMessages, (m) => m.createdAt);
+  // FEED_WINDOW: เนื้อหาโหลดเฉพาะโพสต์ของข้อความที่กาง (ดู report-feed.tsx)
+  const [olderWanted, setOlderWanted] = useState(false);
+  const lightIds = new Set(topicPosts.filter((p) => p.light).map((p) => p.id));
+  const olderPostIds = new Set(messages.slice(Math.max(0, olderCount - PAGE_SIZE), olderCount).map((m) => m.postId));
+  const visiblePostIds = new Set(visibleMessages.map((m) => m.postId));
+  const nextOlderReady = lightIds.size === 0 || ![...olderPostIds].some((id) => lightIds.has(id));
+  const bodiesReady = lightIds.size === 0 || ![...visiblePostIds].some((id) => lightIds.has(id));
+  useFeedBodies(lightIds.size === 0 ? [] : topicPosts.filter((p) => visiblePostIds.has(p.id) || (olderWanted && olderPostIds.has(p.id))));
+  if (bodiesReady && openedFor !== topic.id) setOpenedFor(topic.id);
+  if (olderWanted && countedTopicId !== topic.id) setOlderWanted(false);
 
   const anchorFromBottomRef = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -537,10 +550,20 @@ export function OpenchatFeed({
     const el = scrollRef.current;
     if (!el) return;
     if (el.scrollTop < LOAD_OLDER_PX && olderCount > 0 && anchorFromBottomRef.current == null) {
+      if (!nextOlderReady) {
+        setOlderWanted(true);
+        return;
+      }
+      setOlderWanted(false);
       anchorFromBottomRef.current = el.scrollHeight - el.scrollTop;
       setVisibleCount((n) => n + PAGE_SIZE);
     }
   }
+
+  useEffect(() => {
+    if (olderWanted && nextOlderReady) handleFeedScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ต่อชุดเก่าครั้งเดียวตอนเนื้อหามาครบ
+  }, [olderWanted, nextOlderReady]);
 
   // "ข้อความใหม่" divider, frozen per room (same idea as the Thread feed):
   // opening a room clears its unread almost immediately, so we snapshot the
@@ -580,6 +603,18 @@ export function OpenchatFeed({
                   !!prev &&
                   prev.authorId === m.authorId &&
                   new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() < GROUP_WINDOW_MS;
+                if (lightIds.has(m.postId)) {
+                  return (
+                    <Fragment key={m.id}>
+                      {m.id === newDividerBeforeId && (
+                        <div data-unread-marker>
+                          <NewMessagesDivider />
+                        </div>
+                      )}
+                      <div className="px-5 py-1.5"><LightPostRow /></div>
+                    </Fragment>
+                  );
+                }
                 return (
                   // py-0.5 read as "everything's one continuous block" once
                   // someone sent 3+ messages in a row — barely 4px separated

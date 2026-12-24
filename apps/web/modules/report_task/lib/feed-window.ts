@@ -89,6 +89,8 @@ function checkWrite(write: unknown): asserts write is FeedWrite {
     for (const k of Object.keys(w)) if (k !== "add" && k !== "edit" && k !== "remove") throw new FeedWriteError(`${list}: ไม่รับ ${k}`);
     const { add = [], edit = [], remove = [] } = w as ListWrite;
     if (!isItems(add) || !isItems(remove) || !Array.isArray(edit)) throw new FeedWriteError(`${list}: รูปแบบไม่ถูกต้อง`);
+    // โพสต์ย่อ (feed-index.ts) ไม่มีเนื้อหา ห้ามกลายเป็นของจริง
+    if (add.some((x) => x.light)) throw new FeedWriteError(`${list}: เพิ่มแบบย่อไม่ได้`);
     if (!edit.every((e) => isObj(e) && isItem(e.base) && isItem(e.mine) && e.base.id === e.mine.id)) throw new FeedWriteError(`${list}: การแก้ต้องมีฉบับก่อนแก้`);
     const ids = [...add.map((x) => x.id), ...edit.map((e) => e.mine.id), ...remove.map((x) => x.id)];
     if (new Set(ids).size !== ids.length) throw new FeedWriteError(`${list}: id ซ้ำในคำขอเดียวกัน`);

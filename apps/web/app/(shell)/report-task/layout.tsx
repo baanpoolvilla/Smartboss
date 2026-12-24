@@ -57,7 +57,7 @@ export default async function ReportTaskLayout({
   const canOpenWorkOrder = mayOpenWorkOrder && maintenanceOn;
 
   return (
-    <ReportTaskScaffold currentUser={currentUser} canOpenWorkOrder={canOpenWorkOrder} draftScope={`${session.orgId}:${session.userId}`}>
+    <ReportTaskScaffold currentUser={currentUser} canOpenWorkOrder={canOpenWorkOrder} draftScope={`${session.orgId}:${session.userId}`} feedWindow={process.env.FEED_WINDOW === "1"}>
       {children}
     </ReportTaskScaffold>
   );

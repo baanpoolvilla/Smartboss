@@ -37,6 +37,7 @@ export function ReportTaskScaffold({
   currentUser,
   canOpenWorkOrder = false,
   draftScope,
+  feedWindow = false,
   children,
 }: {
   /** ผู้ใช้ที่ล็อกอิน — ประกอบจาก core.users ที่ layout ฝั่งเซิร์ฟเวอร์ */
@@ -44,6 +45,8 @@ export function ReportTaskScaffold({
   canOpenWorkOrder?: boolean;
   /** บริษัท:ผู้ใช้ — กุญแจของงานที่ยังบันทึกไม่ผ่านซึ่งเก็บไว้ในเครื่อง (TaskSync) ไม่ให้ข้ามบริษัท/ข้ามคน */
   draftScope?: string;
+  /** FEED_WINDOW=1 — ฟีดรายงานโหลดเนื้อหาเฉพาะโพสต์ที่เลื่อนไปถึง (TOR แถว 153) */
+  feedWindow?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -123,7 +126,7 @@ export function ReportTaskScaffold({
     <AppBarLeadingProvider>
       {/* ตัวเติมข้อมูลให้ store ฝั่ง client — ต้องอยู่ระดับโมดูล ไม่ใช่รายหน้า
           ไม่งั้นจะโหลดใหม่ทุกครั้งที่เปลี่ยนหน้า */}
-      <StoreHydrator />
+      <StoreHydrator feedWindowScope={feedWindow ? draftScope : undefined} />
       <TaskSync draftScope={draftScope} />
       <ReopenDueDialog />
       <TourOverlay />

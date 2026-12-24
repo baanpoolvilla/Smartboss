@@ -159,6 +159,8 @@ export interface ReportPostFields {
 
 export interface ReportPost extends ReportPostFields {
   id: string;
+  /** โพสต์ย่อ (FEED_WINDOW=1, lib/feed-index.ts) — ยังไม่มีเนื้อหา ห้ามวาดเป็นการ์ด · ปิดสวิตช์ = ไม่มีวันเจอ */
+  light?: true;
   topicId: string;
   authorId: string;
   createdAt: string;

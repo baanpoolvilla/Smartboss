@@ -11,6 +11,7 @@ import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { syncStickerUsageFromServer, useStickerUsageStore } from "@/modules/report_task/store/sticker-usage-store";
 
 import { ServerStoreSync } from "./server-store-sync";
+import { FeedWindowSync } from "./feed-window-sync";
 import { StaleActionNotifSweeper } from "./stale-action-notif-sweeper";
 import { useStickerStore } from "@/modules/report_task/store/sticker-store";
 import { usePenaltySettingsStore } from "@/modules/report_task/store/penalty-settings-store";
@@ -71,7 +72,8 @@ import { ReportOutboxReconciler } from "@/modules/report_task/lib/report-outbox"
 const MEDIUM_POLL_MS = 15_000;
 const SLOW_POLL_MS = 60_000;
 
-export function StoreHydrator() {
+/** feedWindowScope = "บริษัท:ผู้ใช้" เมื่อเปิด FEED_WINDOW · ไม่ส่ง = โหลดฟีดรายงานครบทั้งก้อนแบบเดิม */
+export function StoreHydrator({ feedWindowScope }: { feedWindowScope?: string } = {}) {
   useEffect(() => {
     useDashboardLayoutStore.persist.rehydrate();
     useCalendarVisibilityStore.persist.rehydrate();
@@ -89,6 +91,20 @@ export function StoreHydrator() {
       })
       .catch(() => {});
   }, []);
+
+  const reportFeedSync = (
+    <ServerStoreSync
+      apiKey="report-feed"
+      store={useReportFeedStore}
+      select={(s) => ({ topics: s.topics, posts: s.posts, albums: s.albums, pinnedLinks: s.pinnedLinks, submitterGroups: s.submitterGroups })}
+      // Normalized, not spread straight in — a row written by something
+      // other than this store (the demo seeding script, an older build) can
+      // be missing an array field that every reader treats as always
+      // present, and one such row crashes the whole รายงาน page during
+      // render. See normalizeReportFeedSlice for the full reasoning.
+      apply={(s, slice) => ({ ...s, ...normalizeReportFeedSlice(slice), loaded: true })}
+    />
+  );
 
   return (
     <>
@@ -278,17 +294,7 @@ export function StoreHydrator() {
         select={(s) => s.topics}
         apply={(s, topics) => ({ ...s, topics })}
       />
-      <ServerStoreSync
-        apiKey="report-feed"
-        store={useReportFeedStore}
-        select={(s) => ({ topics: s.topics, posts: s.posts, albums: s.albums, pinnedLinks: s.pinnedLinks, submitterGroups: s.submitterGroups })}
-        // Normalized, not spread straight in — a row written by something
-        // other than this store (the demo seeding script, an older build) can
-        // be missing an array field that every reader treats as always
-        // present, and one such row crashes the whole รายงาน page during
-        // render. See normalizeReportFeedSlice for the full reasoning.
-        apply={(s, slice) => ({ ...s, ...normalizeReportFeedSlice(slice), loaded: true })}
-      />
+      {feedWindowScope ? <FeedWindowSync scope={feedWindowScope} fallback={reportFeedSync} /> : reportFeedSync}
       {/* โพสต์ที่กดส่งแล้วแต่หน้าโหลดใหม่ตัดกลางก่อนถึงเซิร์ฟเวอร์ — ใส่กลับแล้วบันทึกให้ (lib/report-outbox.ts) */}
       <ReportOutboxReconciler />
       <ServerStoreSync

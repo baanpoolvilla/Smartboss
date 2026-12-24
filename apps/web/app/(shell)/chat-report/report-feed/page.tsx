@@ -9,6 +9,7 @@ import { mergedReportRoomFrequency, topicReportFrequency } from "@/modules/repor
 import { ReportFeed } from "@/modules/report_task/components/report-feed/report-feed";
 import { OpenchatFeed } from "@/modules/report_task/components/report-feed/openchat-feed";
 import { ReportAllPostsFeed } from "@/modules/report_task/components/report-feed/report-all-posts-feed";
+import { WholeRoom } from "@/modules/report_task/components/shared/feed-window-sync";
 import { ReportViewSwitcher } from "@/modules/report_task/components/report-feed/report-view-switcher";
 import { BossBriefCard } from "@/modules/report_task/components/report-feed/boss-brief-card";
 import { ReportComplianceBar } from "@/modules/report_task/components/report-feed/report-header";
@@ -727,6 +728,8 @@ function ReportFeedPageInner() {
     markPostsRead(mentionPosts.map((p) => p.id), viewingAsUserId);
   }, [showMentions, mentionPosts, viewingAsUserId, markPostsRead]);
 
+  // FEED_WINDOW: การ์ดของโพสต์ที่ลิงก์ชี้มายังไม่ถูกวาดจนกว่าเนื้อหาจะมา · ปิดสวิตช์ = false เสมอ
+  const highlightLoading = !!highlightPostId && posts.some((p) => p.id === highlightPostId && p.light);
   useEffect(() => {
     if (!highlightPostId) return;
     // When a reply is also targeted, ReportCard's own jumpToQuote effect
@@ -738,7 +741,7 @@ function ReportFeedPageInner() {
     }
     // ไม่จางเองแล้ว — เดิมหายไปใน 2.5 วิ กดมาจากแจ้งเตือนยังไม่ทันรู้ว่าเข้ามาดูโพสต์ไหน
     // ("อยากให้ขึ้นสีค้างไว้จนกว่าจะเปลี่ยนหน้า") ค้างจนกว่าจะเปลี่ยนห้อง/ออกจากหน้า/กดแจ้งเตือนอื่น
-  }, [highlightPostId, highlightReplyId, activeId, postJumpNonce]);
+  }, [highlightPostId, highlightReplyId, activeId, postJumpNonce, highlightLoading]);
 
   // เปลี่ยนห้องแล้ว ไฮไลต์ของห้องเดิมไม่มีความหมาย — ล้าง (จำห้องตอนที่ไฮไลต์ถูกตั้ง ไม่ใช่ทุกครั้งที่ห้องโหลด)
   const highlightRoomRef = useRef<{ post: string; room: string | null } | null>(null);
@@ -1595,6 +1598,7 @@ function ReportFeedPageInner() {
               ) : activeTab === "notes" ? (
                 <NotesTab key={activeTopic.id} topic={activeTopic} />
               ) : (
+                <WholeRoom roomId={activeTopic.id} posts={topicPosts}>
                 <ReportTopicPanels
                   key={activeTab}
                   tab={activeTab}
@@ -1621,6 +1625,7 @@ function ReportFeedPageInner() {
                     setPostJumpNonce((n) => n + 1);
                   }}
                 />
+                </WholeRoom>
               )}
             </div>
           ) : (

@@ -11,6 +11,7 @@ import { filterFieldTriggerClass } from "@/modules/report_task/components/shared
 import { cn } from "@/modules/report_task/lib/utils";
 import { presetRange } from "@/modules/report_task/lib/date-filter";
 import { groupByDay } from "@/modules/report_task/lib/format";
+import { LightPostRow, useFeedBodies } from "@/modules/report_task/components/shared/feed-window-sync";
 import type { ReportPost, ReportTopic } from "@/modules/report_task/store/report-feed-store";
 import { Rows3, SlidersHorizontal, ChevronRight } from "lucide-react";
 
@@ -175,6 +176,12 @@ export function ReportAllPostsFeed({
   }
   const olderCount = Math.max(0, items.length - visibleCount);
   const visibleItems = olderCount > 0 ? items.slice(olderCount) : items;
+  // FEED_WINDOW: เนื้อหาโหลดเฉพาะชุดที่กาง (ดู report-feed.tsx)
+  const [olderWanted, setOlderWanted] = useState(false);
+  const nextOlder = items.slice(Math.max(0, olderCount - PAGE_SIZE), olderCount);
+  const nextOlderReady = !nextOlder.some((p) => p.light);
+  useFeedBodies(olderWanted ? [...visibleItems, ...nextOlder] : visibleItems);
+  const bodiesReady = !visibleItems.some((p) => p.light);
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -193,6 +200,11 @@ export function ReportAllPostsFeed({
     const el = scrollRef.current;
     if (!el) return;
     if (el.scrollTop < LOAD_OLDER_PX && olderCount > 0 && anchorFromBottomRef.current == null) {
+      if (!nextOlderReady) {
+        setOlderWanted(true);
+        return;
+      }
+      setOlderWanted(false);
       anchorFromBottomRef.current = el.scrollHeight - el.scrollTop;
       setVisibleCount((n) => n + PAGE_SIZE);
     }
@@ -208,7 +220,12 @@ export function ReportAllPostsFeed({
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-  }, [items.length]);
+  }, [items.length, bodiesReady]);
+
+  useEffect(() => {
+    if (olderWanted && nextOlderReady) handleScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ต่อชุดเก่าครั้งเดียวตอนเนื้อหามาครบ
+  }, [olderWanted, nextOlderReady]);
 
   const activeFilterCount = (preset !== "all" ? 1 : 0) + (topicFilter.size > 0 ? 1 : 0);
 
@@ -353,6 +370,7 @@ export function ReportAllPostsFeed({
                 <DaySeparator label={reportDayLabel(group.label)} />
                 {group.items.map((p) => {
                   const topic = topicById.get(p.topicId)!;
+                  if (p.light) return <LightPostRow key={p.id} />;
                   return (
                     <ReportCard
                       key={p.id}

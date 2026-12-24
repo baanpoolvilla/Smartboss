@@ -12,6 +12,7 @@ import { answeredAfter, unreadSnapshot, type UnreadSnapshot } from "@/modules/re
 import { useOpenAtUnread } from "@/modules/report_task/lib/use-open-at-unread";
 import { useScrollToLinked } from "@/modules/report_task/lib/use-scroll-to-linked";
 import { groupByDay } from "@/modules/report_task/lib/format";
+import { LightPostRow, useFeedBodies } from "@/modules/report_task/components/shared/feed-window-sync";
 import { ArrowDown, ArrowUp, MessageSquareText, MessagesSquare } from "lucide-react";
 
 const NEAR_BOTTOM_PX = 120;
@@ -143,8 +144,12 @@ export function ReportFeed({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [countedTopicId, setCountedTopicId] = useState(topic.id);
   const [countedLength, setCountedLength] = useState(topicPosts.length);
+  // FEED_WINDOW: เลื่อนถึงยอดแล้วรอเนื้อหาชุดเก่ากว่า · ห้องที่เนื้อหาชุดแรกมาครบแล้ว
+  const [olderWanted, setOlderWanted] = useState(false);
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
 
   if (countedTopicId !== topic.id) {
+    setOlderWanted(false);
     setCountedTopicId(topic.id);
     setCountedLength(topicPosts.length);
     setVisibleCount(PAGE_SIZE);
@@ -173,6 +178,13 @@ export function ReportFeed({
   const shownCount = Math.min(topicPosts.length, visibleCount);
   const olderCount = topicPosts.length - shownCount;
   const visiblePosts = olderCount > 0 ? topicPosts.slice(olderCount) : topicPosts;
+  // FEED_WINDOW: เนื้อหาโหลดเฉพาะชุดที่กาง (+ ชุดเก่ากว่าเมื่อเลื่อนถึงยอด) · ปิดสวิตช์ = ไม่มีโพสต์ย่อ ไม่ทำอะไร
+  const nextOlder = topicPosts.slice(Math.max(0, olderCount - PAGE_SIZE), olderCount);
+  const nextOlderReady = !nextOlder.some((p) => p.light);
+  useFeedBodies(olderWanted ? [...visiblePosts, ...nextOlder] : visiblePosts);
+  const bodiesReady = !visiblePosts.some((p) => p.light);
+  if (bodiesReady && openedFor !== topic.id) setOpenedFor(topic.id);
+  const openKey = bodiesReady || openedFor === topic.id ? topic.id : `${topic.id}:loading`;
 
   // ต่อชุดเก่าแล้วเนื้อหาด้านบนงอกขึ้นมา ถ้าไม่ทำอะไรหน้าจะกระโดด — จำ "ระยะ
   // ห่างจากก้นฟีด" ไว้ก่อนต่อ แล้วเลื่อนกลับมาที่ระยะเดิมหลังวาดเสร็จ สายตา
@@ -186,12 +198,13 @@ export function ReportFeed({
     anchorFromBottomRef.current = null;
   }, [visibleCount]);
 
-  useOpenAtUnread(scrollRef, topic.id, linked);
+  // เนื้อหาชุดแรกมาถึงแล้วค่อยจัดตำแหน่งอีกรอบ (ความสูงเปลี่ยน)
+  useOpenAtUnread(scrollRef, openKey, linked);
   // เปิดมาไม่ใช่ล่างสุด → มีปุ่มลงไปล่าสุดให้ (เลื่อนถึงล่างแล้วหายเอง)
   useEffect(() => {
     const el = scrollRef.current;
     setShowJumpToLatest(!!el && el.scrollHeight - el.scrollTop - el.clientHeight >= NEAR_BOTTOM_PX);
-  }, [topic.id]);
+  }, [openKey]);
 
   const prevCount = useRef(topicPosts.length);
   useEffect(() => {
@@ -219,10 +232,20 @@ export function ReportFeed({
     // ทำให้จอไม่กระโดด ดู useLayoutEffect ข้างบน) กันยิงซ้ำด้วย anchor ที่ยัง
     // ไม่ถูกเคลียร์ ระหว่างที่ชุดก่อนหน้ายังวาดไม่เสร็จ
     if (el.scrollTop < LOAD_OLDER_PX && olderCount > 0 && anchorFromBottomRef.current == null) {
+      if (!nextOlderReady) {
+        setOlderWanted(true); // เนื้อหามาแล้ว effect ด้านล่างต่อให้เอง
+        return;
+      }
+      setOlderWanted(false);
       anchorFromBottomRef.current = el.scrollHeight - el.scrollTop;
       setVisibleCount((n) => n + PAGE_SIZE);
     }
   }
+
+  useEffect(() => {
+    if (olderWanted && nextOlderReady) handleScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ต่อชุดเก่าครั้งเดียวตอนเนื้อหามาครบ
+  }, [olderWanted, nextOlderReady]);
 
   function jumpToLatest() {
     const el = scrollRef.current;
@@ -286,7 +309,7 @@ export function ReportFeed({
                           <NewMessagesDivider />
                         </div>
                       )}
-                      <ReportCard
+                      {p.light ? <LightPostRow /> : <ReportCard
                         post={p}
                         topic={postTopic}
                         highlighted={p.id === highlightPostId}
@@ -300,7 +323,7 @@ export function ReportFeed({
                             ? { label: postTopic.name, onClick: () => onJumpToTopic(postTopic.id) }
                             : undefined
                         }
-                      />
+                      />}
                     </Fragment>
                   );
                 })}

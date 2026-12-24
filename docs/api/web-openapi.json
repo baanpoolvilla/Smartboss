@@ -58939,7 +58939,7 @@
           "report-task"
         ],
         "summary": "ฟีดรายงานแบบถือไม่ครบ (TOR แถว 153) — ดูกติกาใน modules/report_task/lib/feed-window.ts",
-        "description": "ฟีดรายงานแบบถือไม่ครบ (TOR แถว 153) — ดูกติกาใน modules/report_task/lib/feed-window.ts\nปิดอยู่จนกว่าหน้าจอจะรองรับ: เปิดด้วย env FEED_WINDOW=1 เท่านั้น ยังไม่ใส่ในหน้าตั้งค่า\n\n  GET  ?topic=&before=&limit=   โพสต์ล่าสุดทีละชุด\n  GET  ?ids=a,b                 โพสต์ตาม id\n  PUT  { lists, set }           เฉพาะสิ่งที่เปลี่ยน — บันทึกผ่านเส้นทางเดิม (/store/report-feed)\n                                การตรวจรูปแบบ คะแนนสติกเกอร์ และแจ้งเครื่องอื่น จึงเหมือนเดิมทุกอย่าง",
+        "description": "ฟีดรายงานแบบถือไม่ครบ (TOR แถว 153) — ดูกติกาใน modules/report_task/lib/feed-window.ts\nปิดเป็นค่าเริ่มต้น: เปิดด้วย env FEED_WINDOW=1 เท่านั้น ยังไม่ใส่ในหน้าตั้งค่า\n\n  GET  ?index=1                 ห้อง/อัลบั้มครบ + ทุกโพสต์แบบย่อ (feed-index.ts) — หน้าจอเริ่มจากตรงนี้\n  GET  ?since=รุ่น               ส่วนที่เปลี่ยนหลังรุ่นนั้น · 204 = ไม่มี · { reset } = ขาดช่วง ให้ขอ index ใหม่\n  GET  ?topic=&before=&limit=   โพสต์ล่าสุดทีละชุด\n  GET  ?ids=a,b                 โพสต์ตาม id\n  PUT  { lists, set }           เฉพาะสิ่งที่เปลี่ยน — บันทึกผ่านเส้นทางเดิม (/store/report-feed)\n                                การตรวจรูปแบบ คะแนนสติกเกอร์ และแจ้งเครื่องอื่น จึงเหมือนเดิมทุกอย่าง",
         "x-source": "apps/web/app/api/report-task/feed-window/route.ts",
         "security": [
           {
@@ -58989,12 +58989,30 @@
                         "type": "string"
                       },
                       "description": "มีเฉพาะตอนขอด้วย ids"
+                    },
+                    "feed": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "index=1: ห้อง/อัลบั้มครบ และทุกโพสต์แบบย่อ"
+                    },
+                    "empty": {
+                      "type": "boolean",
+                      "description": "index=1: ยังไม่มีฟีด"
+                    },
+                    "deltas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      },
+                      "description": "since: ส่วนที่เปลี่ยนทีละรุ่น (204 = ไม่มีอะไรเปลี่ยน)"
+                    },
+                    "reset": {
+                      "type": "boolean",
+                      "description": "since: ขาดช่วง ให้ขอ index ใหม่"
                     }
                   },
-                  "required": [
-                    "posts"
-                  ],
-                  "description": "ใช้ได้เมื่อเปิด FEED_WINDOW=1 (ปิดอยู่ = 404)"
+                  "description": "ใช้ได้เมื่อเปิด FEED_WINDOW=1 (ปิดอยู่ = 404) · ช่องที่ได้ขึ้นกับวิธีขอ"
                 }
               }
             }
@@ -59038,6 +59056,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "x-schema": {
@@ -59050,7 +59084,7 @@
           "report-task"
         ],
         "summary": "ฟีดรายงานแบบถือไม่ครบ (TOR แถว 153) — ดูกติกาใน modules/report_task/lib/feed-window.ts",
-        "description": "ฟีดรายงานแบบถือไม่ครบ (TOR แถว 153) — ดูกติกาใน modules/report_task/lib/feed-window.ts\nปิดอยู่จนกว่าหน้าจอจะรองรับ: เปิดด้วย env FEED_WINDOW=1 เท่านั้น ยังไม่ใส่ในหน้าตั้งค่า\n\n  GET  ?topic=&before=&limit=   โพสต์ล่าสุดทีละชุด\n  GET  ?ids=a,b                 โพสต์ตาม id\n  PUT  { lists, set }           เฉพาะสิ่งที่เปลี่ยน — บันทึกผ่านเส้นทางเดิม (/store/report-feed)\n                                การตรวจรูปแบบ คะแนนสติกเกอร์ และแจ้งเครื่องอื่น จึงเหมือนเดิมทุกอย่าง",
+        "description": "ฟีดรายงานแบบถือไม่ครบ (TOR แถว 153) — ดูกติกาใน modules/report_task/lib/feed-window.ts\nปิดเป็นค่าเริ่มต้น: เปิดด้วย env FEED_WINDOW=1 เท่านั้น ยังไม่ใส่ในหน้าตั้งค่า\n\n  GET  ?index=1                 ห้อง/อัลบั้มครบ + ทุกโพสต์แบบย่อ (feed-index.ts) — หน้าจอเริ่มจากตรงนี้\n  GET  ?since=รุ่น               ส่วนที่เปลี่ยนหลังรุ่นนั้น · 204 = ไม่มี · { reset } = ขาดช่วง ให้ขอ index ใหม่\n  GET  ?topic=&before=&limit=   โพสต์ล่าสุดทีละชุด\n  GET  ?ids=a,b                 โพสต์ตาม id\n  PUT  { lists, set }           เฉพาะสิ่งที่เปลี่ยน — บันทึกผ่านเส้นทางเดิม (/store/report-feed)\n                                การตรวจรูปแบบ คะแนนสติกเกอร์ และแจ้งเครื่องอื่น จึงเหมือนเดิมทุกอย่าง",
         "x-source": "apps/web/app/api/report-task/feed-window/route.ts",
         "security": [
           {
@@ -59070,6 +59104,10 @@
                     },
                     "version": {
                       "type": "number"
+                    },
+                    "changed": {
+                      "type": "boolean",
+                      "description": "false = ไม่มีอะไรให้บันทึก รุ่นที่ได้เป็นของคนอื่น"
                     },
                     "skipped": {
                       "type": "array",
@@ -59095,7 +59133,8 @@
                   },
                   "required": [
                     "ok",
-                    "version"
+                    "version",
+                    "changed"
                   ]
                 }
               }
