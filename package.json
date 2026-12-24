@@ -22,7 +22,10 @@
     "wf:sync": "tsx packages/workforce/db/src/cli/sync-smartboss.ts",
     "wf:api": "node apps/workforce-api/dist/main.js",
     "wf:worker": "node apps/workforce-worker/dist/main.js",
-    "wf:gateway": "node apps/workforce-device-gateway/dist/main.js"
+    "wf:gateway": "node apps/workforce-device-gateway/dist/main.js",
+    "openapi:web": "node scripts/gen-openapi-web.mjs",
+    "openapi:workforce": "tsx scripts/gen-openapi-workforce.mjs",
+    "openapi:check": "node scripts/gen-openapi-web.mjs --check && tsx scripts/gen-openapi-workforce.mjs --check"
   },
   "devDependencies": {
     "@swc/core": "^1.10.7",

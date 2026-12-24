@@ -103,7 +103,7 @@ export interface RouteDefinition {
  * Route registry — แหล่งความจริงเดียวของ API surface ใน Phase 1
  *
  * ใช้ 3 ทาง:
- *   1. generate OpenAPI (`emit-openapi`)
+ *   1. generate OpenAPI (`pnpm openapi:workforce`)
  *   2. `permission-coverage.test.ts` ตรวจว่าไม่มี route ที่ลืมประกาศสิทธิ์
  *   3. `authorization.test.ts` วนสร้าง negative test อัตโนมัติจากรายการนี้
  */

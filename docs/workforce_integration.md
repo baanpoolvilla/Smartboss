@@ -360,7 +360,7 @@ node scripts/device-sim.mjs info                               # ค่าที
   ผลลงเวลาจึงยังขึ้นขาดงาน (HANDOFF ข้อ 6.3)
 - **สลิปยังเป็น JSON ยังไม่มี PDF** และแบบยื่นราชการยังไม่มี formatter
 - ยังไม่มีหน้าจอสำหรับ: ลา/OT, roster, การแก้ไขผลลงเวลา, ผูกลายนิ้วมือ
-  (API มีครบแล้ว — ดู `docs/api/openapi.json` 93 เส้นทาง)
+  (API มีครบแล้ว — ดู `docs/api/workforce-openapi.json` สร้างด้วย `pnpm openapi:workforce`)
 
 ---
 

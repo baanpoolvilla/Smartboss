@@ -81,14 +81,22 @@ export function installAuthFetch(expired: () => void): void {
   onExpired = expired;
   if (installed || typeof window === "undefined") return;
   installed = true;
-  const original = window.fetch.bind(window);
+  const send = window.fetch.bind(window);
+  // ตัวจำกัดคำขอ (lib/api-rate-limit.ts) ตอบก่อนคำขอเริ่มทำงาน ส่งซ้ำจึงไม่บันทึกสองครั้ง — รอ 1–2 วินาทีแล้วลองใหม่หนึ่งครั้ง
+  const original = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const again = input instanceof Request ? input.clone() : input;
+    const res = await send(input, init);
+    if (res.status !== 429 || !res.headers.has("x-sb-rate-limited")) return res;
+    await new Promise((resolve) => setTimeout(resolve, 1000 + Math.random() * 1000));
+    return send(again, init);
+  };
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
     const sameOrigin = url.origin === window.location.origin;
     const action = sameOrigin && isServerAction(input, init);
     const guarded = action || (sameOrigin && url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/auth/"));
-    if (!guarded) return original(input, init);
+    if (!guarded) return send(input, init);
 
     // กดบันทึกตอน token หมด/กำลังจะหมด → ต่ออายุให้เสร็จก่อนค่อยส่ง (ถ้าพลาด proxy ตอบ 401 แล้วลองซ้ำด้านล่าง)
     if (action) {

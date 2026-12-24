@@ -29,7 +29,7 @@ function allRoutes(): RouteDefinition[] {
 type JsonObject = Record<string, unknown>;
 
 /** JSON Schema แบบ OpenAPI 3.0 ฝังในตัว (ไม่มี $ref) — zod 4 สร้างได้เอง */
-function inlineSchema(schema: z.ZodType, _name: string): JsonObject {
+export function inlineSchema(schema: z.ZodType, _name = ""): JsonObject {
   const generated = z.toJSONSchema(schema, {
     target: 'openapi-3.0',
     io: 'input',
