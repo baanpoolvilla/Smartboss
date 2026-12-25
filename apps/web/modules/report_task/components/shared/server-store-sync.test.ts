@@ -1,0 +1,118 @@
+/** ตัวซิงก์แบบเดิมหลังถูกถอด (เปลี่ยนหน้า) ต้องไม่อ่าน/เขียน store อีก — ตอนนั้นอาจเป็นโพสต์ย่อหรือ [] ของ feed-window-sync */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { create } from "zustand";
+
+const effects = vi.hoisted(() => [] as (() => void | (() => void))[]);
+vi.mock("react", () => ({ useEffect: (f: () => void) => void effects.push(f), useRef: (current: unknown) => ({ current }) }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("@/lib/area-tx/more-ui", () => ({ useMoreUiTx: () => Object.assign((k: string) => k, { raw: (k: string) => k }) }));
+vi.mock("@/lib/realtime-client", () => ({ realtimeStatus: () => "closed", subscribeRealtime: () => () => {} }));
+vi.mock("@/lib/unsaved-work", () => ({ registerSyncProbe: () => () => {} }));
+
+const { ServerStoreSync, handOverStore } = await import("./server-store-sync");
+
+type Post = { id: string; title?: string; light?: boolean };
+const real: Post[] = [{ id: "a", title: "A" }, { id: "b", title: "B" }];
+const light: Post[] = [{ id: "a", light: true }, { id: "b", light: true }];
+const json = (body: unknown, status = 200, version?: number) =>
+  new Response(JSON.stringify(body), { status, headers: version ? { "X-Data-Version": String(version) } : {} });
+
+let puts: any[];
+let onPut: (n: number) => Response | Promise<Response>;
+let server: { posts: Post[]; version: number };
+let gets: number;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  effects.length = 0;
+  puts = [];
+  gets = 0;
+  server = { posts: real, version: 1 };
+  vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal("document", { addEventListener() {}, removeEventListener() {}, visibilityState: "visible" });
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === "PUT") {
+      puts.push(JSON.parse(String(init.body)));
+      return onPut(puts.length);
+    }
+    gets++;
+    return json({ posts: server.posts }, 200, server.version);
+  }));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+async function mount(apiKey: "report-feed") {
+  const store = create<{ posts: Post[] }>(() => ({ posts: [] }));
+  ServerStoreSync({ apiKey, store, pollMs: false, select: (s) => ({ posts: s.posts }), apply: (s, slice) => ({ ...s, ...slice }) });
+  const unmount = effects.pop()!() as () => void;
+  await vi.advanceTimersByTimeAsync(0);
+  return { store, unmount };
+}
+const rename = (store: Awaited<ReturnType<typeof mount>>["store"]) => store.setState({ posts: [{ id: "a", title: "แก้แล้ว" }, real[1]!] });
+const sentOnlyMyEdit = (body: any) => {
+  expect(body.patch.arrays.posts.remove).toEqual([]);
+  expect(body.patch.arrays.posts.upsert).toEqual([{ id: "a", title: "แก้แล้ว" }]);
+};
+
+describe.each([["โพสต์ย่อ", light], ["ว่าง", [] as Post[]]])("หลังถูกถอด store เป็น%s", (_name, after) => {
+  it("ลองใหม่ด้วยของที่ค้างตอนถอด ไม่ใช่ของใน store", async () => {
+    const { store, unmount } = await mount("report-feed");
+    // รอบแรก + รอบที่ยิงตอนถอดพลาดทั้งคู่ → ตั้งเวลาลองใหม่หลังถูกถอด
+    onPut = (n) => (n <= 2 ? json({}, 500) : json({ ok: true, version: 2 }));
+    rename(store);
+    await vi.advanceTimersByTimeAsync(500);
+    unmount();
+    store.setState({ posts: after });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(puts).toHaveLength(3);
+    sentOnlyMyEdit(puts[2]);
+  });
+
+  it("กำลังส่งอยู่แล้วชน 409: รวมบนสำเนา ไม่แตะ store", async () => {
+    const { store, unmount } = await mount("report-feed");
+    let release!: () => void;
+    onPut = (n) =>
+      n === 1 ? new Promise((done) => (release = () => done(json({}, 409)))) : json({ ok: true, version: 3 });
+    rename(store);
+    await vi.advanceTimersByTimeAsync(500);
+    unmount();
+    store.setState({ posts: after });
+    server = { posts: [...real, { id: "c", title: "ของคนอื่น" }], version: 2 };
+    release();
+    await vi.advanceTimersByTimeAsync(10_000);
+    sentOnlyMyEdit(puts[1]);
+    expect(puts[1].baseVersion).toBe(2);
+    expect(store.getState().posts).toBe(after);
+  });
+
+  it("ถูกปฏิเสธหลังถอด: ไม่โหลดมาทับ ไม่ส่งซ้ำ", async () => {
+    const { store, unmount } = await mount("report-feed");
+    let release!: () => void;
+    onPut = () => new Promise((done) => (release = () => done(json({}, 400))));
+    rename(store);
+    await vi.advanceTimersByTimeAsync(500);
+    unmount();
+    store.setState({ posts: after });
+    const before = gets;
+    release();
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(gets).toBe(before);
+    expect(store.getState().posts).toBe(after);
+  });
+});
+
+it("รับช่วงจากตัวซิงก์แบบทีละช่วง: ใช้ของบนจอต่อเลย การแก้ที่ยังไม่ส่งไม่ถูกโหลดมาทับ", async () => {
+  const store = create<{ posts: Post[] }>(() => ({ posts: [{ id: "a", title: "แก้แล้ว" }, real[1]!] }));
+  handOverStore("report-feed", 5, { posts: real }, true);
+  onPut = () => json({ ok: true, version: 6 });
+  ServerStoreSync({ apiKey: "report-feed", store, pollMs: false, select: (s) => ({ posts: s.posts }), apply: (s, slice) => ({ ...s, ...slice }) });
+  const unmount = effects.pop()!() as () => void;
+  await vi.advanceTimersByTimeAsync(500);
+  expect(gets).toBe(0);
+  expect(puts[0].baseVersion).toBe(5);
+  sentOnlyMyEdit(puts[0]);
+  unmount();
+});

@@ -31,7 +31,7 @@ vi.mock("./boss-brief/instant-review", () => ({ reviewNewReports: vi.fn(async ()
 const { FeedSync } = await import("./feed-sync");
 const { lightPost } = await import("./feed-index");
 const { GET, PUT } = await import("@/app/api/report-task/feed-window/route");
-const { PUT: PUT_FULL } = await import("@/app/api/report-task/store/[key]/route");
+const { GET: GET_FULL, PUT: PUT_FULL } = await import("@/app/api/report-task/store/[key]/route");
 const { forgetDeltas } = await import("./db/store-delta-log");
 const { normalizeReportFeedSlice, useReportFeedStore } = await import("@/modules/report_task/store/report-feed-store");
 const { useEmployeeStore } = await import("@/modules/report_task/store/employee-store");
@@ -46,13 +46,28 @@ const topic = (id: string) => ({ id, name: id, color: "#000", createdAt: "2026-0
 const server = () => rows.get("org-1:report-feed")!;
 const onServer = (id: string) => server().data.posts.find((p: any) => p.id === id);
 
+const fullRoute = (me: string, init?: RequestInit) => {
+  const req = new Request("http://x/api/report-task/store/report-feed", init) as any;
+  const ctx = { params: Promise.resolve({ key: "report-feed" }) };
+  return h.who.run(me, () => (init?.method === "PUT" ? PUT_FULL(req, ctx) : GET_FULL(req, ctx)));
+};
+
 function client(me: string) {
   let state: Slice = { topics: [], posts: [], albums: [], pinnedLinks: [], submitterGroups: [] };
   const told: string[] = [];
   const calls: string[] = [];
   /** แทรกเหตุการณ์ระหว่างทาง: คืน Response = ตอบแทนเซิร์ฟเวอร์ */
   const net = { before: null as null | ((query: string, init?: RequestInit) => Promise<Response | void> | Response | void), after: null as null | ((query: string, res: Response, init?: RequestInit) => Promise<Response | void> | Response | void) };
+  const switched: { version: number; slice: Slice }[] = [];
   const sync = new FeedSync({
+    async full(init) {
+      calls.push(`${init?.method ?? "GET"} full`);
+      const early = await net.before?.("full", init);
+      if (early) return early;
+      const res = await fullRoute(me, init);
+      return (await net.after?.("full", res, init)) ?? res;
+    },
+    switchedOff: (version, slice) => void switched.push({ version, slice }),
     async request(query, init) {
       calls.push(`${init?.method ?? "GET"} ${query}`);
       const early = await net.before?.(query, init);
@@ -72,7 +87,7 @@ function client(me: string) {
     sync.touched();
   };
   return {
-    me, sync, told, calls, net, setPosts,
+    me, sync, told, calls, net, setPosts, switched,
     get state() { return state; },
     get: (id: string) => state.posts.find((p) => p.id === id) as any,
     edit: (id: string, fn: (p: any) => object) => setPosts((all) => all.map((p) => (p.id === id ? { ...p, ...fn(p) } : p))),
@@ -103,6 +118,7 @@ beforeEach(() => {
   rows.clear();
   forgetDeltas("org-1", "report-feed");
   (globalThis as any).__bigStoreRead?.clear();
+  (globalThis as any).__feedBody?.clear(); // เลขรุ่นเริ่มใหม่ทุกเทสต์ (ของจริงเพิ่มอย่างเดียว)
   rows.set("org-1:report-feed", { data: { topics: [topic("t1"), topic("t2")], posts: Array.from({ length: 120 }, (_, i) => post(`p${i}`, i)), albums: [], pinnedLinks: [], submitterGroups: [] }, version: 7 });
   process.env.FEED_WINDOW = "1";
 });
@@ -202,7 +218,7 @@ describe("แก้/ลบ/ตอบ โพสต์ที่ไม่ได้�
 
   it("เซิร์ฟเวอร์ไม่รับโพสต์ย่อเป็นโพสต์ใหม่", async () => {
     const res = await PUT(new Request("http://x/api/report-task/feed-window", { method: "PUT", body: JSON.stringify({ lists: { posts: { add: [{ ...lightPost(post("x", 1) as any, "u-1"), id: "x" }] } } }) }) as any);
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(400);
     expect(onServer("x")).toBeUndefined();
   });
 });
@@ -450,6 +466,8 @@ describe("คำสั่งจริงของ store: ฟีดที่ถ�
     rows.set("org-1:report-feed", { data: rich(), version: 7 });
     const sync = new FeedSync({
       request: (q, init) => { const req = new Request(`http://x/api/report-task/feed-window${q}`, init) as any; return h.who.run("u-1", () => (init?.method === "PUT" ? PUT(req) : GET(req))); },
+      full: (init) => fullRoute("u-1", init),
+      switchedOff: () => { throw new Error("switched off"); },
       read: () => S() as unknown as Slice,
       write: (s) => useReportFeedStore.setState(s as never),
       normalize, held: () => false, tell: (w) => { throw new Error(w); },
@@ -523,3 +541,127 @@ it.each([1, 2, 3])("สุ่ม (ชุด %i): เครื่องแบบ�
     expect(c.told.filter((t) => t.startsWith("rejected") || t === "too-large")).toEqual([]);
   }
 }, 60_000);
+
+describe("ปิดสวิตช์ตอนแท็บยังเปิดค้าง", () => {
+  const turnOff = () => delete process.env.FEED_WINDOW;
+  const settle = async (c: Client) => {
+    for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(40_000);
+    await vi.waitFor(() => expect(c.sync.pending).toBe(false));
+  };
+  const answer = (c: Client) => c.edit("p3", (p) => ({ unreadFor: [], replies: [...p.replies, reply("r1", "u-1")] }));
+  const saved = post("p3", 3, { unreadFor: ["u-2", "u-3"], replies: [reply("r1", "u-1")] });
+  const handedOver = (c: Client) => {
+    expect(c.switched).toHaveLength(1);
+    expect(c.switched[0]!.version).toBe(server().version);
+    expect(c.switched[0]!.slice.posts.some((p) => p.light)).toBe(false);
+    expect(server().data.posts.filter((p: any) => p.light)).toEqual([]);
+    expect(server().data.posts).toHaveLength(120);
+    expect(c.sync.pending).toBe(false);
+  };
+
+  it("คำตอบที่ยังไม่บันทึกถูกบันทึกทางเดิม แล้วส่งมอบด้วยฟีดเต็ม", async () => {
+    const c = await start("u-1");
+    answer(c);
+    turnOff();
+    await c.sync.flush();
+    await settle(c);
+    expect(onServer("p3")).toEqual(saved);
+    expect(c.state.posts.some((p) => p.light)).toBe(false);
+    expect(c.get("p3").title).toBe("เรื่อง p3");
+    handedOver(c);
+    expect(c.told).toEqual([]);
+    expect(await c.sync.attach()).toBe("unsupported");
+  });
+
+  it("ออกจากหน้าไปแล้วก็ยังบันทึกได้", async () => {
+    const c = await start("u-1");
+    answer(c);
+    turnOff();
+    c.sync.detach();
+    await settle(c);
+    expect(onServer("p3")).toEqual(saved);
+    handedOver(c);
+  });
+
+  it("แท็บที่แค่เปิดค้าง (ดึงของใหม่ / เปิดโพสต์) ก็ย้ายเอง", async () => {
+    for (const poke of [(c: Client) => c.sync.pull(), (c: Client) => c.open("p5")]) {
+      process.env.FEED_WINDOW = "1";
+      const c = await start("u-1");
+      turnOff();
+      await poke(c);
+      await settle(c);
+      expect(c.calls.some((x) => x.startsWith("PUT"))).toBe(false);
+      handedOver(c);
+    }
+  });
+
+  it("มีคนบันทึกแทรก (409) และเน็ตหลุดระหว่างย้าย: ของทั้งคู่อยู่ครบ ไม่ซ้ำ", async () => {
+    const c = await start("u-1");
+    answer(c);
+    turnOff();
+    let puts = 0;
+    c.net.before = (q, init) => {
+      if (q !== "full" || init?.method !== "PUT") return;
+      puts++;
+      if (puts === 1) {
+        server().data.posts.find((p: any) => p.id === "p3").replies.push(reply("คนอื่น", "u-2"));
+        server().version++;
+      }
+      if (puts === 2) throw new Error("offline");
+    };
+    await c.sync.flush();
+    expect(c.switched).toEqual([]);
+    await settle(c);
+    expect(onServer("p3").replies.map((r: any) => r.id).sort()).toEqual(["r1", "คนอื่น"].sort());
+    expect(onServer("p3").title).toBe("เรื่อง p3");
+    handedOver(c);
+  });
+
+  it("แก้เพิ่มระหว่างกำลังบันทึกรอบส่งมอบ: ส่งตามไปก่อนส่งมอบ", async () => {
+    const c = await start("u-1");
+    answer(c);
+    turnOff();
+    let once = true;
+    c.net.after = (q, _res, init) => {
+      if (!once || q !== "full" || init?.method !== "PUT") return;
+      once = false;
+      c.edit("p4", () => ({ title: "แก้ระหว่างรอ" }));
+    };
+    await c.sync.flush();
+    await settle(c);
+    expect(onServer("p4").title).toBe("แก้ระหว่างรอ");
+    expect(onServer("p3")).toEqual(saved);
+    handedOver(c);
+  });
+
+  it("404 ระหว่าง deploy (ไม่มี feed_off) = เก็บไว้ลองใหม่ทางเดิม ไม่ย้าย", async () => {
+    const c = await start("u-1");
+    answer(c);
+    c.net.before = () => new Response("not found", { status: 404 });
+    await c.sync.flush();
+    expect(c.sync.pending).toBe(true);
+    c.net.before = null;
+    await settle(c);
+    expect(c.switched).toEqual([]);
+    expect(c.calls.some((x) => x.endsWith("full"))).toBe(false);
+    expect(onServer("p3")).toEqual(saved);
+  });
+});
+
+describe("เซิร์ฟเวอร์ปฏิเสธถาวร", () => {
+  it.each([400, 413])("%i: แจ้ง คืนของเซิร์ฟเวอร์ ไม่ส่งซ้ำ", async (status) => {
+    const c = await start("u-1");
+    c.edit("p3", () => ({ pinned: true }));
+    if (status === 413) await c.open("p3");
+    c.net.before = (_q, init) => {
+      if (init?.method !== "PUT") return;
+      // ของจริงจาก route: ส่งเกินเพดาน / คำขอที่ทำไม่ได้
+      const body = status === 413 ? "x".repeat(8 * 1024 * 1024 + 1) : JSON.stringify({ set: { posts: { mine: [] } } });
+      return h.who.run("u-1", () => PUT(new Request("http://x/api/report-task/feed-window", { method: "PUT", body }) as any));
+    };
+    await c.sync.flush();
+    expect(c.told).toEqual([status === 413 ? "too-large" : "rejected"]);
+    expect(c.get("p3").pinned).toBeFalsy();
+    expect(c.sync.pending).toBe(false);
+  });
+});

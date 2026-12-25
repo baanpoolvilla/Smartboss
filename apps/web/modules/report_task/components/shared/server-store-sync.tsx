@@ -50,6 +50,15 @@ const confirmedCache = new Map<string, { version: number; slice: unknown }>();
 /** คีย์ที่ส่งขึ้น/ดึงลงเฉพาะส่วนที่เปลี่ยน (lib/store-delta.ts) แทนทั้งก้อน — ไม่ได้/ไม่ครบ = ทั้งก้อนแบบเดิม */
 const DELTA_SYNC = new Set<string>(["report-feed"]);
 
+/** ตัวซิงก์ฟีดแบบโหลดทีละช่วงส่งมอบงานให้ (สวิตช์ถูกปิด): รุ่นที่เซิร์ฟเวอร์ยืนยัน + ชุดของรุ่นนั้น */
+const handovers = new Map<string, { version: number; slice: unknown }>();
+
+/** `onScreen` = store ตอนนี้คือชุดนี้ (+ ที่เพิ่งแก้) — ตัวที่ mount ต่อใช้ได้ทันทีไม่ต้องโหลด การแก้ระหว่างนั้นจึงไม่ถูกทับ */
+export function handOverStore(apiKey: string, version: number, slice: unknown, onScreen: boolean) {
+  confirmedCache.set(apiKey, { version, slice });
+  if (onScreen) handovers.set(apiKey, { version, slice });
+}
+
 function applyDeltas<S>(base: S, deltas: unknown): S {
   if (!Array.isArray(deltas)) throw new Error("delta: bad body");
   return (deltas as StoreDelta[]).reduce((acc, d) => applyDelta(acc, d), base);
@@ -120,6 +129,10 @@ export function ServerStoreSync<T, S>({
 
   useEffect(() => {
     let cancelled = false;
+    // ฟีดรายงานหลังถูกถอด: store เป็นของตัวซิงก์อื่นแล้ว (อาจเป็นโพสต์ย่อหรือ [] จาก feed-window-sync) —
+    // ที่ยังค้างส่งใช้สำเนาตอนถอดนี้ ห้ามอ่านหรือเขียน store อีก
+    let detached: { slice: S } | null = null;
+    const local = () => (detached ? detached.slice : select(store.getState()));
 
     function applyRemoteState(mutator: (s: T) => T) {
       applyingRemoteRef.current = true;
@@ -212,7 +225,7 @@ export function ServerStoreSync<T, S>({
 
     /** true = เซิร์ฟเวอร์ตรงกับเครื่องแล้ว (หรือกู้ไม่ได้และโหลดของเซิร์ฟเวอร์กลับมาแล้ว) · false = ยังไม่ได้ ต้องลองใหม่ */
     async function putWithMerge(): Promise<boolean> {
-      let mine = select(store.getState());
+      let mine = local();
       let forceFull = false; // เซิร์ฟเวอร์ประกอบส่วนที่เปลี่ยนไม่ได้ (422) — รอบนี้ส่งทั้งก้อน
       // ชนกันได้หลายรอบตอนหลายคนส่งพร้อมกัน (ทั้งก้อนใหญ่ ส่ง/ดึงใช้เวลา) — ให้โอกาสมากพอ + เว้นจังหวะสุ่ม
       // ไม่ให้ทุกเครื่องยิงซ้ำพร้อมกันอีก ครบแล้วยังไม่ได้ก็ "ลองใหม่ทีหลัง" ไม่ใช่ทิ้ง
@@ -254,12 +267,13 @@ export function ServerStoreSync<T, S>({
           }
           // รวมจากข้อมูล "ปัจจุบัน" ของ store (ไม่ใช่ชุดที่ส่งไปเมื่อกี้) — สิ่งที่ผู้ใช้แก้เพิ่มระหว่างรอ
           // ต้องอยู่ครบ และของคนอื่นที่เพิ่งมาต้องไม่ถูกมองว่า "ฉันลบ"
-          const current = select(store.getState());
+          const current = local();
           const merged = mergeThreeWay(baseRef.current, current, latest.slice) as NonNullable<S>;
-          applyRemoteState((s) => apply(s, merged));
+          if (detached) detached.slice = select(apply(store.getState(), merged));
+          else applyRemoteState((s) => apply(s, merged));
           versionRef.current = latest.version;
           baseRef.current = latest.slice; // what the server had when we merged
-          mine = select(store.getState());
+          mine = local();
           await sleep(40 + Math.random() * 120 * (attempt + 1));
           continue; // retry PUT with merged data + the latest version
         }
@@ -288,7 +302,7 @@ export function ServerStoreSync<T, S>({
                 : tx.raw("k4"),
             { id: `storesync-save-error-${apiKey}`, duration: rejected?.code === "report_format" ? 10_000 : undefined }
           );
-          await load();
+          if (!detached) await load();
           return true;
         }
 
@@ -386,7 +400,18 @@ export function ServerStoreSync<T, S>({
       }
     }
 
-    void load();
+    const handover = handovers.get(apiKey);
+    if (handover) {
+      handovers.delete(apiKey);
+      versionRef.current = handover.version;
+      baseRef.current = handover.slice as S;
+      loadedRef.current = true;
+      const now = select(store.getState());
+      if (JSON.stringify(now) !== JSON.stringify(handover.slice)) {
+        pendingRef.current = now;
+        timerRef.current = setTimeout(flushPending, 500);
+      }
+    } else void load();
 
     // ให้ส่วนอื่นของแอป (ตัวโหลดหน้าใหม่เมื่อมีเวอร์ชันใหม่) รู้ว่ายังมีของที่ไม่ถึงเซิร์ฟเวอร์ — ดู lib/unsaved-work.ts
     const unregisterProbe = registerSyncProbe(
@@ -545,6 +570,7 @@ export function ServerStoreSync<T, S>({
 
     return () => {
       cancelled = true;
+      if (apiKey === "report-feed") detached = { slice: select(store.getState()) };
       unregisterProbe();
       unsub();
       offRealtime();

@@ -9,6 +9,7 @@ import { registerSyncProbe } from "@/lib/unsaved-work";
 import { FeedSync, type FeedSlice, type FeedSyncIo } from "@/modules/report_task/lib/feed-sync";
 import { FEED_LISTS } from "@/modules/report_task/lib/feed-window";
 import { isServerSyncHeld } from "@/modules/report_task/lib/sync-pause";
+import { handOverStore } from "./server-store-sync";
 import { normalizeReportFeedSlice, useReportFeedStore, type ReportPost } from "@/modules/report_task/store/report-feed-store";
 
 /**
@@ -17,11 +18,13 @@ import { normalizeReportFeedSlice, useReportFeedStore, type ReportPost } from "@
  */
 
 const URL_BASE = "/api/report-task/feed-window";
+const FULL_URL = "/api/report-task/store/report-feed";
 const POLL_MS = 4000;
 const REALTIME_FALLBACK_MS = 60_000;
 const RETRY_LOAD_MS = 5000;
 
-const io: FeedSyncIo = {
+const io: Omit<FeedSyncIo, "switchedOff"> = {
+  full: (init) => fetch(FULL_URL, { cache: "no-store", ...init }),
   request: (query, init) => fetch(`${URL_BASE}${query}`, { cache: "no-store", ...init }),
   read: () => useReportFeedStore.getState() as unknown as FeedSlice,
   write: (slice) => useReportFeedStore.setState({ ...(slice as unknown as Pick<ReturnType<typeof useReportFeedStore.getState>, "topics" | "posts" | "albums" | "pinnedLinks" | "submitterGroups">), loaded: true }),
@@ -47,8 +50,22 @@ const io: FeedSyncIo = {
 let engine: { scope: string; sync: FeedSync } | null = null;
 let active: FeedSync | null = null;
 
+/** ตัวที่ mount อยู่ — เปลี่ยนไปใช้ตัวซิงก์แบบเดิม */
+let useFallback: (() => void) | null = null;
+
 function syncFor(scope: string): FeedSync {
-  if (engine?.scope !== scope) engine = { scope, sync: new FeedSync(io) };
+  if (engine?.scope !== scope) {
+    const sync: FeedSync = new FeedSync({
+      ...io,
+      switchedOff(version, slice) {
+        const onScreen = active === sync;
+        if (engine?.sync === sync) engine = null;
+        handOverStore("report-feed", version, slice, onScreen);
+        if (onScreen) useFallback?.();
+      },
+    });
+    engine = { scope, sync };
+  }
   return engine.sync;
 }
 
@@ -83,6 +100,7 @@ export function FeedWindowSync({ scope, fallback }: { scope: string; fallback: R
     let retry: ReturnType<typeof setTimeout> | null = null;
     const sync = syncFor(scope);
     active = sync;
+    useFallback = () => setUnsupported(true);
     if (!sync.loaded) useReportFeedStore.setState({ loaded: false });
 
     const start = async () => {
@@ -123,7 +141,7 @@ export function FeedWindowSync({ scope, fallback }: { scope: string; fallback: R
       const body = sync.unloadBody();
       if (!body) return;
       try {
-        void fetch(URL_BASE, { method: "PUT", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+        void fetch(sync.off ? FULL_URL : URL_BASE, { method: "PUT", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
       } catch {
         /* ปิดหน้าอยู่ ทำได้เท่านี้ */
       }
@@ -140,9 +158,13 @@ export function FeedWindowSync({ scope, fallback }: { scope: string; fallback: R
       clearInterval(poll);
       window.removeEventListener("pagehide", onPageHide);
       sync.detach();
-      if (active === sync) active = null;
+      if (active === sync) {
+        active = null;
+        useFallback = null;
+      }
       // โพสต์ย่อห้ามค้างใน store ให้ตัวซิงก์แบบเดิมของหน้าอื่น (ปฏิทิน HR) เห็นว่าเป็นของจริง
-      useReportFeedStore.setState({ posts: [], loaded: false });
+      // ส่งมอบแล้ว = ใน store เป็นฟีดเต็ม ตัวแบบเดิมใช้ต่อได้เลย
+      if (!sync.handedOver) useReportFeedStore.setState({ posts: [], loaded: false });
     };
   }, [scope, unsupported]);
 

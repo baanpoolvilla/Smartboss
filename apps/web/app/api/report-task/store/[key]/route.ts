@@ -23,6 +23,7 @@ import {
 import { recordReportStickerEvents, refundDeletedReportRoundEvents } from "@/modules/report_task/lib/db/report-feed-performance";
 import { reviewNewReports } from "@/modules/report_task/lib/boss-brief/instant-review";
 import { findReportFormatViolations } from "@/modules/report_task/lib/report-format-guard";
+import { hasLightPost, isMassPostDelete } from "@/modules/report_task/lib/report-feed-write-guard";
 import type { Department } from "@/modules/report_task/types";
 import { checkStoreWrite } from "@/modules/report_task/lib/db/store-write-guard";
 import { DELTA_KEYS, deltasSince, rememberSnapshot, snapshotAt } from "@/modules/report_task/lib/db/store-delta-log";
@@ -287,6 +288,17 @@ async function put(request: NextRequest, key: string) {
       ? null
       : (patchedBefore as { data: { posts?: unknown[]; topics?: unknown[] } | null; version: number } | null) ??
         (await readStore<{ posts?: unknown[]; topics?: unknown[] }>(session.orgId, key));
+  if (key === REPORT_FEED_KEY && before) {
+    // โพสต์ย่อ หรือโพสต์หายยกชุด = เครื่องถือฟีดไม่ครบ · ตอบ 400 ให้เครื่องโหลดของเซิร์ฟเวอร์กลับ (409/422 เครื่องจะส่งซ้ำ)
+    if (hasLightPost(body.data) || (expectedVersion === before.version && isMassPostDelete(before.data, body.data))) {
+      console.warn("[report-feed] refused unsafe write", { orgId: session.orgId, userId: session.userId });
+      return Response.json({ error: "ข้อมูลฟีดรายงานที่ส่งมาไม่ครบ จึงไม่บันทึก", code: "feed_unsafe" }, { status: 400 });
+    }
+    // ไม่บอกรุ่น = เครื่องโหลดฟีดไม่สำเร็จ ห้ามทับทั้งก้อน · 409 ให้ไปดึงของจริงมารวมก่อน
+    if (!expectedVersion && before.version > 0) {
+      return Response.json({ error: "ข้อมูลถูกแก้ไขโดยผู้ใช้อื่นแล้ว กรุณาโหลดใหม่", currentVersion: before.version }, { status: 409 });
+    }
+  }
   // รีพอตที่ขาดหัวข้อของรอบ (รอบที่ตั้ง "รูปแบบรายงาน") — ตรวจซ้ำที่นี่ ไม่ใช่แค่หน้าจอ (lib/report-format-guard.ts)
   if (key === REPORT_FEED_KEY) {
     const violations = findReportFormatViolations(before?.data ?? null, body.data as { posts?: unknown; topics?: unknown } | null);

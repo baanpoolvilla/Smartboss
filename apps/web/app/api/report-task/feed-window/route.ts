@@ -27,8 +27,10 @@ const TRIES = 5;
 const enabled = () => process.env.FEED_WINDOW === "1";
 const reply = (body: unknown, status = 200, version?: number) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", ...(version === undefined ? {} : { "X-Data-Version": String(version) }) } });
-/** 409 ไม่ใช่ 400: เครื่องเก็บของที่ยังไม่บันทึกไว้ ไม่ทิ้ง */
-const refuse = (code: string, error: string) => reply({ code, error }, 409);
+/** code แยกจาก 404 ระหว่าง deploy — เครื่องที่เปิดค้างจะย้ายไปบันทึกทางเดิม (feed-sync.ts) */
+const off = () => reply({ code: "feed_off", error: "ไม่ได้เปิดใช้" }, 404);
+/** ส่งซ้ำก็ไม่ผ่าน = 400/413 แบบทางเดิม (เครื่องแจ้งแล้วโหลดใหม่) · 409 เฉพาะชนกัน ให้ลองใหม่ */
+const refuse = (code: string, error: string, status = 400) => reply({ code, error }, status);
 
 /** ฟีดปัจจุบัน — ห้ามแก้ค่าที่ได้ (ใช้ชุดที่จำไว้ร่วมกัน) */
 async function current(orgId: string): Promise<{ data: unknown; version: number }> {
@@ -41,7 +43,7 @@ async function current(orgId: string): Promise<{ data: unknown; version: number 
 }
 
 export async function GET(request: NextRequest) {
-  if (!enabled()) return reply({ error: "ไม่ได้เปิดใช้" }, 404);
+  if (!enabled()) return off();
   // ทุกคนในบริษัทอ่านได้เท่ากับ /store/report-feed เดิม — ใครเห็นห้องไหนหน้าจอเป็นคนกรอง (โพสต์ที่แท็กเราจากห้องอื่นต้องเห็น)
   const { orgId, userId } = await requireOrg();
   const q = new URL(request.url).searchParams;
@@ -65,10 +67,10 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  if (!enabled()) return reply({ error: "ไม่ได้เปิดใช้" }, 404);
+  if (!enabled()) return off();
   const { orgId } = await requireOrg();
   const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return refuse("feed_too_large", "ข้อมูลใหญ่เกินไป แบ่งส่งทีละส่วน");
+  if (raw.length > MAX_BODY_BYTES) return refuse("feed_too_large", "ข้อมูลใหญ่เกินไป แบ่งส่งทีละส่วน", 413);
   let write: unknown = null;
   try {
     write = JSON.parse(raw);
@@ -103,5 +105,5 @@ export async function PUT(request: NextRequest) {
     const saved = (await res.json()) as { version: number };
     return reply({ ok: true, version: saved.version, changed, skipped });
   }
-  return refuse("feed_busy", "มีคนบันทึกพร้อมกันหลายคน ลองใหม่อีกครั้ง");
+  return refuse("feed_busy", "มีคนบันทึกพร้อมกันหลายคน ลองใหม่อีกครั้ง", 409);
 }
