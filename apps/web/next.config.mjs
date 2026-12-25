@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import createNextIntlPlugin from "next-intl/plugin";
@@ -25,6 +26,21 @@ function buildId() {
   return `${sha}-${Date.now().toString(36)}`;
 }
 
+/**
+ * โฟลเดอร์ build — บนเครื่องจริง deploy/release.sh build ลงช่องว่าง (.next-a / .next-b) แล้วค่อยชี้มา
+ * ตัวที่ให้บริการอยู่จึงไม่ถูกเขียนทับ · เครื่องพัฒนาไม่มีไฟล์ชี้ = .next ตามเดิม (ดู deploy/web-slots.sh)
+ */
+function distDir() {
+  if (process.env.NEXT_DIST_DIR) return process.env.NEXT_DIST_DIR;
+  try {
+    const slot = readFileSync(path.join(repoRoot, "apps/web/.next-current"), "utf8").trim();
+    if (slot === ".next-a" || slot === ".next-b") return slot;
+  } catch {
+    // ไม่มีไฟล์ชี้
+  }
+  return ".next";
+}
+
 /** @type {import('next').NextConfig} */
 /*
  * X-Frame-Options ไม่อยู่ในนี้แล้ว — ย้ายไปตั้งใน proxy.ts (middleware) แทน
@@ -40,6 +56,7 @@ const NATIVE_EXTERNALS = ["argon2", "@prisma/client", ".prisma/client", "ioredis
 
 const nextConfig = {
   reactStrictMode: true,
+  distDir: distDir(),
   poweredByHeader: false,
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,

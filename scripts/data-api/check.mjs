@@ -43,7 +43,7 @@ const walk = (dir) => {
   for (const f of readdirSync(dir)) {
     const p = path.join(dir, f);
     if (statSync(p).isDirectory()) {
-      if (!["node_modules", ".next", "api"].includes(f)) walk(p);
+      if (!["node_modules", "api"].includes(f) && !f.startsWith(".next")) walk(p);
       continue;
     }
     if (!f.endsWith(".tsx") || f.endsWith(".test.tsx")) continue;

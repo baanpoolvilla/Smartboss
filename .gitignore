@@ -9,6 +9,9 @@ node_modules/
 
 # next
 .next/
+# ช่อง build ของ deploy/release.sh และไฟล์ชี้ (ต้อง ignore ไม่งั้น Tailwind สแกนของ build เก่าด้วย)
+.next-*
+.release-prev-dist.tar
 out/
 next-env.d.ts
 
