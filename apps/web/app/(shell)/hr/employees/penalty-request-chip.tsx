@@ -9,6 +9,7 @@ import type { PenaltyEvidence } from "@/modules/report_task/lib/penalty-evidence
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
 import { errorText } from "@/lib/error-text";
+import { enDateText } from "@/lib/en-date-text";
 /**
  * ชิป "ไม่ส่งรายงานประจำวัน -2 ×14" ที่กดได้ — แทนที่ span เดิมของหมวด
  * report_missed/report_late เท่านั้น (หมวดอื่นยังเป็นชิปธรรมดา ไม่ใช่ทุกหมวด
@@ -188,7 +189,7 @@ export function PenaltyRequestDialog({
               <>
                 <dt className="text-(--ink-soft)">{tx.raw("k543")}</dt>
                 <dd className="m-0 min-w-0">
-                  {fixedItem.evidence.dueText}
+                  {enDateText(fixedItem.evidence.dueText, tx.raw("lang") === "en")}
                   {!isLate && fixedItem.evidence.closeTime ? tx("k544", { p0: String(fixedItem.evidence.closeTime) }) : ""}
                 </dd>
               </>

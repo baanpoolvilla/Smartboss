@@ -32,7 +32,7 @@ export default async function PmPileupsPage() {
             rounds={p.rounds.map((r) => ({
               id: r.id,
               code: r.code,
-              roundLabel: fmtThaiDate(r.round),
+              roundLabel: fmtThaiDate(r.round, tx.en),
               lateDays: r.dueDate ? Math.max(1, Math.floor((now - r.dueDate.getTime()) / 86_400_000) + 1) : 0,
               docked: r.docked,
               assigneeName: r.assignedTo ? (names[r.assignedTo] ?? "-") : tx.raw("m380"),

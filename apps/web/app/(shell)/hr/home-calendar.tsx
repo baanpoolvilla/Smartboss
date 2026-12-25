@@ -357,7 +357,7 @@ export async function renderCalendarTab(
                   const mineYearly = myYearlyByType.get(t.id) ?? { entitled: 0, used: 0, available: 0 };
                   return (
                     <Pill key={t.id} tone={mineYearly.available > 0 ? "var(--app-strong)" : "var(--tone-muted)"}>
-                      {t.name}{tx.raw("k168")}{y! + 543}: {yearlyText(mineYearly)}
+                      {t.name}{tx.raw("k168")}{en ? y! : y! + 543}: {yearlyText(mineYearly, en)}
                     </Pill>
                   );
                 })}

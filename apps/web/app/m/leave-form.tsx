@@ -52,7 +52,7 @@ export function LeaveForm({ onClose }: { onClose: () => void }) {
   );
   const type = types.find((t) => t.id === typeId) ?? types[0];
   const daysAhead = Math.round((Date.parse(first) - Date.parse(today)) / 86_400_000);
-  const over = yearlyOverMessage(type, days.length);
+  const over = yearlyOverMessage(type, days.length, tx.en);
   const canSend = !!type && !leaveTypeDisabled(type) && days.length > 0 && !over && !sending;
 
   // กดปุ่มเพิ่มเอง ไม่เพิ่มตอน onChange — ตัวเลือกวันของ iPhone เปลี่ยนค่าทุกครั้งที่เลื่อน
@@ -84,7 +84,7 @@ export function LeaveForm({ onClose }: { onClose: () => void }) {
       <Screen title={tx.raw("k382")} action={back}>
         <p role="status" className="text-sm">{tx.raw("k383")}{done.submitted}{tx.raw("k384")}</p>
         {done.lateNoticeDates.length > 0 && (
-          <p className="text-sm text-(--tone-warn)">{tx.raw("k385")}{done.lateNoticeDates.map(shortDay).join(", ")}</p>
+          <p className="text-sm text-(--tone-warn)">{tx.raw("k385")}{done.lateNoticeDates.map((d) => shortDay(d, tx.en)).join(", ")}</p>
         )}
         {done.submitted < done.requested && (
           <p className="text-sm text-(--danger)">{tx.raw("k386")}{done.requested - done.submitted}{tx.raw("k387")}</p>
@@ -110,11 +110,11 @@ export function LeaveForm({ onClose }: { onClose: () => void }) {
                 <li key={d}>
                   <button
                     type="button"
-                    aria-label={tx("k391", { p0: String(shortDay(d)) })}
+                    aria-label={tx("k391", { p0: String(shortDay(d, tx.en)) })}
                     onClick={() => setDays((list) => list.filter((x) => x !== d))}
                     className="h-11 rounded-full bg-(--brand-navy) px-4 text-sm font-semibold text-white"
                   >
-                    {shortDay(d)} ×
+                    {shortDay(d, tx.en)} ×
                   </button>
                 </li>
               ))}
@@ -128,7 +128,7 @@ export function LeaveForm({ onClose }: { onClose: () => void }) {
                   </option>
                 ))}
               </select>
-              <span className="text-xs font-normal text-(--ink-soft)">{leaveTypeHint(type, days.length > 0 ? daysAhead : null).replace(/^ — /, "")}</span>
+              <span className="text-xs font-normal text-(--ink-soft)">{leaveTypeHint(type, days.length > 0 ? daysAhead : null, tx.en).replace(/^ — /, "")}</span>
             </label>
           ) : (
             <p className="text-sm text-(--ink-soft)">{tx.raw("k393")}</p>

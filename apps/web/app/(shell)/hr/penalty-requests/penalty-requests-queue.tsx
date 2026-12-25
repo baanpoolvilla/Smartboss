@@ -6,6 +6,7 @@ import type { PenaltyEvidence } from "@/modules/report_task/lib/penalty-evidence
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
 import { errorText } from "@/lib/error-text";
+import { enDateText } from "@/lib/en-date-text";
 
 interface PenaltyRequestItem {
   id: string;
@@ -142,7 +143,7 @@ export function PenaltyRequestsQueue() {
                   <dd className="min-w-0">
                     {item.evidence.roomName}
                     {item.evidence.roundLabel ? ` · ${item.evidence.roundLabel}` : ""}
-                    {item.evidence.dueText ? tx("k95", { p0: String(item.evidence.dueText) }) : ""}
+                    {item.evidence.dueText ? tx("k95", { p0: enDateText(String(item.evidence.dueText), tx.en) }) : ""}
                   </dd>
                   <dt className="text-[var(--ink-soft)]">{tx.raw("k96")}</dt>
                   <dd className="min-w-0">

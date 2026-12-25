@@ -10,6 +10,7 @@ import { decideScoreRequestAction } from "@/app/(shell)/hr/my-score/score-reques
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 import { errorText } from "@/lib/error-text";
+import { enDateText } from "@/lib/en-date-text";
 /**
  * คิวคำขอแก้คะแนน งาน/ใบงาน/PM เลยกำหนด (lib/score-requests.ts)
  * เจ้าของเรื่องเห็นเฉพาะใบที่ตัวเองอนุมัติ · CEO เห็นทุกใบ (อนุมัติแทนได้) — ใบที่ใกล้ตัดรอบขึ้นก่อน
@@ -65,7 +66,7 @@ export function ScoreRequestsQueue({ pending, decided, isCeo }: { pending: Score
               <li key={item.id} className="px-4 py-2.5 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-(--ink)">
-                    <b>{item.userName}</b> · {tx.label(item.label)} {item.dayText} · {item.title}
+                    <b>{item.userName}</b> · {tx.label(item.label)} {enDateText(item.dayText, tx.en)} · {item.title}
                   </span>
                   <span className="text-xs font-semibold" style={{ color: item.status === "approved" ? "var(--tone-ok)" : item.status === "rejected" ? "var(--danger)" : "var(--ink-soft)" }}>
                     {item.statusText}
@@ -109,10 +110,10 @@ export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
           <div className="text-sm text-(--ink)">
             <b>{item.userName}</b>
             {item.submitterName && <span className="text-(--ink-soft)">{tx.raw("k109")}{item.submitterName}</span>}
-            <span className="text-(--ink-soft)">{tx.raw("k110")}{item.createdText}</span>
+            <span className="text-(--ink-soft)">{tx.raw("k110")}{enDateText(item.createdText, tx.en)}</span>
           </div>
           <div className="mt-0.5 text-sm text-(--ink)">
-            {tx.label(item.label)} {item.dayText} ·{" "}
+            {tx.label(item.label)} {enDateText(item.dayText, tx.en)} ·{" "}
             {item.href ? (
               <Link href={item.href} className="font-medium hover:underline">
                 {item.title}
@@ -130,7 +131,7 @@ export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
             !item.open ? "bg-slate-100 text-slate-600 ring-slate-200" : item.urgent ? "bg-red-50 text-red-700 ring-red-200" : "bg-amber-50 text-amber-800 ring-amber-200"
           }`}
         >
-          {!item.open ? tx.raw("k111") : item.urgent ? tx.raw("k112") : item.deadlineText}
+          {!item.open ? tx.raw("k111") : item.urgent ? tx.raw("k112") : enDateText(item.deadlineText, tx.en)}
         </span>
       </div>
       <div className="rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">

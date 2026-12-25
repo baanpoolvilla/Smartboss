@@ -3,6 +3,7 @@ import path from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import dictionary from "@/messages/onboarding.en.json";
+import { trialMessage } from "@/lib/billing/trial-stage";
 import { BUSINESS_TYPES } from "@/lib/onboarding/business-types";
 import { JOIN_CUES, SIGNUP_CUES } from "@/lib/onboarding/coach-cues";
 import { MODULE_GUIDES, ROLE_FIRST_DAY, tourName, tourSteps } from "@/lib/onboarding/guides";
@@ -72,6 +73,12 @@ describe("ข้อความสอนใช้งานภาษาอัง�
     expect(tr("ถึงวันศุกร์ที่ 2 มกราคม เวลา 09:00 น.")).toBe("Until Friday 2 January at 09:00");
     // ชื่อที่บังเอิญขึ้นต้นเหมือนประโยคในพจนานุกรมต้องไม่ถูกแปลครึ่ง ๆ
     expect(tr("ตั้งค่าเครื่องพิมพ์ชั้น 2")).toBe("ตั้งค่าเครื่องพิมพ์ชั้น 2");
+  });
+
+  it("ข้อความช่วงทดลองใช้ที่ประกอบจริงแปลครบทุกขั้น", () => {
+    const end = new Date("2027-01-02T02:00:00Z");
+    const left = ([7, 3, 1, 0] as const).flatMap((stage) => Object.values(trialMessage(stage, end)).map(tr)).filter((s) => THAI.test(s));
+    expect(left).toEqual([]);
   });
 
   it("ภาษาไทยได้ออบเจ็กต์เดิม", async () => {

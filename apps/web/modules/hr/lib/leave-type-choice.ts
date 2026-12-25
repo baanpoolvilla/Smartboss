@@ -52,13 +52,19 @@ export function leaveTypeDisabled(t: { yearly?: YearlyEntitlement | null }): boo
 }
 
 /** เลือกวันเกินสิทธิ์รายปีที่เหลือ — คืนข้อความเตือน · ไม่เกิน/ไม่ได้คุมด้วยสิทธิ์รายปี = null */
-export function yearlyOverMessage(t: { yearly?: YearlyEntitlement | null } | undefined, days: number): string | null {
+export function yearlyOverMessage(t: { yearly?: YearlyEntitlement | null } | undefined, days: number, en = false): string | null {
   if (!t?.yearly || t.yearly.available <= 0 || days <= t.yearly.available) return null;
+  if (en) return `You picked ${days} days but only ${fmtDays(t.yearly.available)} are left — pick fewer days first`;
   return `เลือกไว้ ${days} วัน แต่สิทธิ์เหลือ ${fmtDays(t.yearly.available)} วัน — ลดจำนวนวันก่อน`;
 }
 
 /** ข้อความสิทธิ์รายปีของตัวเอง เช่น "ใช้ 3/10 วัน · เหลือ 7" — ใช้ทั้งในช่องเลือกและป้ายข้างชื่อเดือน */
-export function yearlyText(y: YearlyEntitlement): string {
+export function yearlyText(y: YearlyEntitlement, en = false): string {
+  if (en) {
+    if (y.entitled <= 0 && y.used <= 0) return "No entitlement yet — contact HR";
+    if (y.available <= 0) return `All used · ${fmtDays(y.used)}/${fmtDays(y.entitled)} days`;
+    return `Used ${fmtDays(y.used)}/${fmtDays(y.entitled)} days · ${fmtDays(y.available)} left`;
+  }
   if (y.entitled <= 0 && y.used <= 0) return "ยังไม่มีสิทธิ์ — ติดต่อ HR";
   if (y.available <= 0) return `หมดแล้ว · ใช้ ${fmtDays(y.used)}/${fmtDays(y.entitled)} วัน`;
   return `ใช้ ${fmtDays(y.used)}/${fmtDays(y.entitled)} วัน · เหลือ ${fmtDays(y.available)}`;

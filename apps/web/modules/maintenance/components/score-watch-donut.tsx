@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
+import { enDateText } from "@/lib/en-date-text";
 
 const SEARCH_FROM = 9;
 type Open = ScoreWatchGroup | "docks";
@@ -67,7 +68,7 @@ function OrderRow({ r, onOpen }: { r: ScoreWatchRow; onOpen: () => void }) {
   const tx = useTranslations("maint");
   const en = tx.raw("lang") === "en";
   const chip = dueChip(txa, r.days);
-  const meta = [r.place, r.who ? `${r.who}${r.extra > 0 ? ` +${r.extra}` : ""}` : null, r.dueText ? tx("m835", { p0: String(r.dueText) }) : null].filter(Boolean).join(" · ");
+  const meta = [r.place, r.who ? `${r.who}${r.extra > 0 ? ` +${r.extra}` : ""}` : null, r.dueText ? tx("m835", { p0: enDateText(String(r.dueText), en) }) : null].filter(Boolean).join(" · ");
   return (
     <Link href={`/maintenance/work-orders/${r.id}`} onClick={onOpen} data-testid="watch-row" className="flex items-center gap-2.5 border-b border-(--line) px-1 py-2.5 last:border-0 hover:bg-(--bg-soft)">
       <span className="min-w-0 flex-1">

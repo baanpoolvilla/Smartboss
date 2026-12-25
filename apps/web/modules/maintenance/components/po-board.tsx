@@ -27,6 +27,7 @@ import { ceoText } from "@/lib/ceo-title-shared";
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { enDateText } from "@/lib/en-date-text";
 
 export interface BoardPo {
   id: string;
@@ -151,7 +152,7 @@ function PoCard({ po }: { po: BoardPo }) {
             {labelIn(en, po.phase.label)} ·
           </span>
           <span className="text-(--ink)">{labelIn(en, po.phase.who)}</span>
-          <span>· {po.phase.when}</span>
+          <span>· {enDateText(po.phase.when, en)}</span>
         </p>
       </Card>
     </Link>
@@ -192,7 +193,7 @@ function ReturnCard({ r }: { r: BoardReturn }) {
             <User className="h-3 w-3" /> {r.createdByName}
           </span>
           <span className="inline-flex items-center gap-1">
-            <CalendarDays className="h-3 w-3" /> {r.createdAtLabel}
+            <CalendarDays className="h-3 w-3" /> {enDateText(r.createdAtLabel, en)}
           </span>
         </p>
       </Card>

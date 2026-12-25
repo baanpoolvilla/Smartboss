@@ -64,7 +64,7 @@ export async function renderScoreSummary(
         <div className="flex flex-wrap items-center gap-2">
           {years.length > 1 &&
             years.map((y) => (
-              <Link prefetch={false} key={y} href={`/hr/employees?tab=score&view=sum&year=${y}`} className={`${chip} ${y === year ? "border-(--brand-navy) bg-(--brand-navy) text-white" : "border-(--line) text-(--ink)"}`}>{tx.raw("k353")}{y + 543}
+              <Link prefetch={false} key={y} href={`/hr/employees?tab=score&view=sum&year=${y}`} className={`${chip} ${y === year ? "border-(--brand-navy) bg-(--brand-navy) text-white" : "border-(--line) text-(--ink)"}`}>{tx.raw("k353")}{tx.en ? y : y + 543}
               </Link>
             ))}
           {presets.map((p) =>

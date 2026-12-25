@@ -48,6 +48,7 @@ import {
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 import { errorText } from "@/lib/error-text";
+import { enDateText } from "@/lib/en-date-text";
 
 /** สถานะ PM — สี/ไอคอน/คำอธิบาย (ตรรกะการตัดสินอยู่ที่ lib/pm-calendar.ts) */
 export const PM_STATUS: Record<
@@ -970,12 +971,12 @@ function PmDetailCard({
         {!s.awaitingSchedule && (
           <Chip
             icon={<CalendarCheck className="h-3.5 w-3.5" />}
-            label={s.openRoundLabels.length > 0 ? tx("m425", { p0: String(s.openRoundLabels[0]), p1: String(s.nextDueLabel) }) : s.nextDueLabel}
+            label={s.openRoundLabels.length > 0 ? tx("m425", { p0: enDateText(String(s.openRoundLabels[0]), en), p1: enDateText(String(s.nextDueLabel), en) }) : enDateText(s.nextDueLabel, en)}
           />
         )}
         <Chip
           icon={<Clock className="h-3.5 w-3.5" />}
-          label={tx("m426", { p0: String(s.createdAtLabel) })}
+          label={tx("m426", { p0: enDateText(String(s.createdAtLabel), en) })}
         />
         {s.assignedToName && (
           <Chip icon={<User className="h-3.5 w-3.5" />} label={s.groupMemberIds.length > 0 ? `${s.assignedToName} +${s.groupMemberIds.length}` : s.assignedToName} />
@@ -1154,7 +1155,7 @@ function BatchWorkOrderDialog({
                 <span className="block text-xs text-(--ink-soft)">
                   {s.propertyName}
                   {s.assetName ? ` · ${s.assetName}` : ""}{tx.raw("m439")}{" "}
-                  {s.nextDueLabel}
+                  {enDateText(s.nextDueLabel, tx.raw("lang") === "en")}
                 </span>
               </span>
             </label>

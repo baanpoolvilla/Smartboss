@@ -16,6 +16,8 @@ import { AppScaffold } from "@/modules/maintenance/components/app-scaffold";
 import { getTx } from "@/lib/i18n-server";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 
+const EN_MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 /** รายงานค่าใช้จ่ายรายเดือน — port จาก expense_report_screen.dart */
 export default async function ExpenseReportPage({
   searchParams,
@@ -62,7 +64,7 @@ export default async function ExpenseReportPage({
           <AppBarMonthNav
             prevHref={`/maintenance/expenses/report?year=${prev.y}&month=${prev.m}`}
             nextHref={`/maintenance/expenses/report?year=${next.y}&month=${next.m}`}
-            label={`${THAI_MONTHS[month]} ${year}`}
+            label={tx.en ? `${EN_MONTHS[month]} ${year}` : `${THAI_MONTHS[month]} ${year}`}
             month={month}
             year={year}
           />

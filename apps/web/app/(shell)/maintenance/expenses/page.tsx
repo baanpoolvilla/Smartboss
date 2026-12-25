@@ -20,6 +20,8 @@ import { AppScaffold, Fab } from "@/modules/maintenance/components/app-scaffold"
 import { getTx } from "@/lib/i18n-server";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 
+const EN_MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 function amt(v: unknown): number {
   return Number(v);
 }
@@ -127,7 +129,7 @@ export default async function ExpensesReportPage({
         <AppBarMonthNav
           prevHref={`/maintenance/expenses?year=${prev.y}&month=${prev.m}${catQ}`}
           nextHref={`/maintenance/expenses?year=${next.y}&month=${next.m}${catQ}`}
-          label={`${THAI_MONTHS[month]} ${year}`}
+          label={tx.en ? `${EN_MONTHS[month]} ${year}` : `${THAI_MONTHS[month]} ${year}`}
           month={month}
           year={year}
         />

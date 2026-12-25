@@ -1021,7 +1021,7 @@ function DayDialog({
   const dates = datesInclusive(date, endDate < date ? date : endDate);
   // เลือกเกินสิทธิ์รายปีที่เหลือ — บอกก่อนกด ไม่ปล่อยให้ลงได้บางวัน (ผู้ใช้ 5/11/2569 ทดสอบ: เหลือ 2 เลือก 3 แล้วลงให้ 2 เงียบ ๆ)
   const selectedType = leaveTypes.find((t) => t.id === typeId);
-  const yearlyOver = yearlyOverMessage(selectedType, dates.length);
+  const yearlyOver = yearlyOverMessage(selectedType, dates.length, isEn);
   // ห่างจากวันนี้กี่วัน (เวลาไทย) — ประเภทที่ตั้ง "ลงกระชั้นชิดต้องรออนุมัติ" บอกก่อนกด
   const [todayTh] = useState(() => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10));
   const daysAhead = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${todayTh}T00:00:00Z`)) / 86_400_000);

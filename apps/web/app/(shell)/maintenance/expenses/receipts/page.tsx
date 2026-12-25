@@ -9,6 +9,7 @@ import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 import { paymentMethodLabel } from "@/modules/maintenance/lib/receipt-read";
 import { getTx } from "@/lib/i18n-server";
 
+const EN_MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTHS = ["", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const baht = (n: number) => `฿${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -39,9 +40,9 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
           <AppBarMonthNav
             prevHref={q(prev.y, prev.m, house)}
             nextHref={q(next.y, next.m, house)}
-            label={`${MONTHS[month]} ${year + 543}`}
+            label={tx.en ? `${EN_MONTHS[month]} ${year}` : `${MONTHS[month]} ${year + 543}`}
             month={month}
-            year={year + 543}
+            year={tx.en ? year : year + 543}
           />
         </div>
       }

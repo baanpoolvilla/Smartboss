@@ -4,6 +4,7 @@ import { BackLink } from "@/components/module/back-link";
 import { getTx } from "@/lib/i18n-server";
 
 const SHORT_MONTHS = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const EN_SHORT_MONTHS = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** ปุ่มย้อนกลับสำหรับหน้าที่ส่ง `leading` ให้ AppScaffold (leading ชนะ backHref) */
 export function AppBarBack({ href }: { href: string }) {
@@ -38,7 +39,7 @@ export async function AppBarMonthNav({
         <ChevronLeft className="h-5 w-5" />
       </Link>
       <span className="truncate text-center text-sm font-semibold text-(--ink) sm:text-base">
-        <span className="sm:hidden">{SHORT_MONTHS[month]} {year}</span>
+        <span className="sm:hidden">{(tx.en ? EN_SHORT_MONTHS : SHORT_MONTHS)[month]} {year}</span>
         <span className="hidden sm:inline">{label}</span>
       </span>
       <Link href={nextHref} aria-label={tx.raw("m388")} className={arrow}>

@@ -10,6 +10,7 @@ import { DateSelects } from "@/components/date-selects";
 import { addToClockAction, confirmTeamAction, savePersonAction } from "../setup-actions";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 import { errorText } from "@/lib/error-text";
+import { useOnboardingTranslate } from "@/lib/onboarding/use-translate";
 
 const input = "h-11 w-full min-w-0 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
 
@@ -101,6 +102,7 @@ function EditPerson({ person, departments, headOfDept, onClose }: { person: Pers
 
 export function TeamList({ data }: { data: TeamData }) {
   const tx = useOfficeUiTx();
+  const tr = useOnboardingTranslate();
   const router = useRouter();
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +152,7 @@ export function TeamList({ data }: { data: TeamData }) {
                   {p.me && <span className="font-normal text-(--ink-soft)">{tx.raw("k288")}</span>}
                 </p>
                 <p className="m-0 mt-0.5 text-sm text-(--ink-soft)">
-                  {[p.role, dept.get(p.departmentId) ?? tx.raw("k273")].filter(Boolean).join(" · ")}
+                  {[tr ? tr(p.role) : p.role, dept.get(p.departmentId) ?? tx.raw("k273")].filter(Boolean).join(" · ")}
                 </p>
                 <p className="m-0 mt-0.5 text-sm text-(--ink-soft)">
                   {p.registered ? tx("k289", { p0: String(thDate(p.hiredOn, tx.en)) }) : p.left ? tx.raw("k290") : p.clock ? tx.raw("k291") : tx.raw("k292")}

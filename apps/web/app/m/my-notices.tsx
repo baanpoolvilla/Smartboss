@@ -15,9 +15,9 @@ interface Notice {
 }
 
 /** "14:05" ถ้าเป็นวันนี้ ไม่งั้น "24 ธ.ค." (เวลาไทย) */
-function when(iso: string): string {
+function when(iso: string, en: boolean): string {
   const local = new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString();
-  return local.slice(0, 10) === bangkokToday() ? local.slice(11, 16) : shortDay(local.slice(0, 10));
+  return local.slice(0, 10) === bangkokToday() ? local.slice(11, 16) : shortDay(local.slice(0, 10), en);
 }
 
 export function MyNotices({ openPage }: { openPage: OpenPage }) {
@@ -85,7 +85,7 @@ export function MyNotices({ openPage }: { openPage: OpenPage }) {
                   </span>
                   {n.body && <span className="line-clamp-2 text-xs break-words text-(--ink-soft)">{n.body}</span>}
                 </span>
-                <span className="shrink-0 text-xs text-(--ink-soft) tabular-nums">{when(n.createdAt)}</span>
+                <span className="shrink-0 text-xs text-(--ink-soft) tabular-nums">{when(n.createdAt, tx.en)}</span>
               </button>
             </li>
           ))}

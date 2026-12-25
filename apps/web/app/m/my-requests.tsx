@@ -85,7 +85,7 @@ export function MyRequests({ openPage }: { openPage: OpenPage }) {
                   <button type="button" onClick={() => openPage(r.link)} className="flex min-h-14 w-full items-start justify-between gap-3 p-3 text-left">
                     <span className="min-w-0">
                       <span className="block text-sm break-words">{r.title || r.kind}</span>
-                      <span className="block text-xs text-(--ink-soft)">{`${r.kind} · ${shortDay(r.date)} · ${r.code}`}</span>
+                      <span className="block text-xs text-(--ink-soft)">{`${r.kind} · ${shortDay(r.date, tx.en)} · ${r.code}`}</span>
                     </span>
                     <span className="shrink-0 text-right">
                       {r.amount !== null && (

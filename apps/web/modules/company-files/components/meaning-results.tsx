@@ -10,16 +10,16 @@ export async function MeaningResults({ q, shown }: { q: string; shown: string[] 
   const found = await readData("cf.meaning", { q }).catch(() => null);
   if (!found) return null;
   const files = found.files.filter((f) => !shown.includes(f.link));
+  const en = (await getAreaTx("files-page")).en;
   const rows = [
     ...files.map((f) => ({ link: f.link, title: f.name, excerpt: f.excerpt })),
     ...found.reports.map((r) => ({
       link: r.link,
-      title: [r.room, r.person, new Date(r.date).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok" })].filter(Boolean).join(" · "),
+      title: [r.room, r.person, new Date(r.date).toLocaleDateString(en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok" })].filter(Boolean).join(" · "),
       excerpt: r.excerpt,
     })),
   ];
   if (!rows.length) return null;
-  const en = (await getAreaTx("files-page")).en;
   return (
     <div>
       <p className="mb-2 text-sm font-semibold">{en ? "Related by meaning" : tr.raw("k585")}</p>

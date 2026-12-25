@@ -78,7 +78,7 @@ export function MyTasks({ openPage }: { openPage: OpenPage }) {
                     </span>
                   </span>
                   <span className={`shrink-0 text-right text-xs tabular-nums ${t.overdue ? "font-semibold text-(--danger)" : "text-(--ink-soft)"}`}>
-                    {t.due ? shortDay(t.due) : tx.raw("k486")}
+                    {t.due ? shortDay(t.due, tx.en) : tx.raw("k486")}
                     {t.overdue && <span className="block">{tx.raw("k487")}</span>}
                     {!t.overdue && t.dueTime && <span className="block">{t.dueTime}{tx.raw("k488")}</span>}
                   </span>

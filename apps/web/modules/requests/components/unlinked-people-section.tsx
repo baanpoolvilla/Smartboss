@@ -22,7 +22,7 @@ export async function UnlinkedPeopleSection({ items, canAddUser }: { items: { ke
                 <Link prefetch={false} href={`/requests/people?p=${encodeURIComponent(t.key)}`} className="min-w-0 hover:underline">
                   <span className="text-sm font-medium text-(--ink)">{t.name}</span>
                   <span className="ml-1.5 rounded-full bg-(--bg-soft) px-1.5 text-[11px] text-(--ink-soft)">{t.kind === "worker" ? tx.raw("k1343") : tx.raw("k1344")}</span>
-                  <span className="block text-xs text-(--ink-soft)">{t.count}{tx.raw("k1345")}{new Date(`${t.last}T00:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</span>
+                  <span className="block text-xs text-(--ink-soft)">{t.count}{tx.raw("k1345")}{new Date(`${t.last}T00:00:00Z`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</span>
                 </Link>
                 <span className="flex items-center gap-3">
                   {t.borrowLeft > 0 && <span className="text-sm font-semibold tabular-nums text-red-700">{tx.raw("k1346")}{t.borrowLeft.toLocaleString("th-TH", { maximumFractionDigits: 2 })}</span>}

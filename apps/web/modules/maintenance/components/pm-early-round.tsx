@@ -7,6 +7,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
 import { useTranslations } from "next-intl";
 import { errorText } from "@/lib/error-text";
+import { enDateText } from "@/lib/en-date-text";
 
 /**
  * ทำรอบล่วงหน้า (ผู้ใช้ 10/11/2569) — คนตั้ง PM เลือกรอบในอนาคตมาเปิดใบตอนนี้
@@ -84,10 +85,10 @@ export function PmEarlyRound({
                     onChange={() => setRound(o.value)}
                     className="accent-(--brand-navy,#1b2537)"
                   />
-                  <span className="flex-1">{tx.raw("k102")}{o.label}
+                  <span className="flex-1">{tx.raw("k102")}{enDateText(o.label, tx.raw("lang") === "en")}
                     {i === 0 ? <span className="ml-1.5 text-xs text-(--ink-soft)">{tx.raw("k103")}</span> : null}
                   </span>
-                  <span className="text-xs text-(--ink-soft)">{tx.raw("k104")}{o.dueLabel}</span>
+                  <span className="text-xs text-(--ink-soft)">{tx.raw("k104")}{enDateText(o.dueLabel, tx.raw("lang") === "en")}</span>
                 </label>
               ))}
             </fieldset>

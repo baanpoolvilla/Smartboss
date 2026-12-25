@@ -29,10 +29,12 @@ export async function mFetch<T>(path: string, body?: unknown): Promise<T> {
 
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /** "2026-12-24" → "24 ธ.ค." */
-export function shortDay(day: string): string {
+export function shortDay(day: string, en = false): string {
   const [, m, d] = day.split("-").map(Number);
-  return `${d} ${MONTHS[m! - 1]}`;
+  return `${d} ${(en ? EN_MONTHS : MONTHS)[m! - 1]}`;
 }
 
 /** วันนี้ตามเวลาไทย YYYY-MM-DD */

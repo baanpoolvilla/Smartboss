@@ -21,6 +21,7 @@ import { groupByPriority } from "@/modules/maintenance/lib/priority";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { enDateText } from "@/lib/en-date-text";
 
 
 export interface BoardOrder {
@@ -358,7 +359,7 @@ function OrderCard({
       reviewFailed={wo.reviewState === "failed"}
       score={wo.score}
       isPrivate={wo.isPrivate}
-      subline={wo.pmRound ? <>{tx.raw("m160")}{wo.pmRound.label}</> : undefined}
+      subline={wo.pmRound ? <>{tx.raw("m160")}{enDateText(wo.pmRound.label, tx.raw("lang") === "en")}</> : undefined}
       // หน้าตาเดียวกับการ์ดงาน เหมือนบอร์ดงาน (ผู้ใช้ 13/12/2569 "ในนี้ด้วยนะให้เหมือน task เลย") — ประเภท/เลขใบดูในหน้ารายละเอียด
       look="task"
       checklist={wo.checklist}

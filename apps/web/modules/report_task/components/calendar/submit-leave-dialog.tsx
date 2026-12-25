@@ -155,7 +155,7 @@ export function SubmitLeaveDialog({
   const activeType = leaveTypes.find((t) => t.id === typeId) ?? leaveTypes[0];
   const activeTypeId = activeType?.id ?? "";
   const shownLabel = labelTouched || !ctx ? label : firstWord(ctx.myName) + "-" + (activeType?.label ?? "หยุด");
-  const yearlyOver = yearlyOverMessage(activeType, dates.length);
+  const yearlyOver = yearlyOverMessage(activeType, dates.length, tx.en);
   const canSubmit = !!ctx?.employmentId && leaveTypes.length > 0 && !yearlyOver && !(activeType && leaveTypeDisabled(activeType));
 
   return (
@@ -214,7 +214,7 @@ export function SubmitLeaveDialog({
                   {leaveTypes.map((t) => (
                     <SelectItem key={t.id} value={t.id} disabled={leaveTypeDisabled(t)}>
                       {t.label}
-                      {leaveTypeHint(t)}
+                      {leaveTypeHint(t, null, tx.en)}
                     </SelectItem>
                   ))}
                 </SelectContent>

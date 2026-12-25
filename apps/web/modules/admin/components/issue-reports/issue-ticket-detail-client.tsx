@@ -311,7 +311,7 @@ export function IssueTicketDetailClient({
               เฉพาะบางอุปกรณ์ ("ไม่เห็นส่งขนาดหน้าจอที่แจ้งมาเลย ตอนแรกมีด้วยนะ") */}
           {ticket.context.viewport && <Row label={tx.raw("k538")} value={ticket.context.viewport} />}
           <Row label={tx.raw("k539")} value={ticket.context.userAgent || "-"} />
-          <Row label={tx.raw("k540")} value={new Date(ticket.context.occurredAt).toLocaleString("th-TH")} />
+          <Row label={tx.raw("k540")} value={new Date(ticket.context.occurredAt).toLocaleString(tx.en ? "en-GB" : "th-TH")} />
           {ticket.whatWasChecked && <Row label={tx.raw("k541")} value={ticket.whatWasChecked} />}
           {ticket.rejectReason && <Row label={tx.raw("k542")} value={ticket.rejectReason} />}
           {ticket.duplicateOfId && <Row label={tx.raw("k543")} value={ticket.duplicateOfId} />}
