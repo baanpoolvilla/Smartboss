@@ -37,10 +37,10 @@ async function api<T>(url: string, body?: unknown): Promise<T> {
   return data;
 }
 
-const ago = (iso: string) => {
+const ago = (iso: string, en: boolean) => {
   const d = new Date(iso);
   const same = d.toDateString() === new Date().toDateString();
-  return d.toLocaleString("th-TH", same ? { timeStyle: "short", timeZone: "Asia/Bangkok" } : { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+  return d.toLocaleString(en ? "en-GB" : "th-TH", same ? { timeStyle: "short", timeZone: "Asia/Bangkok" } : { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 };
 
 /** ไอดีของแท็บนี้ (สุ่มครั้งเดียวตอนโหลดโมดูล — ไม่สุ่มระหว่าง render) */
@@ -339,7 +339,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       </section>
       {toast && (
         <div role="status" className="pointer-events-none absolute bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#1b2537] px-4 py-2 text-sm text-white shadow-lg">
-          {toast}
+          {errorText(toast)}
         </div>
       )}
     </div>
@@ -507,13 +507,13 @@ function PageView({
           </span>
         )}
         <span className={cn("text-xs", status === "error" ? "font-semibold text-red-700" : status === "offline" ? "text-amber-800" : "text-[var(--ink-soft)]")} role="status">
-          {status === "error" ? statusError : tx.label(STATUS_TEXT[status])}
+          {status === "error" ? errorText(statusError) : tx.label(STATUS_TEXT[status])}
         </span>
         <button type="button" onClick={() => setHistory((v) => !v)} className={cn("inline-flex h-9 items-center gap-1 rounded-md px-2 text-[13px] hover:bg-[var(--bg-soft)]", history && "bg-[#dde3eb] font-semibold")}>
           <History className="h-4 w-4" /> <span className="hidden sm:inline">{tx.raw("k533")}</span>
         </button>
       </div>
-      {meta && <div className="px-4 pt-1 text-xs text-[var(--ink-soft)] sm:px-8">{tx.raw("k534")}{ago(meta.updatedAt)}{meta.updatedByName ? tx("k535", { p0: String(meta.updatedByName) }) : ""}</div>}
+      {meta && <div className="px-4 pt-1 text-xs text-[var(--ink-soft)] sm:px-8">{tx.raw("k534")}{ago(meta.updatedAt, tx.en)}{meta.updatedByName ? tx("k535", { p0: String(meta.updatedByName) }) : ""}</div>}
       {deleted && <div className="bg-amber-50 px-4 py-2 text-sm text-amber-900">{tx.raw("k536")}</div>}
       {history && (
         <NoteHistory

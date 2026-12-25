@@ -406,7 +406,7 @@ function RequestPayForm({ holder, today, payable, onClose }: { holder: PettyHold
       {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {similar && (
         <div className="flex flex-col gap-2 rounded-(--radius) border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <span>{similar}</span>
+          <span>{errorText(similar)}</span>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={ghost} onClick={() => setSimilar(null)}>{tx.raw("k767")}</button>
             <button type="button" className={primary} disabled={busy} onClick={() => pay(true)}>{tx.raw("k768")}</button>

@@ -32,8 +32,8 @@ import { PasswordInput } from "@/components/password-input";
 import { LineLinkCard } from "@/modules/admin/components/line-link-card";
 import { getAreaTx } from "@/lib/area-tx/server";
 
-function fmt(d: Date): string {
-  return new Intl.DateTimeFormat("th-TH", {
+function fmt(d: Date, en: boolean): string {
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(d);
@@ -80,7 +80,7 @@ export default async function AdminUserDetailPage({
               </span>
             )}
           </p>
-          <p className="mb-3 text-xs text-(--ink-soft)">{tx.raw("k100")}{fmt(user.createdAt)}
+          <p className="mb-3 text-xs text-(--ink-soft)">{tx.raw("k100")}{fmt(user.createdAt, tx.en)}
           </p>
 
           {superAdmin && (
@@ -315,7 +315,7 @@ export default async function AdminUserDetailPage({
               {user.totpEnabledAt ? (
                 <form action={resetTwoFactorAction} className="flex flex-col gap-3">
                   <input type="hidden" name="userId" value={user.id} />
-                  <p className="text-sm text-(--ink)">{tx.raw("k129")}{fmt(user.totpEnabledAt)}
+                  <p className="text-sm text-(--ink)">{tx.raw("k129")}{fmt(user.totpEnabledAt, tx.en)}
                   </p>
                   <p className="text-xs text-(--ink-soft)">{tx.raw("k130")}<strong className="text-(--ink)">{tx.raw("k131")}</strong>
                   </p>
@@ -332,12 +332,12 @@ export default async function AdminUserDetailPage({
             <SectionCard title={tx.raw("k134")}>
               {user.isActive && user.disableOn && (
                 <p className="mb-3 rounded-md border border-(--tone-warn) p-3 text-xs text-(--ink)">{tx.raw("k135")}{" "}
-                  {user.disableOn.toLocaleDateString("th-TH", { dateStyle: "medium", timeZone: "UTC" })}{" "}{tx.raw("k136")}</p>
+                  {user.disableOn.toLocaleDateString(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium", timeZone: "UTC" })}{" "}{tx.raw("k136")}</p>
               )}
               {user.lockedUntil && user.lockedUntil > new Date() && (
                 <div className="mb-3 rounded-md border border-(--warn)/30 bg-(--warn)/5 p-3">
                   <p className="mb-2 text-xs text-(--ink)">{tx.raw("k137")}{" "}
-                    {user.lockedUntil.toLocaleTimeString("th-TH", {
+                    {user.lockedUntil.toLocaleTimeString(tx.en ? "en-GB" : "th-TH", {
                       hour: "2-digit",
                       minute: "2-digit",
                       timeZone: "Asia/Bangkok",

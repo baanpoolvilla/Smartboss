@@ -149,6 +149,7 @@ import { isCoarsePointer } from "@/modules/report_task/lib/device";
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 import { useMoreUiTx } from "@/lib/area-tx/more-ui";
+import { errorText } from "@/lib/error-text";
 // ขยายจาก 12 เป็นชุดใหญ่ขึ้นอีก ("สติกเกอร์ปกติด้วยสิแบบมีให้เลือกเยอะๆ") —
 // เลี่ยงอิโมจิที่ชนกับชุดสติกเกอร์มีคะแนนเริ่มต้น (😡⚠️🔥👏⭐ ดู
 // data/stickers.ts) เพราะอันเดียวกันไปโผล่สองแถวในป็อปอัปเดียวกันจะงงว่า
@@ -2867,7 +2868,7 @@ function EditPostForm({
       />
       {formatBlocked && (
         <div data-testid="edit-format-check" className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--chart-red)]/50 bg-[var(--chart-red)]/5 px-3 py-2">
-          <p className="text-xs text-[var(--chart-red)]">{formatProblem(formatCheck)}{tx.raw("k104")}{formatRound?.label}{tx.raw("k105")}</p>
+          <p className="text-xs text-[var(--chart-red)]">{errorText(formatProblem(formatCheck))}{tx.raw("k104")}{formatRound?.label}{tx.raw("k105")}</p>
           {formatCheck.missing.length > 0 && (
             <button type="button" onClick={insertFormatTopics} className="rounded-full border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)]">{tx.raw("k106")}</button>
           )}

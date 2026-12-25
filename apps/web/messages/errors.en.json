@@ -1307,5 +1307,10 @@
   "สร้างไม่สำเร็จ: {0}": "Could not create: {0}",
   "บันทึกวันหยุดพิเศษ \"{0}\" {1} วันแล้ว": "Special holiday \"{0}\" saved for {1} day(s)",
   "ดึงยอดจริงแล้ว ${0}": "Actual cost fetched ${0}",
-  "เชื่อมต่อไม่ได้: {0}": "Cannot connect: {0}"
+  "เชื่อมต่อไม่ได้: {0}": "Cannot connect: {0}",
+  "บันทึกไม่ได้": "Could not save",
+  "ยังขาดหัวข้อ: {0}": "Missing headings: {0}",
+  "ยังไม่ได้ใส่สี 🔴🟡🟢 หน้าหัวข้อ: {0}": "No 🔴🟡🟢 colour before these headings: {0}",
+  "ยังไม่มีรายละเอียดใต้หัวข้อ: {0}": "No details under these headings: {0}",
+  "สลิปนี้คล้ายกับสลิปที่ใช้จ่ายใน {0} (ยอดและวันเดียวกัน เลขอ้างอิงต่างกันนิดเดียว) — ถ้าแน่ใจว่าเป็นคนละรายการ กดยืนยัน": "This slip looks like one used to pay in {0} (same amount and date, reference differs slightly). If you are sure it is a different payment, press confirm."
 }

@@ -479,7 +479,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
                 <div className="min-w-0 max-w-[90%] rounded-2xl rounded-tl-md border border-[var(--line)] bg-white px-3 py-2">
                   <AiText text={x.a} />
                   {(x.sources?.length ?? 0) > 0 && (
-                    <p className="mt-1.5 border-t border-[var(--line)] pt-1 text-[11px] text-[var(--ink-soft)]">{tx.raw("k107")}{x.sources!.map((s) => SOURCE_LABEL[s] ?? s).join(" · ")}</p>
+                    <p className="mt-1.5 border-t border-[var(--line)] pt-1 text-[11px] text-[var(--ink-soft)]">{tx.raw("k107")}{x.sources!.map((s) => tx.label(SOURCE_LABEL[s] ?? s)).join(" · ")}</p>
                   )}
                 </div>
               </div>
@@ -577,7 +577,7 @@ function SettingsPanel({
         <div className="grid gap-0.5 rounded-md bg-[var(--bg-soft)] px-2.5 py-1.5 text-[11.5px] text-[var(--ink-soft)]">
           {view.usage.actualUsd !== undefined ? (
             <span>{tx.raw("k122")}<b className="tabular-nums text-[var(--ink)]">${view.usage.actualUsd.toFixed(2)}</b> (≈ ฿{baht(view.usage.actualUsd * 36)}{tx.raw("k123")}{" "}
-              {new Date(view.usage.actualSyncedAt!).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+              {new Date(view.usage.actualSyncedAt!).toLocaleString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
             </span>
           ) : (
             <span>{tx.raw("k124")}</span>

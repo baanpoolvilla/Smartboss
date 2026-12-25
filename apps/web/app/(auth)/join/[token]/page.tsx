@@ -6,6 +6,7 @@ import { i18nEnabled, LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i1
 import { getSession } from "@smartboss/auth";
 import { Logo } from "@/components/logo";
 import { readData } from "@/lib/data-api/read";
+import { loadErrorText, toEnglish } from "@/lib/error-text";
 import { StepCoach } from "@/components/tour/step-coach";
 import { JoinForm } from "./join-form";
 
@@ -17,6 +18,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   const { invite, minPassword } = await readData("pub.join", { token });
   const session = await getSession({ twoFactorSetup: true });
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  if (locale === "en") await loadErrorText();
   const t = createTranslator({ locale, messages: messagesFor(locale), namespace: "join" });
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-(--bg) px-4 py-10">
@@ -27,7 +29,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
         </div>
         {!invite.ok ? (
           <div className="flex flex-col gap-4 text-center" data-testid="join-invalid">
-            <p className="m-0 text-(--ink)">{invite.error}</p>
+            <p className="m-0 text-(--ink)">{locale === "en" ? toEnglish(invite.error) : invite.error}</p>
             <Link href="/login" className="text-sm font-semibold text-(--brand-navy) underline">
               {t("toLogin")}
             </Link>

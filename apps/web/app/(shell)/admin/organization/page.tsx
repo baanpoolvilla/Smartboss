@@ -114,7 +114,7 @@ export default async function AdminOrganizationPage() {
             <div className="flex justify-between gap-4">
               <dt className="text-(--ink-soft)">{tx.raw("k826")}</dt>
               <dd className="text-(--ink)">
-                {new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(
+                {new Intl.DateTimeFormat(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium" }).format(
                   org.createdAt
                 )}
               </dd>

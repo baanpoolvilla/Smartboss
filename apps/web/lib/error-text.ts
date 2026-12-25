@@ -4,11 +4,10 @@
  * คำแปลอยู่ messages/errors.en.json โหลดเฉพาะคนที่ใช้ภาษาอังกฤษ คนใช้ภาษาไทยไม่ต้องโหลดเพิ่ม
  * คีย์ที่มี {0} {1} = ข้อความที่แทรกค่าได้
  */
-import { labelIn } from "@/lib/area-tx/labels";
-
 type Pattern = { re: RegExp; order: number[]; en: string; weight: number };
 
 let exact: Record<string, string> | null = null;
+let labels: Record<string, string> = {};
 let patterns: Pattern[] = [];
 let loading: Promise<void> | null = null;
 
@@ -16,8 +15,9 @@ const THAI = /[\u0E01-\u0E5B]/;
 /** ข้อความไทยตายตัวในแบบต้องยาวพอ ไม่งั้น "เฉพาะ {0}" จะไปจับประโยคอื่นที่ขึ้นต้นเหมือนกัน */
 const MIN_PATTERN_CHARS = 8;
 
-export function setErrorDictionary(dictionary: Record<string, string>): void {
+export function setErrorDictionary(dictionary: Record<string, string>, shared: Record<string, string> = {}): void {
   exact = dictionary;
+  labels = shared;
   patterns = [];
   for (const [th, en] of Object.entries(dictionary)) {
     const parts = th.split(/\{(\d)\}/);
@@ -32,23 +32,26 @@ export function setErrorDictionary(dictionary: Record<string, string>): void {
 }
 
 export function loadErrorText(): Promise<void> {
-  loading ??= import("@/messages/errors.en.json")
-    .then((m) => setErrorDictionary(m.default as Record<string, string>))
+  loading ??= Promise.all([import("@/messages/errors.en.json"), import("@/messages/labels.en.json")])
+    .then(([errors, shared]) => setErrorDictionary(errors.default as Record<string, string>, shared.default as Record<string, string>))
     .catch(() => {
       loading = null; // เน็ตหลุด — ลองใหม่ครั้งหน้า ระหว่างนี้แสดงภาษาไทย
     });
   return loading;
 }
 
+const lookup = (text: string): string | undefined =>
+  Object.hasOwn(labels, text) ? labels[text] : exact && Object.hasOwn(exact, text) ? exact[text] : undefined;
+
 /** คำอังกฤษของข้อความ · ไม่มีคำแปล = คงคำเดิม */
 export function toEnglish(text: string): string {
-  const label = labelIn(text, true);
-  if (label !== text || !THAI.test(text)) return label;
+  if (!THAI.test(text)) return text;
   if (!exact) {
     void loadErrorText();
     return text;
   }
-  if (Object.hasOwn(exact, text)) return exact[text]!;
+  const known = lookup(text);
+  if (known !== undefined) return known;
   for (const p of patterns) {
     const m = p.re.exec(text);
     if (!m) continue;
@@ -56,7 +59,7 @@ export function toEnglish(text: string): string {
     p.order.forEach((n, i) => (values[n] = m[i + 1]!));
     return p.en.replace(/\{(\d)\}/g, (_, n) => {
       const v = values[Number(n)] ?? "";
-      return labelIn(v, true) !== v ? labelIn(v, true) : (exact?.[v] ?? v);
+      return lookup(v) ?? v;
     });
   }
   return text;

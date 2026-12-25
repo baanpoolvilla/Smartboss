@@ -986,5 +986,15 @@
   "ใบนี้ยังไม่มีผู้รับผิดชอบ": "This order has no assignee yet",
   "เริ่มพิมพ์… วางข้อความ/ตาราง/รูปจาก OneNote ได้เลย": "Start typing… or paste text, tables or images from OneNote",
   "หน้าหลัก": "Home",
-  "ลาพักร้อน": "Annual leave"
+  "ลาพักร้อน": "Annual leave",
+  "รายงาน": "Reports",
+  "นับจำนวนครั้ง": "Counts",
+  "สรุปรายรอบ": "Round summaries",
+  "แชทกลุ่ม": "Group chat",
+  "ใบแจ้งซ่อม": "Repair requests",
+  "สั่งซื้อ/ค่าใช้จ่าย": "Purchases/expenses",
+  "คำขอเงิน": "Money requests",
+  "ลงเวลา": "Clock in",
+  "ใบลา": "Leave requests",
+  "หน้าในระบบ": "App pages"
 }

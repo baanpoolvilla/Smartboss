@@ -86,7 +86,7 @@ export function LineLinkCard({ userId, employmentId }: LineLinkTarget) {
       return saved;
     });
 
-  const day = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" });
 
   return (
     <SectionCard title={tx.raw("k554")} description={tx.raw("k555")}>

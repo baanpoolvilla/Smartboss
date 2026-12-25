@@ -11,10 +11,10 @@ import {
   decideTransferAction,
   requestTransferAction,
 } from "@/app/(shell)/admin/organization/owner-actions";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /** วันที่ภาษาไทยสั้น */
-const thDate = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
+const thDate = (iso: string, en: boolean) => new Date(iso).toLocaleDateString(en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 
 export interface OwnershipView {
   owner: { id: string; name: string; email: string } | null;
@@ -41,6 +41,7 @@ export function OwnerCard({
   controllers: number;
 }) {
   const tx = useTranslations("people.ui");
+  const en = useLocale() === "en";
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState("");
   const [password, setPassword] = useState("");
@@ -89,7 +90,7 @@ export function OwnerCard({
       )}
 
       {view.pending && (
-        <div className="rounded-(--radius) border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="owner-pending">{tx.raw("k761")}<b>{view.pending.toName}</b>{tx.raw("k762")}{thDate(view.pending.expiresAt)}{tx.raw("k763")}{view.pending.fromUserId === meId && (
+        <div className="rounded-(--radius) border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="owner-pending">{tx.raw("k761")}<b>{view.pending.toName}</b>{tx.raw("k762")}{thDate(view.pending.expiresAt, en)}{tx.raw("k763")}{view.pending.fromUserId === meId && (
             <button type="button" disabled={pending} className="ml-2 font-semibold underline" data-testid="owner-cancel" onClick={() => run(() => cancelTransferAction(), tx.raw("k764"))}>{tx.raw("k765")}</button>
           )}
         </div>
@@ -134,6 +135,7 @@ export function OwnerCard({
 /** คำขอโอนที่ส่งมาหาคนที่ดูอยู่ — หน้าบัญชีของฉัน */
 export function IncomingTransferCard({ id, fromName, expiresAt }: { id: string; fromName: string; expiresAt: string }) {
   const tx = useTranslations("people.ui");
+  const en = useLocale() === "en";
   const [pending, start] = useTransition();
   const decide = (accept: boolean) =>
     start(async () => {
@@ -145,7 +147,7 @@ export function IncomingTransferCard({ id, fromName, expiresAt }: { id: string; 
     <div className="flex flex-col gap-3 rounded-(--radius-lg) border border-amber-300 bg-amber-50 p-4" data-testid="owner-incoming">
       <p className="m-0 flex items-center gap-2 font-semibold text-amber-900">
         <Crown className="h-5 w-5" /> {fromName}{tx.raw("k774")}</p>
-      <p className="m-0 text-sm text-amber-900">{tx.raw("k775")}{thDate(expiresAt)}
+      <p className="m-0 text-sm text-amber-900">{tx.raw("k775")}{thDate(expiresAt, en)}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" disabled={pending} data-testid="owner-accept" onClick={() => decide(true)}>{tx.raw("k776")}</Button>

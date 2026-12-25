@@ -92,7 +92,7 @@ export default async function PerformanceUserDetailPage({
             return (
               <Card key={ev.id} className="flex items-center gap-3 p-3">
                 <div className="w-24 shrink-0 text-xs text-(--ink-soft)">
-                  {new Date(workDate).toLocaleDateString("th-TH", {
+                  {new Date(workDate).toLocaleDateString(tx.en ? "en-GB" : "th-TH", {
                     day: "numeric",
                     month: "short",
                     year: "numeric",

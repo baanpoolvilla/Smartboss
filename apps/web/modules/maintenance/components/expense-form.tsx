@@ -144,7 +144,7 @@ export function ExpenseForm({
       setWarnings((json?.warnings ?? []).filter((w) => !w.includes("วันที่บนใบเสร็จ")));
       const d = json?.data;
       if (!d || !receiptHasData(d)) {
-        setReadNote({ ok: false, text: json?.error ?? tx.raw("m961") });
+        setReadNote({ ok: false, text: errorText(json?.error) ?? tx.raw("m961") });
         return;
       }
       setAiRead(d);

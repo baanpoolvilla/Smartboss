@@ -15,8 +15,8 @@ import { getTx } from "@/lib/i18n-server";
  */
 export const dynamic = "force-dynamic";
 
-const fmt = (d: Date) =>
-  new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(d);
+const fmt = (d: Date, en: boolean) =>
+  new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(d);
 
 export default async function AccountSecurityPage({
   searchParams,
@@ -37,7 +37,7 @@ export default async function AccountSecurityPage({
     id: t.id,
     label: t.label,
     mobile: t.mobile,
-    lastActiveText: fmt(t.createdAt),
+    lastActiveText: fmt(t.createdAt, tx.en),
     ip: t.ip && t.ip !== "unknown" ? t.ip : null,
   }));
   const recoveryLeft = Number(recovery);
@@ -66,7 +66,7 @@ export default async function AccountSecurityPage({
       >
         <TwoFactorPanel
           enabled={enabled}
-          enabledAtText={user.totpEnabledAt ? fmt(user.totpEnabledAt) : null}
+          enabledAtText={user.totpEnabledAt ? fmt(user.totpEnabledAt, tx.en) : null}
           recoveryLeft={user.totpRecoveryHashes.length}
           required={required}
           byPlatform={byPlatform}

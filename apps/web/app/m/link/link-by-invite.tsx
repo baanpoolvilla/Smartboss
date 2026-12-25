@@ -129,7 +129,7 @@ export function LinkByInvite({ liffId, lineReady }: { liffId: string; lineReady:
       <h1 className="text-xl font-bold">{tx.raw("k402")}</h1>
 
       {phase.kind === "booting" && <p className="text-sm text-(--ink-soft)">{tx.raw("k403")}</p>}
-      {phase.kind === "stopped" && <p className="text-sm text-(--ink)">{phase.message}</p>}
+      {phase.kind === "stopped" && <p className="text-sm text-(--ink)">{errorText(phase.message)}</p>}
 
       {phase.kind === "line_login" && (
         <>

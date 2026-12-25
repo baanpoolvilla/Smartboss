@@ -37,6 +37,7 @@ import { useWorkerUi } from "@/modules/daily_worker/components/use-worker-ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useReportFeedTx } from "@/lib/area-tx/report-feed";
+import { errorText } from "@/lib/error-text";
 function roundMinutesOf(time: string): number {
   const [h, m] = time.split(":").map(Number) as [number, number];
   return h * 60 + m;
@@ -292,7 +293,7 @@ export function ReportComposer({ topic }: { topic: ReportTopic }) {
   const formatText = [title, ...sections.flatMap((s) => [s.heading, s.bulletsText])].join("\n");
   const formatCheck = checkReportFormat(formatText, formatTopics, formatNeedsColor);
   const formatBlocked = formatTopics.length > 0 && !formatCheck.ok;
-  const formatWhy = formatBlocked ? formatProblem(formatCheck) : null;
+  const formatWhy = formatBlocked ? errorText(formatProblem(formatCheck)) : null;
   function insertFormatTopics() {
     // ใส่เฉพาะหัวข้อที่ยังขาด ต่อท้ายของที่พิมพ์ไว้ — ใช้ section ใหม่ (id ใหม่) เพราะตัวแก้ข้อความโหลดเนื้อหาครั้งเดียวต่อ id
     const existing = sections.map((s) => [s.heading, s.bulletsText].filter((x) => x.trim()).join("\n")).filter(Boolean).join("\n").trim();

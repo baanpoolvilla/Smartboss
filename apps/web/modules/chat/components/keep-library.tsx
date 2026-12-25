@@ -61,11 +61,11 @@ function bytes(n: number): string {
   return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
-function when(iso: string): string {
+function when(iso: string, en: boolean): string {
   const d = new Date(iso);
   const today = new Date();
   const sameDay = d.toDateString() === today.toDateString();
-  return new Intl.DateTimeFormat("th-TH", sameDay ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", sameDay ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "2-digit" }).format(d);
 }
 
 function firstUrl(text: string | null): string | null {
@@ -342,7 +342,7 @@ export function KeepLibrary({
                       onRead={() => setReading(item)}
                     />
                     <p className="mt-0.5 truncate text-[11.5px] text-(--ink-soft)">
-                      {sourceText(item)} · {when(item.createdAt)}
+                      {sourceText(item)} · {when(item.createdAt, tx.en)}
                       {item.collectionIds.length > 0 &&
                         ` · ${item.collectionIds.map((id) => collections.find((c) => c.id === id)?.name).filter(Boolean).join(", ")}`}
                     </p>
@@ -505,7 +505,7 @@ function ItemReader({ item, source, onClose, onJump }: { item: ChatKeepItemDTO; 
       >
         <div className="flex items-center gap-2 border-b border-(--line) px-4 py-3">
           <p className="min-w-0 flex-1 truncate text-[12.5px] text-(--ink-soft)">
-            {source} · {when(item.createdAt)}
+            {source} · {when(item.createdAt, tx.en)}
           </p>
           <button type="button" onClick={onClose} className="rounded-full p-1.5 text-(--ink-soft) hover:bg-(--bg-soft)" aria-label={tx.raw("k287")}>
             <X className="h-4 w-4" />

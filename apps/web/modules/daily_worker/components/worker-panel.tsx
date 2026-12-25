@@ -309,7 +309,7 @@ function Quit({ employmentId, setDay, onDone }: { employmentId: string; setDay?:
     };
   }, [employmentId, setDay]);
 
-  if (!info) return <p className="m-0 text-sm text-(--ink-soft)">{error ?? tx.raw("k314")}</p>;
+  if (!info) return <p className="m-0 text-sm text-(--ink-soft)">{errorText(error) ?? tx.raw("k314")}</p>;
   const needOut = lastDay >= info.today && !!info.inAt;
   return (
     <div className="flex flex-col gap-4 text-sm">

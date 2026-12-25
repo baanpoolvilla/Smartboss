@@ -10,7 +10,7 @@ import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 import { errorText } from "@/lib/error-text";
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-(--radius) px-4 text-sm font-medium disabled:opacity-50";
-const fmt = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short" });
+const fmt = (en: boolean) => new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short" });
 
 export function ApprovalRow({ item }: { item: PendingItem }) {
   const tx = useOfficeUiTx();
@@ -47,7 +47,7 @@ export function ApprovalRow({ item }: { item: PendingItem }) {
         <div className="min-w-0">
           <p className="text-sm font-semibold break-words text-(--ink)">{item.title}</p>
           <p className="text-sm text-(--ink-soft)">
-            {item.who} · {fmt.format(new Date(item.at))}
+            {item.who} · {fmt(tx.en).format(new Date(item.at))}
           </p>
           {item.detail && <p className="text-sm break-words text-(--ink-soft)">{item.detail}</p>}
         </div>
