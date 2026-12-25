@@ -2,8 +2,9 @@ import type { NextRequest } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 
 import { PUT as putStore } from "@/app/api/report-task/store/[key]/route";
-import { readStore, readStoreVersion } from "@/modules/report_task/lib/db/org-store";
-import { deltasSince, rememberSnapshot, snapshotAt } from "@/modules/report_task/lib/db/store-delta-log";
+import { currentReportFeed } from "@/modules/report_task/lib/db/feed-current";
+import { readStoreVersion } from "@/modules/report_task/lib/db/org-store";
+import { deltasSince } from "@/modules/report_task/lib/db/store-delta-log";
 import { feedIndex, lightDeltas } from "@/modules/report_task/lib/feed-index";
 import { applyFeedWrite, feedPostsByIds, FeedWriteError, feedWindow } from "@/modules/report_task/lib/feed-window";
 import { diffSlice } from "@/modules/report_task/lib/store-delta";
@@ -32,16 +33,6 @@ const off = () => reply({ code: "feed_off", error: "ไม่ได้เปิ�
 /** ส่งซ้ำก็ไม่ผ่าน = 400/413 แบบทางเดิม (เครื่องแจ้งแล้วโหลดใหม่) · 409 เฉพาะชนกัน ให้ลองใหม่ */
 const refuse = (code: string, error: string, status = 400) => reply({ code, error }, status);
 
-/** ฟีดปัจจุบัน — ห้ามแก้ค่าที่ได้ (ใช้ชุดที่จำไว้ร่วมกัน) */
-async function current(orgId: string): Promise<{ data: unknown; version: number }> {
-  const version = await readStoreVersion(orgId, KEY);
-  const held = snapshotAt(orgId, KEY, version);
-  if (held !== undefined) return { data: held, version };
-  const read = await readStore<unknown>(orgId, KEY);
-  rememberSnapshot(orgId, KEY, read.version, read.data);
-  return read;
-}
-
 export async function GET(request: NextRequest) {
   if (!enabled()) return off();
   // ทุกคนในบริษัทอ่านได้เท่ากับ /store/report-feed เดิม — ใครเห็นห้องไหนหน้าจอเป็นคนกรอง (โพสต์ที่แท็กเราจากห้องอื่นต้องเห็น)
@@ -55,7 +46,7 @@ export async function GET(request: NextRequest) {
       const deltas = /^\d+$/.test(since) ? deltasSince(orgId, KEY, Number(since), now) : null;
       return reply(deltas ? { deltas: lightDeltas(deltas, userId) } : { reset: true }, 200, now);
     }
-    const { data, version } = await current(orgId);
+    const { data, version } = await currentReportFeed(orgId);
     if (q.get("index") !== null) return reply(data === null ? { empty: true } : { feed: feedIndex(data, userId) }, 200, version);
     const ids = q.get("ids");
     if (ids !== null) return reply(feedPostsByIds(data, ids.split(",").filter(Boolean).slice(0, 500)), 200, version);
@@ -79,7 +70,7 @@ export async function PUT(request: NextRequest) {
   }
 
   for (let i = 0; i < TRIES; i++) {
-    const { data, version } = await current(orgId);
+    const { data, version } = await currentReportFeed(orgId);
     let result;
     try {
       result = applyFeedWrite(data, write);

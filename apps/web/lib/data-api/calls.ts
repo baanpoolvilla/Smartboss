@@ -3,6 +3,7 @@ import { moreCalls } from "./more-calls";
 import type { OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 
+import { loadFirstScreen } from "@/modules/report_task/lib/server/first-screen-load";
 import { isDirectoryOwner } from "@/modules/report_task/lib/db/employee-directory";
 import { listDepartmentsWithOverlay } from "@/modules/report_task/lib/db/departments";
 import { listOrgUsers } from "@/modules/admin/data/users";
@@ -106,6 +107,8 @@ export const calls = {
   workerRateOn: (s: OrgSession, employmentId: string, workDate: string) => workerRateOn(s.orgId, employmentId, workDate),
   requestVendor: (s: OrgSession, vendorId: string) => withRequestsTenant(s.orgId, (tx) => tx.moneyVendor.findFirst({ where: { orgId: s.orgId, id: vendorId } })),
   workerCompanyOtPercent: (s: OrgSession) => workerCompanyOtPercent(s.orgId),
+  /** โพสต์ชุดแรกของห้องรายงาน เฉพาะที่คนนี้เห็น (FEED_FIRST_SCREEN) */
+  reportFirstScreen: (s: OrgSession, topicId: string) => loadFirstScreen(s, topicId),
   /** ผู้ใช้ปัจจุบัน + บทบาท (เลย์เอาต์รายงานและงาน) */
   reportTaskMe: (s: OrgSession) =>
     prisma.user.findUniqueOrThrow({
