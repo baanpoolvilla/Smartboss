@@ -6,6 +6,7 @@ import { AppScaffold } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { STAFF_LEVEL_ROLES } from "@/modules/admin/data/invites";
 import { MAIN_ROLE_CODES, roleGuide } from "@/lib/onboarding/roles";
+import { onboardingText } from "@/lib/onboarding/translate";
 import { InviteForms } from "./invite-forms";
 import { getTx } from "@/lib/i18n-server";
 
@@ -29,10 +30,11 @@ export default async function InvitePage() {
   const canAssignAnyRole = hasPermission(session, ADMIN_PERMS.roleManage);
   const boss = await ceoTitle(session.orgId);
   const allowed = roles.filter((r) => r.code !== "SUPER_ADMIN" && (canAssignAnyRole || STAFF_LEVEL_ROLES.includes(r.code)));
-  const roleOptions = allowed
+  const options = allowed
     .sort((a, b) => order(a.code) - order(b.code))
     // ฝ่ายบุคคลเป็นปุ่มให้กดเลยในหน้าเชิญ ไม่ซ่อนในรายการ (ผู้ใช้ 14/12/2569 "เชิญว่าใครเป็น HR")
     .map((r) => ({ code: r.code, ...roleGuide(r.code, boss), main: (MAIN_ROLE_CODES as readonly string[]).includes(r.code) || r.code === "HR_OFFICER" }));
+  const roleOptions = await onboardingText(options, tx.en);
   const roleName = new Map(roleOptions.map((r) => [r.code, r.label]));
   const deptName = new Map(departments.map((d) => [d.id, d.name]));
 

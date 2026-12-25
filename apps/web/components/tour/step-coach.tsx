@@ -1,11 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { COACH_PATHS, JOIN_CUES, SIGNUP_CUES, cuesFor, type Cue } from "@/lib/onboarding/coach-cues";
 import { useMoreUiTx } from "@/lib/area-tx/more-ui";
+import { translateData } from "@/lib/onboarding/translate";
+import { useOnboardingTranslate } from "@/lib/onboarding/use-translate";
+import { hasWords, pageIsEnglish } from "@/lib/onboarding/match-en";
 
 const OFF = "sb-coach-off";
 export const COACH_ON = "sb-coach-on";
@@ -25,9 +27,14 @@ const seen = (el: Element) => {
   return cs.visibility !== "hidden" && cs.opacity !== "0";
 };
 const words = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").replace(/▼$/, "").trim();
+function matches(label: string, at: Exclude<Cue["at"], string>) {
+  const en = at.btnEn && pageIsEnglish() ? at.btnEn : null;
+  if (at.exact) return label === at.btn || label === en;
+  return label.includes(at.btn) || (!!en && hasWords(label, en));
+}
 function locate(at: Cue["at"]): HTMLElement | null {
   if (typeof at === "string") return Array.from(document.querySelectorAll<HTMLElement>(at)).find(seen) ?? null;
-  const hits = Array.from(document.querySelectorAll<HTMLElement>("button,[role='button'],[role='combobox']")).filter((e) => seen(e) && (at.exact ? words(e) === at.btn : words(e).includes(at.btn)));
+  const hits = Array.from(document.querySelectorAll<HTMLElement>("button,[role='button'],[role='combobox']")).filter((e) => seen(e) && matches(words(e), at));
   // หน้าต่างเปิดอยู่ = เอาปุ่มในหน้าต่างก่อน
   return hits.find((e) => e.closest(DIALOG)) ?? hits[0] ?? null;
 }
@@ -58,7 +65,8 @@ interface Spot {
 export function StepCoach({ only }: { only?: "signup" | "join" }) {
   const tx = useMoreUiTx();
   const pathname = usePathname() ?? "/";
-  const locale = useLocale();
+  const tr = useOnboardingTranslate();
+  const ready = !!tr;
   const [spot, setSpot] = useState<Spot | null>(null);
   const [on, setOn] = useState(0);
   const acked = useRef(new Set<string>());
@@ -122,8 +130,8 @@ export function StepCoach({ only }: { only?: "signup" | "join" }) {
       const cue = cues.find((c) => last.endsWith(`#${c.id}`));
       if (cue?.once) acked.current.add(last);
     };
-    // ข้อความมีเฉพาะภาษาไทย — คนที่ใช้ภาษาอื่นไม่ขึ้น
-    if (locale === "th" && (only || COACH_PATHS.includes(pathname))) {
+    // ภาษาอังกฤษรอคำแปลโหลดก่อน กล่องจะได้ไม่วาบเป็นไทย
+    if (ready && (only || COACH_PATHS.includes(pathname))) {
       timer = window.setInterval(tick, 120);
       document.addEventListener("click", onClick, true);
       window.addEventListener("scroll", tick, true);
@@ -134,14 +142,14 @@ export function StepCoach({ only }: { only?: "signup" | "join" }) {
       window.removeEventListener("scroll", tick, true);
       setSpot(null);
     };
-  }, [pathname, only, on, locale]);
+  }, [pathname, only, on, ready]);
 
   useEffect(() => {
     if (boxRef.current) setBoxH(boxRef.current.offsetHeight);
   }, [spot?.cue]);
 
-  if (!spot) return null;
-  const { cue } = spot;
+  if (!spot || !tr) return null;
+  const cue = translateData(spot.cue, tr);
   const vw = document.documentElement.clientWidth;
   const vh = window.innerHeight;
   const W = Math.min(320, vw - 24);

@@ -8,6 +8,7 @@ import { NextStepCard } from "./next-step-card";
 import { setOnboardingDismissedAction } from "@/app/(shell)/start/actions";
 import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { onboardingText } from "@/lib/onboarding/translate";
 
 async function hideOnboarding() {
   "use server";
@@ -24,7 +25,11 @@ export async function OnboardingHomeCard({ session, self = false }: { session: O
   // บริษัทที่สมัครเอง (23/12/2569): การ์ดเดียว "ขั้นต่อไป" ตามตำแหน่งและสิ่งที่ทำไปแล้วจริง · บริษัทอื่นเหมือนเดิม
   if (self) {
     const d = await callData("homeStep");
-    if (d?.step) return <NextStepCard step={d.step} hide={d.step.dismiss === "hide" ? hideOnboarding : undefined} />;
+    if (d?.step) {
+      // ชื่องาน (การ์ดข้อ task) เป็นข้อความของผู้ใช้ ไม่แปล
+      const step = await onboardingText(d.step, tx.en, d.step.key === "task" ? ["title"] : []);
+      return <NextStepCard step={step} hide={step.dismiss === "hide" ? hideOnboarding : undefined} />;
+    }
     if (d && d.trialDaysLeft !== null) return <TrialPill days={d.trialDaysLeft} />;
     return d?.firstWeek ? <FirstDayPill /> : null;
   }

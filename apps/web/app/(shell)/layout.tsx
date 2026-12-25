@@ -1,5 +1,7 @@
 import { shellBoot } from "@/lib/data-api/call";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n";
+import { onboardingText } from "@/lib/onboarding/translate";
 import { redirect } from "next/navigation";
 import { EntitlementGate } from "@/components/shell/entitlement-gate";
 import { lockFor } from "@/lib/billing/entitlement";
@@ -29,6 +31,10 @@ export default async function ShellLayout({
     if (lockFor(nav.entitlement, path)?.kind === "expired") redirect(nav.entitlement.canPay ? "/billing" : "/billing/expired");
   }
 
+  // ชื่อบทเรียนตามแผนกเป็นภาษาของคนดู
+  const en = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value) === "en";
+  const packs = await onboardingText(nav.tour.packs, en);
+
   return (
     <CeoTitleProvider title={title}>
       <TourAvailableProvider value={{ available: nav.tour.menus.length > 0, icon: nav.tour.menus.length > 0 && nav.tour.isNew && nav.tour.done.length === 0 }}>
@@ -37,8 +43,8 @@ export default async function ShellLayout({
         </Shell>
       </TourAvailableProvider>
       {/* ทัวร์สอนใช้งานบนหน้าจริง + ปุ่ม "สอนการใช้หน้านี้" (หน้าที่มีคู่มือ) */}
-      <GuidedTour role={nav.tour.role} canManage={nav.tour.canManage} menus={nav.tour.menus} packs={nav.tour.packs} done={nav.tour.done} welcomed={nav.tour.welcomed} />
-      <TourWelcome force={nav.tour.force} name={nav.user.name.split(" ")[0]!} packs={nav.tour.packs} done={nav.tour.done} />
+      <GuidedTour role={nav.tour.role} canManage={nav.tour.canManage} menus={nav.tour.menus} packs={packs} done={nav.tour.done} welcomed={nav.tour.welcomed} />
+      <TourWelcome force={nav.tour.force} name={nav.user.name.split(" ")[0]!} packs={packs} done={nav.tour.done} />
       <StepDoneBar />
       <StepCoach />
       {(guards.idleMinutes > 0 || guards.mustSetupTwoFactor) && (

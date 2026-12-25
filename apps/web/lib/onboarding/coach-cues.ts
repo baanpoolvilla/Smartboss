@@ -5,7 +5,8 @@
 export interface Cue {
   id: string;
   /** css หรือ { btn } = ปุ่มที่มีข้อความนี้ */
-  at: string | { btn: string; exact?: boolean };
+  /** btnEn = ข้อความปุ่มเดียวกันบนหน้าจอภาษาอังกฤษ */
+  at: string | { btn: string; btnEn?: string; exact?: boolean };
   title: string;
   body?: string;
   /** กรอกครบและออกจากช่องแล้ว = ทำแล้ว */
@@ -58,7 +59,7 @@ const WORKPLACE: Cue[] = [
   { id: "start", at: t("workplace-start"), title: "ใส่เวลาเข้างาน", body: "มีหลายกะ ใส่กะที่คนส่วนใหญ่ทำก่อน", filled: true },
   { id: "end", at: t("workplace-end"), title: "ใส่เวลาเลิกงาน", filled: true },
   { id: "rest", at: t("workplace-rest-same"), title: "ทุกคนหยุดวันเดียวกันไหม", body: "หยุดไม่ตรงกัน เลือกอีกปุ่มที่อยู่ถัดไป", until: `${t("workplace-rest-same")}[aria-pressed='true'],${t("workplace-rest-own")}[aria-pressed='true']` },
-  { id: "day", at: "[role='group'][aria-label='หยุดวันไหน']", title: "แตะวันหยุดของบริษัท", body: "เลือกได้มากกว่า 1 วัน", ok: "เลือกครบแล้ว" },
+  { id: "day", at: "[role='group'][aria-label='หยุดวันไหน'], [role='group'][aria-label='Which day is off']", title: "แตะวันหยุดของบริษัท", body: "เลือกได้มากกว่า 1 วัน", ok: "เลือกครบแล้ว" },
   { id: "me", at: t("workplace-me-yes"), title: "คุณต้องลงเวลาด้วยไหม", body: "ไม่ต้อง เลือกอีกปุ่มที่อยู่ถัดไป", until: `${t("workplace-me-yes")}[aria-pressed='true'],${t("workplace-me-no")}[aria-pressed='true']` },
   { id: "last", at: t("workplace-last-name"), title: "ใส่นามสกุลของคุณ", filled: true },
   { id: "save", at: t("workplace-save"), title: "กดบันทึก", body: "บันทึกแล้วทีมลงเวลาด้วยมือถือได้เลย" },
@@ -76,13 +77,13 @@ const TEAM: Cue[] = [
   { id: "confirm", at: t("team-confirm"), title: "กดยืนยันรายชื่อ" },
 ];
 const NEW_TASK: Cue[] = [
-  { id: "title", at: "input[placeholder='เพิ่มชื่องาน'],textarea[placeholder='เพิ่มชื่องาน']", title: "พิมพ์ชื่องาน", body: "เช่น ส่งใบเสนอราคาให้ลูกค้า", filled: true },
-  { id: "who", at: { btn: "เลือกผู้รับผิดชอบ" }, title: "เลือกคนรับงาน", body: "คนที่เลือกได้แจ้งเตือนทันที" },
-  { id: "create", at: { btn: "สร้างงาน", exact: true }, title: "กดสร้างงาน", body: "กำหนดส่งเป็นวันนี้ เปลี่ยนได้ก่อนกด" },
+  { id: "title", at: "input[placeholder='เพิ่มชื่องาน'],textarea[placeholder='เพิ่มชื่องาน'],input[placeholder='Add a task name'],textarea[placeholder='Add a task name']", title: "พิมพ์ชื่องาน", body: "เช่น ส่งใบเสนอราคาให้ลูกค้า", filled: true },
+  { id: "who", at: { btn: "เลือกผู้รับผิดชอบ", btnEn: "Pick assignees" }, title: "เลือกคนรับงาน", body: "คนที่เลือกได้แจ้งเตือนทันที" },
+  { id: "create", at: { btn: "สร้างงาน", btnEn: "Create task", exact: true }, title: "กดสร้างงาน", body: "กำหนดส่งเป็นวันนี้ เปลี่ยนได้ก่อนกด" },
 ];
-const TASK: Cue[] = [{ id: "status", at: { btn: "รอดำเนินการ", exact: true }, title: "เริ่มทำแล้วเปลี่ยนตรงนี้", body: "ทำเสร็จเลือก \"เสร็จสิ้น\" แล้วหัวหน้าจะมาตรวจ" }];
-const CLOCK: Cue[] = [{ id: "in", at: { btn: "เพื่อเข้างาน" }, title: "กดปุ่มนี้ 2 ครั้ง", body: "ต้องอยู่ในวงบนแผนที่ เลิกงานกลับมากดอีกที" }];
-const LEAVE: Cue[] = [{ id: "ok", at: { btn: "อนุมัติ", exact: true }, title: "ดูวันลา แล้วกดตัดสิน", body: "ไม่ให้ลา กดปุ่มไม่อนุมัติข้าง ๆ", under: true }];
+const TASK: Cue[] = [{ id: "status", at: { btn: "รอดำเนินการ", btnEn: "Not started", exact: true }, title: "เริ่มทำแล้วเปลี่ยนตรงนี้", body: "ทำเสร็จเลือก \"เสร็จสิ้น\" แล้วหัวหน้าจะมาตรวจ" }];
+const CLOCK: Cue[] = [{ id: "in", at: { btn: "เพื่อเข้างาน", btnEn: "to Clock in" }, title: "กดปุ่มนี้ 2 ครั้ง", body: "ต้องอยู่ในวงบนแผนที่ เลิกงานกลับมากดอีกที" }];
+const LEAVE: Cue[] = [{ id: "ok", at: { btn: "อนุมัติ", btnEn: "Approve", exact: true }, title: "ดูวันลา แล้วกดตัดสิน", body: "ไม่ให้ลา กดปุ่มไม่อนุมัติข้าง ๆ", under: true }];
 const TRANSFER: Cue[] = [
   { id: "open", at: t("owner-transfer-open"), title: "กดเพื่อโอนบริษัท" },
   { id: "to", at: t("owner-transfer-to"), title: "เลือกคนที่จะรับเป็นเจ้าของ", filled: true },

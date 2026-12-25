@@ -11,6 +11,7 @@ import { CoachOnButton } from "@/components/tour/step-coach";
 import { TeachButton } from "@/components/tour/teach-button";
 import { MODULE_GUIDES, tourForChecklist } from "@/lib/onboarding/guides";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { onboardingText } from "@/lib/onboarding/translate";
 
 /**
  * เริ่มต้นใช้งาน (13/12/2569) — รายการสิ่งที่ต้องทำให้บริษัทพร้อมใช้ เรียงตามลำดับ ทีละข้อ
@@ -23,6 +24,8 @@ export default async function StartPage() {
   const session = await requireOrg();
   if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/welcome");
   const p = await loadOnboarding(session.orgId);
+  const items = await onboardingText(p.items, tx.en);
+  const guides = await onboardingText(MODULE_GUIDES, tx.en);
   // ข้อถัดไป = ข้อแรกที่ยังไม่เสร็จและไม่ได้รอคนอื่น เปิดรอไว้ให้ข้อเดียว ข้ออื่นย่อเหลือชื่อ
   const ready = p.items.findIndex((it) => !it.done && !it.waiting);
   const next = ready >= 0 ? ready : p.items.findIndex((it) => !it.done);
@@ -51,7 +54,7 @@ export default async function StartPage() {
         </section>
 
         <ol className="m-0 flex list-none flex-col divide-y divide-(--line) overflow-hidden rounded-(--radius-lg) border border-(--line) bg-(--bg) p-0" data-testid="start-list" aria-label={tx.raw("k260")}>
-          {p.items.map((it, i) => {
+          {items.map((it, i) => {
             const current = i === next;
             return (
               <li key={it.key}>
@@ -97,7 +100,7 @@ export default async function StartPage() {
           <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:px-6" data-testid="start-more">
             <h2 className="m-0 text-sm font-semibold text-(--ink)">{tx.raw("k267")}</h2>
             <div className="mt-1 flex flex-wrap gap-x-5">
-              {MODULE_GUIDES.filter((g) => !p.items.some((it) => it.key === `module:${g.code}`)).map((g) => (
+              {guides.filter((g) => !p.items.some((it) => it.key === `module:${g.code}`)).map((g) => (
                 <Link key={g.code} href={`/start/${g.code}`} className="inline-flex min-h-11 items-center text-sm font-medium text-(--brand-navy) hover:underline">
                   {g.name}
                 </Link>

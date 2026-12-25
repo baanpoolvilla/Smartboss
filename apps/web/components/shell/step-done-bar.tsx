@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import type { StepAfter } from "@/lib/onboarding/next-step";
 import { useMoreUiTx } from "@/lib/area-tx/more-ui";
+import { translateData } from "@/lib/onboarding/translate";
+import { useOnboardingTranslate } from "@/lib/onboarding/use-translate";
 
 const KEY = "sb-step-now";
 const EVERY_MS = 4_000;
@@ -38,6 +40,7 @@ const write = (id: string | null) => {
 export function StepDoneBar() {
   const tx = useMoreUiTx();
   const pathname = usePathname();
+  const tr = useOnboardingTranslate();
   const [after, setAfter] = useState<StepAfter | null>(null);
 
   useEffect(() => {
@@ -108,8 +111,10 @@ export function StepDoneBar() {
     };
   }, [shown]);
 
-  if (!shown || !after) return null;
-  const next = after.next;
+  if (!shown || !after || !tr) return null;
+  // ชื่องาน (ข้อ task) เป็นข้อความของผู้ใช้ ไม่แปล
+  const next = after.next && translateData(after.next, tr, after.next.id.startsWith("task|") ? ["title"] : []);
+  const message = after.message && tr(after.message);
   const close = () => {
     write(null);
     setAfter(null);
@@ -124,7 +129,7 @@ export function StepDoneBar() {
             <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="m-0 text-sm text-(--ink-soft)">{after.message}{next ? ` · ${next.label}` : ""}</p>
+            <p className="m-0 text-sm text-(--ink-soft)">{message}{next ? ` · ${next.label}` : ""}</p>
             <p className="m-0 text-base font-semibold break-words text-(--ink)" data-testid="step-done-next">
               {next ? next.title : tx.raw("k100")}
             </p>

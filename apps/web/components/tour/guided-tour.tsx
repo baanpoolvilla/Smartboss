@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, HelpCircle, Loader2, X } from "lucide-react";
+import { translateData } from "@/lib/onboarding/translate";
+import { useOnboardingTranslate } from "@/lib/onboarding/use-translate";
+import { hasWords, pageIsEnglish } from "@/lib/onboarding/match-en";
 import { BASICS_STEPS, canOpen, tourName, tourSteps, type GuideRole, type TourPack, type TourTarget } from "@/lib/onboarding/guides";
 import { markTourAction } from "@/lib/onboarding/tour-progress-actions";
 import { TOUR_FINISHED } from "./tour-welcome";
@@ -81,7 +84,7 @@ function findTarget(t: TourTarget): Element | null {
     return null;
   }
   if ("h" in t) {
-    const h = Array.from(document.querySelectorAll("h1,h2,h3,h4")).find((e) => isVisible(e) && norm(e.textContent).startsWith(t.h));
+    const h = Array.from(document.querySelectorAll("h1,h2,h3,h4")).find((e) => isVisible(e) && (norm(e.textContent).startsWith(t.h) || (!!t.hEn && pageIsEnglish() && norm(e.textContent).startsWith(t.hEn))));
     if (!h) return null;
     // ชี้ทั้งการ์ดที่หัวข้ออยู่ (กรอบมีเส้นขอบ) — การ์ดสูงเกินจอ = ชี้แค่หัวข้อ
     let c: Element | null = h.parentElement;
@@ -96,7 +99,7 @@ function findTarget(t: TourTarget): Element | null {
   const hits = Array.from(document.querySelectorAll("button,a,[role='button'],[role='tab'],summary")).filter((e) => {
     if (!isVisible(e)) return false;
     const label = `${norm(e.textContent)} ${e.getAttribute("aria-label") ?? ""} ${e.getAttribute("title") ?? ""}`;
-    return label.includes(t.btn);
+    return label.includes(t.btn) || (!!t.btnEn && pageIsEnglish() && hasWords(label, t.btnEn));
   });
   // หลายอันตรง → เอาอันที่ข้อความสั้นสุด (ตรงที่สุด)
   hits.sort((a, b) => norm(a.textContent).length - norm(b.textContent).length);
@@ -187,6 +190,9 @@ export function GuidedTour({
 
   const flat = useMemo(() => (tour ? flatten(tour.id, menusRef.current) : []), [tour?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const point = tour ? flat[tour.i] : undefined;
+  // ข้อความบนกล่องตามภาษา · null = ภาษาอังกฤษยังโหลดคำแปลไม่เสร็จ
+  const tr = useOnboardingTranslate();
+  const text = useMemo(() => (tr ? translateData(flat, tr) : null), [flat, tr]);
 
   const go = useCallback((s: TourState | null) => {
     moveRef.current = !!s;
@@ -426,7 +432,7 @@ export function GuidedTour({
   });
 
   const total = flat.length;
-  const shown = view ? flat[view.i] : undefined;
+  const shown = view ? text?.[view.i] : undefined;
   // เปิดหน้านี้ไม่ได้ → ข้ามทุกจุดของหน้านี้ทีเดียว
   const nextIndex = tour ? (view?.mode === "blocked" ? flat.findIndex((p, k) => k > tour.i && p.path !== point?.path) : tour.i + 1) : 0;
   const last = nextIndex < 0 || nextIndex >= total;
@@ -551,7 +557,7 @@ export function GuidedTour({
     );
   }
 
-  const name = tourName(tour.id);
+  const name = tr?.(tourName(tour.id)) ?? "";
 
   if (paused) {
     return (

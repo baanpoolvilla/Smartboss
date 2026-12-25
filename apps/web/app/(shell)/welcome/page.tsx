@@ -8,6 +8,7 @@ import { ROLE_FIRST_DAY, guideRoleOf, type GuideRole } from "@/lib/onboarding/gu
 import { RightsList } from "@/components/shell/rights-list";
 import { TeachButton } from "@/components/tour/teach-button";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { loadTranslator, onboardingText } from "@/lib/onboarding/translate";
 
 /**
  * วันแรกของคุณ (13/12/2569) — คู่มือสั้นตามบทบาท ทำตามทีละข้อ (คนรับคำเชิญมาที่หน้านี้ทันที)
@@ -29,10 +30,16 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const mine = guideRoleOf(session.roles);
   const canBrowse = hasPermission(session, ADMIN_PERMS.orgManage);
   const show: GuideRole = canBrowse && role && role in ROLE_FIRST_DAY ? (role as GuideRole) : mine;
-  const guide = ROLE_FIRST_DAY[show];
+  const guide = await onboardingText(ROLE_FIRST_DAY[show], tx.en);
+  // ชื่อเรียก CEO เป็นคำที่บริษัทตั้งเอง ไม่แปล
   const labels = LABEL(boss);
-  const shown = !rights ? null : show === mine && !role ? rights.mine : (rights.byRole[ROLE_CODE[show]] ?? null);
-  const yours = !!rights && shown === rights.mine;
+  if (tx.en) {
+    const tr = await loadTranslator();
+    for (const r of ["it", "manager", "hr", "staff"] as const) labels[r] = tr(labels[r]);
+  }
+  const picked = !rights ? null : show === mine && !role ? rights.mine : (rights.byRole[ROLE_CODE[show]] ?? null);
+  const yours = !!rights && picked === rights.mine;
+  const shown = picked && (await onboardingText(picked, tx.en));
   return (
     <LauncherPage title={tx.raw("k355")} width="max-w-3xl">
       <div className="flex flex-col gap-4" data-tour-hold={self ? "" : undefined}>

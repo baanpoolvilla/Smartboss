@@ -9,6 +9,7 @@ import { MODULE_GUIDES } from "@/lib/onboarding/guides";
 import { ModuleDoneButton } from "./module-done-button";
 import { TeachButton } from "@/components/tour/teach-button";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { onboardingText } from "@/lib/onboarding/translate";
 
 /** ตัวช่วยตั้งค่าโมดูลทีละขั้น (13/12/2569) — แต่ละขั้นบอกว่าทำไปเพื่ออะไร และพาไปหน้าตั้งค่าจริง */
 export const dynamic = "force-dynamic";
@@ -16,8 +17,9 @@ export const dynamic = "force-dynamic";
 export default async function ModuleSetupPage({ params }: { params: Promise<{ module: string }> }) {
   const tx = await getAreaTx("office-ui");
   const { module } = await params;
-  const guide = MODULE_GUIDES.find((g) => g.code === module);
-  if (!guide) notFound();
+  const found = MODULE_GUIDES.find((g) => g.code === module);
+  if (!found) notFound();
+  const guide = await onboardingText(found, tx.en);
   const session = await requireOrg();
   if (!hasPermission(session, ADMIN_PERMS.orgManage)) redirect("/welcome");
   const p = await loadOnboarding(session.orgId);
