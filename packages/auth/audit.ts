@@ -106,6 +106,7 @@ export type AuditAction =
   | "SALARY_CHANGED"
   // ── โมดูลรายงานและงาน ──
   | "REPORT_TASK_DATA_RESET"
+  | "DATA_DELETED"
   // ── ผู้ช่วย AI ร่างรายการ (TOR แถว 117) ──
   | "AI_DRAFT_CREATED"
   | "AI_DRAFT_CONFIRMED"
@@ -204,6 +205,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PAYROLL_RUN_DELETED: "ลบรอบจ่าย",
   SALARY_CHANGED: "ปรับฐานเงินเดือน",
   REPORT_TASK_DATA_RESET: "ล้างข้อมูลงานทั้งหมด (โมดูลรายงานและงาน)",
+  DATA_DELETED: "ลบข้อมูลในรายงานและงาน",
   AI_DRAFT_CREATED: "ผู้ช่วย AI ร่างรายการ",
   AI_DRAFT_CONFIRMED: "ยืนยันรายการที่ AI ร่าง",
   AI_DRAFT_REFUSED: "ไม่ทำรายการที่ AI ร่าง",

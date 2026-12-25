@@ -1,4 +1,5 @@
 import "server-only";
+import { withActor } from "@/lib/audit-actor";
 import { prisma } from "@smartboss/database";
 
 import { deleteFiles } from "@/lib/storage";
@@ -211,7 +212,7 @@ export async function removeAlbumItem(actor: ChatActor, albumId: string, itemId:
   const item = await prisma.chatAlbumItem.findFirst({ where: { id: itemId, albumId, orgId: actor.orgId } });
   if (!item) return;
   if (item.addedById !== actor.userId && !access.canManage) throw new ChatError("ลบได้เฉพาะรูปที่ตัวเองเพิ่ม (หรือแอดมินห้อง)", 403);
-  await prisma.chatAlbumItem.delete({ where: { id: item.id } });
+  await withActor(prisma.chatAlbumItem.delete({ where: { id: item.id } }));
   await deleteOrphanFiles(actor.orgId, [item.url, ...(item.thumbUrl ? [item.thumbUrl] : [])]);
 }
 
@@ -219,7 +220,7 @@ export async function deleteAlbum(actor: ChatActor, albumId: string): Promise<vo
   const { album, access } = await albumWithAccess(actor, albumId);
   if (album.createdById !== actor.userId && !access.canManage) throw new ChatError("เฉพาะคนสร้างอัลบั้มหรือแอดมินห้อง", 403);
   const items = await prisma.chatAlbumItem.findMany({ where: { orgId: actor.orgId, albumId }, select: { url: true, thumbUrl: true } });
-  await prisma.chatAlbum.delete({ where: { id: albumId } });
+  await withActor(prisma.chatAlbum.delete({ where: { id: albumId } }));
   await deleteOrphanFiles(actor.orgId, items.flatMap((i) => [i.url, ...(i.thumbUrl ? [i.thumbUrl] : [])]));
 }
 
@@ -247,5 +248,5 @@ export async function deleteOrphanFiles(orgId: string, urls: string[]): Promise<
   }
   if (orphans.length === 0) return;
   await deleteFiles(orphans);
-  await prisma.chatFile.deleteMany({ where: { orgId, url: { in: orphans } } });
+  await withActor(prisma.chatFile.deleteMany({ where: { orgId, url: { in: orphans } } }));
 }

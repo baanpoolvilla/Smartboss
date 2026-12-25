@@ -1,6 +1,6 @@
 import "server-only";
 
-import { sendWithTextFallback } from "@/lib/line-flex";
+import { pushLineWithRetry } from "@/lib/line-send";
 
 /**
  * ตัวเชื่อมกับ LINE — OA กลางของ Smartboss ตัวเดียวสำหรับทุกบริษัท
@@ -14,7 +14,6 @@ import { sendWithTextFallback } from "@/lib/line-flex";
  */
 
 const VERIFY_ENDPOINT = "https://api.line.me/oauth2/v2.1/verify";
-const PUSH_ENDPOINT = "https://api.line.me/v2/bot/message/push";
 
 /** ตั้งค่าครบพอให้ "ล็อกอินผ่าน LINE" ทำงานไหม */
 export function lineLoginConfigured(): boolean {
@@ -112,20 +111,6 @@ export async function pushLineText(
   const token = process.env.LINE_CHANNEL_ACCESS_TOKEN ?? "";
   if (token === "") return false;
 
-  try {
-    const response = await sendWithTextFallback(text, url, (messages) =>
-      fetch(PUSH_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ to: lineUserId, messages }),
-        cache: "no-store",
-      }),
-    );
-    return response.ok;
-  } catch {
-    return false;
-  }
+  // ล้มชั่วคราว = ลองใหม่เองเบื้องหลัง (lib/line-send.ts) · false = รอบแรกยังไม่สำเร็จ
+  return pushLineWithRetry(token, lineUserId, text, { url });
 }

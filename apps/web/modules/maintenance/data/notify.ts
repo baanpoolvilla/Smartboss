@@ -2,7 +2,8 @@ import "server-only";
 import { prisma } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 
-import { appLink, sendWithTextFallback } from "@/lib/line-flex";
+import { appLink } from "@/lib/line-flex";
+import { pushLineWithRetry } from "@/lib/line-send";
 import { announceNotification } from "@/lib/notify-push";
 import { queuedLine } from "@/lib/queue";
 import { maintenanceHrefFor } from "@/modules/notifications/derive";
@@ -364,35 +365,19 @@ export async function sendLine(
     if (!user?.lineUserId) return;
 
     const { lineUserId } = user;
-    const res = await sendWithTextFallback(message, url, (messages) =>
-      fetch("https://api.line.me/v2/bot/message/push", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${cfg.channelAccessToken}`,
-        },
-        body: JSON.stringify({ to: lineUserId, messages }),
-        // LINE ช้า/ค้างต้องไม่ถ่วงการกดบันทึกจนหมดเวลา
-        signal: AbortSignal.timeout(8000),
-      })
-    );
-    await prisma.lineNotificationLog.create({
-      data: {
-        orgId,
-        userId,
-        lineUserId: user.lineUserId,
-        message,
-        success: res.ok,
-        error: res.ok ? null : `HTTP ${res.status}`,
-      },
+    // ล้มชั่วคราว = ลองใหม่เบื้องหลัง · ประวัติการส่งลงบรรทัดเดียวด้วยผลสุดท้าย
+    await pushLineWithRetry(cfg.channelAccessToken, lineUserId, message, {
+      url,
+      onFinal: ({ ok, error }) =>
+        prisma.lineNotificationLog.create({ data: { orgId, userId, lineUserId, message, success: ok, error } }),
     });
   } catch (e) {
     try {
       await prisma.lineNotificationLog.create({
         data: { orgId, userId, message, success: false, error: String(e) },
       });
-    } catch {
-      /* ignore */
+    } catch (logError) {
+      console.error("[line] จดประวัติการส่งไม่สำเร็จ", logError);
     }
   }
 }

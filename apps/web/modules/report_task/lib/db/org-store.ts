@@ -10,7 +10,9 @@ import { isTopicOn, topicForReportNotification } from "@/modules/notifications/p
 import { publishToOrg, publishToUsers } from "@/lib/realtime/server";
 
 import { fileForStoreKey, type StoreKey } from "./store-registry";
-import { forgetDeltas, recordWrite } from "./store-delta-log";
+import { removedItems } from "../removed-items";
+import { logDeletions } from "./deletion-audit";
+import { forgetDeltas, recordWrite, snapshotAt } from "./store-delta-log";
 import { absorbedIdSet, groupAttachmentNotifications } from "./attachment-notif-group";
 import { groupTaskCommentNotifications } from "./comment-notif-group";
 
@@ -158,12 +160,68 @@ export async function writeStore(
     }
     return result;
   }
+  // ก้อนเก่าต้องหยิบก่อนเขียน — ใช้หาว่ารอบนี้มีอะไรถูกลบ (TOR แถว 144)
+  const prior = await priorForDeletionLog(orgId, key, expectedVersion);
   const result = await writeStoreRaw(orgId, key, data, expectedVersion, updatedBy);
   if (result.ok) {
     recordWrite(orgId, key, result.version, data); // ให้เครื่องอื่นดึงเฉพาะส่วนที่เปลี่ยน (store-delta-log.ts)
     announceStoreChanged(orgId, key, result.version);
+    if (prior) await logStoreChange(orgId, key, prior.data, data, updatedBy);
   }
   return result;
+}
+
+/**
+ * คีย์ที่เป็นข้อมูลที่คนสร้างเอง — ลบอะไรข้างในต้องมีประวัติ
+ * ไม่รวมของที่ระบบหมุนเอง (แจ้งเตือน ประวัติกิจกรรม กันส่งซ้ำ โควตา AI สำเนาจากระบบบุคคล) ไม่งั้นประวัติท่วม
+ */
+const DELETION_LOG_KEYS = new Set<string>([
+  "report-feed",
+  "projects",
+  "project-groups",
+  "project-topics",
+  "project-templates",
+  "meetings",
+  "todos",
+  "people-groups",
+  "stickers",
+  "report-tags",
+  "issue-reports",
+  "holidays",
+  "leaves",
+  "leave-types",
+  "settings-access",
+]);
+
+async function priorForDeletionLog(orgId: string, key: string, expectedVersion: number | null): Promise<{ data: unknown } | null> {
+  if (!DELETION_LOG_KEYS.has(key)) return null;
+  try {
+    const known = expectedVersion ? snapshotAt(orgId, key, expectedVersion) : undefined;
+    return known !== undefined ? { data: known } : { data: (await readStore<unknown>(orgId, key)).data };
+  } catch (err) {
+    console.error("[audit] อ่านก้อนเดิมเพื่อจดประวัติการลบไม่ได้", key, err);
+    return null;
+  }
+}
+
+async function logStoreChange(orgId: string, key: string, before: unknown, after: unknown, userId: string | undefined) {
+  try {
+    const removed =
+      // สิทธิ์เข้าหน้าตั้งค่า: เก็บก่อน-หลังของคนที่เปลี่ยน (ไม่ใช่อาร์เรย์ของรายการ)
+      key === "settings-access" ? changedAccess(before, after) : removedItems(before, after, key);
+    await logDeletions(orgId, userId, `store:${key}`, removed);
+  } catch (err) {
+    console.error("[audit] หาประวัติการลบไม่สำเร็จ", key, err);
+  }
+}
+
+function changedAccess(before: unknown, after: unknown) {
+  const map = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+  const a = map(before);
+  const b = map(after);
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .filter((userId) => JSON.stringify(a[userId]) !== JSON.stringify(b[userId]))
+    .map((userId) => ({ in: "settings-access", id: userId, before: a[userId] ?? null, after: b[userId] ?? null }));
 }
 
 /**
@@ -473,8 +531,9 @@ async function writeStoreRaw(
 }
 
 /** ล้างคีย์นี้ของบริษัท (ปุ่ม "รีเซ็ตข้อมูล" ในหน้าตั้งค่า) */
-export async function clearStore(orgId: string, key: string): Promise<void> {
-  await prisma.reportTaskStore.deleteMany({ where: { orgId, key } });
+export async function clearStore(orgId: string, key: string, userId?: string): Promise<void> {
+  const { count } = await prisma.reportTaskStore.deleteMany({ where: { orgId, key } });
+  if (count > 0) await logDeletions(orgId, userId, `store:${key}`, [{ in: "store", id: key }]);
   forgetDeltas(orgId, key);
   bigStoreRead.delete(`${orgId}:${key}`);
 }
