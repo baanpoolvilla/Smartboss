@@ -253,7 +253,7 @@ export function KanbanColumn({
       ? overdueCount > 0
         ? tx("k57", { p0: String(onTimeCount), p1: String(overdueCount) })
         : null
-      : statusCounts.filter((x) => x.count > 0).map((x) => `${statusMeta[x.status].label} ${x.count}`).join(" · "),
+      : statusCounts.filter((x) => x.count > 0).map((x) => `${tx.label(statusMeta[x.status].label)} ${x.count}`).join(" · "),
   ]
     .filter(Boolean)
     .join("\n");

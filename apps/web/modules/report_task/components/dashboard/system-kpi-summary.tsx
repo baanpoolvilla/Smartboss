@@ -564,7 +564,7 @@ export function SystemKpiSummary() {
                   <p className="text-[12px] text-[var(--ink)]">
                     <span className="font-semibold text-[var(--chart-amber-dark)]">{tx.raw("k168")}</span>{" "}
                     <span className="text-[var(--ink-soft)]">
-                      {issueSuggestion(data.mainIssue.key, data.mainIssue.people.length, data.mainIssue.people[0]?.count ?? data.mainIssue.count)}
+                      {txa.label(issueSuggestion(data.mainIssue.key, data.mainIssue.people.length, data.mainIssue.people[0]?.count ?? data.mainIssue.count))}
                     </span>
                   </p>
                 </div>

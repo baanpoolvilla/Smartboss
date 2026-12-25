@@ -426,7 +426,7 @@ export function StatusOverviewDonut({
                   <Lightbulb className="h-4 w-4 text-[var(--chart-amber-dark)] shrink-0 mt-0.5" />
                   <p className="text-[12px] text-[var(--ink)]">
                     <span className="font-semibold text-[var(--chart-amber-dark)]">{tx.raw("k135")}</span>{" "}
-                    <span className="text-[var(--ink-soft)]">{issueSuggestion(issueTipKey!, people.length, people[0]?.count ?? mainIssue!.count)}</span>
+                    <span className="text-[var(--ink-soft)]">{tl(issueSuggestion(issueTipKey!, people.length, people[0]?.count ?? mainIssue!.count))}</span>
                   </p>
                 </div>
               </div>

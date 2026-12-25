@@ -46,7 +46,8 @@ function SortableWidget({ widget, editing }: { widget: WidgetConfig; editing: bo
   });
   const toggleWidget = useDashboardLayoutStore((s) => s.toggleWidget);
   const setSpan = useDashboardLayoutStore((s) => s.setSpan);
-  const { Component, label } = widgetRegistry[widget.id];
+  const { Component, label: thaiLabel } = widgetRegistry[widget.id];
+  const label = tl(thaiLabel);
 
   return (
     <div

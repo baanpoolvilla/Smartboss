@@ -59,7 +59,7 @@ export function OwnerDelegate({ task, item, me, ownerName }: { task: Task; item:
 
   function submit() {
     const error = delegateItem(task.id, item.id, to, due);
-    if (error) return toast.error(error);
+    if (error) return toast.error(tx.label(error));
     lastPick = { taskId: task.id, to, due };
     setOpen(false);
   }
@@ -153,7 +153,7 @@ export function OwnerDelegate({ task, item, me, ownerName }: { task: Task; item:
               className="min-h-8 rounded-md px-1 text-red-600 hover:underline dark:text-red-400"
               onClick={() => {
                 const error = takeBack(task.id, item.id);
-                if (error) return toast.error(error);
+                if (error) return toast.error(tx.label(error));
                 setOpen(false);
               }}
             >{tx.raw("k296")}</button>

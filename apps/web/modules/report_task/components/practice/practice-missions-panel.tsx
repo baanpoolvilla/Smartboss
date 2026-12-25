@@ -47,8 +47,8 @@ export function PracticeMissionsPanel({ completed, activeMissionId }: { complete
                 {done && <Check className="h-2.5 w-2.5 text-white" />}
               </span>
               <div className="min-w-0">
-                <p className={cn("text-xs font-medium", done && "line-through text-[var(--ink-soft)]")}>{m.title}</p>
-                {active && !done && <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">{m.description}</p>}
+                <p className={cn("text-xs font-medium", done && "line-through text-[var(--ink-soft)]")}>{tx.label(m.title)}</p>
+                {active && !done && <p className="text-[11px] text-[var(--ink-soft)] mt-0.5">{tx.label(m.description)}</p>}
               </div>
             </li>
           );

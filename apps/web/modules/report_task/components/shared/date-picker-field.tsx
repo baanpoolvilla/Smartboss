@@ -6,6 +6,7 @@ import { Calendar } from "@/modules/report_task/components/ui/calendar";
 import { th as thDateFns } from "date-fns/locale";
 import { CalendarDays } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useBoardTx } from "@/lib/area-tx/board";
 
 const toYMD = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -63,6 +64,7 @@ export function DatePickerField({
   /** หน้าตาปฏิทิน (ไม่ใส่ = แบบเดิม) */
   calendarProps?: { className?: string; showOutsideDays?: boolean; formatters?: { formatYearDropdown?: (d: Date) => string } };
 }) {
+  const tx = useBoardTx();
   const [open, setOpen] = useState(false);
   const date = value ? new Date(`${value}T00:00:00`) : undefined;
   const minDateObj = minDate ? new Date(`${minDate}T00:00:00`) : undefined;
@@ -88,7 +90,7 @@ export function DatePickerField({
           >
             <CalendarDays className="h-4 w-4 text-[var(--ink-soft)] shrink-0" />
             <span className={cn("truncate", !date && "text-[var(--ink-soft)]")}>
-              {date ? (display ?? formatLocal(date)) : placeholder}
+              {date ? (display ?? formatLocal(date)) : tx.label(placeholder)}
             </span>
             {trailing}
           </button>

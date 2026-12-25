@@ -589,8 +589,8 @@ export function TourOverlay() {
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="text-sm font-semibold">{step.title}</p>
-        <p className="text-xs text-[var(--ink-soft)] leading-relaxed">{step.description}</p>
+        <p className="text-sm font-semibold">{tx.label(step.title)}</p>
+        <p className="text-xs text-[var(--ink-soft)] leading-relaxed">{tx.label(step.description)}</p>
         <div className="flex items-center justify-between pt-1">
           <button
             onClick={prev}

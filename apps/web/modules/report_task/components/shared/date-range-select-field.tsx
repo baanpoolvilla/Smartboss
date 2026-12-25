@@ -70,7 +70,7 @@ export function DateRangeSelectField({
           <SelectContent alignItemWithTrigger={false}>
             {datePresetGroups.map((group, i) => (
               <SelectGroup key={i}>
-                {group.label && <SelectLabel>{group.label}</SelectLabel>}
+                {group.label && <SelectLabel>{tl(group.label)}</SelectLabel>}
                 {group.presets.map((p) => (
                   <SelectItem key={p} value={p}>{tl(datePresetLabels[p])}</SelectItem>
                 ))}

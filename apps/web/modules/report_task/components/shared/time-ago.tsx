@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "next-intl";
 import { relativeTime } from "@/modules/report_task/lib/format";
 
 /**
@@ -30,11 +31,12 @@ import { relativeTime } from "@/modules/report_task/lib/format";
  * the row.
  */
 export function TimeAgo({ date, className }: { date: string | Date; className?: string }) {
+  const en = useLocale() === "en";
   const [, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return (
     <span className={className} suppressHydrationWarning>
-      {relativeTime(date)}
+      {relativeTime(date, en)}
     </span>
   );
 }
