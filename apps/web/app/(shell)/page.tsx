@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ClockEntry } from "@/components/home/clock-entry";
+import { APP_CLOCK_ENABLED } from "@/modules/hr/lib/app-clock";
 import { IntentLink } from "@/components/shell/intent-link";
 import { redirect } from "next/navigation";
 import { getSession } from "@smartboss/auth";
@@ -202,6 +204,9 @@ export default async function HomePage() {
         </h1>
         <p className="mt-1 text-sm text-(--ink-soft)">{thaiToday()}</p>
       </header>
+
+      {/* ทางเข้าลงเวลา — เฉพาะบริษัทที่เปิดระบบบุคคล และคนที่ต้องลงเวลา */}
+      {APP_CLOCK_ENABLED && byCode.get("hr")?.href && !byCode.get("hr")?.locked && <ClockEntry userId={nav.user.id} />}
 
       {/* เริ่มต้นใช้งาน / วันแรกของคุณ (13/12/2569) */}
       {session?.orgId && (
