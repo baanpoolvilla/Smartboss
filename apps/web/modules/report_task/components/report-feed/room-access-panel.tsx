@@ -15,6 +15,7 @@ import { topicModeOf } from "@/modules/report_task/lib/report-topic-membership";
 import { resolvedSubmittersOfTopic } from "@/modules/report_task/lib/submission-rounds";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { User } from "@/modules/report_task/types";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /**
  * "ใครเห็นห้องนี้ ทำอะไรได้บ้าง" — ตารางเดียว ติ๊กแผนก/รายคนได้ตรง ๆ และเห็นทันทีว่าแต่ละคน
@@ -81,6 +82,7 @@ export function RoomAccessPanel({
   staged: boolean;
   viewingAsUserId: string;
 }) {
+  const tx = useFeedUiTx();
   const employees = useEmployeeStore((s) => s.employees);
   const loaded = useEmployeeStore((s) => s.loaded);
   const depts = useDepartmentStore((s) => s.departments);
@@ -121,7 +123,7 @@ export function RoomAccessPanel({
     const deptOf = new Map(employees.map((u) => [u.id, u.departmentId]));
     const extras = [...nextPeople].filter((id) => !nextDepts.has(deptOf.get(id) ?? ""));
     if (nextDepts.size === 0 && extras.length === 0) {
-      toast.error("ต้องมีอย่างน้อย 1 แผนกหรือ 1 คนที่เห็นห้องนี้ — ถ้าจะให้ทุกคนเห็น เลือก \"ทุกคนในบริษัท\"");
+      toast.error(tx.raw("k217"));
       return;
     }
     const exemptUserIds = vis?.exemptUserIds;
@@ -198,13 +200,13 @@ export function RoomAccessPanel({
     if (sees(u)) {
       if (u.departmentId && nextDepts.has(u.departmentId)) {
         if (!owner && u.departmentId === ownDeptId) {
-          toast.error("เอาคนในแผนกตัวเองออกไม่ได้ — ต้องให้เจ้าของบริษัทปรับให้");
+          toast.error(tx.raw("k218"));
           return;
         }
         // แผนกนี้เปลี่ยนจาก "ทั้งแผนก" เป็นรายคน — คนอื่นในแผนกยังเห็นเหมือนเดิม
         nextDepts.delete(u.departmentId);
         for (const m of employees) if (m.departmentId === u.departmentId && m.id !== u.id && !m.isOwner) nextPeople.add(m.id);
-        toast.info(`แผนก "${depts.find((d) => d.id === u.departmentId)?.name ?? ""}" เปลี่ยนเป็นเลือกรายคนแล้ว — คนที่เข้าแผนกนี้ทีหลังจะไม่เห็นห้องอัตโนมัติ`);
+        toast.info(tx("k219", { p0: String(depts.find((d) => d.id === u.departmentId)?.name ?? "") }));
       }
       nextPeople.delete(u.id);
     } else {
@@ -214,11 +216,11 @@ export function RoomAccessPanel({
   }
 
   function reasonOf(u: User): string {
-    if (u.isOwner) return "เจ้าของบริษัท · เห็นทุกห้อง";
-    if (mode === "open") return u.isWorker ? "คนงานรายวัน · ไม่เห็นห้องที่เปิดให้ทุกคน" : "ห้องเปิดให้ทุกคน";
-    if (mode === "manager") return isDepartmentHead(u.id) ? "หัวหน้าแผนก" : "";
-    if (u.departmentId && deptIds.has(u.departmentId)) return "ติ๊กทั้งแผนก";
-    if (people.has(u.id)) return "เลือกรายคน";
+    if (u.isOwner) return tx.raw("k220");
+    if (mode === "open") return u.isWorker ? tx.raw("k221") : tx.raw("k222");
+    if (mode === "manager") return isDepartmentHead(u.id) ? tx.raw("k223") : "";
+    if (u.departmentId && deptIds.has(u.departmentId)) return tx.raw("k224");
+    if (people.has(u.id)) return tx.raw("k225");
     return "";
   }
 
@@ -235,7 +237,7 @@ export function RoomAccessPanel({
     }
     const list = [
       ...depts.map((d) => ({ id: d.id, name: d.name, users: byDept.get(d.id) ?? [] })),
-      ...(byDept.get("")?.length ? [{ id: "", name: "ไม่มีแผนก", users: byDept.get("")! }] : []),
+      ...(byDept.get("")?.length ? [{ id: "", name: tx.raw("k226"), users: byDept.get("")! }] : []),
     ];
     return list
       .map((g) => ({ ...g, users: [...g.users].sort((a, b) => a.name.localeCompare(b.name, "th")) }))
@@ -243,25 +245,25 @@ export function RoomAccessPanel({
   }, [employees, depts]);
 
   const modeOptions: { mode: Mode; label: string; hint: string; icon: typeof Globe }[] = [
-    { mode: "open", label: "ทุกคนในบริษัท", hint: "ไม่ต้องเลือกอะไรเพิ่ม", icon: Globe },
-    { mode: "custom", label: "เลือกเอง", hint: "ติ๊กแผนก หรือรายคน ด้านล่าง", icon: SlidersHorizontal },
-    { mode: "manager", label: "หัวหน้าเท่านั้น", hint: "หัวหน้าแผนกทุกแผนก", icon: Lock },
+    { mode: "open", label: tx.raw("k227"), hint: tx.raw("k228"), icon: Globe },
+    { mode: "custom", label: tx.raw("k229"), hint: tx.raw("k230"), icon: SlidersHorizontal },
+    { mode: "manager", label: tx.raw("k231"), hint: tx.raw("k232"), icon: Lock },
   ];
 
   return (
     <div className="space-y-3" data-testid="room-access-panel">
       {!hideTitle && <div>
-        <p className="text-sm font-semibold text-[var(--ink)]">ใครเห็นห้องนี้ ทำอะไรได้บ้าง</p>
-        <p className="text-[11.5px] text-[var(--ink-soft)]">ติ๊กในตารางได้เลย ช่องขวามือบอกว่าแต่ละคนทำอะไรได้</p>
+        <p className="text-sm font-semibold text-[var(--ink)]">{tx.raw("k233")}</p>
+        <p className="text-[11.5px] text-[var(--ink-soft)]">{tx.raw("k234")}</p>
       </div>}
 
       {/* สรุปตัวเลข — ตอบ "มีใครเห็นบ้าง" ได้ในบรรทัดเดียว */}
       <div className="grid grid-cols-4 gap-1.5" data-testid="room-access-counts">
         {[
-          { icon: Eye, label: "เห็นห้อง", n: counts.see },
-          { icon: PenLine, label: "โพสต์ได้", n: counts.post },
-          { icon: MessageSquare, label: "คอมเมนต์ได้", n: counts.comment },
-          { icon: AlarmClock, label: "ต้องส่ง", n: counts.send },
+          { icon: Eye, label: tx.raw("k235"), n: counts.see },
+          { icon: PenLine, label: tx.raw("k236"), n: counts.post },
+          { icon: MessageSquare, label: tx.raw("k237"), n: counts.comment },
+          { icon: AlarmClock, label: tx.raw("k238"), n: counts.send },
         ].map(({ icon: Icon, label, n }) => (
           <div key={label} className="rounded-lg border border-[var(--line)] bg-white px-2 py-1.5 text-center">
             <p className="flex items-center justify-center gap-1 text-[10.5px] text-[var(--ink-soft)]">
@@ -275,8 +277,8 @@ export function RoomAccessPanel({
 
       {/* 1) ใครเห็นห้อง */}
       <div className="space-y-1.5">
-        <p className="text-xs font-medium text-[var(--ink-soft)]">1. ใครเห็นห้องนี้</p>
-        <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="ใครเห็นห้องนี้">
+        <p className="text-xs font-medium text-[var(--ink-soft)]">{tx.raw("k239")}</p>
+        <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={tx.raw("k240")}>
           {modeOptions.map(({ mode: m, label, hint, icon: Icon }) => {
             const active = mode === m;
             const locked = (readOnly || !owner) && m !== mode;
@@ -288,7 +290,7 @@ export function RoomAccessPanel({
                 aria-checked={active}
                 disabled={locked}
                 onClick={() => setMode(m)}
-                title={locked ? "หัวหน้าแผนกเปลี่ยนแบบนี้ไม่ได้ — ต้องให้เจ้าของบริษัทเปลี่ยน" : hint}
+                title={locked ? tx.raw("k241") : hint}
                 className={cn(
                   "flex flex-col items-center gap-0.5 rounded-lg border px-1.5 py-2 text-center transition-colors",
                   active
@@ -309,16 +311,16 @@ export function RoomAccessPanel({
 
       {/* 2) ทำอะไรได้ */}
       <div className="space-y-1.5">
-        <p className="text-xs font-medium text-[var(--ink-soft)]">{readOnly ? "2. จำกัดสิทธิ์ในห้องนี้" : "2. จำกัดสิทธิ์ (ปกติไม่ต้องเปิด — คนที่เห็นห้องโพสต์และคอมเมนต์ได้ทุกคน)"}</p>
+        <p className="text-xs font-medium text-[var(--ink-soft)]">{readOnly ? tx.raw("k242") : tx.raw("k243")}</p>
         {/* เดิมเป็น dropdown 2 อันที่ขึ้น "ทุกคนที่เห็นห้อง" ซ้ำกับข้อ 1 (ผู้ใช้ 10/11/2569 "มันดูซ้ำซ้อนไหม") — เป็นสวิตช์ เปิดเฉพาะตอนอยากจำกัด */}
         <div className="divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]">
           <label className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2">
             <span className="min-w-0">
-              <span className="flex items-center gap-1.5 text-[13px] font-medium"><PenLine className="h-3.5 w-3.5" />เฉพาะหัวหน้า/ผู้ดูแลโพสต์ได้</span>
-              <span className="block text-[11px] text-[var(--ink-soft)]">เหมาะกับห้องประกาศ คนอื่นอ่านได้อย่างเดียว</span>
+              <span className="flex items-center gap-1.5 text-[13px] font-medium"><PenLine className="h-3.5 w-3.5" />{tx.raw("k244")}</span>
+              <span className="block text-[11px] text-[var(--ink-soft)]">{tx.raw("k245")}</span>
             </span>
             <Switch
-              aria-label="เฉพาะหัวหน้าโพสต์ได้"
+              aria-label={tx.raw("k246")}
               disabled={readOnly}
               checked={topic.postPermission === "managersOnly"}
               onCheckedChange={(v) => apply({ postPermission: v ? "managersOnly" : "everyone" })}
@@ -326,56 +328,56 @@ export function RoomAccessPanel({
           </label>
           <label className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2">
             <span className="min-w-0">
-              <span className="flex items-center gap-1.5 text-[13px] font-medium"><MessageSquare className="h-3.5 w-3.5" />ปิดคอมเมนต์</span>
-              <span className="block text-[11px] text-[var(--ink-soft)]">คอมเมนต์เดิมยังอยู่ แค่เพิ่มใหม่ไม่ได้</span>
+              <span className="flex items-center gap-1.5 text-[13px] font-medium"><MessageSquare className="h-3.5 w-3.5" />{tx.raw("k247")}</span>
+              <span className="block text-[11px] text-[var(--ink-soft)]">{tx.raw("k248")}</span>
             </span>
             <Switch
-              aria-label="ปิดคอมเมนต์"
+              aria-label={tx.raw("k247")}
               disabled={readOnly}
               checked={!!topic.commentsDisabled}
               onCheckedChange={(v) => apply({ commentsDisabled: v })}
             />
           </label>
         </div>
-        <p className="text-[10.5px] text-[var(--ink-soft)]">ช่อง &quot;ต้องส่ง&quot; มาจากรอบส่งรายงาน — เห็นห้องได้ไม่ได้แปลว่าต้องส่ง</p>
+        <p className="text-[10.5px] text-[var(--ink-soft)]">{tx.raw("k249")}</p>
       </div>
 
       {/* 3) รายชื่อ */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium text-[var(--ink-soft)]">3. รายชื่อ{mode === "custom" && !readOnly ? " — ติ๊กเพื่อเลือก" : ""}</p>
-          {!smallOrg && <p className="text-[10.5px] text-[var(--ink-soft)]">กดชื่อแผนกเพื่อดูรายชื่อ</p>}
+          <p className="text-xs font-medium text-[var(--ink-soft)]">{tx.raw("k250")}{mode === "custom" && !readOnly ? tx.raw("k251") : ""}</p>
+          {!smallOrg && <p className="text-[10.5px] text-[var(--ink-soft)]">{tx.raw("k252")}</p>}
         </div>
         {mode !== "custom" && (
           <p className="rounded-md bg-[var(--bg-soft)] px-2.5 py-1.5 text-[11px] text-[var(--ink-soft)]">
-            {owner && !readOnly ? "อยากติ๊กเลือกรายคน/รายแผนก กด \"เลือกเอง\" ด้านบนก่อน" : "ดูอย่างเดียว"}
+            {owner && !readOnly ? tx.raw("k253") : tx.raw("k254")}
           </p>
         )}
         <div className="flex gap-1.5">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--ink-soft)]" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาชื่อหรือตำแหน่ง" className="pl-8 h-8 text-sm" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tx.raw("k255")} className="pl-8 h-8 text-sm" />
         </div>
           <select
-            aria-label="แสดงเฉพาะ"
+            aria-label={tx.raw("k40")}
             value={filter}
             onChange={(e) => setFilter(e.target.value as "all" | "in" | "out")}
             className="h-8 rounded-md border border-[var(--line)] bg-white px-2 text-[12.5px]"
           >
-            <option value="all">ทุกคน</option>
-            <option value="in">เฉพาะคนที่เห็น</option>
-            <option value="out">เฉพาะคนที่ไม่เห็น</option>
+            <option value="all">{tx.raw("k256")}</option>
+            <option value="in">{tx.raw("k257")}</option>
+            <option value="out">{tx.raw("k258")}</option>
           </select>
         </div>
 
         <div className="rounded-lg border border-[var(--line)] overflow-y-auto max-h-[60vh] sm:max-h-[440px]" data-testid="room-access-list">
           <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--bg-soft)] px-2.5 py-1.5 text-[10.5px] font-medium text-[var(--ink-soft)]">
-            <span className="flex-1">ชื่อ</span>
+            <span className="flex-1">{tx.raw("k259")}</span>
             {[
-              { icon: Eye, label: "เห็น" },
-              { icon: PenLine, label: "โพสต์" },
-              { icon: MessageSquare, label: "คอมเมนต์" },
-              { icon: AlarmClock, label: "ต้องส่ง" },
+              { icon: Eye, label: tx.raw("k260") },
+              { icon: PenLine, label: tx.raw("k261") },
+              { icon: MessageSquare, label: tx.raw("k262") },
+              { icon: AlarmClock, label: tx.raw("k238") },
             ].map(({ icon: Icon, label }) => (
               <span key={label} className="w-12 flex flex-col items-center leading-tight">
                 <Icon className="h-3 w-3" />
@@ -384,7 +386,7 @@ export function RoomAccessPanel({
             ))}
           </div>
           {!loaded ? (
-            <p className="px-3 py-6 text-center text-sm text-[var(--ink-soft)]">กำลังโหลดรายชื่อ…</p>
+            <p className="px-3 py-6 text-center text-sm text-[var(--ink-soft)]">{tx.raw("k263")}</p>
           ) : (
             groups.map((g) => {
               const matched = g.users.filter(
@@ -408,7 +410,7 @@ export function RoomAccessPanel({
                       state={deptState}
                       disabled={deptLocked}
                       onClick={() => toggleDept(g.id)}
-                      label={`ทั้งแผนก ${g.name}`}
+                      label={tx("k264", { p0: String(g.name) })}
                     />
                     <button
                       type="button"
@@ -416,8 +418,8 @@ export function RoomAccessPanel({
                       className="flex flex-1 items-center gap-1.5 text-left"
                     >
                       <span className="text-[13px] font-semibold">{g.name}</span>
-                      <span className="text-[11px] text-[var(--ink-soft)]">เห็น {seeing}/{g.users.length} คน</span>
-                      {deptIds.has(g.id) && <span className="rounded-full bg-[var(--bg-soft)] px-1.5 text-[10px] text-[var(--ink-soft)]">ทั้งแผนก</span>}
+                      <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k265")}{seeing}/{g.users.length}{tx.raw("k25")}</span>
+                      {deptIds.has(g.id) && <span className="rounded-full bg-[var(--bg-soft)] px-1.5 text-[10px] text-[var(--ink-soft)]">{tx.raw("k266")}</span>}
                       <ChevronDown className={cn("ml-auto h-3.5 w-3.5 text-[var(--ink-soft)] transition-transform", isCollapsed && "-rotate-90")} />
                     </button>
                   </div>
@@ -427,7 +429,7 @@ export function RoomAccessPanel({
                       const reason = reasonOf(u);
                       return (
                         <div key={u.id} className={cn("flex items-center gap-2 px-2.5 py-1.5 pl-7", !s && "bg-[var(--bg-soft)]/40")} data-testid={`room-access-row-${u.name}`}>
-                          <Tick state={s} disabled={!!readOnly || mode !== "custom" || !!u.isOwner} onClick={() => togglePerson(u)} label={`${u.name} เห็นห้องนี้`} />
+                          <Tick state={s} disabled={!!readOnly || mode !== "custom" || !!u.isOwner} onClick={() => togglePerson(u)} label={tx("k267", { p0: String(u.name) })} />
                           <div className="min-w-0 flex-1">
                             <p className={cn("truncate text-[13px]", s ? "text-[var(--ink)]" : "text-[var(--ink-soft)]")}>{u.name}</p>
                             <p className="truncate text-[10.5px] text-[var(--ink-soft)]">
@@ -435,10 +437,10 @@ export function RoomAccessPanel({
                               {reason && <> · {reason}</>}
                             </p>
                           </div>
-                          <span className="w-12 text-center"><Cap on={s} label="เห็นห้อง" /></span>
-                          <span className="w-12 text-center"><Cap on={canPost(u)} label="โพสต์ได้" /></span>
-                          <span className="w-12 text-center"><Cap on={canComment(u)} label="คอมเมนต์ได้" /></span>
-                          <span className="w-12 text-center"><Cap on={submitters.has(u.id)} label="ต้องส่งรายงาน" /></span>
+                          <span className="w-12 text-center"><Cap on={s} label={tx.raw("k235")} /></span>
+                          <span className="w-12 text-center"><Cap on={canPost(u)} label={tx.raw("k236")} /></span>
+                          <span className="w-12 text-center"><Cap on={canComment(u)} label={tx.raw("k237")} /></span>
+                          <span className="w-12 text-center"><Cap on={submitters.has(u.id)} label={tx.raw("k268")} /></span>
                         </div>
                       );
                     })}
@@ -447,18 +449,14 @@ export function RoomAccessPanel({
                       type="button"
                       onClick={() => setShowAll((s) => new Set(s).add(g.id))}
                       className="w-full px-2.5 py-1.5 pl-7 text-left text-[12px] font-medium text-[var(--brand-navy,#1f3a5f)] hover:bg-[var(--bg-soft)]"
-                    >
-                      ดูอีก {matched.length - shown.length} คน
-                    </button>
+                    >{tx.raw("k269")}{matched.length - shown.length}{tx.raw("k25")}</button>
                   )}
                 </div>
               );
             })
           )}
         </div>
-        <p className="text-[10.5px] text-[var(--ink-soft)]">
-          ติ๊กแผนก = ทั้งแผนก คนที่เข้าแผนกทีหลังเห็นด้วยอัตโนมัติ · ติ๊กรายคน = เฉพาะคนนั้น · เจ้าของบริษัทเห็นทุกห้องเสมอ
-        </p>
+        <p className="text-[10.5px] text-[var(--ink-soft)]">{tx.raw("k270")}</p>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { readData } from "@/lib/data-api/read";
 import { ExternalUploadForm } from "@/modules/maintenance/components/external-upload-form";
 import { uploadExternalAction } from "./actions";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /** จำนวนรูปสูงสุดต่อ 1 ลิงก์ — ค่าเดียวกับ ChangYai */
 const MAX_UPLOADS = 20;
@@ -14,6 +15,7 @@ export default async function ExternalUploadPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
+  const tx = await getAreaTx("office-ui");
   const { token } = await params;
   const { ctx, rows } = await readData("pub.upload", { token });
 
@@ -22,12 +24,8 @@ export default async function ExternalUploadPage({
       <div className="flex min-h-dvh items-center justify-center bg-(--bg-soft) p-6">
         <Card className="max-w-md p-8 text-center">
           <LinkIcon className="mx-auto mb-4 h-16 w-16 text-(--ink-soft) opacity-40" />
-          <p className="text-base font-medium text-(--ink)">
-            ลิงก์นี้หมดอายุหรือถูกยกเลิกแล้ว
-          </p>
-          <p className="mt-1 text-xs text-(--ink-soft)">
-            กรุณาขอลิงก์ใหม่จากผู้ดูแล
-          </p>
+          <p className="text-base font-medium text-(--ink)">{tx.raw("k499")}</p>
+          <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k500")}</p>
         </Card>
       </div>
     );
@@ -41,34 +39,24 @@ export default async function ExternalUploadPage({
   return (
     <div className="min-h-dvh bg-(--bg-soft) p-5">
       <div className="mx-auto max-w-[560px]">
-        <h1 className="mb-4 text-center text-base font-semibold text-(--ink)">
-          ส่งรูปงาน
-        </h1>
+        <h1 className="mb-4 text-center text-base font-semibold text-(--ink)">{tx.raw("k501")}</h1>
 
         <Camera className="mx-auto h-14 w-14" style={{ color: "#0D9488" }} />
-        <h2 className="mt-3 text-center text-xl font-bold text-(--ink)">
-          ส่งรูปให้ผู้ดูแลใบงาน
-        </h2>
-        <p className="mt-2 text-center text-sm text-(--ink-soft)">
-          หน้านี้ใช้ส่งรูปเท่านั้น คุณไม่สามารถเปลี่ยนสถานะหรือแก้ไขใบงานได้
-        </p>
+        <h2 className="mt-3 text-center text-xl font-bold text-(--ink)">{tx.raw("k502")}</h2>
+        <p className="mt-2 text-center text-sm text-(--ink-soft)">{tx.raw("k503")}</p>
 
         <Card className="mt-5 p-4">
           <p className="text-base font-medium text-(--ink)">{ctx.title}</p>
           <p className="mt-2 inline-flex items-center gap-2 text-sm text-(--ink)">
             <HomeIcon className="h-4 w-4" /> {ctx.propertyName ?? "-"}
           </p>
-          <p className="mt-2 text-sm text-(--ink-soft)">
-            ส่งแล้ว {photos.length}/{MAX_UPLOADS} รูป
-          </p>
+          <p className="mt-2 text-sm text-(--ink-soft)">{tx.raw("k383")}{photos.length}/{MAX_UPLOADS}{tx.raw("k504")}</p>
         </Card>
 
         {remaining === 0 ? (
           <Card className="mt-4 p-5 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#16A34A]" />
-            <p className="mt-2 text-sm text-(--ink)">
-              ส่งรูปครบจำนวนที่กำหนดแล้ว
-            </p>
+            <p className="mt-2 text-sm text-(--ink)">{tx.raw("k505")}</p>
           </Card>
         ) : (
           <Card className="mt-4 p-5">
@@ -82,7 +70,7 @@ export default async function ExternalUploadPage({
         {/* สิ่งที่ส่งไปแล้ว — ให้ช่างเห็นว่าถึงปลายทางจริง จะได้ไม่ส่งซ้ำ */}
         {notes.length > 0 && (
           <Card className="mt-4 p-4">
-            <p className="mb-2 text-sm font-medium text-(--ink)">ข้อความที่ส่งไปแล้ว</p>
+            <p className="mb-2 text-sm font-medium text-(--ink)">{tx.raw("k506")}</p>
             <ul className="flex flex-col gap-2">
               {notes.map((n) => (
                 <li

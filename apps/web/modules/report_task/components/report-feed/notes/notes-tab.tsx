@@ -14,6 +14,7 @@ import { NoteEditor } from "./note-editor";
 import { NoteHistory } from "./note-history";
 import { NoteProvider, colorFor, type NoteSyncStatus } from "./note-provider";
 import { NOTE_TEMPLATES } from "./note-templates";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /*
  * แท็บ "โน้ต" ของห้องรายงาน — แบบ Notes ใน Teams (ผู้ใช้ขอ 23/10/2569)
@@ -57,6 +58,7 @@ function setNoteParam(pageId: string | null) {
 }
 
 export function NotesTab({ topic }: { topic: ReportTopic }) {
+  const tx = useFeedUiTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const myName = getUser(me)?.name ?? "ฉัน";
   const [list, setList] = useState<ListData | null>(null);
@@ -82,7 +84,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       setList(await api<ListData>(`/api/report-task/notes?topic=${encodeURIComponent(topic.id)}`));
       setError("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "โหลดโน้ตไม่สำเร็จ");
+      setError(e instanceof Error ? e.message : tx.raw("k489"));
     }
   }, [topic.id]);
 
@@ -91,7 +93,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
     let alive = true;
     api<ListData>(`/api/report-task/notes?topic=${encodeURIComponent(topic.id)}`)
       .then((d) => alive && setList(d))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : "โหลดโน้ตไม่สำเร็จ"));
+      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : tx.raw("k489")));
     return () => {
       alive = false;
     };
@@ -142,7 +144,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       await load();
       open(id);
     } catch (e) {
-      flash(e instanceof Error ? e.message : "สร้างหน้าไม่สำเร็จ");
+      flash(e instanceof Error ? e.message : tx.raw("k490"));
     }
   };
 
@@ -151,7 +153,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       await api(`/api/report-task/notes/${id}`, { op: "meta", ...patch });
       await load();
     } catch (e) {
-      flash(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ");
+      flash(e instanceof Error ? e.message : tx.raw("k491"));
     }
   };
 
@@ -160,7 +162,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       await api("/api/report-task/notes", { op: "section", topicId: topic.id, ...body });
       await load();
     } catch (e) {
-      flash(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ");
+      flash(e instanceof Error ? e.message : tx.raw("k491"));
     }
   };
 
@@ -192,13 +194,13 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
   };
 
   const trashPage = async (p: NotePageMeta) => {
-    if (!window.confirm(`ย้ายหน้า "${p.title}" ไปถังขยะ? (กู้คืนได้ภายใน ${NOTE_LIMITS.trashDays} วัน)`)) return;
+    if (!window.confirm(tx("k492", { p0: String(p.title), p1: String(NOTE_LIMITS.trashDays) }))) return;
     try {
       await api(`/api/report-task/notes/${p.id}`, { op: "trash" });
       if (p.id === pageId) open(null);
       await load();
     } catch (e) {
-      flash(e instanceof Error ? e.message : "ลบไม่สำเร็จ");
+      flash(e instanceof Error ? e.message : tx.raw("k493"));
     }
   };
   const row = (p: NotePageMeta) => (
@@ -225,20 +227,19 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       <div className="flex flex-col gap-2 border-b border-[var(--line)] p-2">
         <label className="flex h-10 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-2">
           <Search className="h-4 w-4 shrink-0 text-[var(--ink-soft)]" aria-hidden="true" />
-          <input aria-label="ค้นหาในโน้ตของห้องนี้" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาในโน้ตของห้องนี้" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none [@media(pointer:coarse)]:text-base" />
-          {q && <button type="button" aria-label="ล้างคำค้น" onClick={() => setQ("")}><X className="h-4 w-4" /></button>}
+          <input aria-label={tx.raw("k494")} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx.raw("k494")} className="min-w-0 flex-1 bg-transparent text-[13px] outline-none [@media(pointer:coarse)]:text-base" />
+          {q && <button type="button" aria-label={tx.raw("k495")} onClick={() => setQ("")}><X className="h-4 w-4" /></button>}
         </label>
         <div className="relative flex gap-1.5">
           <button type="button" onClick={() => setNewMenu((v) => !v)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#1b2537] text-[13px] font-semibold text-white">
-            <Plus className="h-4 w-4" /> เพิ่มหน้า
-          </button>
-          <button type="button" title="เพิ่มส่วน (กลุ่มหน้า)" aria-label="เพิ่มส่วน" onClick={() => { const name = window.prompt("ชื่อส่วนใหม่ เช่น ข้อมูลห้อง / ขั้นตอนงาน"); if (name?.trim()) void section({ name }); }} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--line)] bg-white">
+            <Plus className="h-4 w-4" />{tx.raw("k496")}</button>
+          <button type="button" title={tx.raw("k497")} aria-label={tx.raw("k498")} onClick={() => { const name = window.prompt(tx.raw("k499")); if (name?.trim()) void section({ name }); }} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--line)] bg-white">
             <FolderPlus className="h-4 w-4" />
           </button>
           {newMenu && (
             <div className="absolute left-0 right-0 top-11 z-30 rounded-lg border border-[var(--line)] bg-white py-1 text-[13px] shadow-lg">
               {NOTE_TEMPLATES.map((t) => (
-                <button key={t.id} type="button" onClick={() => void createPage(t.id, current?.sectionId ?? null)} className="block w-full px-3 py-2 text-left hover:bg-[var(--bg-soft)]">{t.label}</button>
+                <button key={t.id} type="button" onClick={() => void createPage(t.id, current?.sectionId ?? null)} className="block w-full px-3 py-2 text-left hover:bg-[var(--bg-soft)]">{tx.label(t.label)}</button>
               ))}
             </div>
           )}
@@ -246,10 +247,10 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
         {error && <p className="p-2 text-[13px] text-red-700">{error}</p>}
-        {!list && !error && <p className="p-2 text-[13px] text-[var(--ink-soft)]">กำลังโหลด…</p>}
+        {!list && !error && <p className="p-2 text-[13px] text-[var(--ink-soft)]">{tx.raw("k289")}</p>}
         {shownResults ? (
           <>
-            <p className="px-2 py-1 text-[11px] font-semibold text-[var(--ink-soft)]">ผลค้นหา {shownResults.length} หน้า</p>
+            <p className="px-2 py-1 text-[11px] font-semibold text-[var(--ink-soft)]">{tx.raw("k500")}{shownResults.length}{tx.raw("k501")}</p>
             <ul>
               {shownResults.map((p) => (
                 <li key={p.id}>
@@ -264,18 +265,18 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
         ) : (
           list && (
             <>
-              {pages.length === 0 && <p className="p-3 text-[13px] leading-relaxed text-[var(--ink-soft)]">ยังไม่มีโน้ตในห้องนี้ — กด &quot;เพิ่มหน้า&quot; เก็บเบอร์ติดต่อ รหัส รูปสำคัญ หรือเช็กลิสต์ของห้องไว้ที่นี่ ทุกคนในห้องเห็นและแก้ได้</p>}
+              {pages.length === 0 && <p className="p-3 text-[13px] leading-relaxed text-[var(--ink-soft)]">{tx.raw("k502")}</p>}
               <ul>{grouped.noSection.map(row)}</ul>
               {grouped.bySection.map(({ s, pages: ps }) => (
                 <div key={s.id} className="mt-2">
                   <div className="group flex items-center gap-1 px-2 py-1">
                     <span className="h-2.5 w-2.5 rounded-sm bg-violet-600" aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-wide text-[var(--ink-soft)]">{s.name}</span>
-                    <button type="button" className="hidden text-[11px] text-[var(--ink-soft)] underline group-hover:inline [@media(pointer:coarse)]:inline" onClick={() => { const name = window.prompt("เปลี่ยนชื่อส่วน", s.name); if (name?.trim()) void section({ id: s.id, name }); }}>แก้ชื่อ</button>
-                    <button type="button" className="hidden text-[11px] text-red-700 underline group-hover:inline [@media(pointer:coarse)]:inline" onClick={() => { if (window.confirm(`ลบส่วน "${s.name}"? หน้าข้างในย้ายไปไว้ "ไม่มีส่วน" (ไม่หาย)`)) void section({ id: s.id, remove: true }); }}>ลบ</button>
+                    <button type="button" className="hidden text-[11px] text-[var(--ink-soft)] underline group-hover:inline [@media(pointer:coarse)]:inline" onClick={() => { const name = window.prompt(tx.raw("k503"), s.name); if (name?.trim()) void section({ id: s.id, name }); }}>{tx.raw("k504")}</button>
+                    <button type="button" className="hidden text-[11px] text-red-700 underline group-hover:inline [@media(pointer:coarse)]:inline" onClick={() => { if (window.confirm(tx("k505", { p0: String(s.name) }))) void section({ id: s.id, remove: true }); }}>{tx.raw("k399")}</button>
                   </div>
                   <ul>{ps.map(row)}</ul>
-                  {ps.length === 0 && <p className="px-3 pb-1 text-xs text-[var(--ink-soft)]">ยังไม่มีหน้า — เปิดหน้าแล้วใช้ ⋯ › ย้ายไป</p>}
+                  {ps.length === 0 && <p className="px-3 pb-1 text-xs text-[var(--ink-soft)]">{tx.raw("k506")}</p>}
                 </div>
               ))}
             </>
@@ -284,8 +285,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       </div>
       <div className="border-t border-[var(--line)] p-1.5">
         <button type="button" onClick={() => void showTrash()} className="inline-flex h-9 w-full items-center gap-2 rounded-md px-2 text-[13px] text-[var(--ink-soft)] hover:bg-white">
-          <Trash2 className="h-4 w-4" /> ถังขยะ (กู้คืนได้ {NOTE_LIMITS.trashDays} วัน)
-        </button>
+          <Trash2 className="h-4 w-4" />{tx.raw("k507")}{NOTE_LIMITS.trashDays}{tx.raw("k508")}</button>
       </div>
     </aside>
   );
@@ -297,10 +297,10 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
         {trash ? (
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="mb-3 flex items-center gap-2">
-              <button type="button" onClick={() => setTrash(null)} className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm hover:bg-[var(--bg-soft)]"><ArrowLeft className="h-4 w-4" /> กลับ</button>
-              <h3 className="text-base font-bold">ถังขยะของโน้ต</h3>
+              <button type="button" onClick={() => setTrash(null)} className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm hover:bg-[var(--bg-soft)]"><ArrowLeft className="h-4 w-4" />{tx.raw("k509")}</button>
+              <h3 className="text-base font-bold">{tx.raw("k510")}</h3>
             </div>
-            {trash.length === 0 && <p className="text-sm text-[var(--ink-soft)]">ถังขยะว่าง</p>}
+            {trash.length === 0 && <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k511")}</p>}
             <ul className="divide-y divide-[var(--line)]">
               {trash.map((p) => {
                 const left = Math.max(0, NOTE_LIMITS.trashDays - Math.floor(((trashData?.at ?? 0) - new Date(p.deletedAt!).getTime()) / 86_400_000));
@@ -308,11 +308,10 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
                   <li key={p.id} className="flex flex-wrap items-center gap-2 py-2.5">
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold">{p.title}</div>
-                      <div className="text-xs text-[var(--ink-soft)]">ลบโดย {p.deletedByName || "—"} · ลบถาวรในอีก {left} วัน</div>
+                      <div className="text-xs text-[var(--ink-soft)]">{tx.raw("k512")}{p.deletedByName || "—"}{tx.raw("k513")}{left}{tx.raw("k205")}</div>
                     </div>
-                    <button type="button" onClick={async () => { try { await api(`/api/report-task/notes/${p.id}`, { op: "restore" }); await load(); await showTrash(); flash("กู้คืนแล้ว"); } catch (e) { flash(e instanceof Error ? e.message : "กู้คืนไม่สำเร็จ"); } }} className="inline-flex h-9 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm">
-                      <RotateCcw className="h-4 w-4" /> กู้คืน
-                    </button>
+                    <button type="button" onClick={async () => { try { await api(`/api/report-task/notes/${p.id}`, { op: "restore" }); await load(); await showTrash(); flash(tx.raw("k514")); } catch (e) { flash(e instanceof Error ? e.message : tx.raw("k515")); } }} className="inline-flex h-9 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-sm">
+                      <RotateCcw className="h-4 w-4" />{tx.raw("k516")}</button>
                   </li>
                 );
               })}
@@ -334,7 +333,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
             onError={flash}
           />
         ) : (
-          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-[var(--ink-soft)]">เลือกหน้าทางซ้าย หรือกด &quot;เพิ่มหน้า&quot;</div>
+          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-[var(--ink-soft)]">{tx.raw("k517")}</div>
         )}
       </section>
       {toast && (
@@ -365,6 +364,7 @@ function PageRow({
   onMove: (dir: -1 | 1) => void;
   onTrash: () => void;
 }) {
+  const tx = useFeedUiTx();
     const [menu, setMenu] = useState(false);
     const editing = editingNames;
     return (
@@ -374,30 +374,28 @@ function PageRow({
           onClick={onOpen}
           className={cn("flex w-full items-center gap-1.5 rounded-md px-2.5 py-2 text-left text-[13px]", active ? "bg-[#dde3eb] font-semibold" : "hover:bg-white")}
         >
-          {p.pinned && <Pin className="h-3 w-3 shrink-0 text-[var(--ink-soft)]" aria-label="ปักหมุด" />}
+          {p.pinned && <Pin className="h-3 w-3 shrink-0 text-[var(--ink-soft)]" aria-label={tx.raw("k518")} />}
           <span className="min-w-0 flex-1 truncate">{p.title}</span>
-          {editing && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" title={`${[...editing].join(", ")} กำลังดู/แก้`} />}
+          {editing && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" title={tx("k519", { p0: String([...editing].join(", ")) })} />}
         </button>
-        <button type="button" aria-label={`ตัวเลือกหน้า ${p.title}`} onClick={() => setMenu((v) => !v)} className="absolute right-1 top-1 hidden h-7 w-7 items-center justify-center rounded-md bg-white/80 group-hover:inline-flex [@media(pointer:coarse)]:inline-flex">
+        <button type="button" aria-label={tx("k520", { p0: String(p.title) })} onClick={() => setMenu((v) => !v)} className="absolute right-1 top-1 hidden h-7 w-7 items-center justify-center rounded-md bg-white/80 group-hover:inline-flex [@media(pointer:coarse)]:inline-flex">
           <MoreHorizontal className="h-4 w-4" />
         </button>
         {menu && (
           <div className="absolute right-1 top-9 z-30 w-52 rounded-lg border border-[var(--line)] bg-white py-1 text-[13px] shadow-lg" onMouseLeave={() => setMenu(false)}>
             <button type="button" className="flex w-full items-center gap-2 px-3 py-2 hover:bg-[var(--bg-soft)]" onClick={() => { setMenu(false); onMeta({ pinned: !p.pinned }); }}>
-              {p.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />} {p.pinned ? "เลิกปักหมุด" : "ปักหมุดไว้บนสุด"}
+              {p.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />} {p.pinned ? tx.raw("k521") : tx.raw("k522")}
             </button>
-            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 hover:bg-[var(--bg-soft)]" onClick={() => { setMenu(false); onMove(-1); }}><ChevronUp className="h-4 w-4" /> เลื่อนขึ้น</button>
-            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 hover:bg-[var(--bg-soft)]" onClick={() => { setMenu(false); onMove(1); }}><ChevronDown className="h-4 w-4" /> เลื่อนลง</button>
+            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 hover:bg-[var(--bg-soft)]" onClick={() => { setMenu(false); onMove(-1); }}><ChevronUp className="h-4 w-4" />{tx.raw("k523")}</button>
+            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 hover:bg-[var(--bg-soft)]" onClick={() => { setMenu(false); onMove(1); }}><ChevronDown className="h-4 w-4" />{tx.raw("k524")}</button>
             {sections.length > 0 && (
-              <label className="flex items-center gap-2 px-3 py-2">
-                ย้ายไป
-                <select className="min-w-0 flex-1 rounded border border-[var(--line)] px-1 py-1" value={p.sectionId ?? ""} onChange={(e) => { setMenu(false); onMeta({ sectionId: e.target.value || null }); }}>
-                  <option value="">ไม่มีส่วน</option>
+              <label className="flex items-center gap-2 px-3 py-2">{tx.raw("k525")}<select className="min-w-0 flex-1 rounded border border-[var(--line)] px-1 py-1" value={p.sectionId ?? ""} onChange={(e) => { setMenu(false); onMeta({ sectionId: e.target.value || null }); }}>
+                  <option value="">{tx.raw("k526")}</option>
                   {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </label>
             )}
-            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-red-700 hover:bg-red-50" onClick={() => { setMenu(false); onTrash(); }}><Trash2 className="h-4 w-4" /> ย้ายไปถังขยะ</button>
+            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-red-700 hover:bg-red-50" onClick={() => { setMenu(false); onTrash(); }}><Trash2 className="h-4 w-4" />{tx.raw("k527")}</button>
           </div>
         )}
       </li>
@@ -431,6 +429,7 @@ function PageView({
   onRename: (title: string) => void;
   onError: (m: string) => void;
 }) {
+  const tx = useFeedUiTx();
   const [provider, setProvider] = useState<NoteProvider | null>(null);
   const [loadError, setLoadError] = useState("");
   const [deleted, setDeleted] = useState(false);
@@ -458,7 +457,7 @@ function PageView({
         });
         setProvider(p);
       })
-      .catch((e) => setLoadError(e instanceof Error ? e.message : "เปิดหน้าไม่สำเร็จ"));
+      .catch((e) => setLoadError(e instanceof Error ? e.message : tx.raw("k528")));
     return () => {
       cancelled = true;
       p?.destroy();
@@ -483,11 +482,11 @@ function PageView({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-3 py-2 sm:px-6">
-        <button type="button" onClick={onBack} aria-label="กลับไปรายชื่อหน้า" className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-[var(--bg-soft)] lg:hidden">
+        <button type="button" onClick={onBack} aria-label={tx.raw("k529")} className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-[var(--bg-soft)] lg:hidden">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <input
-          aria-label="ชื่อหน้า"
+          aria-label={tx.raw("k530")}
           value={title}
           maxLength={NOTE_LIMITS.titleChars}
           onChange={(e) => setDraft(e.target.value)}
@@ -503,18 +502,18 @@ function PageView({
             {othersHere.slice(0, 3).map((n) => (
               <span key={n} className="inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[10px] font-bold text-white" style={{ background: colorFor(n) }}>{n.slice(0, 2)}</span>
             ))}
-            <span className="hidden sm:inline">{othersHere.length === 1 ? `${othersHere[0]} อยู่ในหน้านี้` : `อีก ${othersHere.length} คนอยู่ในหน้านี้`}</span>
+            <span className="hidden sm:inline">{othersHere.length === 1 ? tx("k531", { p0: String(othersHere[0]) }) : tx("k532", { p0: String(othersHere.length) })}</span>
           </span>
         )}
         <span className={cn("text-xs", status === "error" ? "font-semibold text-red-700" : status === "offline" ? "text-amber-800" : "text-[var(--ink-soft)]")} role="status">
-          {status === "error" ? statusError : STATUS_TEXT[status]}
+          {status === "error" ? statusError : tx.label(STATUS_TEXT[status])}
         </span>
         <button type="button" onClick={() => setHistory((v) => !v)} className={cn("inline-flex h-9 items-center gap-1 rounded-md px-2 text-[13px] hover:bg-[var(--bg-soft)]", history && "bg-[#dde3eb] font-semibold")}>
-          <History className="h-4 w-4" /> <span className="hidden sm:inline">ประวัติ</span>
+          <History className="h-4 w-4" /> <span className="hidden sm:inline">{tx.raw("k533")}</span>
         </button>
       </div>
-      {meta && <div className="px-4 pt-1 text-xs text-[var(--ink-soft)] sm:px-8">แก้ล่าสุด {ago(meta.updatedAt)}{meta.updatedByName ? ` โดย ${meta.updatedByName}` : ""}</div>}
-      {deleted && <div className="bg-amber-50 px-4 py-2 text-sm text-amber-900">หน้านี้อยู่ในถังขยะ — กู้คืนจากถังขยะก่อนแก้</div>}
+      {meta && <div className="px-4 pt-1 text-xs text-[var(--ink-soft)] sm:px-8">{tx.raw("k534")}{ago(meta.updatedAt)}{meta.updatedByName ? tx("k535", { p0: String(meta.updatedByName) }) : ""}</div>}
+      {deleted && <div className="bg-amber-50 px-4 py-2 text-sm text-amber-900">{tx.raw("k536")}</div>}
       {history && (
         <NoteHistory
           pageId={pageId}
@@ -527,7 +526,7 @@ function PageView({
       )}
       {/* ตัวแก้ค้างไว้ตอนเปิดประวัติ (ซ่อนเฉย ๆ) — กู้คืนต้องเขียนผ่านตัวนี้ และไม่ต้องโหลดใหม่ตอนกลับ */}
       <div className={cn("flex min-h-0 flex-1 flex-col", history && "hidden")}>
-        {provider ? <NoteEditor provider={provider} user={user} readOnly={deleted} onError={onError} onEditor={onEditor} /> : <div className="p-6 text-sm text-[var(--ink-soft)]">กำลังเปิด…</div>}
+        {provider ? <NoteEditor provider={provider} user={user} readOnly={deleted} onError={onError} onEditor={onEditor} /> : <div className="p-6 text-sm text-[var(--ink-soft)]">{tx.raw("k421")}</div>}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Lock } from "lucide-react";
 
 import { EXPIRED_OPEN, groupOfPath, inPrefix } from "@/lib/billing/entitlement";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 export interface ShellEntitlement {
   phase: "trial" | "grace" | "paid" | "expired";
@@ -20,6 +21,7 @@ export interface ShellEntitlement {
  * ไม่มีสถานะ = ไม่ทำอะไร (บริษัทที่ทีมเราเปิดให้ หรือยังไม่เปิดบังคับ)
  */
 export function EntitlementGate({ entitlement, children }: { entitlement: ShellEntitlement | null; children: React.ReactNode }) {
+  const tx = useMoreUiTx();
   const path = usePathname() ?? "/";
   if (!entitlement || entitlement.phase === "paid") return <>{children}</>;
 
@@ -27,8 +29,8 @@ export function EntitlementGate({ entitlement, children }: { entitlement: ShellE
     if (EXPIRED_OPEN.some((p) => inPrefix(path, p))) return <>{children}</>;
     return (
       <Notice
-        title="หมดช่วงทดลองใช้ฟรีแล้ว"
-        body={entitlement.canPay ? "ข้อมูลทั้งหมดของบริษัทยังอยู่ครบ ชำระค่าบริการเพื่อกลับมาใช้งานต่อได้ทันที" : "ข้อมูลทั้งหมดของบริษัทยังอยู่ครบ ติดต่อผู้ดูแลบริษัทของคุณเพื่อชำระค่าบริการและกลับมาใช้งานต่อ"}
+        title={tx.raw("k84")}
+        body={entitlement.canPay ? tx.raw("k85") : tx.raw("k86")}
         canPay={entitlement.canPay}
       />
     );
@@ -39,14 +41,15 @@ export function EntitlementGate({ entitlement, children }: { entitlement: ShellE
   if (!locked) return <>{children}</>;
   return (
     <Notice
-      title={`${locked.name} ปลดล็อกเมื่อชำระค่าบริการ`}
-      body={`ช่วงทดลองใช้ฟรีเปิดให้ใช้บางโมดูลเท่านั้น${entitlement.phase === "trial" && entitlement.daysLeft !== null ? ` (เหลืออีก ${entitlement.daysLeft} วัน)` : ""} — ชำระค่าบริการแล้วใช้ได้ทุกโมดูลทันที`}
+      title={tx("k87", { p0: String(locked.name) })}
+      body={tx("k88", { p0: String(entitlement.phase === "trial" && entitlement.daysLeft !== null ? tx("k89", { p0: String(entitlement.daysLeft) }) : "") })}
       canPay={entitlement.canPay}
     />
   );
 }
 
 function Notice({ title, body, canPay }: { title: string; body: string; canPay: boolean }) {
+  const tx = useMoreUiTx();
   return (
     <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-4 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-8 text-center shadow-(--shadow-card)">
       <span className="grid h-14 w-14 place-items-center rounded-full bg-(--bg-soft) text-(--ink-soft)">
@@ -55,9 +58,7 @@ function Notice({ title, body, canPay }: { title: string; body: string; canPay: 
       <h1 className="text-lg font-bold text-(--ink)">{title}</h1>
       <p className="text-sm text-(--ink-soft)">{body}</p>
       {canPay && (
-        <Link href="/billing" className="inline-flex h-11 items-center rounded-(--radius) bg-(--brand-navy) px-6 text-sm font-semibold text-white">
-          ดูค่าบริการและชำระเงิน
-        </Link>
+        <Link href="/billing" className="inline-flex h-11 items-center rounded-(--radius) bg-(--brand-navy) px-6 text-sm font-semibold text-white">{tx.raw("k90")}</Link>
       )}
     </div>
   );

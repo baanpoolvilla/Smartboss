@@ -6,6 +6,7 @@ import { getAreaTx } from "@/lib/area-tx/server";
 
 /** ผลตามความหมาย ใต้ผลค้นชื่อไฟล์ — ไม่มีผล/ปิด/ผิดพลาด = ไม่แสดงอะไรเลย · shown = ลิงก์ไฟล์ที่อยู่ในผลปกติแล้ว */
 export async function MeaningResults({ q, shown }: { q: string; shown: string[] }) {
+  const tr = await getAreaTx("office-ui");
   const found = await readData("cf.meaning", { q }).catch(() => null);
   if (!found) return null;
   const files = found.files.filter((f) => !shown.includes(f.link));
@@ -21,7 +22,7 @@ export async function MeaningResults({ q, shown }: { q: string; shown: string[] 
   const en = (await getAreaTx("files-page")).en;
   return (
     <div>
-      <p className="mb-2 text-sm font-semibold">{en ? "Related by meaning" : "ผลที่ความหมายใกล้เคียง"}</p>
+      <p className="mb-2 text-sm font-semibold">{en ? "Related by meaning" : tr.raw("k585")}</p>
       <div className="flex flex-col gap-1.5">
         {rows.map((r, i) => (
           <Link key={`${r.link}-${i}`} href={r.link} className="block min-w-0">

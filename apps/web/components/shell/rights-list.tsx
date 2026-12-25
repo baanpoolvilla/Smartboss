@@ -1,8 +1,10 @@
 import { Check, Minus } from "lucide-react";
 import type { Rights } from "@/lib/onboarding/rights";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /** รายการ "ทำอะไรได้ / ยังทำไม่ได้" — หน้าวันแรก และตอนเลือกตำแหน่งที่จะเชิญ */
 export function RightsList({ rights, you = false }: { rights: Rights; you?: boolean }) {
+  const tx = useMoreUiTx();
   const group = (title: string, rows: string[], ok: boolean) =>
     rows.length > 0 && (
       <div>
@@ -19,8 +21,8 @@ export function RightsList({ rights, you = false }: { rights: Rights; you?: bool
     );
   return (
     <div className="grid gap-4 sm:grid-cols-2" data-testid="rights">
-      {group(you ? "คุณทำได้" : "ทำได้", rights.can, true)}
-      {group(you ? "คุณยังทำไม่ได้" : "ทำไม่ได้", rights.cannot, false)}
+      {group(you ? tx.raw("k95") : tx.raw("k96"), rights.can, true)}
+      {group(you ? tx.raw("k97") : tx.raw("k98"), rights.cannot, false)}
     </div>
   );
 }

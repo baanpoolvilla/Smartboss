@@ -10,6 +10,7 @@ import { cn } from "@/modules/report_task/lib/utils";
 import type { NoteVersionMeta } from "@/modules/report_task/lib/notes/types";
 import { NOTE_DOC_CSS, noteExtensions } from "./note-editor";
 import { noteUnb64 } from "./note-provider";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /*
  * ประวัติการแก้ไขของหน้า — เลือกเวอร์ชันดูเนื้อหา (อ่านอย่างเดียว) + สิ่งที่เปลี่ยนเทียบเวอร์ชันก่อนหน้า
@@ -47,6 +48,7 @@ function ReadOnlyDoc({ json }: { json: JSONContent }) {
 }
 
 export function NoteHistory({ pageId, onClose, onRestore }: { pageId: string; onClose: () => void; onRestore: (json: JSONContent) => void }) {
+  const tx = useFeedUiTx();
   const [versions, setVersions] = useState<NoteVersionMeta[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<{ id: string; json: JSONContent; text: string; prevText: string } | null>(null);
@@ -74,20 +76,20 @@ export function NoteHistory({ pageId, onClose, onRestore }: { pageId: string; on
         Y.applyUpdate(doc, noteUnb64(d.state));
         setLoaded({ id: sel, json: yXmlFragmentToProsemirrorJSON(doc.getXmlFragment("default")) as JSONContent, text: d.text, prevText: d.prevText });
       })
-      .catch(() => setMsg("เปิดเวอร์ชันไม่สำเร็จ"));
+      .catch(() => setMsg(tx.raw("k475")));
   }, [pageId, sel]);
 
   const diff = useMemo(() => (detail ? lineDiff(detail.prevText, detail.text).filter((l) => l.kind !== "same" && l.text.trim()) : []), [detail]);
   const restore = async () => {
-    if (!detail || !window.confirm("กู้คืนเป็นเวอร์ชันนี้? (เนื้อหาตอนนี้ถูกเก็บเป็นเวอร์ชันไว้ก่อน กู้กลับได้)")) return;
+    if (!detail || !window.confirm(tx.raw("k476"))) return;
     setBusy(true);
     try {
       const r = await fetch(`/api/report-task/notes/${pageId}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "checkpoint" }) });
       if (!r.ok) throw new Error();
       onRestore(detail.json);
-      setMsg("กู้คืนแล้ว — เนื้อหาก่อนกู้อยู่ในประวัติ");
+      setMsg(tx.raw("k477"));
     } catch {
-      setMsg("กู้คืนไม่สำเร็จ ลองใหม่");
+      setMsg(tx.raw("k478"));
     } finally {
       setBusy(false);
     }
@@ -98,21 +100,20 @@ export function NoteHistory({ pageId, onClose, onRestore }: { pageId: string; on
       <style>{NOTE_DOC_CSS}</style>
       <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2">
         <button type="button" onClick={onClose} className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm hover:bg-[var(--bg-soft)]">
-          <ArrowLeft className="h-4 w-4" /> กลับไปที่โน้ต
-        </button>
-        <span className="text-sm font-semibold">ประวัติการแก้ไข</span>
-        <span className="ml-auto hidden text-xs text-[var(--ink-soft)] sm:inline">เก็บครบ 30 วัน · เก่ากว่านั้นวันละเวอร์ชัน</span>
+          <ArrowLeft className="h-4 w-4" />{tx.raw("k479")}</button>
+        <span className="text-sm font-semibold">{tx.raw("k480")}</span>
+        <span className="ml-auto hidden text-xs text-[var(--ink-soft)] sm:inline">{tx.raw("k481")}</span>
       </div>
       {msg && <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900" role="status">{msg}</div>}
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
         <ol className="max-h-48 shrink-0 overflow-y-auto border-b border-[var(--line)] sm:max-h-none sm:w-64 sm:border-b-0 sm:border-r">
-          {versions === null && <li className="p-3 text-sm text-[var(--ink-soft)]">กำลังโหลด…</li>}
-          {versions?.length === 0 && <li className="p-3 text-sm text-[var(--ink-soft)]">ยังไม่มีประวัติ — ระบบเก็บเวอร์ชันเมื่อหยุดแก้ 5 นาที หรือทุก 30 นาทีที่แก้ต่อเนื่อง</li>}
+          {versions === null && <li className="p-3 text-sm text-[var(--ink-soft)]">{tx.raw("k289")}</li>}
+          {versions?.length === 0 && <li className="p-3 text-sm text-[var(--ink-soft)]">{tx.raw("k482")}</li>}
           {versions?.map((v) => (
             <li key={v.id}>
               <button type="button" onClick={() => setSel(v.id)} className={cn("block w-full border-l-[3px] px-3 py-2 text-left", sel === v.id ? "border-[#1b2537] bg-[#eef1f6]" : "border-transparent hover:bg-[var(--bg-soft)]")}>
                 <div className="text-sm font-semibold">{new Date(v.at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}</div>
-                <div className="text-xs text-[var(--ink-soft)]">{v.editors.join(", ") || "—"}{REASON[v.reason] ? ` · ${REASON[v.reason]}` : ""}</div>
+                <div className="text-xs text-[var(--ink-soft)]">{v.editors.join(", ") || "—"}{REASON[v.reason] ? ` · ${tx.label(REASON[v.reason])}` : ""}</div>
               </button>
             </li>
           ))}
@@ -122,25 +123,24 @@ export function NoteHistory({ pageId, onClose, onRestore }: { pageId: string; on
             <>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <button type="button" disabled={busy} onClick={() => void restore()} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#1b2537] px-4 text-sm font-semibold text-white disabled:opacity-50">
-                  <RotateCcw className="h-4 w-4" /> กู้คืนเวอร์ชันนี้
-                </button>
+                  <RotateCcw className="h-4 w-4" />{tx.raw("k483")}</button>
               </div>
               {diff.length > 0 && (
                 <div className="mb-4 rounded-lg border border-[var(--line)] p-3 text-[13px]">
-                  <div className="mb-1 font-semibold">สิ่งที่เปลี่ยนจากเวอร์ชันก่อนหน้า</div>
+                  <div className="mb-1 font-semibold">{tx.raw("k484")}</div>
                   {diff.slice(0, 80).map((l, i) => (
                     <div key={i} className={cn("whitespace-pre-wrap rounded px-1", l.kind === "add" ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-900 line-through")}>
                       {l.kind === "add" ? "+ " : "− "}
                       {l.text}
                     </div>
                   ))}
-                  {diff.length > 80 && <div className="text-[var(--ink-soft)]">… และอีก {diff.length - 80} บรรทัด</div>}
+                  {diff.length > 80 && <div className="text-[var(--ink-soft)]">{tx.raw("k485")}{diff.length - 80}{tx.raw("k486")}</div>}
                 </div>
               )}
               <ReadOnlyDoc json={detail.json} />
             </>
           ) : (
-            sel && <p className="text-sm text-[var(--ink-soft)]">กำลังเปิดเวอร์ชัน…</p>
+            sel && <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k487")}</p>
           )}
         </div>
       </div>

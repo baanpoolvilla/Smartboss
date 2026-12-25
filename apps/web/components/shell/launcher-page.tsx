@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /**
  * โครงหน้าสำหรับหน้าที่ไม่ใช่โมดูล (บัญชีของฉัน ฯลฯ) — แถบบน SmartBoss ของ shell
@@ -22,10 +23,11 @@ export function LauncherPage({
   tabs?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const tx = useMoreUiTx();
   const back = (
     <Link
       href={backHref}
-      aria-label={`ย้อนกลับไป${backLabel}`}
+      aria-label={tx("k99", { p0: String(backLabel) })}
       title={backLabel}
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:bg-(--bg) hover:text-(--ink) sm:h-9 sm:w-9"
     >
@@ -50,7 +52,7 @@ export function LauncherPage({
       <div className="mb-2 grid grid-cols-[2rem_1fr_2rem] items-center gap-1 sm:mb-4 sm:grid-cols-[2.5rem_1fr_2.5rem]">
         <Link
           href={backHref}
-          aria-label={`ย้อนกลับไป${backLabel}`}
+          aria-label={tx("k99", { p0: String(backLabel) })}
           title={backLabel}
           className="flex h-8 w-8 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:bg-(--bg) hover:text-(--ink) sm:h-10 sm:w-10"
         >

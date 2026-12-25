@@ -12,6 +12,7 @@ import { api, type Detail, type ListData } from "./api";
 import { Conversation } from "./conversation";
 import { PartnerPanel } from "./partner-panel";
 import { InboxSettings } from "./settings";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 const POLL_MS = 5000;
 
@@ -19,6 +20,7 @@ export const fieldClass = "h-10 w-full rounded-lg border border-(--line) bg-(--b
 
 /** กล่องข้อความรวมของกลุ่ม LINE พาร์ทเนอร์ — ซ้าย: รายการกลุ่ม · กลาง: ข้อความ · ขวา: ข้อมูลพาร์ทเนอร์ */
 export function LineInbox({ initialGroupId }: { initialGroupId: string | null }) {
+  const tx = useOfficeUiTx();
   const [status, setStatus] = useState("");
   const [mine, setMine] = useState(false);
   const [q, setQ] = useState("");
@@ -64,9 +66,9 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
       <aside className={cn("min-h-0 w-full flex-col border-r border-(--line) md:flex md:w-72 md:shrink-0", selected ? "hidden" : "flex")}>
         <div className="space-y-2 border-b border-(--line) p-2">
           <div className="flex gap-2">
-            <input className={fieldClass} value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อกลุ่มหรือข้อความ" aria-label="ค้นหา" />
+            <input className={fieldClass} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx.raw("k606")} aria-label={tx.raw("k607")} />
             {list?.canManage && (
-              <Button variant="outline" size="icon" onClick={() => setSettings(true)} aria-label="เชื่อมกลุ่มและตั้งค่า">
+              <Button variant="outline" size="icon" onClick={() => setSettings(true)} aria-label={tx.raw("k608")}>
                 <Settings2 className="h-4 w-4" />
               </Button>
             )}
@@ -74,14 +76,12 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
           <div className="flex flex-wrap gap-1">
             {["", ...LINE_INBOX_STATUSES].map((s) => (
               <button key={s} type="button" className={tab(status === s)} onClick={() => setStatus(s)}>
-                {s ? `${STATUS_LABELS[s as keyof typeof STATUS_LABELS]}${list?.counts[s] ? ` ${list.counts[s]}` : ""}` : "ทั้งหมด"}
+                {s ? `${STATUS_LABELS[s as keyof typeof STATUS_LABELS]}${list?.counts[s] ? ` ${list.counts[s]}` : ""}` : tx.raw("k609")}
               </button>
             ))}
           </div>
           <label className="flex items-center gap-2 text-sm text-(--ink-soft)">
-            <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
-            เฉพาะที่ฉันรับผิดชอบ
-          </label>
+            <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />{tx.raw("k610")}</label>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto">
           {list?.groups.map((g) => (
@@ -92,20 +92,20 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
                 className={cn("w-full border-b border-(--line) px-3 py-2.5 text-left", selected === g.id ? "bg-(--bg-soft)" : "hover:bg-(--bg-soft)")}
               >
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-sm font-medium text-(--ink)">{g.partnerName || g.name || "กลุ่ม LINE"}</span>
+                  <span className="truncate text-sm font-medium text-(--ink)">{g.partnerName || g.name || tx.raw("k587")}</span>
                   <span className="shrink-0 text-xs text-(--ink-soft)">{new Date(g.lastMessageAt).toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</span>
                 </span>
                 <span className="block truncate text-xs text-(--ink-soft)">{g.lastPreview}</span>
                 <span className="block truncate text-xs text-(--ink-soft)">
-                  {g.releasedAt ? "เลิกเชื่อมแล้ว" : STATUS_LABELS[g.status]}
-                  {g.assigneeId ? ` · ${staffName(g.assigneeId)}` : " · ยังไม่มีคนรับผิดชอบ"}
+                  {g.releasedAt ? tx.raw("k611") : STATUS_LABELS[g.status]}
+                  {g.assigneeId ? ` · ${staffName(g.assigneeId)}` : tx.raw("k612")}
                 </span>
               </button>
             </li>
           ))}
           {list && list.groups.length === 0 && (
             <li className="p-4 text-sm text-(--ink-soft)">
-              {q || status || mine ? "ไม่พบกลุ่มที่ค้นหา" : list.canManage ? "ยังไม่มีกลุ่ม กดปุ่มตั้งค่าด้านบนเพื่อสร้างรหัสเชื่อมกลุ่ม" : "ยังไม่มีกลุ่ม ให้ผู้ดูแลเชื่อมกลุ่มก่อน"}
+              {q || status || mine ? tx.raw("k613") : list.canManage ? tx.raw("k614") : tx.raw("k615")}
             </li>
           )}
         </ul>
@@ -117,11 +117,9 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
           <Conversation key={shown.group.id} detail={shown} quick={list.quick} onBack={() => setSelected(null)} onPanel={() => setPanel(true)} onChanged={reload} />
         ) : (
           <div className="m-auto p-4 text-center text-sm text-(--ink-soft)">
-            {selected ? "กำลังโหลด" : "เลือกกลุ่มทางซ้ายเพื่อดูข้อความ"}
+            {selected ? tx.raw("k212") : tx.raw("k616")}
             {selected && (
-              <Button variant="ghost" size="sm" className="mt-2 md:hidden" onClick={() => setSelected(null)}>
-                กลับ
-              </Button>
+              <Button variant="ghost" size="sm" className="mt-2 md:hidden" onClick={() => setSelected(null)}>{tx.raw("k381")}</Button>
             )}
           </div>
         )}
@@ -133,14 +131,14 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
         </aside>
       )}
       {panel && shown && list && (
-        <ChatModal title="ข้อมูลพาร์ทเนอร์" onClose={() => setPanel(false)}>
+        <ChatModal title={tx.raw("k588")} onClose={() => setPanel(false)}>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             <PartnerPanel key={shown.group.id} detail={shown} list={list} onChanged={reload} />
           </div>
         </ChatModal>
       )}
       {settings && list && (
-        <ChatModal title="เชื่อมกลุ่มและข้อความสำเร็จรูป" onClose={() => setSettings(false)}>
+        <ChatModal title={tx.raw("k617")} onClose={() => setSettings(false)}>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             <InboxSettings list={list} onChanged={reload} />
           </div>

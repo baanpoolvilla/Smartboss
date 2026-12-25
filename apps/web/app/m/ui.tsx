@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 /** เปิดหน้าเต็มของเว็บจาก Mini App (mini-app.tsx openPage) */
 export type OpenPage = (path: string) => void;
@@ -18,17 +19,16 @@ export function Screen({ title, action, children }: { title: string; action?: Re
 }
 
 export function LoadState({ error, loading, onRetry }: { error: string | null; loading: boolean; onRetry: () => void }) {
+  const tx = useOfficeUiTx();
   if (error) {
     return (
       <div className="flex flex-col items-start gap-2">
         <p role="alert" className="text-sm text-(--danger)">{error}</p>
-        <button type="button" onClick={onRetry} className="h-11 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold">
-          ลองใหม่
-        </button>
+        <button type="button" onClick={onRetry} className="h-11 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold">{tx.raw("k380")}</button>
       </div>
     );
   }
-  return loading ? <p className="text-sm text-(--ink-soft)">กำลังโหลด…</p> : null;
+  return loading ? <p className="text-sm text-(--ink-soft)">{tx.raw("k375")}</p> : null;
 }
 
 export const plainButton = "h-11 shrink-0 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold text-(--ink)";

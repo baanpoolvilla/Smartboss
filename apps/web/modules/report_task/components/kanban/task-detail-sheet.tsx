@@ -118,6 +118,7 @@ import { EmojiStickerPicker, StickerImage } from "@/components/sticker-panel";
 import type { Sticker as CompanySticker } from "@/lib/stickers-client";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
+import { useTaskUiTx } from "@/lib/area-tx/task-ui";
 const toDateInput = (iso: string) => iso.slice(0, 10);
 /** "YYYY-MM-DD" ของวันถัดไป (คิดแบบ UTC ให้ตรงกับ toDateInput) */
 const dayAfterInput = (ymd: string) => {
@@ -154,11 +155,11 @@ function allDocksWaived(task: Task): boolean {
  * งานกลุ่ม: กำหนดส่งจริงของแต่ละคน (assigneeDueDates ทับ dueDate ของทั้งงาน) — เดิมหัวข้อโชว์ dueDate ของทั้งงานเสมอ
  * เลื่อนรายคนครบทุกคนแล้วยังขึ้นวันเดิม (ผู้ใช้ 30/10/2569 T-2569-0149) · null = ใช้ dueDate ตามเดิม
  */
-function groupDueLabel(task: Task): string | null {
+function groupDueLabel(task: Task, variesNote: string): string | null {
   if (task.taskMode !== "group" || !task.assigneeDueDates || task.assigneeIds.length === 0) return null;
   const days = [...new Set(task.assigneeIds.map((uid) => toDateInput(task.assigneeDueDates?.[uid] ?? task.dueDate)))].sort();
   if (days.length === 1) return formatDate(days[0]!);
-  return `${formatDate(days[0]!)} – ${formatDate(days[days.length - 1]!)} (ต่างกันรายคน)`;
+  return `${formatDate(days[0]!)} – ${formatDate(days[days.length - 1]!)} (${variesNote})`;
 }
 
 function toLightboxImage(a: Attachment): ReportPostImage {
@@ -229,6 +230,7 @@ function splitLinks(text: string): (string | ReactNode)[] {
  * กดเพื่อกางอ่านเต็ม ๆ กดอีกครั้งย่อกลับ — ลูกศรอยู่บรรทัดเดียวกัน ไม่เพิ่มบรรทัด/ไม่กินที่ วัดจากขนาดจริงของกล่อง
  * ไม่ใช่นับตัวอักษร (ข้อความที่พอดีบรรทัดจึงไม่มีลูกศรหลอก) */
 function ChecklistItemText({ text, done, alignRight = false }: { text: string; done: boolean; alignRight?: boolean }) {
+  const tx = useTaskUiTx();
   const ref = useRef<HTMLSpanElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
@@ -267,8 +269,8 @@ function ChecklistItemText({ text, done, alignRight = false }: { text: string; d
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          aria-label={expanded ? "ย่อ" : "ดูเพิ่มเติม"}
-          title={expanded ? "ย่อ" : "ดูเพิ่มเติม"}
+          aria-label={expanded ? tx.raw("k1") : tx.raw("k2")}
+          title={expanded ? tx.raw("k1") : tx.raw("k2")}
           className="mt-0.5 shrink-0 rounded p-0.5 text-[var(--ink-soft)] transition-colors hover:bg-[var(--bg-soft)] hover:text-[var(--brand-green-dark)]"
         >
           <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} />
@@ -294,11 +296,12 @@ function DueRows({ rows }: { rows: [string, ReactNode][] }) {
 
 /** ประวัติเลื่อนกำหนดส่ง 1 ครั้ง = 1 บรรทัด (ครั้งที่ · วันเดิม → วันที่ขอ · ผล) กดเพื่อดูว่าใครส่ง/ตัดสินเมื่อไร */
 function DueHistoryRow({ round, from, to, status, children }: { round: number; from: string; to: string; status: "อนุมัติแล้ว" | "ไม่อนุมัติ" | "แก้ไข"; children: ReactNode }) {
+  const tx = useTaskUiTx();
   return (
     <details className="group rounded-lg border border-[var(--line)] text-sm">
       <summary className="flex cursor-pointer select-none list-none items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
         <ChevronDown className="h-3.5 w-3.5 shrink-0 -rotate-90 text-[var(--ink-soft)] transition-transform group-open:rotate-0" />
-        <span className="shrink-0 text-xs text-[var(--ink-soft)]">ครั้งที่ {round}</span>
+        <span className="shrink-0 text-xs text-[var(--ink-soft)]">{tx.raw("k3")}{round}</span>
         <span className="min-w-0 flex-1 text-xs">
           <span className="whitespace-nowrap">{formatDate(from)} →</span>{" "}
           <span className={cn("whitespace-nowrap font-semibold", status === "ไม่อนุมัติ" && "line-through")}>{formatDate(to)}</span>
@@ -311,7 +314,7 @@ function DueHistoryRow({ round, from, to, status, children }: { round: number; f
             status === "แก้ไข" && "bg-[var(--bg-soft)] text-[var(--ink-soft)]"
           )}
         >
-          {status}
+          {tx.label(status)}
         </span>
       </summary>
       <div className="space-y-1 border-t border-[var(--line)] px-3 py-2">{children}</div>
@@ -340,6 +343,7 @@ export function TaskDetailSheet({
   taskId: string | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tx = useTaskUiTx();
   const ceo = useCeoTitle();
   const task = useTaskStore((s) => s.tasks.find((t) => t.id === taskId));
   // เปิดหน้านี้อยู่ = กำลังคุยในความคิดเห็น — บอก TaskSync ให้เช็กของใหม่ถี่ขึ้น (8/11/2569 "คุยกลับไปมาไม่ต่อเนื่อง")
@@ -725,8 +729,8 @@ export function TaskDetailSheet({
     return (
       <Dialog open={!!taskId} onOpenChange={onOpenChange}>
         <DialogContent>
-          <DialogTitle>เปิดงานนี้ไม่ได้</DialogTitle>
-          <p className="text-sm text-[var(--ink-soft)]">คุณได้รับมอบบางข้อของงานนี้ ดูและติ๊กได้ในการ์ดของคุณบนบอร์ดงาน</p>
+          <DialogTitle>{tx.raw("k4")}</DialogTitle>
+          <p className="text-sm text-[var(--ink-soft)]">{tx.raw("k5")}</p>
         </DialogContent>
       </Dialog>
     );
@@ -742,7 +746,7 @@ export function TaskDetailSheet({
   function saveMainFields() {
     if (!task) return;
     saveTaskDetails(task.id, draftTitle.trim() || task.title, draftDescription, viewingAsUserId);
-    toast.success("บันทึกการแก้ไขแล้ว");
+    toast.success(tx.raw("k6"));
   }
   const assignees = task.assigneeIds.map(getUser).filter(Boolean);
   // A group task tracks each assignee's own completion separately, derived
@@ -767,7 +771,7 @@ export function TaskDetailSheet({
   // lands) falls back to a dash rather than the id, which meant nothing to
   // anyone reading it over the phone anyway.
   const taskTopicName = task.projectTopicId ? projectTopics.find((t) => t.id === task.projectTopicId)?.name : undefined;
-  const taskLabel = [task.code ?? "—", task.taskMode === "group" ? "กลุ่ม" : "เดี่ยว", taskTopicName]
+  const taskLabel = [task.code ?? "—", task.taskMode === "group" ? tx.raw("k7") : tx.raw("k8"), taskTopicName]
     .filter(Boolean)
     .join(" · ");
   const departmentNames = task.departmentIds.map((id) => getDepartment(id)?.name).filter(Boolean);
@@ -783,7 +787,7 @@ export function TaskDetailSheet({
   // ปุ่ม ผ่าน/ไม่ผ่าน: CEO ยังกดได้ทุกงานเหมือนเดิม — ที่จำกัดเฉพาะงานที่ตัวเองมอบหมายคือแถบแดง "รอคุณตรวจ" + เลขแดงที่เมนู
   // (ผู้ใช้ 20/10/2569: "ceo ยังเห็นและยังตรวจได้ แต่จะไม่ขึ้นเตือนให้ตรวจ")
   const canReview = canReviewTaskRecord(task, viewingAsUserId, taskReviewSettings) || isOwner(viewingAsUserId);
-  const lockedTitle = "แก้ไขได้เฉพาะผู้สร้างงาน";
+  const lockedTitle = tx.raw("k9");
   // canEditMain (and canSeeTask) fall back to the viewer's own
   // department-head match once they're no longer an assignee — a non-owner
   // removing the last teammate from their own department can silently vote
@@ -863,7 +867,7 @@ export function TaskDetailSheet({
     // งานทำซ้ำ: ลบเฉย ๆ แล้ว sweep จะสร้างรอบนี้กลับมาใหม่ — ลบพร้อมหยุดทั้งชุด
     if (task.recurrence) stopRecurrence(task.id, true, viewingAsUserId);
     else removeTask(task.id);
-    toast.success(`ลบงาน "${task.title}" แล้ว`);
+    toast.success(tx("k10", { p0: String(task.title) }));
   }
 
   function toggleAssignee(userId: string) {
@@ -892,12 +896,12 @@ export function TaskDetailSheet({
     if (!task || files.length === 0) return;
     const remaining = attachmentSettings.maxFilesPerTask - task.attachments.length;
     if (remaining <= 0) {
-      toast.error(`แนบไฟล์ได้สูงสุด ${attachmentSettings.maxFilesPerTask} ไฟล์ต่องาน`);
+      toast.error(tx("k11", { p0: String(attachmentSettings.maxFilesPerTask) }));
       return;
     }
     const picked = files.slice(0, remaining);
     if (picked.length < files.length) {
-      toast.error(`แนบได้อีกแค่ ${remaining} ไฟล์ (จำกัด ${attachmentSettings.maxFilesPerTask} ไฟล์ต่องาน)`);
+      toast.error(tx("k12", { p0: String(remaining), p1: String(attachmentSettings.maxFilesPerTask) }));
     }
     setTaskAttachUploading(true);
     // อัปโหลดให้ครบทั้งชุดก่อน แล้วเพิ่มเข้างานทีเดียว ⇒ แจ้งเตือนครั้งเดียวต่อชุด
@@ -907,7 +911,7 @@ export function TaskDetailSheet({
         const att = await uploadTaskAttachment(file, viewingAsUserId);
         uploaded.push({ ...att, role });
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "อัปโหลดไฟล์ไม่สำเร็จ");
+        toast.error(err instanceof Error ? err.message : tx.raw("k13"));
       }
     }
     addAttachments(task.id, uploaded);
@@ -1011,12 +1015,12 @@ export function TaskDetailSheet({
     if (files.length === 0) return;
     const remaining = attachmentSettings.maxFilesPerComment - commentAttachments.length;
     if (remaining <= 0) {
-      toast.error(`แนบไฟล์ได้สูงสุด ${attachmentSettings.maxFilesPerComment} ไฟล์ต่อความคิดเห็น`);
+      toast.error(tx("k14", { p0: String(attachmentSettings.maxFilesPerComment) }));
       return;
     }
     const picked = files.slice(0, remaining);
     if (picked.length < files.length) {
-      toast.error(`แนบได้อีกแค่ ${remaining} ไฟล์ (จำกัด ${attachmentSettings.maxFilesPerComment} ไฟล์ต่อความคิดเห็น)`);
+      toast.error(tx("k15", { p0: String(remaining), p1: String(attachmentSettings.maxFilesPerComment) }));
     }
     setCommentUploading(true);
     for (const file of picked) {
@@ -1024,7 +1028,7 @@ export function TaskDetailSheet({
         const att = await uploadTaskAttachment(file, viewingAsUserId);
         setCommentAttachments((prev) => [...prev, att]);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "อัปโหลดไฟล์ไม่สำเร็จ");
+        toast.error(err instanceof Error ? err.message : tx.raw("k13"));
       }
     }
     setCommentUploading(false);
@@ -1067,14 +1071,14 @@ export function TaskDetailSheet({
           <div className="flex items-center gap-2 pr-10">
             {/* บอกว่าเป็นอะไร มาจากไหน — แบบเดียวกับหน้าใบงานซ่อม/PR-PO ที่เปิดจากบอร์ดเดียวกัน (ผู้ใช้ 13/12/2569) */}
             <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--brand-navy,#1e3a6e)] px-2 py-0.5 text-[10px] font-semibold text-white">
-              {task.project ? "📁 งานในโปรเจกต์" : isPersonalTask(task) ? "🔒 งานส่วนตัว" : "📋 งาน"}
+              {task.project ? tx.raw("k16") : isPersonalTask(task) ? tx.raw("k17") : tx.raw("k18")}
             </span>
             <Badge variant="outline" className={cn("text-[10px]", priorityMeta[task.priority].badgeClass)}>
               {priorityMeta[task.priority].label}
             </Badge>
             <span className="text-xs text-[var(--ink-soft)]">{taskLabel}</span>
             <Badge variant="secondary" className="text-[10px] ml-auto">
-              {canEditMain ? "แก้ไขได้" : `สร้างโดย ${assignedBy?.name ?? "—"}`}
+              {canEditMain ? tx.raw("k19") : tx("k20", { p0: String(assignedBy?.name ?? "—") })}
             </Badge>
             {canWatch && (
               // เดิมใส่ fill="currentColor" ตอน active ให้ไอคอนดูเด่นขึ้น แต่
@@ -1093,8 +1097,8 @@ export function TaskDetailSheet({
                     ? "bg-[var(--brand-green-dark)]/12 text-[var(--brand-green-dark)] hover:bg-[var(--brand-green-dark)]/20"
                     : "text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
                 )}
-                title={isWatching ? "เลิกติดตามงานนี้" : "ติดตามงานนี้"}
-                aria-label={isWatching ? "เลิกติดตามงานนี้" : "ติดตามงานนี้"}
+                title={isWatching ? tx.raw("k21") : tx.raw("k22")}
+                aria-label={isWatching ? tx.raw("k21") : tx.raw("k22")}
                 onClick={() => toggleWatcher(task.id, viewingAsUserId)}
               >
                 <Eye className="h-4 w-4" strokeWidth={isWatching ? 2.5 : 2} />
@@ -1105,8 +1109,8 @@ export function TaskDetailSheet({
                 variant="ghost"
                 size="icon-sm"
                 className="text-[var(--ink-soft)] hover:bg-red-50 hover:text-[var(--chart-red)]"
-                title="ลบงาน"
-                aria-label="ลบงาน"
+                title={tx.raw("k23")}
+                aria-label={tx.raw("k23")}
                 onClick={() => setConfirmDeleteOpen(true)}
               >
                 <Trash2 className="h-4 w-4" />
@@ -1124,9 +1128,7 @@ export function TaskDetailSheet({
           />
         </DialogHeader>
         {viewOnly && (
-          <p className="m-0 shrink-0 border-b border-[var(--line)] bg-[#eaeef5] px-6 py-2 text-xs text-[var(--brand-navy)]">
-            ดูอย่างเดียว — คุณไม่ได้อยู่ในงานนี้ จึงเปลี่ยนสถานะ ติ๊ก หรือคอมเมนต์ไม่ได้
-          </p>
+          <p className="m-0 shrink-0 border-b border-[var(--line)] bg-[#eaeef5] px-6 py-2 text-xs text-[var(--brand-navy)]">{tx.raw("k24")}</p>
         )}
 
         {/* Two-pane body, MS-Planner-style: task details on the left, a
@@ -1142,20 +1144,20 @@ export function TaskDetailSheet({
               className="flex items-center gap-2 rounded-lg border border-[#d5dbe6] bg-[#eaeef5] px-3 py-2 text-xs text-[var(--brand-navy)] hover:bg-[#dfe5ef]"
             >
               <CornerUpLeft className="h-3.5 w-3.5 shrink-0" />
-              <span className="min-w-0 flex-1 truncate">สร้างจาก {task.source.label}</span>
-              <span className="shrink-0 font-semibold">ไปดูต้นทาง</span>
+              <span className="min-w-0 flex-1 truncate">{tx.raw("k25")}{task.source.label}</span>
+              <span className="shrink-0 font-semibold">{tx.raw("k26")}</span>
             </Link>
           )}
           {/* ดูอย่างเดียว: ปิดปุ่ม/ช่องกรอกตั้งแต่รายละเอียดถึงเช็คลิสต์ (ไฟล์แนบด้านล่างยังกดเปิดดูได้) */}
           <fieldset disabled={viewOnly} className="m-0 min-w-0 space-y-5 border-0 p-0">
           {/* Editable description (creator only) — staged in draftDescription */}
           <div className="space-y-1">
-            <Label className="text-xs text-[var(--ink-soft)]">รายละเอียด</Label>
+            <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k27")}</Label>
             <Textarea
               value={draftDescription}
               onChange={(e) => setDraftDescription(e.target.value)}
               rows={3}
-              placeholder="เพิ่มรายละเอียดงาน..."
+              placeholder={tx.raw("k28")}
               className="resize-none disabled:opacity-100 disabled:cursor-default"
               disabled={!canEditMain}
               title={!canEditMain ? lockedTitle : undefined}
@@ -1169,12 +1171,8 @@ export function TaskDetailSheet({
                     setDraftTitle(task.title);
                     setDraftDescription(task.description);
                   }}
-                >
-                  ยกเลิก
-                </Button>
-                <Button size="sm" className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={saveMainFields}>
-                  บันทึกชื่อ/รายละเอียด
-                </Button>
+                >{tx.raw("k29")}</Button>
+                <Button size="sm" className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white" onClick={saveMainFields}>{tx.raw("k30")}</Button>
               </div>
             )}
           </div>
@@ -1188,19 +1186,19 @@ export function TaskDetailSheet({
             const hasSharedItems = task.checklist.some(isSharedItem);
             const how = hasSharedItems
               ? hasOwnItems
-                ? "ติ๊กเช็คลิสต์ของคุณ และข้อช่วยกันทำ (ใครติ๊กก็ได้) ให้ครบ"
-                : "ช่วยกันติ๊กข้อช่วยกันทำ (ใครติ๊กก็ได้) ให้ครบ"
+                ? tx.raw("k31")
+                : tx.raw("k32")
               : hasOwnItems
-                ? "ติ๊กเช็คลิสต์ของคุณด้านล่างให้ครบ"
-                : "ติ๊กช่องที่ชื่อคุณในเช็คลิสต์ด้านล่าง";
+                ? tx.raw("k33")
+                : tx.raw("k34");
             return (
               <div className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-3">
                 <p className="text-xs font-medium text-[var(--ink-soft)]">
                   {task.completionRule === "shared"
-                    ? `ช่วยกันทำ — ใครในงานติ๊กข้อไหนก็ได้ ครบทุกข้อแล้วงานปิด (${task.checklist.filter((c) => c.done).length}/${task.checklist.length} ข้อ)`
+                    ? tx("k35", { p0: String(task.checklist.filter((c) => c.done).length), p1: String(task.checklist.length) })
                     : task.completionRule === "any"
-                    ? `ปิดงานเมื่อคนใดคนหนึ่งเสร็จ — ${how} งานปิดทันที ไม่ต้องรอคนอื่น`
-                    : `${completedCount}/${task.assigneeIds.length} คนเสร็จแล้ว — ${how} เพื่อปิดส่วนของคุณ (งานปิดเมื่อครบทุกคน)`}
+                    ? tx("k36", { p0: String(how) })
+                    : tx("k37", { p0: String(completedCount), p1: String(task.assigneeIds.length), p2: String(how) })}
                 </p>
               </div>
             );
@@ -1209,7 +1207,7 @@ export function TaskDetailSheet({
           {/* Status + priority */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">สถานะ</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k38")}</Label>
               {/* A shared task's "เสร็จสิ้น" is only ever reached automatically
                   once every assignee marks their own part done (see the
                   ผู้รับผิดชอบ list above) — letting this dropdown set/unset
@@ -1226,14 +1224,14 @@ export function TaskDetailSheet({
                 onValueChange={(v) => {
                   if (!v) return;
                   if (v === "done" && !isTaskFullyDone(task.assigneeIds, task.checklist, task.completionRule, task.completedAssigneeIds)) {
-                    toast.error(`ยังติ๊ก checklist ไม่ครบ ${remainingChecklistCount(task.checklist)} ข้อ — ทำให้ครบก่อนถึงจะปิดงานได้`);
+                    toast.error(tx("k39", { p0: String(remainingChecklistCount(task.checklist)) }));
                     return;
                   }
                   moveTask(task.id, v as TaskStatus);
                 }}
                 disabled={isShared && task.status === "done" && task.checklist.length > 0}
               >
-                <SelectTrigger className="w-full" title={isShared && task.status === "done" ? "งานนี้มีผู้รับผิดชอบหลายคน — กด \"แก้ไขกำหนดส่ง\" ด้านล่างเพื่อแก้ไขแทน" : undefined}>
+                <SelectTrigger className="w-full" title={isShared && task.status === "done" ? tx.raw("k40") : undefined}>
                   <SelectValue>
                     <span className="flex items-center gap-2">
                       <span className={cn("h-2 w-2 rounded-full", statusMeta[task.status]?.dot)} />
@@ -1257,7 +1255,7 @@ export function TaskDetailSheet({
 
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">ความสำคัญ</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k41")}</Label>
               <Select
                 value={task.priority}
                 onValueChange={(v) => v && setPriority(task.id, v as TaskPriority, viewingAsUserId)}
@@ -1302,7 +1300,7 @@ export function TaskDetailSheet({
                   style={{ color: task.reviewedBy ? "var(--brand-green-dark)" : "var(--chart-green)" }}
                 >
                   {task.reviewedBy ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
-                  {task.reviewedBy ? `ตรวจแล้วโดย ${getUser(task.reviewedBy)?.name ?? "—"}` : "รอตรวจสอบ"}
+                  {task.reviewedBy ? tx("k42", { p0: String(getUser(task.reviewedBy)?.name ?? "—") }) : tx.raw("k43")}
                 </span>
                 {!task.reviewedBy && canReview && !rejecting && (
                   <div className="flex items-center gap-1.5">
@@ -1312,16 +1310,14 @@ export function TaskDetailSheet({
                       className="h-7 text-xs border-[var(--chart-red)] text-[var(--chart-red-dark)] hover:bg-red-50 pointer-coarse:h-11 pointer-coarse:px-4"
                       onClick={() => setRejecting(true)}
                     >
-                      <X className="h-3.5 w-3.5" /> ไม่ผ่าน
-                    </Button>
+                      <X className="h-3.5 w-3.5" />{tx.raw("k44")}</Button>
                     <Button
                       size="sm"
                       variant="outline"
                       className="h-7 text-xs border-[var(--brand-green)] text-[var(--brand-green-dark)] hover:bg-[var(--accent)] pointer-coarse:h-11 pointer-coarse:px-4"
                       onClick={() => markReviewed(task.id, viewingAsUserId)}
                     >
-                      <Check className="h-3.5 w-3.5" /> ผ่าน
-                    </Button>
+                      <Check className="h-3.5 w-3.5" />{tx.raw("k45")}</Button>
                   </div>
                 )}
               </div>
@@ -1331,7 +1327,7 @@ export function TaskDetailSheet({
                   {isShared && (
                     <div className="space-y-1">
                       <Label className="text-xs">
-                        {rejectAnyRule ? "ส่งกลับทุกคน (งานนี้ปิดเมื่อคนใดคนหนึ่งเสร็จ)" : "ส่งกลับให้แก้ไข — ติ๊กออกคนที่ผ่านแล้ว"}
+                        {rejectAnyRule ? tx.raw("k46") : tx.raw("k47")}
                       </Label>
                       <div className="space-y-1">
                         {task.assigneeIds.map((uid) => {
@@ -1345,13 +1341,13 @@ export function TaskDetailSheet({
                                   onChange={(e) =>
                                     setRejectPassed((cur) => (e.target.checked ? cur.filter((id) => id !== uid) : [...cur, uid]))
                                   }
-                                  aria-label={`ส่งงานของ ${displayName(uid)} กลับให้แก้ไข`}
+                                  aria-label={tx("k48", { p0: String(displayName(uid)) })}
                                   className="accent-[var(--chart-red)]"
                                 />
                               )}
                               <span className={cn("flex-1 truncate text-xs", !picked && "text-[var(--ink-soft)]")}>{displayName(uid)}</span>
                               {!picked ? (
-                                <span className="text-[11px] text-[var(--ink-soft)]">ผ่านแล้ว — ไม่ต้องแก้</span>
+                                <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k49")}</span>
                               ) : rejectSplit ? (
                                 <DatePickerField
                                   className="w-[150px]"
@@ -1371,37 +1367,33 @@ export function TaskDetailSheet({
                           checked={rejectSplit}
                           onChange={(e) => toggleRejectSplit(e.target.checked)}
                           className="accent-[var(--brand-green)]"
-                        />
-                        กำหนดส่งแยกรายคน
-                      </label>
+                        />{tx.raw("k50")}</label>
                     </div>
                   )}
                   {(!isShared || !rejectSplit) && (
                     <div className="space-y-1">
-                      <Label className="text-xs">{isShared ? "กำหนดส่งใหม่ (ใช้กับทุกคนที่ส่งกลับ)" : "กำหนดส่งใหม่"}</Label>
+                      <Label className="text-xs">{isShared ? tx.raw("k51") : tx.raw("k52")}</Label>
                       <DatePickerField value={rejectDate} minDate={minRejectDate} maxDate={maxRejectDate} onChange={setRejectDate} />
                     </div>
                   )}
                   <div className="space-y-1">
-                    <Label htmlFor="reject-reason" className="text-xs">เหตุผลที่ไม่ผ่าน</Label>
+                    <Label htmlFor="reject-reason" className="text-xs">{tx.raw("k53")}</Label>
                     <Textarea
                       id="reject-reason"
                       rows={2}
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
-                      placeholder="เช่น ข้อมูลยังไม่ครบ ต้องแก้ตรงไหนก่อนส่งใหม่?"
+                      placeholder={tx.raw("k54")}
                     />
                   </div>
                   <div className="flex gap-2 justify-end">
-                    <Button size="sm" variant="ghost" onClick={closeReject}>ยกเลิก</Button>
+                    <Button size="sm" variant="ghost" onClick={closeReject}>{tx.raw("k29")}</Button>
                     <Button
                       size="sm"
                       className="bg-[var(--chart-red)] hover:bg-[var(--chart-red-dark)] text-white"
                       onClick={submitReject}
                       disabled={!rejectValid}
-                    >
-                      ยืนยันไม่ผ่าน
-                    </Button>
+                    >{tx.raw("k55")}</Button>
                   </div>
                 </div>
               )}
@@ -1411,24 +1403,21 @@ export function TaskDetailSheet({
           {/* Assignees (add / remove — creator only) */}
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <Label className="text-xs text-[var(--ink-soft)]">ผู้รับผิดชอบ ({assignees.length})</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k56")}{assignees.length})</Label>
               {isShared && assignees.length > 1 && (
                 <>
                   <span
                     className="rounded-full border border-[var(--line)] bg-[var(--bg-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-soft)]"
                     title={
                       task.completionRule === "shared"
-                        ? "ใครในงานติ๊กข้อไหนก็ได้ ติ๊กครบทุกข้อแล้วงานปิด"
+                        ? tx.raw("k57")
                         : task.completionRule === "any"
-                        ? "ใครทำส่วนของตัวเองครบก่อน งานปิดทันที"
-                        : "ทุกคนต้องทำส่วนของตัวเองครบ งานถึงจะปิด"
+                        ? tx.raw("k58")
+                        : tx.raw("k59")
                     }
-                  >
-                    ปิดงานเมื่อ: {task.completionRule === "shared" ? "ช่วยกันทำ (ครบทุกข้อ)" : task.completionRule === "any" ? "คนใดคนหนึ่งเสร็จ" : "ครบทุกคน"}
+                  >{tx.raw("k60")}{task.completionRule === "shared" ? tx.raw("k61") : task.completionRule === "any" ? tx.raw("k62") : tx.raw("k63")}
                   </span>
-                  <span className="text-[10px] text-[var(--ink-soft)]">
-                    เสร็จแล้ว {completedCount}/{assignees.length} คน
-                  </span>
+                  <span className="text-[10px] text-[var(--ink-soft)]">{tx.raw("k64")}{completedCount}/{assignees.length}{tx.raw("k65")}</span>
                 </>
               )}
             </div>
@@ -1480,13 +1469,13 @@ export function TaskDetailSheet({
                                   "shrink-0",
                                   task.mainAssigneeId === a!.id ? "text-amber-500" : "text-[var(--ink-soft)] opacity-0 group-hover:opacity-100 hover:text-amber-500"
                                 )}
-                                aria-label={task.mainAssigneeId === a!.id ? `${a!.name} เป็นหัวหน้าหลักอยู่แล้ว` : `ตั้ง ${a!.name} เป็นหัวหน้าหลัก`}
-                                title={task.mainAssigneeId === a!.id ? "หัวหน้าหลัก" : `ตั้งเป็นหัวหน้าหลัก (เฉพาะ ${ceo})`}
+                                aria-label={task.mainAssigneeId === a!.id ? tx("k66", { p0: String(a!.name) }) : tx("k67", { p0: String(a!.name) })}
+                                title={task.mainAssigneeId === a!.id ? tx.raw("k68") : tx("k69", { p0: String(ceo) })}
                               >
                                 <Star className="h-3 w-3" fill={task.mainAssigneeId === a!.id ? "currentColor" : "none"} />
                               </button>
                             ) : task.mainAssigneeId === a!.id ? (
-                              <Star className="h-3 w-3 text-amber-500 shrink-0" fill="currentColor" aria-label="หัวหน้าหลัก" />
+                              <Star className="h-3 w-3 text-amber-500 shrink-0" fill="currentColor" aria-label={tx.raw("k68")} />
                             ) : null
                           )}
                           {/* Read-only here — marking YOUR OWN part done lives in the
@@ -1494,7 +1483,7 @@ export function TaskDetailSheet({
                               one obvious place to do it instead of two. */}
                           {isShared && (
                             <span className={cn("text-[10px] shrink-0", done ? "text-[var(--brand-green-dark)] font-medium" : "text-[var(--ink-soft)]")}>
-                              {isMe && done ? "ฉันเสร็จแล้ว" : isMe ? "ฉันยังไม่เสร็จ" : done ? "เสร็จแล้ว" : "ยังไม่เสร็จ"}
+                              {isMe && done ? tx.raw("k70") : isMe ? tx.raw("k71") : done ? tx.raw("k72") : tx.raw("k73")}
                             </span>
                           )}
                           {canEditMain && (() => {
@@ -1506,12 +1495,12 @@ export function TaskDetailSheet({
                                 onClick={() => !blocked && toggleAssignee(a!.id)}
                                 disabled={blocked}
                                 className={cn("px-0.5", blocked ? "text-[var(--ink-soft)] opacity-40 cursor-not-allowed" : "text-[var(--ink-soft)] hover:text-[var(--chart-red)]")}
-                                aria-label={`นำ ${a!.name} ออกจากผู้รับผิดชอบ`}
+                                aria-label={tx("k74", { p0: String(a!.name) })}
                                 title={
                                   isLastAssignee
-                                    ? "นำออกไม่ได้ — งานต้องมีผู้รับผิดชอบอย่างน้อย 1 คน"
+                                    ? tx.raw("k75")
                                     : locked
-                                      ? "นำออกไม่ได้ — จะทำให้คุณแก้/เห็นงานนี้เองไม่ได้อีก"
+                                      ? tx.raw("k76")
                                       : undefined
                                 }
                               >
@@ -1527,7 +1516,7 @@ export function TaskDetailSheet({
                         onClick={() => setAssigneesExpanded((v) => !v)}
                         className="text-xs font-medium text-[var(--brand-green-dark)] hover:underline px-1"
                       >
-                        {assigneesExpanded ? "ย่อกลับ" : `+${hiddenCount} คน`}
+                        {assigneesExpanded ? tx.raw("k77") : tx("k78", { p0: String(hiddenCount) })}
                       </button>
                     )}
                   </>
@@ -1538,8 +1527,7 @@ export function TaskDetailSheet({
                 <PopoverTrigger
                   render={
                     <button className="flex items-center gap-1 rounded-full border border-dashed border-[var(--line)] px-2 py-1 text-xs text-[var(--ink-soft)] hover:border-[var(--brand-green)] hover:text-[var(--brand-green-dark)]">
-                      <UserPlus className="h-3.5 w-3.5" /> เพิ่มคน
-                    </button>
+                      <UserPlus className="h-3.5 w-3.5" />{tx.raw("k79")}</button>
                   }
                 />
                 <PopoverContent align="start" className="w-64 p-1 max-h-64 overflow-y-auto">
@@ -1571,9 +1559,7 @@ export function TaskDetailSheet({
 
           {/* Assigned by (read-only) + departments (auto) */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-lg px-3 py-2">
-            <span className="flex items-center gap-1.5">
-              มอบหมายโดย
-              {/* Who assigned this task is a fixed historical fact, not an
+            <span className="flex items-center gap-1.5">{tx.raw("k80")}{/* Who assigned this task is a fixed historical fact, not an
                   editable field — changing it after the fact would rewrite
                   who's actually responsible/who has edit rights over the
                   task (see canEditRecord), so nobody gets a picker here.
@@ -1600,7 +1586,7 @@ export function TaskDetailSheet({
           {/* Dates (start date: creator only) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)] flex items-center gap-1"><Calendar className="h-3 w-3" /> วันเริ่มต้น</Label>
+              <Label className="text-xs text-[var(--ink-soft)] flex items-center gap-1"><Calendar className="h-3 w-3" />{tx.raw("k81")}</Label>
               {canEditMain ? (
                 <DatePickerField
                   value={toDateInput(task.startDate)}
@@ -1611,14 +1597,14 @@ export function TaskDetailSheet({
               )}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)] flex items-center gap-1"><Calendar className="h-3 w-3" /> กำหนดส่ง</Label>
+              <Label className="text-xs text-[var(--ink-soft)] flex items-center gap-1"><Calendar className="h-3 w-3" />{tx.raw("k82")}</Label>
               {/* R8 — the deadline date itself only moves through the
                   reason-required "revise" flow below (a real audit trail
                   for something everyone downstream relies on). The time is
                   just reminder-sweep timing (see reminder-sweep.ts) with no
                   such stakes, so it's editable inline instead. */}
               <div className="flex items-center gap-1.5 h-9 px-1 text-sm">
-                {groupDueLabel(task) ?? formatDate(task.dueDate)}
+                {groupDueLabel(task, tx.label("ต่างกันรายคน")) ?? formatDate(task.dueDate)}
                 {/* ช่อง "เวลา" เอาออกแล้ว (ผู้ใช้ขอ 18/10/2569 — ตอนสร้างงานก็ไม่มีแล้ว) · งานเก่าที่เคยตั้งเวลาไว้
                     ยังโชว์ให้ลบออกได้ ไม่งั้นเวลาค้างอยู่แบบมองไม่เห็น (มีผลกับการนับส่งทันเวลา) */}
                 {canEditMain && !!task.dueTime && (
@@ -1626,8 +1612,8 @@ export function TaskDetailSheet({
                     value={task.dueTime ?? ""}
                     onChange={(v) => setDueTime(task.id, v, viewingAsUserId)}
                     className="w-[110px] h-7 shrink-0 ml-auto"
-                    aria-label="เวลากำหนดส่ง (ไม่บังคับ)"
-                    title="เวลากำหนดส่ง (ไม่บังคับ) — ใช้ตั้งแจ้งเตือนล่วงหน้าเป็นชั่วโมง/นาทีได้"
+                    aria-label={tx.raw("k83")}
+                    title={tx.raw("k84")}
                   />
                 )}
               </div>
@@ -1643,8 +1629,7 @@ export function TaskDetailSheet({
               ข้อมูล missedDeadlineOnce ยังเก็บไว้เหมือนเดิม (ตัวหักคะแนนใช้) — ซ่อนแค่ป้าย (ผู้ใช้ 30/10/2569) */}
           {task.missedDeadlineOnce && !allDocksWaived(task) && (
             <Badge variant="secondary" className="w-fit text-[10px] font-normal bg-red-50 text-[var(--chart-red)] gap-1">
-              <History className="h-3 w-3" /> เลยกำหนด
-            </Badge>
+              <History className="h-3 w-3" />{tx.raw("k85")}</Badge>
           )}
 
           <Separator />
@@ -1667,7 +1652,7 @@ export function TaskDetailSheet({
           {task.recurrence && (
             <>
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold">ทำซ้ำ</h4>
+                <h4 className="text-sm font-semibold">{tx.raw("k86")}</h4>
                 <TaskRecurrenceSection
                   task={task}
                   canManage={canManageSeries(task, viewingAsUserId, owner, canEditMain)}
@@ -1687,8 +1672,8 @@ export function TaskDetailSheet({
           {!isShared && canSeePenaltyStatus(task, viewingAsUserId) && (
             <>
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold">สถานะการหักคะแนน</h4>
-                <p className="text-[11px] text-[var(--ink-soft)]">งานนี้กำหนดส่งตรงเวลา — เลยกำหนดจะหักคะแนนอัตโนมัติ</p>
+                <h4 className="text-sm font-semibold">{tx.raw("k87")}</h4>
+                <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k88")}</p>
                 <PenaltyChip task={task} className="h-7 text-xs px-2.5" />
               </div>
               <Separator />
@@ -1701,18 +1686,17 @@ export function TaskDetailSheet({
           {isShared && Object.keys(task.penalties ?? {}).length > 0 && (
             <>
               <div className="space-y-2">
-                <h4 className="text-sm font-semibold">สถานะการหักคะแนน (รายคน)</h4>
+                <h4 className="text-sm font-semibold">{tx.raw("k89")}</h4>
                 <div className="space-y-1">
                   {Object.entries(task.penalties ?? {}).map(([uid, p]) => (
                     <div key={uid} className="flex items-center justify-between text-xs rounded-lg bg-[var(--bg-soft)] px-3 py-1.5">
                       <span className="font-medium">{displayName(uid)}</span>
                       {p.waived ? (
-                        <span className="font-semibold text-emerald-700" title={`เหตุผล: ${p.waived.reason}`}>
-                          คืนคะแนนแล้ว +{Math.abs(p.points)}
+                        <span className="font-semibold text-emerald-700" title={tx("k90", { p0: String(p.waived.reason) })}>{tx.raw("k91")}{Math.abs(p.points)}
                         </span>
                       ) : (
                         <span className="flex items-center gap-1">
-                          <span className="text-[var(--chart-red)] font-semibold">−{Math.abs(p.points)} คะแนน</span>
+                          <span className="text-[var(--chart-red)] font-semibold">−{Math.abs(p.points)}{tx.raw("k92")}</span>
                           <MemberPenaltyWaiveButton task={task} userId={uid} name={displayName(uid)} />
                         </span>
                       )}
@@ -1729,7 +1713,7 @@ export function TaskDetailSheet({
               ไว้ชมให้กำลังใจเบื้องต้น") ส่วนสติกเกอร์มีผลต่อคะแนนด้านล่าง
               ยังคงจำกัดเฉพาะ owner (CEO) เหมือนเดิม — คนอื่นเห็นแต่กดไม่ได้ */}
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold">ให้สติกเกอร์งานนี้</h4>
+            <h4 className="text-sm font-semibold">{tx.raw("k93")}</h4>
 
             {/* แถวเดียวกับรีแอคชันในหน้ารายงาน/แชท (ReactionPicker): ใช้ล่าสุด 3 ตัวขึ้นหน้าแถวเสมอ ตามด้วยใช้บ่อย
                 "…" กางอีโมจิชุดเต็ม — เดิมแถวนี้เรียงแค่ใช้บ่อยจาก 38 ตัวของหน้านี้ ตัวที่เพิ่งใช้ไม่ขึ้นหน้า */}
@@ -1759,12 +1743,12 @@ export function TaskDetailSheet({
               stickerEditorOpen ? (
                 <div className="rounded-md bg-[var(--bg-soft)] p-2 flex flex-col gap-2 max-h-[420px] overflow-y-auto">
                   <div className="flex items-center justify-between px-1">
-                    <p className="text-xs font-semibold">แก้ไขสติกเกอร์คะแนน</p>
+                    <p className="text-xs font-semibold">{tx.raw("k94")}</p>
                     <button
                       type="button"
                       onClick={() => setStickerEditorOpen(false)}
                       className="h-6 w-6 flex items-center justify-center rounded hover:bg-white text-[var(--ink-soft)]"
-                      aria-label="ปิด"
+                      aria-label={tx.raw("k95")}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1789,7 +1773,7 @@ export function TaskDetailSheet({
                           </button>
                         }
                       />
-                      <TooltipContent>{s.points > 0 ? `+${s.points}` : s.points} คะแนน</TooltipContent>
+                      <TooltipContent>{s.points > 0 ? `+${s.points}` : s.points}{tx.raw("k92")}</TooltipContent>
                     </Tooltip>
                   ))}
                   {/* กดแล้วเปิดตัวแก้ไขสติกเกอร์คะแนนแบบเต็มฝังในหน้านี้เลย —
@@ -1798,8 +1782,8 @@ export function TaskDetailSheet({
                     type="button"
                     onClick={() => setStickerEditorOpen(true)}
                     className="h-8 w-8 flex items-center justify-center rounded-full border border-dashed border-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
-                    aria-label="เพิ่ม/แก้ไขสติกเกอร์ที่มีผลต่อคะแนน"
-                    title="เพิ่ม/แก้ไขสติกเกอร์"
+                    aria-label={tx.raw("k96")}
+                    title={tx.raw("k97")}
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
@@ -1822,17 +1806,16 @@ export function TaskDetailSheet({
                             {/* งานกลุ่ม: อิโมจิ + ชื่อคนที่ได้รับ (รายคน) หรือ "ทั้งกลุ่ม" */}
                             <p className="truncate">
                               <span className="font-medium">{reactionTargetLabel(r, (id) => getUser(id)?.name)}</span>{" "}
-                              <span className="text-[var(--ink-soft)]">· {sticker?.label ?? "สติกเกอร์"}</span>
+                              <span className="text-[var(--ink-soft)]">· {sticker?.label ?? tx.raw("k98")}</span>
                             </p>
-                            <p className="truncate text-[10px] text-[var(--ink-soft)]">
-                              ติดโดย {by?.name} · <TimeAgo date={r.createdAt} />
+                            <p className="truncate text-[10px] text-[var(--ink-soft)]">{tx.raw("k99")}{by?.name} · <TimeAgo date={r.createdAt} />
                             </p>
                           </>
                         ) : (
                           <>
                             <p className="truncate">
                               <span className="font-medium">{by?.name}</span>{" "}
-                              <span className="text-[var(--ink-soft)]">ติด{sticker?.label ?? "สติกเกอร์"}</span>
+                              <span className="text-[var(--ink-soft)]">{tx.raw("k100")}{sticker?.label ?? tx.raw("k98")}</span>
                             </p>
                             <TimeAgo date={r.createdAt} className="text-[10px] text-[var(--ink-soft)] block" />
                           </>
@@ -1848,11 +1831,11 @@ export function TaskDetailSheet({
                           onClick={() =>
                             setStickerUndo({
                               sticker,
-                              name: task.taskMode === "group" ? reactionTargetLabel(r, (id) => getUser(id)?.name) : "ผู้รับผิดชอบ",
+                              name: task.taskMode === "group" ? reactionTargetLabel(r, (id) => getUser(id)?.name) : tx.raw("k101"),
                               run: () => removeReaction(task.id, r.id),
                             })
                           }
-                          className="text-[var(--ink-soft)] hover:text-[var(--chart-red)]" aria-label="ลบสติกเกอร์">
+                          className="text-[var(--ink-soft)] hover:text-[var(--chart-red)]" aria-label={tx.raw("k102")}>
                           <X className="h-3.5 w-3.5" />
                         </button>
                       )}
@@ -1874,10 +1857,9 @@ export function TaskDetailSheet({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                <History className="h-4 w-4" /> ประวัติการแก้ไขกำหนดส่ง
-              </h4>
+                <History className="h-4 w-4" />{tx.raw("k103")}</h4>
               {!isShared && !revising && canReviseDueDirect && (
-                <Button size="sm" variant="outline" onClick={() => setRevising(true)}>แก้ไขกำหนดส่ง</Button>
+                <Button size="sm" variant="outline" onClick={() => setRevising(true)}>{tx.raw("k104")}</Button>
               )}
               {canRequestDueDate && !myPendingDueRequest && !requesting && (
                 <Button
@@ -1891,9 +1873,7 @@ export function TaskDetailSheet({
                     // แยกกันทำ (ทุกคนต้องเสร็จส่วนตัวเอง — ค่าเดิม "all") = เฉพาะฉัน
                     setRequestFor(task.completionRule === "any" || task.completionRule === "shared" ? null : [viewingAsUserId]);
                   }}
-                >
-                  ขอเลื่อนกำหนดส่ง
-                </Button>
+                >{tx.raw("k105")}</Button>
               )}
               {isShared && canReviseDueDirect && (
                 <div className="flex items-center gap-1.5">
@@ -1907,14 +1887,10 @@ export function TaskDetailSheet({
                         setPerPersonTargetId(firstId);
                         setPerPersonDate(toDateInput(task.assigneeDueDates?.[firstId] ?? task.dueDate));
                       }}
-                    >
-                      แก้ไขกำหนดส่ง
-                    </Button>
+                    >{tx.raw("k104")}</Button>
                   )}
                   {!bulkRevising && (
-                    <Button size="sm" variant="outline" onClick={() => { setBulkRevising(true); setBulkDate(toDateInput(task.dueDate)); }}>
-                      แก้ไขทั้งหมด
-                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => { setBulkRevising(true); setBulkDate(toDateInput(task.dueDate)); }}>{tx.raw("k106")}</Button>
                   )}
                 </div>
               )}
@@ -1922,40 +1898,40 @@ export function TaskDetailSheet({
 
             {requesting && canRequestDueDate && (
               <div className="rounded-lg border border-[var(--line)] p-3 space-y-2.5">
-                <p className="text-xs text-[var(--ink-soft)]">ส่งคำขอให้ผู้มอบหมายงาน / {ceo} อนุมัติ — กำหนดส่งจะเปลี่ยนเมื่ออนุมัติแล้ว</p>
+                <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k107")}{ceo}{tx.raw("k108")}</p>
                 {task.taskMode === "group" && (
                   <div className="space-y-1.5">
-                    <Label className="text-xs">เลื่อนให้ใคร</Label>
+                    <Label className="text-xs">{tx.raw("k109")}</Label>
                     <DueTargetPicker
                       assigneeIds={task.assigneeIds}
                       value={requestFor}
                       onChange={setRequestFor}
-                      nameOf={(id) => (id === viewingAsUserId ? "ฉัน" : displayName(id))}
+                      nameOf={(id) => (id === viewingAsUserId ? tx.raw("k110") : displayName(id))}
                     />
                     <p className="text-[11px] text-[var(--ink-soft)]">
                       {task.completionRule === "any" || task.completionRule === "shared"
-                        ? "งานนี้ช่วยกันทำ — เลือกทั้งกลุ่มไว้ให้ เปลี่ยนได้"
-                        : "งานนี้แยกกันทำส่วนของตัวเอง — เลือกเฉพาะคุณไว้ให้ เปลี่ยนได้"}
+                        ? tx.raw("k111")
+                        : tx.raw("k112")}
                     </p>
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <Label className="text-xs">ขอเลื่อนเป็นวันที่</Label>
+                  <Label className="text-xs">{tx.raw("k113")}</Label>
                   <DatePickerField value={requestDate} minDate={minRequestDate} onChange={setRequestDate} />
-                  <p className="text-[11px] text-[var(--ink-soft)]">เลือกได้ตั้งแต่ {formatDate(minRequestDate)} — ขอเลื่อนได้เฉพาะไปหลังกำหนดเดิม</p>
+                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k114")}{formatDate(minRequestDate)}{tx.raw("k115")}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="due-request-reason" className="text-xs">เหตุผล</Label>
+                  <Label htmlFor="due-request-reason" className="text-xs">{tx.raw("k116")}</Label>
                   <Textarea
                     id="due-request-reason"
                     rows={2}
                     value={requestReason}
                     onChange={(e) => setRequestReason(e.target.value)}
-                    placeholder="ทำไมต้องเลื่อน? เช่น รออะไหล่ ลูกค้าเลื่อนนัด"
+                    placeholder={tx.raw("k117")}
                   />
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setRequesting(false)}>ยกเลิก</Button>
+                  <Button size="sm" variant="outline" onClick={() => setRequesting(false)}>{tx.raw("k29")}</Button>
                   <Button
                     size="sm"
                     disabled={!requestDate || requestDate < minRequestDate || !requestReason.trim() || (task.taskMode === "group" && requestFor?.length === 0)}
@@ -1963,11 +1939,9 @@ export function TaskDetailSheet({
                       if (!requestDate || requestDate < minRequestDate || !requestReason.trim() || !canRequestDueDate) return;
                       requestDueDateChange(task.id, viewingAsUserId, requestDate, requestReason.trim(), task.taskMode === "group" ? (requestFor ?? task.assigneeIds) : undefined);
                       setRequesting(false);
-                      toast.success("ส่งคำขอเลื่อนกำหนดส่งแล้ว รออนุมัติ");
+                      toast.success(tx.raw("k118"));
                     }}
-                  >
-                    ส่งคำขอ
-                  </Button>
+                  >{tx.raw("k119")}</Button>
                 </div>
               </div>
             )}
@@ -1975,38 +1949,35 @@ export function TaskDetailSheet({
             {pendingDueRequests.map((r) => (
               <div key={r.id} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm"><span className="font-medium">{r.requestedBy === viewingAsUserId ? "คุณ" : displayName(r.requestedBy)}</span> ขอเลื่อนกำหนดส่ง <span className="text-[var(--ink-soft)]">(ครั้งที่ {roundOf(r.id)})</span></span>
-                  <span className="shrink-0 rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">รออนุมัติ</span>
+                  <span className="text-sm"><span className="font-medium">{r.requestedBy === viewingAsUserId ? tx.raw("k120") : displayName(r.requestedBy)}</span>{tx.raw("k121")}<span className="text-[var(--ink-soft)]">{tx.raw("k122")}{roundOf(r.id)})</span></span>
+                  <span className="shrink-0 rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">{tx.raw("k123")}</span>
                 </div>
                 <DueRows
                   rows={[
-                    ["กำหนดส่งตอนที่ขอ", formatDate(r.previousDate)],
-                    ["ขอเลื่อนเป็น", <b key="new">{formatDate(r.newDate)}</b>],
-                    ["กดส่งคำขอเมื่อ", formatDate(r.requestedAt)],
+                    [tx.raw("k124"), formatDate(r.previousDate)],
+                    [tx.raw("k125"), <b key="new">{formatDate(r.newDate)}</b>],
+                    [tx.raw("k126"), formatDate(r.requestedAt)],
                   ]}
                 />
                 {task.taskMode === "group" && (
-                  <p className="text-xs">
-                    เลื่อนให้:{" "}
+                  <p className="text-xs">{tx.raw("k127")}{" "}
                     <span className="font-medium">
                       {(() => {
                         const ids = r.forUserIds?.length ? r.forUserIds : [r.requestedBy];
-                        return ids.length === task.assigneeIds.length && ids.length > 1 ? `ทั้งกลุ่ม (${ids.length} คน)` : ids.map((id) => displayName(id)).join(", ");
+                        return ids.length === task.assigneeIds.length && ids.length > 1 ? tx("k128", { p0: String(ids.length) }) : ids.map((id) => displayName(id)).join(", ");
                       })()}
                     </span>
                   </p>
                 )}
-                <p className="text-xs text-[var(--ink-soft)] italic">เหตุผล: &quot;{r.reason}&quot;</p>
+                <p className="text-xs text-[var(--ink-soft)] italic">{tx.raw("k129")}{r.reason}&quot;</p>
                 {canDecideTaskDueRequest(task, viewingAsUserId, task.project ? useProjectStore.getState().projects.find((p) => p.id === task.project!.projectId)?.ownerId : undefined) && r.requestedBy !== viewingAsUserId && (
                   <div className="space-y-2 pt-1">
                     {exceedsParentDue(allTasks, task, r.newDate) && (
-                      <p className="m-0 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="over-parent-due">
-                        เกินกำหนดส่งงานหลัก ({formatDate(maxDue!)}) — เลื่อนงานหลักให้ผ่านก่อนจึงอนุมัติได้
-                      </p>
+                      <p className="m-0 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="over-parent-due">{tx.raw("k130")}{formatDate(maxDue!)}{tx.raw("k131")}</p>
                     )}
                     {task.taskMode === "group" && !isDelegatedCard(task) && (
                       <div className="space-y-1 rounded-md bg-white p-2">
-                        <p className="text-[11px] text-[var(--ink-soft)]">อนุมัติให้ใคร (ปรับได้ก่อนกด)</p>
+                        <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k132")}</p>
                         <DueTargetPicker
                           assigneeIds={task.assigneeIds}
                           value={approveFor[r.id] !== undefined ? approveFor[r.id]! : r.forUserIds?.length ? (r.forUserIds.length === task.assigneeIds.length ? null : r.forUserIds) : [r.requestedBy]}
@@ -2019,7 +1990,7 @@ export function TaskDetailSheet({
                       rows={2}
                       value={decisionNotes[r.id] ?? ""}
                       onChange={(e) => setDecisionNotes((m) => ({ ...m, [r.id]: e.target.value }))}
-                      placeholder="เหตุผล (ไม่บังคับ)"
+                      placeholder={tx.raw("k133")}
                       className="bg-white"
                     />
                     <div className="flex justify-end gap-2">
@@ -2029,33 +2000,27 @@ export function TaskDetailSheet({
                         className="pointer-coarse:h-11 pointer-coarse:px-4"
                         onClick={() => {
                           decideDueDateRequest(task.id, r.id, viewingAsUserId, false, decisionNotes[r.id]);
-                          toast.success("ไม่อนุมัติแล้ว แจ้งผู้ขอให้แล้ว");
+                          toast.success(tx.raw("k134"));
                         }}
-                      >
-                        ไม่อนุมัติ
-                      </Button>
+                      >{tx.raw("k135")}</Button>
                       <Button
                         size="sm"
                         className="pointer-coarse:h-11 pointer-coarse:px-4"
                         disabled={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) || approveFor[r.id]?.length === 0 || exceedsParentDue(allTasks, task, r.newDate)}
-                        title={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) ? "วันที่ขอไม่ได้อยู่หลังกำหนดเดิม — อนุมัติไม่ได้" : undefined}
+                        title={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) ? tx.raw("k136") : undefined}
                         onClick={() => {
                           const chosen = approveFor[r.id];
                           decideDueDateRequest(task.id, r.id, viewingAsUserId, true, decisionNotes[r.id], chosen === undefined ? undefined : chosen ?? task.assigneeIds);
-                          toast.success(`อนุมัติแล้ว กำหนดส่งใหม่ ${formatDate(r.newDate)}`);
+                          toast.success(tx("k137", { p0: String(formatDate(r.newDate)) }));
                         }}
-                      >
-                        อนุมัติ
-                      </Button>
+                      >{tx.raw("k138")}</Button>
                     </div>
                   </div>
                 )}
                 {r.requestedBy === viewingAsUserId && (
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[var(--ink-soft)]">รออนุมัติ</span>
-                    <Button size="sm" variant="outline" onClick={() => cancelDueDateRequest(task.id, r.id, viewingAsUserId)}>
-                      ยกเลิกคำขอ
-                    </Button>
+                    <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k123")}</span>
+                    <Button size="sm" variant="outline" onClick={() => cancelDueDateRequest(task.id, r.id, viewingAsUserId)}>{tx.raw("k139")}</Button>
                   </div>
                 )}
               </div>
@@ -2064,13 +2029,13 @@ export function TaskDetailSheet({
             {isShared && bulkRevising && canReviseDueDirect && (
               <div className="rounded-lg border border-[var(--line)] p-3 space-y-2.5">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">กำหนดส่งใหม่ (ใช้กับทุกคน)</Label>
+                  <Label className="text-xs">{tx.raw("k140")}</Label>
                   <DatePickerField value={bulkDate} minDate={minBulkDate} maxDate={maxDue} onChange={setBulkDate} />
                 </div>
                 <DueDateSaveButtons
                   submitted={task.status === "done"}
                   disabled={!bulkDate || bulkDate < minBulkDate}
-                  label={`ใช้กับทุกคน (${task.assigneeIds.length} คน)`}
+                  label={tx("k141", { p0: String(task.assigneeIds.length) })}
                   onCancel={() => setBulkRevising(false)}
                   onSave={(sendBack) => {
                     reviseAllAssigneeDueDates(task.id, bulkDate, viewingAsUserId, sendBack);
@@ -2087,14 +2052,14 @@ export function TaskDetailSheet({
             {isShared && perPersonRevising && canReviseDueDirect && (
               <div className="rounded-lg border border-[var(--line)] p-3 space-y-2.5">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">คน</Label>
+                  <Label className="text-xs">{tx.raw("k142")}</Label>
                   <Select value={perPersonTargetId} onValueChange={(v) => {
                     if (!v) return;
                     setPerPersonTargetId(v);
                     setPerPersonDate(toDateInput(task.assigneeDueDates?.[v] ?? task.dueDate));
                   }}>
                     <SelectTrigger className="w-full">
-                      <SelectValue>{getUser(perPersonTargetId)?.name ?? "เลือกคน"}</SelectValue>
+                      <SelectValue>{getUser(perPersonTargetId)?.name ?? tx.raw("k143")}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {task.assigneeIds.map((uid) => (
@@ -2104,13 +2069,13 @@ export function TaskDetailSheet({
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">กำหนดส่งใหม่</Label>
+                  <Label className="text-xs">{tx.raw("k52")}</Label>
                   <DatePickerField value={perPersonDate} minDate={minPerPersonDate} maxDate={maxDue} onChange={setPerPersonDate} />
                 </div>
                 <DueDateSaveButtons
                   submitted={task.status === "done" || (task.completedAssigneeIds ?? []).includes(perPersonTargetId)}
                   disabled={!perPersonTargetId || !perPersonDate || perPersonDate < minPerPersonDate}
-                  label="ยืนยัน"
+                  label={tx.raw("k144")}
                   onCancel={() => setPerPersonRevising(false)}
                   onSave={(sendBack) => {
                     reviseAssigneeDueDate(task.id, perPersonTargetId, perPersonDate, viewingAsUserId, sendBack);
@@ -2144,7 +2109,7 @@ export function TaskDetailSheet({
 
             {!isShared && (
               <div className="text-sm flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2">
-                <span className="text-[var(--ink-soft)]">กำหนดส่งครั้งแรก</span>
+                <span className="text-[var(--ink-soft)]">{tx.raw("k145")}</span>
                 <span className="font-medium">{formatDate(task.revisions[0]?.previousDate ?? task.originalDueDate)}</span>
               </div>
             )}
@@ -2161,10 +2126,10 @@ export function TaskDetailSheet({
                       <DueHistoryRow key={`rev-${r.revisionNumber}`} round={e.round} from={r.previousDate} to={r.newDate} status="แก้ไข">
                         <DueRows
                           rows={[
-                            ["แก้เมื่อ", `${formatDate(r.revisedAt)} โดย ${displayName(r.revisedBy)}`],
+                            [tx.raw("k147"), tx("k148", { p0: String(formatDate(r.revisedAt)), p1: String(displayName(r.revisedBy)) })],
                           ]}
                         />
-                        {r.reason ? <p className="text-xs text-[var(--ink-soft)] italic">เหตุผล: &quot;{r.reason}&quot;</p> : null}
+                        {r.reason ? <p className="text-xs text-[var(--ink-soft)] italic">{tx.raw("k129")}{r.reason}&quot;</p> : null}
                       </DueHistoryRow>
                     );
                   }
@@ -2173,29 +2138,28 @@ export function TaskDetailSheet({
                     <DueHistoryRow key={r.id} round={e.round} from={r.previousDate} to={r.newDate} status={r.status === "approved" ? "อนุมัติแล้ว" : "ไม่อนุมัติ"}>
                       <DueRows
                         rows={[
-                          ["คนขอ", displayName(r.requestedBy)],
-                          ["กดส่งคำขอเมื่อ", formatDate(r.requestedAt)],
+                          [tx.raw("k151"), displayName(r.requestedBy)],
+                          [tx.raw("k126"), formatDate(r.requestedAt)],
                           [
-                            r.status === "approved" ? "อนุมัติเมื่อ" : "ไม่อนุมัติเมื่อ",
-                            `${r.decidedAt ? formatDate(r.decidedAt) : "-"} โดย ${r.decidedBy ? displayName(r.decidedBy) : "-"}`,
+                            r.status === "approved" ? tx.raw("k152") : tx.raw("k153"),
+                            tx("k148", { p0: String(r.decidedAt ? formatDate(r.decidedAt) : "-"), p1: String(r.decidedBy ? displayName(r.decidedBy) : "-") }),
                           ],
                           [
-                            "ผลกำหนดส่ง",
-                            <b key="result">{r.status === "approved" ? `เลื่อนเป็น ${formatDate(r.newDate)}` : `คงเดิม ${formatDate(r.previousDate)}`}</b>,
+                            tx.raw("k154"),
+                            <b key="result">{r.status === "approved" ? tx("k155", { p0: String(formatDate(r.newDate)) }) : tx("k156", { p0: String(formatDate(r.previousDate)) })}</b>,
                           ],
                         ]}
                       />
                       {task.taskMode === "group" && r.status === "approved" && r.appliedTo?.length ? (
-                        <p className="text-xs text-[var(--ink)]">
-                          เลื่อนให้:{" "}
+                        <p className="text-xs text-[var(--ink)]">{tx.raw("k127")}{" "}
                           {r.appliedTo.length === task.assigneeIds.length && r.appliedTo.length > 1
-                            ? `ทั้งกลุ่ม (${r.appliedTo.length} คน)`
+                            ? tx("k128", { p0: String(r.appliedTo.length) })
                             : r.appliedTo.map((id) => displayName(id)).join(", ")}
                         </p>
                       ) : null}
-                      <p className="text-xs text-[var(--ink-soft)] italic">เหตุผลที่ขอ: &quot;{r.reason}&quot;</p>
+                      <p className="text-xs text-[var(--ink-soft)] italic">{tx.raw("k157")}{r.reason}&quot;</p>
                       {r.decisionNote ? (
-                        <p className="text-xs text-[var(--ink-soft)] italic">หมายเหตุผู้อนุมัติ: &quot;{r.decisionNote}&quot;</p>
+                        <p className="text-xs text-[var(--ink-soft)] italic">{tx.raw("k158")}{r.decisionNote}&quot;</p>
                       ) : null}
                     </DueHistoryRow>
                   );
@@ -2208,7 +2172,7 @@ export function TaskDetailSheet({
                     {rows}
                   </div>
                   {rows.length > 3 && (
-                    <p className="m-0 text-center text-[11px] text-[var(--ink-soft)]">เลื่อนในกรอบเพื่อดูครั้งก่อนหน้าอีก {rows.length - 3} ครั้ง</p>
+                    <p className="m-0 text-center text-[11px] text-[var(--ink-soft)]">{tx.raw("k159")}{rows.length - 3}{tx.raw("k160")}</p>
                   )}
                 </div>
               );
@@ -2221,34 +2185,33 @@ export function TaskDetailSheet({
             {Object.entries(task.assigneeDueDateRevisions ?? {}).map(([uid, r]) => (
               <div key={uid} className="text-sm rounded-lg border border-[var(--line)] px-3 py-2 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium">กำหนดส่งของ {displayName(uid)}</span>
+                  <span className="font-medium">{tx.raw("k161")}{displayName(uid)}</span>
                   <span className="text-xs text-[var(--ink-soft)]">{formatDate(r.revisedAt)}</span>
                 </div>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  เดิม {formatDate(r.originalDate)} → ล่าสุด <span className="font-medium text-[var(--ink)]">{formatDate(r.latestDate)}</span>
+                <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k162")}{formatDate(r.originalDate)}{tx.raw("k163")}<span className="font-medium text-[var(--ink)]">{formatDate(r.latestDate)}</span>
                 </p>
-                <p className="text-xs text-[var(--ink-soft)] italic">แก้โดย {getUser(r.revisedBy)?.name}</p>
+                <p className="text-xs text-[var(--ink-soft)] italic">{tx.raw("k164")}{getUser(r.revisedBy)?.name}</p>
               </div>
             ))}
 
             {(isShared || task.revisions.length === 0) && Object.keys(task.assigneeDueDateRevisions ?? {}).length === 0 && dueRequests.length === 0 && !revising && !bulkRevising && !requesting && (
-              <p className="text-xs text-[var(--ink-soft)]">ยังไม่มีการแก้ไขกำหนดส่ง</p>
+              <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k165")}</p>
             )}
 
             {!isShared && revising && canReviseDueDirect && (
               <div className="rounded-lg border border-[var(--line)] p-3 space-y-2.5">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">กำหนดส่งใหม่</Label>
+                  <Label className="text-xs">{tx.raw("k52")}</Label>
                   <DatePickerField value={newDate} minDate={minReviseDate} maxDate={maxDue} onChange={setNewDate} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="rev-reason" className="text-xs">เหตุผล <span className="font-normal text-[var(--ink-soft)]">(ไม่บังคับ)</span></Label>
-                  <Textarea id="rev-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="ทำไมกำหนดส่งถึงเปลี่ยน?" />
+                  <Label htmlFor="rev-reason" className="text-xs">{tx.raw("k166")}<span className="font-normal text-[var(--ink-soft)]">{tx.raw("k167")}</span></Label>
+                  <Textarea id="rev-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx.raw("k168")} />
                 </div>
                 <DueDateSaveButtons
                   submitted={task.status === "done"}
                   disabled={!newDate || newDate < minReviseDate}
-                  label="บันทึกการแก้ไข"
+                  label={tx.raw("k169")}
                   onCancel={() => setRevising(false)}
                   onSave={submitRevision}
                 />
@@ -2262,8 +2225,7 @@ export function TaskDetailSheet({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                <ListTodo className="h-4 w-4" /> เช็คลิสต์
-                {task.checklist.length > 0 && (
+                <ListTodo className="h-4 w-4" />{tx.raw("k170")}{task.checklist.length > 0 && (
                   <span className="text-xs font-normal text-[var(--ink-soft)]">
                     {task.checklist.filter((c) => c.done).length}/{task.checklist.length}
                   </span>
@@ -2276,9 +2238,7 @@ export function TaskDetailSheet({
                     checked={task.showChecklistOnCard}
                     onChange={(e) => updateTask(task.id, { showChecklistOnCard: e.target.checked })}
                     className="accent-[var(--brand-green)]"
-                  />
-                  แสดงบนการ์ด
-                </label>
+                  />{tx.raw("k171")}</label>
               )}
             </div>
 
@@ -2306,8 +2266,8 @@ export function TaskDetailSheet({
                         c.done ? "bg-[var(--chart-green)] border-[var(--chart-green)]" : "border-[var(--line)]",
                         canToggle ? "hover:border-[var(--brand-green)]" : "opacity-50 cursor-not-allowed"
                       )}
-                      title={!canToggle ? (given ? "มอบต่อแล้ว — คนรับเป็นคนติ๊ก" : task.completionRule === "shared" ? "ติ๊กได้เฉพาะคนในงานนี้" : "ติ๊กได้เฉพาะเจ้าของรายการนี้") : undefined}
-                      aria-label={c.done ? `ทำเครื่องหมาย "${c.text}" ว่ายังไม่เสร็จ` : `ทำเครื่องหมาย "${c.text}" ว่าเสร็จแล้ว`}
+                      title={!canToggle ? (given ? tx.raw("k172") : task.completionRule === "shared" ? tx.raw("k173") : tx.raw("k174")) : undefined}
+                      aria-label={c.done ? tx("k175", { p0: String(c.text) }) : tx("k176", { p0: String(c.text) })}
                     >
                       {c.done && <Check className="h-3 w-3 text-white" />}
                     </button>
@@ -2326,7 +2286,7 @@ export function TaskDetailSheet({
                       <button
                         onClick={() => removeChecklistItem(task.id, c.id)}
                         className="mt-0.5 text-[var(--ink-soft)] hover:text-[var(--chart-red)] opacity-0 group-hover:opacity-100"
-                        aria-label={`ลบรายการ "${c.text}"`}
+                        aria-label={tx("k177", { p0: String(c.text) })}
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -2354,9 +2314,7 @@ export function TaskDetailSheet({
                       {sharedItems.map((c) => (
                         <div key={c.id} className="flex items-start gap-2">
                           <div className="min-w-0 flex-1">{renderItem({ ...c }, false)}</div>
-                          <span className="mt-1 shrink-0 rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-soft)]" title="ใครในงานติ๊กก็ได้">
-                            ช่วยกันทำ
-                          </span>
+                          <span className="mt-1 shrink-0 rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-soft)]" title={tx.raw("k178")}>{tx.raw("k179")}</span>
                           <span className="mt-0.5">
                             <SharedItemInfo />
                           </span>
@@ -2376,7 +2334,7 @@ export function TaskDetailSheet({
                               {ownerName}
                             </span>
                             <span className="text-xs text-[var(--ink-soft)]">
-                              {completedAssigneeIdsOf(task).includes(ownerId) ? "ส่วนนี้เสร็จแล้ว" : "ไม่มีรายการของตัวเอง — ครบเมื่อข้อช่วยกันทำเสร็จ"}
+                              {completedAssigneeIdsOf(task).includes(ownerId) ? tx.raw("k180") : tx.raw("k181")}
                             </span>
                           </div>
                         ) : items.length === 0 ? (() => {
@@ -2395,8 +2353,8 @@ export function TaskDetailSheet({
                                   manualDone ? "bg-[var(--chart-green)] border-[var(--chart-green)]" : "border-[var(--line)]",
                                   canToggleMine ? "hover:border-[var(--brand-green)]" : "opacity-50 cursor-not-allowed"
                                 )}
-                                title={!canToggleMine ? "ติ๊กได้เฉพาะเจ้าของส่วนนี้" : undefined}
-                                aria-label={manualDone ? "ทำเครื่องหมายว่าส่วนของฉันยังไม่เสร็จ" : "ทำเครื่องหมายว่าส่วนของฉันเสร็จแล้ว"}
+                                title={!canToggleMine ? tx.raw("k182") : undefined}
+                                aria-label={manualDone ? tx.raw("k183") : tx.raw("k184")}
                               >
                                 {manualDone && <Check className="h-3 w-3 text-white" />}
                               </button>
@@ -2404,7 +2362,7 @@ export function TaskDetailSheet({
                                 {ownerName}
                               </span>
                               <span className={cn("text-xs", manualDone ? "text-[var(--brand-green-dark)] font-medium" : "text-[var(--ink-soft)]")}>
-                                {manualDone ? "ส่วนนี้เสร็จแล้ว" : canToggleMine ? "ไม่มีรายการ — ติ๊กเมื่อทำส่วนของคุณเสร็จ" : "ไม่มีรายการ · ยังไม่เสร็จ"}
+                                {manualDone ? tx.raw("k180") : canToggleMine ? tx.raw("k185") : tx.raw("k186")}
                               </span>
                             </div>
                           );
@@ -2427,7 +2385,7 @@ export function TaskDetailSheet({
                   value={newChecklistItem}
                   onChange={(e) => setNewChecklistItem(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && commitChecklistItem(checklistAddOwner)}
-                  placeholder="เพิ่มรายการ..."
+                  placeholder={tx.raw("k187")}
                   className="h-8 text-sm border-0 border-b border-[var(--line)] rounded-none px-0 shadow-none focus-visible:ring-0 focus-visible:border-[var(--brand-green)] flex-1"
                 />
                 <Button
@@ -2437,22 +2395,21 @@ export function TaskDetailSheet({
                   disabled={!newChecklistItem.trim()}
                   onClick={() => commitChecklistItem(checklistAddOwner)}
                 >
-                  <Plus className="h-3.5 w-3.5" /> เพิ่ม
-                </Button>
+                  <Plus className="h-3.5 w-3.5" />{tx.raw("k188")}</Button>
                 {isShared && task.completionRule !== "shared" && (
                   <Select value={newChecklistOwnerId || task.assigneeIds[0]!} onValueChange={(v) => v && setNewChecklistOwnerId(v)}>
                     <SelectTrigger className="w-32 h-8 text-xs shrink-0" data-testid="checklist-owner-picker">
                       <SelectValue>
                         {newChecklistOwnerId === SHARED_CHECKLIST_OWNER
-                          ? "ช่วยกันทำ"
-                          : (getUser(newChecklistOwnerId || task.assigneeIds[0]!)?.name ?? "ผู้รับผิดชอบ")}
+                          ? tx.raw("k179")
+                          : (getUser(newChecklistOwnerId || task.assigneeIds[0]!)?.name ?? tx.raw("k101"))}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {task.assigneeIds.map((uid) => (
                         <SelectItem key={uid} value={uid}>{getUser(uid)?.name}</SelectItem>
                       ))}
-                      <SelectItem value={SHARED_CHECKLIST_OWNER}>ช่วยกันทำ (ใครก็ติ๊กได้)</SelectItem>
+                      <SelectItem value={SHARED_CHECKLIST_OWNER}>{tx.raw("k189")}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -2485,15 +2442,12 @@ export function TaskDetailSheet({
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label="เงื่อนไขการแนบไฟล์">
+                    <button type="button" className="text-[var(--ink-soft)] hover:text-[var(--ink)]" aria-label={tx.raw("k190")}>
                       <Info className="h-3.5 w-3.5" />
                     </button>
                   }
                 />
-                <TooltipContent>
-                  รูปภาพสูงสุด {attachmentSettings.maxImageMB}MB · เอกสารสูงสุด {attachmentSettings.maxFileMB}MB ·
-                  วิดีโอสูงสุด {attachmentSettings.maxVideoMB}MB · แนบได้สูงสุด {attachmentSettings.maxFilesPerTask} ไฟล์ต่องาน
-                </TooltipContent>
+                <TooltipContent>{tx.raw("k191")}{attachmentSettings.maxImageMB}{tx.raw("k192")}{attachmentSettings.maxFileMB}{tx.raw("k193")}{attachmentSettings.maxVideoMB}{tx.raw("k194")}{attachmentSettings.maxFilesPerTask}{tx.raw("k195")}</TooltipContent>
               </Tooltip>
             );
 
@@ -2516,12 +2470,12 @@ export function TaskDetailSheet({
               can ? (
                 <div className="rounded-lg border border-dashed border-[var(--line)] px-3 py-3 text-center text-xs text-[var(--ink-soft)]">
                   {text}
-                  <span className="hidden sm:block">ลากไฟล์มาวางตรงนี้ หรือคลิกในกรอบนี้แล้วกด Ctrl+V วางรูปที่แคปไว้ได้เลย</span>
+                  <span className="hidden sm:block">{tx.raw("k196")}</span>
                 </div>
               ) : (
                 <p className="text-xs text-[var(--ink-soft)]">{text}</p>
               );
-            const pasteTip = <span className="hidden sm:inline"> · ลากไฟล์มาวาง หรือกด Ctrl+V ได้</span>;
+            const pasteTip = <span className="hidden sm:inline">{tx.raw("k197")}</span>;
 
             const renderFile = (a: Attachment) => {
               const attIndex = viewerList.indexOf(a);
@@ -2543,7 +2497,7 @@ export function TaskDetailSheet({
                       <img src={src} alt={a.name} className="h-8 w-8 rounded object-cover" />
                     </button>
                   ) : src ? (
-                    <button type="button" onClick={openViewer} className="shrink-0 cursor-pointer" aria-label={`เปิดไฟล์ ${a.name}`}>
+                    <button type="button" onClick={openViewer} className="shrink-0 cursor-pointer" aria-label={tx("k198", { p0: String(a.name) })}>
                       <DocThumbMini
                         media={{ url: a.url, name: a.name }}
                         className="h-14 w-11"
@@ -2562,14 +2516,14 @@ export function TaskDetailSheet({
                       <p className="truncate font-medium">{a.name}</p>
                     )}
                     <p className="truncate text-xs text-[var(--ink-soft)]">
-                      {a.type} · {a.size} · โดย {getUser(a.uploadedBy)?.name ?? "ไม่ทราบชื่อ"} · <TimeAgo date={a.uploadedAt} />
+                      {a.type} · {a.size}{tx.raw("k199")}{getUser(a.uploadedBy)?.name ?? tx.raw("k200")} · <TimeAgo date={a.uploadedAt} />
                     </p>
                   </div>
                   {canRemove && (
                     <button
                       onClick={() => removeAttachment(task.id, a.id)}
                       className="text-[var(--ink-soft)] hover:text-[var(--chart-red)]"
-                      aria-label={`ลบไฟล์แนบ ${a.name}`}
+                      aria-label={tx("k201", { p0: String(a.name) })}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -2583,47 +2537,45 @@ export function TaskDetailSheet({
                 <FileDropZone
                   enabled={canAddBrief && !taskAttachUploading}
                   onFiles={(files) => void handleTaskFilesSelected(files, "brief")}
-                  label="ปล่อยเพื่อแนบเป็นไฟล์ตอนสั่งงาน"
+                  label={tx.raw("k202")}
                   paste
                   className="space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                      <Paperclip className="h-4 w-4" /> ไฟล์แนบตอนสั่งงาน ({briefFiles.length}) {limitsTip}
+                      <Paperclip className="h-4 w-4" />{tx.raw("k203")}{briefFiles.length}) {limitsTip}
                     </h4>
-                    {canAddBrief && addButton("brief", "แนบไฟล์")}
+                    {canAddBrief && addButton("brief", tx.raw("k204"))}
                   </div>
-                  <p className="text-[11px] text-[var(--ink-soft)]">ไฟล์ที่ผู้สั่งงานแนบมาให้ — ตอนเปิดงานหรือเพิ่มทีหลัง{canAddBrief && briefFiles.length > 0 && pasteTip}</p>
-                  {briefFiles.length === 0 && emptyBox("ไม่มีไฟล์แนบ", canAddBrief)}
+                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k205")}{canAddBrief && briefFiles.length > 0 && pasteTip}</p>
+                  {briefFiles.length === 0 && emptyBox(tx.raw("k206"), canAddBrief)}
                   {briefFiles.map(renderFile)}
                 </FileDropZone>
 
                 <FileDropZone
                   enabled={canSubmit && !taskAttachUploading}
                   onFiles={(files) => void handleTaskFilesSelected(files, "submission")}
-                  label="ปล่อยเพื่อส่งเป็นไฟล์งาน"
+                  label={tx.raw("k207")}
                   paste
                   className="space-y-2 border-t border-[var(--line)] pt-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                      <Upload className="h-4 w-4" /> ไฟล์ส่งงาน ({submittedFiles.length})
+                      <Upload className="h-4 w-4" />{tx.raw("k208")}{submittedFiles.length})
                     </h4>
-                    {canSubmit && addButton("submission", "ส่งไฟล์งาน")}
+                    {canSubmit && addButton("submission", tx.raw("k209"))}
                   </div>
-                  <p className="text-[11px] text-[var(--ink-soft)]">
-                    ไฟล์ที่ผู้รับผิดชอบส่งมาให้ตรวจ{task.taskMode === "group" ? " (รวมทุกคน — ดูชื่อคนส่งที่แต่ละไฟล์)" : ""}
+                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k210")}{task.taskMode === "group" ? tx.raw("k211") : ""}
                     {canSubmit && submittedFiles.length > 0 && pasteTip}
                   </p>
-                  {submittedFiles.length === 0 && emptyBox("ยังไม่มีใครส่งไฟล์งาน", canSubmit)}
+                  {submittedFiles.length === 0 && emptyBox(tx.raw("k212"), canSubmit)}
                   {submittedFiles.map(renderFile)}
                 </FileDropZone>
               </div>
             );
           })()}
 
-          <p className="text-[10px] text-[var(--ink-soft)] pt-1">
-            สร้างเมื่อ {formatDateTime(task.createdAt)} · อัปเดต <TimeAgo date={task.updatedAt} />
+          <p className="text-[10px] text-[var(--ink-soft)] pt-1">{tx.raw("k213")}{formatDateTime(task.createdAt)}{tx.raw("k214")}<TimeAgo date={task.updatedAt} />
           </p>
         </div>
 
@@ -2640,7 +2592,7 @@ export function TaskDetailSheet({
         <FileDropZone
           enabled={!viewOnly}
           onFiles={(files) => void handleCommentFilesSelected(files)}
-          label="ปล่อยเพื่อแนบในความคิดเห็น"
+          label={tx.raw("k215")}
           className={cn(
             "w-full md:w-[380px] shrink-0 max-h-[55vh] md:max-h-none border-t md:border-t-0 md:border-l border-[var(--line)] flex flex-col overflow-hidden min-h-0 bg-[var(--bg-soft)]/30",
             chatExpanded && "md:w-full md:border-l-0",
@@ -2657,7 +2609,7 @@ export function TaskDetailSheet({
             className="flex min-w-0 flex-1 items-center justify-between gap-2 px-4 py-3 text-left md:pointer-events-none md:cursor-default"
           >
             <span className="flex items-center gap-1.5">
-              <h4 className="text-sm font-semibold">ความคิดเห็น ({task.comments.length})</h4>
+              <h4 className="text-sm font-semibold">{tx.raw("k216")}{task.comments.length})</h4>
               {/* Cue that a conversation exists while collapsed — the count
                   alone reads as static text, easy to skim past. */}
               {task.comments.length > 0 && !mobileCommentsOpen && (
@@ -2665,8 +2617,7 @@ export function TaskDetailSheet({
               )}
             </span>
             {mobileCommentsOpen ? (
-              <span className="flex items-center gap-1 text-xs text-[var(--ink-soft)] md:hidden">
-                กลับไปที่งาน <X className="h-4 w-4" />
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-soft)] md:hidden">{tx.raw("k217")}<X className="h-4 w-4" />
               </span>
             ) : (
               <ChevronDown className="h-4 w-4 text-[var(--ink-soft)] shrink-0 md:hidden" />
@@ -2714,7 +2665,7 @@ export function TaskDetailSheet({
                   {/* ของตัวเอง = กรมท่าอ่อน · คนอื่น = ขาวขอบเทา (เดิมเขียวอ่อน/ขาว — เลิกใช้เขียวกับข้อความ 20/10/2569) */}
                   <div className={cn("min-w-0 max-w-[78%] rounded-lg border px-3 py-2", mine ? "border-[#d5dbe6] bg-[#eaeef5]" : "border-[var(--line)] bg-white")}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium">{mine ? "คุณ" : author?.name}</span>
+                      <span className="text-xs font-medium">{mine ? tx.raw("k120") : author?.name}</span>
                       <TimeAgo date={c.createdAt} className="text-[10px] text-[var(--ink-soft)]" />
                     </div>
                     {editingCommentId === c.id ? (
@@ -2723,7 +2674,7 @@ export function TaskDetailSheet({
                         hasFiles={(c.attachments?.length ?? 0) > 0}
                         onCancel={() => setEditingCommentId(null)}
                         onSave={(text) => {
-                          if (editComment(task.id, c.id, viewingAsUserId, text)) toast.success("แก้ไขความเห็นแล้ว");
+                          if (editComment(task.id, c.id, viewingAsUserId, text)) toast.success(tx.label("แก้ไขความเห็นแล้ว"));
                           setEditingCommentId(null);
                         }}
                       />
@@ -2743,7 +2694,7 @@ export function TaskDetailSheet({
                               <img src={src} alt={a.name} className="max-h-32 rounded-lg border border-[var(--line)]" />
                             </button>
                           ) : docThumbSrc({ url: a.url }) ? (
-                            <button key={a.id} type="button" onClick={openViewer} className="block cursor-pointer" aria-label={`เปิดไฟล์ ${a.name}`}>
+                            <button key={a.id} type="button" onClick={openViewer} className="block cursor-pointer" aria-label={tx("k198", { p0: String(a.name) })}>
                               <DocAttachmentCard media={{ url: a.url, name: a.name, mime: a.mime ?? mimeFromLegacyTaskLabel(a.type) }} />
                             </button>
                           ) : (
@@ -2767,17 +2718,13 @@ export function TaskDetailSheet({
                         {mine && (
                       <span className="flex items-center gap-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 [@media(pointer:coarse)]:opacity-100">
                         {c.message !== undefined && !c.attachments?.some((a) => a.sticker) && (
-                          <button type="button" onClick={() => setEditingCommentId(c.id)} className="text-[10px] text-[var(--ink-soft)] hover:text-[var(--ink)]">
-                            แก้ไข
-                          </button>
+                          <button type="button" onClick={() => setEditingCommentId(c.id)} className="text-[10px] text-[var(--ink-soft)] hover:text-[var(--ink)]">{tx.raw("k146")}</button>
                         )}
                         <button
                           type="button"
                           onClick={() => removeComment(task.id, c.id)}
                           className="text-[10px] text-[var(--ink-soft)] hover:text-[var(--chart-red)]"
-                        >
-                          ลบ
-                        </button>
+                        >{tx.raw("k218")}</button>
                       </span>
                         )}
                       </div>
@@ -2788,7 +2735,7 @@ export function TaskDetailSheet({
               );
             })}
             {task.comments.length === 0 && (
-              <p className="text-xs text-[var(--ink-soft)] text-center py-6">เริ่มการสนทนาเกี่ยวกับงานนี้</p>
+              <p className="text-xs text-[var(--ink-soft)] text-center py-6">{tx.raw("k219")}</p>
             )}
             {/* เลื่อนขึ้นไปอ่านของเก่าอยู่ แล้วมีข้อความใหม่ — ปุ่มลอยพาลงไปล่าสุด (ไม่ดึงลงกลางคันขณะอ่าน) */}
             {newBelow && (
@@ -2797,9 +2744,7 @@ export function TaskDetailSheet({
                   type="button"
                   onClick={() => scrollCommentsToBottom(true)}
                   className="rounded-full bg-[var(--brand-navy)] px-3 py-1 text-xs font-semibold text-white shadow-md"
-                >
-                  ข้อความใหม่ ↓
-                </button>
+                >{tx.raw("k220")}</button>
               </div>
             )}
           </div>
@@ -2817,7 +2762,7 @@ export function TaskDetailSheet({
           >
             {(commentAttachments.length > 0 || commentUploading) && (
               <div className={cn("flex flex-wrap items-center gap-1.5", commentAttachFlash && "attach-flash")}>
-                {commentUploading && <span className="text-xs text-[var(--ink-soft)]">กำลังแนบไฟล์…</span>}
+                {commentUploading && <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k221")}</span>}
                 {commentAttachments.map((a) => (
                   <span key={a.id} className="flex items-center gap-1.5 text-xs bg-[var(--bg-soft)] rounded-md pl-1 pr-1 py-1">
                     {a.url && a.mime?.startsWith("image/") ? (
@@ -2832,7 +2777,7 @@ export function TaskDetailSheet({
                     <button
                       onClick={() => removeCommentAttachment(a.id)}
                       className="text-[var(--ink-soft)] hover:text-[var(--chart-red)]"
-                      aria-label={`เอา ${a.name} ออก`}
+                      aria-label={tx("k222", { p0: String(a.name) })}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -2880,7 +2825,7 @@ export function TaskDetailSheet({
                 )}
                 <Textarea
                   ref={commentRef}
-                  placeholder="เขียนความคิดเห็น… พิมพ์ @ เพื่อแท็กคน"
+                  placeholder={tx.raw("k223")}
                   rows={1}
                   value={comment}
                   onChange={(e) => {
@@ -2939,7 +2884,7 @@ export function TaskDetailSheet({
                 onFiles={(files) => void handleCommentFilesSelected(files)}
                 disabled={commentUploading}
                 trigger={commentUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Paperclip className="h-5 w-5" />}
-                aria-label="แนบไฟล์/รูปภาพ"
+                aria-label={tx.raw("k224")}
                 className="shrink-0 inline-flex h-9 w-8 items-center justify-center rounded-full text-[var(--ink-soft)] disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground"
               />
               <Popover open={commentEmojiOpen} onOpenChange={setCommentEmojiOpen}>
@@ -2947,8 +2892,8 @@ export function TaskDetailSheet({
                   render={
                     <button
                       type="button"
-                      aria-label="อิโมจิและสติกเกอร์ (Ctrl+E)"
-                      title="อิโมจิและสติกเกอร์ (Ctrl+E)"
+                      aria-label={tx.raw("k225")}
+                      title={tx.raw("k225")}
                       className="shrink-0 inline-flex h-9 w-8 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-accent hover:text-accent-foreground"
                     >
                       <Smile className="h-5 w-5" />
@@ -2963,7 +2908,7 @@ export function TaskDetailSheet({
                 size="icon"
                 className="ml-auto size-9 shrink-0 rounded-full bg-[var(--brand-green)] text-[var(--ink)] hover:bg-[var(--brand-green-dark)] hover:text-white"
                 onClick={submitComment}
-                aria-label="ส่งความคิดเห็น"
+                aria-label={tx.raw("k226")}
               >
                 <Send className="h-4 w-4" />
               </Button>
@@ -2978,20 +2923,16 @@ export function TaskDetailSheet({
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ลบงานนี้?</AlertDialogTitle>
-            <AlertDialogDescription>
-              ลบงาน &quot;{task.title}&quot; ออกจากระบบ — ย้อนกลับไม่ได้
-              {task.recurrence && " · เป็นงานทำซ้ำ: จะหยุดทำซ้ำทั้งชุดด้วย (ถ้าแค่อยากข้ามรอบนี้ ใช้ปุ่ม \"ข้ามรอบนี้\")"}
+            <AlertDialogTitle>{tx.raw("k227")}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.raw("k228")}{task.title}{tx.raw("k229")}{task.recurrence && tx.raw("k230")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k29")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-[var(--chart-red)] hover:bg-red-700 text-white"
               onClick={confirmDelete}
-            >
-              ลบ
-            </AlertDialogAction>
+            >{tx.raw("k218")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -2999,23 +2940,21 @@ export function TaskDetailSheet({
       <AlertDialog open={!!mainAssigneeTarget} onOpenChange={(v) => !v && setMainAssigneeTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>เปลี่ยนหัวหน้าหลักเป็น &quot;{mainAssigneeTarget?.name}&quot;?</AlertDialogTitle>
+            <AlertDialogTitle>{tx.raw("k231")}{mainAssigneeTarget?.name}&quot;?</AlertDialogTitle>
             <AlertDialogDescription>
               {task.mainAssigneeId
-                ? "หัวหน้าคนเดิมจะพ้นสถานะหัวหน้าหลักทันที — ความรับผิดชอบของงานนี้จะย้ายไปที่คนใหม่"
-                : "ตั้งเป็นจุดรับผิดชอบหลักของงานนี้"}
+                ? tx.raw("k232")
+                : tx.raw("k233")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+            <AlertDialogCancel>{tx.raw("k29")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (mainAssigneeTarget) setMainAssignee(task.id, mainAssigneeTarget.id);
                 setMainAssigneeTarget(null);
               }}
-            >
-              ยืนยัน
-            </AlertDialogAction>
+            >{tx.raw("k144")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -3025,7 +2964,7 @@ export function TaskDetailSheet({
       open={!!pendingSticker}
       onOpenChange={(open) => !open && setPendingSticker(null)}
       sticker={pendingSticker}
-      recipientName={assignees[0]?.name ?? "ผู้รับผิดชอบ"}
+      recipientName={assignees[0]?.name ?? tx.raw("k101")}
       taskTitle={task?.title ?? ""}
       targets={task && task.taskMode === "group" && assignees.length > 1 ? assignees.flatMap((u) => (u ? [{ id: u.id, name: u.name }] : [])) : undefined}
       onConfirm={confirmSticker}
@@ -3067,6 +3006,7 @@ function DueTargetPicker({
   onChange: (v: string[] | null) => void;
   nameOf: (id: string) => string;
 }) {
+  const tx = useTaskUiTx();
   const chip = (active: boolean) =>
     cn(
       "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
@@ -3075,12 +3015,8 @@ function DueTargetPicker({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" className={chip(value === null)} onClick={() => onChange(null)}>
-          ทั้งกลุ่ม ({assigneeIds.length} คน)
-        </button>
-        <button type="button" className={chip(value !== null)} onClick={() => onChange(value ?? [...assigneeIds])}>
-          เลือกคน
-        </button>
+        <button type="button" className={chip(value === null)} onClick={() => onChange(null)}>{tx.raw("k234")}{assigneeIds.length}{tx.raw("k235")}</button>
+        <button type="button" className={chip(value !== null)} onClick={() => onChange(value ?? [...assigneeIds])}>{tx.raw("k143")}</button>
       </div>
       {value !== null && (
         <div className="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -3097,7 +3033,7 @@ function DueTargetPicker({
           ))}
         </div>
       )}
-      {value !== null && value.length === 0 && <p className="text-[11px] text-red-600">เลือกอย่างน้อย 1 คน</p>}
+      {value !== null && value.length === 0 && <p className="text-[11px] text-red-600">{tx.raw("k236")}</p>}
     </div>
   );
 }
@@ -3115,11 +3051,12 @@ function DueDateSaveButtons({
   onCancel: () => void;
   onSave: (sendBack: boolean) => void;
 }) {
+  const tx = useTaskUiTx();
   const primary = "bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white";
   if (!submitted) {
     return (
       <div className="flex gap-2 justify-end">
-        <Button size="sm" variant="ghost" onClick={onCancel}>ยกเลิก</Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>{tx.raw("k29")}</Button>
         <Button size="sm" className={primary} disabled={disabled} onClick={() => onSave(false)}>
           {label}
         </Button>
@@ -3128,17 +3065,11 @@ function DueDateSaveButtons({
   }
   return (
     <div className="space-y-2">
-      <p className="rounded-md bg-[var(--bg-soft)] px-2.5 py-2 text-xs text-[var(--ink-soft)]">
-        งานนี้ส่งแล้ว — แก้วันเพราะให้กลับไปแก้งาน หรือแค่ปรับวันให้ถูก?
-      </p>
+      <p className="rounded-md bg-[var(--bg-soft)] px-2.5 py-2 text-xs text-[var(--ink-soft)]">{tx.raw("k237")}</p>
       <div className="flex flex-wrap gap-2 justify-end">
-        <Button size="sm" variant="ghost" onClick={onCancel}>ยกเลิก</Button>
-        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onSave(false)}>
-          แค่เปลี่ยนวัน
-        </Button>
-        <Button size="sm" className={primary} disabled={disabled} onClick={() => onSave(true)}>
-          ส่งกลับให้แก้ไข
-        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>{tx.raw("k29")}</Button>
+        <Button size="sm" variant="outline" disabled={disabled} onClick={() => onSave(false)}>{tx.raw("k238")}</Button>
+        <Button size="sm" className={primary} disabled={disabled} onClick={() => onSave(true)}>{tx.raw("k239")}</Button>
       </div>
     </div>
   );

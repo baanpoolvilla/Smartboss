@@ -3,6 +3,7 @@ import { requireAuth } from "@smartboss/auth";
 import { EXTERNAL_APP_GROUPS, SALES_MARKETING_APPS, appKey } from "@/lib/external-apps";
 import { ssoTarget } from "@/lib/external-apps-sso";
 import { EmbeddedApp } from "./embedded-app";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
  * แล้วเด้งไปหน้า login ในกรอบจะขึ้น "ปฏิเสธการเชื่อมต่อ"
  */
 export default async function EmbeddedAppPage({ params }: { params: Promise<{ key: string }> }) {
+  const tx = await getAreaTx("office-ui");
   await requireAuth();
   const { key } = await params;
   const app = SALES_MARKETING_APPS.find((a) => appKey(a) === key);
@@ -29,7 +31,7 @@ export default async function EmbeddedAppPage({ params }: { params: Promise<{ ke
       key={target.issuedAt}
       name={app.name}
       backHref={app.group === "home" ? "/" : `/sales-marketing/${app.group}`}
-      backLabel={app.group === "home" ? "หน้าแรก" : EXTERNAL_APP_GROUPS[app.group].title}
+      backLabel={app.group === "home" ? tx.raw("k215") : EXTERNAL_APP_GROUPS[app.group].title}
       host={new URL(app.url).host}
       src={target.url}
       issuedAt={target.issuedAt}

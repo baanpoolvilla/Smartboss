@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import type { DraftView } from "@/modules/report_task/lib/boss-brief/draft-store";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /** ของใต้คำตอบของน้อง SmartBoss: การ์ดร่างให้กดยืนยัน (TOR แถว 117) และปุ่มถูกใจ/ไม่ถูกใจ (TOR แถว 123) */
 
@@ -18,6 +19,7 @@ const DONE_TEXT: Partial<Record<DraftView["status"], string>> = {
 
 /** ข้อความบนการ์ดมาจากค่าที่เซิร์ฟเวอร์เก็บไว้ แสดงเป็นตัวอักษรล้วน ไม่แปลงลิงก์หรือรูปแบบใด ๆ */
 export function AiDraftCard({ draft, onChange, onNavigate }: { draft: DraftView; onChange: (d: DraftView) => void; onNavigate: () => void }) {
+  const tx = useMoreUiTx();
   const [busy, setBusy] = useState(false);
   async function decide(action: "confirm" | "reject") {
     setBusy(true);
@@ -25,9 +27,9 @@ export function AiDraftCard({ draft, onChange, onNavigate }: { draft: DraftView;
       const r = await fetch("/api/ai-assistant/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: draft.id, action }) });
       const j = (await r.json()) as { draft?: DraftView; error?: string };
       if (j.draft) onChange(j.draft);
-      if (!r.ok) toast.error(j.error ?? "ทำไม่สำเร็จ");
+      if (!r.ok) toast.error(j.error ?? tx.raw("k62"));
     } catch {
-      toast.error("เชื่อมต่อไม่ได้ เปิดแชทใหม่เพื่อดูว่าทำไปแล้วหรือยัง");
+      toast.error(tx.raw("k63"));
     } finally {
       setBusy(false);
     }
@@ -46,20 +48,14 @@ export function AiDraftCard({ draft, onChange, onNavigate }: { draft: DraftView;
       {draft.note && <p className="mt-1.5 text-[11.5px] text-[var(--ink-soft)]">{draft.note}</p>}
       {draft.status === "pending" ? (
         <div className="mt-2 flex gap-2">
-          <button type="button" disabled={busy} onClick={() => decide("confirm")} className="rounded-full bg-[var(--brand-navy)] px-4 py-1.5 font-medium text-white disabled:opacity-40">
-            ยืนยัน
-          </button>
-          <button type="button" disabled={busy} onClick={() => decide("reject")} className="rounded-full border border-[var(--line)] px-4 py-1.5 disabled:opacity-40">
-            ไม่เอา
-          </button>
+          <button type="button" disabled={busy} onClick={() => decide("confirm")} className="rounded-full bg-[var(--brand-navy)] px-4 py-1.5 font-medium text-white disabled:opacity-40">{tx.raw("k64")}</button>
+          <button type="button" disabled={busy} onClick={() => decide("reject")} className="rounded-full border border-[var(--line)] px-4 py-1.5 disabled:opacity-40">{tx.raw("k65")}</button>
         </div>
       ) : (
         <p className="mt-2 border-t border-[var(--line)] pt-1.5 text-[12px]">
           {draft.result ?? DONE_TEXT[draft.status]}
           {draft.status === "done" && draft.link && (
-            <Link href={draft.link} onClick={onNavigate} className="ml-2 font-medium text-[var(--brand-navy)] underline">
-              เปิดดู
-            </Link>
+            <Link href={draft.link} onClick={onNavigate} className="ml-2 font-medium text-[var(--brand-navy)] underline">{tx.raw("k66")}</Link>
           )}
         </p>
       )}
@@ -68,13 +64,14 @@ export function AiDraftCard({ draft, onChange, onNavigate }: { draft: DraftView;
 }
 
 export function AiThumbs({ at, rating, onChange }: { at: string; rating?: 1 | -1; onChange: (v: 1 | -1 | undefined) => void }) {
+  const tx = useMoreUiTx();
   async function rate(v: 1 | -1) {
     const next = rating === v ? undefined : v;
     onChange(next);
     const r = await fetch("/api/ai-assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "rate", at, value: next ?? 0 }) }).catch(() => null);
     if (!r?.ok) {
       onChange(rating);
-      toast.error("บันทึกไม่สำเร็จ");
+      toast.error(tx.raw("k67"));
     }
   }
   const button = (v: 1 | -1, label: string, Icon: typeof ThumbsUp) => (
@@ -91,8 +88,8 @@ export function AiThumbs({ at, rating, onChange }: { at: string; rating?: 1 | -1
   );
   return (
     <div className="ml-9 flex gap-1">
-      {button(1, "คำตอบนี้ใช้ได้", ThumbsUp)}
-      {button(-1, "คำตอบนี้ไม่ดี", ThumbsDown)}
+      {button(1, tx.raw("k68"), ThumbsUp)}
+      {button(-1, tx.raw("k69"), ThumbsDown)}
     </div>
   );
 }

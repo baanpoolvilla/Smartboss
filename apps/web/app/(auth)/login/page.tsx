@@ -8,12 +8,14 @@ import { googleConfig } from "@/lib/google-oauth";
 import { cookies } from "next/headers";
 import { LanguageSwitch } from "@/components/language-switch";
 import { i18nEnabled, LOCALE_COOKIE, messagesFor, resolveLocale } from "@/lib/i18n";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string; idle?: string; changed?: string; oauth?: string }>;
 }) {
+  const tx = await getAreaTx("office-ui");
   // login แล้วไม่ต้องเข้าหน้านี้ซ้ำ
   const session = await getSession();
   if (session) redirect("/");
@@ -24,18 +26,18 @@ export default async function LoginPage({
   // บอกให้ชัดว่าทำไมถึงมาอยู่หน้านี้ — ไม่งั้นคนจะนึกว่าระบบหลุดเอง
   const idleMinutes = Number(idle);
   const oauthMessage: Record<string, string> = {
-    nouser: "ไม่พบบัญชีที่ใช้อีเมล Google นี้ — ใช้อีเมลเดียวกับที่สมัครไว้ หรือขอลิงก์เชิญจากผู้ดูแล",
-    twofactor: "บัญชีนี้เปิดยืนยันตัวตน 2 ชั้นไว้ — เข้าด้วยอีเมลและรหัสผ่าน",
-    locked: "บัญชีถูกล็อกชั่วคราว ลองใหม่ภายหลัง",
-    busy: "พยายามเข้าสู่ระบบบ่อยเกินไป กรุณารอสักครู่",
-    failed: "เข้าด้วย Google ไม่สำเร็จ ลองใหม่อีกครั้ง",
+    nouser: tx.raw("k13"),
+    twofactor: tx.raw("k14"),
+    locked: tx.raw("k15"),
+    busy: tx.raw("k16"),
+    failed: tx.raw("k17"),
   };
   const notice = oauth
     ? (oauthMessage[oauth] ?? oauthMessage.failed)
     : changed
-    ? "เปลี่ยนรหัสผ่านแล้ว และออกจากระบบทุกเครื่องแล้ว — เข้าใหม่ด้วยรหัสผ่านใหม่"
+    ? tx.raw("k18")
     : idle
-      ? `ออกจากระบบให้แล้ว เพราะไม่มีการใช้งาน${Number.isFinite(idleMinutes) && idleMinutes > 0 ? `เกิน ${idleMinutes} นาที` : "ตามเวลาที่บริษัทตั้งไว้"} — เข้าใหม่ได้เลย`
+      ? tx("k19", { p0: String(Number.isFinite(idleMinutes) && idleMinutes > 0 ? tx("k21", { p0: String(idleMinutes) }) : tx.raw("k20")) })
       : undefined;
 
   return (

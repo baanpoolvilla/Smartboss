@@ -5,11 +5,13 @@ import type { MiniReportRound } from "@/app/api/m/reports/route";
 import { uploadCompressedImage } from "@/modules/report_task/lib/image-resize";
 import { mFetch } from "./m-fetch";
 import { bigButton, field, navyButton, type OpenPage } from "./ui";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 const key = (r: MiniReportRound) => `${r.topicId}:${r.roundId}`;
 
 /** รายงานที่ฉันต้องส่งวันนี้ · ส่งย้อนหลัง/ส่งล่วงหน้า/แนบไฟล์อื่น ใช้หน้าห้องรายงานบนเว็บ */
 export function MyReports({ openPage }: { openPage: OpenPage }) {
+  const tx = useOfficeUiTx();
   const [items, setItems] = useState<MiniReportRound[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function MyReports({ openPage }: { openPage: OpenPage }) {
       {error && <p role="alert" className="text-sm text-(--danger)">{error}</p>}
       {items.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-(--ink-soft)">รายงานที่ต้องส่งวันนี้</h2>
+          <h2 className="text-sm font-semibold text-(--ink-soft)">{tx.raw("k463")}</h2>
           {items.map((r) =>
             openKey === key(r) ? (
               <ReportForm
@@ -44,7 +46,7 @@ export function MyReports({ openPage }: { openPage: OpenPage }) {
                 onClose={() => setOpenKey(null)}
                 onSent={(late) => {
                   setOpenKey(null);
-                  setDone(`ส่งรายงานห้อง ${r.room} แล้ว${late ? " (ส่งสาย)" : ""}`);
+                  setDone(tx("k464", { p0: String(r.room), p1: String(late ? tx.raw("k465") : "") }));
                   void load();
                 }}
               />
@@ -60,7 +62,7 @@ export function MyReports({ openPage }: { openPage: OpenPage }) {
               >
                 <span className="min-w-0 break-words">{[r.room, r.round].filter(Boolean).join(" · ")}</span>
                 <span className={`shrink-0 text-sm ${r.late ? "text-(--danger)" : "text-(--ink-soft)"}`}>
-                  {r.locked ? "ปิดรับแล้ว" : r.late ? `เลย ${r.time} น.` : `ก่อน ${r.time} น.`}
+                  {r.locked ? tx.raw("k466") : r.late ? tx("k467", { p0: String(r.time) }) : tx("k468", { p0: String(r.time) })}
                 </span>
               </button>
             ),
@@ -82,6 +84,7 @@ function ReportForm({
   onClose: () => void;
   onSent: (late: boolean) => void;
 }) {
+  const tx = useOfficeUiTx();
   const [title, setTitle] = useState("");
   const [text, setText] = useState(round.template);
   const [images, setImages] = useState<{ url: string; size: number; name: string }[]>([]);
@@ -127,10 +130,8 @@ function ReportForm({
 
   return (
     <div className="flex flex-col gap-3 rounded-(--radius) border border-(--line) p-3">
-      <p className="text-sm font-semibold">{[round.room, round.round, `${round.time} น.`].filter(Boolean).join(" · ")}</p>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        หัวข้อ
-        <input value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} className={field} />
+      <p className="text-sm font-semibold">{[round.room, round.round, tx("k469", { p0: String(round.time) })].filter(Boolean).join(" · ")}</p>
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">{tx.raw("k470")}<input value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} className={field} />
       </label>
       {round.needsColor && round.template && (
         <div className="flex gap-2">
@@ -141,12 +142,9 @@ function ReportForm({
           ))}
         </div>
       )}
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        รายละเอียด
-        <textarea ref={box} rows={10} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-(--radius) border border-(--line) bg-(--bg) p-3 text-base font-normal" />
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">{tx.raw("k471")}<textarea ref={box} rows={10} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-(--radius) border border-(--line) bg-(--bg) p-3 text-base font-normal" />
       </label>
-      <label className={`${bigButton} flex items-center justify-center`}>
-        แนบรูป{round.minImages > 0 ? ` (อย่างน้อย ${round.minImages})` : ""}
+      <label className={`${bigButton} flex items-center justify-center`}>{tx.raw("k472")}{round.minImages > 0 ? tx("k473", { p0: String(round.minImages) }) : ""}
         <input
           type="file"
           accept="image/*"
@@ -163,7 +161,7 @@ function ReportForm({
         <ul className="flex flex-wrap gap-2">
           {images.map((i) => (
             <li key={i.url}>
-              <button type="button" aria-label={`เอารูป ${i.name} ออก`} onClick={() => setImages((list) => list.filter((x) => x.url !== i.url))} className="relative">
+              <button type="button" aria-label={tx("k474", { p0: String(i.name) })} onClick={() => setImages((list) => list.filter((x) => x.url !== i.url))} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={i.url} alt={i.name} className="h-20 w-20 rounded-(--radius) object-cover" />
                 <span aria-hidden className="absolute right-0 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-(--brand-navy) text-white">×</span>
@@ -174,14 +172,10 @@ function ReportForm({
       )}
       {error && <p role="alert" className="text-sm text-(--danger)">{error}</p>}
       <button type="button" disabled={busy || round.locked || !title.trim()} onClick={() => void send()} className={navyButton}>
-        {busy ? "กำลังส่ง…" : round.locked ? "เลยเวลาปิดรับแล้ว" : "ส่งรายงาน"}
+        {busy ? tx.raw("k395") : round.locked ? tx.raw("k475") : tx.raw("k476")}
       </button>
-      <button type="button" onClick={onClose} className={bigButton}>
-        ยกเลิก
-      </button>
-      <button type="button" onClick={() => openPage(round.link)} className={bigButton}>
-        ต้องจัดรูปแบบหรือแนบไฟล์ (เปิดหน้าเว็บ)
-      </button>
+      <button type="button" onClick={onClose} className={bigButton}>{tx.raw("k280")}</button>
+      <button type="button" onClick={() => openPage(round.link)} className={bigButton}>{tx.raw("k477")}</button>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { canSeeTask } from "@/modules/report_task/lib/permissions";
 import { matchesTaskFilters } from "@/modules/report_task/lib/task-filter";
 import { cn } from "@/modules/report_task/lib/utils";
 import { Skeleton } from "@/modules/report_task/components/ui/skeleton";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 type TaskView = "board" | "grid" | "workload";
 
@@ -60,6 +61,7 @@ export default function TasksPage() {
 }
 
 function TasksPageContent() {
+  const tx = useMoreUiTx();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -199,9 +201,9 @@ function TasksPageContent() {
   );
 
   const tabs: { id: TaskView; label: string; icon: typeof LayoutGrid }[] = [
-    { id: "board", label: "บอร์ด", icon: LayoutGrid },
-    { id: "grid", label: "ตาราง", icon: Table2 },
-    ...(isHead || (!directoryLoaded && view === "workload") ? [{ id: "workload" as const, label: "ภาระงาน", icon: Users }] : []),
+    { id: "board", label: tx.raw("k20"), icon: LayoutGrid },
+    { id: "grid", label: tx.raw("k21"), icon: Table2 },
+    ...(isHead || (!directoryLoaded && view === "workload") ? [{ id: "workload" as const, label: tx.raw("k22"), icon: Users }] : []),
   ];
 
   // Drilled into one person's own topic board (kanban-board.tsx's
@@ -247,7 +249,7 @@ function TasksPageContent() {
                     type="button"
                     data-tour={t.id === "board" ? "task-view-board" : t.id === "grid" ? "task-view-grid" : undefined}
                     onClick={() => setView(t.id)}
-                    aria-label={`มุมมอง${t.label}`}
+                    aria-label={tx("k23", { p0: String(t.label) })}
                     aria-pressed={activeTab}
                     title={t.label}
                     className={cn(
@@ -315,8 +317,8 @@ function TasksPageContent() {
         <button
           type="button"
           onClick={() => setNewTaskOpen(true)}
-          aria-label="สร้างงานใหม่"
-          title="สร้างงานใหม่"
+          aria-label={tx.raw("k24")}
+          title={tx.raw("k24")}
           className="fixed bottom-[82px] right-3.5 z-30 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--brand-green-dark)] text-white shadow-[0_6px_16px_rgba(23,51,47,0.28)] transition-transform hover:brightness-110 active:scale-95 lg:bottom-6 lg:right-6"
         >
           <Plus className="h-6 w-6" />

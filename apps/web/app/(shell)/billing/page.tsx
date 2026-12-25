@@ -46,6 +46,7 @@ const STATUS: Record<string, { cls: string; Icon: typeof Clock }> = {
 type Method = "card" | "qr";
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ months?: string; plan?: string; method?: string; msg?: string }> }) {
+  const tr = await getAreaTx("office-ui");
   const tx = await getAreaTx("office-page");
   const session = await requireOrg();
   const lang: Lang = (await cookies()).get(LOCALE_COOKIE)?.value === "en" ? "en" : "th";
@@ -291,7 +292,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     </div>
                   )}
                 </summary>
-                <form action={saveBillingProfileAction} data-save-toast={lang === "en" ? "Saved" : "บันทึกแล้ว"} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <form action={saveBillingProfileAction} data-save-toast={lang === "en" ? "Saved" : tr.raw("k156")} className="mt-4 grid gap-3 sm:grid-cols-2">
                   {!profile && (
                     <p className="rounded-(--radius) bg-amber-50 p-3 text-sm text-(--tone-warn) sm:col-span-2">{L.fillFirst}</p>
                   )}

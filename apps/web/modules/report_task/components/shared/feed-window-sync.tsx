@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { labelNow } from "@/lib/area-tx/core";
 
 import { realtimeStatus, subscribeRealtime } from "@/lib/realtime-client";
 import { registerSyncProbe } from "@/lib/unsaved-work";
@@ -28,14 +29,14 @@ const io: FeedSyncIo = {
   held: isServerSyncHeld,
   // ข้อความเดียวกับ ServerStoreSync
   tell(what, detail) {
-    if (what === "load-failed") toast.error("โหลดข้อมูลไม่สำเร็จ (report-feed) ลองรีเฟรชหน้า", { id: "storesync-load-report-feed" });
+    if (what === "load-failed") toast.error(labelNow("โหลดข้อมูลไม่สำเร็จ (report-feed) ลองรีเฟรชหน้า"), { id: "storesync-load-report-feed" });
     if (what === "save-retrying")
-      toast.error("ยังบันทึกไม่สำเร็จ — ระบบกำลังลองใหม่ให้อัตโนมัติ อย่าเพิ่งปิดหน้านี้", { id: "storesync-retrying-report-feed", duration: 60_000 });
-    if (what === "save-recovered") toast.success("บันทึกเรียบร้อยแล้ว", { id: "storesync-retrying-report-feed", duration: 3000 });
+      toast.error(labelNow("ยังบันทึกไม่สำเร็จ — ระบบกำลังลองใหม่ให้อัตโนมัติ อย่าเพิ่งปิดหน้านี้"), { id: "storesync-retrying-report-feed", duration: 60_000 });
+    if (what === "save-recovered") toast.success(labelNow("บันทึกเรียบร้อยแล้ว"), { id: "storesync-retrying-report-feed", duration: 3000 });
     if (what === "too-large")
-      toast.error("ข้อมูลใหญ่เกินกว่าที่บันทึกได้ — แจ้งผู้ดูแลระบบ (การเปลี่ยนแปลงล่าสุดไม่ถูกบันทึก)", { id: "storesync-save-error-report-feed" });
+      toast.error(labelNow("ข้อมูลใหญ่เกินกว่าที่บันทึกได้ — แจ้งผู้ดูแลระบบ (การเปลี่ยนแปลงล่าสุดไม่ถูกบันทึก)"), { id: "storesync-save-error-report-feed" });
     if (what === "rejected")
-      toast.error(detail ? `${detail} (ยังไม่ได้บันทึก)` : "บันทึกข้อมูลไม่สำเร็จ กำลังโหลดข้อมูลล่าสุดกลับมา", {
+      toast.error(detail ? `${labelNow(detail)} ${labelNow("(ยังไม่ได้บันทึก)")}` : labelNow("บันทึกข้อมูลไม่สำเร็จ กำลังโหลดข้อมูลล่าสุดกลับมา"), {
         id: "storesync-save-error-report-feed",
         duration: detail ? 10_000 : undefined,
       });

@@ -21,6 +21,8 @@ import { Suspense } from "react";
 import { ApprovalsHomeLink } from "@/modules/approvals/components/home-link";
 import { callData } from "@/lib/data-api/call";
 import { configuredSupportOrg, isSupportOrg } from "@/modules/admin/support-org";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 interface AppTile {
   code: string;
@@ -72,12 +74,13 @@ function landingPath(m: { id: string; basePath: string; menus: { path: string }[
 }
 
 export default async function HomePage() {
+  const tx = await getAreaTx("office-ui");
   // สองชุดนี้ไม่ขึ้นต่อกัน ขอพร้อมกัน — ตอนอ่านผ่าน API กลาง ต่อคิวกันจะช้า
   const homeSession = await getSession();
   const [nav, homeOrg] = await Promise.all([loadShellNav(), homeSession?.orgId ? callData("homeOrg") : null]);
   if (!nav) redirect("/login");
 
-  const firstName = nav.user.name.split(/\s+/)[0] ?? "ผู้ใช้งาน";
+  const firstName = nav.user.name.split(/\s+/)[0] ?? tx.raw("k158");
   const visible = new Map(nav.modules.map((m) => [m.id, m]));
 
   // การ์ด "เร็ว ๆ นี้" และเว็บใช้ภายในของทีมเรา (งานขาย/การตลาด/ใช้รถบริษัท) เป็นของบริษัทเราเท่านั้น (ผู้ใช้ 13/12/2569
@@ -195,8 +198,7 @@ export default async function HomePage() {
   return (
     <div className="mx-auto max-w-5xl">
       <header className="mb-8 text-center sm:mb-10">
-        <h1 className="text-2xl font-semibold text-(--ink)">
-          สวัสดี, {firstName}
+        <h1 className="text-2xl font-semibold text-(--ink)">{tx.raw("k159")}{firstName}
         </h1>
         <p className="mt-1 text-sm text-(--ink-soft)">{thaiToday()}</p>
       </header>
@@ -212,7 +214,7 @@ export default async function HomePage() {
       {/* จอเล็กเรียงบนล่าง (เส้นคั่นเป็นขีดแนวนอน) — md ขึ้นไปแยกซ้าย-ขวา */}
       <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-0">
         <section className="md:pr-8" data-tour="home-modules">
-          <SectionLabel>โมดูลหลัก</SectionLabel>
+          <SectionLabel>{tx.raw("k160")}</SectionLabel>
           <div className="grid grid-cols-3 gap-x-2 gap-y-7 sm:gap-x-4">
             {primary.map((tile) => (
               <AppIcon key={tile.code} tile={tile} size="lg" hasProjects={hasProjects} />
@@ -221,7 +223,7 @@ export default async function HomePage() {
         </section>
 
         <section className="border-t border-(--line) pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8">
-          <SectionLabel>อื่น ๆ</SectionLabel>
+          <SectionLabel>{tx.raw("k161")}</SectionLabel>
           <div className="grid grid-cols-3 gap-x-2 gap-y-7 sm:grid-cols-4 sm:gap-x-4">
             {secondary.map((tile) => (
               <AppIcon key={tile.code} tile={tile} size="md" />
@@ -231,9 +233,7 @@ export default async function HomePage() {
       </div>
 
       {visible.size === 0 && (
-        <p className="mt-10 text-center text-sm text-(--ink-soft)">
-          ยังไม่มีโมดูลที่เปิดใช้งาน — ติดต่อผู้ดูแลระบบเพื่อเปิดใช้
-        </p>
+        <p className="mt-10 text-center text-sm text-(--ink-soft)">{tx.raw("k162")}</p>
       )}
     </div>
   );
@@ -250,6 +250,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 /** ไอคอนแอปหนึ่งช่อง — กดได้เมื่อบริษัทเปิดใช้และผู้ใช้มีสิทธิ์ */
 function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; size?: "md" | "lg"; hasProjects?: boolean }) {
+  const tx = useOfficeUiTx();
   const { href, icon: Icon } = tile;
   /** ใช้งานได้จริง (ไม่ถูกล็อกตามค่าบริการ) — ตัวเลขแจ้งเตือนขึ้นเฉพาะกรณีนี้ */
   const live = !!href && !tile.locked;
@@ -290,7 +291,7 @@ function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; si
         {live && tile.code === "hr" && <NotifCountBadge categories={["hr_leave", "hr_attendance"]} />}
         {live && (tile.code === "admin_issue_report" || tile.code === "issue_report_self") && <NotifCountBadge categories={["ticket"]} />}
       {tile.locked && (
-          <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-(--brand-navy) text-white ring-2 ring-(--bg)" aria-label="ล็อก — ปลดล็อกเมื่อชำระค่าบริการ">
+          <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-(--brand-navy) text-white ring-2 ring-(--bg)" aria-label={tx.raw("k163")}>
             <Lock className="h-3 w-3" aria-hidden />
           </span>
         )}
@@ -307,12 +308,10 @@ function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; si
       </span>
 
       {tile.locked ? (
-        <span className="mt-0.5 text-[11px] text-(--ink-soft)">ปลดล็อกเมื่อชำระค่าบริการ</span>
+        <span className="mt-0.5 text-[11px] text-(--ink-soft)">{tx.raw("k164")}</span>
       ) : (
         !href && (
-          <span className="mt-0.5 text-[11px] text-(--ink-soft)">
-            เร็ว ๆ นี้
-          </span>
+          <span className="mt-0.5 text-[11px] text-(--ink-soft)">{tx.raw("k48")}</span>
         )
       )}
     </>
@@ -323,7 +322,7 @@ function AppIcon({ tile, size = "md", hasProjects = false }: { tile: AppTile; si
       <div
         className="flex cursor-default flex-col items-center"
         aria-disabled
-        title={`${tile.name} — ยังไม่เปิดใช้งาน`}
+        title={tx("k165", { p0: String(tile.name) })}
       >
         {body}
       </div>

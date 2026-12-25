@@ -8,6 +8,7 @@ import { markTourAction } from "@/lib/onboarding/tour-progress-actions";
 import { TOUR_FINISHED } from "./tour-welcome";
 import { TOUR_MENU_EVENT } from "./tour-button";
 import { TOUR_EVENT, readTour, writeTour, type TourState } from "./tour-client";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /**
  * ทัวร์สอนใช้งานบนหน้าจริง (13/12/2569 · ปรับให้ลื่น 14/12/2569)
@@ -153,6 +154,7 @@ export function GuidedTour({
   done?: string[];
   welcomed?: boolean;
 }) {
+  const tx = useMoreUiTx();
   const [menu, setMenu] = useState(false);
   const [learned, setLearned] = useState<string[]>(done);
   const menusRef = useRef(menus);
@@ -527,11 +529,11 @@ export function GuidedTour({
           type="button"
           data-testid="tour-help"
           onClick={() => begin(helpFor.id, helpFor.step)}
-          aria-label="สอนการใช้หน้านี้"
+          aria-label={tx.raw("k105")}
           className="fixed bottom-6 right-4 z-[45] inline-flex h-11 items-center gap-1.5 rounded-full border border-(--line) bg-(--bg) px-3 text-sm font-semibold text-(--brand-navy) shadow-[0_4px_14px_rgba(15,23,42,0.15)] hover:bg-(--bg-soft)"
         >
           <HelpCircle className="h-5 w-5" />
-          <span className="hidden sm:inline">สอนการใช้หน้านี้</span>
+          <span className="hidden sm:inline">{tx.raw("k105")}</span>
         </button>
       ) : null;
     }
@@ -539,10 +541,10 @@ export function GuidedTour({
     if (!menu || !hasMenu) return null;
     return (
       <>
-        <button type="button" aria-label="ปิดเมนูสอนการใช้งาน" onClick={() => setMenu(false)} className="fixed inset-0 z-[140] cursor-default" />
+        <button type="button" aria-label={tx.raw("k106")} onClick={() => setMenu(false)} className="fixed inset-0 z-[140] cursor-default" />
         <div className="fixed right-2 top-[calc(60px+env(safe-area-inset-top))] z-[141] max-h-[70dvh] w-[min(320px,calc(100vw-16px))] overflow-y-auto rounded-2xl border border-(--line) bg-(--bg) p-2 shadow-2xl lg:right-6" data-testid="tour-menu">
-          <p className="px-3 py-1.5 text-xs font-semibold text-(--ink-soft)">สอนการใช้งาน</p>
-          {helpFor && row("สอนหน้านี้", "ชี้ทีละจุดบนหน้าที่เปิดอยู่", null, () => begin(helpFor.id, helpFor.step), "tour-menu-page")}
+          <p className="px-3 py-1.5 text-xs font-semibold text-(--ink-soft)">{tx.raw("k107")}</p>
+          {helpFor && row(tx.raw("k108"), tx.raw("k109"), null, () => begin(helpFor.id, helpFor.step), "tour-menu-page")}
           {packs.map((p) => row(p.name, p.desc, `pack:${p.id}`, () => begin(`packs:${p.id}`), `tour-menu-${p.id}`))}
         </div>
       </>
@@ -554,15 +556,10 @@ export function GuidedTour({
   if (paused) {
     return (
       <div data-tour-root {...shield} className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[200] mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-(--line) bg-(--bg) p-3 shadow-2xl lg:bottom-6" data-testid="tour-paused">
-        <span className="min-w-0 flex-1 text-sm text-(--ink)">
-          ทัวร์ &quot;{name}&quot; หยุดไว้ <span className="text-(--ink-soft)">(ขั้นที่ {tour.i + 1} จาก {total})</span>
+        <span className="min-w-0 flex-1 text-sm text-(--ink)">{tx.raw("k110")}{name}{tx.raw("k111")}<span className="text-(--ink-soft)">{tx.raw("k112")}{tour.i + 1}{tx.raw("k71")}{total})</span>
         </span>
-        <button type="button" data-testid="tour-resume" onClick={() => go({ ...tour })} className="min-h-11 rounded-(--radius) bg-(--brand-navy) px-4 text-sm font-semibold text-white">
-          ทำต่อ
-        </button>
-        <button type="button" data-testid="tour-close" onClick={finish} className="min-h-11 rounded-(--radius) px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">
-          ปิด
-        </button>
+        <button type="button" data-testid="tour-resume" onClick={() => go({ ...tour })} className="min-h-11 rounded-(--radius) bg-(--brand-navy) px-4 text-sm font-semibold text-white">{tx.raw("k74")}</button>
+        <button type="button" data-testid="tour-close" onClick={finish} className="min-h-11 rounded-(--radius) px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">{tx.raw("k94")}</button>
       </div>
     );
   }
@@ -572,8 +569,7 @@ export function GuidedTour({
     return (
       <div data-tour-root className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[200] flex justify-center lg:bottom-6">
         <span className="inline-flex items-center gap-2 rounded-full bg-(--ink) px-4 py-2 text-sm text-(--bg) shadow-lg">
-          <Loader2 className="h-4 w-4 animate-spin" /> กำลังพาไป…
-        </span>
+          <Loader2 className="h-4 w-4 animate-spin" />{tx.raw("k113")}</span>
       </div>
     );
   }
@@ -587,9 +583,9 @@ export function GuidedTour({
           <b>{shown.title}</b> · <span className="line-clamp-2 inline">{shown.body}</span>
         </span>
         <button type="button" onClick={next} className="rounded-(--radius) bg-(--brand-navy) px-3 py-2 text-xs font-semibold text-white">
-          {last ? "เสร็จแล้ว" : "ถัดไป"}
+          {last ? tx.raw("k114") : tx.raw("k115")}
         </button>
-        <button type="button" aria-label="ปิดทัวร์" onClick={finish} className="rounded-full p-2 text-(--ink-soft)">
+        <button type="button" aria-label={tx.raw("k116")} onClick={finish} className="rounded-full p-2 text-(--ink-soft)">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -619,7 +615,7 @@ export function GuidedTour({
   }
   const ease = "top .34s cubic-bezier(.22,1,.36,1), left .34s cubic-bezier(.22,1,.36,1), width .34s cubic-bezier(.22,1,.36,1), height .34s cubic-bezier(.22,1,.36,1)";
   const transition = glide ? ease : "none";
-  const note = view.mode === "blocked" ? "บัญชีของคุณเปิดหน้านี้ไม่ได้ ขั้นนี้ต้องให้คนที่มีสิทธิ์ทำ (เช่น Boss หรือฝ่ายบุคคล) กดถัดไปเพื่อข้าม" : null;
+  const note = view.mode === "blocked" ? tx.raw("k117") : null;
 
   return (
     <div data-tour-root>
@@ -640,7 +636,7 @@ export function GuidedTour({
       ) : (
         <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] bg-[rgba(5,10,20,0.45)]" />
       )}
-      <div {...shield} ref={cardRef} className="fixed z-[201] rounded-2xl border border-(--line) bg-(--bg) p-4 shadow-2xl" style={{ ...style, transition }} data-testid="tour-callout" role="region" aria-live="polite" aria-label="ทัวร์สอนใช้งาน">
+      <div {...shield} ref={cardRef} className="fixed z-[201] rounded-2xl border border-(--line) bg-(--bg) p-4 shadow-2xl" style={{ ...style, transition }} data-testid="tour-callout" role="region" aria-live="polite" aria-label={tx.raw("k118")}>
         {arrow && (
           <span
             aria-hidden
@@ -659,9 +655,9 @@ export function GuidedTour({
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-xs font-semibold text-(--ink-soft)" data-testid="tour-count">
-              {name} · ขั้นที่ {view.i + 1} จาก {total}
+              {name}{tx.raw("k119")}{view.i + 1}{tx.raw("k71")}{total}
             </span>
-            <button type="button" aria-label="ปิดทัวร์" data-testid="tour-close" onClick={finish} className="-m-2 rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)">
+            <button type="button" aria-label={tx.raw("k116")} data-testid="tour-close" onClick={finish} className="-m-2 rounded-full p-2 text-(--ink-soft) hover:bg-(--bg-soft)">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -673,12 +669,10 @@ export function GuidedTour({
           </p>
           <p className="m-0 text-sm leading-relaxed text-(--ink)">{shown.body}</p>
           {note && <p className="m-0 rounded-(--radius) bg-(--bg-soft) px-2.5 py-1.5 text-xs text-(--ink-soft)">{note}</p>}
-          {clickPoint && <p className="m-0 rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-sm font-semibold text-(--ink)">ลองกดตรงกรอบสีฟ้าเลย กดแล้วไปข้อต่อไปให้เอง</p>}
+          {clickPoint && <p className="m-0 rounded-(--radius) bg-(--bg-soft) px-2.5 py-2 text-sm font-semibold text-(--ink)">{tx.raw("k120")}</p>}
           <div className="flex items-center justify-between gap-2">
-            <button type="button" onClick={back} disabled={tour.i === 0 || busy} data-testid="tour-back" className="min-h-11 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold text-(--ink) disabled:opacity-40">
-              ย้อนกลับ
-            </button>
-            {slow && <Loader2 className="h-4 w-4 animate-spin text-(--ink-soft)" aria-label="กำลังพาไป" />}
+            <button type="button" onClick={back} disabled={tour.i === 0 || busy} data-testid="tour-back" className="min-h-11 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold text-(--ink) disabled:opacity-40">{tx.raw("k121")}</button>
+            {slow && <Loader2 className="h-4 w-4 animate-spin text-(--ink-soft)" aria-label={tx.raw("k122")} />}
             <button
               type="button"
               onClick={next}
@@ -690,7 +684,7 @@ export function GuidedTour({
                   : "min-h-11 rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white disabled:opacity-60"
               }
             >
-              {last ? "เสร็จแล้ว" : clickPoint ? "ข้ามข้อนี้" : "ถัดไป"}
+              {last ? tx.raw("k114") : clickPoint ? tx.raw("k123") : tx.raw("k115")}
             </button>
           </div>
         </div>

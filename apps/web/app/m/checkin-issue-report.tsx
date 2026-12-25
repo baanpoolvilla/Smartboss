@@ -2,6 +2,7 @@
 
 import { useT } from "./worker-lang";
 import { useState } from "react";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 /**
  * "ลงเวลาไม่ได้ · แจ้งไอที" ใต้ปุ่มลงเวลา (today.tsx) — กดปุ่มเดียวจบ ไม่ต้องเลือก/พิมพ์อะไร ไอทีตรวจสาเหตุเอง
@@ -9,6 +10,7 @@ import { useState } from "react";
  * กดลงเวลาจริงตอนกี่โมง อยู่ตรงไหน + ตำแหน่งตอนกดแจ้ง
  */
 export function CheckinIssueReport({ proofs, lastMessage }: { proofs: string[]; lastMessage: string | null }) {
+  const tx = useOfficeUiTx();
   const t = useT();
   const [state, setState] = useState<"idle" | "sending">("idle");
   const [sent, setSent] = useState<{ code: string; attempts: number; at: string } | null>(null);
@@ -62,12 +64,11 @@ export function CheckinIssueReport({ proofs, lastMessage }: { proofs: string[]; 
   if (sent) {
     const time = new Date(sent.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
     return (
-      <div className="rounded-(--radius) bg-(--bg-soft) p-3 text-sm text-(--tone-ok)">
-        ส่งเรื่องถึงไอทีแล้ว · เลขที่ {sent.code}
+      <div className="rounded-(--radius) bg-(--bg-soft) p-3 text-sm text-(--tone-ok)">{tx.raw("k366")}{sent.code}
         <span className="block text-xs text-(--ink-soft)">
           {sent.attempts > 0
-            ? `แนบหลักฐานการกดลงเวลา ${sent.attempts} ครั้ง (เวลาและตำแหน่งจากเซิร์ฟเวอร์) · แจ้งเมื่อ ${time} น.`
-            : `บันทึกเวลาที่แจ้ง ${time} น. และตำแหน่งตอนนี้ไว้แล้ว`}
+            ? tx("k367", { p0: String(sent.attempts), p1: String(time) })
+            : tx("k368", { p0: String(time) })}
         </span>
         <span className="block text-xs text-(--ink-soft)">{t("issueSent")}</span>
       </div>

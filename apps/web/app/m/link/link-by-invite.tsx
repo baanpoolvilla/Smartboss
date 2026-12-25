@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 const LIFF_SDK = "https://static.line-scdn.net/liff/edge/2/sdk.js";
 /** เก็บรหัสในลิงก์ไว้ระหว่างเด้งไปล็อกอิน LINE แล้วกลับมา — อยู่แค่ในแท็บนี้ */
@@ -53,6 +54,7 @@ const OPEN_AGAIN = "เปิดลิงก์หรือสแกน QR ท�
 const buttonClass = "h-12 w-full rounded-(--radius) bg-(--app) text-base font-semibold text-white disabled:opacity-60";
 
 export function LinkByInvite({ liffId, lineReady }: { liffId: string; lineReady: boolean }) {
+  const tx = useOfficeUiTx();
   const [phase, setPhase] = useState<Phase>({ kind: "booting" });
   const [last4, setLast4] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function LinkByInvite({ liffId, lineReady }: { liffId: string; lineReady:
     void (async () => {
       token.current = takeToken();
       if (!token.current) return setPhase({ kind: "stopped", message: OPEN_AGAIN });
-      if (!lineReady || !liffId) return setPhase({ kind: "stopped", message: "ยังไม่ได้เปิดใช้การเข้าสู่ระบบผ่าน LINE แจ้งผู้ดูแลระบบ" });
+      if (!lineReady || !liffId) return setPhase({ kind: "stopped", message: tx.raw("k398") });
       try {
         await loadLiffSdk();
         const liff = liffSdk()!;
@@ -76,10 +78,10 @@ export function LinkByInvite({ liffId, lineReady }: { liffId: string; lineReady:
         setPhase(
           idToken
             ? { kind: "confirm", idToken }
-            : { kind: "stopped", message: "ขอข้อมูลยืนยันตัวตนจาก LINE ไม่ได้ — แจ้งผู้ดูแลระบบว่า Mini App ยังไม่ได้เปิดสิทธิ์ openid" },
+            : { kind: "stopped", message: tx.raw("k399") },
         );
       } catch {
-        setPhase({ kind: "stopped", message: "เปิด LINE ไม่สำเร็จ ลองเปิดลิงก์นี้ในแอป LINE อีกครั้ง" });
+        setPhase({ kind: "stopped", message: tx.raw("k400") });
       }
     })();
   }, [liffId, lineReady]);
@@ -113,9 +115,9 @@ export function LinkByInvite({ liffId, lineReady }: { liffId: string; lineReady:
       setLast4("");
       if (data.code === "LINE_TOKEN_INVALID") setPhase({ kind: "line_login" });
       else if (data.code?.startsWith("LINK_")) setPhase({ kind: "stopped", message: data.error ?? OPEN_AGAIN });
-      else setError(data.error ?? "ผูกบัญชีไม่สำเร็จ");
+      else setError(data.error ?? tx.raw("k401"));
     } catch {
-      setError("เชื่อมต่อไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่");
+      setError(tx.raw("k370"));
     } finally {
       setPending(false);
     }
@@ -123,25 +125,21 @@ export function LinkByInvite({ liffId, lineReady }: { liffId: string; lineReady:
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-4 p-6 pt-10">
-      <h1 className="text-xl font-bold">ผูกบัญชี LINE</h1>
+      <h1 className="text-xl font-bold">{tx.raw("k402")}</h1>
 
-      {phase.kind === "booting" && <p className="text-sm text-(--ink-soft)">กำลังเปิด…</p>}
+      {phase.kind === "booting" && <p className="text-sm text-(--ink-soft)">{tx.raw("k403")}</p>}
       {phase.kind === "stopped" && <p className="text-sm text-(--ink)">{phase.message}</p>}
 
       {phase.kind === "line_login" && (
         <>
-          <p className="text-sm text-(--ink-soft)">เข้าสู่ระบบ LINE ของคุณก่อน แล้วกรอกเลขท้ายเบอร์โทร</p>
-          <button type="button" onClick={lineLogin} className={buttonClass}>
-            เข้าสู่ระบบด้วย LINE
-          </button>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k404")}</p>
+          <button type="button" onClick={lineLogin} className={buttonClass}>{tx.raw("k405")}</button>
         </>
       )}
 
       {phase.kind === "confirm" && (
         <>
-          <label htmlFor="last4" className="text-sm text-(--ink-soft)">
-            กรอกเลข 4 ตัวท้ายของเบอร์โทรที่แจ้งไว้กับบริษัท
-          </label>
+          <label htmlFor="last4" className="text-sm text-(--ink-soft)">{tx.raw("k406")}</label>
           <input
             id="last4"
             inputMode="numeric"
@@ -155,7 +153,7 @@ export function LinkByInvite({ liffId, lineReady }: { liffId: string; lineReady:
           />
           {error && <p className="text-sm text-(--danger)">{error}</p>}
           <button type="submit" disabled={pending || last4.length !== 4} className={buttonClass}>
-            {pending ? "กำลังตรวจสอบ…" : "ผูกบัญชี"}
+            {pending ? tx.raw("k407") : tx.raw("k408")}
           </button>
         </>
       )}

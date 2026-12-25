@@ -10,6 +10,7 @@ import { SOURCE_LABEL, type BriefQa } from "@/modules/report_task/lib/boss-brief
 import { useShellTx } from "@/lib/area-tx/shell";
 import type { DraftView } from "@/modules/report_task/lib/boss-brief/draft-store";
 import { AiDraftCard, AiThumbs } from "./ai-answer-extras";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /**
  * น้อง SmartBoss — ผู้ช่วย AI ลอยมุมซ้ายล่างทุกหน้า เฉพาะ Boss (13/11/2569)
@@ -52,6 +53,7 @@ async function readEvents(res: Response, on: (e: StreamEvent) => void): Promise<
 }
 
 export function AiAssistant() {
+  const tr = useMoreUiTx();
   const tx = useShellTx();
   const [view, setView] = useState<View | null>(null);
   const [open, setOpen] = useState(false);
@@ -300,7 +302,7 @@ export function AiAssistant() {
             <img src={MASCOT} alt="" aria-hidden="true" width={36} height={36} className="h-9 w-9 rounded-full" />
             <div className="min-w-0 flex-1">
               <b className="block text-[14px] leading-tight text-[var(--ink)]">{tx.raw("k27")}</b>
-              <span className="block truncate text-[11.5px] text-[var(--ink-soft)]">{view.staff ? "ถามเรื่องงานของคุณได้" : tx.raw("k28")}</span>
+              <span className="block truncate text-[11.5px] text-[var(--ink-soft)]">{view.staff ? tr.raw("k80") : tx.raw("k28")}</span>
             </div>
             {view.messages.length > 0 && (
               <button type="button" onClick={clear} aria-label={tx.raw("k29")} title={tx.raw("k29")} className="rounded-full p-1.5 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]">
@@ -322,7 +324,7 @@ export function AiAssistant() {
               <div className="flex flex-col items-center gap-2 py-4 text-center">
                 <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={110} height={110} className="h-[110px] w-[110px]" />
                 <p className="text-[15px] font-semibold text-[var(--ink)]">{tx.raw("k32")}</p>
-                <p className="max-w-[30ch] text-[12.5px] text-[var(--ink-soft)]">{view.staff ? "ถามเรื่องงาน ใบงาน วันลา และคะแนนของคุณเอง" : tx.raw("k33")}</p>
+                <p className="max-w-[30ch] text-[12.5px] text-[var(--ink-soft)]">{view.staff ? tr.raw("k81") : tx.raw("k33")}</p>
                 <div className="mt-1 flex w-full flex-col gap-1.5">
                   {(view.staff ? STAFF_SUGGEST : SUGGEST).map((s) => (
                     <button key={s} type="button" onClick={() => send(s)} className="rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-left text-[13px] text-[var(--ink)] hover:border-[var(--brand-navy)]">
@@ -398,7 +400,7 @@ export function AiAssistant() {
             </button>
           </form>
           {view.staff ? (
-            <p className="bg-white px-3 pb-1.5 text-[10.5px] text-[var(--ink-soft)]">วันนี้ถามแล้ว {view.quota?.used ?? 0} จาก {view.quota?.max ?? 0} คำถาม · AI อาจตอบผิดได้ ตรวจที่หน้าจริงก่อนใช้</p>
+            <p className="bg-white px-3 pb-1.5 text-[10.5px] text-[var(--ink-soft)]">{tr.raw("k82")}{view.quota?.used ?? 0}{tr.raw("k71")}{view.quota?.max ?? 0}{tr.raw("k83")}</p>
           ) : (
             <p className="bg-white px-3 pb-1.5 text-[10.5px] text-[var(--ink-soft)]">{tx.raw("k38")}{baht(view.usage.thb)} / ฿{view.usage.capThb.toLocaleString("th-TH")}{tx.raw("k39")}</p>
           )}

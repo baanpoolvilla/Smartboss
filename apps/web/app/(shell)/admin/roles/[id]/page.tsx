@@ -35,6 +35,7 @@ import {
   updateRoleAction,
 } from "../../actions";
 import { ceoText } from "@/lib/ceo-title-shared";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /** รวมป้ายไทยของสิทธิ์จากทุกโมดูล */
 const PERM_LABELS: Record<string, string> = {
@@ -53,6 +54,7 @@ export default async function RoleDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tx = await getAreaTx("office-ui");
   const { id } = await params;
   const session = await requireOrg();
   const [ceo, _data] = await Promise.all([ceoTitle(), readData("admin.rolesId", { id })]);
@@ -69,20 +71,17 @@ export default async function RoleDetailPage({
   return (
     <AppScaffold title={role.name} width="max-w-none" backHref="/admin/roles">
       <div className="flex flex-col gap-4">
-        <SectionCard title="ข้อมูลบทบาท">
+        <SectionCard title={tx.raw("k53")}>
           {role.isSystem && (
             <p className="mb-3 flex items-center gap-2 text-xs text-(--ink-soft)">
               <Pill color="#9E9E9E">
-                <Lock className="h-3 w-3" /> บทบาทระบบ
-              </Pill>
-              เข้าถึงได้ทุกอย่างโดยไม่ต้องกำหนดสิทธิ์รายข้อ และแก้ไขจากหลังบ้านไม่ได้
-            </p>
+                <Lock className="h-3 w-3" />{tx.raw("k54")}</Pill>{tx.raw("k55")}</p>
           )}
 
           {canEdit ? (
             <form action={updateRoleAction} className="flex flex-col gap-3">
               <input type="hidden" name="roleId" value={role.id} />
-              <Field label="ชื่อบทบาท *">
+              <Field label={tx.raw("k56")}>
                 <input
                   name="name"
                   defaultValue={role.name}
@@ -90,7 +89,7 @@ export default async function RoleDetailPage({
                   className={inputClass}
                 />
               </Field>
-              <Field label="คำอธิบาย">
+              <Field label={tx.raw("k25")}>
                 <input
                   name="description"
                   defaultValue={role.description ?? ""}
@@ -98,11 +97,11 @@ export default async function RoleDetailPage({
                 />
               </Field>
               <Field
-                label="แผนกที่เกี่ยวข้อง"
-                hint="ไม่บังคับ — แค่จัดกลุ่ม/ทางลัดตั้งหัวหน้าแผนก ไม่มีผลต่อสิทธิ์การใช้งาน"
+                label={tx.raw("k57")}
+                hint={tx.raw("k58")}
               >
                 <select name="departmentId" defaultValue={role.departmentId ?? ""} className={selectClass}>
-                  <option value="">ไม่ระบุ (role ใช้ข้ามแผนก เช่น ADMIN/MANAGER)</option>
+                  <option value="">{tx.raw("k59")}</option>
                   {departments.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name}
@@ -110,21 +109,11 @@ export default async function RoleDetailPage({
                   ))}
                 </select>
               </Field>
-              <p className="text-xs text-(--ink-soft)">
-                ไม่เจอแผนกที่ต้องการ?{" "}
-                <Link href="/admin/departments/new" className="underline">
-                  สร้างแผนกใหม่
-                </Link>{" "}
-                แล้วกลับมาเลือกที่นี่
-              </p>
-              <p className="text-xs text-(--ink-soft)">
-                รหัสบทบาท: <span className="font-mono">{role.code}</span>{" "}
-                (เปลี่ยนไม่ได้)
-              </p>
+              <p className="text-xs text-(--ink-soft)">{tx.raw("k60")}{" "}
+                <Link href="/admin/departments/new" className="underline">{tx.raw("k61")}</Link>{" "}{tx.raw("k62")}</p>
+              <p className="text-xs text-(--ink-soft)">{tx.raw("k63")}<span className="font-mono">{role.code}</span>{" "}{tx.raw("k64")}</p>
               <div>
-                <Button type="submit" size="sm">
-                  บันทึก
-                </Button>
+                <Button type="submit" size="sm">{tx.raw("k26")}</Button>
               </div>
             </form>
           ) : (
@@ -140,11 +129,11 @@ export default async function RoleDetailPage({
         {/* ─── ทางลัดตั้งหัวหน้าแผนก (เฉพาะ role ที่ผูกแผนกไว้) ─── */}
         {role.departmentId && (
           <SectionCard
-            title={`หัวหน้าแผนก${role.departmentName ?? ""}`}
-            description="ตั้งจากคนที่ถือบทบาทนี้อยู่ — ครั้งเดียว ไม่ผูกถาวรกับบทบาท ถอดบทบาทออกทีหลังไม่กระทบสถานะหัวหน้าแผนกที่ตั้งไปแล้ว"
+            title={tx("k65", { p0: String(role.departmentName ?? "") })}
+            description={tx.raw("k66")}
           >
             {holders.length === 0 ? (
-              <p className="text-sm text-(--ink-soft)">ยังไม่มีใครถือบทบาทนี้</p>
+              <p className="text-sm text-(--ink-soft)">{tx.raw("k67")}</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {holders.map((u) => {
@@ -164,11 +153,11 @@ export default async function RoleDetailPage({
                           <input type="hidden" name="departmentId" value={role.departmentId!} />
                           <input type="hidden" name="userId" value={u.id} />
                           <Button type="submit" size="sm" variant={isHead ? "outline" : "primary"}>
-                            {isHead ? "เอาออกจากหัวหน้า" : "ตั้งเป็นหัวหน้า"}
+                            {isHead ? tx.raw("k68") : tx.raw("k69")}
                           </Button>
                         </form>
                       ) : (
-                        isHead && <Pill color="#1B2537">หัวหน้าแผนก</Pill>
+                        isHead && <Pill color="#1B2537">{tx.raw("k27")}</Pill>
                       )}
                     </div>
                   );
@@ -180,17 +169,15 @@ export default async function RoleDetailPage({
 
         {/* ─── สิทธิ์ ─── */}
         <SectionCard
-          title="สิทธิ์การใช้งาน"
+          title={tx.raw("k70")}
           description={
             role.isSystem
-              ? "บทบาทระบบข้ามการตรวจสิทธิ์ทุกข้ออยู่แล้ว"
-              : "ติ๊กสิทธิ์ที่ต้องการให้บทบาทนี้ทำได้"
+              ? tx.raw("k71")
+              : tx.raw("k72")
           }
         >
           {role.isSystem ? (
-            <p className="text-sm text-(--ink-soft)">
-              ไม่ต้องกำหนด — เข้าถึงได้ทั้งหมด
-            </p>
+            <p className="text-sm text-(--ink-soft)">{tx.raw("k73")}</p>
           ) : (
             <form action={setRolePermissionsAction} className="flex flex-col gap-4">
               <input type="hidden" name="roleId" value={role.id} />
@@ -202,7 +189,7 @@ export default async function RoleDetailPage({
               />
               {canEdit && (
                 <div>
-                  <Button type="submit">บันทึกสิทธิ์</Button>
+                  <Button type="submit">{tx.raw("k74")}</Button>
                 </div>
               )}
             </form>
@@ -210,19 +197,15 @@ export default async function RoleDetailPage({
         </SectionCard>
 
         {canEdit && (
-          <SectionCard title="ลบบทบาท">
+          <SectionCard title={tx.raw("k75")}>
             <form action={deleteRoleAction}>
               <input type="hidden" name="roleId" value={role.id} />
               <ConfirmSubmit
-                message={`ต้องการลบบทบาท "${role.name}" ใช่หรือไม่?`}
+                message={tx("k76", { p0: String(role.name) })}
                 variant="danger"
-              >
-                ลบบทบาทนี้
-              </ConfirmSubmit>
+              >{tx.raw("k77")}</ConfirmSubmit>
             </form>
-            <p className="mt-2 text-xs text-(--ink-soft)">
-              ลบได้เมื่อไม่มีผู้ใช้ถือบทบาทนี้อยู่
-            </p>
+            <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k78")}</p>
           </SectionCard>
         )}
       </div>
