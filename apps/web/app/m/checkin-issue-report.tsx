@@ -3,6 +3,7 @@
 import { useT } from "./worker-lang";
 import { useState } from "react";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /**
  * "ลงเวลาไม่ได้ · แจ้งไอที" ใต้ปุ่มลงเวลา (today.tsx) — กดปุ่มเดียวจบ ไม่ต้องเลือก/พิมพ์อะไร ไอทีตรวจสาเหตุเอง
@@ -85,7 +86,7 @@ export function CheckinIssueReport({ proofs, lastMessage }: { proofs: string[]; 
       >
         {state === "sending" ? t("issueSending") : t("issueButton")}
       </button>
-      {error && <p role="alert" className="text-xs text-(--danger)">{error}</p>}
+      {error && <p role="alert" className="text-xs text-(--danger)">{errorText(error)}</p>}
     </div>
   );
 }

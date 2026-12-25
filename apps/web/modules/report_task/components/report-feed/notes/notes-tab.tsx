@@ -15,6 +15,7 @@ import { NoteHistory } from "./note-history";
 import { NoteProvider, colorFor, type NoteSyncStatus } from "./note-provider";
 import { NOTE_TEMPLATES } from "./note-templates";
 import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
+import { errorText } from "@/lib/error-text";
 
 /*
  * แท็บ "โน้ต" ของห้องรายงาน — แบบ Notes ใน Teams (ผู้ใช้ขอ 23/10/2569)
@@ -36,10 +37,10 @@ async function api<T>(url: string, body?: unknown): Promise<T> {
   return data;
 }
 
-const ago = (iso: string) => {
+const ago = (iso: string, en: boolean) => {
   const d = new Date(iso);
   const same = d.toDateString() === new Date().toDateString();
-  return d.toLocaleString("th-TH", same ? { timeStyle: "short", timeZone: "Asia/Bangkok" } : { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+  return d.toLocaleString(en ? "en-GB" : "th-TH", same ? { timeStyle: "short", timeZone: "Asia/Bangkok" } : { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 };
 
 /** ไอดีของแท็บนี้ (สุ่มครั้งเดียวตอนโหลดโมดูล — ไม่สุ่มระหว่าง render) */
@@ -246,7 +247,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-        {error && <p className="p-2 text-[13px] text-red-700">{error}</p>}
+        {error && <p className="p-2 text-[13px] text-red-700">{errorText(error)}</p>}
         {!list && !error && <p className="p-2 text-[13px] text-[var(--ink-soft)]">{tx.raw("k289")}</p>}
         {shownResults ? (
           <>
@@ -338,7 +339,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
       </section>
       {toast && (
         <div role="status" className="pointer-events-none absolute bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full bg-[#1b2537] px-4 py-2 text-sm text-white shadow-lg">
-          {toast}
+          {errorText(toast)}
         </div>
       )}
     </div>
@@ -478,7 +479,7 @@ function PageView({
 
   const user = useMemo(() => ({ id: me, name: myName, color: colorFor(me) }), [me, myName]);
 
-  if (loadError) return <div className="p-6 text-sm text-red-700">{loadError}</div>;
+  if (loadError) return <div className="p-6 text-sm text-red-700">{errorText(loadError)}</div>;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-3 py-2 sm:px-6">
@@ -506,13 +507,13 @@ function PageView({
           </span>
         )}
         <span className={cn("text-xs", status === "error" ? "font-semibold text-red-700" : status === "offline" ? "text-amber-800" : "text-[var(--ink-soft)]")} role="status">
-          {status === "error" ? statusError : tx.label(STATUS_TEXT[status])}
+          {status === "error" ? errorText(statusError) : tx.label(STATUS_TEXT[status])}
         </span>
         <button type="button" onClick={() => setHistory((v) => !v)} className={cn("inline-flex h-9 items-center gap-1 rounded-md px-2 text-[13px] hover:bg-[var(--bg-soft)]", history && "bg-[#dde3eb] font-semibold")}>
           <History className="h-4 w-4" /> <span className="hidden sm:inline">{tx.raw("k533")}</span>
         </button>
       </div>
-      {meta && <div className="px-4 pt-1 text-xs text-[var(--ink-soft)] sm:px-8">{tx.raw("k534")}{ago(meta.updatedAt)}{meta.updatedByName ? tx("k535", { p0: String(meta.updatedByName) }) : ""}</div>}
+      {meta && <div className="px-4 pt-1 text-xs text-[var(--ink-soft)] sm:px-8">{tx.raw("k534")}{ago(meta.updatedAt, tx.en)}{meta.updatedByName ? tx("k535", { p0: String(meta.updatedByName) }) : ""}</div>}
       {deleted && <div className="bg-amber-50 px-4 py-2 text-sm text-amber-900">{tx.raw("k536")}</div>}
       {history && (
         <NoteHistory

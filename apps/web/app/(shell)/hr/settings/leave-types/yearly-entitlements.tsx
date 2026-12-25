@@ -9,6 +9,7 @@ import { setYearlyEntitlementsAction } from "../../actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 export interface YearlyRow {
   employmentId: string;
   name: string;
@@ -216,7 +217,7 @@ function Row({
           />
           {dirty && <span className="text-[11px] font-semibold text-(--brand-navy)">{tx.raw("k222")}</span>}
         </div>
-        {error && <p className="mt-1 text-xs text-(--danger)">{error}</p>}
+        {error && <p className="mt-1 text-xs text-(--danger)">{errorText(error)}</p>}
       </td>
       <td className="hidden py-2 pr-2 text-right tabular-nums sm:table-cell">{fmtDays(row.used)}</td>
       <td className="hidden py-2 pr-2 text-right tabular-nums sm:table-cell">{fmtDays(row.pending)}</td>

@@ -10,6 +10,7 @@ import { fmtBaht, thaiDate } from "../lib/types";
 import { card, field, hint, label, labelText, navy, outline } from "./ui";
 import { useRun } from "./use-run";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /** 6. เงินสะสม — สมุดรายคน: ยอดยกมา (ก่อนมีระบบ) + ยอดจากรอบที่จ่ายแล้ว − จ่ายคืน */
 export function SavingsSection({ employmentId, books, today, employerOn = false }: { employmentId: string; books: SavingsBook[]; today: string; employerOn?: boolean }) {
@@ -137,7 +138,7 @@ function Book({ employmentId, b, today, withEmployer }: { employmentId: string; 
           </div>
         </div>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </section>
   );
 }

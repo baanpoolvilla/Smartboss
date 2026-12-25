@@ -9,6 +9,7 @@ import { Camera, ClipboardPaste } from "lucide-react";
 import { FORM_UPLOAD_MAX_BYTES, firstTooLarge, totalTooLargeMessage } from "@/lib/file-limits";
 import { hasClipboardText } from "@/lib/annotate/annotate";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /** ตัดข้อความที่ 500 ตัว — ต้องตรงกับ NOTE_MAX ฝั่งเซิร์ฟเวอร์ */
 const NOTE_MAX = 500;
@@ -129,7 +130,7 @@ export function ExternalUploadForm({
 
       {sizeError && (
         <p role="alert" className="rounded-(--radius) bg-(--danger)/10 px-3 py-2 text-sm text-(--danger)">
-          {sizeError}
+          {errorText(sizeError)}
         </p>
       )}
 

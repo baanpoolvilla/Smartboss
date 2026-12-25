@@ -11,6 +11,7 @@ import { formatFileSize, fileIconKind, isPreviewable, fileKindOf } from "@/modul
 import type { CompanyFile } from "@prisma/client";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { useFilesTx } from "@/lib/area-tx/files";
+import { errorText } from "@/lib/error-text";
 
 export function SharedFileView({ token, file, role, needsPassword = false }: { token: string; file: CompanyFile; role: string; needsPassword?: boolean }) {
   const tx = useFilesTx();
@@ -74,7 +75,7 @@ export function SharedFileView({ token, file, role, needsPassword = false }: { t
             />
             <Button size="sm" disabled={isPending || !passwordInput} onClick={handleUnlock}>{tx.raw("k62")}</Button>
           </div>
-          {pwError && <p className="text-xs text-red-600">{pwError}</p>}
+          {pwError && <p className="text-xs text-red-600">{errorText(pwError)}</p>}
         </div>
       )}
 
@@ -105,7 +106,7 @@ export function SharedFileView({ token, file, role, needsPassword = false }: { t
       )}
 
       {done && <p className="text-sm text-green-700 mt-3">{tx.raw("k64")}</p>}
-      {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
+      {error && <p className="text-sm text-red-600 mt-3">{errorText(error)}</p>}
     </Card>
     </PasteDropFiles>
   );

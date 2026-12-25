@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@smartboss/ui/components/button";
 import { PasswordInput } from "@/components/password-input";
+import { errorText } from "@/lib/error-text";
 
 const input = "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
 
@@ -39,7 +40,7 @@ export function ResetForm() {
     >
       <p className="m-0 text-sm text-(--ink-soft)">{t("intro")}</p>
       <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={input} autoComplete="email" placeholder={t("email")} data-testid="reset-email" />
-      {error && <p className="m-0 text-sm text-red-600">{error}</p>}
+      {error && <p className="m-0 text-sm text-red-600">{errorText(error)}</p>}
       <Button type="submit" disabled={busy} className="h-11" data-testid="reset-send">
         {t("send")}
       </Button>
@@ -73,7 +74,7 @@ export function ResetForm() {
         {t("newPassword")}
         <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required className={input} autoComplete="new-password" data-testid="reset-password" />
       </label>
-      {error && <p className="m-0 text-sm text-red-600" data-testid="reset-error">{error}</p>}
+      {error && <p className="m-0 text-sm text-red-600" data-testid="reset-error">{errorText(error)}</p>}
       <Button type="submit" disabled={busy || code.length !== 6 || !password} className="h-11" data-testid="reset-finish">
         {t("finish")}
       </Button>

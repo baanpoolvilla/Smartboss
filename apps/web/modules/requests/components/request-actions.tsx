@@ -22,6 +22,7 @@ import { MoneyRow, Notice } from "./ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 const field = "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 const primary = "inline-flex h-11 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-sm font-semibold text-white hover:brightness-95 disabled:opacity-50";
 const outline = "inline-flex h-11 items-center justify-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) px-4 text-sm font-medium text-(--ink) hover:bg-(--bg-soft) disabled:opacity-50";
@@ -68,7 +69,7 @@ export function DecidePanel({ id, version, level, isOt, forwardsToCeo = false, f
         <span className="font-semibold text-(--ink)">{tx.raw("k244")}<span className="font-normal text-(--ink-soft)">{tx.raw("k245")}</span></span>
         <textarea rows={2} className={`${field} h-auto py-2`} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className={primary} disabled={busy} onClick={() => run(() => decideRequestAction({ id, outcome: "approve", note, version }))}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
@@ -229,10 +230,10 @@ export function PayPanel({
         <span className="font-semibold text-(--ink)">{tx.raw("k278")}{short && <span className="font-normal text-red-700">{tx.raw("k279")}</span>}</span>
         <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {similar && (
         <div className="flex flex-col gap-2 rounded-(--radius) border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <span>{similar}</span>
+          <span>{errorText(similar)}</span>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={outline} onClick={() => setSimilar(null)}>{tx.raw("k280")}</button>
             <button type="button" className={primary} disabled={busy} onClick={() => pay(true)}>{tx.raw("k281")}</button>
@@ -273,7 +274,7 @@ export function CancelButton({ id, label: labelProp }: { id: string; label?: str
         <span className="font-semibold text-(--ink)">{tx.raw("k284")}</span>
         <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
       </label>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className={outline} onClick={() => setOpen(false)}>{tx.raw("k285")}</button>
         <button type="button" className={dangerOutline} disabled={busy || !reason.trim()} onClick={() => run(() => cancelRequestAction({ id, reason }))}>
@@ -297,7 +298,7 @@ export function VoidPaymentButton({ paymentId }: { paymentId: string }) {
   return (
     <div className="mt-2 flex flex-col gap-2">
       <input className={field} placeholder={tx.raw("k288")} value={reason} onChange={(e) => setReason(e.target.value)} aria-label={tx.raw("k289")} autoFocus />
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <div className="flex gap-2">
         <button type="button" className={`${outline} h-9`} onClick={() => setOpen(false)}>{tx.raw("k290")}</button>
         <button type="button" className={`${dangerOutline} h-9`} disabled={busy || !reason.trim()} onClick={() => run(() => voidPaymentAction({ paymentId, reason }))}>{tx.raw("k291")}</button>
@@ -314,7 +315,7 @@ export function ConfirmReceivedButton({ id, amount }: { id: string; amount: numb
     <section className="flex flex-col gap-2 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
       <h2 className="text-base font-bold text-(--ink)">{tx.raw("k292")}{baht(amount)}{tx.raw("k293")}</h2>
       <p className="text-xs text-(--ink-soft)">{tx.raw("k294")}</p>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button type="button" className={primary} disabled={busy} onClick={() => run(() => confirmReceivedAction({ id }))}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k295")}</button>
     </section>
@@ -413,7 +414,7 @@ export function ClearingSubmit({ id, paid, dueDate, today, maxAgeDays, noReceipt
         <span className="font-semibold text-(--ink)">{tx.raw("k319")}</span>
         <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button
         type="button"
         className={primary}
@@ -445,7 +446,7 @@ export function HolderChangeButton({ id, returned, spent }: { id: string; return
     <section className="flex flex-col gap-2 rounded-(--radius-lg) border-2 border-(--app) bg-(--bg) p-4">
       <h2 className="text-base font-bold text-(--ink)">{tx.raw("k321")}{baht(returned)}</h2>
       <p className="text-xs text-(--ink-soft)">{tx.raw("k322")}{baht(spent)}{tx.raw("k323")}</p>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button type="button" className={primary} disabled={busy} onClick={() => run(() => confirmClearingAction({ id, returnedTo: null, note: "" }))}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k324")}{baht(returned)}
       </button>
@@ -486,7 +487,7 @@ export function ClearingConfirm({ id, paid, spent, returned, holders, worker }: 
         <span className="font-semibold text-(--ink)">{tx.raw("k338")}</span>
         <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button type="button" className={primary} disabled={busy} onClick={() => run(() => confirmClearingAction({ id, returnedTo: returnedTo || null, note }))}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k339")}</button>
     </section>

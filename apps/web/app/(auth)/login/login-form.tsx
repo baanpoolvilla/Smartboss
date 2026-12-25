@@ -7,6 +7,7 @@ import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /** ยอมรับเฉพาะ relative path เพื่อกัน open redirect */
 function safeNext(next: string | undefined): string {
@@ -117,7 +118,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
           role="alert"
           className="rounded-(--radius) border border-(--danger-line) bg-(--danger-bg) px-3 py-2.5 text-sm text-(--danger)"
         >
-          {error}
+          {errorText(error)}
         </div>
       )}
 

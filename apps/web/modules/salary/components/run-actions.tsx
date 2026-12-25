@@ -12,6 +12,7 @@ import { useRun } from "./use-run";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 export function RecomputeButton({ runId }: { runId: string }) {
   const tx = useTranslations("people.ui");
   const { busy, error, run } = useRun();
@@ -19,7 +20,7 @@ export function RecomputeButton({ runId }: { runId: string }) {
     <div className="flex flex-col items-end gap-1">
       <button type="button" className={outline} disabled={busy} onClick={() => run(() => recomputeAction({ runId }))} title={tx.raw("k75")}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}{tx.raw("k76")}</button>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }
@@ -43,7 +44,7 @@ export function DeleteRunButton({ runId, period }: { runId: string; period: stri
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k81")}</button>
         </div>
       )}
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }
@@ -69,7 +70,7 @@ export function SubmitButton({ runId, mode, negatives }: { runId: string; mode: 
         </div>
       )}
       {negatives > 0 && <span className="text-xs text-red-700">{tx.raw("k87")}{negatives}{tx.raw("k88")}</span>}
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }
@@ -106,7 +107,7 @@ export function ApproveBar({ runId, net, canApprove, approved }: { runId: string
           </button>
         )}
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </div>
   );
 }
@@ -179,7 +180,7 @@ export function PayDialog({
           </table>
         </div>
         <Notice tone="warn">{tx.raw("k105")}</Notice>
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
         <div className="flex justify-end gap-2">
           <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>{tx.raw("k20")}</button>
           <button type="button" className={navy} disabled={busy || !paidOn} onClick={() => run(() => markPaidAction({ runId, paidOn, bankFee: Number(fee.replace(/,/g, "") || 0) }), () => setOpen(false))}>
@@ -214,7 +215,7 @@ export function RunNote({ runId, note, editable }: { runId: string; note: string
         <button type="button" className={outline} onClick={() => setEditing(false)} disabled={busy}>{tx.raw("k20")}</button>
         <button type="button" className={navy} disabled={busy} onClick={() => run(() => runNoteAction({ runId, note: v }), () => setEditing(false))}>{tx.raw("k111")}</button>
       </div>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }

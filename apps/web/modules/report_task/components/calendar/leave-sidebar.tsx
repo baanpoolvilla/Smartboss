@@ -302,7 +302,7 @@ export function LeaveSidebar({
       const res = await fetch("/api/report-task/hr/leave-context");
       const data = await res.json();
       if (data.error) {
-        toast.error(data.error);
+        toast.error(tx.label(data.error));
         setSwappingLeaveDate(null);
         return;
       }
@@ -339,7 +339,7 @@ export function LeaveSidebar({
         displayLabel: request.displayLabel,
       });
       if (result.error) {
-        toast.error(result.error);
+        toast.error(tx.label(result.error));
         return;
       }
       toast.success(tx.raw("k281"));

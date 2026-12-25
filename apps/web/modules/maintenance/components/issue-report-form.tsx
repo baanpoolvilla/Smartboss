@@ -8,6 +8,7 @@ import { SubmitButton } from "@/modules/maintenance/components/submit-button";
 import { textareaClass } from "@/modules/maintenance/components/ui";
 import { WoCancel } from "@/modules/maintenance/components/wo-create-dialog";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 const fieldClass = "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-[15px] text-(--ink)";
 
@@ -46,7 +47,7 @@ export function IssueReportForm({ properties }: { properties: { id: string; name
       <FilePreviewInput name="photos" label={tx.raw("k422")} attachStyle editable videos />
       <label className="flex items-center gap-2.5 text-sm text-(--ink)">
         <input type="checkbox" name="urgent" value="1" className="h-5 w-5" />{tx.raw("k423")}</label>
-      {state.error && <p role="alert" className="text-sm text-(--danger)">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-(--danger)">{errorText(state.error)}</p>}
       <div className="flex justify-end gap-2">
         <WoCancel inDialog />
         <SubmitButton>{tx.raw("k424")}</SubmitButton>

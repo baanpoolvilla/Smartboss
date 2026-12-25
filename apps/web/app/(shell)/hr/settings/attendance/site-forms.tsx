@@ -8,6 +8,7 @@ import { Field, inputClass } from "@/modules/hr/components/ui";
 import type { Site } from "@/modules/hr/lib/api";
 import { createSiteAction, updateSiteAction } from "../../actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const SitePinMap = dynamic(() => import("@/modules/hr/components/site-pin-map").then((m) => m.SitePinMap), {
   ssr: false,
@@ -190,7 +191,7 @@ export function SiteCreateForm({ companyId }: { companyId: string }) {
             <span
               className={`ml-2 text-xs ${error ? "text-(--danger)" : "text-(--ink-soft)"}`}
             >
-              {message}
+              {errorText(message)}
             </span>
           )}
         </div>
@@ -289,7 +290,7 @@ export function SiteEditCard({ site }: { site: Site }) {
             <span
               className={`ml-2 text-xs ${error ? "text-(--danger)" : "text-(--ink-soft)"}`}
             >
-              {message}
+              {errorText(message)}
             </span>
           )}
           {!hasPin && message === null && (

@@ -8,6 +8,7 @@ import { payInternAction, saveInternRateAction, voidInternPaymentAction } from "
 import { baht, parseMoney } from "../lib/types";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const field = "h-10 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)";
 const button = "inline-flex h-10 items-center justify-center gap-2 rounded-(--radius) bg-(--brand-navy) px-4 text-sm font-semibold text-white disabled:opacity-60";
@@ -51,7 +52,7 @@ export function InternPayForm({ employmentId, name, upTo, total }: { employmentI
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k1308")}</button>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </div>
   );
 }
@@ -69,7 +70,7 @@ export function VoidInternPayment({ id }: { id: string }) {
           if (window.confirm(tx.raw("k1309"))) run(() => voidInternPaymentAction({ id }));
         }}
       >{tx.raw("k1310")}</button>
-      {error && <span className="text-xs text-(--danger)">{error}</span>}
+      {error && <span className="text-xs text-(--danger)">{errorText(error)}</span>}
     </span>
   );
 }
@@ -86,7 +87,7 @@ export function InternRate({ initial }: { initial: number }) {
         <button type="button" className={button} disabled={busy || value === String(initial)} onClick={() => run(() => saveInternRateAction({ baht: Number(value) }))}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k1312")}</button>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </div>
   );
 }

@@ -102,3 +102,23 @@ describe("readTasksJson — ดึงพร้อมกันหลังบั�
     expect(db.reads).toBe(2);
   });
 });
+
+describe("งานเบื้องหลังกับหน้าจอใช้ชุดเดียวกัน", () => {
+  beforeEach(() => {
+    (globalThis as { __taskCache?: Map<string, unknown> }).__taskCache?.clear();
+    db.version = 1;
+    db.tasks = [{ id: "t1", title: "งานเดิม" }];
+    db.reads = 0;
+  });
+
+  it("ดึงพร้อมกันอ่านฐานข้อมูลครั้งเดียว และแก้สำเนาแล้วข้อความที่ส่งหน้าจอไม่เปลี่ยน", async () => {
+    const [a, b, json] = await Promise.all([readTasksCached("org"), readTasksCached("org"), readTasksJson("org")]);
+    expect(db.reads).toBe(1);
+    expect(a.tasks).not.toBe(b.tasks);
+    (a.tasks[0] as { title: string }).title = "ถูกแก้";
+    expect(b.tasks).toEqual(db.tasks);
+    expect(json.bodyFor(() => true)).toBe(JSON.stringify(db.tasks));
+    expect((await readTasksJson("org")).bodyFor(() => true)).toBe(JSON.stringify(db.tasks));
+    expect(db.reads).toBe(1);
+  });
+});

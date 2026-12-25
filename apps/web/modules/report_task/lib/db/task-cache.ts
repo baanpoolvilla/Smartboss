@@ -17,7 +17,9 @@ type Entry = { version: number; tasks: TaskCollection["tasks"]; json?: string[] 
 const g = globalThis as unknown as { __taskCache?: Map<string, Entry> };
 const cache = (g.__taskCache ??= new LruMap(300));
 /** กำลังอ่านอยู่ — เอาออกทันทีที่อ่านเสร็จ (ไม่ถือ Promise ของคำขอค้างไว้) */
-const loading = new Map<string, Promise<Entry>>();
+// บน globalThis เหมือน cache — Next แยกชุดโค้ดต่อเส้นทาง ตัวแปรในไฟล์จะมีหลายชุด
+const gl = globalThis as unknown as { __taskLoading?: Map<string, Promise<Entry>> };
+const loading = (gl.__taskLoading ??= new Map<string, Promise<Entry>>());
 
 /** บันทึกงานแล้วทุกแท็บดึงพร้อมกัน — อ่านฐานข้อมูลชุดเดียวใช้ร่วมกันต่อรุ่น */
 function loadEntry(orgId: string, version: number): Promise<Entry> {
@@ -37,13 +39,21 @@ function loadEntry(orgId: string, version: number): Promise<Entry> {
   return pending;
 }
 
-export async function readTasksCached(orgId: string): Promise<TaskCollection> {
+/** ชุดของเลขรุ่นปัจจุบัน — เลขรุ่นอ่าน "ก่อน" อ่านงานเสมอ */
+async function currentEntry(orgId: string): Promise<{ version: number; entry: Entry; json: string[] }> {
   const version = await readTasksVersion(orgId);
-  const hit = cache.get(orgId);
-  if (hit && hit.version === version) return { tasks: structuredClone(hit.tasks), version };
-  const fresh = await readTasks(orgId);
-  cache.set(orgId, { version, tasks: structuredClone(fresh.tasks) });
-  return fresh;
+  let entry = cache.get(orgId);
+  if (!entry || entry.version !== version) entry = await loadEntry(orgId, version);
+  return { version, entry, json: (entry.json ??= entry.tasks.map((t) => JSON.stringify(t))) };
+}
+
+/**
+ * สำเนาสร้างจากข้อความ JSON ที่จำไว้ (เร็วกว่า structuredClone ราว 2 เท่า — ระหว่างทำสำเนาเซิร์ฟเวอร์รับคำขออื่นไม่ได้ · TOR แถว 159)
+ * ได้ค่าเท่ากัน เพราะงานมาจาก jsonb อยู่แล้ว
+ */
+export async function readTasksCached(orgId: string): Promise<TaskCollection> {
+  const { version, json } = await currentEntry(orgId);
+  return { tasks: json.map((s) => JSON.parse(s) as TaskCollection["tasks"][number]), version };
 }
 
 /**
@@ -54,10 +64,7 @@ export async function readTasksCached(orgId: string): Promise<TaskCollection> {
 export async function readTasksJson(
   orgId: string,
 ): Promise<{ version: number; bodyFor: (visible: (task: TaskCollection["tasks"][number]) => boolean) => string }> {
-  const version = await readTasksVersion(orgId);
-  let entry = cache.get(orgId);
-  if (!entry || entry.version !== version) entry = await loadEntry(orgId, version);
+  const { version, entry, json } = await currentEntry(orgId);
   const { tasks } = entry;
-  const json = (entry.json ??= tasks.map((t) => JSON.stringify(t)));
   return { version, bodyFor: (visible) => `[${json.filter((_, i) => visible(tasks[i]!)).join(",")}]` };
 }

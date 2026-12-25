@@ -6,6 +6,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { api, json, type ListData } from "./api";
 import { fieldClass } from "./line-inbox";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 export function InboxSettings({ list, onChanged }: { list: ListData; onChanged: () => void }) {
   const tx = useOfficeUiTx();
@@ -29,7 +30,7 @@ export function InboxSettings({ list, onChanged }: { list: ListData; onChanged: 
 
   return (
     <div className="space-y-4 text-sm text-(--ink)">
-      {error && <p className="text-(--danger)">{error}</p>}
+      {error && <p className="text-(--danger)">{errorText(error)}</p>}
       <section className="space-y-2">
         <h3 className="font-semibold">{tx.raw("k630")}</h3>
         <p className="text-(--ink-soft)">{tx.raw("k631")}</p>

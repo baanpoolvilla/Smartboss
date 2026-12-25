@@ -262,7 +262,7 @@ export function NotificationBellPopover() {
                         className="text-[11px]"
                         style={!n.read ? { color: "var(--brand-green-dark)", fontWeight: 600 } : { color: "var(--ink-soft)" }}
                       >
-                        {relativeTime(n.createdAt)}
+                        {relativeTime(n.createdAt, tx.en)}
                       </span>
                     </div>
                   </div>

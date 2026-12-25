@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@smartboss/ui/components/button";
 import { importExistingBiometricAction, type ImportState } from "../../actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 const EMPTY: ImportState = {};
 
@@ -28,7 +29,7 @@ export function ImportExistingForm({ deviceId, deviceCode }: { deviceId: string;
             <Button type="submit" size="sm" disabled={pending} name="confirm" value="yes">{tx.raw("k135")}{state.candidates}{tx.raw("k54")}</Button>
           )}
         </div>
-        {state.error && <p className="text-(--danger)">{state.error}</p>}
+        {state.error && <p className="text-(--danger)">{errorText(state.error)}</p>}
         {state.dryRun === true && (
           <p className="text-(--ink-soft)">{tx.raw("k136")}{state.candidates}{tx.raw("k137")}</p>
         )}

@@ -47,6 +47,7 @@ import {
 } from "@/modules/maintenance/lib/pm-calendar";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { errorText } from "@/lib/error-text";
 
 /** สถานะ PM — สี/ไอคอน/คำอธิบาย (ตรรกะการตัดสินอยู่ที่ lib/pm-calendar.ts) */
 export const PM_STATUS: Record<
@@ -520,7 +521,7 @@ export function PmCalendar({
               ))
             )}
           </div>
-          {lockError && <p className="text-xs" style={{ color: "#B91C1C" }}>{lockError}</p>}
+          {lockError && <p className="text-xs" style={{ color: "#B91C1C" }}>{errorText(lockError)}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" disabled={lockPending || locking.dates.length === 0} onClick={() => saveLock(locking.dates)}>
               {lockPending ? tx.raw("saving") : tx("m398", { p0: String(locking.dates.length) })}

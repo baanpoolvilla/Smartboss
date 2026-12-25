@@ -8,6 +8,7 @@ import { linkOtWorkerAction } from "../actions";
 import { PersonPicker, type PickItem } from "./person-picker";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ใบ OT ที่พิมพ์ชื่อคนงานไว้ก่อน (ยังไม่มีในระบบ) — เลือกคนงานจริงเพื่อผูก
@@ -27,7 +28,7 @@ export function LinkWorkerPanel({ id, typedName, workers, optional = false }: { 
         <p className="mt-1 text-xs text-(--ink-soft)">{tx.raw("k416")}<b>&ldquo;{typedName}&rdquo;</b>{tx.raw("k417")}</p>
       </div>
       <PersonPicker label={tx.raw("k418")} placeholder={tx.raw("k419")} emptyText={tx.raw("k420")} items={workers} value={userId} onChange={setUserId} />
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button
         type="button"
         disabled={!userId || busy}

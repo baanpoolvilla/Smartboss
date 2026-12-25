@@ -28,6 +28,7 @@ import { Notice } from "./ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 /*
  * เงินสดย่อย (ผู้ใช้ 30/10/2569: "ใช้ยาก งง" → ปุ่มอยู่บนการ์ดของแต่ละคน + ปุ่ม ⓘ บอกว่าทำอะไร)
  *   ผู้ถือ:   − จ่ายเงิน = หน้าต่างเดียวสองแบบ (ผู้ใช้ 31/10/2569 "ทำทีเดียวกันเลย")
@@ -180,7 +181,7 @@ export function PettyHoldersButton({ people, holderIds }: { people: PettyHolderV
           <div className="flex flex-col gap-3">
             <Explain>{tx.raw("k720")}</Explain>
             <input className={field} placeholder={tx.raw("k721")} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={tx.raw("k722")} />
-            {error && <Notice tone="danger">{error}</Notice>}
+            {error && <Notice tone="danger">{errorText(error)}</Notice>}
             <ul className="max-h-[50vh] divide-y divide-(--line) overflow-y-auto rounded-(--radius) border border-(--line)">
               {shown.map((p) => {
                 const on = holds.has(p.userId);
@@ -402,10 +403,10 @@ function RequestPayForm({ holder, today, payable, onClose }: { holder: PettyHold
       </Field>
       {over && <Notice tone="warn">{tx.raw("k763")}{baht(holder.balance)}{tx.raw("k764")}</Notice>}
       <FilePicker role="slip" files={slips} onChange={setSlips} label={tx.raw("k765")} hint={tx.raw("k766")} today={today} />
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {similar && (
         <div className="flex flex-col gap-2 rounded-(--radius) border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <span>{similar}</span>
+          <span>{errorText(similar)}</span>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={ghost} onClick={() => setSimilar(null)}>{tx.raw("k767")}</button>
             <button type="button" className={primary} disabled={busy} onClick={() => pay(true)}>{tx.raw("k768")}</button>
@@ -586,7 +587,7 @@ function SpendForm({ balance, today, taxSettings, onClose }: { balance: number; 
             }
           }}
         />
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
         <div className="flex justify-end gap-2 border-t border-(--line) pt-3">
           <SaveButtons busy={busy} disabled={!ready} label={tx.raw("k816")} onClose={onClose} onSave={() => run(() => addPettySpendAction({ title, category, amount: value, spentOn, attachments: files, vatIncluded, whtPercent, payeeName, payeeKind, noReceipt: noBill ? { date: spentOn, seller: nrSeller, sellerAddress: "", reason: nrReason, items: [{ item: title, amount: value }] } : undefined }))} />
         </div>
@@ -649,7 +650,7 @@ function RequestTopupModal({ holder, onClose }: { holder: PettyHolderView; onClo
         <Field label={tx.raw("k832")} required={countedValue === null}>
           <input className={field} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k833")} />
         </Field>
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
       </div>
     </Modal>
   );
@@ -692,7 +693,7 @@ function IncomeModal({ holder, today, onClose }: { holder: PettyHolderView; toda
           <input className={field} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k842")} />
         </Field>
         <FilePicker role="evidence" files={files} onChange={setFiles} label={tx.raw("k843")} today={today} />
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
       </div>
     </Modal>
   );
@@ -731,7 +732,7 @@ function TopUpModal({ holder, today, onClose }: { holder: PettyHolderView; today
           <input className={field} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k851")} />
         </Field>
         <FilePicker role="slip" files={files} onChange={setFiles} label={tx.raw("k852")} hint={tx.raw("k853")} today={today} />
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
       </div>
     </Modal>
   );
@@ -774,7 +775,7 @@ function AdjustModal({ holder, onClose }: { holder: PettyHolderView; onClose: ()
         <Field label={tx.raw("k862")} required>
           <input className={field} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k863")} />
         </Field>
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
       </div>
     </Modal>
   );
@@ -796,7 +797,7 @@ export function PendingTopupRow({ item, canDecide, isMine, waitingFor, today }: 
           {thaiDateTime(item.at, tx.raw("lang") === "en")} · {item.note} · <span className="font-medium">{tx.raw("k865")}{waitingFor}{tx.raw("k866")}</span>
         </div>
         <div className="mt-1.5 max-w-md"><TopupBasis item={item} /></div>
-        {error && !open && <div className="mt-1 text-xs text-red-700">{error}</div>}
+        {error && !open && <div className="mt-1 text-xs text-red-700">{errorText(error)}</div>}
       </div>
       <div className="flex gap-2">
         {canDecide && (
@@ -857,7 +858,7 @@ function ApproveTopupModal({ item, today, onClose }: { item: PettyTopupItem; tod
         <Field label={tx.raw("k883")}>
           <input className={field} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
       </div>
     </Modal>
   );
@@ -878,7 +879,7 @@ function RejectTopupModal({ item, onClose }: { item: PettyTopupItem; onClose: ()
         <Field label={tx.raw("k887")} required>
           <input className={field} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k888")} />
         </Field>
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
       </div>
     </Modal>
   );
@@ -909,7 +910,7 @@ export function VoidPettyButton({ id }: { id: string }) {
           })
         }
       >{tx.raw("k892")}</button>
-      {error && <span className="w-full text-xs text-red-700">{error}</span>}
+      {error && <span className="w-full text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }
@@ -947,7 +948,7 @@ export function ReviewSpendButtons({ id }: { id: string }) {
           <button type="button" disabled={busy} onClick={() => setRejecting(false)} className="h-9 px-2 text-sm text-(--ink-soft)">{tx.raw("k898")}</button>
         </div>
       )}
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }
@@ -980,7 +981,7 @@ export function MoneyBackButton({ id }: { id: string }) {
         }
       >{tx.raw("k903")}</button>
       <button type="button" disabled={busy} onClick={() => setOpen(false)} className="h-9 px-2 text-sm text-(--ink-soft)">{tx.raw("k904")}</button>
-      {error && <span className="w-full text-xs text-red-700">{error}</span>}
+      {error && <span className="w-full text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }
@@ -1013,7 +1014,7 @@ export function WriteOffButton({ id }: { id: string }) {
         }
       >{tx.raw("k908")}</button>
       <button type="button" disabled={busy} onClick={() => setOpen(false)} className="h-9 px-2 text-sm text-(--ink-soft)">{tx.raw("k909")}</button>
-      {error && <span className="w-full text-xs text-red-700">{error}</span>}
+      {error && <span className="w-full text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }

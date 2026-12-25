@@ -10,6 +10,7 @@ import type { TimeEvent, TimeEventOrigin } from "../lib/api";
 import { labelNow } from "@/lib/area-tx/core";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
+import { errorText } from "@/lib/error-text";
 
 // ssr: false เท่านั้น — leaflet อ่าน window ตอนโหลดโมดูล (ดู app/m/today.tsx)
 const OriginMap = dynamic(() => import("./origin-map").then((m) => m.OriginMap), {
@@ -103,7 +104,7 @@ export function TimeEventOriginDialog({
             <p className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("k304")}</p>
           ) : current.error || !current.origin ? (
             <p className="rounded-(--radius) bg-(--bg-soft) p-4 text-center text-sm text-(--ink-soft)">
-              {current.error ?? tx.raw("k305")}
+              {errorText(current.error) ?? tx.raw("k305")}
             </p>
           ) : (
             <OriginDetail origin={current.origin} />

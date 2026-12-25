@@ -5,6 +5,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { inputClass } from "@/modules/hr/components/ui";
 import { reviewCheckinAction } from "./actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ปุ่มจัดการรายการลงเวลาผิดปกติหนึ่งแถว
@@ -68,7 +69,7 @@ export function ReviewButtons({
             {busy ? tx.raw("k9") : tx.raw("k10")}
           </Button>
         </div>
-        {error && <p className="text-xs text-(--danger)">{error}</p>}
+        {error && <p className="text-xs text-(--danger)">{errorText(error)}</p>}
       </div>
     );
   }
@@ -81,7 +82,7 @@ export function ReviewButtons({
           {busy ? tx.raw("k9") : mode === "counted" ? tx.raw("k12") : tx.raw("k13")}
         </Button>
       </div>
-      {error && <p className="text-xs text-(--danger)">{error}</p>}
+      {error && <p className="text-xs text-(--danger)">{errorText(error)}</p>}
     </div>
   );
 }

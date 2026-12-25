@@ -9,6 +9,7 @@ import { markPayrollAction } from "../actions";
 import { baht, thaiDate } from "../lib/types";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 export interface PayrollItem {
   id: string;
@@ -87,7 +88,7 @@ export function PayrollForm({ period, periodLabel, pays, deducts }: { period: st
     <div className="flex flex-col gap-4">
       {table(tx.raw("k1317"), tx.raw("k1318"), pays, payIds, setPayIds, payTotal, "+")}
       {table(tx.raw("k1319"), tx.raw("k1320"), deducts, deductIds, setDeductIds, deductTotal, "−")}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {done && <Notice tone="ok">{done}</Notice>}
       <button type="button" onClick={save} disabled={busy || (payIds.size === 0 && deductIds.size === 0)} className="inline-flex h-12 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-base font-semibold text-white hover:brightness-95 disabled:opacity-50">
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k1321")}{periodLabel}{tx.raw("k1322")}</button>

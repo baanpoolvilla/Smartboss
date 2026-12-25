@@ -5,6 +5,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { inputClass } from "@/modules/hr/components/ui";
 import { deleteLeaveTypeAction } from "../../actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ลบประเภทการลาออกจากรายการ — ถามยืนยันในที่เดิมก่อน เพราะกดแล้วพนักงานเลือกประเภทนี้ไม่ได้ทันที
@@ -69,7 +70,7 @@ export function DeleteLeaveTypeButton({
           setError(null);
         }}
       >{tx.raw("k8")}</Button>
-      {error && <span className="basis-full text-(--danger)">{error}</span>}
+      {error && <span className="basis-full text-(--danger)">{errorText(error)}</span>}
     </span>
   );
 }
@@ -119,7 +120,7 @@ export function MoveLeftoverEntries({
       >
         {busy ? tx.raw("k169") : tx.raw("k170")}
       </Button>
-      {error && <span className="basis-full text-(--danger)">{error}</span>}
+      {error && <span className="basis-full text-(--danger)">{errorText(error)}</span>}
     </span>
   );
 }

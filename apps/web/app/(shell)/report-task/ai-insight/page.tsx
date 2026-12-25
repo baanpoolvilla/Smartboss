@@ -25,6 +25,7 @@ import {
   SEVERITY_CLASS,
 } from "@/modules/report_task/components/dashboard/ai-insight-shared";
 import { useReportPagesTx } from "@/lib/area-tx/report-pages";
+import { errorText } from "@/lib/error-text";
 
 export default function AiInsightDetailPage() {
   const tx = useReportPagesTx();
@@ -117,7 +118,7 @@ export default function AiInsightDetailPage() {
         </CardHeader>
 
         <CardContent className="flex flex-col gap-3 pt-3">
-          {error && <p className="text-[12px] text-[var(--chart-red-dark)]">{error}</p>}
+          {error && <p className="text-[12px] text-[var(--chart-red-dark)]">{errorText(error)}</p>}
 
           {result && result.stats.length > 0 && (
             <div className="flex flex-col gap-1.5">

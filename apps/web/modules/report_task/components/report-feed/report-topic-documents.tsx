@@ -12,6 +12,7 @@ import { attachmentKind } from "@/modules/report_task/lib/report-attachment-kind
 import type { CompanyFile } from "@prisma/client";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { useReportFeedTx } from "@/lib/area-tx/report-feed";
+import { errorText } from "@/lib/error-text";
 
 /**
  * The room's permanent file library (company-files) — a separate pool from
@@ -96,7 +97,7 @@ export function ReportTopicDocuments({
         />
       </div>
 
-      {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+      {error && <p className="text-xs text-red-600 mb-2">{errorText(error)}</p>}
 
       {files === null ? (
         <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k465")}</p>

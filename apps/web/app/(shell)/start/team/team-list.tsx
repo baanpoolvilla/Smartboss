@@ -9,6 +9,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { DateSelects } from "@/components/date-selects";
 import { addToClockAction, confirmTeamAction, savePersonAction } from "../setup-actions";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 const input = "h-11 w-full min-w-0 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
 
@@ -87,7 +88,7 @@ function EditPerson({ person, departments, headOfDept, onClose }: { person: Pers
         </label>
       )}
       <DateSelects label={tx.raw("k276")} value={f.hiredOn} onChange={(hiredOn) => setF((v) => ({ ...v, hiredOn }))} text={{ day: tx.raw("k150"), month: tx.raw("k277"), year: tx.raw("k278") }} testid="team-hired" />
-      {error && <p role="alert" className="m-0 text-sm text-red-600" data-testid="team-error">{error}</p>}
+      {error && <p role="alert" className="m-0 text-sm text-red-600" data-testid="team-error">{errorText(error)}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy} className="h-11" data-testid="team-save">
           {busy ? tx.raw("k279") : tx.raw("k26")}
@@ -181,7 +182,7 @@ export function TeamList({ data }: { data: TeamData }) {
           </li>
         ))}
       </ul>
-      {error && <p role="alert" className="m-0 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="m-0 text-sm text-red-600">{errorText(error)}</p>}
       {waiting.length > 0 && (
         <Button type="button" disabled={busy || editing !== null} onClick={() => act(() => confirmTeamAction(waiting.map((p) => p.id)), tx.raw("k302"))} className="h-12 w-full text-base sm:w-auto sm:self-start sm:px-8" data-testid="team-confirm">
           {busy ? tx.raw("k279") : waiting.length === 1 ? tx.raw("k303") : tx("k304", { p0: String(waiting.length) })}

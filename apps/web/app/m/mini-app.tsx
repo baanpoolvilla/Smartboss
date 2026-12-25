@@ -10,6 +10,7 @@ import { Today } from "./today";
 import { useMiniTabs } from "./use-mini-tabs";
 import { PasswordInput } from "@/components/password-input";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ตัวควบคุมตัวตนของ Mini App
@@ -496,7 +497,7 @@ function CredentialForm({
         />
       )}
 
-      {error && <p className="text-sm text-(--danger)">{error}</p>}
+      {error && <p className="text-sm text-(--danger)">{errorText(error)}</p>}
 
       <button type="submit" disabled={pending} className={primaryButtonClass}>
         {pending ? tx.raw("k407") : submitLabel}

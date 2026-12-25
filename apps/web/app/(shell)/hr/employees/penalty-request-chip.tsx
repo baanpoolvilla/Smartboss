@@ -8,6 +8,7 @@ import type { PenaltyEvidence } from "@/modules/report_task/lib/penalty-evidence
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 /**
  * ชิป "ไม่ส่งรายงานประจำวัน -2 ×14" ที่กดได้ — แทนที่ span เดิมของหมวด
  * report_missed/report_late เท่านั้น (หมวดอื่นยังเป็นชิปธรรมดา ไม่ใช่ทุกหมวด
@@ -298,7 +299,7 @@ export function PenaltyRequestDialog({
           />
         </label>
 
-        {error && <p className="text-sm" style={{ color: "var(--danger)" }}>{error}</p>}
+        {error && <p className="text-sm" style={{ color: "var(--danger)" }}>{errorText(error)}</p>}
       </div>
     </Modal>
   );

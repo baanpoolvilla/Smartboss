@@ -6,6 +6,7 @@ import { Field, inputClass } from "@/modules/hr/components/ui";
 import { setDayOffQuotaAction, type QuotaState } from "../../actions";
 import type { DayOffQuotaSource } from "@/lib/day-off-quota";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const EMPTY: QuotaState = {};
 
@@ -109,7 +110,7 @@ export function DayOffQuotaForm({
           </Button>
         )}
       </div>
-      {state.error && <p className="text-sm text-(--danger)">{state.error}</p>}
+      {state.error && <p className="text-sm text-(--danger)">{errorText(state.error)}</p>}
       {state.ok && (
         <p className="text-sm text-(--ink-soft)">
           {state.cleared
@@ -131,7 +132,7 @@ export function LegacyStandingNotice({ employmentId, standing }: { employmentId:
       <input type="hidden" name="scope" value="standing" />
       <span>{tx.raw("k581")}{standing}{tx.raw("k582")}{standing}{tx.raw("k583")}</span>
       <Button type="submit" size="sm" variant="outline" disabled={pending}>{tx.raw("k584")}</Button>
-      {state.error && <span className="text-(--danger)">{state.error}</span>}
+      {state.error && <span className="text-(--danger)">{errorText(state.error)}</span>}
     </form>
   );
 }
@@ -159,7 +160,7 @@ export function InternWeeklyForm({ employmentId, weekly, daysPerWeek }: { employ
           {pending ? tx.raw("k576") : tx.raw("k156")}
         </Button>
         {state.ok && state.scope === "weekly" && <span className="text-sm text-(--ink-soft)">{tx.raw("k477")}</span>}
-        {state.error && <span className="text-sm text-(--danger)">{state.error}</span>}
+        {state.error && <span className="text-sm text-(--danger)">{errorText(state.error)}</span>}
       </div>
     </form>
   );

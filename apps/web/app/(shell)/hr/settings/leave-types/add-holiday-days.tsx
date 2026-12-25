@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { addHolidayPersonGrantAction } from "../../actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 /**
  * "+ เพิ่มวัน" ในตารางยอด Holiday รายคน — HR เพิ่มวันให้คนหนึ่ง (เช่นวันหยุดก่อนเริ่มนับที่ยังไม่ได้ใช้)
@@ -43,7 +44,7 @@ export function AddHolidayDays({ leaveTypeId, employmentId, name, month }: { lea
         />
       </label>
       <p className="text-(--ink-soft)">{tx.raw("k155")}</p>
-      {error && <p className="text-(--tone-danger)">{error}</p>}
+      {error && <p className="text-(--tone-danger)">{errorText(error)}</p>}
       <div className="flex gap-2">
         <button
           type="button"

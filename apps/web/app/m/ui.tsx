@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /** เปิดหน้าเต็มของเว็บจาก Mini App (mini-app.tsx openPage) */
 export type OpenPage = (path: string) => void;
@@ -23,7 +24,7 @@ export function LoadState({ error, loading, onRetry }: { error: string | null; l
   if (error) {
     return (
       <div className="flex flex-col items-start gap-2">
-        <p role="alert" className="text-sm text-(--danger)">{error}</p>
+        <p role="alert" className="text-sm text-(--danger)">{errorText(error)}</p>
         <button type="button" onClick={onRetry} className="h-11 rounded-(--radius) border border-(--line) px-4 text-sm font-semibold">{tx.raw("k380")}</button>
       </div>
     );

@@ -213,7 +213,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
   // ตัวหนังสือสีอย่างเดียว ไม่มีจุด ไม่มีพื้น (ผู้ใช้ 8/11/2569 "เอาจุดออกและให้เหลือแค่ตัวหนังสือ" — เดิม 21/10 เป็นจุดสีอย่างเดียว)
   const priorityPill = (
     <span
-      title={`${pillKind}: ${pillMeta.label}`}
+      title={`${pillKind}: ${tx.label(pillMeta.label)}`}
       className="shrink-0 whitespace-nowrap text-[10px] font-semibold leading-none"
       style={{ color: `color-mix(in srgb, ${pillMeta.accentColor} var(--pill-ink-mix, 62%), var(--mix-ink, black))` }}
     >
@@ -557,10 +557,10 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           {task.recurrence && (
             <span
               className="inline-flex items-center gap-0.5 h-5 rounded-md px-1.5 text-[10px] font-semibold bg-violet-100 text-violet-700 whitespace-nowrap dark:bg-violet-950/60 dark:text-violet-300"
-              title={tx("k273", { p0: String(describeRule(task.recurrence.rule)) })}
+              title={tx("k273", { p0: String(describeRule(task.recurrence.rule, tx.en)) })}
             >
               <Repeat className="h-2.5 w-2.5" />
-              {freqLabel(task.recurrence.rule)}{tx.raw("k274")}{task.recurrence.occurrence}
+              {tx.label(freqLabel(task.recurrence.rule))}{tx.raw("k274")}{task.recurrence.occurrence}
               {(() => {
                 const total = totalOccurrences(task.recurrence.rule);
                 return total ? `/${total}` : "";

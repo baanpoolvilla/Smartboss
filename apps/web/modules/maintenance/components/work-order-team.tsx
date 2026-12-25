@@ -17,6 +17,7 @@ import {
   updateWorkOrderTeamAction,
 } from "@/app/(shell)/maintenance/work-orders/team-actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 export function WoTeamEditButton({
   id,
@@ -93,7 +94,7 @@ export function WoTeamEditButton({
             )}
             {error && (
               <p className="rounded-md bg-red-50 px-2.5 py-2 text-xs text-red-700" role="alert" data-testid="team-error">
-                {error}
+                {errorText(error)}
               </p>
             )}
             <div className="flex justify-end gap-2">

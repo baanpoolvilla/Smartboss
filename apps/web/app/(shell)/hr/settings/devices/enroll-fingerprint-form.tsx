@@ -6,6 +6,7 @@ import { Field, inputClass } from "@/modules/hr/components/ui";
 import { FINGER_CONSENT_TEXT } from "@/modules/daily_worker/lib/consent";
 import { requestEnrollmentAction, type EnrollState } from "../../actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 const EMPTY: EnrollState = {};
 
@@ -99,7 +100,7 @@ export function EnrollFingerprintForm({
         </div>
       </form>
 
-      {state.error && <p className="mt-2 text-sm text-(--danger)">{state.error}</p>}
+      {state.error && <p className="mt-2 text-sm text-(--danger)">{errorText(state.error)}</p>}
 
       {state.ok && (
         <div className="mt-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm">

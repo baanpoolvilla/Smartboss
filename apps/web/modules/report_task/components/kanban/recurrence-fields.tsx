@@ -18,6 +18,7 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { usePenaltySettingsStore } from "@/modules/report_task/store/penalty-settings-store";
 import type { TaskRecurrenceRule } from "@/modules/report_task/types";
 import { useBoardTx } from "@/lib/area-tx/board";
+import { errorText } from "@/lib/error-text";
 
 /** ค่าเริ่มต้นตอนเปิดสวิตช์ทำซ้ำ — รายเดือน วันเดียวกับวันเริ่มต้น ครบ 12 ครั้ง */
 export function defaultRecurrenceRule(anchor: string): TaskRecurrenceRule {
@@ -256,7 +257,7 @@ export function RecurrencePreview({ rule, dueTime, fromOccurrence = 1 }: { rule:
             {describeRule(rule, tx.en)}
             {dueTime ? tx("k275", { p0: String(dueTime) }) : ""}
           </p>
-          <p className="text-xs text-[var(--ink-soft)]">{error ?? describeEnd(rule, tx.en)}</p>
+          <p className="text-xs text-[var(--ink-soft)]">{errorText(error) ?? describeEnd(rule, tx.en)}</p>
         </div>
       </div>
       {dates.length > 0 && (

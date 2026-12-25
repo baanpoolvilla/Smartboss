@@ -38,13 +38,13 @@ interface AppTile {
   locked?: boolean;
 }
 
-function thaiToday(): string {
-  return new Intl.DateTimeFormat("th-TH", {
+function thaiToday(en: boolean): string {
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
-    calendar: "buddhist",
+    calendar: en ? "gregory" : "buddhist",
   }).format(new Date());
 }
 
@@ -200,7 +200,7 @@ export default async function HomePage() {
       <header className="mb-8 text-center sm:mb-10">
         <h1 className="text-2xl font-semibold text-(--ink)">{tx.raw("k159")}{firstName}
         </h1>
-        <p className="mt-1 text-sm text-(--ink-soft)">{thaiToday()}</p>
+        <p className="mt-1 text-sm text-(--ink-soft)">{thaiToday(tx.en)}</p>
       </header>
 
       {/* เริ่มต้นใช้งาน / วันแรกของคุณ (13/12/2569) */}

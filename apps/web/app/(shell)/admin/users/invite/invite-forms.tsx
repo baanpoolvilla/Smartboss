@@ -8,7 +8,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { SectionCard, inputClass, selectClass } from "@/modules/admin/components/ui";
 import { createInviteLinkAction, inviteByEmailAction, resendInviteAction, revokeInviteAction } from "./actions";
 import type { EmailInviteResult } from "@/modules/admin/data/invites";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 interface RoleOption {
@@ -28,7 +28,7 @@ interface InviteRow {
   expiresAt: string;
 }
 
-const thDate = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
+const thDate = (iso: string, en: boolean) => new Date(iso).toLocaleDateString(en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 const STATUS_TEXT: Record<EmailInviteResult["status"], string> = {
   sent: "k721",
   dev: "k722",
@@ -86,6 +86,7 @@ function RolePicker({ roles, value, onChange }: { roles: RoleOption[]; value: st
 export function InviteForms({ roles, departments, invites }: { roles: RoleOption[]; departments: { id: string; name: string }[]; invites: InviteRow[] }) {
   const tr = useOfficeUiTx();
   const tx = useTranslations("people.ui");
+  const en = useLocale() === "en";
   const [tab, setTab] = useState<"link" | "email">("link");
   const [role, setRole] = useState(roles.find((r) => r.code === "STAFF")?.code ?? roles[0]?.code ?? "");
   const [dept, setDept] = useState("");
@@ -237,7 +238,7 @@ export function InviteForms({ roles, departments, invites }: { roles: RoleOption
                 <span className="font-semibold text-(--ink)">{i.kind === "email" ? i.email : tx("k749", { p0: String(i.uses), p1: String(i.maxUses) })}</span>
                 <span className="text-(--ink-soft)">
                   · {i.roleLabel}
-                  {i.departmentName ? ` · ${i.departmentName}` : ""}{tx.raw("k750")}{thDate(i.expiresAt)}
+                  {i.departmentName ? ` · ${i.departmentName}` : ""}{tx.raw("k750")}{thDate(i.expiresAt, en)}
                 </span>
                 <span className="ml-auto flex gap-1">
                   {i.kind === "email" && (

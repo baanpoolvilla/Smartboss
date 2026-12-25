@@ -49,7 +49,7 @@ export function AttachmentPicker({
             rememberOriginal(up.url, file);
             return up;
           } catch (err) {
-            toast.error(err instanceof Error ? err.message : tx.raw("k90"));
+            toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k90"));
             return null;
           }
         })
@@ -78,7 +78,7 @@ export function AttachmentPicker({
         setUploading((n) => n - 1);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : tx.raw("k91"));
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k91"));
     }
   }
 

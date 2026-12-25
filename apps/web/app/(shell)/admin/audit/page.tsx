@@ -45,7 +45,7 @@ export default async function AdminAuditPage() {
                 )}
               </div>
               <span className="shrink-0 text-[11px] text-(--ink-soft)">
-                {new Intl.DateTimeFormat("th-TH", {
+                {new Intl.DateTimeFormat(tx.en ? "en-GB" : "th-TH", {
                   dateStyle: "short",
                   timeStyle: "short",
                 }).format(l.createdAt)}

@@ -911,7 +911,7 @@ export function TaskDetailSheet({
         const att = await uploadTaskAttachment(file, viewingAsUserId);
         uploaded.push({ ...att, role });
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : tx.raw("k13"));
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k13"));
       }
     }
     addAttachments(task.id, uploaded);
@@ -1028,7 +1028,7 @@ export function TaskDetailSheet({
         const att = await uploadTaskAttachment(file, viewingAsUserId);
         setCommentAttachments((prev) => [...prev, att]);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : tx.raw("k13"));
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k13"));
       }
     }
     setCommentUploading(false);
@@ -1262,11 +1262,11 @@ export function TaskDetailSheet({
                 disabled={!canEditMain}
               >
                 <SelectTrigger className="w-full" title={!canEditMain ? lockedTitle : undefined}>
-                  <SelectValue>{priorityMeta[task.priority]?.label}</SelectValue>
+                  <SelectValue>{tx.label(priorityMeta[task.priority]?.label)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {taskPriorityOrder.map((p) => (
-                    <SelectItem key={p} value={p}>{priorityMeta[p].label}</SelectItem>
+                    <SelectItem key={p} value={p}>{tx.label(priorityMeta[p].label)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -1640,7 +1640,7 @@ export function TaskDetailSheet({
               {isSoloProjectTask(task) && (
                 <p className="m-0 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-soft)]" data-testid="solo-project-hint">
                   <SoloProjectBadge task={task} />
-                  {SOLO_PROJECT_HINT.replace(/^งานส่วนตัวในโปรเจกต์ /, "")}
+                  {tx.en ? tx.label(SOLO_PROJECT_HINT) : SOLO_PROJECT_HINT.replace(/^งานส่วนตัวในโปรเจกต์ /, "")}
                 </p>
               )}
               <Separator />

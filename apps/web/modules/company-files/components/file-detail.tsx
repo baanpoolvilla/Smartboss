@@ -22,6 +22,7 @@ import type { CompanyFile, CompanyFileVersion, CompanyFileShareLink } from "@pri
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { FilePreview } from "@/components/file-preview/file-preview";
 import { useFilesTx } from "@/lib/area-tx/files";
+import { errorText } from "@/lib/error-text";
 
 export function FileDetail({
   file,
@@ -149,7 +150,7 @@ export function FileDetail({
           </div>
         )}
 
-        {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
+        {error && <p className="text-sm text-red-600 mt-3">{errorText(error)}</p>}
         {viewing && <FilePreview file={{ url: file.storageKey, name: file.name, size: file.size }} onClose={() => setViewing(false)} />}
       </Card>
 

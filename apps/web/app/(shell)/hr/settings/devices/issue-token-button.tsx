@@ -5,6 +5,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { formatDateTime } from "@/modules/hr/lib/labels";
 import { issueDeviceTokenAction, type IssueTokenState } from "../../actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 const EMPTY: IssueTokenState = {};
 
@@ -41,7 +42,7 @@ export function IssueTokenButton({ deviceId }: { deviceId: string }) {
         </Button>
       </form>
 
-      {state.error && <p className="text-xs text-(--danger)">{state.error}</p>}
+      {state.error && <p className="text-xs text-(--danger)">{errorText(state.error)}</p>}
 
       {state.token && (
         <div className="max-w-md rounded-(--radius) border border-(--line) bg-(--bg-soft) p-2">

@@ -83,7 +83,7 @@ export default async function MyWorkPage() {
                   className="flex items-center justify-between gap-3 rounded-(--radius) border border-(--line) px-3 py-2 text-sm transition-colors hover:bg-(--bg-soft)"
                 >
                   <span className="min-w-0 flex-1 truncate text-(--ink)">{t.title}</span>
-                  <span className="shrink-0 text-xs text-(--ink-soft)">{t.dueDate ? formatThaiDate(t.dueDate) : tx.raw("k31")}</span>
+                  <span className="shrink-0 text-xs text-(--ink-soft)">{t.dueDate ? formatThaiDate(t.dueDate, true, tx.en) : tx.raw("k31")}</span>
                 </Link>
               ))}
             </div>

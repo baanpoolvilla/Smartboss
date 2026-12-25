@@ -9,6 +9,7 @@ import { decidePileupAction, mergePileupAction, type MergeScore } from "@/app/(s
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 export interface PileupRoundView {
   id: string;
   code: string;
@@ -61,7 +62,7 @@ export function PmPileupCard({
     start(async () => {
       setMsg(null);
       const r = await mergePileupAction({ pmId, woIds: rounds.map((x) => x.id), dueDate: due, score, note });
-      setMsg(r.error ?? tx("m481", { p0: String(r.code) }));
+      setMsg(errorText(r.error) ?? tx("m481", { p0: String(r.code) }));
     });
 
   return (

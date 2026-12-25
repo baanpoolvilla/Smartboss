@@ -9,6 +9,7 @@ import { WORKER_OT_PRESETS, baht, hoursText, multText, otCalc, parseMoney, parse
 import { parseDayHours } from "@/modules/daily_worker/lib/types";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 
@@ -111,7 +112,7 @@ export function SetOtAmountPanel({
           </label>
         </>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button
         type="button"
         disabled={busy || result === null || result <= 0}

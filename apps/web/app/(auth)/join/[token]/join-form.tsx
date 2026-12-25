@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@smartboss/ui/components/button";
 import { PasswordInput } from "@/components/password-input";
 import { DateSelects } from "@/components/date-selects";
+import { errorText } from "@/lib/error-text";
 
 const input = "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
 
@@ -103,7 +104,7 @@ export function JoinForm({
         {t("confirm")}
         <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} required className={input} autoComplete="new-password" data-testid="join-confirm" />
       </label>
-      {error && <p className="m-0 text-sm text-red-600" role="alert" data-testid="join-error">{error}</p>}
+      {error && <p className="m-0 text-sm text-red-600" role="alert" data-testid="join-error">{errorText(error)}</p>}
       <Button type="submit" disabled={busy} className="mt-1 h-11" data-testid="join-submit">
         {busy ? t("creating") : t("submit")}
       </Button>

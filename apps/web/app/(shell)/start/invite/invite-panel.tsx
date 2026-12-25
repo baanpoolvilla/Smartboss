@@ -9,6 +9,7 @@ import type { Rights } from "@/lib/onboarding/rights";
 import { RightsList } from "@/components/shell/rights-list";
 import { createStartLinkAction } from "../setup-actions";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 const card = "rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-6";
 
@@ -104,7 +105,7 @@ function TeamLink({ data }: { data: InviteData }) {
           {busy ? tx.raw("k234") : data.openTeamLinks > 0 ? tx.raw("k235") : tx.raw("k236")}
         </Button>
       )}
-      {error && <p role="alert" className="m-0 mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="m-0 mt-2 text-sm text-red-600">{errorText(error)}</p>}
       {data.staffRights && (
         <details className="mt-3" data-testid="start-staff-rights">
           <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-(--brand-navy)">{tx.raw("k237")}</summary>
@@ -163,7 +164,7 @@ function LeadLink({ data, only }: { data: InviteData; only?: string[] }) {
           <p className="m-0 mt-2 text-sm text-(--ink-soft)">{tx.raw("k244")}</p>
         </>
       )}
-      {error && <p role="alert" className="m-0 mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="m-0 mt-2 text-sm text-red-600">{errorText(error)}</p>}
     </section>
   );
 }

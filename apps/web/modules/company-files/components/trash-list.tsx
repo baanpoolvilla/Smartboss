@@ -13,6 +13,7 @@ import {
   type TrashRow,
 } from "@/modules/company-files/data/files";
 import { useFilesTx } from "@/lib/area-tx/files";
+import { errorText } from "@/lib/error-text";
 
 export function TrashList({ items }: { items: TrashRow[] }) {
   const tx = useFilesTx();
@@ -47,7 +48,7 @@ export function TrashList({ items }: { items: TrashRow[] }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-600">{errorText(error)}</p>}
       {items.map((it) => (
         <Card key={`${it.kind}-${it.id}`} className="p-3 flex items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-(--radius) bg-(--bg-soft)">

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ตั้งค่า "เตือนลงบิลค่าใช้จ่าย" แบบอ่านง่าย (ผู้ใช้ 18/11/2569 "งง ทำไมใช้ยากจัง" · mockup Bj91zJ7eiZCxXbW6dnUDat)
@@ -329,7 +330,7 @@ export function ExpenseTrackingForm({
           {pending ? tx.raw("saving") : tx.raw("m300")}
         </button>
         {saved && <span className="text-xs font-semibold text-(--tone-ok)">{saved}</span>}
-        {error && <span className="text-xs text-(--danger)">{error}</span>}
+        {error && <span className="text-xs text-(--danger)">{errorText(error)}</span>}
       </div>
     </div>
   );

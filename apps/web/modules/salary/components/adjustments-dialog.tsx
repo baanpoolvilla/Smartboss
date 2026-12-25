@@ -12,6 +12,7 @@ import { useRun } from "./use-run";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 export interface ReviewPerson {
   employmentId: string;
   name: string;
@@ -123,7 +124,7 @@ export function AdjustmentsDialog({
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-(--line) px-5 py-3">
-              {error && <span className="mr-auto text-sm text-red-700">{error}</span>}
+              {error && <span className="mr-auto text-sm text-red-700">{errorText(error)}</span>}
               <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>
                 {submit ? tx.raw("k80") : tx.raw("k116")}
               </button>
@@ -202,7 +203,7 @@ function AdjustmentRow({ a, ctx, editable, items }: { a: Adjustment; ctx: { runI
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k212")}</button>
         </div>
-        {error && <span className="text-xs text-red-700 sm:col-span-4">{error}</span>}
+        {error && <span className="text-xs text-red-700 sm:col-span-4">{errorText(error)}</span>}
       </li>
     );
   }
@@ -214,7 +215,7 @@ function AdjustmentRow({ a, ctx, editable, items }: { a: Adjustment; ctx: { runI
           <strong className="text-(--ink)">{a.label}</strong>
         </div>
         <div className="text-xs text-(--ink-soft)">{a.reason}{a.byName ? tx("k215", { p0: String(a.byName) }) : ""}</div>
-        {error && <div className="text-xs text-red-700">{error}</div>}
+        {error && <div className="text-xs text-red-700">{errorText(error)}</div>}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <span className={`text-sm font-semibold tabular-nums ${a.kind === "earning" ? "text-emerald-800" : "text-red-800"}`}>{a.kind === "earning" ? "+" : "−"}{fmtBaht(a.amount)}</span>
@@ -300,7 +301,7 @@ function AddRow({ ctx, items, onDone }: { ctx: { runId: string; employmentId: st
           }
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}{tx.raw("k184")}</button>
-        {error && <span className="text-xs text-red-700">{error}</span>}
+        {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
       </div>
     </div>
   );

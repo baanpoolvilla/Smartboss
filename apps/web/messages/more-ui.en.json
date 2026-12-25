@@ -1,5 +1,6 @@
 {
   "more-ui": {
+    "dueRace": "Due date request for \"{p0}\": {p1} already decided ({p2}). Your decision was not saved.",
     "k1": "Edit from the project list page",
     "k2": "Not saved yet (cannot reach the server). The system keeps retrying. If you close the page, saving continues next time you open it.",
     "k3": "Someone else edited tasks at the same time. Loading the latest data; your latest change may not have been saved.",

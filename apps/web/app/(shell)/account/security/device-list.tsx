@@ -6,6 +6,7 @@ import { Monitor, Smartphone } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { revokeOtherSessionsAction, revokeSessionAction } from "./actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 export interface DeviceRow {
   id: string;
@@ -91,7 +92,7 @@ export function DeviceList({ devices }: { devices: DeviceRow[] }) {
 
       {message && (
         <p role="status" className="rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">
-          {message}
+          {errorText(message)}
         </p>
       )}
 

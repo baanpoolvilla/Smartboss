@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ปฏิทิน "วันหยุดของฉัน" ในเดือนหนึ่ง
@@ -178,7 +179,7 @@ export function DaysOff() {
         })}
       </div>
 
-      {error && <p className="text-sm text-(--danger)">{error}</p>}
+      {error && <p className="text-sm text-(--danger)">{errorText(error)}</p>}
 
       <div>
         <h2 className="mb-2 text-sm font-semibold text-(--ink-soft)">

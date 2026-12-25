@@ -6,6 +6,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Field, inputClass } from "@/modules/hr/components/ui";
 import { setRecurringPatternAction, type PatternState } from "../actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const EMPTY: PatternState = {};
 
@@ -207,7 +208,7 @@ export function AssignShiftForm({
         </div>
       </form>
 
-      {state.error && <p className="mt-2 text-sm text-(--danger)">{state.error}</p>}
+      {state.error && <p className="mt-2 text-sm text-(--danger)">{errorText(state.error)}</p>}
 
       {state.ok && (
         <div className="mt-3 rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm">

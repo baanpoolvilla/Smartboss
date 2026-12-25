@@ -27,8 +27,8 @@ export function LauncherPage({
   const back = (
     <Link
       href={backHref}
-      aria-label={tx("k99", { p0: String(backLabel) })}
-      title={backLabel}
+      aria-label={tx("k99", { p0: tx.label(backLabel) })}
+      title={tx.label(backLabel)}
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:bg-(--bg) hover:text-(--ink) sm:h-9 sm:w-9"
     >
       <ArrowLeft className="h-5 w-5" />
@@ -52,8 +52,8 @@ export function LauncherPage({
       <div className="mb-2 grid grid-cols-[2rem_1fr_2rem] items-center gap-1 sm:mb-4 sm:grid-cols-[2.5rem_1fr_2.5rem]">
         <Link
           href={backHref}
-          aria-label={tx("k99", { p0: String(backLabel) })}
-          title={backLabel}
+          aria-label={tx("k99", { p0: tx.label(backLabel) })}
+          title={tx.label(backLabel)}
           className="flex h-8 w-8 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:bg-(--bg) hover:text-(--ink) sm:h-10 sm:w-10"
         >
           <ArrowLeft className="h-5 w-5" />

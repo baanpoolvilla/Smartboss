@@ -8,6 +8,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
 import { MultiPicker, type PickOption } from "./multi-picker";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ปุ่ม "แก้" ข้างแถว "บ้าน" ในหน้ารายละเอียดใบงาน — เลือกบ้านผิดตอนเปิดใบ แก้ได้ไม่ต้องสร้างใบใหม่
@@ -80,7 +81,7 @@ export function EditWorkOrderProperties({
               defaultSelected={selected}
             />
             <p className="text-xs text-(--ink-soft)">{tx.raw("k83")}</p>
-            {error && <p className="text-sm text-[#DC2626]">{error}</p>}
+            {error && <p className="text-sm text-[#DC2626]">{errorText(error)}</p>}
           </form>
         </Modal>
       )}

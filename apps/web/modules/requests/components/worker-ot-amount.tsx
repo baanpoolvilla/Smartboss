@@ -9,6 +9,7 @@ import { WORKER_OT_PRESETS, baht, multText, otCalc, parseMoney, parseWorkerOtPer
 import { parseDayHours } from "@/modules/daily_worker/lib/types";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 
@@ -117,7 +118,7 @@ export function WorkerOtAmountPanel({
             : tx("k401", { p0: String(system ? tx("k400", { p0: String(multText(system.ownPct)), p1: String(baht(otCalc("daily", system.wage, system.ownPct, system.minutes, system.roundBaht, true, system.dayHours).amount)) }) : "") })}
         </span>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {dirty && <span className="text-xs font-semibold text-amber-700">{tx.raw("k402")}</span>}
       {dirty && (
         <button

@@ -11,6 +11,7 @@ import {
   requestManualAttendanceAction,
 } from "../../actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const STAGE_LABEL: Record<AttendanceCorrection["approval_stage"], { text: string; tone: string }> = {
   AWAITING_FIRST_APPROVAL: { text: "รอผู้จัดการคนที่ 1", tone: "var(--tone-warn)" },
@@ -251,7 +252,7 @@ export function ManualAttendanceForm({
 
       {submitError && (
         <p className="text-sm sm:col-span-6" style={{ color: "var(--danger)" }}>
-          {submitError}
+          {errorText(submitError)}
         </p>
       )}
 

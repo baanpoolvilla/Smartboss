@@ -399,7 +399,7 @@ export function NoteViewer({
               <p className="truncate text-sm font-semibold text-(--ink)">{authorName(tx, users, note.authorId, meId)}</p>
               <p className="text-[12px] text-(--ink-soft)">
                 {formatDayLabel(note.createdAt, tx.en)} {formatClock(note.createdAt)}
-                {note.edited && tx("k414", { p0: String(formatEditWhen(note.updatedAt)) })}
+                {note.edited && tx("k414", { p0: String(formatEditWhen(note.updatedAt, tx.en)) })}
               </p>
             </div>
             {note.canEdit && (

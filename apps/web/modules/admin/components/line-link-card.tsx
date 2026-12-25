@@ -14,6 +14,7 @@ import {
 } from "@/app/(shell)/admin/line-link-actions";
 import { inputClass, SectionCard } from "@/modules/admin/components/ui";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /** การ์ดผูกบัญชี LINE — สร้างลิงก์/QR ครั้งเดียว ยกเลิกการผูก และเติมเบอร์โทรที่ใช้ยืนยัน */
 export function LineLinkCard({ userId, employmentId }: LineLinkTarget) {
@@ -85,12 +86,12 @@ export function LineLinkCard({ userId, employmentId }: LineLinkTarget) {
       return saved;
     });
 
-  const day = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" });
 
   return (
     <SectionCard title={tx.raw("k554")} description={tx.raw("k555")}>
       {!status && !error && <p className="text-sm text-(--ink-soft)">{tx.raw("k375")}</p>}
-      {error && <p className="mb-3 text-sm text-(--danger)">{error}</p>}
+      {error && <p className="mb-3 text-sm text-(--danger)">{errorText(error)}</p>}
       {status && (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-(--ink)">{status.linked ? tx.raw("k556") : tx.raw("k557")}</p>

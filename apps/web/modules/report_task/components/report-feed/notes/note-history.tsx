@@ -112,7 +112,7 @@ export function NoteHistory({ pageId, onClose, onRestore }: { pageId: string; on
           {versions?.map((v) => (
             <li key={v.id}>
               <button type="button" onClick={() => setSel(v.id)} className={cn("block w-full border-l-[3px] px-3 py-2 text-left", sel === v.id ? "border-[#1b2537] bg-[#eef1f6]" : "border-transparent hover:bg-[var(--bg-soft)]")}>
-                <div className="text-sm font-semibold">{new Date(v.at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}</div>
+                <div className="text-sm font-semibold">{new Date(v.at).toLocaleString(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}</div>
                 <div className="text-xs text-[var(--ink-soft)]">{v.editors.join(", ") || "—"}{REASON[v.reason] ? ` · ${tx.label(REASON[v.reason])}` : ""}</div>
               </button>
             </li>

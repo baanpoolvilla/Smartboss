@@ -11,6 +11,7 @@ import { useRun } from "./use-run";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 /** ใครเห็น/แก้เงินเดือนได้ — CEO เท่านั้นที่แก้ส่วนนี้ */
 export function AccessForm({
   canManage,
@@ -67,7 +68,7 @@ export function AccessForm({
           </label>
           <label className="flex min-h-11 items-center gap-3 rounded-(--radius) border border-amber-200 bg-amber-50 px-3 text-sm text-amber-950">
             <input type="checkbox" className="h-5 w-5" checked={superOn} onChange={(e) => { setSaved(false); setSuperOn(e.target.checked); }} />{tx.raw("k420")}</label>
-          {error && <Notice tone="danger">{error}</Notice>}
+          {error && <Notice tone="danger">{errorText(error)}</Notice>}
           {saved && <Notice tone="ok">{tx.raw("k421")}{ceo}{tx.raw("k422")}</Notice>}
           <div>
             <button type="button" className={navy} disabled={busy} onClick={() => {
@@ -228,7 +229,7 @@ export function GeneralSettingsForm({ initial }: { initial: SettingsInput }) {
         )}
       </section>
 
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {saved && <Notice tone="ok">{tx.raw("k477")}</Notice>}
       <div className="flex justify-end">
         <button type="button" className={navy} disabled={busy} onClick={() => run(() => saveSettingsAction(v), () => setSaved(true))}>
@@ -269,7 +270,7 @@ export function SsoRates({ current, history, isDefault }: { current: SsoParams; 
           </div>
         </div>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </section>
   );
 }
@@ -313,7 +314,7 @@ export function TaxRates({ current, isDefault }: { current: TaxParams; isDefault
           </div>
         </div>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </section>
   );
 }
@@ -336,7 +337,7 @@ export function TaxAndItemsSwitch({ taxEnabled, activeItems, totalItems }: { tax
       ) : (
         <p className={hint}>{tx.raw("k515")}</p>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </section>
   );
 }
@@ -378,7 +379,7 @@ export function ItemsList({ items }: { items: { id: string; name: string; kind: 
           <ItemRow key={it.id} it={it} />
         ))}
       </ul>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </section>
   );
 }
@@ -403,7 +404,7 @@ function ItemRow({ it }: { it: { id: string; name: string; kind: "earning" | "de
         )}
         <button type="button" className="font-semibold text-(--app-strong) underline" disabled={busy} onClick={() => save({ active: !it.active })}>{it.active ? tx.raw("k524") : tx.raw("k525")}</button>
       </span>
-      {error && <span className="w-full text-xs text-red-700">{error}</span>}
+      {error && <span className="w-full text-xs text-red-700">{errorText(error)}</span>}
     </li>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { PenaltyEvidence } from "@/modules/report_task/lib/penalty-evidence";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
+import { errorText } from "@/lib/error-text";
 
 interface PenaltyRequestItem {
   id: string;
@@ -117,7 +118,7 @@ export function PenaltyRequestsQueue() {
         )}
       </div>
 
-      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">{errorText(error)}</p>}
 
       {pending.length === 0 ? (
         <div className="rounded-2xl border border-[var(--line)] bg-white p-6 text-sm text-[var(--ink-soft)]">{tx.raw("k91")}</div>

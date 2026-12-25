@@ -17,6 +17,7 @@ import { issueSuggestion, type IssueTipKey } from "@/modules/report_task/lib/iss
 import { Lightbulb, AlertTriangle, CircleCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLabel } from "@/modules/report_task/lib/use-label";
+import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 interface Slice {
   key: string;
@@ -106,6 +107,7 @@ export function StatusOverviewDonut({
   peopleByBucket?: Partial<Record<"onTime" | "lateDone" | "pending" | "overdue", RankedPerson[]>>;
 }) {
   const tl = useLabel();
+  const txa = useReportSharedTx();
   const tx = useTranslations("rt");
   // "ยกเว้น" (leave/holiday-exempt) isn't shown here — mixed in with the
   // on-time/late/pending/overdue spectrum it reads as a 5th outcome on equal
@@ -426,7 +428,7 @@ export function StatusOverviewDonut({
                   <Lightbulb className="h-4 w-4 text-[var(--chart-amber-dark)] shrink-0 mt-0.5" />
                   <p className="text-[12px] text-[var(--ink)]">
                     <span className="font-semibold text-[var(--chart-amber-dark)]">{tx.raw("k135")}</span>{" "}
-                    <span className="text-[var(--ink-soft)]">{issueSuggestion(issueTipKey!, people.length, people[0]?.count ?? mainIssue!.count)}</span>
+                    <span className="text-[var(--ink-soft)]">{txa.label(issueSuggestion(issueTipKey!, people.length, people[0]?.count ?? mainIssue!.count))}</span>
                   </p>
                 </div>
               </div>

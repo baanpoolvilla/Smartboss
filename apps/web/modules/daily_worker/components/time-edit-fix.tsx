@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { removeOverrideAction, removeTimeEditAction, setTimeEditAction } from "../actions";
 import type { DayCell } from "../lib/types";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
+import { errorText } from "@/lib/error-text";
 
 const REASONS = ["ไปหน้างานมา สแกนไม่ทัน", "ลืมสแกนออก", "เครื่องสแกนมีปัญหา", "หัวหน้าอนุญาต"];
 
@@ -103,7 +104,7 @@ export function TimeEditFix({
           <p className="text-[11px] text-(--ink-soft)">{tx.raw("k237")}</p>
         </div>
       )}
-      {error && <p className="text-xs text-(--tone-danger)">{error}</p>}
+      {error && <p className="text-xs text-(--tone-danger)">{errorText(error)}</p>}
     </div>
   );
 }

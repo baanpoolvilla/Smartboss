@@ -5,6 +5,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Card } from "@smartboss/ui/components/card";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const inputClass =
   "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
@@ -142,7 +143,7 @@ export function PoItemsEditButton({
       {withPricing && (
         <p className="border-t border-(--line) pt-2 text-right text-sm font-bold text-[#B91C1C]">{tx.raw("m534")}{total.toFixed(2)}</p>
       )}
-      {error && <p className="text-sm text-[#DC2626]">{error}</p>}
+      {error && <p className="text-sm text-[#DC2626]">{errorText(error)}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)} disabled={pending}>{tx.raw("m19")}</Button>
         <Button type="submit" size="sm" disabled={pending} data-testid="po-items-save">
