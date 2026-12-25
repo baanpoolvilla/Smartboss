@@ -25211,6 +25211,7 @@
                 "call.clockFree",
                 "call.commissionMonth",
                 "call.commissionTierScores",
+                "call.dashboardIsManager",
                 "call.dayOffOverrides",
                 "call.duplicateTapDays",
                 "call.exampleItems",
@@ -31349,6 +31350,11 @@
                   ]
                 }
               ]
+            }
+          },
+          "call.dashboardIsManager": {
+            "response": {
+              "type": "boolean"
             }
           },
           "call.dayOffOverrides": {
@@ -52306,6 +52312,7 @@
                 "call.clockFree",
                 "call.commissionMonth",
                 "call.commissionTierScores",
+                "call.dashboardIsManager",
                 "call.dayOffOverrides",
                 "call.duplicateTapDays",
                 "call.exampleItems",
