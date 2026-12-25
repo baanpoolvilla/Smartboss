@@ -35,6 +35,7 @@ import {
 import { uploadReportMedia } from "@/modules/report_task/lib/image-resize";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { NoteProvider } from "./note-provider";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /*
  * ตัวแก้ไขโน้ต (TipTap + Yjs) — ลอกแถบเครื่องมือแบบ OneNote/Notes ใน Teams: หน้าแรก · แทรก · มุมมอง
@@ -147,13 +148,14 @@ function Btn({ label, active, onClick, children, disabled }: { label: string; ac
 const Sep = () => <span className="mx-1 h-5 w-px shrink-0 bg-[var(--line)]" aria-hidden="true" />;
 
 function Swatches({ colors, onPick, label }: { colors: string[]; onPick: (c: string) => void; label: string }) {
+  const tx = useFeedUiTx();
   return (
     <div className="grid grid-cols-6 gap-1 p-2" role="group" aria-label={label}>
       {colors.map((c) => (
         <button
           key={c || "none"}
           type="button"
-          aria-label={c ? `${label} ${c}` : "ไม่มีสี"}
+          aria-label={c ? `${label} ${c}` : tx.raw("k419")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onPick(c)}
           className="h-6 w-6 rounded border border-[var(--line)]"
@@ -201,6 +203,7 @@ async function insertFiles(editor: Editor, files: File[], at?: number, onError?:
 
 /** รูปที่วางมาเป็น data: (จาก OneNote/เว็บ) → อัปโหลดแล้วเปลี่ยนเป็นลิงก์ — เอกสารไม่บวม */
 function useDataImageUploader(editor: Editor | null, onError: (m: string) => void) {
+  const tx = useFeedUiTx();
   const busy = useRef(new Set<string>());
   useEffect(() => {
     if (!editor) return;
@@ -228,7 +231,7 @@ function useDataImageUploader(editor: Editor | null, onError: (m: string) => voi
             });
             for (const pos of del.reverse()) tr.delete(pos, pos + 1);
             editor.view.dispatch(tr);
-            onError("วางรูปไม่สำเร็จ — ลองบันทึกรูปแล้วใช้ปุ่ม แทรก › รูป");
+            onError(tx.raw("k420"));
           } finally {
             busy.current.delete(src);
           }
@@ -256,6 +259,7 @@ export function NoteEditor({
   /** ให้หน้าเรียกใช้ตัวแก้ (ใส่หน้าสำเร็จรูป/กู้คืนเวอร์ชัน) */
   onEditor?: (editor: Editor | null) => void;
 }) {
+  const tx = useFeedUiTx();
   const [ribbon, setRibbon] = useState<Ribbon>("home");
   const fileInput = useRef<HTMLInputElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
@@ -329,11 +333,11 @@ export function NoteEditor({
         : null,
   });
 
-  if (!editor || !s) return <div className="p-6 text-sm text-[var(--ink-soft)]">กำลังเปิด…</div>;
+  if (!editor || !s) return <div className="p-6 text-sm text-[var(--ink-soft)]">{tx.raw("k421")}</div>;
   const ch = () => editor.chain().focus();
   const setLink = () => {
     const prev = (editor.getAttributes("link").href as string | undefined) ?? "";
-    const url = window.prompt("ลิงก์ (เว้นว่าง = เอาลิงก์ออก)", prev);
+    const url = window.prompt(tx.raw("k422"), prev);
     if (url === null) return;
     if (!url.trim()) ch().unsetLink().run();
     else ch().extendMarkRange("link").setLink({ href: url.trim() }).run();
@@ -344,12 +348,12 @@ export function NoteEditor({
       <style>{NOTE_DOC_CSS}</style>
       {!readOnly && (
         <div className="sticky top-0 z-20 border-b border-[var(--line)] bg-white">
-          <div className="flex items-center gap-4 px-3 text-[13px]" role="tablist" aria-label="แถบเครื่องมือ">
+          <div className="flex items-center gap-4 px-3 text-[13px]" role="tablist" aria-label={tx.raw("k423")}>
             {(
               [
-                ["home", "หน้าแรก"],
-                ["insert", "แทรก"],
-                ["view", "มุมมอง"],
+                ["home", tx.raw("k424")],
+                ["insert", tx.raw("k425")],
+                ["view", tx.raw("k426")],
               ] as [Ribbon, string][]
             ).map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={ribbon === id} onClick={() => setRibbon(id)} className={cn("border-b-2 py-2", ribbon === id ? "border-[#1b2537] font-bold text-[var(--ink)]" : "border-transparent text-[var(--ink-soft)]")}>
@@ -360,75 +364,75 @@ export function NoteEditor({
           <div className="flex items-center gap-0.5 overflow-x-auto px-2 py-1 [scrollbar-width:thin]">
             {ribbon === "home" && (
               <>
-                <Btn label="เลิกทำ (Ctrl+Z)" onClick={() => ch().undo().run()} disabled={!s.canUndo}><Undo2 className="h-4 w-4" /></Btn>
-                <Btn label="ทำซ้ำ (Ctrl+Y)" onClick={() => ch().redo().run()} disabled={!s.canRedo}><Redo2 className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k427")} onClick={() => ch().undo().run()} disabled={!s.canUndo}><Undo2 className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k428")} onClick={() => ch().redo().run()} disabled={!s.canRedo}><Redo2 className="h-4 w-4" /></Btn>
                 <Sep />
                 <select
-                  aria-label="ขนาดตัวอักษร"
+                  aria-label={tx.raw("k429")}
                   value={s.fontSize}
                   onChange={(e) => (e.target.value ? ch().setFontSize(e.target.value).run() : ch().unsetFontSize().run())}
                   className="h-8 shrink-0 rounded-md border border-[var(--line)] bg-white px-1 text-[13px]"
                 >
-                  <option value="">ขนาด</option>
+                  <option value="">{tx.raw("k430")}</option>
                   {FONT_SIZES.map((f) => <option key={f} value={f}>{parseInt(f)}</option>)}
                 </select>
                 <Sep />
-                <Btn label="ตัวหนา (Ctrl+B)" active={s.bold} onClick={() => ch().toggleBold().run()}><Bold className="h-4 w-4" /></Btn>
-                <Btn label="ตัวเอียง (Ctrl+I)" active={s.italic} onClick={() => ch().toggleItalic().run()}><Italic className="h-4 w-4" /></Btn>
-                <Btn label="ขีดเส้นใต้ (Ctrl+U)" active={s.underline} onClick={() => ch().toggleUnderline().run()}><UnderlineIcon className="h-4 w-4" /></Btn>
-                <Btn label="ขีดฆ่า" active={s.strike} onClick={() => ch().toggleStrike().run()}><Strikethrough className="h-4 w-4" /></Btn>
-                <Pop label="ไฮไลต์" icon={<Highlighter className="h-4 w-4" />}>
-                  {(close) => <Swatches label="ไฮไลต์" colors={[...HIGHLIGHTS, ""]} onPick={(c) => { if (c) ch().toggleHighlight({ color: c }).run(); else ch().unsetHighlight().run(); close(); }} />}
+                <Btn label={tx.raw("k431")} active={s.bold} onClick={() => ch().toggleBold().run()}><Bold className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k432")} active={s.italic} onClick={() => ch().toggleItalic().run()}><Italic className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k433")} active={s.underline} onClick={() => ch().toggleUnderline().run()}><UnderlineIcon className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k434")} active={s.strike} onClick={() => ch().toggleStrike().run()}><Strikethrough className="h-4 w-4" /></Btn>
+                <Pop label={tx.raw("k435")} icon={<Highlighter className="h-4 w-4" />}>
+                  {(close) => <Swatches label={tx.raw("k435")} colors={[...HIGHLIGHTS, ""]} onPick={(c) => { if (c) ch().toggleHighlight({ color: c }).run(); else ch().unsetHighlight().run(); close(); }} />}
                 </Pop>
-                <Pop label="สีตัวอักษร" icon={<span className="border-b-[3px] border-red-600 px-0.5 font-bold leading-none">A</span>}>
-                  {(close) => <Swatches label="สีตัวอักษร" colors={COLORS} onPick={(c) => { ch().setColor(c).run(); close(); }} />}
+                <Pop label={tx.raw("k436")} icon={<span className="border-b-[3px] border-red-600 px-0.5 font-bold leading-none">A</span>}>
+                  {(close) => <Swatches label={tx.raw("k436")} colors={COLORS} onPick={(c) => { ch().setColor(c).run(); close(); }} />}
                 </Pop>
-                <Btn label="ล้างรูปแบบ" onClick={() => ch().unsetAllMarks().clearNodes().run()}><Eraser className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k437")} onClick={() => ch().unsetAllMarks().clearNodes().run()}><Eraser className="h-4 w-4" /></Btn>
                 <Sep />
-                <Btn label="รายการจุด" active={s.bullet} onClick={() => ch().toggleBulletList().run()}><List className="h-4 w-4" /></Btn>
-                <Btn label="รายการตัวเลข" active={s.ordered} onClick={() => ch().toggleOrderedList().run()}><ListOrdered className="h-4 w-4" /></Btn>
-                <Btn label="เช็กลิสต์" active={s.task} onClick={() => ch().toggleTaskList().run()}><CheckSquare className="h-4 w-4" /> <span className="hidden sm:inline">เช็กลิสต์</span></Btn>
+                <Btn label={tx.raw("k438")} active={s.bullet} onClick={() => ch().toggleBulletList().run()}><List className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k439")} active={s.ordered} onClick={() => ch().toggleOrderedList().run()}><ListOrdered className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k440")} active={s.task} onClick={() => ch().toggleTaskList().run()}><CheckSquare className="h-4 w-4" /> <span className="hidden sm:inline">{tx.raw("k440")}</span></Btn>
                 <Sep />
-                <Btn label="หัวข้อ 1" active={s.h1} onClick={() => ch().toggleHeading({ level: 1 }).run()}><Heading1 className="h-4 w-4" /></Btn>
-                <Btn label="หัวข้อ 2" active={s.h2} onClick={() => ch().toggleHeading({ level: 2 }).run()}><Heading2 className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k441")} active={s.h1} onClick={() => ch().toggleHeading({ level: 1 }).run()}><Heading1 className="h-4 w-4" /></Btn>
+                <Btn label={tx.raw("k442")} active={s.h2} onClick={() => ch().toggleHeading({ level: 2 }).run()}><Heading2 className="h-4 w-4" /></Btn>
                 <Sep />
                 {NOTE_TAGS.map((t) => (
-                  <Btn key={t.kind} label={`แท็ก ${t.label}`} onClick={() => {
+                  <Btn key={t.kind} label={tx("k443", { p0: String(tx.label(t.label)) })} onClick={() => {
                     if (editor.state.selection.empty) ch().insertContent([{ type: "text", text: t.label, marks: [{ type: "noteTag", attrs: { kind: t.kind } }] }, { type: "text", text: " " }]).run();
                     else ch().toggleMark("noteTag", { kind: t.kind }).run();
                   }}>
-                    <span className={cn("rounded-full px-1.5 text-[11px] font-semibold", t.kind === "important" ? "bg-red-100 text-red-800" : t.kind === "todo" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800")}>{t.label}</span>
+                    <span className={cn("rounded-full px-1.5 text-[11px] font-semibold", t.kind === "important" ? "bg-red-100 text-red-800" : t.kind === "todo" ? "bg-sky-100 text-sky-800" : "bg-violet-100 text-violet-800")}>{tx.label(t.label)}</span>
                   </Btn>
                 ))}
               </>
             )}
             {ribbon === "insert" && (
               <>
-                <Btn label="แทรกตาราง 3×3" onClick={() => ch().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon className="h-4 w-4" /> ตาราง</Btn>
-                <Btn label="แทรกรูป" onClick={() => imageInput.current?.click()}><ImagePlus className="h-4 w-4" /> รูป</Btn>
-                <Btn label="แนบไฟล์" onClick={() => fileInput.current?.click()}><FileUp className="h-4 w-4" /> ไฟล์</Btn>
-                <Btn label="ลิงก์" active={s.link} onClick={setLink}><Link2 className="h-4 w-4" /> ลิงก์</Btn>
-                <Btn label="วันที่และเวลา" onClick={() => ch().insertContent(new Date().toLocaleString("th-TH", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Bangkok" }) + " ").run()}>วันที่/เวลา</Btn>
-                <Btn label="เส้นคั่น" onClick={() => ch().setHorizontalRule().run()}><Minus className="h-4 w-4" /> เส้นคั่น</Btn>
+                <Btn label={tx.raw("k444")} onClick={() => ch().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon className="h-4 w-4" />{tx.raw("k445")}</Btn>
+                <Btn label={tx.raw("k446")} onClick={() => imageInput.current?.click()}><ImagePlus className="h-4 w-4" />{tx.raw("k447")}</Btn>
+                <Btn label={tx.raw("k448")} onClick={() => fileInput.current?.click()}><FileUp className="h-4 w-4" />{tx.raw("k449")}</Btn>
+                <Btn label={tx.raw("k450")} active={s.link} onClick={setLink}><Link2 className="h-4 w-4" />{tx.raw("k451")}</Btn>
+                <Btn label={tx.raw("k452")} onClick={() => ch().insertContent(new Date().toLocaleString("th-TH", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Bangkok" }) + " ").run()}>{tx.raw("k453")}</Btn>
+                <Btn label={tx.raw("k454")} onClick={() => ch().setHorizontalRule().run()}><Minus className="h-4 w-4" />{tx.raw("k455")}</Btn>
               </>
             )}
-            {ribbon === "view" && <span className="px-2 py-2 text-[13px] text-[var(--ink-soft)]">ประวัติการแก้ไข · ค้นหา · ถังขยะ อยู่ที่แถบรายชื่อหน้าด้านซ้าย</span>}
+            {ribbon === "view" && <span className="px-2 py-2 text-[13px] text-[var(--ink-soft)]">{tx.raw("k456")}</span>}
           </div>
           {s.table && (
             <div className="flex items-center gap-0.5 overflow-x-auto border-t border-[var(--line)] bg-[#f8fafc] px-2 py-1 text-[12px]">
-              <span className="shrink-0 px-1 font-semibold text-[var(--ink-soft)]">ตาราง:</span>
-              <Btn label="แทรกแถวด้านบน" onClick={() => ch().addRowBefore().run()}>+แถวบน</Btn>
-              <Btn label="แทรกแถวด้านล่าง" onClick={() => ch().addRowAfter().run()}>+แถวล่าง</Btn>
-              <Btn label="แทรกคอลัมน์ซ้าย" onClick={() => ch().addColumnBefore().run()}>+คอลัมน์ซ้าย</Btn>
-              <Btn label="แทรกคอลัมน์ขวา" onClick={() => ch().addColumnAfter().run()}>+คอลัมน์ขวา</Btn>
-              <Btn label="ลบแถว" onClick={() => ch().deleteRow().run()}>ลบแถว</Btn>
-              <Btn label="ลบคอลัมน์" onClick={() => ch().deleteColumn().run()}>ลบคอลัมน์</Btn>
-              <Btn label="รวม/แยกช่อง" onClick={() => ch().mergeOrSplit().run()}>รวม/แยกช่อง</Btn>
-              <Btn label="สลับแถวหัวตาราง" onClick={() => ch().toggleHeaderRow().run()}>แถวหัว</Btn>
-              <Pop label="สีพื้นช่อง" icon={<span className="rounded bg-[#b9f78f] px-1">สีช่อง</span>}>
-                {(close) => <Swatches label="สีพื้นช่อง" colors={CELL_BG} onPick={(c) => { ch().setCellAttribute("background", c || null).run(); close(); }} />}
+              <span className="shrink-0 px-1 font-semibold text-[var(--ink-soft)]">{tx.raw("k457")}</span>
+              <Btn label={tx.raw("k458")} onClick={() => ch().addRowBefore().run()}>{tx.raw("k459")}</Btn>
+              <Btn label={tx.raw("k460")} onClick={() => ch().addRowAfter().run()}>{tx.raw("k461")}</Btn>
+              <Btn label={tx.raw("k462")} onClick={() => ch().addColumnBefore().run()}>{tx.raw("k463")}</Btn>
+              <Btn label={tx.raw("k464")} onClick={() => ch().addColumnAfter().run()}>{tx.raw("k465")}</Btn>
+              <Btn label={tx.raw("k466")} onClick={() => ch().deleteRow().run()}>{tx.raw("k466")}</Btn>
+              <Btn label={tx.raw("k467")} onClick={() => ch().deleteColumn().run()}>{tx.raw("k467")}</Btn>
+              <Btn label={tx.raw("k468")} onClick={() => ch().mergeOrSplit().run()}>{tx.raw("k468")}</Btn>
+              <Btn label={tx.raw("k469")} onClick={() => ch().toggleHeaderRow().run()}>{tx.raw("k470")}</Btn>
+              <Pop label={tx.raw("k471")} icon={<span className="rounded bg-[#b9f78f] px-1">{tx.raw("k472")}</span>}>
+                {(close) => <Swatches label={tx.raw("k471")} colors={CELL_BG} onPick={(c) => { ch().setCellAttribute("background", c || null).run(); close(); }} />}
               </Pop>
-              <Btn label="ลบตาราง" onClick={() => { if (window.confirm("ลบทั้งตาราง?")) ch().deleteTable().run(); }}><span className="text-red-700">ลบตาราง</span></Btn>
+              <Btn label={tx.raw("k473")} onClick={() => { if (window.confirm(tx.raw("k474"))) ch().deleteTable().run(); }}><span className="text-red-700">{tx.raw("k473")}</span></Btn>
             </div>
           )}
           <input ref={imageInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void insertFiles(editor, [...(e.target.files ?? [])], undefined, onError); e.target.value = ""; }} />

@@ -30,6 +30,7 @@ import { useNotificationStore } from "@/modules/report_task/store/notification-s
 import { toast } from "sonner";
 import { cn } from "@/modules/report_task/lib/utils";
 import { Archive, ArchiveRestore, Info, Lock } from "lucide-react";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /** Explains "เก็บเข้าคลัง/กู้คืน" on tap — a `Popover` (click-based), not a
  * hover `Tooltip`: hover has no equivalent on a touch screen, so a
@@ -37,6 +38,7 @@ import { Archive, ArchiveRestore, Info, Lock } from "lucide-react";
  * with no way to open it at all. One shared component so the "i" reads and
  * behaves identically on both. */
 function ArchiveInfoButton() {
+  const tx = useFeedUiTx();
   return (
     <Popover>
       <PopoverTrigger
@@ -44,22 +46,19 @@ function ArchiveInfoButton() {
           <button
             type="button"
             className="shrink-0 text-[var(--ink-soft)] hover:text-[var(--ink)]"
-            aria-label="เก็บเข้าคลัง/กู้คืน คืออะไร"
+            aria-label={tx.raw("k168")}
           >
             <Info className="h-3.5 w-3.5" />
           </button>
         }
       />
       <PopoverContent className="max-w-[280px] text-xs text-[var(--ink-soft)] p-3" align="start">
-        <p className="font-semibold text-[var(--ink)] mb-1">เก็บเข้าคลัง / กู้คืน คืออะไร</p>
+        <p className="font-semibold text-[var(--ink)] mb-1">{tx.raw("k169")}</p>
         <p className="mb-1.5">
-          <b className="text-[var(--ink)]">เก็บเข้าคลัง</b> = ซ่อนห้องที่ไม่ใช้แล้วแบบไม่ลบ ห้องจะจางลงในรายการหัวข้อ
-          โพสต์ใหม่ไม่ได้ แต่ทุกอย่างข้างในยังอยู่ครบ
-        </p>
+          <b className="text-[var(--ink)]">{tx.raw("k170")}</b>{tx.raw("k171")}</p>
         <p className="mb-1.5">
-          <b className="text-[var(--ink)]">กู้คืน</b> = เอาห้องกลับมาแสดงปกติ ทำได้ทุกเมื่อ ไม่มีเงื่อนไข
-        </p>
-        <p>ต่างจากช่องอื่นในหน้านี้ตรงที่กดแล้ว<b className="text-[var(--ink)]">มีผลทันที</b> ไม่ต้องกด &quot;บันทึก&quot;</p>
+          <b className="text-[var(--ink)]">{tx.raw("k172")}</b>{tx.raw("k173")}</p>
+        <p>{tx.raw("k174")}<b className="text-[var(--ink)]">{tx.raw("k175")}</b>{tx.raw("k176")}</p>
       </PopoverContent>
     </Popover>
   );
@@ -140,6 +139,7 @@ export function RoomSettingsSheet({
   onOpenChange: (open: boolean) => void;
   topic: ReportTopic;
 }) {
+  const tx = useFeedUiTx();
   const updateTopicSettings = useReportFeedStore((s) => s.updateTopicSettings);
   const setNotifyPreference = useReportFeedStore((s) => s.setNotifyPreference);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
@@ -198,7 +198,7 @@ export function RoomSettingsSheet({
       detail: changes.join(", "),
     });
     setDirtyKeys(new Set());
-    toast.success("บันทึกการตั้งค่าห้องแล้ว");
+    toast.success(tx.raw("k177"));
   }
 
   function handleCancel() {
@@ -224,29 +224,27 @@ export function RoomSettingsSheet({
     <AlertDialog open={closeConfirm} onOpenChange={setCloseConfirm}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>ยังไม่ได้บันทึก</AlertDialogTitle>
-          <AlertDialogDescription>แก้ไว้ {dirtyKeys.size} รายการ ถ้าปิดตอนนี้ที่แก้ไว้จะหายไป</AlertDialogDescription>
+          <AlertDialogTitle>{tx.raw("k178")}</AlertDialogTitle>
+          <AlertDialogDescription>{tx.raw("k179")}{dirtyKeys.size}{tx.raw("k180")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>กลับไปแก้ต่อ</AlertDialogCancel>
+          <AlertDialogCancel>{tx.raw("k181")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               handleCancel();
               onOpenChange(false);
             }}
-          >
-            ปิดโดยไม่บันทึก
-          </AlertDialogAction>
+          >{tx.raw("k182")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
     <Dialog open={open} onOpenChange={requestOpenChange}>
       <DialogContent className="p-0 gap-0 sm:max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
         <DialogHeader className="px-5 py-3.5 border-b border-[var(--line)]">
-          <DialogTitle className="truncate">ตั้งค่าห้อง &quot;{topic.name}&quot;</DialogTitle>
+          <DialogTitle className="truncate">{tx.raw("k183")}{topic.name}&quot;</DialogTitle>
         </DialogHeader>
 
-        <div role="tablist" aria-label="หมวดตั้งค่าห้อง" className="flex shrink-0 gap-1 border-b border-[var(--line)] px-3 pt-2">
+        <div role="tablist" aria-label={tx.raw("k184")} className="flex shrink-0 gap-1 border-b border-[var(--line)] px-3 pt-2">
           {SHEET_TABS.map((t) => {
             const active = tab === t.key;
             return (
@@ -262,10 +260,10 @@ export function RoomSettingsSheet({
                 )}
               >
                 <span className="block text-[13px] font-semibold">
-                  {t.label}
-                  {dirtyTabs.has(t.key) && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[var(--chart-red,#dc2626)] align-middle" title="มีที่แก้ยังไม่บันทึก" />}
+                  {tx.label(t.label)}
+                  {dirtyTabs.has(t.key) && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[var(--chart-red,#dc2626)] align-middle" title={tx.raw("k185")} />}
                 </span>
-                <span className="block text-[10.5px] font-normal text-[var(--ink-soft)]">{t.hint}</span>
+                <span className="block text-[10.5px] font-normal text-[var(--ink-soft)]">{tx.label(t.hint)}</span>
                 {active && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--brand-navy,#1f3a5f)]" />}
               </button>
             );
@@ -276,19 +274,19 @@ export function RoomSettingsSheet({
           {/* ทั่วไป */}
           {tab === "general" && (
           <section className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">ทั่วไป</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">{tx.raw("k186")}</p>
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">ชื่อห้อง</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k187")}</Label>
               <Input value={draft.name} onChange={(e) => patchDraft({ name: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">คำอธิบาย</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k188")}</Label>
               <Textarea
                 value={draft.description ?? ""}
                 onChange={(e) => patchDraft({ description: e.target.value })}
                 rows={2}
                 className="resize-none"
-                placeholder="บอกคร่าวๆ ว่าหัวข้อนี้ไว้คุยเรื่องอะไร"
+                placeholder={tx.raw("k189")}
               />
             </div>
           </section>
@@ -309,11 +307,11 @@ export function RoomSettingsSheet({
               <>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Label className="text-sm font-medium text-[var(--ink)]">เตือนคนที่ยังไม่ส่ง ก่อนถึงเวลา</Label>
+                    <Label className="text-sm font-medium text-[var(--ink)]">{tx.raw("k190")}</Label>
                     <p className="mt-1 text-[11px] text-[var(--ink-soft)]">
                       {draft.remindBeforeCutoffMinutes === 0
-                        ? "ปิดอยู่ — ห้องนี้ไม่แจ้งเตือนใกล้ถึงกำหนดเลย"
-                        : "ใช้จุดแจ้งเตือนของค่ากลาง (ตั้งค่า ▸ แจ้งเตือนใกล้ถึงกำหนด — แยกรายวัน/สัปดาห์/เดือน)"}
+                        ? tx.raw("k191")
+                        : tx.raw("k192")}
                     </p>
                   </div>
                   <Switch
@@ -330,20 +328,20 @@ export function RoomSettingsSheet({
           {/* การแจ้งเตือน */}
           {tab === "general" && (
           <section className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">การแจ้งเตือนของฉัน</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">{tx.raw("k193")}</p>
             {/* ส่วนตัว ไม่กระทบคนอื่น — เซฟทันทีเหมือนเดิม ไม่รวมอยู่ใน draft/บันทึกด้านล่าง */}
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">การแจ้งเตือนของฉันในห้องนี้</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k194")}</Label>
               <Select value={myNotifyPreference} onValueChange={(v) => v && setNotifyPreference(topic.id, viewingAsUserId, v as "all" | "mentions" | "off")}>
                 <SelectTrigger className="w-full">
                   <SelectValue>
-                    {myNotifyPreference === "all" ? "ทุกโพสต์" : myNotifyPreference === "mentions" ? "เฉพาะที่กล่าวถึงฉัน" : "ปิด"}
+                    {myNotifyPreference === "all" ? tx.raw("k195") : myNotifyPreference === "mentions" ? tx.raw("k196") : tx.raw("k197")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">ทุกโพสต์</SelectItem>
-                  <SelectItem value="mentions">เฉพาะที่กล่าวถึงฉัน</SelectItem>
-                  <SelectItem value="off">ปิด</SelectItem>
+                  <SelectItem value="all">{tx.raw("k195")}</SelectItem>
+                  <SelectItem value="mentions">{tx.raw("k196")}</SelectItem>
+                  <SelectItem value="off">{tx.raw("k197")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -354,16 +352,14 @@ export function RoomSettingsSheet({
           {/* ข้อมูล */}
           {tab === "general" && (
           <section className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">ข้อมูล</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink-soft)]">{tx.raw("k198")}</p>
             {/* รูปแบบห้อง — ทุกคนในห้องเห็นเหมือนกันหมด ไม่ใช่ค่าที่แต่ละคนสลับเอง
                 (ต่างจาก filesRetentionDays ด้านล่างตรงที่นี่เป็นตัวกำหนดว่าห้องนี้
                 "เป็น" อะไร ไม่ใช่แค่ค่าเริ่มต้นที่สลับได้ทีหลัง). */}
             <div className="flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
               <div className="min-w-0 pr-3">
-                <p className="text-sm font-medium">รูปแบบห้อง</p>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  Openchat = เรียงตามเวลาแบบแชท · Thread = ย่อเป็นหัวข้อ เรียงตามที่มีคนตอบล่าสุด
-                </p>
+                <p className="text-sm font-medium">{tx.raw("k199")}</p>
+                <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k200")}</p>
               </div>
               {/* Locked (read-only) for a room created via the create-dialog's
                   one-time picker — see FEED_VIEW_MODE_LOCK_CUTOFF's own
@@ -391,10 +387,8 @@ export function RoomSettingsSheet({
             </div>
             <div className="flex items-center justify-between rounded-lg bg-[var(--bg-soft)] px-3 py-2.5">
               <div className="min-w-0 pr-3">
-                <p className="text-sm font-medium">อายุไฟล์แนบในแท็บ &quot;ไฟล์&quot;</p>
-                <p className="text-xs text-[var(--ink-soft)]">
-                  รูป/เอกสารในโพสต์ที่เก่ากว่านี้ไม่ขึ้นในแท็บไฟล์ (อัลบั้มและเอกสารของห้องอยู่ตลอด) · เลือก &quot;ไม่จำกัด&quot; ถ้าอยากเก็บทุกไฟล์
-                </p>
+                <p className="text-sm font-medium">{tx.raw("k201")}</p>
+                <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k202")}</p>
               </div>
               <Select
                 value={String(draft.filesRetentionDays ?? 7)}
@@ -402,14 +396,14 @@ export function RoomSettingsSheet({
               >
                 <SelectTrigger className="w-28 shrink-0">
                   <SelectValue>
-                    {draft.filesRetentionDays === UNLIMITED_FILES_RETENTION_DAYS ? "ไม่จำกัด" : `${draft.filesRetentionDays ?? 7} วัน`}
+                    {draft.filesRetentionDays === UNLIMITED_FILES_RETENTION_DAYS ? tx.raw("k203") : tx("k204", { p0: String(draft.filesRetentionDays ?? 7) })}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {[3, 7, 14, 30].map((d) => (
-                    <SelectItem key={d} value={String(d)}>{d} วัน</SelectItem>
+                    <SelectItem key={d} value={String(d)}>{d}{tx.raw("k205")}</SelectItem>
                   ))}
-                  <SelectItem value={String(UNLIMITED_FILES_RETENTION_DAYS)}>ไม่จำกัด</SelectItem>
+                  <SelectItem value={String(UNLIMITED_FILES_RETENTION_DAYS)}>{tx.raw("k203")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -426,13 +420,13 @@ export function RoomSettingsSheet({
               <div className="min-w-0 pr-3">
                 <p className="text-sm font-medium flex items-center gap-1.5">
                   {topic.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
-                  {topic.archived ? "กู้คืนจากคลัง" : "เก็บเข้าคลัง"}
+                  {topic.archived ? tx.raw("k206") : tx.raw("k170")}
                   <ArchiveInfoButton />
                 </p>
                 <p className="text-xs text-[var(--ink-soft)]">
-                  {topic.archived ? "ห้องนี้ถูกเก็บเข้าคลังอยู่ — กู้คืนแล้วจะกลับมาแสดงตามปกติ" : "ห้องเก่าที่ไม่ใช้แล้ว ซ่อนแบบไม่ต้องลบ ยังกู้คืนได้เสมอ ไม่เหมือน \"ลบหัวข้อ\""}
+                  {topic.archived ? tx.raw("k207") : tx.raw("k208")}
                 </p>
-                <p className="text-[11px] text-[var(--ink-soft)] mt-1">⚡ มีผลทันที ไม่ต้องกด &quot;บันทึก&quot;</p>
+                <p className="text-[11px] text-[var(--ink-soft)] mt-1">{tx.raw("k209")}</p>
               </div>
               {topic.archived ? (
                 <button
@@ -443,29 +437,23 @@ export function RoomSettingsSheet({
                       action: "กู้คืนห้อง",
                       target: `"${topic.name}"`,
                     });
-                    toast.success(`กู้คืนห้อง "${topic.name}" แล้ว`);
+                    toast.success(tx("k210", { p0: String(topic.name) }));
                   }}
                   className="shrink-0 rounded-full border border-[var(--line)] px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] transition-colors"
-                >
-                  กู้คืน
-                </button>
+                >{tx.raw("k172")}</button>
               ) : (
                 <AlertDialog open={archiveConfirm} onOpenChange={setArchiveConfirm}>
                   <button
                     onClick={() => setArchiveConfirm(true)}
                     className="shrink-0 rounded-full border border-[var(--line)] px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] transition-colors"
-                  >
-                    เก็บเข้าคลัง
-                  </button>
+                  >{tx.raw("k170")}</button>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>เก็บห้อง &quot;{topic.name}&quot; เข้าคลัง?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        ห้องจะซ่อนแบบจางลงในรายการหัวข้อ ไม่มีใครโพสต์ใหม่ได้ — แต่ยังกู้คืนกลับมาได้เสมอ ไม่มีอะไรถูกลบ
-                      </AlertDialogDescription>
+                      <AlertDialogTitle>{tx.raw("k211")}{topic.name}{tx.raw("k212")}</AlertDialogTitle>
+                      <AlertDialogDescription>{tx.raw("k213")}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
+                      <AlertDialogCancel>{tx.raw("k139")}</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => {
                           updateTopicSettings(topic.id, { archived: true });
@@ -474,11 +462,9 @@ export function RoomSettingsSheet({
                             action: "เก็บห้องเข้าคลัง",
                             target: `"${topic.name}"`,
                           });
-                          toast.success(`เก็บห้อง "${topic.name}" เข้าคลังแล้ว`);
+                          toast.success(tx("k214", { p0: String(topic.name) }));
                         }}
-                      >
-                        เก็บเข้าคลัง
-                      </AlertDialogAction>
+                      >{tx.raw("k170")}</AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
@@ -493,20 +479,16 @@ export function RoomSettingsSheet({
             type, same shape as mockup section E's `.savebar`. */}
         <div className="shrink-0 flex items-center gap-2.5 px-5 py-3 border-t border-[var(--line)] bg-[var(--bg-soft)]">
           <p className="text-[11.5px] text-[var(--ink-soft)]">
-            {dirtyKeys.size > 0 ? `มีการเปลี่ยนแปลง ${dirtyKeys.size} รายการที่ยังไม่บันทึก` : "ไม่มีการเปลี่ยนแปลง"}
+            {dirtyKeys.size > 0 ? tx("k215", { p0: String(dirtyKeys.size) }) : tx.raw("k216")}
           </p>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled={dirtyKeys.size === 0} onClick={handleCancel}>
-              ยกเลิก
-            </Button>
+            <Button variant="outline" size="sm" disabled={dirtyKeys.size === 0} onClick={handleCancel}>{tx.raw("k139")}</Button>
             <Button
               size="sm"
               disabled={dirtyKeys.size === 0 || !draft.name.trim()}
               className="bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
               onClick={handleSave}
-            >
-              บันทึก
-            </Button>
+            >{tx.raw("k141")}</Button>
           </div>
         </div>
       </DialogContent>

@@ -47,6 +47,7 @@ import { ArrowLeft, AtSign, BarChart3, Check, CheckCircle2, ChevronDown, Chevron
 import { Avatar, AvatarFallback } from "@/modules/report_task/components/ui/avatar";
 import { overlayHistoryState, pushUrlAfterOverlays } from "@/lib/back-to-close";
 import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
+import { labelIn } from "@/lib/area-tx/labels";
 
 // Beyond this many pinned posts, the rest move into the "+N เพิ่มเติม"
 // popover instead of forcing the bar to scroll horizontally.
@@ -63,7 +64,7 @@ function scrollToPost(postId: string) {
   document.getElementById(`report-post-${postId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-function pinnedChip(p: ReportPost, onUnpin: (id: string) => void) {
+function pinnedChip(p: ReportPost, onUnpin: (id: string) => void, en: boolean) {
   return (
     <span
       key={p.id}
@@ -74,8 +75,8 @@ function pinnedChip(p: ReportPost, onUnpin: (id: string) => void) {
       </button>
       <button
         onClick={() => onUnpin(p.id)}
-        aria-label={`เลิกปักหมุด ${p.title}`}
-        title="เลิกปักหมุด"
+        aria-label={`${labelIn("เลิกปักหมุด", en)} ${p.title}`}
+        title={labelIn("เลิกปักหมุด", en)}
         className="shrink-0 h-3.5 w-3.5 rounded-full flex items-center justify-center text-[var(--brand-green-dark)]/60 hover:text-[var(--brand-green-dark)] hover:bg-white/60"
       >
         <X className="h-2.5 w-2.5" />
@@ -1061,14 +1062,14 @@ function ReportFeedPageInner() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveTab(t.id)}
-                    title={t.label}
+                    title={tx.label(t.label)}
                     className={cn(
                       "flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium transition-colors",
                       active ? "bg-[#dde3eb] text-[var(--ink)]" : "text-[var(--ink-soft)] hover:bg-[#e9edf2] hover:text-[var(--ink)]"
                     )}
                   >
                     <Icon className="h-4 w-4" />
-                    <span className="hidden xl:inline">{t.label}</span>
+                    <span className="hidden xl:inline">{tx.label(t.label)}</span>
                     {count != null && count > 0 && <span className="tabular-nums text-[11px] text-[var(--ink-soft)]">{count > 99 ? "99+" : count}</span>}
                   </button>
                 );
@@ -1318,7 +1319,7 @@ function ReportFeedPageInner() {
                         return (
                           <>
                             <Icon className="h-4 w-4 text-[var(--ink-soft)]" />
-                            {t?.label}
+                            {tx.label(t?.label)}
                           </>
                         );
                       })()}
@@ -1430,7 +1431,7 @@ function ReportFeedPageInner() {
                               )}
                             >
                               <Icon className="h-5 w-5 text-[var(--ink-soft)]" />
-                              <span className="flex-1">{t.label}</span>
+                              <span className="flex-1">{tx.label(t.label)}</span>
                               {count != null && count > 0 && <span className="text-sm tabular-nums text-[var(--ink-soft)]">{count > 99 ? "99+" : count}</span>}
                             </button>
                           );
@@ -1504,7 +1505,7 @@ function ReportFeedPageInner() {
                     {pinnedPosts.length > 0 && (
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Pin className="h-3 w-3 shrink-0 text-[var(--brand-green-dark)]" />
-                        {pinnedPosts.slice(0, PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin))}
+                        {pinnedPosts.slice(0, PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin, tx.en))}
                         {pinnedPosts.length > PIN_CHIP_LIMIT && (
                           <Popover>
                             <PopoverTrigger
@@ -1518,7 +1519,7 @@ function ReportFeedPageInner() {
                             />
                             <PopoverContent align="start" className="w-auto max-w-xs p-2">
                               <div className="flex flex-col gap-1">
-                                {pinnedPosts.slice(PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin))}
+                                {pinnedPosts.slice(PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin, tx.en))}
                               </div>
                             </PopoverContent>
                           </Popover>
@@ -1744,7 +1745,7 @@ function TodayStatusPanel({
           <Icon className="h-4 w-4" />
         </span>
         <div>
-          <h2 className="text-[16px] font-semibold leading-tight">{meta.title}</h2>
+          <h2 className="text-[16px] font-semibold leading-tight">{tx.label(meta.title)}</h2>
           <p className="text-xs text-[var(--ink-soft)] leading-tight">
             {/* Phase 1.1: entries.length is per (person, round) — a room with
                 2 rounds counts the same person twice. Say "รายการ" (items),
@@ -1758,7 +1759,7 @@ function TodayStatusPanel({
           <div className={cn("h-14 w-14 rounded-full flex items-center justify-center", meta.iconBg)} style={{ color: meta.iconColor }}>
             <Icon className="h-6 w-6" />
           </div>
-          <p className="text-sm font-semibold">{meta.empty}</p>
+          <p className="text-sm font-semibold">{tx.label(meta.empty)}</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto bg-[var(--bg-soft)] p-5 space-y-4">

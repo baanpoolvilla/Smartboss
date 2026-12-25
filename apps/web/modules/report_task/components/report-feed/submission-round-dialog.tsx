@@ -16,6 +16,7 @@ import { Globe, Users, Building2, User as UserIcon, Search, Plus, Minus, Check, 
 import { uuid } from "@/modules/report_task/lib/uuid";
 import { normalizeTopics } from "@/modules/report_task/lib/report-format";
 import { RoundTopicsEditor, rowsFromTopics, topicsFromRows, type TopicRow } from "./round-topics-editor";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 const WEEKDAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const MAX_IMAGES = 6;
@@ -38,6 +39,7 @@ function MemberChecklist({
   onToggle: (id: string) => void;
   emptyHint?: string;
 }) {
+  const tx = useFeedUiTx();
   const [q, setQ] = useState("");
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -50,12 +52,12 @@ function MemberChecklist({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="ค้นหาพนักงาน…"
+          placeholder={tx.raw("k293")}
           className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--ink-soft)]"
         />
       </div>
       <div className="max-h-52 overflow-y-auto p-1">
-        {rows.length === 0 && <p className="px-2 py-3 text-center text-xs text-[var(--ink-soft)]">{emptyHint ?? "ไม่พบพนักงาน"}</p>}
+        {rows.length === 0 && <p className="px-2 py-3 text-center text-xs text-[var(--ink-soft)]">{emptyHint ?? tx.raw("k294")}</p>}
         {rows.map((u) => {
           const on = selected.has(u.id);
           return (
@@ -103,6 +105,7 @@ export function SubmissionRoundDialog({
    * undefined คือค่านั้นเอง ไม่ใช่ &quot;ไม่ได้ส่งมา&quot;) เพื่อให้พรีวิวคำนวณได้ถูกต้อง */
   topicVisibility: ReportTopicVisibility | undefined;
 }) {
+  const tx = useFeedUiTx();
   const submitterGroups = useReportFeedStore((s) => s.submitterGroups);
   const upsertSubmitterGroup = useReportFeedStore((s) => s.upsertSubmitterGroup);
 
@@ -203,15 +206,15 @@ export function SubmissionRoundDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{initial ? "แก้ไขรอบส่ง" : "เพิ่มรอบส่ง"}</DialogTitle>
+          <DialogTitle>{initial ? tx.raw("k295") : tx.raw("k296")}</DialogTitle>
         </DialogHeader>
 
-        <div role="tablist" aria-label="ตั้งค่ารอบส่ง" className="-mx-1 flex gap-1 border-b border-[var(--line)]">
+        <div role="tablist" aria-label={tx.raw("k297")} className="-mx-1 flex gap-1 border-b border-[var(--line)]">
           {(
             [
-              ["when", "1. ส่งเมื่อไหร่"],
-              ["who", "2. ใครต้องส่ง"],
-              ["format", "3. รูปแบบรายงาน"],
+              ["when", tx.raw("k298")],
+              ["who", tx.raw("k299")],
+              ["format", tx.raw("k300")],
             ] as const
           ).map(([k, t]) => (
             <button
@@ -235,8 +238,8 @@ export function SubmissionRoundDialog({
           <>
           {/* ชื่อรอบ */}
           <div className="space-y-1.5">
-            <Label className="text-xs text-[var(--ink-soft)]">ชื่อรอบ</Label>
-            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="เช่น กะเช้า" />
+            <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k301")}</Label>
+            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={tx.raw("k302")} />
           </div>
           </>
           )}
@@ -245,7 +248,7 @@ export function SubmissionRoundDialog({
           <>
           {/* ใครต้องส่ง */}
           <div className="space-y-2">
-            <Label className="text-xs text-[var(--ink-soft)]">ใครต้องส่งรอบนี้</Label>
+            <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k303")}</Label>
             <div className="grid grid-cols-4 gap-2">
               {MODES.map(({ mode: m, label: ml, icon: Icon }) => (
                 <button
@@ -264,13 +267,13 @@ export function SubmissionRoundDialog({
             </div>
 
             {mode === "everyone" && (
-              <p className="text-[11px] text-[var(--ink-soft)]">ทุกคนที่เห็นห้องนี้ต้องส่ง (ปรับยกเว้นรายคนได้ด้านล่าง)</p>
+              <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k304")}</p>
             )}
 
             {mode === "groups" && (
               <div className="space-y-1.5">
                 {submitterGroups.length === 0 && !creatingGroup && (
-                  <p className="text-[11px] text-[var(--ink-soft)]">ยังไม่มีกลุ่ม — สร้างกลุ่มแรกได้เลย</p>
+                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k305")}</p>
                 )}
                 {submitterGroups.map((g) => {
                   const on = groupIds.has(g.id);
@@ -284,23 +287,22 @@ export function SubmissionRoundDialog({
                       <Checkbox checked={on} className="pointer-events-none" />
                       <Users className="h-4 w-4 text-[var(--ink-soft)]" />
                       <span className="flex-1 truncate text-sm">{g.name}</span>
-                      <span className="text-[11px] text-[var(--ink-soft)]">{g.userIds.length} คน</span>
+                      <span className="text-[11px] text-[var(--ink-soft)]">{g.userIds.length}{tx.raw("k25")}</span>
                     </button>
                   );
                 })}
                 {creatingGroup ? (
                   <div className="space-y-1.5 rounded-lg border border-dashed border-[var(--line)] p-2">
-                    <Input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="ชื่อกลุ่ม เช่น เซลหน้าร้าน" />
+                    <Input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder={tx.raw("k306")} />
                     <MemberChecklist selected={newGroupMembers} onToggle={(id) => setNewGroupMembers((s) => toggleInSet(s, id))} />
                     <div className="flex justify-end gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setCreatingGroup(false)}>ยกเลิก</Button>
-                      <Button size="sm" onClick={createGroup} disabled={!newGroupName.trim() || newGroupMembers.size === 0}>สร้างกลุ่ม</Button>
+                      <Button variant="outline" size="sm" onClick={() => setCreatingGroup(false)}>{tx.raw("k139")}</Button>
+                      <Button size="sm" onClick={createGroup} disabled={!newGroupName.trim() || newGroupMembers.size === 0}>{tx.raw("k307")}</Button>
                     </div>
                   </div>
                 ) : (
                   <Button variant="outline" size="sm" className="w-full" onClick={() => setCreatingGroup(true)}>
-                    <Plus className="mr-1 h-3.5 w-3.5" />สร้างกลุ่มใหม่
-                  </Button>
+                    <Plus className="mr-1 h-3.5 w-3.5" />{tx.raw("k308")}</Button>
                 )}
               </div>
             )}
@@ -334,18 +336,18 @@ export function SubmissionRoundDialog({
             {mode !== "people" && (
               <div>
                 <button type="button" onClick={() => setShowAdjust((v) => !v)} className="text-[11px] font-medium text-[var(--brand-green-dark)]">
-                  {showAdjust ? "ซ่อนการปรับรายคน" : "ปรับรายคน (เพิ่ม/ยกเว้น)"}
+                  {showAdjust ? tx.raw("k309") : tx.raw("k310")}
                 </button>
                 {showAdjust && (
                   <div className="mt-1.5 space-y-2">
                     {mode !== "everyone" && (
                       <div className="space-y-1">
-                        <div className="flex items-center gap-1 text-[11px] text-[var(--tone-ok)]"><Plus className="h-3 w-3" />เพิ่มรายคน</div>
+                        <div className="flex items-center gap-1 text-[11px] text-[var(--tone-ok)]"><Plus className="h-3 w-3" />{tx.raw("k311")}</div>
                         <MemberChecklist selected={addUserIds} onToggle={(id) => setAddUserIds((s) => toggleInSet(s, id))} />
                       </div>
                     )}
                     <div className="space-y-1">
-                      <div className="flex items-center gap-1 text-[11px] text-[var(--danger)]"><Minus className="h-3 w-3" />ยกเว้นรายคน (ไม่ต้องส่ง)</div>
+                      <div className="flex items-center gap-1 text-[11px] text-[var(--danger)]"><Minus className="h-3 w-3" />{tx.raw("k312")}</div>
                       <MemberChecklist selected={removeUserIds} onToggle={(id) => setRemoveUserIds((s) => toggleInSet(s, id))} />
                     </div>
                   </div>
@@ -362,28 +364,28 @@ export function SubmissionRoundDialog({
           {/* เวลา + รูป */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">ส่งก่อนเวลา</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k313")}</Label>
               <TimePickerField value={time} onChange={setTime} className="w-full" />
             </div>
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1 text-xs text-[var(--ink-soft)]"><ImagePlus className="h-3 w-3" />รูปขั้นต่ำ</Label>
+              <Label className="flex items-center gap-1 text-xs text-[var(--ink-soft)]"><ImagePlus className="h-3 w-3" />{tx.raw("k314")}</Label>
               <div className="flex items-center gap-1 rounded-full border border-[var(--line)] bg-white px-1">
-                <button type="button" className="flex h-6 w-6 items-center justify-center text-[var(--ink-soft)] disabled:opacity-30" disabled={minImages <= 0} onClick={() => setMinImages(Math.max(0, minImages - 1))} aria-label="ลดรูป"><Minus className="h-3 w-3" /></button>
+                <button type="button" className="flex h-6 w-6 items-center justify-center text-[var(--ink-soft)] disabled:opacity-30" disabled={minImages <= 0} onClick={() => setMinImages(Math.max(0, minImages - 1))} aria-label={tx.raw("k315")}><Minus className="h-3 w-3" /></button>
                 <span className="w-5 text-center text-sm tabular-nums">{minImages}</span>
-                <button type="button" className="flex h-6 w-6 items-center justify-center text-[var(--ink-soft)] disabled:opacity-30" disabled={minImages >= MAX_IMAGES} onClick={() => setMinImages(Math.min(MAX_IMAGES, minImages + 1))} aria-label="เพิ่มรูป"><Plus className="h-3 w-3" /></button>
+                <button type="button" className="flex h-6 w-6 items-center justify-center text-[var(--ink-soft)] disabled:opacity-30" disabled={minImages >= MAX_IMAGES} onClick={() => setMinImages(Math.min(MAX_IMAGES, minImages + 1))} aria-label={tx.raw("k316")}><Plus className="h-3 w-3" /></button>
               </div>
             </div>
           </div>
 
           {/* ความถี่ — 3 ตัวเลือกแยกกันชัดเจน ("รายสัปดาห์ แยกจากรายวันสิ") */}
           <div className="space-y-1.5">
-            <Label className="text-xs text-[var(--ink-soft)]">ความถี่</Label>
+            <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k317")}</Label>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { key: "daily", label: "รายวัน" },
-                  { key: "weekly", label: "รายสัปดาห์" },
-                  { key: "monthly", label: "รายเดือน" },
+                  { key: "daily", label: tx.raw("k318") },
+                  { key: "weekly", label: tx.raw("k319") },
+                  { key: "monthly", label: tx.raw("k320") },
                 ] as const
               ).map(({ key, label: freqLabel }) => (
                 <button
@@ -410,12 +412,11 @@ export function SubmissionRoundDialog({
           {/* วัน */}
           {frequency === "daily" && (
             <p className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)] rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2">
-              <Check className="h-3 w-3 text-[var(--tone-ok)] shrink-0" />ส่งทุกวัน — วันหยุด/วันลา ตัดออกให้เองตามปฏิทิน HR
-            </p>
+              <Check className="h-3 w-3 text-[var(--tone-ok)] shrink-0" />{tx.raw("k321")}</p>
           )}
           {frequency === "weekly" && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">ส่งวันไหนของสัปดาห์ (เลือกได้วันเดียว)</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k322")}</Label>
               <div className="flex flex-wrap gap-1.5">
                 {WEEKDAYS.map((w, i) => {
                   const on = weekdays.has(i);
@@ -432,34 +433,34 @@ export function SubmissionRoundDialog({
                         on ? "border-[var(--brand-green)] bg-[var(--accent)] text-[var(--brand-green-dark)]" : "border-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"
                       )}
                     >
-                      {w}
+                      {tx.label(w)}
                     </button>
                   );
                 })}
               </div>
-              <p className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)]"><Check className="h-3 w-3 text-[var(--tone-ok)]" />ยังต้องส่งตามกำหนดแม้วันนั้นตรงกับวันหยุดบริษัทหรือวันลาของคนที่ต้องส่ง</p>
+              <p className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)]"><Check className="h-3 w-3 text-[var(--tone-ok)]" />{tx.raw("k323")}</p>
             </div>
           )}
           {frequency === "monthly" && (
             <div className="space-y-1.5">
-              <Label className="text-xs text-[var(--ink-soft)]">วันที่ต้องส่งของเดือน</Label>
+              <Label className="text-xs text-[var(--ink-soft)]">{tx.raw("k324")}</Label>
               <div className="flex items-center gap-1 rounded-full border border-[var(--line)] bg-white px-1 w-fit">
                 <button
                   type="button"
                   className="flex h-8 w-8 items-center justify-center text-[var(--ink-soft)] disabled:opacity-30"
                   disabled={dayOfMonth <= 1}
                   onClick={() => setDayOfMonth((d) => Math.max(1, d - 1))}
-                  aria-label="วันที่ก่อนหน้า"
+                  aria-label={tx.raw("k325")}
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="w-14 text-center text-sm font-semibold tabular-nums">วันที่ {dayOfMonth}</span>
+                <span className="w-14 text-center text-sm font-semibold tabular-nums">{tx.raw("k326")}{dayOfMonth}</span>
                 <button
                   type="button"
                   className="flex h-8 w-8 items-center justify-center text-[var(--ink-soft)] disabled:opacity-30"
                   disabled={dayOfMonth >= 31}
                   onClick={() => setDayOfMonth((d) => Math.min(31, d + 1))}
-                  aria-label="วันที่ถัดไป"
+                  aria-label={tx.raw("k327")}
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -471,16 +472,12 @@ export function SubmissionRoundDialog({
                 const thisYear = new Date().getFullYear();
                 const febLastDay = new Date(thisYear, 2, 0).getDate();
                 return dayOfMonth > febLastDay ? (
-                  <p className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2 text-xs text-[var(--ink)]">
-                    เดือนที่ไม่มีวันที่ {dayOfMonth} ให้ใช้วันสุดท้ายของเดือนนั้นแทนอัตโนมัติ — เช่น กุมภาพันธ์ปี {thisYear} มี {febLastDay} วัน ก็จะปรับเป็นวันที่ {febLastDay} ของเดือนนั้นแทน (ปีอื่นอาจเป็น 28 หรือ 29 แล้วแต่ปีอธิกสุรทิน)
-                  </p>
+                  <p className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2 text-xs text-[var(--ink)]">{tx.raw("k328")}{dayOfMonth}{tx.raw("k329")}{thisYear}{tx.raw("k330")}{febLastDay}{tx.raw("k331")}{febLastDay}{tx.raw("k332")}</p>
                 ) : (
-                  <p className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2 text-xs text-[var(--ink)]">
-                    ทุกเดือนมีวันที่ {dayOfMonth} อยู่แล้ว จึงส่งตรงวันที่ {dayOfMonth} ทุกเดือนโดยไม่ต้องปรับ
-                  </p>
+                  <p className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] px-3 py-2 text-xs text-[var(--ink)]">{tx.raw("k333")}{dayOfMonth}{tx.raw("k334")}{dayOfMonth}{tx.raw("k335")}</p>
                 );
               })()}
-              <p className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)]"><Check className="h-3 w-3 text-[var(--tone-ok)]" />ยังต้องส่งตามกำหนดแม้วันนั้นตรงกับวันหยุดบริษัทหรือวันลาของคนที่ต้องส่ง</p>
+              <p className="flex items-center gap-1 text-[11px] text-[var(--ink-soft)]"><Check className="h-3 w-3 text-[var(--tone-ok)]" />{tx.raw("k323")}</p>
             </div>
           )}
 
@@ -496,22 +493,18 @@ export function SubmissionRoundDialog({
               report-feed-store.ts) เพื่อไม่ให้คนตั้งค่าต้องเดาผลกระทบเอง. */}
           <div className="rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-2.5 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
-              <UserCheck className="h-3.5 w-3.5 text-[var(--tone-ok)]" />
-              รอบนี้จะมีผลกับ {previewSubmitterIds.length} คน
-            </div>
+              <UserCheck className="h-3.5 w-3.5 text-[var(--tone-ok)]" />{tx.raw("k336")}{previewSubmitterIds.length}{tx.raw("k25")}</div>
             {previewNames.length > 0 ? (
               <p className="text-[11px] text-[var(--ink-soft)]">
                 {previewNames.slice(0, 10).join(", ")}
-                {previewNames.length > 10 ? ` +${previewNames.length - 10} คน` : ""}
+                {previewNames.length > 10 ? tx("k337", { p0: String(previewNames.length - 10) }) : ""}
               </p>
             ) : (
-              <p className="text-[11px] text-[var(--ink-soft)]">ยังไม่มีใครเข้าเงื่อนไขนี้ — เลือก &quot;ใครต้องส่งรอบนี้&quot; ด้านบนก่อน</p>
+              <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k338")}</p>
             )}
             {previewSubmitterIds.length > 0 && (
               <p className="flex items-start gap-1 text-[11px] text-[var(--ink-soft)]">
-                <Bell className="h-3 w-3 shrink-0 mt-0.5 text-[var(--ink-faint)]" />
-                กดบันทึกแล้ว คนกลุ่มนี้ (เฉพาะคนที่เพิ่ม/ถอด/เปลี่ยนเวลา — ไม่ใช่ทุกคน) จะได้รับแจ้งเตือนทันทีว่าตารางส่งของตัวเองเปลี่ยน
-              </p>
+                <Bell className="h-3 w-3 shrink-0 mt-0.5 text-[var(--ink-faint)]" />{tx.raw("k339")}</p>
             )}
           </div>
           </>
@@ -522,23 +515,23 @@ export function SubmissionRoundDialog({
               <label className={cn("flex items-start gap-3 rounded-xl border p-3", enforceFormat ? "border-2 border-[var(--brand-navy)] bg-[var(--bg-soft)]" : "border-[var(--line)]")}>
                 <input type="checkbox" checked={enforceFormat} onChange={(e) => setEnforceFormat(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--brand-navy)]" />
                 <span>
-                  <b className="text-sm">บังคับรูปแบบรายงานรอบนี้</b>
-                  <span className="block text-xs text-[var(--ink-soft)]">ขาดหัวข้อไหน กดโพสต์เป็นรายงานรอบนี้ไม่ได้ · ปิด = โพสต์อะไรก็ได้เหมือนเดิม · มีผลกับโพสต์ใหม่ รายงานที่ส่งไปแล้วไม่เปลี่ยน</span>
+                  <b className="text-sm">{tx.raw("k340")}</b>
+                  <span className="block text-xs text-[var(--ink-soft)]">{tx.raw("k341")}</span>
                 </span>
               </label>
               {enforceFormat && (
                 <RoundTopicsEditor rows={topicRows} onChange={setTopicRows} requireColor={requireColor} onRequireColor={setRequireColor} />
               )}
               {enforceFormat && topicsPreview.length === 0 && (
-                <p className="text-xs text-[var(--danger)]">ยังไม่มีหัวข้อ — ถ้าบันทึกตอนนี้ รอบนี้จะไม่ตรวจรูปแบบ</p>
+                <p className="text-xs text-[var(--danger)]">{tx.raw("k342")}</p>
               )}
             </div>
           )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>ยกเลิก</Button>
-          <Button onClick={handleSave}>{initial ? "บันทึก" : "เพิ่มรอบ"}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{tx.raw("k139")}</Button>
+          <Button onClick={handleSave}>{initial ? tx.raw("k141") : tx.raw("k343")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
