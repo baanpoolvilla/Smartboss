@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { NewTaskDialog } from "@/modules/report_task/components/kanban/new-task-dialog";
+import { NewTaskDialog } from "@/modules/report_task/components/report-feed/lazy-parts";
 import { getUser } from "@/modules/report_task/lib/directory";
 import { buildReportTaskPrefill, fetchReportImageFiles, type ReportTaskPrefill } from "@/modules/report_task/lib/report-task-prefill";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";

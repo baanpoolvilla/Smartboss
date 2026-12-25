@@ -12,14 +12,11 @@ import { OpenchatFeed } from "@/modules/report_task/components/report-feed/openc
 import { ReportAllPostsFeed } from "@/modules/report_task/components/report-feed/report-all-posts-feed";
 import { WholeRoom } from "@/modules/report_task/components/shared/feed-window-sync";
 import { ReportViewSwitcher } from "@/modules/report_task/components/report-feed/report-view-switcher";
-import { BossBriefCard } from "@/modules/report_task/components/report-feed/boss-brief-card";
 import { ReportComplianceBar } from "@/modules/report_task/components/report-feed/report-header";
-import { RoomSettingsSheet } from "@/modules/report_task/components/report-feed/room-settings-sheet";
-import { NotesTab } from "@/modules/report_task/components/report-feed/notes/notes-tab";
 import { ReportTopicPanels, collectFiles, collectLinks, filesCutoffMs, fileFilterForLegacyTab } from "@/modules/report_task/components/report-feed/report-topic-panels";
 import { PostFilterBar, PostFilterButton, ActiveFilterChips, filterPosts, emptyPostFilters, postFiltersActiveCount, type PostFilters } from "@/modules/report_task/components/report-feed/post-filter-bar";
 import { useSetAppBarLeading } from "@/modules/report_task/components/shared/app-bar-leading";
-import { TaskDetailSheet } from "@/modules/report_task/components/kanban/task-detail-sheet";
+import { BossBriefCard, NotesTab, RoomSettingsSheet, TaskDetailSheet, usePreloadLazyParts } from "@/modules/report_task/components/report-feed/lazy-parts";
 import { Button, buttonVariants } from "@/modules/report_task/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/modules/report_task/components/ui/dialog";
@@ -347,10 +344,16 @@ function ReportFeedPageInner() {
   // The ⚙ (Phase 6) opens settings right here now instead of navigating the
   // whole page away to /settings and losing which room/tab you were on (G1).
   const [roomSettingsOpen, setRoomSettingsOpen] = useState(false);
+  const [roomSettingsUsed, setRoomSettingsUsed] = useState(false);
+  if (roomSettingsOpen && !roomSettingsUsed) setRoomSettingsUsed(true);
+  usePreloadLazyParts();
   // "เปิดเป็นงาน" (report-card.tsx) opens the Task Board's own detail sheet
   // right here in place, same local-state pattern as calendar-view.tsx —
   // no navigation away from whatever room/post the viewer was reading.
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  // หน้าต่างที่โหลดทีหลัง (lazy-parts) — ใส่เข้าหน้าเมื่อเปิดครั้งแรก แล้วค้างไว้ให้ปิดแบบมีจังหวะเหมือนเดิม
+  const [taskSheetUsed, setTaskSheetUsed] = useState(false);
+  if (openTaskId && !taskSheetUsed) setTaskSheetUsed(true);
   // Which header pill (H1) was clicked, if any — overrides the main panel
   // with TodayStatusPanel below regardless of what's selected in the
   // sidebar tree. Cleared by selectView() so any real navigation drops it.
@@ -1329,7 +1332,7 @@ function ReportFeedPageInner() {
                     </div>
                   </DialogContent>
                 </Dialog>
-                <RoomSettingsSheet open={roomSettingsOpen} onOpenChange={setRoomSettingsOpen} topic={activeTopic} />
+                {roomSettingsUsed && <RoomSettingsSheet open={roomSettingsOpen} onOpenChange={setRoomSettingsOpen} topic={activeTopic} />}
 
 
                 {/* มือถือ: แท็บย้ายเข้าแผ่นข้อมูลห้องแล้ว — อยู่ที่ไฟล์/สรุป ต้องรู้ตัวและกลับได้ในแตะเดียว */}
@@ -1642,7 +1645,7 @@ function ReportFeedPageInner() {
         </div>
       </div>
 
-      <TaskDetailSheet taskId={openTaskId} onOpenChange={(open) => !open && setOpenTaskId(null)} />
+      {taskSheetUsed && <TaskDetailSheet taskId={openTaskId} onOpenChange={(open) => !open && setOpenTaskId(null)} />}
     </div>
   );
 }
