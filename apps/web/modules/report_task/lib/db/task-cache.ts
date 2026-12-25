@@ -16,6 +16,26 @@ import { readTasks, readTasksVersion, type TaskCollection } from "@/modules/repo
 type Entry = { version: number; tasks: TaskCollection["tasks"]; json?: string[] };
 const g = globalThis as unknown as { __taskCache?: Map<string, Entry> };
 const cache = (g.__taskCache ??= new LruMap(300));
+/** กำลังอ่านอยู่ — เอาออกทันทีที่อ่านเสร็จ (ไม่ถือ Promise ของคำขอค้างไว้) */
+const loading = new Map<string, Promise<Entry>>();
+
+/** บันทึกงานแล้วทุกแท็บดึงพร้อมกัน — อ่านฐานข้อมูลชุดเดียวใช้ร่วมกันต่อรุ่น */
+function loadEntry(orgId: string, version: number): Promise<Entry> {
+  const id = `${orgId}:${version}`;
+  let pending = loading.get(id);
+  if (!pending) {
+    pending = readTasks(orgId)
+      .then(({ tasks }) => {
+        const entry: Entry = { version, tasks };
+        const cur = cache.get(orgId);
+        if (!cur || version >= cur.version) cache.set(orgId, entry);
+        return entry;
+      })
+      .finally(() => loading.delete(id));
+    loading.set(id, pending);
+  }
+  return pending;
+}
 
 export async function readTasksCached(orgId: string): Promise<TaskCollection> {
   const version = await readTasksVersion(orgId);
@@ -36,11 +56,7 @@ export async function readTasksJson(
 ): Promise<{ version: number; bodyFor: (visible: (task: TaskCollection["tasks"][number]) => boolean) => string }> {
   const version = await readTasksVersion(orgId);
   let entry = cache.get(orgId);
-  if (!entry || entry.version !== version) {
-    entry = { version, tasks: (await readTasks(orgId)).tasks };
-    const cur = cache.get(orgId);
-    if (!cur || version >= cur.version) cache.set(orgId, entry);
-  }
+  if (!entry || entry.version !== version) entry = await loadEntry(orgId, version);
   const { tasks } = entry;
   const json = (entry.json ??= tasks.map((t) => JSON.stringify(t)));
   return { version, bodyFor: (visible) => `[${json.filter((_, i) => visible(tasks[i]!)).join(",")}]` };

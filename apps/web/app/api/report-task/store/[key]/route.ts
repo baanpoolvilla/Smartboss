@@ -140,7 +140,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ key
  *
  * prod 18/11/2569: ฟีด 4.3 MB โหลดเต็มก้อน 185 ครั้ง/วัน แต่ละครั้งตัวเว็บใช้ ~46 ms อ่าน + ~90 ms แปลงส่งออก
  * ระหว่างนั้นรับคำขออื่นไม่ได้ ⇒ คนอื่นกดเปลี่ยนหน้าต้องรอ · ตอนนี้ถามแค่เลขรุ่น (แถวเดียว) ถ้าไม่มีใครแก้ ส่งชุดเดิมเลย
- * ข้อความที่ส่งเหมือนเดิมทุกไบต์ (มาจากการอ่านฐานข้อมูลแบบเดิม แล้ว JSON.stringify แบบเดียวกับ Response.json)
+ * เนื้อหาที่ส่งเหมือนเดิม (JSON.stringify แบบเดียวกับ Response.json) · ชุดที่มาจากหน่วยความจำ ลำดับชื่อช่องในข้อความอาจต่างจากที่อ่านจาก jsonb
  * มีคนแก้ฟีด เลขรุ่นขยับ → รอบหน้าอ่านใหม่เอง
  */
 const gFeed = globalThis as unknown as { __feedBody?: Map<string, { version: number; parts: FeedParts }> };

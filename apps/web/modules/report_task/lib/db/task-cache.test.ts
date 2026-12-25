@@ -88,3 +88,17 @@ describe("readTasksJson — รายการงานที่ส่งให�
     expect(JSON.parse(next.bodyFor(all))).toEqual(db.tasks);
   });
 });
+
+describe("readTasksJson — ดึงพร้อมกันหลังบันทึก", () => {
+  it("อ่านฐานข้อมูลชุดเดียว และรอบถัดไปหลังรุ่นขยับอ่านใหม่", async () => {
+    (globalThis as { __taskCache?: Map<string, unknown> }).__taskCache?.clear();
+    db.version = 5;
+    db.reads = 0;
+    const all = await Promise.all([readTasksJson("org"), readTasksJson("org"), readTasksJson("org")]);
+    expect(db.reads).toBe(1);
+    expect(new Set(all.map((r) => r.bodyFor(() => true))).size).toBe(1);
+    db.version = 6;
+    await readTasksJson("org");
+    expect(db.reads).toBe(2);
+  });
+});
