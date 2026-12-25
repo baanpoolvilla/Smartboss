@@ -238,9 +238,12 @@ export function ReportCard({
   onOpenTask,
   newBeforeReplyId,
   openReplies,
+  priorityImages,
 }: {
   post: ReportPost;
   topic: ReportTopic;
+  /** โพสต์ล่าสุดท้ายฟีด (สิ่งแรกที่เห็น) — โหลดรูปก่อนรูปอื่น (LCP) */
+  priorityImages?: boolean;
   highlighted?: boolean;
   /** A specific reply to scroll to and flash on mount — from a "copy link" deep link that pointed at one comment, not just the post. */
   highlightReplyId?: string | null;
@@ -1683,6 +1686,7 @@ export function ReportCard({
             images={post.images.slice(0, MAX_VISIBLE_IMAGES)}
             remaining={Math.max(0, post.images.length - MAX_VISIBLE_IMAGES)}
             onOpen={setLightboxIndex}
+            priority={priorityImages}
           />
         </div>
       )}
@@ -2561,10 +2565,12 @@ function PostImageCollage({
   images,
   remaining,
   onOpen,
+  priority,
 }: {
   images: ReportPostImage[];
   remaining: number;
   onOpen: (index: number) => void;
+  priority?: boolean;
 }) {
   if (images.length === 1) {
     // กรอบนี้เป็นของทุกชนิด — การ์ดไฟล์ใน PostImageThumb ตอนเป็นชิ้นเดียว (fitToImage)
@@ -2575,7 +2581,7 @@ function PostImageCollage({
       // ว่างเปล่าใหญ่โต) และรูปถ่ายเดี่ยวยืดยาวเกินจำเป็นทั้งที่กดเข้าไปดู
       // เต็มจอได้อยู่แล้วใน lightbox ("อยากให้แสดงเล็กๆพอ")
       <div className="max-w-[280px] rounded-lg border border-[var(--line)] overflow-hidden">
-        <PostImageThumb img={images[0]!} onClick={() => onOpen(0)} className="w-full" fitToImage />
+        <PostImageThumb img={images[0]!} onClick={() => onOpen(0)} className="w-full" fitToImage priority={priority} />
       </div>
     );
   }
@@ -2604,7 +2610,7 @@ function PostImageCollage({
         const isLast = i === images.length - 1;
         return (
           <div key={img.id} className="relative aspect-square rounded-lg overflow-hidden">
-            <PostImageThumb img={img} onClick={() => onOpen(i)} className="h-full w-full" />
+            <PostImageThumb img={img} onClick={() => onOpen(i)} className="h-full w-full" priority={priority} />
             {isLast && remaining > 0 && (
               <span className="absolute inset-0 bg-black/50 text-white text-sm font-semibold flex items-center justify-center pointer-events-none">
                 +{remaining}
@@ -2628,8 +2634,10 @@ function PostImageThumb({
   onClick,
   className,
   fitToImage,
+  priority,
 }: {
   img: ReportPostImage;
+  priority?: boolean;
   onClick: () => void;
   className?: string;
   /** For the single-image case only — sizes the box to the image's own
@@ -2640,6 +2648,7 @@ function PostImageThumb({
   const tx = useReportFeedTx();
   const [ratio, setRatio] = useState<number | null>(null);
   const [failedThumb, setFailedThumb] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
 
   // เอกสาร (pdf/word/excel/…) ไม่มีภาพให้ครอป — ตอนก่อนแก้จะหลุดมาที่
   // <img src="…file.pdf"> เฉยๆ ด้านล่าง กลายเป็นไอคอนภาพพังเต็มความกว้าง
@@ -2675,14 +2684,16 @@ function PostImageThumb({
         // Capped down close to PostImageCollage's own 190/280px multi-image
         // cap above — still a little roomier since it's the only photo in
         // the post, not competing with a grid of others.
-        fitToImage && ratio && "max-h-[200px] sm:max-h-[280px]",
+        fitToImage && !broken && "max-h-[200px] sm:max-h-[280px]",
         // ระหว่างรอรูปหน้าแรก (อาจกำลังสร้างอยู่) กันแถบชื่อไฟล์ไม่ให้ยุบหาย
         isDoc && !ratio && "min-h-[120px]",
         // หน้าเอกสารพื้นขาวกลืนกับการ์ดโพสต์ — กริดไม่มีกรอบให้ (ชิ้นเดียวมีกรอบจาก PostImageCollage)
         isDoc && !fitToImage && "overflow-hidden rounded-lg border border-[var(--line)]",
         className
       )}
-      style={fitToImage && ratio ? { aspectRatio: ratio, height: "auto" } : undefined}
+      // จองที่ไว้ตั้งแต่รูปยังไม่มา (4:3 = ชนเพดาน 200px บนมือถือ เท่ากับรูปแนวตั้ง/จัตุรัส/4:3 ตอนโหลดเสร็จ) —
+      // เดิมสูง 0 แล้วค่อยกางตอนรูปมา ดันโพสต์ที่อ่านอยู่กระโดด (CLS) · รูปเสีย = ไม่จอง เหมือนเดิม
+      style={fitToImage && !broken ? { aspectRatio: ratio ?? 4 / 3, height: "auto" } : undefined}
       aria-label={tx("k100", { p0: String(img.name) })}
     >
       {img.mime?.startsWith("video/") ? (
@@ -2711,12 +2722,13 @@ function PostImageThumb({
             // Only fetch once it's near the viewport — without this every
             // image of every post in the feed downloaded at once on open,
             // starving the ones actually on screen ("รูปโหลดมาแสดงช้าจัง").
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
             decoding="async"
             onLoad={(e) => {
               if (fitToImage) setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight);
             }}
-            onError={isDoc ? () => setFailedThumb(docThumb ?? null) : undefined}
+            onError={isDoc ? () => setFailedThumb(docThumb ?? null) : () => setBroken(true)}
             className="h-full w-full object-cover"
           />
           {isDoc && <DocNameBar name={img.name} mime={img.mime} />}
