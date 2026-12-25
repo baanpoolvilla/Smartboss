@@ -1,4 +1,4 @@
-/** พจนานุกรมที่หน้าจอฝั่ง client ใช้ (ภาษาเดียว) — ตัด people.page ออก เพราะใช้แค่ฝั่ง server */
+/** พจนานุกรมที่หน้าจอฝั่ง client ใช้ (ภาษาเดียว) — ตัวแปลไม่รับ people.page (ใช้แค่ฝั่ง server) แต่ข้อความยังติดมาในชุด JavaScript เพราะ import ทั้งไฟล์ JSON */
 import base from "../messages/en.json";
 import more from "../messages/en-more.json";
 import people from "../messages/people.en.json";
