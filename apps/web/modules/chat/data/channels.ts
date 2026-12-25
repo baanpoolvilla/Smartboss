@@ -312,21 +312,79 @@ export async function syncWorkerChannel(orgId: string, actorId: string, force = 
 
 // ─── รายการห้อง ───────────────────────────────────────────────────────────
 
-export async function listChannelsForUser(orgId: string, userId: string): Promise<ChatChannelSummary[]> {
+/** ห้องที่ผู้ใช้คนนี้เห็น (ซิงก์/สร้างห้องระบบให้ก่อนตามเดิม) */
+async function visibleChannelIds(orgId: string, userId: string): Promise<string[]> {
   const orgChanId = await ensureOrgChannel(orgId, userId);
   await syncDepartmentChannels(orgId, userId);
   await syncWorkerChannel(orgId, userId);
   // ห้อง Keep Memo ของตัวเอง (แชทกับตัวเอง แบบ LINE) — สร้างให้ครั้งแรกที่เปิดแชท
   await ensureKeepChannel(orgId, userId).catch((err) => console.error("[chat] ensure keep channel failed", err));
 
-  const memberships = await prisma.chatChannelMember.findMany({
-    where: { orgId, userId, channel: { archived: false } },
-    select: { channelId: true },
-  });
+  const [memberships, worker] = await Promise.all([
+    prisma.chatChannelMember.findMany({
+      where: { orgId, userId, channel: { archived: false } },
+      select: { channelId: true },
+    }),
+    isWorkerUser(userId),
+  ]);
   // คนงาน (บทบาท WORKER) ไม่เห็นห้องรวมทั้งบริษัท — เห็นแค่แชทส่วนตัว/กลุ่มที่ถูกเพิ่ม
-  const channelIds = [...((await isWorkerUser(userId)) ? [] : [orgChanId]), ...memberships.map((m) => m.channelId)];
+  return [...(worker ? [] : [orgChanId]), ...memberships.map((m) => m.channelId)];
+}
 
-  const [channels, allMembers, readStates] = await Promise.all([
+/**
+ * นับยังไม่อ่าน + ถูกแท็ก ด้วย query เดียวทุกห้อง — แต่ละห้องไล่ index (channel_id, seq) เฉพาะส่วนที่ยังไม่อ่าน
+ * ไม่ต้องอ่านข้อความเก่าทั้งประวัติทุกครั้งที่โหลด (TOR แถว 159)
+ */
+async function unreadCounts(orgId: string, userId: string, channelIds: string[]) {
+  if (channelIds.length === 0) return new Map<string, { unread: bigint; mentions: bigint }>();
+  const rows = await prisma.$queryRaw<{ channel_id: string; unread: bigint; mentions: bigint }[]>`
+    SELECT c.id AS channel_id, n.unread, n.mentions
+    FROM unnest(${channelIds}::text[]) AS c(id)
+    LEFT JOIN chat.read_states r
+      ON r.channel_id = c.id AND r.user_id = ${userId}
+    CROSS JOIN LATERAL (
+      SELECT COUNT(*) AS unread,
+             COUNT(*) FILTER (WHERE m.mentions && ARRAY[${userId}, 'all']::text[]) AS mentions
+      FROM chat.messages m
+      WHERE m.org_id = ${orgId}
+        AND m.channel_id = c.id
+        AND m.seq > COALESCE(r.last_read_seq, 0)
+        AND m.deleted_at IS NULL
+        -- ห้องระบบลงเวลา (clock-…) นับข้อความระบบด้วย — ดู countsAsUnread ใน ../types
+        AND (m.kind IN ('text', 'note', 'task') OR (m.kind = 'system' AND m.channel_id LIKE 'clock-%'))
+        AND m.author_id <> ${userId}
+    ) n`;
+  return new Map(rows.map((r) => [r.channel_id, r]));
+}
+
+/**
+ * ตัวเลขบนเมนู "แชท" + ห้องที่ปิดเสียง — ผลเท่ากับรวมจาก listChannelsForUser
+ * แต่ไม่ดึงข้อความล่าสุด สมาชิกห้อง และข้อมูลโปรเจกต์ที่ตัวเลขนี้ไม่ได้ใช้
+ */
+export async function unreadSummaryForUser(orgId: string, userId: string): Promise<{ unread: number; mutedIds: string[] }> {
+  const channelIds = await visibleChannelIds(orgId, userId);
+  const [channels, readStates, counts] = await Promise.all([
+    prisma.chatChannel.findMany({ where: { orgId, id: { in: channelIds }, archived: false }, select: { id: true } }),
+    prisma.chatReadState.findMany({ where: { orgId, userId, channelId: { in: channelIds }, muted: true }, select: { channelId: true } }),
+    unreadCounts(orgId, userId, channelIds),
+  ]);
+  const muted = new Set(readStates.map((r) => r.channelId));
+  let unread = 0;
+  const mutedIds: string[] = [];
+  for (const c of channels) {
+    const n = counts.get(c.id);
+    if (muted.has(c.id)) {
+      mutedIds.push(c.id);
+      unread += Number(n?.mentions ?? 0);
+    } else unread += Number(n?.unread ?? 0);
+  }
+  return { unread, mutedIds };
+}
+
+export async function listChannelsForUser(orgId: string, userId: string): Promise<ChatChannelSummary[]> {
+  const channelIds = await visibleChannelIds(orgId, userId);
+
+  const [channels, allMembers, readStates, lastMessages, unreadByChannel] = await Promise.all([
     prisma.chatChannel.findMany({
       where: { orgId, id: { in: channelIds }, archived: false },
       select: { id: true, type: true, name: true, avatarUrl: true, departmentId: true, createdAt: true },
@@ -339,43 +397,27 @@ export async function listChannelsForUser(orgId: string, userId: string): Promis
       where: { orgId, userId, channelId: { in: channelIds } },
       select: { channelId: true, lastReadSeq: true, pinned: true, muted: true },
     }),
+    // ข้อความล่าสุดต่อห้อง — ห้องละแถวเดียวจากท้าย index (channel_id, seq) · DISTINCT ON เดิมอ่านทุกข้อความของทุกห้อง
+    channelIds.length > 0
+      ? prisma.$queryRaw<
+          { id: string; channel_id: string; author_id: string; kind: string; body: string | null; attachments: unknown; deleted_at: Date | null; created_at: Date }[]
+        >`
+          SELECT last.*
+          FROM unnest(${channelIds}::text[]) AS c(id)
+          CROSS JOIN LATERAL (
+            SELECT id, channel_id, author_id, kind, body, attachments, deleted_at, created_at
+            FROM chat.messages
+            WHERE org_id = ${orgId} AND channel_id = c.id
+            ORDER BY seq DESC
+            LIMIT 1
+          ) last`
+      : Promise.resolve([]),
+    unreadCounts(orgId, userId, channelIds),
   ]);
 
   const readByChannel = new Map(readStates.map((r) => [r.channelId, r]));
 
-  // ข้อความล่าสุดต่อห้อง — DISTINCT ON ใช้ index (channel_id, seq) ได้ตรง ๆ
-  const lastMessages =
-    channelIds.length > 0
-      ? await prisma.$queryRaw<
-          { id: string; channel_id: string; author_id: string; kind: string; body: string | null; attachments: unknown; deleted_at: Date | null; created_at: Date }[]
-        >`
-          SELECT DISTINCT ON (channel_id) id, channel_id, author_id, kind, body, attachments, deleted_at, created_at
-          FROM chat.messages
-          WHERE org_id = ${orgId} AND channel_id = ANY(${channelIds})
-          ORDER BY channel_id, seq DESC`
-      : [];
   const lastByChannel = new Map(lastMessages.map((m) => [m.channel_id, m]));
-
-  // นับยังไม่อ่าน + ถูกแท็ก ด้วย query เดียวทุกห้อง (นับ ไม่ดึงแถวมาทั้งหมด)
-  const unreadRows =
-    channelIds.length > 0
-      ? await prisma.$queryRaw<{ channel_id: string; unread: bigint; mentions: bigint }[]>`
-          SELECT m.channel_id,
-                 COUNT(*) AS unread,
-                 COUNT(*) FILTER (WHERE m.mentions && ARRAY[${userId}, 'all']::text[]) AS mentions
-          FROM chat.messages m
-          LEFT JOIN chat.read_states r
-            ON r.channel_id = m.channel_id AND r.user_id = ${userId}
-          WHERE m.org_id = ${orgId}
-            AND m.channel_id = ANY(${channelIds})
-            AND m.deleted_at IS NULL
-            -- ห้องระบบลงเวลา (clock-…) นับข้อความระบบด้วย — ดู countsAsUnread ใน ../types
-            AND (m.kind IN ('text', 'note', 'task') OR (m.kind = 'system' AND m.channel_id LIKE 'clock-%'))
-            AND m.author_id <> ${userId}
-            AND (r.last_read_seq IS NULL OR m.seq > r.last_read_seq)
-          GROUP BY m.channel_id`
-      : [];
-  const unreadByChannel = new Map(unreadRows.map((r) => [r.channel_id, r]));
 
   const membersByChannel = new Map<string, string[]>();
   for (const m of allMembers) {

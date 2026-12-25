@@ -114,6 +114,13 @@ export async function GET(request: NextRequest, context: { params: Promise<{ key
     const current = await readStoreVersion(session.orgId, key);
     const hit = feedBody.get(session.orgId);
     if (hit && hit.version === current) return feedResponse(request, hit.parts, current);
+    // เพิ่งมีคนบันทึกผ่านโปรเซสนี้: ข้อมูลรุ่นล่าสุดอยู่ในหน่วยความจำแล้ว (store-delta-log.ts) — ไม่ต้องดึงก้อนหลาย MB
+    // จากฐานข้อมูลมาแปลงและ copy ซ้ำ (TOR แถว 159) · อ่านอย่างเดียว ห้ามแก้ก้อนนี้
+    const parts = splitFeed(snapshotAt(session.orgId, key, current));
+    if (parts) {
+      if (!hit || current >= hit.version) feedBody.set(session.orgId, { version: current, parts });
+      return feedResponse(request, parts, current);
+    }
   }
 
   const { payload, version } = await readStorePayload(session.orgId, session.userId, key);
@@ -133,7 +140,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ key
  *
  * prod 18/11/2569: ฟีด 4.3 MB โหลดเต็มก้อน 185 ครั้ง/วัน แต่ละครั้งตัวเว็บใช้ ~46 ms อ่าน + ~90 ms แปลงส่งออก
  * ระหว่างนั้นรับคำขออื่นไม่ได้ ⇒ คนอื่นกดเปลี่ยนหน้าต้องรอ · ตอนนี้ถามแค่เลขรุ่น (แถวเดียว) ถ้าไม่มีใครแก้ ส่งชุดเดิมเลย
- * ข้อความที่ส่งเหมือนเดิมทุกไบต์ (มาจากการอ่านฐานข้อมูลแบบเดิม แล้ว JSON.stringify แบบเดียวกับ Response.json)
+ * เนื้อหาที่ส่งเหมือนเดิม (JSON.stringify แบบเดียวกับ Response.json) · ชุดที่มาจากหน่วยความจำ ลำดับชื่อช่องในข้อความอาจต่างจากที่อ่านจาก jsonb
  * มีคนแก้ฟีด เลขรุ่นขยับ → รอบหน้าอ่านใหม่เอง
  */
 const gFeed = globalThis as unknown as { __feedBody?: Map<string, { version: number; parts: FeedParts }> };

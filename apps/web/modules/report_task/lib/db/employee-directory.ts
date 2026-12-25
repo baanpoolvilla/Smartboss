@@ -113,6 +113,19 @@ export async function directoryOwnerIds(orgId: string): Promise<Set<string>> {
   return new Set(users.filter((u) => map[u.id]?.isOwnerOverride ?? u.roles.some((r) => OWNER_ROLE_CODES.has(r.role.code))).map((u) => u.id));
 }
 
+/**
+ * คนเดียวคนนี้เป็น Boss ไหม — ผลเท่ากับ isOwner ใน listDirectory แต่ไม่ต้องอ่านรายชื่อทั้งบริษัท + วันเริ่มงานจาก HR
+ * (GET /api/report-task/tasks ถามทุกคำขอ · TOR แถว 159)
+ */
+export async function isDirectoryOwner(orgId: string, userId: string): Promise<boolean> {
+  const [user, profiles] = await Promise.all([
+    prisma.user.findFirst({ where: { id: userId, orgId, isActive: true, ...CAN_SIGN_IN }, select: { roles: { select: { role: { select: { code: true } } } } } }),
+    readStore<ProfileMap>(orgId, PROFILE_KEY),
+  ]);
+  if (!user) return false;
+  return profiles.data?.[userId]?.isOwnerOverride ?? user.roles.some((r) => OWNER_ROLE_CODES.has(r.role.code));
+}
+
 export async function listDirectory(orgId: string): Promise<DirectoryUser[]> {
   const [users, profiles, hired] = await Promise.all([
     prisma.user.findMany({
