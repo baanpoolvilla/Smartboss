@@ -79,6 +79,16 @@ describe("readTasksJson — รายการงานที่ส่งให�
     expect((await readTasksJson("org")).bodyFor(() => false)).toBe("[]");
   });
 
+  it("bytesFor = bodyFor เป็น UTF-8 · คนที่ถูกซ่อนงานไม่ได้ชุดรวมที่จำไว้ของคนที่เห็นครบ", async () => {
+    const full = (await readTasksJson("org")).bytesFor(all);
+    expect(full.toString("utf8")).toBe(JSON.stringify(db.tasks));
+    expect((await readTasksJson("org")).bytesFor(all)).toBe(full);
+    expect((await readTasksJson("org")).bytesFor((t) => t.id === "t1").toString("utf8")).toBe(JSON.stringify([db.tasks[0]]));
+    db.version = 2;
+    db.tasks = [{ id: "t1", title: "แก้แล้ว" }];
+    expect((await readTasksJson("org")).bytesFor(all).toString("utf8")).toBe(JSON.stringify(db.tasks));
+  });
+
   it("มีคนแก้ (เลขรุ่นขยับ) → ได้ของใหม่ทันที", async () => {
     await readTasksJson("org");
     db.version = 2;
