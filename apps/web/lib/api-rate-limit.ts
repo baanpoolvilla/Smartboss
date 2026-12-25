@@ -16,7 +16,7 @@ import { torStrict } from "./tor-strict";
  * และทั้งออฟฟิศใช้ IP เดียว — ที่ 100 รูปจะแตกให้คนใช้จริงเห็น (เบราว์เซอร์ไม่ลองโหลดรูปที่ได้ 429 ใหม่)
  * 600 = ราว 5 คนเปิดหน้ารูปเต็มจอในวินาทีเดียวกัน
  *
- * แนะนำ: ถ้าย้ายไปให้ WAF/Cloudflare อยู่หน้า Caddy ต้องตั้ง trusted_proxies ก่อน ไม่งั้นทุกคนกลายเป็น IP เดียวกัน
+ * หลัง Cloudflare: deploy/Caddyfile ตั้ง trusted_proxies และส่ง IP จริงของผู้ใช้มาใน X-Forwarded-For (docs/tor-cloudflare.md)
  */
 type Bucket = "api" | "files";
 const DEFAULT_LIMIT: Record<Bucket, number> = { api: 100, files: 600 };

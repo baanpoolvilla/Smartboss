@@ -1,47 +1,37 @@
 #!/usr/bin/env bash
-# เตรียม Caddy ให้อยู่หลัง Cloudflare (WAF / Anti-DDoS / CDN) — TOR แถว 133, 151
+# ตรวจและโหลดค่า Caddy สำหรับอยู่หลัง Cloudflare — TOR แถว 133, 151
 #
-#   sudo bash deploy/enable-cloudflare.sh          # สร้างและตรวจค่าตั้งใหม่ ยังไม่เปลี่ยนของจริง
-#   sudo bash deploy/enable-cloudflare.sh --apply  # ตรวจผ่านแล้วจึงสลับไปใช้
+#   sudo -u smartboss bash deploy/enable-cloudflare.sh          # ตรวจอย่างเดียว ไม่เปลี่ยนของจริง
+#   sudo -u smartboss bash deploy/enable-cloudflare.sh --apply  # ตรวจผ่านแล้วจึงสร้าง caddy ใหม่ (เว็บสะดุดไม่กี่วินาที)
 #
-# ไม่แก้ deploy/Caddyfile และ docker-compose.yml เดิม: สร้างไฟล์ใหม่ใน deploy/extras/generated/
-# ถ้า caddy validate ไม่ผ่าน จะไม่มีอะไรเปลี่ยน · ย้อน: docker compose -f deploy/docker-compose.yml up -d caddy
+# ค่าตั้งทั้งหมดอยู่ใน deploy/Caddyfile แล้ว (ไม่มีไฟล์เสริม) จึงไม่หายเมื่อรัน docker compose up ครั้งถัดไป
+# สคริปต์นี้ไม่แตะ Cloudflare — การเปิดเมฆสีส้มทำเองในหน้าเว็บ ตาม docs/tor-cloudflare.md
 #
-# ลำดับที่ถูกต้อง: (1) รันสคริปต์นี้ด้วย --apply (2) ค่อยเปิดเมฆสีส้มใน Cloudflare
-# เฉพาะโดเมนเว็บและหน้าแนะนำ · โดเมนเครื่องสแกนห้ามเปิด · รายละเอียด docs/tor-cloudflare.md
-#
-# แนะนำ: จำกัดไฟร์วอลล์ของเครื่องให้รับ 443 จากเลข IP ของ Cloudflare เท่านั้น ไม่งั้นยิงตรงเข้าเครื่องข้าม WAF ได้
+# ⚠ ห้ามจำกัดไฟร์วอลล์ให้รับ 443 เฉพาะ IP ของ Cloudflare: โดเมนเครื่องสแกนอยู่เครื่องเดียวกันและต่อตรง
+#   เครื่องสแกนนิ้วจะส่งเวลาไม่ได้ทั้งหมด
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
-OUT="$DIR/extras/generated"
-mkdir -p "$OUT"
 
-RANGES=$( { curl -fsS -m 20 https://www.cloudflare.com/ips-v4; echo; curl -fsS -m 20 https://www.cloudflare.com/ips-v6; } | grep -E '^[0-9a-fA-F:.]+/[0-9]+$' | tr '\n' ' ')
-[ "$(echo "$RANGES" | wc -w)" -ge 10 ] || { echo "ดึงรายการ IP ของ Cloudflare ไม่สำเร็จ — หยุด" >&2; exit 1; }
+# 1) รายการ IP ของ Cloudflare ใน Caddyfile ยังตรงกับที่ประกาศอยู่ไหม
+live=$( { curl -fsS -m 20 https://www.cloudflare.com/ips-v4; echo; curl -fsS -m 20 https://www.cloudflare.com/ips-v6; } | tr -d '\r' | grep -E '^[0-9a-fA-F:.]+/[0-9]+$' | sort)
+[ "$(wc -w <<<"$live")" -ge 10 ] || { echo "ดึงรายการ IP ของ Cloudflare ไม่สำเร็จ — หยุด" >&2; exit 1; }
+ours=$(tr -d '\r' < "$DIR/Caddyfile" | sed -n 's/^[[:space:]]*trusted_proxies static //p' | tr ' ' '\n' | grep . | sort) || ours=""
+if [ "$live" != "$ours" ]; then
+  echo "รายการ IP ใน deploy/Caddyfile ไม่ตรงกับของ Cloudflare — หยุด (< ของเรา · > ของ Cloudflare)" >&2
+  diff <(echo "$ours") <(echo "$live") >&2 || true
+  exit 1
+fi
+echo "รายการ IP ของ Cloudflare ตรง"
 
-# 1) global: เชื่อหัวข้อ IP เฉพาะคำขอที่มาจาก Cloudflare  2) ส่ง IP จริงของผู้ใช้ให้แอป (ตัวจำกัดคำขอใช้ค่านี้)
-awk -v ranges="$RANGES" '
-  !done && $0 == "{" { print; print "\tservers {"; print "\t\ttrusted_proxies static " ranges; print "\t\tclient_ip_headers CF-Connecting-IP"; print "\t}"; done = 1; next }
-  { print }
-  /^[\t ]*flush_interval -1/ { print "\t\theader_up X-Forwarded-For {client_ip}" }
-' "$DIR/Caddyfile" > "$OUT/Caddyfile.cloudflare"
-grep -q 'trusted_proxies static' "$OUT/Caddyfile.cloudflare" && grep -q 'header_up X-Forwarded-For' "$OUT/Caddyfile.cloudflare" \
-  || { echo "แก้ Caddyfile ไม่ครบ (รูปแบบไฟล์เปลี่ยน) — หยุด" >&2; exit 1; }
-
-cat > "$OUT/compose.cloudflare.yml" <<YML
-services:
-  caddy:
-    volumes:
-      - $OUT/Caddyfile.cloudflare:/etc/caddy/Caddyfile:ro
-YML
-
-compose() { docker compose -f "$DIR/docker-compose.yml" -f "$OUT/compose.cloudflare.yml" "$@"; }
+# 2) ไวยากรณ์ Caddyfile
+compose() { docker compose -f "$DIR/docker-compose.yml" "$@"; }
 compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-echo "ตรวจผ่าน: $OUT/Caddyfile.cloudflare"
+echo "Caddyfile ตรวจผ่าน"
+
 if [ "${1:-}" = "--apply" ]; then
+  # --force-recreate: git pull เปลี่ยนตัวไฟล์ คอนเทนเนอร์เดิมยังเห็นไฟล์เก่า และ up -d เฉย ๆ ไม่ทำอะไร
   compose up -d --force-recreate caddy
-  echo "สลับแล้ว — เปิดเว็บตรวจ แล้วค่อยเปิดเมฆสีส้มใน Cloudflare"
-  echo "⚠ คำสั่ง docker compose up ที่ใช้ไฟล์หลักไฟล์เดียวจะสลับกลับเป็นค่าเดิม"
+  echo "โหลดค่าใหม่แล้ว — เปิดเว็บตรวจก่อนเปิดเมฆสีส้ม"
 else
   echo "ยังไม่เปลี่ยนของจริง — ใช้จริงให้เติม --apply"
 fi
