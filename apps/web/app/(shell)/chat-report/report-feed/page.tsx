@@ -176,9 +176,26 @@ function ReportFeedSkeleton() {
             visit even after the real content underneath was already fixed. */}
         <div className="hidden lg:block w-[280px] shrink-0 animate-pulse border-r border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_55%,var(--mix-paper,white))]" aria-hidden />
         {/* ข้อความบอกสถานะขึ้นตั้งแต่ HTML ชุดแรก ไม่ต้องรอฟีดครบ (LCP — TOR แถว 156) */}
-        <output className="flex flex-1 flex-col items-center justify-center gap-2 bg-white px-6 text-center">
+        <output className="flex flex-1 flex-col items-center justify-center gap-3 bg-white px-6 text-center">
+          {/* วงหมุน + น้อง SmartBoss + โครงโพสต์ — ข้อความลอย ๆ บนจอว่างถูกเข้าใจว่าเว็บล่ม (25 ธ.ค.) */}
+          <span className="relative grid h-24 w-24 place-items-center" aria-hidden>
+            <span className="absolute inset-0 rounded-full border-4 border-[var(--line)] border-t-[#2f8f3a] motion-safe:animate-spin" />
+            <img src="/brand/smartboss-ai-anim.webp" alt="" width={72} height={72} className="h-[72px] w-[72px] rounded-full" />
+          </span>
           <p className="text-base font-semibold">{tx.raw("k574")}</p>
           <p className="max-w-xs text-sm text-[var(--ink-soft)]">{tx.raw("k575")}</p>
+          <span className="mt-3 flex w-full max-w-sm flex-col gap-3 motion-safe:animate-pulse" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="flex items-start gap-3 text-left">
+                <span className="h-9 w-9 shrink-0 rounded-full bg-[var(--line)]" />
+                <span className="flex flex-1 flex-col gap-2 pt-1">
+                  <span className="h-3 w-1/3 rounded-full bg-[var(--line)]" />
+                  <span className="h-3 w-full rounded-full bg-[var(--line)]" />
+                  <span className="h-3 w-2/3 rounded-full bg-[var(--line)]" />
+                </span>
+              </span>
+            ))}
+          </span>
         </output>
       </div>
     </div>
