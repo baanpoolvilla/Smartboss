@@ -782,7 +782,8 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
         </div>
       )}
 
-      <div className={cn("flex min-w-0 max-w-[78%] flex-col sm:max-w-[65%]", mine && "items-end")}>
+      {/* การ์ดอนุมัติ/ตรวจงานมีปุ่มกับหัวการ์ด — จำกัด 65–78% แล้วแท็บเล็ตเหลือกว้าง ~150px ปุ่มถูกตัด จึงให้ใช้ได้เต็มแถว */}
+      <div className={cn("flex min-w-0 flex-col", m.task?.approval || m.task?.review ? "max-w-full" : "max-w-[78%] sm:max-w-[65%]", mine && "items-end")}>
         {!mine && firstInGroup && <span className="mb-0.5 px-1 text-[11.5px] text-(--ink-soft)">{author?.name ?? tx.raw("k142")}</span>}
 
         {/* min-w-0 max-w-full: ไม่งั้นแถวนี้ยืดตามข้อความยาวติดกันไม่มีเว้นวรรค (ttttt…)
