@@ -2,14 +2,15 @@
 # ห้ามใช้ tag -bookworm: ตัวเรียงอักษรคนละรุ่น ดัชนีข้อความอาจเพี้ยน
 #
 # วิธีเปิดที่แนะนำ: ใส่ใน deploy/.env แล้วทุกคำสั่ง compose (รวมสคริปต์กู้/ซ้อมกู้) ใช้ image เดียวกัน
-#   POSTGRES_IMAGE=pgvector/pgvector:pg18-trixie
+#   POSTGRES_IMAGE=pgvector/pgvector:1.0.0-pg18-trixie
 # สำรองฐานก่อน แล้ว: docker compose -f deploy/docker-compose.yml up -d postgres
 # (สั่งด้วยไฟล์นี้ซ้อนก็ได้ แต่ up -d ครั้งถัดไปด้วยไฟล์หลักไฟล์เดียวจะสลับกลับเป็น image เดิม)
 #
 # ย้อนกลับ ต้องตามลำดับ: 1) ลบ VECTOR_BACKEND แล้ว restart เว็บ
 #   2) DROP TABLE core.search_vectors_pg; DROP EXTENSION vector;   ← ข้ามข้อนี้ pg_dump บน postgres:18 จะล้ม (สำรองข้อมูลไม่ได้)
 #   3) ลบ POSTGRES_IMAGE แล้ว up -d postgres
+# ก่อนสลับ เช็คว่า postgres --version ใน image ใหม่ไม่เก่ากว่าที่รันอยู่
 # ยังไม่เคยสลับ image บนเครื่องจริง
 services:
   postgres:
-    image: pgvector/pgvector:pg18-trixie
+    image: pgvector/pgvector:1.0.0-pg18-trixie

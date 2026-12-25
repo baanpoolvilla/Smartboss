@@ -45,7 +45,7 @@ cat > "$YML" <<YML_END
 name: $P
 services:
   postgres:
-    image: postgres:18
+    image: ${POSTGRES_IMAGE:-postgres:18}
     environment: { POSTGRES_USER: smartboss, POSTGRES_DB: smartboss, POSTGRES_PASSWORD: rehearse, TZ: Asia/Bangkok }
     volumes: ["pg:/var/lib/postgresql", "$WORK/backups:/backups"]
     healthcheck: { test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "smartboss"], interval: 2s, retries: 60 }
@@ -178,7 +178,7 @@ cat > "$WORK/new/compose.yml" <<YML_END
 name: $P-new
 services:
   postgres:
-    image: postgres:18
+    image: ${POSTGRES_IMAGE:-postgres:18}
     environment: { POSTGRES_USER: smartboss, POSTGRES_DB: smartboss, POSTGRES_PASSWORD: rehearse, TZ: Asia/Bangkok }
     volumes: ["pgdata:/var/lib/postgresql"]
     healthcheck: { test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "smartboss"], interval: 2s, retries: 60 }

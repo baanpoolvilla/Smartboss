@@ -5,10 +5,13 @@ services:
   meilisearch:
     image: getmeili/meilisearch:v1.15
     restart: unless-stopped
+    # กันกินแรมทั้งเครื่องตอนทำดัชนี (ค่าเริ่มต้นของ Meilisearch ใช้ได้ถึงราว 2 ใน 3 ของแรมเครื่อง)
+    mem_limit: 768m
     environment:
       MEILI_MASTER_KEY: ${MEILI_KEY:?ตั้ง MEILI_KEY ก่อน}
       MEILI_ENV: production
       MEILI_NO_ANALYTICS: "true"
+      MEILI_MAX_INDEXING_MEMORY: 384MiB
     ports:
       - "127.0.0.1:7700:7700"
     volumes:
