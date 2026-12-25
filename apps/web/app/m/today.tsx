@@ -579,6 +579,53 @@ export function Today({
       </button>
     );
 
+  const timesBlock = (
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { label: t("clockIn"), event: firstIn },
+          { label: t("clockOut"), event: lastOut },
+        ].map(({ label, event }) => (
+          <div key={label} className="rounded-2xl border border-(--line) bg-(--bg-soft) p-3 text-center">
+            <p className="text-xs text-(--ink-soft)">{label}</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums">{event ? timeOf(event.capturedAt) : "--:--"}</p>
+            {event && event === data?.carriedIn && <p className="mt-0.5 text-xs text-(--ink-soft)">{t("yesterday")}</p>}
+            {event && event.lateMinutes > 0 && (
+              <p className="mt-0.5 text-xs text-(--tone-warn)">{t("lateMin", { n: event.lateMinutes })}</p>
+            )}
+          </div>
+        ))}
+      </div>
+  );
+  const shiftBlock =isDesktop === false && !noEmployment && (
+        <ShiftClock shift={data?.shift ?? null} open={open} overnight={!!data?.carriedIn && open} />
+      );
+  const messageBlock =message && (
+        <p
+          role={message.tone === "bad" ? "alert" : "status"}
+          className="rounded-(--radius) p-3 text-sm"
+          style={{
+            color:
+              message.tone === "ok"
+                ? "var(--tone-ok)"
+                : message.tone === "warn"
+                  ? "var(--tone-warn)"
+                  : "var(--danger)",
+            backgroundColor: "var(--bg-soft)",
+          }}
+        >
+          {message.text}
+        </p>
+      );
+  const errorBlock =loadError && (
+        <p
+          className={`rounded-(--radius) p-3 text-sm ${
+            noEmployment ? "bg-(--bg-soft) text-(--tone-warn)" : "text-(--danger)"
+          }`}
+        >
+          {loadError}
+        </p>
+      );
+
   return (
     <div className="flex flex-1 flex-col gap-5 p-5 pt-8">
       <div>
@@ -602,27 +649,20 @@ export function Today({
         </MapBoundary>
       )}
 
-      {buttonFirst && clockAction}
-
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          { label: t("clockIn"), event: firstIn },
-          { label: t("clockOut"), event: lastOut },
-        ].map(({ label, event }) => (
-          <div key={label} className="rounded-2xl border border-(--line) bg-(--bg-soft) p-3 text-center">
-            <p className="text-xs text-(--ink-soft)">{label}</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums">{event ? timeOf(event.capturedAt) : "--:--"}</p>
-            {event && event === data?.carriedIn && <p className="mt-0.5 text-xs text-(--ink-soft)">{t("yesterday")}</p>}
-            {event && event.lateMinutes > 0 && (
-              <p className="mt-0.5 text-xs text-(--tone-warn)">{t("lateMin", { n: event.lateMinutes })}</p>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {isDesktop === false && !noEmployment && (
-        <ShiftClock shift={data?.shift ?? null} open={open} overnight={!!data?.carriedIn && open} />
+      {/* หน้า /hr/clock: ผลการกดต้องขึ้นติดปุ่ม ไม่งั้นข้อความ "นอกเขต/ไม่ผ่าน" อยู่ใต้แถบเมนูล่าง */}
+      {buttonFirst && (
+        <>
+          {clockAction}
+          {messageBlock}
+          {errorBlock}
+          {shiftBlock}
+          {timesBlock}
+        </>
       )}
+
+      {!buttonFirst && timesBlock}
+
+      {!buttonFirst && shiftBlock}
 
       {/* คนงาน (บทบาท WORKER) เห็นสรุปเดือนของตัวเอง — คนอื่นไม่ขึ้นอะไร */}
       {showMyMonth && <MyMonthCard />}
@@ -643,23 +683,7 @@ export function Today({
         }}
       />
 
-      {message && (
-        <p
-          role={message.tone === "bad" ? "alert" : "status"}
-          className="rounded-(--radius) p-3 text-sm"
-          style={{
-            color:
-              message.tone === "ok"
-                ? "var(--tone-ok)"
-                : message.tone === "warn"
-                  ? "var(--tone-warn)"
-                  : "var(--danger)",
-            backgroundColor: "var(--bg-soft)",
-          }}
-        >
-          {message.text}
-        </p>
-      )}
+      {!buttonFirst && messageBlock}
 
       {isDesktop === false && (
         <CheckinIssueReport
@@ -668,15 +692,7 @@ export function Today({
         />
       )}
 
-      {loadError && (
-        <p
-          className={`rounded-(--radius) p-3 text-sm ${
-            noEmployment ? "bg-(--bg-soft) text-(--tone-warn)" : "text-(--danger)"
-          }`}
-        >
-          {loadError}
-        </p>
-      )}
+      {!buttonFirst && errorBlock}
 
       <div>
         <h2 className="mb-2 text-sm font-semibold text-(--ink-soft)">{t("todayLog")}</h2>
