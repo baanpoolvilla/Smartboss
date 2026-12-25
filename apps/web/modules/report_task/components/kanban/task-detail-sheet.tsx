@@ -51,6 +51,7 @@ import { SubtasksSection } from "@/modules/report_task/components/kanban/subtask
 import { DelegatedLine, DelegateHint, OwnerDelegate } from "@/modules/report_task/components/kanban/delegate-control";
 import { canDelegateItem, cardOfItem, delegatedCardsOf, exceedsParentDue, isDelegatedCard, ownsForDelegation } from "@/modules/report_task/lib/delegation";
 import { canManageSeries } from "@/modules/report_task/lib/task-recurrence";
+import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
 import { canDecideTaskDueRequest } from "@/modules/report_task/lib/pending-due-request";
 import { useProjectStore } from "@/modules/report_task/store/project-store";
 import { canEditRecord, canRemoveReaction, canReviewTaskRecord, canSeePenaltyStatus, canSeeTask, canToggleOwnChecklistItem } from "@/modules/report_task/lib/permissions";
@@ -367,6 +368,7 @@ export function TaskDetailSheet({
   const reviseDueDate = useTaskStore((s) => s.reviseDueDate);
   const requestDueDateChange = useTaskStore((s) => s.requestDueDateChange);
   const cancelDueDateRequest = useTaskStore((s) => s.cancelDueDateRequest);
+  const isMobile = useIsMobile();
   const decideDueDateRequest = useTaskStore((s) => s.decideDueDateRequest);
   const reviseAssigneeDueDate = useTaskStore((s) => s.reviseAssigneeDueDate);
   const reviseAllAssigneeDueDates = useTaskStore((s) => s.reviseAllAssigneeDueDates);
@@ -1055,6 +1057,94 @@ export function TaskDetailSheet({
     setPendingSticker(null);
   }
 
+  // กล่องคำขอเลื่อนที่รออนุมัติ — มือถือของคนอนุมัติยกขึ้นบนสุด (เดิมอยู่ใต้ฟอร์มแก้งาน ต้องเลื่อนหลายจอ)
+  const pendingDueBlock = pendingDueRequests.map((r) => (
+      <div key={r.id} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm"><span className="font-medium">{r.requestedBy === viewingAsUserId ? tx.raw("k120") : displayName(r.requestedBy)}</span>{tx.raw("k121")}<span className="text-[var(--ink-soft)]">{tx.raw("k122")}{roundOf(r.id)})</span></span>
+          <span className="shrink-0 rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">{tx.raw("k123")}</span>
+        </div>
+        <DueRows
+          rows={[
+            [tx.raw("k124"), formatDate(r.previousDate)],
+            [tx.raw("k125"), <b key="new">{formatDate(r.newDate)}</b>],
+            [tx.raw("k126"), formatDate(r.requestedAt)],
+          ]}
+        />
+        {task.taskMode === "group" && (
+          <p className="text-xs">{tx.raw("k127")}{" "}
+            <span className="font-medium">
+              {(() => {
+                const ids = r.forUserIds?.length ? r.forUserIds : [r.requestedBy];
+                return ids.length === task.assigneeIds.length && ids.length > 1 ? tx("k128", { p0: String(ids.length) }) : ids.map((id) => displayName(id)).join(", ");
+              })()}
+            </span>
+          </p>
+        )}
+        <p className="text-xs text-[var(--ink-soft)] italic">{tx.raw("k129")}{r.reason}&quot;</p>
+        {canDecideTaskDueRequest(task, viewingAsUserId, task.project ? useProjectStore.getState().projects.find((p) => p.id === task.project!.projectId)?.ownerId : undefined) && r.requestedBy !== viewingAsUserId && (
+          <div className="space-y-2 pt-1">
+            {exceedsParentDue(allTasks, task, r.newDate) && (
+              <p className="m-0 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="over-parent-due">{tx.raw("k130")}{formatDate(maxDue!)}{tx.raw("k131")}</p>
+            )}
+            {task.taskMode === "group" && !isDelegatedCard(task) && (
+              <div className="space-y-1 rounded-md bg-white p-2">
+                <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k132")}</p>
+                <DueTargetPicker
+                  assigneeIds={task.assigneeIds}
+                  value={approveFor[r.id] !== undefined ? approveFor[r.id]! : r.forUserIds?.length ? (r.forUserIds.length === task.assigneeIds.length ? null : r.forUserIds) : [r.requestedBy]}
+                  onChange={(v) => setApproveFor((m) => ({ ...m, [r.id]: v }))}
+                  nameOf={displayName}
+                />
+              </div>
+            )}
+            <Textarea
+              rows={2}
+              value={decisionNotes[r.id] ?? ""}
+              onChange={(e) => setDecisionNotes((m) => ({ ...m, [r.id]: e.target.value }))}
+              placeholder={tx.raw("k133")}
+              className="bg-white"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="pointer-coarse:h-11 pointer-coarse:px-4"
+                onClick={() => {
+                  decideDueDateRequest(task.id, r.id, viewingAsUserId, false, decisionNotes[r.id]);
+                  toast.success(tx.raw("k134"));
+                }}
+              >{tx.raw("k135")}</Button>
+              <Button
+                size="sm"
+                className="pointer-coarse:h-11 pointer-coarse:px-4"
+                disabled={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) || approveFor[r.id]?.length === 0 || exceedsParentDue(allTasks, task, r.newDate)}
+                title={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) ? tx.raw("k136") : undefined}
+                onClick={() => {
+                  const chosen = approveFor[r.id];
+                  decideDueDateRequest(task.id, r.id, viewingAsUserId, true, decisionNotes[r.id], chosen === undefined ? undefined : chosen ?? task.assigneeIds);
+                  toast.success(tx("k137", { p0: String(formatDate(r.newDate)) }));
+                }}
+              >{tx.raw("k138")}</Button>
+            </div>
+          </div>
+        )}
+        {r.requestedBy === viewingAsUserId && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k123")}</span>
+            <Button size="sm" variant="outline" onClick={() => cancelDueDateRequest(task.id, r.id, viewingAsUserId)}>{tx.raw("k139")}</Button>
+          </div>
+        )}
+      </div>
+    ));
+  const dueRequestFirst =
+    isMobile &&
+    pendingDueRequests.some(
+      (r) =>
+        r.requestedBy !== viewingAsUserId &&
+        canDecideTaskDueRequest(task, viewingAsUserId, task.project ? useProjectStore.getState().projects.find((p) => p.id === task.project!.projectId)?.ownerId : undefined)
+    );
+
   return (
     <>
     <Dialog open={!!taskId} onOpenChange={onOpenChange}>
@@ -1137,6 +1227,11 @@ export function TaskDetailSheet({
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
         <div className={cn("flex-1 overflow-y-auto px-6 py-5 space-y-5 min-w-0 min-h-0", chatExpanded && "md:hidden")}>
           {/* เปิดจากโพสต์/ความคิดเห็น/แชท — กดกลับไปดูต้นทาง */}
+          {dueRequestFirst && (
+            <fieldset disabled={viewOnly} className="m-0 min-w-0 space-y-3 border-0 p-0">
+              {pendingDueBlock}
+            </fieldset>
+          )}
           {task.source && (
             <Link
               href={task.source.link}
@@ -1946,85 +2041,7 @@ export function TaskDetailSheet({
               </div>
             )}
 
-            {pendingDueRequests.map((r) => (
-              <div key={r.id} className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm"><span className="font-medium">{r.requestedBy === viewingAsUserId ? tx.raw("k120") : displayName(r.requestedBy)}</span>{tx.raw("k121")}<span className="text-[var(--ink-soft)]">{tx.raw("k122")}{roundOf(r.id)})</span></span>
-                  <span className="shrink-0 rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">{tx.raw("k123")}</span>
-                </div>
-                <DueRows
-                  rows={[
-                    [tx.raw("k124"), formatDate(r.previousDate)],
-                    [tx.raw("k125"), <b key="new">{formatDate(r.newDate)}</b>],
-                    [tx.raw("k126"), formatDate(r.requestedAt)],
-                  ]}
-                />
-                {task.taskMode === "group" && (
-                  <p className="text-xs">{tx.raw("k127")}{" "}
-                    <span className="font-medium">
-                      {(() => {
-                        const ids = r.forUserIds?.length ? r.forUserIds : [r.requestedBy];
-                        return ids.length === task.assigneeIds.length && ids.length > 1 ? tx("k128", { p0: String(ids.length) }) : ids.map((id) => displayName(id)).join(", ");
-                      })()}
-                    </span>
-                  </p>
-                )}
-                <p className="text-xs text-[var(--ink-soft)] italic">{tx.raw("k129")}{r.reason}&quot;</p>
-                {canDecideTaskDueRequest(task, viewingAsUserId, task.project ? useProjectStore.getState().projects.find((p) => p.id === task.project!.projectId)?.ownerId : undefined) && r.requestedBy !== viewingAsUserId && (
-                  <div className="space-y-2 pt-1">
-                    {exceedsParentDue(allTasks, task, r.newDate) && (
-                      <p className="m-0 text-xs font-medium text-amber-700 dark:text-amber-300" data-testid="over-parent-due">{tx.raw("k130")}{formatDate(maxDue!)}{tx.raw("k131")}</p>
-                    )}
-                    {task.taskMode === "group" && !isDelegatedCard(task) && (
-                      <div className="space-y-1 rounded-md bg-white p-2">
-                        <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k132")}</p>
-                        <DueTargetPicker
-                          assigneeIds={task.assigneeIds}
-                          value={approveFor[r.id] !== undefined ? approveFor[r.id]! : r.forUserIds?.length ? (r.forUserIds.length === task.assigneeIds.length ? null : r.forUserIds) : [r.requestedBy]}
-                          onChange={(v) => setApproveFor((m) => ({ ...m, [r.id]: v }))}
-                          nameOf={displayName}
-                        />
-                      </div>
-                    )}
-                    <Textarea
-                      rows={2}
-                      value={decisionNotes[r.id] ?? ""}
-                      onChange={(e) => setDecisionNotes((m) => ({ ...m, [r.id]: e.target.value }))}
-                      placeholder={tx.raw("k133")}
-                      className="bg-white"
-                    />
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="pointer-coarse:h-11 pointer-coarse:px-4"
-                        onClick={() => {
-                          decideDueDateRequest(task.id, r.id, viewingAsUserId, false, decisionNotes[r.id]);
-                          toast.success(tx.raw("k134"));
-                        }}
-                      >{tx.raw("k135")}</Button>
-                      <Button
-                        size="sm"
-                        className="pointer-coarse:h-11 pointer-coarse:px-4"
-                        disabled={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) || approveFor[r.id]?.length === 0 || exceedsParentDue(allTasks, task, r.newDate)}
-                        title={r.newDate.slice(0, 10) <= r.previousDate.slice(0, 10) ? tx.raw("k136") : undefined}
-                        onClick={() => {
-                          const chosen = approveFor[r.id];
-                          decideDueDateRequest(task.id, r.id, viewingAsUserId, true, decisionNotes[r.id], chosen === undefined ? undefined : chosen ?? task.assigneeIds);
-                          toast.success(tx("k137", { p0: String(formatDate(r.newDate)) }));
-                        }}
-                      >{tx.raw("k138")}</Button>
-                    </div>
-                  </div>
-                )}
-                {r.requestedBy === viewingAsUserId && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k123")}</span>
-                    <Button size="sm" variant="outline" onClick={() => cancelDueDateRequest(task.id, r.id, viewingAsUserId)}>{tx.raw("k139")}</Button>
-                  </div>
-                )}
-              </div>
-            ))}
+            {!dueRequestFirst && pendingDueBlock}
 
             {isShared && bulkRevising && canReviseDueDirect && (
               <div className="rounded-lg border border-[var(--line)] p-3 space-y-2.5">
