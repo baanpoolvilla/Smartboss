@@ -819,5 +819,10 @@
   "สร้างอัตโนมัติจาก PM": "Created automatically from PM",
   "งานนี้ไม่มีค่าใช้จ่าย — ปิดงานได้โดยไม่ต้องกรอก": "This job has no expense — you can close it without entering one",
   "ไม่ระบุแผนก": "No department",
-  "ลา (ไม่ระบุประเภท)": "Leave (type not specified)"
+  "ลา (ไม่ระบุประเภท)": "Leave (type not specified)",
+  "ไม่อนุมัติ": "Not approved",
+  "แก้ไข": "Edit",
+  "อนุมัติแล้ว": "Approved",
+  "ต่างกันรายคน": "differs per person",
+  "แก้ไขความเห็นแล้ว": "Comment updated"
 }

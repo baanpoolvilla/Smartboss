@@ -38,10 +38,12 @@ import reportSharedEn from "../messages/report-shared.en.json";
 import reportSharedTh from "../messages/report-shared.th.json";
 import shellEn from "../messages/shell.en.json";
 import shellTh from "../messages/shell.th.json";
+import taskUiEn from "../messages/task-ui.en.json";
+import taskUiTh from "../messages/task-ui.th.json";
 import type { Locale } from "./i18n";
 
-export const AREAS_TH = { ...adsPageTh, ...adsUiTh, ...boardTh, ...calendarTh, ...chatTh, ...commonTh, ...filesPageTh, ...filesTh, ...hrPageTh, ...hrUiTh, ...officePageTh, ...payPageTh, ...payUiTh, ...projectsTh, ...reportFeedTh, ...reportPagesTh, ...reportSharedTh, ...shellTh, };
-export const AREAS_EN = { ...adsPageEn, ...adsUiEn, ...boardEn, ...calendarEn, ...chatEn, ...commonEn, ...filesPageEn, ...filesEn, ...hrPageEn, ...hrUiEn, ...officePageEn, ...payPageEn, ...payUiEn, ...projectsEn, ...reportFeedEn, ...reportPagesEn, ...reportSharedEn, ...shellEn, };
+export const AREAS_TH = { ...adsPageTh, ...adsUiTh, ...boardTh, ...calendarTh, ...chatTh, ...commonTh, ...filesPageTh, ...filesTh, ...hrPageTh, ...hrUiTh, ...officePageTh, ...payPageTh, ...payUiTh, ...projectsTh, ...reportFeedTh, ...reportPagesTh, ...reportSharedTh, ...shellTh, ...taskUiTh, };
+export const AREAS_EN = { ...adsPageEn, ...adsUiEn, ...boardEn, ...calendarEn, ...chatEn, ...commonEn, ...filesPageEn, ...filesEn, ...hrPageEn, ...hrUiEn, ...officePageEn, ...payPageEn, ...payUiEn, ...projectsEn, ...reportFeedEn, ...reportPagesEn, ...reportSharedEn, ...shellEn, ...taskUiEn, };
 
 export type AreaName = keyof typeof AREAS_TH;
 
