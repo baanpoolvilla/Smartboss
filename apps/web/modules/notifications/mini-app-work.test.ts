@@ -30,6 +30,7 @@ vi.mock("@/modules/report_task/lib/db/employee-directory", () => ({
     { id: "x", name: "คนอื่น", role: "member", departmentId: "d" },
   ],
   saveDirectoryProfiles: async () => {},
+  isDirectoryOwner: async () => false,
 }));
 vi.mock("@/modules/report_task/lib/db/departments", () => ({ listDepartmentsWithOverlay: async () => [], saveDepartmentOverlay: async () => {} }));
 vi.mock("@/modules/report_task/lib/db/task-repo", () => ({

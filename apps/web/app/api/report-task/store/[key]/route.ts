@@ -114,6 +114,13 @@ export async function GET(request: NextRequest, context: { params: Promise<{ key
     const current = await readStoreVersion(session.orgId, key);
     const hit = feedBody.get(session.orgId);
     if (hit && hit.version === current) return feedResponse(request, hit.parts, current);
+    // เพิ่งมีคนบันทึกผ่านโปรเซสนี้: ข้อมูลรุ่นล่าสุดอยู่ในหน่วยความจำแล้ว (store-delta-log.ts) — ไม่ต้องดึงก้อนหลาย MB
+    // จากฐานข้อมูลมาแปลงและ copy ซ้ำ (TOR แถว 159) · อ่านอย่างเดียว ห้ามแก้ก้อนนี้
+    const parts = splitFeed(snapshotAt(session.orgId, key, current));
+    if (parts) {
+      if (!hit || current >= hit.version) feedBody.set(session.orgId, { version: current, parts });
+      return feedResponse(request, parts, current);
+    }
   }
 
   const { payload, version } = await readStorePayload(session.orgId, session.userId, key);
