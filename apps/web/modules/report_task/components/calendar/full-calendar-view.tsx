@@ -1,6 +1,7 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -10,7 +11,7 @@ import enGbLocale from "@fullcalendar/core/locales/en-gb";
 import thLocale from "@fullcalendar/core/locales/th";
 import { enGB as enDateFns, th as thDateFns } from "date-fns/locale";
 import type { DateClickArg } from "@fullcalendar/interaction";
-import type { DateSelectArg, DatesSetArg, EventClickArg, EventContentArg, EventDropArg, EventInput, DayCellMountArg, DayCellContentArg } from "@fullcalendar/core";
+import type { Calendar as FcCalendar, DateSelectArg, DatesSetArg, EventClickArg, EventContentArg, EventDropArg, EventInput, DayCellMountArg, DayCellContentArg } from "@fullcalendar/core";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { Calendar } from "@/modules/report_task/components/ui/calendar";
@@ -41,6 +42,44 @@ const PICKER_END = new Date(2036, 11, 31);
 
 const INITIAL_DATE = now();
 const initialTitle = (en: boolean) => INITIAL_DATE.toLocaleDateString(en ? "en-GB" : "th-TH-u-ca-gregory", { month: "long", year: "numeric" });
+
+const FC_PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin];
+const EVENT_TIME_FORMAT = { hour: "2-digit", minute: "2-digit", hour12: false } as const;
+
+/** ทำงานหนักหลังจอวาดเฟรมถัดไปแล้ว — ปุ่มตอบสนองก่อน ตารางค่อยวาดตาม (TOR: แตะแล้วจอตอบใน 200ms) */
+function afterPaint(fn: () => void) {
+  requestAnimationFrame(() => setTimeout(fn, 0));
+}
+
+/** ปุ่มสลับมุมมอง — ถือสถานะ "เพิ่งกด" ไว้เอง กดแล้ววาดใหม่แค่ปุ่ม ไม่ลากตารางทั้งอันไปด้วย */
+function ViewSwitcher({ view, onChange }: { view: ViewKey; onChange: (v: ViewKey, done: () => void) => void }) {
+  const tx = useCalendarTx();
+  const [pressed, setPressed] = useState<ViewKey | null>(null);
+  const shown = pressed ?? view;
+  return (
+    <div className="flex items-center gap-1 ml-auto bg-[var(--bg-soft)] rounded-lg p-1">
+      {viewOptions.map((opt, i) => (
+        <button
+          key={opt.key}
+          data-tour={i === 0 ? "calendar-view-month" : i === 1 ? "calendar-view-week" : undefined}
+          onClick={() => {
+            setPressed(opt.key);
+            // กดรัว: ล้างเฉพาะเมื่อยังเป็นปุ่มเดิม ไม่งั้นสีเด้งกลับไปปุ่มก่อนหน้าแวบหนึ่ง
+            onChange(opt.key, () => setPressed((p) => (p === opt.key ? null : p)));
+          }}
+          className={cn(
+            "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
+            shown === opt.key
+              ? "bg-[var(--chart-blue)] text-white shadow-sm"
+              : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-white/60"
+          )}
+        >
+          {tx.label(opt.label)}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Imperative handle so a parent (e.g. the mobile filter sheet's "วันที่"
  * quick-jump list) can navigate the calendar from outside — the view/date
@@ -448,15 +487,27 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
     setPickerOpen(false);
   }
 
+  // เปลี่ยนมุมมอง + props ที่ขึ้นกับมุมมองในรอบวาดเดียว — เดิมตารางวาดมุมมองใหม่ด้วย props ของมุมมองเก่าก่อนหนึ่งรอบ
+  // (กลับมา "เดือน" บนมือถือ = วาดแถบรายการทุกอันแล้วทิ้ง) · ห้ามเรียกจากใน effect (flushSync)
   function changeView(v: ViewKey) {
-    preserveScroll(() => calendarRef.current?.getApi().changeView(v));
-    setView(v);
+    preserveScroll(() => {
+      // getApi() คืนตัว Calendar จริง ซึ่งมี batchRendering แต่ชนิด CalendarApi ไม่ประกาศไว้
+      const api = calendarRef.current?.getApi() as FcCalendar | undefined;
+      if (!api) return;
+      api.batchRendering(() => {
+        flushSync(() => setView(v));
+        api.changeView(v);
+      });
+    });
   }
 
   useImperativeHandle(ref, () => ({
     jumpToDate: (date, view) => {
-      if (view) changeView(view);
-      jumpToDate(date);
+      // ผู้เรียกมีทั้ง effect (ลิงก์จากแจ้งเตือน) — เลื่อนออกไปหนึ่ง microtask ให้พ้นก่อน
+      queueMicrotask(() => {
+        if (view) changeView(view);
+        jumpToDate(date);
+      });
     },
   }));
 
@@ -647,7 +698,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
     if (ok === false) arg.revert();
   }
 
-  function renderEventContent(arg: EventContentArg) {
+  const renderEventContent = useCallback((arg: EventContentArg) => {
     const type = arg.event.extendedProps.type as CalendarEventType;
     const color = (arg.event.extendedProps.color as string) ?? colors[type];
     const leaveType = arg.event.extendedProps.leaveType as string | undefined;
@@ -684,7 +735,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
               // dialog right on top of the toggle) — see handleEventClick.
               if (!mine) return;
               e.stopPropagation();
-              onToggleTodo?.(arg.event.id);
+              handlers.current?.onToggleTodo?.(arg.event.id);
             }}
           >
             {done && <Check className="h-1 w-1 text-white" strokeWidth={4} />}
@@ -752,7 +803,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
         <span className="truncate text-[11px] font-medium" style={{ color }}>{displayTitle}</span>
       </div>
     );
-  }
+  }, [colors, leaveIconById, isLaptopViewport, view, tx]);
 
   // ── Month grid sizing ────────────────────────────────────────────────
   // One number drives the whole month view, recomputed only from the window
@@ -819,6 +870,125 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
     return () => cancelAnimationFrame(raf);
   }, [monthRowHeight, monthRowsAreDense, usesFixedRows]);
 
+  // FullCalendar วาดใหม่ทั้งตารางเมื่อได้ฟังก์ชันตัวใหม่ และหน้าแม่วาดซ้ำหลังเลื่อนเดือน (การ์ดด้านล่าง) —
+  // จึงให้ props ทุกตัวคงที่ แล้วสร้าง element ใหม่เฉพาะเมื่อค่าที่ตารางใช้จริงเปลี่ยน
+  // ตัวจัดการเหตุการณ์อ่านของล่าสุดผ่าน ref
+  const latestHandlers = {
+    eventClick: handleEventClick,
+    dateClick: handleDateClick,
+    eventDrop: handleEventDrop,
+    select: handleSelectRange,
+    datesSet: handleDatesSet,
+    onDateClick,
+    onToggleTodo,
+  };
+  const handlers = useRef(latestHandlers);
+  useLayoutEffect(() => {
+    handlers.current = latestHandlers;
+  });
+  const [fcHandlers] = useState(() => ({
+    eventClick: (a: EventClickArg) => handlers.current.eventClick(a),
+    dateClick: (a: DateClickArg) => handlers.current.dateClick(a),
+    eventDrop: (a: EventDropArg) => handlers.current.eventDrop(a),
+    select: (a: DateSelectArg) => handlers.current.select(a),
+    datesSet: (a: DatesSetArg) => handlers.current.datesSet(a),
+    dayCellDidMount: handleDayCellDidMount,
+    moreLinkClick: (a: { date: Date }) => handlers.current.onDateClick?.(localYmd(a.date)),
+  }));
+
+  const calendarElement = useMemo(
+    () => (
+    <FullCalendar
+      ref={calendarRef}
+      plugins={FC_PLUGINS}
+      initialView="dayGridMonth"
+      headerToolbar={false}
+      locale={tx.en ? enGbLocale : thGregorianLocale}
+      // Fixed height (computed above from the actual viewport) on wide
+      // screens so busy vs empty months stay the same size and the page
+      // can't bounce the scroll on navigation. Narrow month view: "auto"
+      // without expandRows — compact rows sized to their real content,
+      // short enough on a normal month to need no scroll anyway, without
+      // artificially inflating light rows to fill the screen. Desktop
+      // (≥1024px) uses gridHeight — the wrapper's own measured pixel
+      // height — instead of calendarHeight.
+      height={isNarrowViewport && view === "dayGridMonth" ? "auto" : monthGridHeight}
+      expandRows={!(isNarrowViewport && view === "dayGridMonth")}
+      // Show exactly 5 or 6 rows depending on the actual month, not
+      // always padded to 6 — combined with expandRows + the fixed total
+      // height above, a 5-row month gets taller rows and a 6-row month
+      // gets narrower ones, instead of every month eating a wasted 6th row.
+      fixedWeekCount={false}
+      events={fcEvents}
+      // งานก่อน วันหยุด/ลาไว้ท้าย — ช่องที่ล้นจนเหลือ "+N รายการ" จะได้ซ่อนวันหยุด ไม่ใช่งาน
+      eventOrder="offRank,start,-duration,allDay,title"
+      eventClick={fcHandlers.eventClick}
+      dateClick={fcHandlers.dateClick}
+      eventDrop={fcHandlers.eventDrop}
+      selectable
+      select={fcHandlers.select}
+      dayCellDidMount={fcHandlers.dayCellDidMount}
+      dayCellContent={renderDayCellContent}
+      editable
+      eventDurationEditable={false}
+      // "auto" (the default) renders a multi-day event as one continuous
+      // bar spanning across day columns — fine for the wide pill view,
+      // but a dot has no meaningful "spanning" shape: centered inside
+      // that wide bar, it lands at the visual midpoint between the start
+      // and end day instead of sitting in either day's column, reading
+      // as randomly crooked/off-grid. "list-item" gives every day its
+      // own independent segment instead (no cross-column bar), which is
+      // what a plain per-day dot needs — narrow month view only, since
+      // the wide pill view's spanning bar is the whole point there.
+      // "auto" defaults to "list-item" (dot only, no pale pill) for any
+      // event with a specific time and "block" (pale pill) for all-day
+      // ones — so on desktop a timed meeting/task lost its pill while an
+      // all-day to-do kept it, the exact inconsistency this screens for.
+      // Force "block" everywhere on desktop month so every type gets the
+      // same pale-chip treatment.
+      eventDisplay={view === "dayGridMonth" ? (isNarrowViewport ? "list-item" : "block") : "auto"}
+      eventContent={renderEventContent}
+      // Month view: a fixed cap per day, then "+N รายการ" — the cap
+      // doesn't change with *row height* (a short row goes dense instead,
+      // see monthRowsAreDense), so a day reads the same way regardless of
+      // row height, rather than `true`'s auto-fit (which let a taller
+      // 5-week month's rows show 3-4 events on one day and 2 on another).
+      // Tried removing this cap entirely to show every event inline — one
+      // test day with a dozen+ entries ballooned that row far past the
+      // others, so it's back. Week/day/list keep auto-fit — those don't
+      // stack multiple events per cell the same way, so a fixed cap
+      // doesn't apply there.
+      //
+      // It DOES change with column *width* (isLaptopViewport, ~1024-
+      // 1536px): the pale-pill "block" display desktop/laptop both use
+      // takes real horizontal room per chip, and CalendarRail's fixed
+      // 256px sidebar leaves a laptop window's 7 columns meaningfully
+      // narrower than a full-width monitor's — same cap of 2 there
+      // squeezed every name down to a couple characters before "…"
+      // ("Kanitha-Aui..." — ข้อมูลมันหาย). One fewer chip shown gives the
+      // rest more of the column's width; the dropped one still reaches
+      // the same "+N" popup as always.
+      // จอใหญ่: ตามความสูงแถว (monthChipCap) — เดิมล็อก 2 (laptop 1) ทั้งที่ช่องยังว่างอีกครึ่ง
+      // chip แบบ block กว้างเต็มช่องเสมอ จำนวนไม่ได้ทำให้ชื่อสั้นลง
+      dayMaxEvents={view === "dayGridMonth" ? (isNarrowViewport ? 3 : monthChipCap) : true}
+      eventTimeFormat={EVENT_TIME_FORMAT}
+      // "+N more" opens the same day popup as clicking the date itself
+      // instead of FullCalendar's own bare popover — one consistent
+      // summary UI per day, not two different-looking ones.
+      moreLinkClick={fcHandlers.moreLinkClick}
+      // "+N รายการ" everywhere now — matches the maintenance module's PM
+      // calendar reference exactly (asked for explicitly, pointing at
+      // /maintenance/pm's own "+15 รายการ" overflow badge) instead of
+      // spelling it out as "อีก N รายการ" on wide screens.
+      moreLinkText={(n) => tx("k220", { p0: String(n) })}
+      firstDay={0}
+      initialDate={todayIso()}
+      datesSet={fcHandlers.datesSet}
+    />
+    ),
+    [fcEvents, view, isNarrowViewport, monthGridHeight, monthChipCap, renderDayCellContent, renderEventContent, tx, fcHandlers]
+  );
+
   return (
     <div
       ref={cardRef}
@@ -830,7 +1000,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           <Button
             variant="outline"
             size="icon-sm"
-            onClick={() => preserveScroll(() => calendarRef.current?.getApi().prev())}
+            onClick={() => afterPaint(() => preserveScroll(() => calendarRef.current?.getApi().prev()))}
             aria-label={tx.raw("k218")}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -838,12 +1008,12 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
           <Button
             variant="outline"
             size="icon-sm"
-            onClick={() => preserveScroll(() => calendarRef.current?.getApi().next())}
+            onClick={() => afterPaint(() => preserveScroll(() => calendarRef.current?.getApi().next()))}
             aria-label={tx.raw("k219")}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => preserveScroll(() => calendarRef.current?.getApi().today())}>{tx.raw("k169")}</Button>
+          <Button variant="outline" size="sm" onClick={() => afterPaint(() => preserveScroll(() => calendarRef.current?.getApi().today()))}>{tx.raw("k169")}</Button>
         </div>
 
         {/* Month title + a calendar icon after it to jump to any month/year */}
@@ -867,28 +1037,16 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
               endMonth={PICKER_END}
               defaultMonth={currentDate}
               selected={currentDate}
-              onSelect={(d) => d && jumpToDate(d)}
+              onSelect={(d) => {
+                if (!d) return;
+                setPickerOpen(false);
+                afterPaint(() => jumpToDate(d));
+              }}
             />
           </PopoverContent>
         </Popover>
 
-        <div className="flex items-center gap-1 ml-auto bg-[var(--bg-soft)] rounded-lg p-1">
-          {viewOptions.map((opt, i) => (
-            <button
-              key={opt.key}
-              data-tour={i === 0 ? "calendar-view-month" : i === 1 ? "calendar-view-week" : undefined}
-              onClick={() => changeView(opt.key)}
-              className={cn(
-                "px-3 py-1.5 text-xs font-semibold rounded-md transition-colors",
-                view === opt.key
-                  ? "bg-[var(--chart-blue)] text-white shadow-sm"
-                  : "text-[var(--ink-soft)] hover:text-[var(--ink)] hover:bg-white/60"
-              )}
-            >
-              {tx.label(opt.label)}
-            </button>
-          ))}
-        </div>
+        <ViewSwitcher view={view} onChange={(v, done) => afterPaint(() => { changeView(v); done(); })} />
       </div>
 
       {/* lg:overflow-hidden — a hard backstop: if a genuinely tiny window
@@ -914,93 +1072,7 @@ export const FullCalendarView = forwardRef<FullCalendarViewHandle, FullCalendarV
         ref={wrapperRef}
         style={usesFixedRows ? ({ "--ebw-row-height": `${monthRowHeight}px` } as CSSProperties) : undefined}
       >
-        <FullCalendar
-          ref={calendarRef}
-          plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
-          initialView="dayGridMonth"
-          headerToolbar={false}
-          locale={tx.en ? enGbLocale : thGregorianLocale}
-          // Fixed height (computed above from the actual viewport) on wide
-          // screens so busy vs empty months stay the same size and the page
-          // can't bounce the scroll on navigation. Narrow month view: "auto"
-          // without expandRows — compact rows sized to their real content,
-          // short enough on a normal month to need no scroll anyway, without
-          // artificially inflating light rows to fill the screen. Desktop
-          // (≥1024px) uses gridHeight — the wrapper's own measured pixel
-          // height — instead of calendarHeight.
-          height={isNarrowViewport && view === "dayGridMonth" ? "auto" : monthGridHeight}
-          expandRows={!(isNarrowViewport && view === "dayGridMonth")}
-          // Show exactly 5 or 6 rows depending on the actual month, not
-          // always padded to 6 — combined with expandRows + the fixed total
-          // height above, a 5-row month gets taller rows and a 6-row month
-          // gets narrower ones, instead of every month eating a wasted 6th row.
-          fixedWeekCount={false}
-          events={fcEvents}
-          // งานก่อน วันหยุด/ลาไว้ท้าย — ช่องที่ล้นจนเหลือ "+N รายการ" จะได้ซ่อนวันหยุด ไม่ใช่งาน
-          eventOrder="offRank,start,-duration,allDay,title"
-          eventClick={handleEventClick}
-          dateClick={handleDateClick}
-          eventDrop={handleEventDrop}
-          selectable
-          select={handleSelectRange}
-          dayCellDidMount={handleDayCellDidMount}
-          dayCellContent={renderDayCellContent}
-          editable
-          eventDurationEditable={false}
-          // "auto" (the default) renders a multi-day event as one continuous
-          // bar spanning across day columns — fine for the wide pill view,
-          // but a dot has no meaningful "spanning" shape: centered inside
-          // that wide bar, it lands at the visual midpoint between the start
-          // and end day instead of sitting in either day's column, reading
-          // as randomly crooked/off-grid. "list-item" gives every day its
-          // own independent segment instead (no cross-column bar), which is
-          // what a plain per-day dot needs — narrow month view only, since
-          // the wide pill view's spanning bar is the whole point there.
-          // "auto" defaults to "list-item" (dot only, no pale pill) for any
-          // event with a specific time and "block" (pale pill) for all-day
-          // ones — so on desktop a timed meeting/task lost its pill while an
-          // all-day to-do kept it, the exact inconsistency this screens for.
-          // Force "block" everywhere on desktop month so every type gets the
-          // same pale-chip treatment.
-          eventDisplay={view === "dayGridMonth" ? (isNarrowViewport ? "list-item" : "block") : "auto"}
-          eventContent={renderEventContent}
-          // Month view: a fixed cap per day, then "+N รายการ" — the cap
-          // doesn't change with *row height* (a short row goes dense instead,
-          // see monthRowsAreDense), so a day reads the same way regardless of
-          // row height, rather than `true`'s auto-fit (which let a taller
-          // 5-week month's rows show 3-4 events on one day and 2 on another).
-          // Tried removing this cap entirely to show every event inline — one
-          // test day with a dozen+ entries ballooned that row far past the
-          // others, so it's back. Week/day/list keep auto-fit — those don't
-          // stack multiple events per cell the same way, so a fixed cap
-          // doesn't apply there.
-          //
-          // It DOES change with column *width* (isLaptopViewport, ~1024-
-          // 1536px): the pale-pill "block" display desktop/laptop both use
-          // takes real horizontal room per chip, and CalendarRail's fixed
-          // 256px sidebar leaves a laptop window's 7 columns meaningfully
-          // narrower than a full-width monitor's — same cap of 2 there
-          // squeezed every name down to a couple characters before "…"
-          // ("Kanitha-Aui..." — ข้อมูลมันหาย). One fewer chip shown gives the
-          // rest more of the column's width; the dropped one still reaches
-          // the same "+N" popup as always.
-          // จอใหญ่: ตามความสูงแถว (monthChipCap) — เดิมล็อก 2 (laptop 1) ทั้งที่ช่องยังว่างอีกครึ่ง
-          // chip แบบ block กว้างเต็มช่องเสมอ จำนวนไม่ได้ทำให้ชื่อสั้นลง
-          dayMaxEvents={view === "dayGridMonth" ? (isNarrowViewport ? 3 : monthChipCap) : true}
-          eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
-          // "+N more" opens the same day popup as clicking the date itself
-          // instead of FullCalendar's own bare popover — one consistent
-          // summary UI per day, not two different-looking ones.
-          moreLinkClick={(arg) => onDateClick?.(localYmd(arg.date))}
-          // "+N รายการ" everywhere now — matches the maintenance module's PM
-          // calendar reference exactly (asked for explicitly, pointing at
-          // /maintenance/pm's own "+15 รายการ" overflow badge) instead of
-          // spelling it out as "อีก N รายการ" on wide screens.
-          moreLinkText={(n) => tx("k220", { p0: String(n) })}
-          firstDay={0}
-          initialDate={todayIso()}
-          datesSet={handleDatesSet}
-        />
+        {calendarElement}
       </div>
       </div>
 
