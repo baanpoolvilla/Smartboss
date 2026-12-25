@@ -330,7 +330,7 @@ export function StoreHydrator({ feedWindowScope }: { feedWindowScope?: string } 
         pollMs={SLOW_POLL_MS}
         store={useDepartmentStore}
         select={(s) => s.departments}
-        apply={(s, departments) => ({ ...s, departments })}
+        apply={(s, departments) => ({ ...s, departments, loaded: true })}
       />
       <ServerStoreSync
         apiKey="employees"
