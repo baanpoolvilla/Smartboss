@@ -9,6 +9,7 @@ import {
   type CheckinPolicyMembership,
   type Company,
   type Employment,
+  type Me,
   type Paged,
   type Site,
 } from "@/modules/hr/lib/api";
@@ -61,7 +62,7 @@ export default async function AttendanceSettingsPage() {
       permission={HR_PERMS.settingManage}
       width="max-w-none"
       load={async () => {
-        const [sites, companies, groups, memberships, employments] = await Promise.all([
+        const [sites, companies, groups, memberships, employments, me] = await Promise.all([
           wfFetch<Paged<Site>>("/sites"),
           // คนที่ตั้งค่าได้อาจไม่มีสิทธิ์อ่านทะเบียนนิติบุคคล — ปล่อยให้ 403
           // ล้มทั้งหน้าจะทำให้เข้าหน้านี้ไม่ได้เลย
@@ -69,8 +70,12 @@ export default async function AttendanceSettingsPage() {
           wfFetch<{ items: CheckinPolicyGroup[] }>("/attendance-policy-groups"),
           wfFetch<{ items: CheckinPolicyMembership[] }>("/attendance-policy-group-members"),
           wfTry<Paged<Employment>>("/employments"),
+          wfTry<Me>("/me"),
         ]);
         const companyId = companies?.items[0]?.id;
+        // ปุ่มบันทึกทุกปุ่มในหน้านี้ workforce ขอสิทธิ์ settings.manage — ไม่มีสิทธิ์แล้วกด หน้าจะพังทั้งหน้า
+        // (อ่าน /me ไม่ได้ = แสดงฟอร์มตามเดิม ให้เซิร์ฟเวอร์เป็นคนตัดสิน)
+        const canEdit = me === null || me.permissions.includes("workforce.settings.manage");
 
         // companies = null คือไม่มีสิทธิ์อ่าน ไม่ใช่ยังไม่ถูกตั้งต้น — คนละเรื่องกัน
         if (companies !== null && companyId === undefined) {
@@ -113,6 +118,11 @@ export default async function AttendanceSettingsPage() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
             <SettingsSubnav active="/hr/settings/attendance" />
             <div className="flex min-w-0 flex-1 flex-col gap-6">
+            {!canEdit && (
+              <SectionCard title={tx.raw("siteReadOnlyTitle")}>
+                <p className="text-sm text-(--ink-soft)">{tx.raw("siteReadOnlyBody")}</p>
+              </SectionCard>
+            )}
             <div>
               <h2 className="mb-3 text-sm font-bold text-(--ink)">{tx.raw("k652")}</h2>
               <div className="flex flex-col gap-4">
@@ -128,7 +138,7 @@ export default async function AttendanceSettingsPage() {
                   </ul>
                 </SectionCard>
 
-                {companyId && (
+                {canEdit && companyId && (
                   <SectionCard
                     title={tx.raw("k661")}
                     description={tx.raw("k662")}
@@ -149,9 +159,22 @@ export default async function AttendanceSettingsPage() {
                     <EmptyState>{tx.raw("k665")}</EmptyState>
                   ) : (
                     <div className="space-y-3">
-                      {siteList.map((site) => (
-                        <SiteEditCard key={site.id} site={site} />
-                      ))}
+                      {siteList.map((site) =>
+                        canEdit ? (
+                          <SiteEditCard key={site.id} site={site} />
+                        ) : (
+                          <div key={site.id} className="rounded-(--radius) border border-(--line) p-3 text-sm text-(--ink)">
+                            <p className="font-medium">{site.name}</p>
+                            <p className="text-(--ink-soft)">
+                              {site.latitude === null || site.longitude === null
+                                ? tx.raw("siteNoPin")
+                                : `${site.latitude}, ${site.longitude}`}
+                              {site.radius_m !== null && ` · ${tx("siteRadius", { m: site.radius_m })}`}
+                              {site.status !== "ACTIVE" && ` · ${tx.raw("siteOff")}`}
+                            </p>
+                          </div>
+                        ),
+                      )}
                     </div>
                   )}
                 </SectionCard>
@@ -258,18 +281,20 @@ export default async function AttendanceSettingsPage() {
                   )}
                 </SectionCard>
 
-                <SectionCard
-                  title={tx.raw("k691")}
-                  description={tx("k692", { p0: String(employees.length), p1: String(unassignedCount) })}
-                >
-                  <AssignPanel
-                    groups={groups.items}
-                    employees={employees}
-                    unassignedCount={unassignedCount}
-                  />
-                </SectionCard>
+                {canEdit && (
+                  <SectionCard
+                    title={tx.raw("k691")}
+                    description={tx("k692", { p0: String(employees.length), p1: String(unassignedCount) })}
+                  >
+                    <AssignPanel
+                      groups={groups.items}
+                      employees={employees}
+                      unassignedCount={unassignedCount}
+                    />
+                  </SectionCard>
+                )}
 
-                {companyId && (
+                {canEdit && companyId && (
                   <SectionCard
                     title={tx.raw("k693")}
                     description={tx.raw("k694")}
@@ -284,7 +309,7 @@ export default async function AttendanceSettingsPage() {
               </div>
             </div>
 
-            {company && (
+            {canEdit && company && (
               <div>
                 <h2 className="mb-3 text-sm font-bold text-(--ink)">{tx.raw("k696")}</h2>
                 <SectionCard

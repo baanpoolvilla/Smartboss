@@ -12,6 +12,8 @@ export interface PendingItem {
   href: string;
   /** ไม่มี = กดได้แค่เปิดรายการเต็ม · note: บังคับกรอก/กรอกก็ได้/ไม่มีช่อง (ตามปุ่มเดิมของเรื่องนั้น) */
   action?: { kind: ActionKind; approve: NoteRule; reject: NoteRule | null; version?: string };
+  /** คำขอเลื่อนกำหนดส่งงาน — ตัดสินจากหน้าจอด้วยคำสั่งเดียวกับบอร์ดงาน (components/task-due-row.tsx) */
+  taskDue?: { taskId: string; requestId: string; previousDate: string; newDate: string; reason?: string; forNames?: string };
 }
 export type NoteRule = "required" | "optional" | "none";
 

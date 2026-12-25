@@ -30,7 +30,7 @@ export default async function HrClockPage() {
       width="max-w-none"
       load={async () => {
         const userName = await callData("userName");
-        const today = <Today userName={userName} showFriendHint={false} />;
+        const today = <Today userName={userName} showFriendHint={false} buttonFirst />;
         // โหมดอังกฤษใช้คำแปลชุดเดียวกับหน้าจอคนงาน · ไทยเหมือนเดิม
         return en ? <WorkerLangProvider lang="en">{today}</WorkerLangProvider> : today;
       }}

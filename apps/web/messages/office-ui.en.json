@@ -659,6 +659,14 @@
     "k657": "Guide",
     "k658": "My payslips",
     "k659": "Payroll",
-    "k660": "Disabled"
+    "k660": "Disabled",
+    "dueLabel": "Due",
+    "dueFor": "Applies to: {names}",
+    "dueOverParent": "Cannot go past the main task's due date. Move the main task first.",
+    "dueApproved": "Approved",
+    "dueRejected": "Rejected",
+    "dueDecided": "This request has already been decided",
+    "dueSaving": "Saving...",
+    "dueNotSaved": "Not saved yet. It will retry, so keep this page open."
   }
 }

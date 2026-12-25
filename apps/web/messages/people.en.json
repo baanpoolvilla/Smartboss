@@ -1854,7 +1854,12 @@
       "k1003": "Activity history",
       "k1004": "Data due for deletion (PDPA)",
       "k1005": "Every platform super admin must turn on 2-step verification before using the system. It takes about 2 minutes, and the other menus come back as soon as you finish. ",
-      "k1006": "Platform super admins must use 2-step verification. If you turn it off, you must set it up again before continuing (use this when changing phones)."
+      "k1006": "Platform super admins must use 2-step verification. If you turn it off, you must set it up again before continuing (use this when changing phones).",
+      "siteReadOnlyTitle": "This account can only view these settings",
+      "siteReadOnlyBody": "Ask your company administrator to add or change work sites and clock-in rules.",
+      "siteRadius": "Radius {m} m",
+      "siteNoPin": "No map pin yet",
+      "siteOff": "Inactive"
     }
   }
 }

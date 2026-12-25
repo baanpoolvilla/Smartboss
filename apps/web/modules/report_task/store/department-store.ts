@@ -11,6 +11,8 @@ const defaultDepartments: Department[] = [];
 
 interface DepartmentStore {
   departments: Department[];
+  /** false จนกว่ารายชื่อแผนกจริง (พร้อมหัวหน้าแผนก) จะโหลดมาจากเซิร์ฟเวอร์ */
+  loaded: boolean;
   updateDepartment: (id: string, patch: Partial<Omit<Department, "id">>) => void;
   /** Replaces the whole list in one commit — used by the settings panel's Save button, which stages edits locally until then. */
   setDepartments: (departments: Department[]) => void;
@@ -23,7 +25,8 @@ interface DepartmentStore {
 // unchanged as the underlying core departments or their color/head change.
 export const useDepartmentStore = create<DepartmentStore>()((set) => ({
   departments: defaultDepartments,
+  loaded: false,
   updateDepartment: (id, patch) =>
     set((s) => ({ departments: s.departments.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
-  setDepartments: (departments) => set({ departments }),
+  setDepartments: (departments) => set({ departments, loaded: true }),
 }));

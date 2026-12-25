@@ -19,6 +19,8 @@ import {
 import { SelectGroup, SelectLabel, SelectSeparator } from "@/modules/report_task/components/ui/select";
 import { getUser, getDepartment, canManage, scopedDepartments, scopedUsers } from "@/modules/report_task/lib/directory";
 import { useDashboardFilterStore } from "@/modules/report_task/store/dashboard-filter-store";
+import { useDirectoryReady } from "@/modules/report_task/hooks/use-directory-ready";
+import { forcedPersonId } from "@/modules/report_task/lib/dashboard-person-scope";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
 import { useDepartmentStore } from "@/modules/report_task/store/department-store";
@@ -76,6 +78,8 @@ export function DashboardFilters() {
   // only ever look at their own dashboard, not switch to "everyone" or a
   // specific coworker.
   const canPickPerson = canManage(viewingAsUserId);
+  // ก่อนรายชื่อ/แผนกโหลดเสร็จ canManage ตอบ false กับทุกคน — ห้ามตัดสินสิทธิ์จากค่านั้น
+  const directoryReady = useDirectoryReady();
 
   // Offer every real person/department the viewer has rights to, not just
   // whoever already happens to have a task — a freshly-added department with
@@ -117,12 +121,13 @@ export function DashboardFilters() {
   // but a non-head seeing a stale "all"/coworker would leak org-wide data.
   const lastIdentity = useRef(viewingAsUserId);
   useEffect(() => {
+    if (!directoryReady) return;
     if (lastIdentity.current !== viewingAsUserId) {
       lastIdentity.current = viewingAsUserId;
       setPersonId(canPickPerson ? "all" : viewingAsUserId);
       setDepartmentId("all");
     }
-  }, [viewingAsUserId, canPickPerson, setPersonId, setDepartmentId]);
+  }, [directoryReady, viewingAsUserId, canPickPerson, setPersonId, setDepartmentId]);
   // The effect above only catches a *switch* — `lastIdentity` is seeded from
   // `viewingAsUserId` itself, so on the very first mount its guard is always
   // false and never runs. A non-privileged viewer's very first page load
@@ -136,10 +141,9 @@ export function DashboardFilters() {
   // lost pick rights, without needing a second ref to track "have I forced
   // it yet".
   useEffect(() => {
-    if (!canPickPerson && personId !== viewingAsUserId) {
-      setPersonId(viewingAsUserId);
-    }
-  }, [canPickPerson, personId, viewingAsUserId, setPersonId]);
+    const forced = forcedPersonId({ directoryReady, canPickPerson, personId, viewerId: viewingAsUserId });
+    if (forced !== null) setPersonId(forced);
+  }, [directoryReady, canPickPerson, personId, viewingAsUserId, setPersonId]);
 
   // §7.2 — switching department while a specific person is selected: if that
   // person isn't in the newly-picked department, fall back to "everyone in

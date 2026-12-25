@@ -14,6 +14,7 @@ import { chartColors } from "@/modules/report_task/lib/chart-colors";
 import { isSuspiciousRevision, reactionCounts } from "@/modules/report_task/lib/task-flags";
 import { completedAssigneeIdsOf, isSharedItem, isTaskFullyDone, remainingChecklistCount } from "@/modules/report_task/lib/task-completion";
 import { toast } from "sonner";
+import { submittedOnServer } from "@/modules/report_task/lib/confirm-submitted";
 import { daysUntil } from "@/modules/report_task/lib/format";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Task } from "@/modules/report_task/types";
@@ -373,11 +374,20 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                     } else {
                       moveTask(task.id, "done");
                     }
+                    // เพิ่งส่ง (ไม่ใช่เอาคืน) — บอกเมื่อเซิร์ฟเวอร์บันทึกแล้วเท่านั้น
+                    const now = useTaskStore.getState().tasks.find((t) => t.id === task.id);
+                    if (!myPartDone && now && (now.status === "done" || (now.completedAssigneeIds ?? []).includes(viewingAsUserId))) {
+                      void submittedOnServer(task.id, viewingAsUserId).then((ok) => {
+                        if (ok) toast.success(tx.raw("submitDone"), { id: `submit-${task.id}`, duration: 2500 });
+                      });
+                    }
                   }}
                   disabled={isShared && !iAmAssignee}
                   aria-label={myPartDone ? tx.raw("k254") : tx.raw("k255")}
                   className={cn(
                     "mt-0.5 h-4.5 w-4.5 rounded-full flex items-center justify-center shrink-0 transition-all",
+                    // วงกลมหน้าตาเดิม แต่พื้นที่กดกว้างขึ้น (จอสัมผัส ~38px)
+                    "relative after:absolute after:-inset-1 after:content-[''] pointer-coarse:after:-inset-2.5",
                     myPartDone
                       ? !isPendingReview && "bg-[var(--chart-green)] text-white"
                       : "text-[var(--line)] hover:text-[var(--chart-green)] hover:scale-110",

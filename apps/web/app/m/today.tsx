@@ -275,11 +275,14 @@ export function Today({
   userName,
   showFriendHint,
   showMyMonth = true,
+  buttonFirst = false,
 }: {
   userName: string;
   showFriendHint: boolean;
   /** การ์ด "เดือนนี้ของฉัน" ของคนงาน — ปิดในหน้าลงเวลาของโมดูลคนงาน (มีเมนู "เข้าออกของฉัน" แยกแล้ว) */
   showMyMonth?: boolean;
+  /** หน้า /hr/clock บนมือถือมีแถบเมนูล่างบังท้ายจอ — ย้ายปุ่มขึ้นมาต่อจากแผนที่ให้เห็นโดยไม่ต้องเลื่อน */
+  buttonFirst?: boolean;
 }) {
   const tx = useOfficeUiTx();
   const t = useT();
@@ -497,6 +500,133 @@ export function Today({
   const busy = state !== "idle" || noEmployment;
   const isDesktop = useIsDesktop();
 
+  // ปุ่มลงเวลา (หรือปุ่มถ่ายรูป) — ตำแหน่งขึ้นกับ buttonFirst
+  const clockAction = isDesktop !== false ? null : needsPhoto && state === "idle" ? (
+      // แตะปุ่มนี้ = เปิดกล้องจากการแตะโดยตรง (iPhone ยอม) แล้วส่งรูปพร้อมลงเวลาทั้งก้อน
+      <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => photoInput.current?.click()}
+          className="h-32 w-full rounded-2xl bg-(--app) text-2xl font-bold text-white"
+        >
+          📷 {t("takePhotoFor", { what: intentLabel(t, pendingIntent) })}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setNeedsPhoto(false);
+            setMessage(null);
+          }}
+          className="min-h-11 text-sm text-(--ink-soft) underline"
+        >
+          {t("cancel")}
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        data-tour="clock-btn"
+        disabled={busy}
+        onClick={() => {
+          // เพิ่งบันทึกสำเร็จ — แตะรัว ๆ ช่วงนี้ไม่นับ (SAVED_MS)
+          if (justSaved) return;
+          // แตะแรก = เตรียม · แตะที่สอง (ภายใน ARM_MS) = ลงเวลาจริง
+          if (armed !== nextIntent) {
+            setArmed(nextIntent);
+            return;
+          }
+          setArmed(null);
+          void submit(nextIntent);
+        }}
+        // ปุ่มใหญ่ + บอกบนปุ่มเลยว่าต้องกด 2 ครั้ง และตอนนี้กดไปแล้วกี่ครั้ง ("ทำปุ่มใหญ่ๆ และบอกด้วยว่ากด 2 ที คนใช้จะได้ไม่งง")
+        className={`relative flex h-44 w-full touch-manipulation select-none flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl font-bold text-white transition-colors disabled:opacity-60 ${
+          armed === nextIntent && !busy ? "bg-(--app-strong) ring-4 ring-(--app)/30" : "bg-(--app)"
+        }`}
+      >
+        {noEmployment ? (
+          <span className="text-2xl">{t("cannotClock")}</span>
+        ) : state === "locating" ? (
+          <span className="text-2xl">{t("locating")}</span>
+        ) : state === "sending" ? (
+          <span className="text-2xl">{t("saving")}</span>
+        ) : justSaved ? (
+          <>
+            <span className="px-3 text-center text-3xl leading-tight">✓ {t("doneAt", { what: intentLabel(t, justSaved.intent), time: timeOf(justSaved.at) })}</span>
+            <span className="rounded-full bg-white/20 px-3 py-0.5 text-base font-medium">{t("noNeedAgain")}</span>
+          </>
+        ) : (
+          <>
+            <TapSteps done={armed === nextIntent ? 1 : 0} />
+            {armed === nextIntent ? (
+              <>
+                <span className="text-3xl">{t("tapAgain")}</span>
+                <span className="text-base font-medium">{t("toConfirm", { what: intentLabel(t, nextIntent) })}</span>
+                {/* แถบนับถอยหลัง — หมดแล้วปุ่มกลับเป็นแบบเดิม (ARM_MS) */}
+                <span
+                  key={armed}
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-white/60 motion-reduce:hidden"
+                  style={{ animation: `sb-arm-drain ${ARM_MS}ms linear forwards` }}
+                />
+              </>
+            ) : (
+              <>
+                <span className="text-4xl">{intentLabel(t, nextIntent)}</span>
+                <span className="rounded-full bg-white/20 px-3 py-0.5 text-base font-medium">{t("tapTwice", { what: intentLabel(t, nextIntent) })}</span>
+              </>
+            )}
+          </>
+        )}
+      </button>
+    );
+
+  const timesBlock = (
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { label: t("clockIn"), event: firstIn },
+          { label: t("clockOut"), event: lastOut },
+        ].map(({ label, event }) => (
+          <div key={label} className="rounded-2xl border border-(--line) bg-(--bg-soft) p-3 text-center">
+            <p className="text-xs text-(--ink-soft)">{label}</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums">{event ? timeOf(event.capturedAt) : "--:--"}</p>
+            {event && event === data?.carriedIn && <p className="mt-0.5 text-xs text-(--ink-soft)">{t("yesterday")}</p>}
+            {event && event.lateMinutes > 0 && (
+              <p className="mt-0.5 text-xs text-(--tone-warn)">{t("lateMin", { n: event.lateMinutes })}</p>
+            )}
+          </div>
+        ))}
+      </div>
+  );
+  const shiftBlock =isDesktop === false && !noEmployment && (
+        <ShiftClock shift={data?.shift ?? null} open={open} overnight={!!data?.carriedIn && open} />
+      );
+  const messageBlock =message && (
+        <p
+          role={message.tone === "bad" ? "alert" : "status"}
+          className="rounded-(--radius) p-3 text-sm"
+          style={{
+            color:
+              message.tone === "ok"
+                ? "var(--tone-ok)"
+                : message.tone === "warn"
+                  ? "var(--tone-warn)"
+                  : "var(--danger)",
+            backgroundColor: "var(--bg-soft)",
+          }}
+        >
+          {message.text}
+        </p>
+      );
+  const errorBlock =loadError && (
+        <p
+          className={`rounded-(--radius) p-3 text-sm ${
+            noEmployment ? "bg-(--bg-soft) text-(--tone-warn)" : "text-(--danger)"
+          }`}
+        >
+          {errorText(loadError)}
+        </p>
+      );
+
   return (
     <div className="flex flex-1 flex-col gap-5 p-5 pt-8">
       <div>
@@ -520,107 +650,25 @@ export function Today({
         </MapBoundary>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          { label: t("clockIn"), event: firstIn },
-          { label: t("clockOut"), event: lastOut },
-        ].map(({ label, event }) => (
-          <div key={label} className="rounded-2xl border border-(--line) bg-(--bg-soft) p-3 text-center">
-            <p className="text-xs text-(--ink-soft)">{label}</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums">{event ? timeOf(event.capturedAt) : "--:--"}</p>
-            {event && event === data?.carriedIn && <p className="mt-0.5 text-xs text-(--ink-soft)">{t("yesterday")}</p>}
-            {event && event.lateMinutes > 0 && (
-              <p className="mt-0.5 text-xs text-(--tone-warn)">{t("lateMin", { n: event.lateMinutes })}</p>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {isDesktop === false && !noEmployment && (
-        <ShiftClock shift={data?.shift ?? null} open={open} overnight={!!data?.carriedIn && open} />
+      {/* หน้า /hr/clock: ผลการกดต้องขึ้นติดปุ่ม ไม่งั้นข้อความ "นอกเขต/ไม่ผ่าน" อยู่ใต้แถบเมนูล่าง */}
+      {buttonFirst && (
+        <>
+          {clockAction}
+          {messageBlock}
+          {errorBlock}
+          {shiftBlock}
+          {timesBlock}
+        </>
       )}
+
+      {!buttonFirst && timesBlock}
+
+      {!buttonFirst && shiftBlock}
 
       {/* คนงาน (บทบาท WORKER) เห็นสรุปเดือนของตัวเอง — คนอื่นไม่ขึ้นอะไร */}
       {showMyMonth && <MyMonthCard />}
 
-      {isDesktop !== false ? null : needsPhoto && state === "idle" ? (
-        // แตะปุ่มนี้ = เปิดกล้องจากการแตะโดยตรง (iPhone ยอม) แล้วส่งรูปพร้อมลงเวลาทั้งก้อน
-        <div className="flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => photoInput.current?.click()}
-            className="h-32 w-full rounded-2xl bg-(--app) text-2xl font-bold text-white"
-          >
-            📷 {t("takePhotoFor", { what: intentLabel(t, pendingIntent) })}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setNeedsPhoto(false);
-              setMessage(null);
-            }}
-            className="min-h-11 text-sm text-(--ink-soft) underline"
-          >
-            {t("cancel")}
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          data-tour="clock-btn"
-          disabled={busy}
-          onClick={() => {
-            // เพิ่งบันทึกสำเร็จ — แตะรัว ๆ ช่วงนี้ไม่นับ (SAVED_MS)
-            if (justSaved) return;
-            // แตะแรก = เตรียม · แตะที่สอง (ภายใน ARM_MS) = ลงเวลาจริง
-            if (armed !== nextIntent) {
-              setArmed(nextIntent);
-              return;
-            }
-            setArmed(null);
-            void submit(nextIntent);
-          }}
-          // ปุ่มใหญ่ + บอกบนปุ่มเลยว่าต้องกด 2 ครั้ง และตอนนี้กดไปแล้วกี่ครั้ง ("ทำปุ่มใหญ่ๆ และบอกด้วยว่ากด 2 ที คนใช้จะได้ไม่งง")
-          className={`relative flex h-44 w-full touch-manipulation select-none flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl font-bold text-white transition-colors disabled:opacity-60 ${
-            armed === nextIntent && !busy ? "bg-(--app-strong) ring-4 ring-(--app)/30" : "bg-(--app)"
-          }`}
-        >
-          {noEmployment ? (
-            <span className="text-2xl">{t("cannotClock")}</span>
-          ) : state === "locating" ? (
-            <span className="text-2xl">{t("locating")}</span>
-          ) : state === "sending" ? (
-            <span className="text-2xl">{t("saving")}</span>
-          ) : justSaved ? (
-            <>
-              <span className="px-3 text-center text-3xl leading-tight">✓ {t("doneAt", { what: intentLabel(t, justSaved.intent), time: timeOf(justSaved.at) })}</span>
-              <span className="rounded-full bg-white/20 px-3 py-0.5 text-base font-medium">{t("noNeedAgain")}</span>
-            </>
-          ) : (
-            <>
-              <TapSteps done={armed === nextIntent ? 1 : 0} />
-              {armed === nextIntent ? (
-                <>
-                  <span className="text-3xl">{t("tapAgain")}</span>
-                  <span className="text-base font-medium">{t("toConfirm", { what: intentLabel(t, nextIntent) })}</span>
-                  {/* แถบนับถอยหลัง — หมดแล้วปุ่มกลับเป็นแบบเดิม (ARM_MS) */}
-                  <span
-                    key={armed}
-                    aria-hidden
-                    className="absolute inset-x-0 bottom-0 h-1.5 origin-left bg-white/60 motion-reduce:hidden"
-                    style={{ animation: `sb-arm-drain ${ARM_MS}ms linear forwards` }}
-                  />
-                </>
-              ) : (
-                <>
-                  <span className="text-4xl">{intentLabel(t, nextIntent)}</span>
-                  <span className="rounded-full bg-white/20 px-3 py-0.5 text-base font-medium">{t("tapTwice", { what: intentLabel(t, nextIntent) })}</span>
-                </>
-              )}
-            </>
-          )}
-        </button>
-      )}
+      {!buttonFirst && clockAction}
 
       {/* กล้องเปิดเมื่อ *นโยบายบริษัท* สั่งเท่านั้น ไม่ได้ขอรูปทุกครั้ง */}
       <input
@@ -636,23 +684,7 @@ export function Today({
         }}
       />
 
-      {message && (
-        <p
-          role={message.tone === "bad" ? "alert" : "status"}
-          className="rounded-(--radius) p-3 text-sm"
-          style={{
-            color:
-              message.tone === "ok"
-                ? "var(--tone-ok)"
-                : message.tone === "warn"
-                  ? "var(--tone-warn)"
-                  : "var(--danger)",
-            backgroundColor: "var(--bg-soft)",
-          }}
-        >
-          {message.text}
-        </p>
-      )}
+      {!buttonFirst && messageBlock}
 
       {isDesktop === false && (
         <CheckinIssueReport
@@ -661,15 +693,7 @@ export function Today({
         />
       )}
 
-      {loadError && (
-        <p
-          className={`rounded-(--radius) p-3 text-sm ${
-            noEmployment ? "bg-(--bg-soft) text-(--tone-warn)" : "text-(--danger)"
-          }`}
-        >
-          {errorText(loadError)}
-        </p>
-      )}
+      {!buttonFirst && errorBlock}
 
       <div>
         <h2 className="mb-2 text-sm font-semibold text-(--ink-soft)">{t("todayLog")}</h2>
