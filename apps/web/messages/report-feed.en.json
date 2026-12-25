@@ -580,6 +580,8 @@
     "m5": "Change the date filter above, or choose \"All\"",
     "m6": "No tags yet",
     "m7": "No tag matches",
-    "m8": "Colour: "
+    "m8": "Colour: ",
+    "k574": "Loading reports",
+    "k575": "Fetching your company’s report rooms and posts. They will appear here as soon as everything has arrived."
   }
 }

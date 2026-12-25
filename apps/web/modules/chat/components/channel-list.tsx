@@ -435,7 +435,6 @@ export function ChannelList({
         ))}
       </div>
 
-      <PushBanner />
       {settingsOpen && <ChatSettings onClose={() => setSettingsOpen(false)} />}
 
       <NewMentionsScroll className="min-h-0 flex-1 overflow-y-auto">
@@ -504,6 +503,8 @@ export function ChannelList({
           </>
         )}
       </NewMentionsScroll>
+      {/* อยู่ใต้รายการ: การ์ดมาทีหลังแล้วรายการแค่สั้นลงจากด้านล่าง ไม่ดันแถวห้องลง (CLS — TOR แถว 158) */}
+      <PushBanner />
     </div>
   );
 }

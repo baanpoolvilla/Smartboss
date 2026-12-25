@@ -3,6 +3,8 @@ import { moreCalls } from "./more-calls";
 import type { OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 
+import { isDirectoryOwner } from "@/modules/report_task/lib/db/employee-directory";
+import { listDepartmentsWithOverlay } from "@/modules/report_task/lib/db/departments";
 import { listOrgUsers } from "@/modules/admin/data/users";
 import { workerEmploymentIds } from "@/modules/daily_worker/lib/data";
 import { listPeople, workerCompanyOtPercent, workerRateOn } from "@/modules/requests/lib/data";
@@ -110,6 +112,11 @@ export const calls = {
       where: { id: s.userId },
       select: { id: true, name: true, email: true, roles: { select: { role: { select: { code: true, name: true } } } } },
     }),
+  /** Boss หรือหัวหน้าแผนก (กติกาเดียวกับ canManage ฝั่ง client) — แดชบอร์ดรู้ตั้งแต่ HTML ว่าต้องมีการ์ด KPI รวม */
+  dashboardIsManager: async (s: OrgSession) =>
+    s.roles.includes("SUPER_ADMIN") ||
+    (await isDirectoryOwner(s.orgId, s.userId)) ||
+    (await listDepartmentsWithOverlay(s.orgId)).some((d) => d.headId === s.userId),
   /** บริษัทเปิดใช้โมดูลนี้หรือไม่ */
   moduleEnabled: (s: OrgSession, code: string) => moduleEnabled(s.orgId, code),
   /** ข้อมูลบริษัทของผู้ใช้สำหรับหน้าแรก */
