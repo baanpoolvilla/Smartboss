@@ -6,6 +6,7 @@ import { uploadCompressedImage } from "@/modules/report_task/lib/image-resize";
 import { mFetch } from "./m-fetch";
 import { bigButton, field, navyButton, type OpenPage } from "./ui";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 const key = (r: MiniReportRound) => `${r.topicId}:${r.roundId}`;
 
@@ -33,7 +34,7 @@ export function MyReports({ openPage }: { openPage: OpenPage }) {
   return (
     <>
       {done && <p role="status" className="text-sm text-(--tone-ok)">{done}</p>}
-      {error && <p role="alert" className="text-sm text-(--danger)">{error}</p>}
+      {error && <p role="alert" className="text-sm text-(--danger)">{errorText(error)}</p>}
       {items.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold text-(--ink-soft)">{tx.raw("k463")}</h2>
@@ -170,7 +171,7 @@ function ReportForm({
           ))}
         </ul>
       )}
-      {error && <p role="alert" className="text-sm text-(--danger)">{error}</p>}
+      {error && <p role="alert" className="text-sm text-(--danger)">{errorText(error)}</p>}
       <button type="button" disabled={busy || round.locked || !title.trim()} onClick={() => void send()} className={navyButton}>
         {busy ? tx.raw("k395") : round.locked ? tx.raw("k475") : tx.raw("k476")}
       </button>

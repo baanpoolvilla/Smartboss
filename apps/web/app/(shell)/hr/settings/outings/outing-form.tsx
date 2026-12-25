@@ -7,6 +7,7 @@ import { FormDateField } from "@/modules/maintenance/components/form-date-field"
 import { cn } from "@/modules/report_task/lib/utils";
 import { addOutingAction, type OutingState } from "./actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const EMPTY: OutingState = {};
 
@@ -74,7 +75,7 @@ export function OutingForm({ defaultDate }: { defaultDate: string }) {
         </div>
       </form>
 
-      {state.error && <p className="mt-2 text-sm text-(--danger)">{state.error}</p>}
+      {state.error && <p className="mt-2 text-sm text-(--danger)">{errorText(state.error)}</p>}
       {state.ok && <p className="mt-2 text-sm text-(--ink)">{state.message}</p>}
     </>
   );

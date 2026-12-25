@@ -6,6 +6,7 @@ import type { UploadedFile } from "@/modules/requests/actions";
 import { mFetch } from "./m-fetch";
 import { bigButton, field, LoadState, navyButton, plainButton, Screen, type OpenPage } from "./ui";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 interface Options {
   kinds: string[];
@@ -207,7 +208,7 @@ export function MoneyForm({ openPage, onClose }: { openPage: OpenPage; onClose: 
               {check.approvers.length > 0 && <p className="text-(--ink-soft)">{tx.raw("k450")}{check.approvers.join(", ")}</p>}
             </div>
           )}
-          {error && <p role="alert" className="text-sm text-(--danger)">{error}</p>}
+          {error && <p role="alert" className="text-sm text-(--danger)">{errorText(error)}</p>}
           <button
             type="button"
             disabled={busy || !ready}

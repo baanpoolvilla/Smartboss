@@ -9,6 +9,7 @@ import { payManyAction } from "../actions";
 import { baht, round2 } from "../lib/types";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 export interface QueueItem {
   id: string;
@@ -119,7 +120,7 @@ export function PayQueue({ items, holders, canPayCash, myUserId }: { items: Queu
           {approveCount > 0 ? tx("k446", { p0: String(chosen.length) }) : tx("k447", { p0: String(chosen.length) })}
         </button>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {result && (
         <Notice tone={result.failed.length ? "warn" : "ok"}>{tx.raw("k448")}{result.done.length}{tx.raw("k449")}{result.done.length ? ` (${result.done.join(", ")})` : ""}
           {result.failed.length > 0 && <>{tx.raw("k450")}{result.failed.map((f) => `${f.code}: ${f.error}`).join(" · ")}</>}

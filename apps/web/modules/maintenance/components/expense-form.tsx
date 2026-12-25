@@ -13,6 +13,7 @@ import { pettyTax } from "@/modules/requests/lib/types";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { errorText } from "@/lib/error-text";
 
 const inputClass =
   "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
@@ -519,7 +520,7 @@ export function ExpenseForm({
         </label>
 
         {error && (
-          <p role="alert" className="rounded-(--radius) border border-(--danger) px-3 py-2 text-sm text-(--danger)">{tx.raw("m1019")}{error}
+          <p role="alert" className="rounded-(--radius) border border-(--danger) px-3 py-2 text-sm text-(--danger)">{tx.raw("m1019")}{errorText(error)}
           </p>
         )}
 

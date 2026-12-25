@@ -6,6 +6,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Card } from "@smartboss/ui/components/card";
 import { useTranslations } from "next-intl";
 import { WoTagsInput } from "@/modules/maintenance/components/wo-tags";
+import { errorText } from "@/lib/error-text";
 
 const field =
   "w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-sm text-(--ink) focus-visible:border-(--brand-green) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--brand-green)/30";
@@ -66,7 +67,7 @@ export function WoInfoEditor({
         </label>
         <div className="flex flex-col gap-1 text-sm font-medium text-(--ink)">{tx.raw("m1073")}<WoTagsInput defaultTags={tags} suggestions={tagSuggestions} />
         </div>
-        {error && <p className="text-sm text-[#DC2626]">{error}</p>}
+        {error && <p className="text-sm text-[#DC2626]">{errorText(error)}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)} disabled={pending}>{tx.raw("k52")}</Button>
           <Button type="submit" size="sm" disabled={pending} data-testid="wo-info-save">

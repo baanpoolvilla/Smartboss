@@ -6,6 +6,7 @@ import { FastForward } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "./dialog";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ทำรอบล่วงหน้า (ผู้ใช้ 10/11/2569) — คนตั้ง PM เลือกรอบในอนาคตมาเปิดใบตอนนี้
@@ -91,7 +92,7 @@ export function PmEarlyRound({
               ))}
             </fieldset>
             <p className="text-xs text-(--ink-soft)">{tx.raw("k105")}{windowDays}{tx.raw("k106")}</p>
-            {error && <p className="text-xs text-(--tone-danger,#b91c1c)">{error}</p>}
+            {error && <p className="text-xs text-(--tone-danger,#b91c1c)">{errorText(error)}</p>}
           </div>
         </Modal>
       )}

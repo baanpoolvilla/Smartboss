@@ -9,6 +9,7 @@ import type { PayCompany } from "../lib/companies";
 import { card, field, hint, label, labelText, navy, outline } from "./ui";
 import { useRun } from "./use-run";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /**
  * บริษัทที่ออกเงินเดือน (ผู้ใช้ 27/11/2569) — การ์ดละบริษัท เพิ่ม/แก้/เลิกใช้
@@ -30,7 +31,7 @@ export function CompaniesSection({ companies, people }: { companies: PayCompany[
         )}
       </div>
       <p className={hint}>{tx.raw("k373")}</p>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((c) =>
           editing === c.id ? (
@@ -122,7 +123,7 @@ function CompanyForm({ initial, onDone }: { initial?: PayCompany; onDone: () => 
           <textarea rows={2} className={`${field} h-auto py-2`} value={v.address} onChange={(e) => set({ address: e.target.value })} />
         </label>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className={navy} disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{tx.raw("k156")}</button>
         <button type="button" className={outline} disabled={busy} onClick={onDone}>{tx.raw("k20")}</button>
@@ -147,7 +148,7 @@ export function PayCompanySelect({ employmentId, value, companies, name }: { emp
       >
         {options.map((c) => <option key={c.id} value={c.id}>{c.name}{c.retired ? tx.raw("k400") : ""}</option>)}
       </select>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }
@@ -190,7 +191,7 @@ export function BulkCompanyMove({ staff, companies }: { staff: { employmentId: s
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{tx.raw("k404")}{picked.length}{tx.raw("k405")}</button>
         <button type="button" className={outline} onClick={() => setOpen(false)}>{tx.raw("k116")}</button>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {done && <Notice tone="ok">{done}</Notice>}
       <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
         {staff.map((s) => (

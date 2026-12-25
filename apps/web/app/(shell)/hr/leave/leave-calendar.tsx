@@ -281,6 +281,7 @@ function PersonToggle({ id, name, off, onToggle }: { id: string; name: string; o
 import { CreateMeetingButton, DayMeetings, MeetingCellChips, MeetingCellMark, TodayMeetingsBanner } from "./team-meetings";
 import { useLocale, useTranslations } from "next-intl";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 export function LeaveCalendar({
   month,
@@ -454,12 +455,12 @@ export function LeaveCalendar({
           <Button type="button" size="sm" variant="outline" onClick={() => setSwapFrom(null)}>{tx.raw("k5")}</Button>
         </div>
       )}
-      {swapResult?.error && <p className="text-sm text-(--danger)">{swapResult.error}</p>}
+      {swapResult?.error && <p className="text-sm text-(--danger)">{errorText(swapResult.error)}</p>}
       {swapResult?.ok && (
         <p className="text-sm text-(--ink-soft)">{tx.raw("k6")}</p>
       )}
-      {rowError && <p className="text-sm text-(--danger)">{rowError}</p>}
-      {state.error && <p className="text-sm text-(--danger)">{state.error}</p>}
+      {rowError && <p className="text-sm text-(--danger)">{errorText(rowError)}</p>}
+      {state.error && <p className="text-sm text-(--danger)">{errorText(state.error)}</p>}
       {state.ok && !!state.lateNoticeDates?.length && (
         <p className="rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2 text-sm text-(--ink)">{tx.raw("k7")}{state.lateNoticeDates.map((d) => Number(d.slice(8, 10))).join(", ")}{tx.raw("k8")}</p>
       )}
@@ -1212,7 +1213,7 @@ function DayDialog({
 
       {submitError && (
         <p role="alert" className="mt-3 rounded-(--radius) border border-(--danger) px-3 py-2 text-sm font-medium text-(--danger)">
-          {submitError}
+          {errorText(submitError)}
         </p>
       )}
 
@@ -1301,7 +1302,7 @@ function OthersOnDay({ entries }: { entries: DayEntry[] }) {
             ))}
         </div>
       ))}
-      {error && <p className="text-xs text-(--danger)">{error}</p>}
+      {error && <p className="text-xs text-(--danger)">{errorText(error)}</p>}
     </div>
   );
 }

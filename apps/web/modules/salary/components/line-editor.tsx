@@ -16,6 +16,7 @@ import { useRun } from "./use-run";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 export interface EditorData {
   runId: string;
   employmentId: string;
@@ -265,7 +266,7 @@ function Row({
           <DeferButton ctx={defer} text={tx.raw("k137")} />
         </div>
       )}
-      {error && <div className="mt-1 text-xs text-red-700">{error}</div>}
+      {error && <div className="mt-1 text-xs text-red-700">{errorText(error)}</div>}
     </div>
   );
 }
@@ -278,7 +279,7 @@ function DeferButton({ ctx, text }: { ctx: { runId: string; employmentId: string
       <button type="button" disabled={busy} onClick={() => run(() => deferAdvanceAction(ctx))} className="text-xs font-semibold text-(--app-strong) underline disabled:opacity-50">
         {busy ? tx.raw("k146") : text}
       </button>
-      {error && <span className="ml-2 text-xs text-red-700">{error}</span>}
+      {error && <span className="ml-2 text-xs text-red-700">{errorText(error)}</span>}
     </>
   );
 }
@@ -355,7 +356,7 @@ function OverrideRow({
           </div>
         </div>
       )}
-      {error && <div className="mt-1 text-xs text-red-700">{error}</div>}
+      {error && <div className="mt-1 text-xs text-red-700">{errorText(error)}</div>}
     </div>
   );
 }
@@ -461,7 +462,7 @@ function AddForm({ kind, items, ctx, employerOn = false }: { kind: "earning" | "
         <span className={labelText}>{tx.raw("k181")}<span className="font-normal text-(--ink-soft)">{tx.raw("k182")}{ceo}{tx.raw("k183")}</span></span>
         <input className={field} value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <div className="flex gap-2">
         <button type="button" className={outline} onClick={reset} disabled={busy}>{tx.raw("k20")}</button>
         <button
@@ -510,7 +511,7 @@ function ExcludeButton({ ctx }: { ctx: { runId: string; employmentId: string } }
         <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>{tx.raw("k20")}</button>
         <button type="button" className={dangerOutline} disabled={busy || !reason.trim()} onClick={() => run(() => excludeAction({ ...ctx, exclude: true, reason }))}>{tx.raw("k188")}</button>
       </div>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }

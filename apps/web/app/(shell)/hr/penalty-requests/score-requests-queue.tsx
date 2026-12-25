@@ -9,6 +9,7 @@ import { decideScoreRequestAction } from "@/app/(shell)/hr/my-score/score-reques
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 /**
  * คิวคำขอแก้คะแนน งาน/ใบงาน/PM เลยกำหนด (lib/score-requests.ts)
  * เจ้าของเรื่องเห็นเฉพาะใบที่ตัวเองอนุมัติ · CEO เห็นทุกใบ (อนุมัติแทนได้) — ใบที่ใกล้ตัดรอบขึ้นก่อน
@@ -154,7 +155,7 @@ export function ScoreRequestCard({ item }: { item: ScoreQueueItem }) {
       {error && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-(--radius) bg-red-50 px-3 py-2">
           <p className="text-sm" style={{ color: "var(--danger)" }}>
-            {error}
+            {errorText(error)}
           </p>
           <button type="button" onClick={() => router.refresh()} className="text-xs font-semibold text-(--brand-navy) underline">{tx.raw("k118")}</button>
         </div>

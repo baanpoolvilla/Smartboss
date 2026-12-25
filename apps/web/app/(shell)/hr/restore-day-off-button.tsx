@@ -5,6 +5,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Modal } from "@/components/module/dialog";
 import { restoreForfeitedDayAction } from "./actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /** "คืนวันหยุด" — HR คืนวันที่ถูกตัดเพราะสลับวันไม่อนุมัติแล้วไม่มาทำงาน ต้องบอกเหตุผล */
 export function RestoreDayOffButton({ requestId, name, dateLabel }: { requestId: string; name: string; dateLabel: string }) {
@@ -52,7 +53,7 @@ export function RestoreDayOffButton({ requestId, name, dateLabel }: { requestId:
               className="h-10 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-(--ink)"
             />
           </label>
-          {error && <p className="mt-2 text-sm text-(--danger)">{error}</p>}
+          {error && <p className="mt-2 text-sm text-(--danger)">{errorText(error)}</p>}
         </Modal>
       )}
     </>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { METRIC_LABEL, STATUS_STYLE } from "../constants";
 import { benchmarkError, METRICS, type BenchmarkMap, type Direction, type MetricKey } from "../lib/rules";
 import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
+import { errorText } from "@/lib/error-text";
 
 async function call(url: string, init: RequestInit) {
   const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json" } });
@@ -118,7 +119,7 @@ export function BenchmarksForm({
                   </td>
                   <td className="px-2 py-2">
                     {err ? (
-                      <span className="text-xs font-medium text-[#8F1414]">{err}</span>
+                      <span className="text-xs font-medium text-[#8F1414]">{errorText(err)}</span>
                     ) : (
                       <div className="flex flex-wrap gap-1">
                         <Chip status="poor" text={hi ? `< ${b.poor}` : `> ${b.poor}`} />

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { Button } from "@smartboss/ui/components/button";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ตรวจใบแจ้งซ่อม (ผู้ใช้ 10/11/2569 "ตรวจผ่าน/ไม่ผ่านแบบ task") — กล่องในหน้าใบงาน
@@ -129,7 +130,7 @@ export function WorkOrderReviewBox({
           <Button type="button" variant="outline" className="h-11 flex-1 border-[#dc2626] text-[#b42318]" onClick={() => setFailing(true)} disabled={pending} data-testid="wo-review-fail">{tx.raw("m292")}</Button>
         )}
       </div>
-      {error && <p className="text-xs text-[#b42318]">{error}</p>}
+      {error && <p className="text-xs text-[#b42318]">{errorText(error)}</p>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { cancelPoDueAction, decidePoDueAction, editPoDueAction, inspectPoAction, requestPoDueAction } from "@/app/(shell)/maintenance/purchase-orders/actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 const addDay = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
@@ -251,7 +252,7 @@ export function PoInspectPanel({
         ) : (
           <p className="mt-1 text-[13px]">{tx.raw("k410")}</p>
         ))}
-      {error && <p className="mt-2 text-sm text-[#b91c1c]">{error}</p>}
+      {error && <p className="mt-2 text-sm text-[#b91c1c]">{errorText(error)}</p>}
     </div>
   );
 }

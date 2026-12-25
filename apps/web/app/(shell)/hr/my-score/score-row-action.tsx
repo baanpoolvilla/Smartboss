@@ -12,6 +12,7 @@ import { createScoreRequestAction } from "./score-request-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 /**
  * ปุ่ม "ขอแก้ไข" + สถานะ ใต้แต่ละรายการที่โดนหักในหน้า "คะแนนของฉัน" (ผู้ใช้ขอ 21/10/2569)
  * ปุ่มเดียวกันทุกหมวด แต่เปิดฟอร์มที่ถูกต้องของเรื่องนั้น — พนักงานไม่ต้องรู้ว่าไปยื่นที่ไหน:
@@ -222,7 +223,7 @@ function ScoreRequestDialog({
           {deadline ? tx("k604", { p0: String(deadline.replace("ขอได้", "")) }) : ""}{tx.raw("k605")}</p>
         {error && (
           <p className="text-sm" style={{ color: "var(--danger)" }}>
-            {error}
+            {errorText(error)}
           </p>
         )}
       </div>

@@ -10,6 +10,7 @@ import { DocThumbMini } from "@/modules/report_task/components/report-feed/doc-a
 import { uploadFilesAction, type UploadedFile } from "../actions";
 import { baht, receiptFlags, thaiDate, type AttachmentRole } from "../lib/types";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /**
  * แนบรูป/PDF — ย่อรูปในเครื่องก่อนส่ง (รูปมือถือ 3–5MB เหลือไม่กี่ร้อย KB)
@@ -110,7 +111,7 @@ export function FilePicker({
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{tx.raw("k464")}{isReceipt ? tx.raw("k465") : "…"}
         </div>
       )}
-      {error && <div className="rounded-(--radius) bg-red-50 px-3 py-2 text-sm text-red-900">{error}</div>}
+      {error && <div className="rounded-(--radius) bg-red-50 px-3 py-2 text-sm text-red-900">{errorText(error)}</div>}
 
       {files.length > 0 && (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-2">

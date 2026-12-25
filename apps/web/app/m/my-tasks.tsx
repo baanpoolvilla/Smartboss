@@ -6,6 +6,7 @@ import type { MiniTask } from "@/app/api/m/tasks/route";
 import { mFetch, shortDay } from "./m-fetch";
 import { bigButton, LoadState, navyButton, Screen, type OpenPage } from "./ui";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /** รายงานที่ต้องส่งวันนี้ + งานของฉันที่ยังไม่เสร็จ (เริ่ม ติ๊ก ปิดได้ที่นี่ · แนบงาน/ความคิดเห็น/ใบงานซ่อมเปิดหน้าเว็บ) */
 export function MyTasks({ openPage }: { openPage: OpenPage }) {
@@ -54,7 +55,7 @@ export function MyTasks({ openPage }: { openPage: OpenPage }) {
       <MyReports openPage={openPage} />
       <LoadState error={error} loading={!data} onRetry={() => void load()} />
       {sent && <p role="status" className="text-sm text-(--tone-ok)">{sent}</p>}
-      {actError && <p role="alert" className="text-sm text-(--danger)">{actError}</p>}
+      {actError && <p role="alert" className="text-sm text-(--danger)">{errorText(actError)}</p>}
       {data && !data.canView && <p className="text-sm text-(--ink-soft)">{tx.raw("k483")}</p>}
       {data?.canView && data.items.length === 0 && <p className="text-sm text-(--ink-soft)">{tx.raw("k484")}</p>}
       {data && data.items.length > 0 && (

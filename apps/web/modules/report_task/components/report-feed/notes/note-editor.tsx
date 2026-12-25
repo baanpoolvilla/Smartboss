@@ -34,6 +34,7 @@ import {
 
 import { uploadReportMedia } from "@/modules/report_task/lib/image-resize";
 import { cn } from "@/modules/report_task/lib/utils";
+import { labelNow } from "@/lib/area-tx/core";
 import type { NoteProvider } from "./note-provider";
 import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
@@ -86,7 +87,7 @@ export function noteExtensions(opts: { placeholder?: string } = {}) {
     ColoredHeader,
     Image.configure({ allowBase64: true }),
     NoteTag,
-    Placeholder.configure({ placeholder: opts.placeholder ?? "เริ่มพิมพ์… วางข้อความ/ตาราง/รูปจาก OneNote ได้เลย" }),
+    Placeholder.configure({ placeholder: opts.placeholder ?? labelNow("เริ่มพิมพ์… วางข้อความ/ตาราง/รูปจาก OneNote ได้เลย") }),
   ];
 }
 

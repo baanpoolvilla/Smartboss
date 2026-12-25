@@ -983,5 +983,6 @@
   "ไม่พบใบงานนี้": "Work order not found",
   "ใบงานนี้ยังไม่มีผู้รับผิดชอบ — มอบหมายในแจ้งซ่อมก่อน": "This work order has no assignee yet. Assign it in Maintenance first.",
   "ไม่พบใบสั่งซื้อนี้": "Purchase order not found",
-  "ใบนี้ยังไม่มีผู้รับผิดชอบ": "This order has no assignee yet"
+  "ใบนี้ยังไม่มีผู้รับผิดชอบ": "This order has no assignee yet",
+  "เริ่มพิมพ์… วางข้อความ/ตาราง/รูปจาก OneNote ได้เลย": "Start typing… or paste text, tables or images from OneNote"
 }

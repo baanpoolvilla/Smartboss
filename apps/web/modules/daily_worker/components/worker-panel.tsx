@@ -11,6 +11,7 @@ import { baht } from "../lib/types";
 import type { WorkerPanelData } from "../lib/worker-account";
 import { enrollFingerAction, quitInfoAction, quitWorkerAction, setWorkerChatAction, workerQrAction, workerQrUsedAction } from "../worker-actions";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
+import { errorText } from "@/lib/error-text";
 
 const btn = "min-h-10 rounded-full border border-(--line) bg-(--bg) px-4 text-sm font-semibold hover:bg-(--bg-soft) disabled:opacity-50";
 const primary = "min-h-10 rounded-full bg-(--brand-navy) px-4 text-sm font-semibold text-white disabled:opacity-50";
@@ -42,7 +43,7 @@ export function WorkerPanel({ employmentId, name, data, canQuit }: { employmentI
           <span className="block text-(--ink-soft)">
             {later ? tx.raw("k279") : left.length > 0 ? tx("k280", { p0: String(left.join(", ")) }) : waiting ? tx.raw("k281") : tx.raw("k282")}
           </span>
-          {error && <span className="block text-(--tone-danger)">{error}</span>}
+          {error && <span className="block text-(--tone-danger)">{errorText(error)}</span>}
         </span>
         {left.length > 0 && canQuit && (
           <button
@@ -101,7 +102,7 @@ export function WorkerPanel({ employmentId, name, data, canQuit }: { employmentI
             <span data-testid="worker-chat-state" className="block text-(--ink-soft)">
               {!data.chat ? tx.raw("k292") : data.signedIn ? tx.raw("k293") : tx.raw("k294")}
             </span>
-            {error && <span className="block text-(--tone-danger)">{error}</span>}
+            {error && <span className="block text-(--tone-danger)">{errorText(error)}</span>}
           </span>
           {data.chat && (
             <button type="button" data-testid="worker-qr" className={primary} onClick={() => setOpen("qr")}>{tx.raw("k295")}</button>
@@ -185,7 +186,7 @@ function Finger({ employmentId, data }: { employmentId: string; data: WorkerPane
           <span>{FINGER_CONSENT_TEXT}</span>
         </label>
       )}
-      {error && <p className="m-0 text-(--tone-danger)">{error}</p>}
+      {error && <p className="m-0 text-(--tone-danger)">{errorText(error)}</p>}
       <button
         type="button"
         data-testid="worker-finger-go"
@@ -252,7 +253,7 @@ function Qr({ userId }: { userId: string }) {
     return () => clearInterval(t);
   }, [state, qr, userId, router]);
 
-  if (error) return <p className="m-0 text-sm text-(--tone-danger)">{error}</p>;
+  if (error) return <p className="m-0 text-sm text-(--tone-danger)">{errorText(error)}</p>;
   if (state === "used") return <p data-testid="worker-qr-used" className="m-0 text-sm">{tx.raw("k308")}</p>;
   return (
     <div className="flex flex-col items-center gap-3 text-center text-sm">
@@ -331,7 +332,7 @@ function Quit({ employmentId, setDay, onDone }: { employmentId: string; setDay?:
       <p className="m-0 text-(--ink-soft)">{tx.raw("k322")}</p>
       {error && (
         <p role="alert" data-testid="worker-quit-error" className="m-0 text-(--tone-danger)">
-          {error}
+          {errorText(error)}
         </p>
       )}
       <button

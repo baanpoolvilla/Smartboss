@@ -18,6 +18,7 @@ import {
 } from "../lib/proposal-types";
 import { useAdsUiTx } from "@/lib/area-tx/ads-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
+import { errorText } from "@/lib/error-text";
 
 /**
  * การ์ดคำขอปรับ Google Ads — ใช้ทั้งในห้องแชท "🤖 Ads Agent" และหน้าแดชบอร์ด/คำขอปรับ
@@ -296,7 +297,7 @@ export function AdsProposalCard({
           )}
           {p.status === "approved" && <div className="text-(--ink-soft)">{tx.raw("k140")}</div>}
           {p.status === "applied" && <div className="text-[#137333]">{tx.raw("k141")}{fmtWhen(tx, p.executedAt)}</div>}
-          {(p.status === "failed" || p.status === "stale") && p.error && <div className="text-[#B3261E]">⚠️ {p.error}</div>}
+          {(p.status === "failed" || p.status === "stale") && p.error && <div className="text-[#B3261E]">⚠️ {errorText(p.error)}</div>}
           {p.measurements.map((m) => (
             <div key={m.days}>{tx.raw("k142")}{m.days}{tx.raw("k143")}{m.summary}
             </div>

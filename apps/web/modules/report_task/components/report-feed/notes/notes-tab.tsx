@@ -15,6 +15,7 @@ import { NoteHistory } from "./note-history";
 import { NoteProvider, colorFor, type NoteSyncStatus } from "./note-provider";
 import { NOTE_TEMPLATES } from "./note-templates";
 import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
+import { errorText } from "@/lib/error-text";
 
 /*
  * แท็บ "โน้ต" ของห้องรายงาน — แบบ Notes ใน Teams (ผู้ใช้ขอ 23/10/2569)
@@ -246,7 +247,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
-        {error && <p className="p-2 text-[13px] text-red-700">{error}</p>}
+        {error && <p className="p-2 text-[13px] text-red-700">{errorText(error)}</p>}
         {!list && !error && <p className="p-2 text-[13px] text-[var(--ink-soft)]">{tx.raw("k289")}</p>}
         {shownResults ? (
           <>
@@ -478,7 +479,7 @@ function PageView({
 
   const user = useMemo(() => ({ id: me, name: myName, color: colorFor(me) }), [me, myName]);
 
-  if (loadError) return <div className="p-6 text-sm text-red-700">{loadError}</div>;
+  if (loadError) return <div className="p-6 text-sm text-red-700">{errorText(loadError)}</div>;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-3 py-2 sm:px-6">

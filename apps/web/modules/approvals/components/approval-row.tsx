@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { decideAction } from "@/app/(shell)/approvals/actions";
 import type { PendingItem } from "../data/types";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-(--radius) px-4 text-sm font-medium disabled:opacity-50";
 const fmt = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short" });
@@ -71,7 +72,7 @@ export function ApprovalRow({ item }: { item: PendingItem }) {
       )}
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-600">
-          {error}
+          {errorText(error)}
         </p>
       )}
 

@@ -7,6 +7,7 @@ import { editDueDateAction } from "@/app/(shell)/maintenance/work-orders/due-req
 import { FormDateField } from "@/modules/maintenance/components/form-date-field";
 import { todayBangkok } from "@/modules/maintenance/lib/no-past-date";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 /** ใบที่ยังไม่มีกำหนดส่ง — เลือกวันแล้วบันทึก (เส้นเดียวกับการแก้กำหนดส่ง) */
 export function SetDueDate({ workOrderId }: { workOrderId: string }) {
@@ -35,7 +36,7 @@ export function SetDueDate({ workOrderId }: { workOrderId: string }) {
           {pending ? tx.raw("k9") : tx.raw("k427")}
         </Button>
       </div>
-      {error && <p role="alert" className="text-sm text-(--danger)">{error}</p>}
+      {error && <p role="alert" className="text-sm text-(--danger)">{errorText(error)}</p>}
     </div>
   );
 }

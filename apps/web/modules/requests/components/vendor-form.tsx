@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { saveVendorAction, type VendorInput } from "../actions";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const field = "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)";
 
@@ -91,7 +92,7 @@ export function VendorForm({ initial, whtRates, onDone }: { initial?: VendorInpu
           <input className={field} value={v.note} onChange={(e) => set("note", e.target.value)} />
         </label>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button type="button" onClick={save} disabled={busy || !v.name.trim()} className="inline-flex h-11 items-center justify-center gap-2 rounded-(--radius) bg-(--app) px-4 text-sm font-semibold text-white hover:brightness-95 disabled:opacity-50">
         {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         {initial ? tx.raw("k1289") : tx.raw("k1290")}

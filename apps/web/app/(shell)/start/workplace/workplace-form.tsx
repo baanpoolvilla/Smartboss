@@ -7,6 +7,7 @@ import { Check, Crosshair } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { saveWorkplaceAction } from "../setup-actions";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 const SitePinMap = dynamic(() => import("@/modules/hr/components/site-pin-map").then((m) => m.SitePinMap), {
   ssr: false,
@@ -229,7 +230,7 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
 
       {error && (
         <p role="alert" className="m-0 text-sm text-red-600" data-testid="workplace-error">
-          {error}
+          {errorText(error)}
         </p>
       )}
       <Button type="submit" disabled={busy} className="h-12 w-full text-base sm:w-auto sm:self-start sm:px-8" data-testid="workplace-save">

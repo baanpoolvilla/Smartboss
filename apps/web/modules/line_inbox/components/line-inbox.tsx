@@ -13,6 +13,7 @@ import { Conversation } from "./conversation";
 import { PartnerPanel } from "./partner-panel";
 import { InboxSettings } from "./settings";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 const POLL_MS = 5000;
 
@@ -112,7 +113,7 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
       </aside>
 
       <section className={cn("min-h-0 min-w-0 flex-1 flex-col md:flex", selected ? "flex" : "hidden")}>
-        {error && <p className="bg-(--bg-soft) px-3 py-2 text-sm text-(--danger)">{error}</p>}
+        {error && <p className="bg-(--bg-soft) px-3 py-2 text-sm text-(--danger)">{errorText(error)}</p>}
         {shown && list ? (
           <Conversation key={shown.group.id} detail={shown} quick={list.quick} onBack={() => setSelected(null)} onPanel={() => setPanel(true)} onChanged={reload} />
         ) : (

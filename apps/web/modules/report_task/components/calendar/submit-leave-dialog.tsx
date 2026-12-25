@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { submitLeaveAction, type LeaveState } from "@/app/(shell)/hr/actions";
 import { leaveTypeDisabled, leaveTypeHint, usableLeaveTypes, yearlyOverMessage, type YearlyEntitlement } from "@/modules/hr/lib/leave-type-choice";
 import { useCalendarTx } from "@/lib/area-tx/calendar";
+import { errorText } from "@/lib/error-text";
 
 interface LeaveTypeChoice {
   id: string;
@@ -171,7 +172,7 @@ export function SubmitLeaveDialog({
           <DialogDescription>{tx.raw("k443")}</DialogDescription>
         </DialogHeader>
 
-        {loadError && <p className="text-sm text-(--danger)">{loadError}</p>}
+        {loadError && <p className="text-sm text-(--danger)">{errorText(loadError)}</p>}
         {!loadError && !ctx && <p className="text-sm text-(--ink-soft)">{tx.raw("k246")}</p>}
 
         {ctx && !ctx.employmentId && (
@@ -262,7 +263,7 @@ export function SubmitLeaveDialog({
               <p className="text-xs text-(--ink-soft)">{tx.raw("k457")}</p>
             </div>
 
-            {state.error && <p className="text-sm text-(--danger)">{state.error}</p>}
+            {state.error && <p className="text-sm text-(--danger)">{errorText(state.error)}</p>}
           </form>
         )}
 

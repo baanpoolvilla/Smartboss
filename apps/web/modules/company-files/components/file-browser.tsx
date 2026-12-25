@@ -13,6 +13,7 @@ import { DocThumbMini } from "@/modules/report_task/components/report-feed/doc-a
 import type { CompanyFile, CompanyFolder } from "@prisma/client";
 import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { useFilesTx } from "@/lib/area-tx/files";
+import { errorText } from "@/lib/error-text";
 
 /**
  * Folder browser for "ไฟล์บริษัท" — plain URL-driven navigation (`?folder=id`,
@@ -138,7 +139,7 @@ export function FileBrowser({
           <Trash2 className="h-4 w-4" />{tx.raw("k13")}</Link>
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-600">{errorText(error)}</p>}
 
       {roomFolders.length > 0 && (
         <div className="flex flex-col gap-1.5">

@@ -9,6 +9,7 @@ import { PasswordInput } from "@/components/password-input";
 import { BUSINESS_TYPES, TRIAL_DAYS_LABEL } from "@/lib/onboarding/business-types";
 import { readTour, writeTour } from "@/components/tour/tour-client";
 import { TeachButton } from "@/components/tour/teach-button";
+import { errorText } from "@/lib/error-text";
 
 const input = "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
 const STEPS = ["step1", "step2", "step3"] as const;
@@ -136,7 +137,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
             <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1 h-4 w-4" data-testid="signup-accept" />
             <span>{t("accept")}</span>
           </label>
-          {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{error}</p>}
+          {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{errorText(error)}</p>}
           <Button type="submit" disabled={busy || !accept} className="h-11" data-testid="signup-next">
             {busy ? t("sending") : t("next")}
           </Button>
@@ -181,7 +182,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
             autoComplete="one-time-code"
             data-testid="signup-code"
           />
-          {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{error}</p>}
+          {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{errorText(error)}</p>}
           <Button type="submit" disabled={busy || code.length !== 6} className="h-11" data-testid="signup-verify">
             {busy ? t("checking") : t("verify")}
           </Button>
@@ -262,7 +263,7 @@ export function SignupWizard({ minPassword }: { minPassword: number }) {
             {t.rich("benefits", { days: TRIAL_DAYS_LABEL, b: (chunks) => <b>{chunks}</b> })}
           </div>
 
-          {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{error}</p>}
+          {error && <p className="m-0 text-sm text-red-600" data-testid="signup-error">{errorText(error)}</p>}
           <Button type="submit" disabled={busy || company.trim().length < 2 || !biz} className="h-11" data-testid="signup-complete">
             {busy ? t("creating") : t("create")}
           </Button>

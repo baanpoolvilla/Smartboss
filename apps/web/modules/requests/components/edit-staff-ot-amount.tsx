@@ -8,6 +8,7 @@ import { editStaffOtAmountAction } from "../actions";
 import { baht, parseMoney, round2 } from "../lib/types";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const field = "h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 
@@ -64,7 +65,7 @@ export function EditStaffOtAmountPanel({ id, current, canEdit, reason }: { id: s
           </label>
           <input className={`${field} w-full`} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k370")} maxLength={200} aria-label={tx.raw("k371")} />
           <p className="text-xs text-(--ink-soft)">{tx.raw("k372")}{baht(current)}{tx.raw("k373")}</p>
-          {error && <Notice tone="danger">{error}</Notice>}
+          {error && <Notice tone="danger">{errorText(error)}</Notice>}
           <div className="flex gap-2">
             <button
               type="button"

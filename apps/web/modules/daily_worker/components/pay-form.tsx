@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { recordPaymentAction, voidPaymentAction } from "../actions";
 import { baht } from "../lib/types";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ปุ่มจ่ายเงินของคนงานหนึ่งคน (บัญชีค้างจ่าย) — ค่าเริ่มต้น = ยอดค้างทั้งหมด
@@ -107,7 +108,7 @@ export function PayForm({
         >{tx.raw("k170")}</button>
         <button type="button" onClick={() => setOpen(false)} className="rounded-full border border-(--line) px-3 py-1.5 text-xs">{tx.raw("k171")}</button>
       </div>
-      {error && <p className="text-xs text-(--tone-danger)">{error}</p>}
+      {error && <p className="text-xs text-(--tone-danger)">{errorText(error)}</p>}
     </div>
   );
 }
@@ -147,7 +148,7 @@ export function VoidPayment({ id }: { id: string }) {
         }
         className="rounded-full border border-(--tone-danger) px-2 py-0.5 text-xs text-(--tone-danger) disabled:opacity-40"
       >{tx.raw("k175")}</button>
-      {error && <span className="text-xs text-(--tone-danger)">{error}</span>}
+      {error && <span className="text-xs text-(--tone-danger)">{errorText(error)}</span>}
     </span>
   );
 }

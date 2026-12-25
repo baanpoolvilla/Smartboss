@@ -40,6 +40,7 @@ import { ThemeToggleButton } from "@/components/shell/theme-picker";
 import { AppUpdateNotice } from "./app-update-notice";
 import { NotificationSetup } from "./notification-setup";
 import { SaveFeedback } from "./save-feedback";
+import { ToastTranslate } from "./toast-translate";
 import { SessionRefresher } from "./session-refresher";
 import { FileSizeGuard } from "./file-size-guard";
 import { SystemNotify } from "./system-notify";
@@ -133,6 +134,7 @@ export function Shell({
           + ข้อความ "บันทึกสำเร็จ" หลังกดส่งฟอร์มทุกฟอร์ม */}
       <Toaster position="top-center" closeButton />
       <SaveFeedback />
+      <ToastTranslate />
       {/* เสียง + เด้งแจ้งเตือนของทุกโมดูล (ท่อสด notify.new) */}
       <SystemNotify />
       {/* น้อง SmartBoss — ผู้ช่วย AI ลอยมุมซ้ายล่าง (เฉพาะ Boss · API ตอบไม่ให้ = ไม่แสดง) */}

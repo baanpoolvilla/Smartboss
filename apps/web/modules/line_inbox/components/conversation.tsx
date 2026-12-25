@@ -8,6 +8,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { SENDABLE_STICKERS, stickerImageUrl } from "../constants";
 import { api, type Detail, type ListData, type Message } from "./api";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { detail: Detail; quick: ListData["quick"]; onBack: () => void; onPanel: () => void; onChanged: () => void }) {
   const tx = useOfficeUiTx();
@@ -83,7 +84,7 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
         <p className="border-t border-(--line) p-3 text-sm text-(--ink-soft)">{tx.raw("k589")}</p>
       ) : (
         <div className="space-y-2 border-t border-(--line) p-2">
-          {error && <p className="text-sm text-(--danger)">{error}</p>}
+          {error && <p className="text-sm text-(--danger)">{errorText(error)}</p>}
           <p className="text-xs text-(--ink-soft)">
             {group.freeReply ? tx.raw("k590") : tx("k591", { p0: String(Math.max(1, group.memberCount)) })}
           </p>
@@ -181,7 +182,7 @@ function Bubble({ m }: { m: Message }) {
       <div className={cn("max-w-[85%] rounded-xl border border-(--line) px-3 py-2 text-sm break-words whitespace-pre-wrap text-(--ink)", mine ? "bg-(--bg-soft)" : "bg-(--bg)")}>
         <Body m={m} />
       </div>
-      {m.sendStatus === "failed" && <span className="text-xs text-(--danger)">{tx.raw("k599")}{m.sendError}</span>}
+      {m.sendStatus === "failed" && <span className="text-xs text-(--danger)">{tx.raw("k599")}{errorText(m.sendError)}</span>}
       {m.sendStatus === "sending" && <span className="text-xs text-(--ink-soft)">{tx.raw("k600")}</span>}
     </div>
   );

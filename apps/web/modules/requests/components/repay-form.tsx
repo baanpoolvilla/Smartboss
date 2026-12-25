@@ -8,6 +8,7 @@ import { recordRepaymentAction, voidRepaymentAction } from "../actions";
 import { baht, parseMoney, thaiDate } from "../lib/types";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const field = "h-10 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/25";
 
@@ -43,7 +44,7 @@ export function RepayForm({ requestId, left, today, compact = false }: { request
         <label className="flex flex-col gap-1 text-xs text-(--ink-soft)">{tx.raw("k426")}<input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={tx.raw("k427")} className={field} />
         </label>
       </div>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <div className="flex flex-wrap gap-2">
         {compact && (
           <button type="button" onClick={() => setOpen(false)} className="inline-flex h-9 items-center rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm">{tx.raw("k428")}</button>
@@ -105,7 +106,7 @@ export function RepaymentList({ items, canVoid }: { items: { id: string; amount:
           </li>
         ))}
       </ul>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </div>
   );
 }

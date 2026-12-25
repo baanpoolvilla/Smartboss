@@ -13,6 +13,7 @@ import { DesktopQr, useIsDesktop } from "./desktop-qr";
 import { recentPosition, rememberPosition } from "./last-position";
 import { CheckinIssueReport } from "./checkin-issue-report";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 /**
  * ต้องโหลดแบบ `ssr: false` เท่านั้น — ห้ามเปลี่ยนเป็น static import เด็ดขาด
  *
@@ -666,7 +667,7 @@ export function Today({
             noEmployment ? "bg-(--bg-soft) text-(--tone-warn)" : "text-(--danger)"
           }`}
         >
-          {loadError}
+          {errorText(loadError)}
         </p>
       )}
 

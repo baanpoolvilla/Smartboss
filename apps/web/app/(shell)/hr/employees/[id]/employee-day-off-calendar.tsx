@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@smartboss/ui/components/button";
 import { cancelLeaveForAction, setEmployeeDaysOffAction, submitLeaveAction, type DaysOffState } from "../../actions";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const EMPTY: DaysOffState = {};
@@ -251,7 +252,7 @@ export function EmployeeDayOffCalendar({
       </p>
 
       {busy && <p className="text-sm text-(--ink-soft)">{tx.raw("k9")}</p>}
-      {error && <p className="text-sm text-(--danger)">{error}</p>}
+      {error && <p className="text-sm text-(--danger)">{errorText(error)}</p>}
 
       {legacyOff.length > 0 && (
         <form
@@ -281,7 +282,7 @@ export function EmployeeDayOffCalendar({
           ) : (
             <p className="text-xs text-(--ink-soft)">{tx.raw("k44")}</p>
           )}
-          {legacyState.error && <p className="text-(--danger)">{legacyState.error}</p>}
+          {legacyState.error && <p className="text-(--danger)">{errorText(legacyState.error)}</p>}
           {legacyState.ok && <p className="text-(--ink-soft)">{tx.raw("k45")}</p>}
         </form>
       )}

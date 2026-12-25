@@ -13,6 +13,7 @@ import { useRun } from "./use-run";
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { errorText } from "@/lib/error-text";
 const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงเทพ", "กรุงไทย", "กรุงศรีอยุธยา", "ทหารไทยธนชาต (ttb)", "ออมสิน", "ธ.ก.ส.", "ยูโอบี", "ซีไอเอ็มบี", "เกียรตินาคินภัทร", "แลนด์ แอนด์ เฮ้าส์", "อื่นๆ"];
 
 /** 1. เงินเดือน — ตั้ง/ขึ้นเงินเดือน (มีวันมีผล เก็บประวัติ) */
@@ -57,7 +58,7 @@ export function SalarySection({ employmentId, salary, history, hiredOn, today, l
           <p className={`${hint} sm:col-span-3`}>{tx.raw("k271")}{(() => { const open = history.find((h) => !h.to); return open ? thaiDate(open.from) : tx.raw("k272"); })()}{tx.raw("k273")}</p>
         </div>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {history.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer text-(--ink-soft)">{tx.raw("k274")}{history.length})</summary>
@@ -322,7 +323,7 @@ export function ProfileSection({
       </section>
       )}
 
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       {saved && <Notice tone="ok">{tx.raw("k345")}</Notice>}
       <div className="sticky bottom-3 flex justify-end">
         <button type="button" className={navy} disabled={busy} onClick={() => run(() => saveProfileAction({ employmentId, ...v, ssoExemptReason: v.ssoExemptReason.trim() }), () => setSaved(true))}>
@@ -414,7 +415,7 @@ export function RecurringSection({
           </div>
         </div>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
     </section>
   );
 }
@@ -437,7 +438,7 @@ function RecurringRow({ r }: { r: { id: string; name: string; kind: string; amou
           <button type="button" className="text-xs font-semibold text-red-700 underline" disabled={busy} onClick={() => run(() => endRecurringAction({ id: r.id }))}>{tx.raw("k370")}</button>
         )}
       </div>
-      {error && <span className="w-full text-xs text-red-700">{error}</span>}
+      {error && <span className="w-full text-xs text-red-700">{errorText(error)}</span>}
     </div>
   );
 }

@@ -26,6 +26,7 @@ import {
 import type { IssueAudience, IssuePriority, IssueStatus, IssueTicket } from "@/modules/report_task/types/issue";
 import { cn } from "@/modules/report_task/lib/utils";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 export interface TicketUserInfo {
   name: string;
@@ -235,7 +236,7 @@ export function IssueTicketDetailClient({
           )}
         </Card>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-600">{errorText(error)}</p>}
       </div>
 
       <div className="flex flex-col gap-3">

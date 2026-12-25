@@ -10,6 +10,7 @@ import { FormDateField } from "@/modules/maintenance/components/form-date-field"
 import { minutesToHm } from "../lib/types";
 import { addWorkerAction, finishWorkerAction } from "../worker-actions";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
+import { errorText } from "@/lib/error-text";
 
 const field = "min-h-11 w-full rounded-xl border border-(--line) bg-(--bg) px-3 text-base text-(--ink)";
 const OWN = "own";
@@ -73,7 +74,7 @@ export function AddWorker(props: AddWorkerProps) {
           >{tx.raw("k246")}</button>
         </div>
       ))}
-      {error && <p className="m-0 text-sm text-(--tone-danger)">{error}</p>}
+      {error && <p className="m-0 text-sm text-(--tone-danger)">{errorText(error)}</p>}
       <Dialog open={!!id} onOpenChange={(o) => !o && setId(null)}>
         <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
@@ -192,7 +193,7 @@ function Form({ id, departments, shifts, today, canPay, onSaved }: AddWorkerProp
       </label>
       {error && (
         <p role="alert" data-testid="worker-error" className="m-0 text-(--tone-danger)">
-          {error}
+          {errorText(error)}
         </p>
       )}
       <button type="submit" data-testid="worker-save" disabled={pending} className="min-h-12 rounded-full bg-(--brand-navy) font-semibold text-white disabled:opacity-50">

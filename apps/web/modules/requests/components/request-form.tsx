@@ -37,6 +37,7 @@ import { KindChip, MoneyRow, Notice } from "./ui";
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 export interface FormPerson {
   userId: string;
   name: string;
@@ -1238,7 +1239,7 @@ export function RequestForm({
           {(preview?.warns ?? []).map((w, i) => (
             <Notice key={`w${i}`} tone="warn">{w}</Notice>
           ))}
-          {error && <Notice tone="danger">{error}</Notice>}
+          {error && <Notice tone="danger">{errorText(error)}</Notice>}
 
           <button
             type="button"

@@ -5,6 +5,7 @@ import { Button } from "@smartboss/ui/components/button";
 import { Field, inputClass } from "@/modules/hr/components/ui";
 import { addHolidayAction, type HolidayState } from "../../actions";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 const EMPTY: HolidayState = {};
 
@@ -54,7 +55,7 @@ export function AddHolidayForm({
         </div>
       </form>
 
-      {state.error && <p className="mt-2 text-sm text-(--danger)">{state.error}</p>}
+      {state.error && <p className="mt-2 text-sm text-(--danger)">{errorText(state.error)}</p>}
       {state.ok && (
         <p className="mt-2 text-sm">{tx.raw("k710")}{state.added}{tx.raw("k711")}</p>
       )}

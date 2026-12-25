@@ -8,6 +8,7 @@ import { linkPersonAction } from "../actions";
 import { PersonPicker, type PickItem } from "./person-picker";
 import { Notice } from "./ui";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /**
  * ใบเบิกที่พิมพ์ชื่อไว้ก่อน (ยังไม่มีในระบบ) — เลือกคนจริงเพื่อผูก (ผู้ใช้ 22/11/2569 ทาง ข)
@@ -27,7 +28,7 @@ export function LinkPersonPanel({ id, typedName, typedKind, people, paid }: { id
         </p>
       </div>
       <PersonPicker label={tx.raw("k410")} placeholder={tx.raw("k411")} emptyText={tx.raw("k412")} items={people} value={userId} onChange={setUserId} />
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="danger">{errorText(error)}</Notice>}
       <button
         type="button"
         disabled={!userId || busy}

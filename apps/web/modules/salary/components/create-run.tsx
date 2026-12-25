@@ -12,6 +12,7 @@ import { useRun } from "./use-run";
 import { addDays, periodLabel, thaiDate } from "../lib/types";
 import { bangkokDay, hasPassed, scorePeriodLabel, scorePeriodRange, scorePeriodReadyAt, type ScorePeriodConfig } from "@/lib/score-period";
 import { useTranslations } from "next-intl";
+import { errorText } from "@/lib/error-text";
 
 /** "สร้างใหม่" — เติมช่วงวันที่/วันจ่ายตามตั้งค่าให้ แก้ได้ก่อนกด (FlowAccount: วันที่ทำรายการ / ช่วงวันที่ / วันที่ชำระ) */
 export function CreateRun({
@@ -101,7 +102,7 @@ export function CreateRun({
             <Link href="/requests" className="underline">{tx.raw("k72")}</Link>{" "}{tx.raw("k73")}</Notice>
         )}
 
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="danger">{errorText(error)}</Notice>}
         <div className="flex justify-end gap-2">
           <button type="button" className={outline} onClick={() => setOpen(false)} disabled={busy}>{tx.raw("k20")}</button>
           <button
