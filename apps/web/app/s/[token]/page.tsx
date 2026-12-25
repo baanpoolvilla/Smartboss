@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@smartboss/auth";
 import { readData } from "@/lib/data-api/read";
 import { SharedFileView } from "@/modules/company-files/components/shared-file-view";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
  * ห่อ เพราะคนเปิดอาจไม่มีบัญชีในระบบเลย)
  */
 export default async function SharedFilePage({ params }: { params: Promise<{ token: string }> }) {
+  const tx = await getAreaTx("office-ui");
   const { token } = await params;
   const { link } = await readData("pub.share", { token });
   if (!link) notFound();
@@ -23,11 +25,9 @@ export default async function SharedFilePage({ params }: { params: Promise<{ tok
       <div className="w-full max-w-2xl">
         {scopeBlocked ? (
           <div className="rounded-xl border border-(--line) bg-white p-6 text-center">
-            <p className="text-base font-semibold mb-1">ลิงก์นี้เปิดเฉพาะคนในบริษัท</p>
-            <p className="text-sm text-(--ink-soft) mb-4">กรุณาเข้าสู่ระบบด้วยบัญชีบริษัทนี้เพื่อเปิดไฟล์</p>
-            <a href="/login" className="inline-flex h-10 items-center rounded-(--radius) bg-(--brand-green,#16a34a) px-4 text-sm font-medium text-white">
-              เข้าสู่ระบบ
-            </a>
+            <p className="text-base font-semibold mb-1">{tx.raw("k497")}</p>
+            <p className="text-sm text-(--ink-soft) mb-4">{tx.raw("k498")}</p>
+            <a href="/login" className="inline-flex h-10 items-center rounded-(--radius) bg-(--brand-green,#16a34a) px-4 text-sm font-medium text-white">{tx.raw("k421")}</a>
           </div>
         ) : (
           <SharedFileView token={token} file={link.file} role={link.role} needsPassword={!!link.passwordHash} />

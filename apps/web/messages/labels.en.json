@@ -863,5 +863,9 @@
   "บันทึกเรียบร้อยแล้ว": "Saved",
   "ข้อมูลใหญ่เกินกว่าที่บันทึกได้ — แจ้งผู้ดูแลระบบ (การเปลี่ยนแปลงล่าสุดไม่ถูกบันทึก)": "The data is too large to save. Tell your administrator (the latest change was not saved).",
   "(ยังไม่ได้บันทึก)": "(not saved yet)",
-  "บันทึกข้อมูลไม่สำเร็จ กำลังโหลดข้อมูลล่าสุดกลับมา": "Could not save. Reloading the latest data."
+  "บันทึกข้อมูลไม่สำเร็จ กำลังโหลดข้อมูลล่าสุดกลับมา": "Could not save. Reloading the latest data.",
+  "รายการเงินเดือน": "Payroll runs",
+  "รายชื่อพนักงาน": "Employees",
+  "คู่มือ": "Guide",
+  "สลิปของฉัน": "My payslips"
 }

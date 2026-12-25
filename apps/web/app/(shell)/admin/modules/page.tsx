@@ -8,18 +8,18 @@ import { iconByName } from "@/lib/icons";
 import { moduleRegistry } from "@/module-registry";
 import { WORKERS_MENU_CODE } from "@/modules/daily_worker/permissions";
 import { toggleModuleAction } from "../actions";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export default async function AdminModulesPage() {
+  const tx = await getAreaTx("office-ui");
   const _data = await readData("admin.modules", {  });
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { modules } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
 
   return (
-    <AppScaffold title="โมดูล" width="max-w-none">
-      <p className="mb-4 text-sm text-(--ink-soft)">
-        เปิด/ปิดโมดูลที่บริษัทใช้งาน — ปิดแล้วไอคอนจะหายจากหน้ารวมแอปของทุกคนในบริษัท
-      </p>
+    <AppScaffold title={tx.raw("k40")} width="max-w-none">
+      <p className="mb-4 text-sm text-(--ink-soft)">{tx.raw("k41")}</p>
 
       <div className="flex flex-col gap-2">
         {modules.map((m) => {
@@ -41,29 +41,29 @@ export default async function AdminModulesPage() {
                 <p className="truncate text-xs text-(--ink-soft)">
                   {m.installed
                     ? m.enabled
-                      ? "เปิดใช้งานอยู่"
-                      : "ปิดอยู่"
-                    : "ยังไม่พร้อมใช้งาน (อยู่ระหว่างพัฒนา)"}
+                      ? tx.raw("k42")
+                      : tx.raw("k43")
+                    : tx.raw("k44")}
                 </p>
                 {m.code === WORKERS_MENU_CODE && (
                   <p className="mt-0.5 text-xs text-(--ink-soft)">
                     {m.activeWorkers > 0
-                      ? `ยังมีคนงานอยู่ ${m.activeWorkers} คน จึงปิดไม่ได้ ถ้าไม่ได้จ้างแล้ว กดปุ่ม "เลิกจ้าง" ที่หน้าของคนงานแต่ละคนก่อน`
+                      ? tx("k45", { p0: String(m.activeWorkers) })
                       : m.enabled
-                        ? "เมนูนี้อยู่ในระบบบุคคล ถ้าบริษัทไม่มีคนงาน ปิดได้เลย เมนูอื่นและข้อมูลเดิมยังอยู่ครบ"
-                        : "เมนูนี้อยู่ในระบบบุคคล เปิดเมื่อไหร่ก็ใช้ต่อได้ทันที ข้อมูลเดิมยังอยู่ครบ"}
+                        ? tx.raw("k46")
+                        : tx.raw("k47")}
                   </p>
                 )}
               </div>
 
               {!m.installed ? (
-                <Pill color="#9E9E9E">เร็ว ๆ นี้</Pill>
+                <Pill color="#9E9E9E">{tx.raw("k48")}</Pill>
               ) : (
                 <>
                   {m.enabled ? (
-                    <Pill color="#16A34A">เปิด</Pill>
+                    <Pill color="#16A34A">{tx.raw("k49")}</Pill>
                   ) : (
-                    <Pill color="#9E9E9E">ปิด</Pill>
+                    <Pill color="#9E9E9E">{tx.raw("k50")}</Pill>
                   )}
                   <form action={toggleModuleAction}>
                     <input type="hidden" name="moduleId" value={m.id} />
@@ -73,7 +73,7 @@ export default async function AdminModulesPage() {
                       value={m.enabled ? "0" : "1"}
                     />
                     <Button type="submit" size="sm" variant="outline" disabled={m.enabled && m.activeWorkers > 0}>
-                      {m.enabled ? "ปิดใช้งาน" : "เปิดใช้งาน"}
+                      {m.enabled ? tx.raw("k51") : tx.raw("k52")}
                     </Button>
                   </form>
                 </>

@@ -27,6 +27,7 @@ import { CloseCostFields } from "./close-cost-fields";
 import { QuickExpenseFields } from "./quick-expense-fields";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 type Action = (formData: FormData) => void | Promise<void>;
 /** ปุ่มเปลี่ยนสถานะคืน { error } ได้ (ข้อความเตือนสำหรับคนกด) */
@@ -46,6 +47,7 @@ export function StartJobButton({
   id: string;
   action: StatusAction;
 }) {
+  const tr = useOfficeUiTx();
   const tx = useTranslations("maint");
   const en = tx.raw("lang") === "en";
   return (
@@ -54,7 +56,7 @@ export function StartJobButton({
       action={async (fd) => {
         const error = errorOf(await action(fd));
         if (error) toast.error(error);
-        else toast.success(labelIn(en, okLabel("รับงาน — เริ่มดำเนินการ")));
+        else toast.success(labelIn(en, okLabel(tr.raw("k642"))));
       }}
     >
       <input type="hidden" name="id" value={id} />

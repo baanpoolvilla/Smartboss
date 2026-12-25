@@ -9,6 +9,7 @@ import { SectionCard, inputClass, selectClass } from "@/modules/admin/components
 import { createInviteLinkAction, inviteByEmailAction, resendInviteAction, revokeInviteAction } from "./actions";
 import type { EmailInviteResult } from "@/modules/admin/data/invites";
 import { useTranslations } from "next-intl";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 interface RoleOption {
   code: string;
@@ -83,6 +84,7 @@ function RolePicker({ roles, value, onChange }: { roles: RoleOption[]; value: st
 }
 
 export function InviteForms({ roles, departments, invites }: { roles: RoleOption[]; departments: { id: string; name: string }[]; invites: InviteRow[] }) {
+  const tr = useOfficeUiTx();
   const tx = useTranslations("people.ui");
   const [tab, setTab] = useState<"link" | "email">("link");
   const [role, setRole] = useState(roles.find((r) => r.code === "STAFF")?.code ?? roles[0]?.code ?? "");
@@ -166,7 +168,7 @@ export function InviteForms({ roles, departments, invites }: { roles: RoleOption
                     <Button type="button" size="sm" variant="outline" onClick={() => copy(link, tx.raw("k834"), tx.raw("k835"))}>
                       <Copy className="h-4 w-4" />{tx.raw("k739")}</Button>
                     <a
-                      href={`https://line.me/R/msg/text/?${encodeURIComponent(`เชิญเข้าใช้ SmartBoss ของบริษัท กดลิงก์นี้ ตั้งชื่อและรหัสผ่าน แล้วใช้งานได้เลย\n${link}`)}`}
+                      href={`https://line.me/R/msg/text/?${encodeURIComponent(tr("k79", { p0: String(link) }))}`}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex h-8 items-center gap-1.5 rounded-(--radius) bg-[#06C755] px-3 text-sm font-semibold text-white"

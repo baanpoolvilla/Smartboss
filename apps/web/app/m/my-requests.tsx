@@ -5,6 +5,7 @@ import { LeaveForm } from "./leave-form";
 import { mFetch, shortDay } from "./m-fetch";
 import { MoneyForm } from "./money-form";
 import { LoadState, plainButton, Screen, type OpenPage } from "./ui";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 interface RequestRow {
   id: string;
@@ -26,6 +27,7 @@ const TONE: Record<string, string> = {
 
 /** ยื่นวันหยุด/วันลา · ยื่นเบิกเงิน/OT · ดูสถานะคำขอเบิกจ่าย */
 export function MyRequests({ openPage }: { openPage: OpenPage }) {
+  const tx = useOfficeUiTx();
   const [data, setData] = useState<{ canLeave: boolean; canMoney: boolean; items: RequestRow[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -58,28 +60,24 @@ export function MyRequests({ openPage }: { openPage: OpenPage }) {
   }
 
   return (
-    <Screen title="คำขอ">
+    <Screen title={tx.raw("k418")}>
       <LoadState error={error} loading={!data} onRetry={() => void load()} />
       {data && (
         <div className="flex gap-2">
           {data.canLeave && (
-            <button type="button" onClick={() => setLeaveOpen(true)} className={`${plainButton} h-12 flex-1`}>
-              ลงวันหยุด / ลา
-            </button>
+            <button type="button" onClick={() => setLeaveOpen(true)} className={`${plainButton} h-12 flex-1`}>{tx.raw("k382")}</button>
           )}
           {data.canMoney && (
-            <button type="button" onClick={() => setMoneyOpen(true)} className={`${plainButton} h-12 flex-1`}>
-              เบิกเงิน / OT
-            </button>
+            <button type="button" onClick={() => setMoneyOpen(true)} className={`${plainButton} h-12 flex-1`}>{tx.raw("k431")}</button>
           )}
         </div>
       )}
-      {data && !data.canLeave && <p className="text-sm text-(--ink-soft)">วันหยุดของคนงาน ผู้ดูแลเป็นคนลงให้</p>}
+      {data && !data.canLeave && <p className="text-sm text-(--ink-soft)">{tx.raw("k478")}</p>}
       {data?.canMoney && (
         <div>
-          <h2 className="mb-2 text-sm font-semibold text-(--ink-soft)">คำขอเงินของฉัน</h2>
+          <h2 className="mb-2 text-sm font-semibold text-(--ink-soft)">{tx.raw("k479")}</h2>
           {data.items.length === 0 ? (
-            <p className="text-sm text-(--ink-soft)">ยังไม่มีคำขอ</p>
+            <p className="text-sm text-(--ink-soft)">{tx.raw("k480")}</p>
           ) : (
             <ul className="divide-y divide-(--line) rounded-(--radius) border border-(--line)">
               {data.items.map((r) => (

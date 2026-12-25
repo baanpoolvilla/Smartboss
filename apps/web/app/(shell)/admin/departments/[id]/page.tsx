@@ -13,12 +13,14 @@ import {
   removeDepartmentHeadAction,
   updateDepartmentAction,
 } from "../../actions";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export default async function DepartmentDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const tx = await getAreaTx("office-ui");
   const { id } = await params;
   const session = await requireOrg();
   const _data = await readData("admin.departmentsId", { id });
@@ -35,20 +37,20 @@ export default async function DepartmentDetailPage({
   // getReportTaskDepartmentHeadId) แต่ถ้าตั้งไว้คนละคน ควรมีใครสักคนรู้
   const reportTaskHeadMismatch =
     reportTaskHeadId && !headUserIds.has(reportTaskHeadId)
-      ? (users.find((u) => u.id === reportTaskHeadId)?.name ?? "ผู้ใช้ที่ไม่พบแล้ว")
+      ? (users.find((u) => u.id === reportTaskHeadId)?.name ?? tx.raw("k22"))
       : null;
 
   return (
     <AppScaffold title={department.name} width="max-w-none" backHref="/admin/departments">
       <div className="flex flex-col gap-4">
-        <SectionCard title="ข้อมูลแผนก">
+        <SectionCard title={tx.raw("k23")}>
           {canEdit ? (
             <form action={updateDepartmentAction} className="flex flex-col gap-3">
               <input type="hidden" name="departmentId" value={department.id} />
-              <Field label="ชื่อแผนก *">
+              <Field label={tx.raw("k24")}>
                 <input name="name" defaultValue={department.name} required className={inputClass} />
               </Field>
-              <Field label="คำอธิบาย">
+              <Field label={tx.raw("k25")}>
                 <input
                   name="description"
                   defaultValue={department.description ?? ""}
@@ -56,9 +58,7 @@ export default async function DepartmentDetailPage({
                 />
               </Field>
               <div>
-                <Button type="submit" size="sm">
-                  บันทึก
-                </Button>
+                <Button type="submit" size="sm">{tx.raw("k26")}</Button>
               </div>
             </form>
           ) : (
@@ -69,18 +69,14 @@ export default async function DepartmentDetailPage({
         </SectionCard>
 
         <SectionCard
-          title="หัวหน้าแผนก"
-          description="กำหนดขอบเขตข้อมูล (data scope) ของแผนกนี้ไว้สำหรับโมดูลที่รองรับ — คนละเรื่องกับสิทธิ์เมนูที่มาจากบทบาท แผนกหนึ่งมีหัวหน้าได้หลายคน ปัจจุบันยังไม่มีโมดูลไหนอ่านค่านี้โดยตรง (โมดูลรายงานและงานใช้ตัวตั้งหัวหน้าแผนกของตัวเองแยกต่างหากที่หน้าตั้งค่าโมดูล)"
+          title={tx.raw("k27")}
+          description={tx.raw("k28")}
         >
           {reportTaskHeadMismatch && (
-            <p className="mb-3 rounded-md border border-(--warn)/30 bg-(--warn)/5 p-2.5 text-xs text-(--ink)">
-              โมดูล &quot;รายงานและงาน&quot; ตั้งหัวหน้าแผนกนี้ไว้เป็นคนละคน (
-              <span className="font-medium">{reportTaskHeadMismatch}</span>) ที่หน้าตั้งค่าโมดูล — สองระบบนี้ไม่ sync
-              กันอัตโนมัติ ตั้งให้ตรงกันเองถ้าต้องการให้สอดคล้องกัน
-            </p>
+            <p className="mb-3 rounded-md border border-(--warn)/30 bg-(--warn)/5 p-2.5 text-xs text-(--ink)">{tx.raw("k29")}<span className="font-medium">{reportTaskHeadMismatch}</span>{tx.raw("k30")}</p>
           )}
           {department.heads.length === 0 ? (
-            <p className="text-sm text-(--ink-soft)">ยังไม่มีหัวหน้าแผนก</p>
+            <p className="text-sm text-(--ink-soft)">{tx.raw("k31")}</p>
           ) : (
             <div className="mb-3 flex flex-wrap gap-2">
               {department.heads.map((h) => (
@@ -93,7 +89,7 @@ export default async function DepartmentDetailPage({
                       <button
                         type="submit"
                         className="ml-1 text-(--ink-soft) hover:text-(--ink)"
-                        aria-label={`เอา ${h.name} ออกจากหัวหน้าแผนก`}
+                        aria-label={tx("k32", { p0: String(h.name) })}
                       >
                         ×
                       </button>
@@ -108,9 +104,9 @@ export default async function DepartmentDetailPage({
             <form action={addDepartmentHeadAction} className="flex items-end gap-2">
               <input type="hidden" name="departmentId" value={department.id} />
               <div className="flex-1">
-                <Field label="เพิ่มหัวหน้าแผนก">
+                <Field label={tx.raw("k33")}>
                   <select name="userId" required className={selectClass}>
-                    <option value="">เลือกคนในบริษัท</option>
+                    <option value="">{tx.raw("k34")}</option>
                     {candidateUsers.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.name} ({emailLabel(u.email)})
@@ -119,27 +115,21 @@ export default async function DepartmentDetailPage({
                   </select>
                 </Field>
               </div>
-              <Button type="submit" size="sm">
-                เพิ่ม
-              </Button>
+              <Button type="submit" size="sm">{tx.raw("k35")}</Button>
             </form>
           )}
         </SectionCard>
 
         {canEdit && (
-          <SectionCard title="ลบแผนก">
+          <SectionCard title={tx.raw("k36")}>
             <form action={deleteDepartmentAction}>
               <input type="hidden" name="departmentId" value={department.id} />
               <ConfirmSubmit
-                message={`ต้องการลบแผนก "${department.name}" ใช่หรือไม่?`}
+                message={tx("k37", { p0: String(department.name) })}
                 variant="danger"
-              >
-                ลบแผนกนี้
-              </ConfirmSubmit>
+              >{tx.raw("k38")}</ConfirmSubmit>
             </form>
-            <p className="mt-2 text-xs text-(--ink-soft)">
-              ลบได้เมื่อไม่มีผู้ใช้และไม่มีหัวหน้าแผนกอยู่แล้ว
-            </p>
+            <p className="mt-2 text-xs text-(--ink-soft)">{tx.raw("k39")}</p>
           </SectionCard>
         )}
       </div>

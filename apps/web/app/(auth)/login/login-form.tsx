@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 /** ยอมรับเฉพาะ relative path เพื่อกัน open redirect */
 function safeNext(next: string | undefined): string {
@@ -33,6 +34,7 @@ function resetIdleClock(value: string | null) {
 }
 
 export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
+  const tx = useOfficeUiTx();
   const router = useRouter();
   const t = useTranslations("ui");
   const [email, setEmail] = useState("");
@@ -80,7 +82,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
           setNeedCode(false);
           setCode("");
         }
-        setError(data.error ?? "เข้าสู่ระบบไม่สำเร็จ");
+        setError(data.error ?? tx.raw("k1"));
         setLoading(false);
         return;
       }
@@ -94,7 +96,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
       router.replace(safeNext(next));
       router.refresh();
     } catch {
-      setError("เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่");
+      setError(tx.raw("k2"));
       setLoading(false);
     }
   }
@@ -123,15 +125,10 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
         <div className="flex flex-col gap-3">
           <div className="flex items-start gap-2.5 rounded-(--radius) border border-(--line) bg-(--bg-soft) px-3 py-2.5">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-(--ink)" />
-            <p className="text-sm text-(--ink)">
-              บัญชีนี้เปิด<strong>ยืนยันตัวตน 2 ชั้น</strong>ไว้ — เปิดแอป Authenticator ในมือถือ
-              แล้วกรอกรหัส 6 หลักของ SmartBoss
-            </p>
+            <p className="text-sm text-(--ink)">{tx.raw("k3")}<strong>{tx.raw("k4")}</strong>{tx.raw("k5")}</p>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="code" className="text-sm font-medium text-(--ink)">
-              รหัส 6 หลัก
-            </label>
+            <label htmlFor="code" className="text-sm font-medium text-(--ink)">{tx.raw("k6")}</label>
             <Input
               id="code"
               ref={codeRef}
@@ -145,10 +142,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
               required
               className="text-center text-lg tracking-[0.3em]"
             />
-            <p className="text-xs text-(--ink-soft)">
-              มือถือหาย/เปลี่ยนเครื่อง: กรอก<strong>รหัสสำรอง</strong> (รูปแบบ XXXXX-XXXXX ที่ได้ตอนเปิดใช้) แทนได้
-              · ไม่มีทั้งคู่ให้แจ้งผู้ดูแลของบริษัทล้างให้
-            </p>
+            <p className="text-xs text-(--ink-soft)">{tx.raw("k7")}<strong>{tx.raw("k8")}</strong>{tx.raw("k9")}</p>
           </div>
           <button
             type="button"
@@ -158,9 +152,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
               setError(null);
             }}
             className="self-start text-xs text-(--ink-soft) underline-offset-2 hover:underline"
-          >
-            ← กลับไปกรอกอีเมล/รหัสผ่านใหม่
-          </button>
+          >{tx.raw("k10")}</button>
         </div>
       )}
 
@@ -203,7 +195,7 @@ export function LoginForm({ next, notice }: { next?: string; notice?: string }) 
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-(--ink-soft) transition-colors hover:text-(--ink)"
-            aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+            aria-label={showPassword ? tx.raw("k11") : tx.raw("k12")}
             tabIndex={-1}
           >
             {showPassword ? (

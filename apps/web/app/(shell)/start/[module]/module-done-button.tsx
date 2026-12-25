@@ -4,8 +4,10 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@smartboss/ui/components/button";
 import { setModuleSetupAction } from "../actions";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 export function ModuleDoneButton({ code, done }: { code: string; done: boolean }) {
+  const tx = useOfficeUiTx();
   const [pending, start] = useTransition();
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -17,13 +19,13 @@ export function ModuleDoneButton({ code, done }: { code: string; done: boolean }
         onClick={() =>
           start(async () => {
             await setModuleSetupAction(code, !done);
-            toast.success(done ? "เปิดให้ตั้งค่าต่อแล้ว" : "บันทึกแล้ว — ติ๊กในรายการเริ่มต้นใช้งานให้แล้ว");
+            toast.success(done ? tx.raw("k348") : tx.raw("k349"));
           })
         }
       >
-        {done ? "ยังตั้งค่าไม่เสร็จ" : "ตั้งค่าส่วนนี้เสร็จแล้ว"}
+        {done ? tx.raw("k350") : tx.raw("k351")}
       </Button>
-      {done && <span className="text-sm text-emerald-700">ตั้งค่าส่วนนี้เสร็จแล้ว</span>}
+      {done && <span className="text-sm text-emerald-700">{tx.raw("k351")}</span>}
     </div>
   );
 }

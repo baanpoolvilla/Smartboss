@@ -10,12 +10,14 @@ import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold, Fab } from "@/components/module/app-scaffold";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { EmptyState, Pill, selectClass } from "@/modules/admin/components/ui";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 export default async function AdminUsersPage({
   searchParams,
 }: {
   searchParams: Promise<{ orgId?: string }>;
 }) {
+  const tx = await getAreaTx("office-ui");
   const session = await requireOrg();
 
   const { orgId: filterOrgId } = await searchParams;
@@ -30,9 +32,9 @@ export default async function AdminUsersPage({
 
   return (
     <AppScaffold
-      title="ผู้ใช้งาน"
+      title={tx.raw("k80")}
       width="max-w-none"
-      fab={canManage ? <Fab href="/admin/users/new" label="เพิ่มผู้ใช้" /> : null}
+      fab={canManage ? <Fab href="/admin/users/new" label={tx.raw("k81")} /> : null}
     >
       {/* เชิญคน (13/12/2569) — คนรับตั้งชื่อ/รหัสผ่านเอง ส่งลิงก์ใน LINE หรืออีเมล · ปุ่มเพิ่มผู้ใช้เดิมยังอยู่ */}
       {canManage && !superAdmin && (
@@ -43,8 +45,8 @@ export default async function AdminUsersPage({
         >
           <UserPlus className="h-5 w-5 shrink-0 text-(--brand-navy)" />
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-(--ink)">เชิญคนเข้าบริษัท</span>
-            <span className="block text-xs text-(--ink-soft)">ส่งลิงก์ในกลุ่ม LINE หรือทางอีเมล คนรับตั้งรหัสผ่านเอง</span>
+            <span className="block text-sm font-semibold text-(--ink)">{tx.raw("k82")}</span>
+            <span className="block text-xs text-(--ink-soft)">{tx.raw("k83")}</span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />
         </Link>
@@ -53,36 +55,30 @@ export default async function AdminUsersPage({
         <Card className="mb-3 p-4">
           <form method="GET" className="flex flex-wrap items-end gap-3">
             <label className="flex min-w-[220px] flex-1 flex-col gap-1">
-              <span className="text-xs font-medium text-(--ink-soft)">
-                กรองตามบริษัท
-              </span>
+              <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k84")}</span>
               <select
                 name="orgId"
                 defaultValue={activeFilter ?? ""}
                 className={selectClass}
               >
-                <option value="">ทุกบริษัท ({organizations.length} แห่ง)</option>
+                <option value="">{tx.raw("k85")}{organizations.length}{tx.raw("k86")}</option>
                 {organizations.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
-                    {o.isActive ? "" : " (ปิดใช้งาน)"} — {o.userCount} คน
-                  </option>
+                    {o.isActive ? "" : tx.raw("k87")} — {o.userCount}{tx.raw("k88")}</option>
                 ))}
               </select>
             </label>
-            <Button type="submit" variant="outline" className="w-full sm:w-28">
-              กรอง
-            </Button>
+            <Button type="submit" variant="outline" className="w-full sm:w-28">{tx.raw("k89")}</Button>
           </form>
         </Card>
       )}
 
       <p className="mb-3 text-sm text-(--ink-soft)">
-        {users.length} คน · ใช้งานอยู่ {users.filter((u) => u.isActive).length} คน
-      </p>
+        {users.length}{tx.raw("k90")}{users.filter((u) => u.isActive).length}{tx.raw("k88")}</p>
 
       {users.length === 0 ? (
-        <EmptyState>ยังไม่มีผู้ใช้งาน</EmptyState>
+        <EmptyState>{tx.raw("k91")}</EmptyState>
       ) : (
         <div className="flex flex-col gap-2">
           {users.map((u) => {
@@ -95,9 +91,7 @@ export default async function AdminUsersPage({
                     <p className="flex items-center gap-2 truncate text-sm font-medium text-(--ink)">
                       {u.name}
                       {u.id === session.userId && (
-                        <span className="text-[11px] font-normal text-(--ink-soft)">
-                          (คุณ)
-                        </span>
+                        <span className="text-[11px] font-normal text-(--ink-soft)">{tx.raw("k92")}</span>
                       )}
                     </p>
                     <p className="truncate text-xs text-(--ink-soft)">{emailLabel(u.email)}</p>
@@ -105,7 +99,7 @@ export default async function AdminUsersPage({
                     {superAdmin && !activeFilter && (
                       <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-(--ink-soft)">
                         <Building2 className="h-3 w-3 shrink-0" />
-                        {u.orgName ?? "ระดับแพลตฟอร์ม (ไม่สังกัดบริษัท)"}
+                        {u.orgName ?? tx.raw("k93")}
                       </p>
                     )}
                   </div>
@@ -113,8 +107,7 @@ export default async function AdminUsersPage({
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                     {u.hasSystemRole && (
                       <Pill color="#8B5CF6">
-                        <ShieldCheck className="h-3 w-3" /> ผู้ดูแลระบบ
-                      </Pill>
+                        <ShieldCheck className="h-3 w-3" />{tx.raw("k94")}</Pill>
                     )}
                     {u.roleNames.slice(0, 2).map((r) => (
                       <Pill key={r} color="#3B82F6">
@@ -122,14 +115,13 @@ export default async function AdminUsersPage({
                       </Pill>
                     ))}
                     {u.roleNames.length === 0 && (
-                      <Pill color="#9E9E9E">ยังไม่มีบทบาท</Pill>
+                      <Pill color="#9E9E9E">{tx.raw("k95")}</Pill>
                     )}
                     {!u.isActive && (
                       <Pill color="#DC2626">
-                        <UserX className="h-3 w-3" /> ปิดใช้งาน
-                      </Pill>
+                        <UserX className="h-3 w-3" />{tx.raw("k96")}</Pill>
                     )}
-                    {locked && <Pill color="#EA580C">ถูกล็อกชั่วคราว</Pill>}
+                    {locked && <Pill color="#EA580C">{tx.raw("k97")}</Pill>}
                   </div>
 
                   <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />
@@ -145,8 +137,7 @@ export default async function AdminUsersPage({
           href="/admin/users/new"
           className="mt-4 inline-flex items-center gap-1 text-sm text-(--brand-green) lg:hidden"
         >
-          <Plus className="h-4 w-4" /> เพิ่มผู้ใช้
-        </Link>
+          <Plus className="h-4 w-4" />{tx.raw("k98")}</Link>
       )}
     </AppScaffold>
   );

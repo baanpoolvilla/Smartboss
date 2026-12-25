@@ -7,8 +7,10 @@ import { Button } from "@smartboss/ui/components/button";
 
 import { SENDABLE_STICKERS, stickerImageUrl } from "../constants";
 import { api, type Detail, type ListData, type Message } from "./api";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { detail: Detail; quick: ListData["quick"]; onBack: () => void; onPanel: () => void; onChanged: () => void }) {
+  const tx = useOfficeUiTx();
   const { group, messages } = detail;
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
       const result = await api<{ status: string; error: string | null }>(`/api/line-inbox/${group.id}/messages`, { method: "POST", body: form });
       onChanged();
       if (result.status === "failed") {
-        setError(result.error ?? "ส่งไม่สำเร็จ");
+        setError(result.error ?? tx.raw("k586"));
         return false;
       }
       pending.current = null;
@@ -58,14 +60,14 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
   return (
     <>
       <header className="flex items-center gap-2 border-b border-(--line) p-2">
-        <Button variant="ghost" size="icon" className="md:hidden" onClick={onBack} aria-label="กลับ">
+        <Button variant="ghost" size="icon" className="md:hidden" onClick={onBack} aria-label={tx.raw("k381")}>
           <ChevronLeft className="h-5 w-5" />
         </Button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-(--ink)">{group.partnerName || group.name || "กลุ่ม LINE"}</p>
+          <p className="truncate text-sm font-semibold text-(--ink)">{group.partnerName || group.name || tx.raw("k587")}</p>
           <p className="truncate text-xs text-(--ink-soft)">{group.name}</p>
         </div>
-        <Button variant="ghost" size="icon" className="xl:hidden" onClick={onPanel} aria-label="ข้อมูลพาร์ทเนอร์">
+        <Button variant="ghost" size="icon" className="xl:hidden" onClick={onPanel} aria-label={tx.raw("k588")}>
           <Info className="h-5 w-5" />
         </Button>
       </header>
@@ -78,24 +80,24 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
       </div>
 
       {!group.connected ? (
-        <p className="border-t border-(--line) p-3 text-sm text-(--ink-soft)">กลุ่มนี้เลิกเชื่อมแล้ว ดูประวัติได้อย่างเดียว</p>
+        <p className="border-t border-(--line) p-3 text-sm text-(--ink-soft)">{tx.raw("k589")}</p>
       ) : (
         <div className="space-y-2 border-t border-(--line) p-2">
           {error && <p className="text-sm text-(--danger)">{error}</p>}
           <p className="text-xs text-(--ink-soft)">
-            {group.freeReply ? "ตอบตอนนี้ไม่เสียโควตาข้อความ LINE" : `ตอบตอนนี้ใช้โควตาข้อความ LINE ประมาณ ${Math.max(1, group.memberCount)} ข้อความ (นับตามจำนวนคนในกลุ่ม)`}
+            {group.freeReply ? tx.raw("k590") : tx("k591", { p0: String(Math.max(1, group.memberCount)) })}
           </p>
           {quick.length > 0 && (
             <select
               className="h-9 w-full rounded-lg border border-(--line) bg-(--bg) px-2 text-sm text-(--ink)"
               value=""
-              aria-label="ข้อความสำเร็จรูป"
+              aria-label={tx.raw("k592")}
               onChange={(e) => {
                 const picked = quick.find((x) => x.id === e.target.value);
                 if (picked) setText((t) => (t ? `${t}\n${picked.text}` : picked.text));
               }}
             >
-              <option value="">เลือกข้อความสำเร็จรูป</option>
+              <option value="">{tx.raw("k593")}</option>
               {quick.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.title}
@@ -120,7 +122,7 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
                       setStickers(false);
                   }}
                 >
-                  <img src={stickerImageUrl(s.stickerId)} alt="สติกเกอร์" className="h-14 w-14 object-contain" />
+                  <img src={stickerImageUrl(s.stickerId)} alt={tx.raw("k594")} className="h-14 w-14 object-contain" />
                 </button>
               ))}
             </div>
@@ -136,10 +138,10 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
                 if (file) void sendFile(file);
               }}
             />
-            <Button variant="ghost" size="icon" disabled={busy} onClick={() => picker.current?.click()} aria-label="แนบรูปหรือไฟล์">
+            <Button variant="ghost" size="icon" disabled={busy} onClick={() => picker.current?.click()} aria-label={tx.raw("k595")}>
               <Paperclip className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon" disabled={busy} onClick={() => setStickers((v) => !v)} aria-label="สติกเกอร์">
+            <Button variant="ghost" size="icon" disabled={busy} onClick={() => setStickers((v) => !v)} aria-label={tx.raw("k594")}>
               <Smile className="h-5 w-5" />
             </Button>
             <textarea
@@ -147,8 +149,8 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
               rows={Math.min(6, text.split("\n").length)}
               value={text}
               maxLength={5000}
-              placeholder="พิมพ์ข้อความตอบกลุ่มนี้"
-              aria-label="ข้อความ"
+              placeholder={tx.raw("k596")}
+              aria-label={tx.raw("k597")}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
@@ -157,7 +159,7 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
                 }
               }}
             />
-            <Button size="icon" disabled={busy || !text.trim()} onClick={() => void sendText()} aria-label="ส่ง">
+            <Button size="icon" disabled={busy || !text.trim()} onClick={() => void sendText()} aria-label={tx.raw("k397")}>
               <Send className="h-5 w-5" />
             </Button>
           </div>
@@ -168,31 +170,33 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
 }
 
 function Bubble({ m }: { m: Message }) {
+  const tx = useOfficeUiTx();
   const mine = m.direction === "out";
   const time = new Date(m.createdAt).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
       <span className="text-xs text-(--ink-soft)">
-        {m.senderName || (mine ? "" : "คนในกลุ่ม")} · {time}
+        {m.senderName || (mine ? "" : tx.raw("k598"))} · {time}
       </span>
       <div className={cn("max-w-[85%] rounded-xl border border-(--line) px-3 py-2 text-sm break-words whitespace-pre-wrap text-(--ink)", mine ? "bg-(--bg-soft)" : "bg-(--bg)")}>
         <Body m={m} />
       </div>
-      {m.sendStatus === "failed" && <span className="text-xs text-(--danger)">ส่งไม่สำเร็จ: {m.sendError}</span>}
-      {m.sendStatus === "sending" && <span className="text-xs text-(--ink-soft)">กำลังส่ง</span>}
+      {m.sendStatus === "failed" && <span className="text-xs text-(--danger)">{tx.raw("k599")}{m.sendError}</span>}
+      {m.sendStatus === "sending" && <span className="text-xs text-(--ink-soft)">{tx.raw("k600")}</span>}
     </div>
   );
 }
 
 function Body({ m }: { m: Message }) {
-  if (m.unsentAt) return <em className="text-(--ink-soft)">ยกเลิกข้อความแล้ว</em>;
+  const tx = useOfficeUiTx();
+  if (m.unsentAt) return <em className="text-(--ink-soft)">{tx.raw("k601")}</em>;
   if (m.kind === "text") return <>{m.text}</>;
-  if (m.kind === "sticker") return m.stickerId ? <img src={stickerImageUrl(m.stickerId)} alt="สติกเกอร์" className="h-24 w-24 object-contain" /> : <>สติกเกอร์</>;
-  if (m.kind === "other") return <em className="text-(--ink-soft)">ข้อความแบบที่ยังไม่รองรับ (เช่น วิดีโอหรือเสียง) ดูในแอป LINE</em>;
+  if (m.kind === "sticker") return m.stickerId ? <img src={stickerImageUrl(m.stickerId)} alt={tx.raw("k594")} className="h-24 w-24 object-contain" /> : <>{tx.raw("k594")}</>;
+  if (m.kind === "other") return <em className="text-(--ink-soft)">{tx.raw("k602")}</em>;
   if (!m.fileUrl) {
     return (
       <em className="text-(--ink-soft)">
-        {m.fileStatus === "pending" ? "กำลังโหลดไฟล์" : m.fileStatus === "too_big" ? "ไฟล์ใหญ่เกิน 20 MB ดูในแอป LINE" : "โหลดไฟล์ไม่สำเร็จ ดูในแอป LINE"}
+        {m.fileStatus === "pending" ? tx.raw("k603") : m.fileStatus === "too_big" ? tx.raw("k604") : tx.raw("k605")}
       </em>
     );
   }

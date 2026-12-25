@@ -46,6 +46,7 @@ const STATUS: Record<string, { cls: string; Icon: typeof Clock }> = {
 type Method = "card" | "qr";
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ months?: string; plan?: string; method?: string; msg?: string }> }) {
+  const tr = await getAreaTx("office-ui");
   const tx = await getAreaTx("office-page");
   const session = await requireOrg();
   const lang: Lang = (await cookies()).get(LOCALE_COOKIE)?.value === "en" ? "en" : "th";
@@ -291,14 +292,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     </div>
                   )}
                 </summary>
-                <form action={saveBillingProfileAction} data-save-toast={lang === "en" ? "Saved" : "บันทึกแล้ว"} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <form action={saveBillingProfileAction} data-save-toast={lang === "en" ? "Saved" : tr.raw("k156")} className="mt-4 grid gap-3 sm:grid-cols-2">
                   {!profile && (
                     <p className="rounded-(--radius) bg-amber-50 p-3 text-sm text-(--tone-warn) sm:col-span-2">{L.fillFirst}</p>
                   )}
                   <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fName}</span><input name="name" required maxLength={200} defaultValue={profile?.name ?? org.name ?? ""} className={fieldClass} /></label>
                   <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">{L.fCountry}</span><input name="country" maxLength={60} placeholder={tx.raw("k163")} defaultValue={profile?.country ?? ""} className={fieldClass} /></label>
                   <label className="flex flex-col gap-1 text-sm"><span className="font-medium text-(--ink)">{L.fTaxId}</span><input name="taxId" maxLength={40} defaultValue={profile?.taxId ?? ""} className={fieldClass} /></label>
-                  <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fBranch}</span><input name="branch" maxLength={60} defaultValue={profile?.branch ?? (lang === "en" ? "" : "สำนักงานใหญ่")} className={fieldClass} /></label>
+                  <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fBranch}</span><input name="branch" maxLength={60} defaultValue={profile?.branch ?? (lang === "en" ? "" : tr.raw("k157"))} className={fieldClass} /></label>
                   <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span className="font-medium text-(--ink)">{L.fAddress}</span><textarea name="address" required rows={2} maxLength={400} defaultValue={profile?.address ?? ""} className={`${fieldClass} h-auto py-2`} /></label>
                   <div className="sm:col-span-2"><Button type="submit" variant="outline">{L.save1}</Button></div>
                 </form>

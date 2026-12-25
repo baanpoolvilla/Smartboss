@@ -6,6 +6,7 @@ import { useCallback, useRef, useState, useTransition } from "react";
 import { Check, Crosshair } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { saveWorkplaceAction } from "../setup-actions";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 const SitePinMap = dynamic(() => import("@/modules/hr/components/site-pin-map").then((m) => m.SitePinMap), {
   ssr: false,
@@ -53,6 +54,7 @@ function Choice({ on, onClick, children, testid }: { on: boolean; onClick: () =>
 }
 
 export function WorkplaceForm({ data }: { data: WorkplaceData }) {
+  const tx = useOfficeUiTx();
   const formRef = useRef<HTMLFormElement>(null);
   const [locating, setLocating] = useState(false);
   const [place, setPlace] = useState<{ text: string; warn: boolean } | null>(null);
@@ -72,7 +74,7 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
   };
 
   const locate = () => {
-    if (!navigator.geolocation) return setPlace({ text: "เครื่องนี้หาตำแหน่งไม่ได้ แตะแผนที่ตรงที่ทำงานแทนได้", warn: true });
+    if (!navigator.geolocation) return setPlace({ text: tx.raw("k306"), warn: true });
     setLocating(true);
     setPlace(null);
     navigator.geolocation.getCurrentPosition(
@@ -83,14 +85,14 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
         const off = Math.round(p.coords.accuracy);
         setPlace(
           off > 100
-            ? { text: `ตำแหน่งนี้อาจคลาดได้ถึง ${off.toLocaleString("th-TH")} เมตร ลากหมุดไปให้ตรงที่ทำงานก่อนบันทึก`, warn: true }
-            : { text: "ปักหมุดให้แล้ว ถ้าไม่ตรงลากหมุดได้", warn: false },
+            ? { text: tx("k307", { p0: String(off.toLocaleString("th-TH")) }), warn: true }
+            : { text: tx.raw("k308"), warn: false },
         );
       },
       (e) => {
         setLocating(false);
         setPlace({
-          text: e.code === e.PERMISSION_DENIED ? "เครื่องไม่ได้อนุญาตให้ใช้ตำแหน่ง เลื่อนแผนที่ไปที่ทำงานแล้วแตะเพื่อปักหมุดแทนได้" : "หาตำแหน่งไม่ได้ เลื่อนแผนที่ไปที่ทำงานแล้วแตะเพื่อปักหมุดแทนได้",
+          text: e.code === e.PERMISSION_DENIED ? tx.raw("k309") : tx.raw("k310"),
           warn: true,
         });
       },
@@ -98,7 +100,7 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
     );
   };
 
-  const farPin = useCallback(() => setPlace({ text: "ปักหมุดแล้ว ดูแผนที่ใกล้ ๆ อีกครั้ง ถ้าหมุดไม่อยู่ตรงที่ทำงาน ลากหมุดไปให้ตรง", warn: true }), []);
+  const farPin = useCallback(() => setPlace({ text: tx.raw("k311"), warn: true }), []);
 
   const fail = (text: string) => {
     setError(text);
@@ -111,10 +113,10 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
     setError(null);
     const f = new FormData(e.currentTarget);
     const text = (k: string) => String(f.get(k) ?? "").trim();
-    if (!text("latitude") || !text("longitude")) return fail("ยังไม่ได้ปักหมุดที่ทำงาน กด \"ใช้ตำแหน่งที่ฉันอยู่ตอนนี้\" หรือแตะบนแผนที่");
-    if (rest === null) return fail("เลือกวันหยุดประจำสัปดาห์");
-    if (rest === "same" && daysOff.length === 0) return fail("เลือกว่าหยุดวันไหน");
-    if (meClock === null) return fail("ตอบข้อสุดท้าย คุณลงเวลาด้วยไหม");
+    if (!text("latitude") || !text("longitude")) return fail(tx.raw("k312"));
+    if (rest === null) return fail(tx.raw("k313"));
+    if (rest === "same" && daysOff.length === 0) return fail(tx.raw("k314"));
+    if (meClock === null) return fail(tx.raw("k315"));
     start(async () => {
       try {
         const res = await saveWorkplaceAction({
@@ -132,7 +134,7 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
         setSaved(res);
         window.scrollTo({ top: 0 });
       } catch {
-        setError("บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดบันทึกใหม่อีกครั้ง ที่กรอกไว้ยังอยู่");
+        setError(tx.raw("k316"));
       }
     });
   };
@@ -143,29 +145,16 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
         <p className="m-0 flex items-center gap-2 text-lg font-semibold text-(--ink)">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
             <Check className="h-5 w-5" strokeWidth={3} aria-hidden />
-          </span>
-          บันทึกแล้ว ทีมลงเวลาด้วยมือถือได้เลย
-        </p>
+          </span>{tx.raw("k317")}</p>
         <p className="m-0 mt-2 text-sm text-(--ink-soft)">
-          {meClock ? "คุณลงเวลาได้ที่เมนูบุคคล หัวข้อลงเวลา " : ""}
-          คนที่เข้าร่วมทีมหลังจากนี้ได้เวลาทำงานนี้ให้เอง
-        </p>
-        {saved.failed > 0 && <p className="m-0 mt-2 text-sm text-red-600">มี {saved.failed} คนที่ยังตั้งเวลาทำงานให้ไม่ได้ เปิดหน้าตรวจรายชื่อเพื่อลองอีกครั้ง</p>}
+          {meClock ? tx.raw("k318") : ""}{tx.raw("k319")}</p>
+        {saved.failed > 0 && <p className="m-0 mt-2 text-sm text-red-600">{tx.raw("k320")}{saved.failed}{tx.raw("k321")}</p>}
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <Link href="/start/invite" data-step-go="team-invite|/start/invite" data-testid="workplace-next" className="inline-flex min-h-11 items-center justify-center rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white hover:brightness-110">
-            ทำต่อ: ชวนทีมเข้ามาใช้
-          </Link>
-          <Link href="/start" className="inline-flex min-h-11 items-center justify-center rounded-(--radius) px-5 text-sm font-medium text-(--ink-soft) hover:bg-(--bg-soft)">
-            กลับไปดูรายการ
-          </Link>
+          <Link href="/start/invite" data-step-go="team-invite|/start/invite" data-testid="workplace-next" className="inline-flex min-h-11 items-center justify-center rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white hover:brightness-110">{tx.raw("k322")}</Link>
+          <Link href="/start" className="inline-flex min-h-11 items-center justify-center rounded-(--radius) px-5 text-sm font-medium text-(--ink-soft) hover:bg-(--bg-soft)">{tx.raw("k323")}</Link>
         </div>
-        <p className="m-0 mt-4 text-sm text-(--ink-soft)">
-          วันหยุดนักขัตฤกษ์ยังไม่ได้ใส่{" "}
-          <Link href="/hr/settings/holidays" className="font-medium text-(--brand-navy) underline">
-            ใส่วันหยุดของบริษัท
-          </Link>{" "}
-          เพื่อไม่ให้วันนั้นนับเป็นขาดงาน
-        </p>
+        <p className="m-0 mt-4 text-sm text-(--ink-soft)">{tx.raw("k324")}{" "}
+          <Link href="/hr/settings/holidays" className="font-medium text-(--brand-navy) underline">{tx.raw("k325")}</Link>{" "}{tx.raw("k326")}</p>
       </section>
     );
   }
@@ -173,11 +162,11 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
   return (
     <form ref={formRef} onSubmit={submit} data-save-toast="off" className="flex flex-col gap-4" data-testid="workplace-form">
       <section className={card}>
-        <h2 className="m-0 text-base font-semibold text-(--ink)">ที่ทำงานอยู่ตรงไหน</h2>
-        <p className="m-0 mt-1 text-sm text-(--ink-soft)">พนักงานลงเวลาได้เฉพาะตอนอยู่ใกล้หมุดนี้ ถ้าตอนนี้ไม่ได้อยู่ที่ทำงาน เลื่อนแผนที่แล้วแตะตรงที่ทำงานได้</p>
+        <h2 className="m-0 text-base font-semibold text-(--ink)">{tx.raw("k327")}</h2>
+        <p className="m-0 mt-1 text-sm text-(--ink-soft)">{tx.raw("k328")}</p>
         <Button type="button" onClick={locate} disabled={locating} className="mt-3 h-11 w-full sm:w-auto" data-testid="workplace-locate">
           <Crosshair className="mr-1.5 h-4 w-4" aria-hidden />
-          {locating ? "กำลังหาตำแหน่ง…" : "ใช้ตำแหน่งที่ฉันอยู่ตอนนี้"}
+          {locating ? tx.raw("k329") : tx.raw("k330")}
         </Button>
         {place && (
           <p role="status" className={`m-0 mt-2 text-sm ${place.warn ? "text-(--tone-warn)" : "text-(--ink-soft)"}`} data-testid="workplace-place">
@@ -191,39 +180,29 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
         <input {...offscreen} name="latitude" defaultValue={data.site?.latitude ?? ""} />
         <input {...offscreen} name="longitude" defaultValue={data.site?.longitude ?? ""} />
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-sm text-(--ink-soft)">
-            ชื่อที่ทำงาน
-            <input name="name" required maxLength={120} defaultValue={data.site?.name ?? data.orgName} className={input} data-testid="workplace-name" />
+          <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k331")}<input name="name" required maxLength={120} defaultValue={data.site?.name ?? data.orgName} className={input} data-testid="workplace-name" />
           </label>
           <RadiusField radii={radii} initial={data.site?.radius ?? 100} />
         </div>
       </section>
 
       <section className={card}>
-        <h2 className="m-0 text-base font-semibold text-(--ink)">ทำงานกี่โมงถึงกี่โมง</h2>
+        <h2 className="m-0 text-base font-semibold text-(--ink)">{tx.raw("k332")}</h2>
         <div className="mt-3 grid grid-cols-2 gap-3">
-          <label className="grid gap-1 text-sm text-(--ink-soft)">
-            เวลาเข้างาน
-            <input type="time" name="start" required defaultValue={data.start} className={input} data-testid="workplace-start" />
+          <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k333")}<input type="time" name="start" required defaultValue={data.start} className={input} data-testid="workplace-start" />
           </label>
-          <label className="grid gap-1 text-sm text-(--ink-soft)">
-            เวลาเลิกงาน
-            <input type="time" name="end" required defaultValue={data.end} className={input} data-testid="workplace-end" />
+          <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k334")}<input type="time" name="end" required defaultValue={data.end} className={input} data-testid="workplace-end" />
           </label>
         </div>
-        <p className="m-0 mt-2 text-sm text-(--ink-soft)">มาช้าเกิน 5 นาทีนับว่าสาย ถ้ามีหลายกะ ใส่กะที่คนส่วนใหญ่ทำก่อน แล้วเพิ่มกะอื่นทีหลังที่ตั้งค่าบุคคล</p>
-        <h3 className="m-0 mt-5 text-sm font-semibold text-(--ink)">วันหยุดประจำสัปดาห์</h3>
+        <p className="m-0 mt-2 text-sm text-(--ink-soft)">{tx.raw("k335")}</p>
+        <h3 className="m-0 mt-5 text-sm font-semibold text-(--ink)">{tx.raw("k336")}</h3>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <Choice on={rest === "same"} onClick={() => setRest("same")} testid="workplace-rest-same">
-            ทุกคนหยุดวันเดียวกัน
-          </Choice>
-          <Choice on={rest === "own"} onClick={() => setRest("own")} testid="workplace-rest-own">
-            แต่ละคนหยุดไม่ตรงกัน
-          </Choice>
+          <Choice on={rest === "same"} onClick={() => setRest("same")} testid="workplace-rest-same">{tx.raw("k337")}</Choice>
+          <Choice on={rest === "own"} onClick={() => setRest("own")} testid="workplace-rest-own">{tx.raw("k338")}</Choice>
         </div>
         {rest === "same" && (
-          <div className="mt-3" role="group" aria-label="หยุดวันไหน">
-            <p className="m-0 mb-2 text-sm text-(--ink-soft)">หยุดวันไหน เลือกได้มากกว่า 1 วัน</p>
+          <div className="mt-3" role="group" aria-label={tx.raw("k339")}>
+            <p className="m-0 mb-2 text-sm text-(--ink-soft)">{tx.raw("k340")}</p>
             <div className="flex flex-wrap gap-2">
               {DAYS.map(([d, name]) => (
                 <Choice key={d} on={daysOff.includes(d)} onClick={() => setDaysOff((v) => (v.includes(d) ? v.filter((x) => x !== d) : [...v, d]))} testid={`workplace-day-${d}`}>
@@ -233,23 +212,17 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
             </div>
           </div>
         )}
-        {rest === "own" && <p className="m-0 mt-2 text-sm text-(--ink-soft)">แต่ละคนเลือกวันหยุดของตัวเองในปฏิทินทีมได้เดือนละ 6 วัน เปลี่ยนจำนวนวันได้ที่ตั้งค่าประเภทการลา</p>}
+        {rest === "own" && <p className="m-0 mt-2 text-sm text-(--ink-soft)">{tx.raw("k341")}</p>}
       </section>
 
       <section className={card}>
-        <h2 className="m-0 text-base font-semibold text-(--ink)">ตัวคุณเองลงเวลาด้วยไหม</h2>
+        <h2 className="m-0 text-base font-semibold text-(--ink)">{tx.raw("k342")}</h2>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <Choice on={meClock === true} onClick={() => setMeClock(true)} testid="workplace-me-yes">
-            ลงเวลาเหมือนทุกคน
-          </Choice>
-          <Choice on={meClock === false} onClick={() => setMeClock(false)} testid="workplace-me-no">
-            ไม่ต้องลงเวลา
-          </Choice>
+          <Choice on={meClock === true} onClick={() => setMeClock(true)} testid="workplace-me-yes">{tx.raw("k343")}</Choice>
+          <Choice on={meClock === false} onClick={() => setMeClock(false)} testid="workplace-me-no">{tx.raw("k344")}</Choice>
         </div>
         {meClock && data.needLastName && (
-          <label className="mt-3 grid gap-1 text-sm text-(--ink-soft)">
-            นามสกุลของคุณ (ใช้ในทะเบียนพนักงาน)
-            <input name="my_last_name" required maxLength={100} autoComplete="family-name" className={input} data-testid="workplace-last-name" />
+          <label className="mt-3 grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k345")}<input name="my_last_name" required maxLength={100} autoComplete="family-name" className={input} data-testid="workplace-last-name" />
           </label>
         )}
       </section>
@@ -260,7 +233,7 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
         </p>
       )}
       <Button type="submit" disabled={busy} className="h-12 w-full text-base sm:w-auto sm:self-start sm:px-8" data-testid="workplace-save">
-        {busy ? "กำลังบันทึก…" : "บันทึก"}
+        {busy ? tx.raw("k279") : tx.raw("k26")}
       </Button>
     </form>
   );
@@ -268,11 +241,10 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
 
 /** แผนที่อ่านรัศมีจากช่อง input ชื่อ radius_m — ปุ่มเลือกเขียนค่าลงช่องนั้น วงบนแผนที่เปลี่ยนตาม */
 function RadiusField({ radii, initial }: { radii: number[]; initial: number }) {
+  const tx = useOfficeUiTx();
   const ref = useRef<HTMLInputElement>(null);
   return (
-    <label className="grid gap-1 text-sm text-(--ink-soft)">
-      ลงเวลาได้ในระยะ
-      <input ref={ref} {...offscreen} name="radius_m" defaultValue={initial} />
+    <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k346")}<input ref={ref} {...offscreen} name="radius_m" defaultValue={initial} />
       <select
         defaultValue={initial}
         className={input}
@@ -284,8 +256,7 @@ function RadiusField({ radii, initial }: { radii: number[]; initial: number }) {
       >
         {radii.map((r) => (
           <option key={r} value={r}>
-            {r} เมตรจากหมุด
-          </option>
+            {r}{tx.raw("k347")}</option>
         ))}
       </select>
     </label>
