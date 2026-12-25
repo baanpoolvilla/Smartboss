@@ -72,6 +72,17 @@ export async function GET(
     return new NextResponse("Forbidden", { status: 403 });
   }
 
+  // รูปย่อของฟีดรายงาน (FEED_FIRST_SCREEN=1) — ผ่านการตรวจสิทธิ์ชุดเดียวกันข้างบนแล้ว · ย่อไม่ได้ = ส่งต้นฉบับตามทางปกติ
+  if (url.searchParams.get("thumb") === "feed" && !downloadFileName && process.env.FEED_FIRST_SCREEN === "1" && /\.(jpe?g|png|webp)$/i.test(joined)) {
+    const { feedThumb } = await import("@/lib/feed-thumb-server");
+    const small = await feedThumb(joined);
+    if (small) {
+      return new NextResponse(new Uint8Array(small), {
+        headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600" },
+      });
+    }
+  }
+
   /*
    * รูป .heic (iPhone) ที่เก็บไว้ก่อนระบบแปลงตอนอัปโหลด — เบราว์เซอร์คอม/Android วาดใน <img> ไม่ได้ (ขึ้นช่องว่าง)
    * ส่ง JPEG ให้แทนเฉพาะตอนถูกขอเป็น "รูป" (แปลงครั้งเดียวแล้วเก็บไว้) · ปุ่มดาวน์โหลดยังได้ไฟล์เดิม

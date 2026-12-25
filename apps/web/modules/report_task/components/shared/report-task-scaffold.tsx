@@ -17,6 +17,7 @@ import { setSessionOwner } from "../../lib/directory";
 import type { User } from "../../types";
 import { AppBarLeadingProvider, useAppBarLeading } from "./app-bar-leading";
 import { StoreHydrator } from "./store-hydrator";
+import { FeedThumbsContext } from "../report-feed/feed-thumbs";
 import { TaskSync } from "./task-sync";
 import { ReopenDueDialog } from "./reopen-due-dialog";
 import { TourOverlay } from "./tour-overlay";
@@ -38,6 +39,7 @@ export function ReportTaskScaffold({
   canOpenWorkOrder = false,
   draftScope,
   feedWindow = false,
+  feedThumbs = false,
   children,
 }: {
   /** ผู้ใช้ที่ล็อกอิน — ประกอบจาก core.users ที่ layout ฝั่งเซิร์ฟเวอร์ */
@@ -47,6 +49,8 @@ export function ReportTaskScaffold({
   draftScope?: string;
   /** FEED_WINDOW=1 — ฟีดรายงานโหลดเนื้อหาเฉพาะโพสต์ที่เลื่อนไปถึง (TOR แถว 153) */
   feedWindow?: boolean;
+  /** FEED_FIRST_SCREEN=1 — การ์ดในฟีดใช้รูปย่อ */
+  feedThumbs?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -134,7 +138,7 @@ export function ReportTaskScaffold({
           ห้ามวางซ้ำที่นี่ ไม่งั้นทุก toast ในโมดูลนี้จะเด้งขึ้นสองอัน */}
 
       <ScaffoldBody title={title} selfScrolling={selfScrolling} flush={isReportFeed} flushMobile={isBoard} backHref={backHref}>
-        {children}
+        <FeedThumbsContext.Provider value={feedThumbs}>{children}</FeedThumbsContext.Provider>
       </ScaffoldBody>
     </AppBarLeadingProvider>
   );

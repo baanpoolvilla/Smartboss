@@ -100,6 +100,9 @@ import { EmojiStickerPicker, StickerImage } from "@/components/sticker-panel";
 import type { Sticker as CompanySticker } from "@/lib/stickers-client";
 import { activeReactionList } from "@/lib/emoji";
 import { toast } from "sonner";
+import { useFeedThumbs } from "@/modules/report_task/components/report-feed/feed-thumbs";
+import { feedImageSrc, firstScreenRatio } from "@/modules/report_task/lib/feed-image";
+import { clampSections, LONG_POST_BULLET_THRESHOLD } from "@/modules/report_task/lib/clamp-sections";
 import { formatDateTimeFull, formatDateTimeShort } from "@/modules/report_task/lib/format";
 import {
   Bold,
@@ -166,7 +169,6 @@ const reactionEmojis = [
 /** คอลัมน์ของตารางอิโมจิในช่องตอบกลับ — 8 × 40px พอดีมือถือจอเล็ก */
 /** แถวหัวโพสต์ต้องกว้างเท่านี้ (px) ถึงใส่ ชื่อ · แผนก · เวลา · ป้ายรอบ ได้ในแถวเดียว — มือถือได้ ~260-300 */
 const HEADER_BADGE_MIN_WIDTH = 340;
-const LONG_POST_BULLET_THRESHOLD = 8;
 const MAX_VISIBLE_IMAGES = 5;
 
 
@@ -797,19 +799,7 @@ export function ReportCard({
   // it still degrades correctly for any older multi-section post too.
   const visibleSections = useMemo(() => {
     if (!isLong || showFull) return post.sections;
-    let remaining = LONG_POST_BULLET_THRESHOLD;
-    const result: typeof post.sections = [];
-    for (const s of post.sections) {
-      if (remaining <= 0) break;
-      if (s.bullets.length <= remaining) {
-        result.push(s);
-        remaining -= s.bullets.length;
-      } else {
-        result.push({ ...s, bullets: s.bullets.slice(0, remaining) });
-        remaining = 0;
-      }
-    }
-    return result;
+    return clampSections(post.sections);
   }, [isLong, showFull, post.sections]);
 
   const activeReactions = activeReactionList(post.reactions, reactionEmojis);
@@ -2647,7 +2637,9 @@ function PostImageThumb({
   fitToImage?: boolean;
 }) {
   const tx = useReportFeedTx();
-  const [ratio, setRatio] = useState<number | null>(null);
+  const thumbs = useFeedThumbs();
+  // ปิดสวิตช์ = ไม่มีจอแรกในหน้า ได้ null เหมือนเดิม
+  const [ratio, setRatio] = useState<number | null>(() => (thumbs && fitToImage ? firstScreenRatio(feedImageSrc(img.url, thumbs)) : null));
   const [failedThumb, setFailedThumb] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
 
@@ -2718,7 +2710,7 @@ function PostImageThumb({
         <div className="relative h-full w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={isDoc ? docThumb : (img.url ?? img.dataUrl)}
+            src={isDoc ? docThumb : (feedImageSrc(img.url, thumbs) ?? img.dataUrl)}
             alt={img.name}
             // Only fetch once it's near the viewport — without this every
             // image of every post in the feed downloaded at once on open,
