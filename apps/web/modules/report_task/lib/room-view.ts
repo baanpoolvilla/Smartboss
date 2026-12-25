@@ -32,3 +32,17 @@ export function visibleReportRooms(topics: ReportTopic[], userId: string, canMan
   // place. Everyone else still never sees a header with nothing under it.
   return bySelfVisibility.filter((t) => canManageTopics || !t.isCategory || bySelfVisibility.some((c) => c.parentId === t.id));
 }
+
+/** ชื่อคุกกี้จำห้องล่าสุด (FEED_FIRST_SCREEN) — ค่าจากเครื่อง ถือเป็นแค่คำใบ้ ต้องผ่าน visibleReportRooms เสมอ · "-" = ดูมุมมองรวมอยู่ */
+export const ROOM_COOKIE = "sb-report-room";
+
+/** ห้องที่จะเปิดจากค่าที่จำ/ขอมา: ห้องที่เห็น → หัวข้อหมวดพาไปห้องลูกแรก → ห้องแรกที่โพสต์ได้ */
+export function resolveRoomId(selectedId: string, visibleTopics: ReportTopic[]): string {
+  const picked = visibleTopics.find((t) => t.id === selectedId);
+  if (picked && !picked.isCategory) return picked.id;
+  if (picked?.isCategory) {
+    const child = visibleTopics.find((t) => t.parentId === picked.id);
+    if (child) return child.id;
+  }
+  return visibleTopics.find((t) => !t.isCategory)?.id ?? visibleTopics[0]?.id ?? "";
+}

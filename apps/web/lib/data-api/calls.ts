@@ -108,7 +108,7 @@ export const calls = {
   requestVendor: (s: OrgSession, vendorId: string) => withRequestsTenant(s.orgId, (tx) => tx.moneyVendor.findFirst({ where: { orgId: s.orgId, id: vendorId } })),
   workerCompanyOtPercent: (s: OrgSession) => workerCompanyOtPercent(s.orgId),
   /** โพสต์ชุดแรกของห้องรายงาน เฉพาะที่คนนี้เห็น (FEED_FIRST_SCREEN) */
-  reportFirstScreen: (s: OrgSession, topicId: string) => loadFirstScreen(s, topicId),
+  reportFirstScreen: (s: OrgSession, topicId: string, bare: boolean) => loadFirstScreen(s, topicId, bare),
   /** ผู้ใช้ปัจจุบัน + บทบาท (เลย์เอาต์รายงานและงาน) */
   reportTaskMe: (s: OrgSession) =>
     prisma.user.findUniqueOrThrow({

@@ -1,6 +1,6 @@
 import { withDirectory } from "@/modules/report_task/lib/directory";
 import { canManageReportTopics } from "@/modules/report_task/lib/permissions";
-import { visibleReportRooms } from "@/modules/report_task/lib/room-view";
+import { resolveRoomId, visibleReportRooms } from "@/modules/report_task/lib/room-view";
 import { clampSections, LONG_POST_BULLET_THRESHOLD } from "@/modules/report_task/lib/clamp-sections";
 import { mergedReportRoomFrequency, topicReportFrequency } from "@/modules/report_task/lib/report-frequency";
 import { answeredAfter, unreadSnapshot } from "@/modules/report_task/lib/report-unread";
@@ -22,6 +22,8 @@ const timeOf = (iso: string) => {
 export interface FirstScreenInput {
   data: unknown;
   topicId: string;
+  /** ลิงก์เปล่า: topicId คือคำใบ้จากคุกกี้ */
+  bare?: boolean;
   userId: string;
   users: User[];
   departments: Department[];
@@ -30,12 +32,13 @@ export interface FirstScreenInput {
 }
 
 /** ฟังก์ชันล้วน (ไม่แตะ store) — คนนี้ไม่เห็นห้องที่ขอ หรือเป็นห้องแบบที่ยังไม่รองรับ = null */
-export function buildFirstScreen({ data, topicId, userId, users, departments, sessionOwnerId, grants }: FirstScreenInput): FirstScreen | null {
+export function buildFirstScreen({ data, topicId, bare, userId, users, departments, sessionOwnerId, grants }: FirstScreenInput): FirstScreen | null {
   if (!data || typeof data !== "object") return null;
   return withDirectory({ users, departments, sessionOwnerId }, () => {
     const feed = normalizeReportFeedSlice(data as Parameters<typeof normalizeReportFeedSlice>[0]);
     const rooms = visibleReportRooms(feed.topics, userId, canManageReportTopics(userId, grants));
-    const room = rooms.find((t) => t.id === topicId);
+    const wanted = bare ? resolveRoomId(topicId, rooms) : topicId;
+    const room = rooms.find((t) => t.id === wanted);
     // หน้าจอจะพาไปห้องอื่นหรือใช้ฟีดอีกแบบ = ไม่วาดล่วงหน้า
     if (!room || room.isCategory || isOpenchatTopic(room)) return null;
     const merge = mergedReportRoomFrequency(room);
@@ -52,6 +55,11 @@ export function buildFirstScreen({ data, topicId, userId, users, departments, se
     if (marker?.replyId) return null;
     const at = marker ? posts.findIndex((p) => p.id === marker.postId) : posts.length;
 
+    const replyView = (r: ReportPost["replies"][number] | undefined): FirstScreenPost["lastReply"] => {
+      if (!r) return undefined;
+      const author = users.find((u) => u.id === r.authorId);
+      return { authorName: author?.name ?? "", authorInitials: author?.avatar ?? "", authorAvatarUrl: author?.avatarUrl ?? undefined, time: timeOf(r.createdAt), body: r.body };
+    };
     const view = (p: ReportPost): FirstScreenPost => {
       const author = users.find((u) => u.id === p.authorId);
       const topic = feed.topics.find((t) => t.id === p.topicId) ?? room;
@@ -74,12 +82,19 @@ export function buildFirstScreen({ data, topicId, userId, users, departments, se
         images: images.slice(0, MAX_IMAGES).map((i) => ({ id: i.id, url: i.url, mime: i.mime, name: i.name })),
         imagesMore: Math.max(0, images.length - MAX_IMAGES),
         replyCount: p.replies.length,
+        lastReply: replyView(p.replies.at(-1)),
       };
     };
 
+    const before = posts.slice(Math.max(0, at - BEFORE), at);
+    const after = posts.slice(at, at + AFTER);
+    // ไฟล์/วิดีโอ และรูปในคำตอบล่าสุด วาดล่วงหน้าให้ขนาดตรงไม่ได้ (รูปหน้าแรกเอกสารมาทีหลังจะกลายเป็น LCP ใหม่) — ใช้โครงรอเดิม
+    const hard = (p: ReportPost) => p.images.some((i) => !i.sticker && i.mime && !i.mime.startsWith("image/")) || (p.replies.at(-1)?.images?.length ?? 0) > 0;
+    if ([...before, ...after].some(hard)) return null;
     return {
-      before: posts.slice(Math.max(0, at - BEFORE), at).map(view),
-      after: posts.slice(at, at + AFTER).map(view),
+      ...(bare ? { rooms: rooms.filter((t) => !t.isCategory).map((t) => t.name) } : {}),
+      before: before.map(view),
+      after: after.map(view),
     };
   });
 }

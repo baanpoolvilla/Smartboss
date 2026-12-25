@@ -6,14 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   session: { orgId: "org-a", userId: "staff", roles: [] as string[] },
+  superAdmin: false,
   feeds: {} as Record<string, unknown>,
   asked: [] as string[],
 }));
 
 // ชั้น API กลาง: เรียกฟังก์ชันเดียวกับ calls.ts › reportFirstScreen ด้วย session ของคนที่ล็อกอิน
 vi.mock("@/lib/data-api/call", () => ({
-  callData: async (_name: string, topicId: string) => (await import("@/modules/report_task/lib/server/first-screen-load")).loadFirstScreen(h.session, topicId),
+  callData: async (_name: string, topicId: string, bare: boolean) => (await import("@/modules/report_task/lib/server/first-screen-load")).loadFirstScreen(h.session, topicId, bare),
 }));
+vi.mock("@smartboss/database", () => ({ prisma: { user: { findUniqueOrThrow: async () => ({ roles: h.superAdmin ? [{ role: { code: "SUPER_ADMIN" } }] : [] }) } } }));
 vi.mock("@/modules/report_task/lib/db/feed-current", () => ({
   currentReportFeed: async (orgId: string) => {
     h.asked.push(orgId);
@@ -60,10 +62,11 @@ const posts = topics.map((t) => post(t.id, `SECRET-${t.id}`));
 const feedA = { topics, posts };
 const feedB = { topics: [room("b-room")], posts: [post("b-room", "SECRET-other-company")] };
 
-async function html(params: Record<string, string>): Promise<string> {
-  const screen = await firstScreenFor(params);
+/** HTML ที่ออกจริง + ข้อมูลที่ถูกส่งไปกับหน้า (prop ของ client component) */
+async function html(params: Record<string, string>, cookie?: string): Promise<string> {
+  const screen = await firstScreenFor(params, cookie);
   if (!screen) return "";
-  return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "th", messages: {}, timeZone: "Asia/Bangkok", children: createElement(FirstScreenView, { screen }) }));
+  return JSON.stringify(screen) + renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "th", messages: {}, timeZone: "Asia/Bangkok", children: createElement(FirstScreenView, { screen }) }));
 }
 const secrets = (s: string) => [...new Set(s.match(/SECRET-[a-z-]+/g) ?? [])].sort();
 
@@ -72,6 +75,7 @@ beforeEach(() => {
   h.session = { orgId: "org-a", userId: "staff", roles: [] };
   h.feeds = { "org-a": feedA, "org-b": feedB };
   h.asked = [];
+  h.superAdmin = false;
 });
 afterEach(() => void delete process.env.FEED_FIRST_SCREEN);
 
@@ -91,10 +95,27 @@ describe("จอแรกของหน้ารายงาน", () => {
     expect(h.asked.every((org) => org === "org-a")).toBe(true);
   });
 
-  it.each([{}, { topic: "open", post: "p-SECRET-dept" }, { topic: "open", reply: "x" }, { topic: "open", tab: "files" }, { post: "p-SECRET-dept" }])(
+  it.each([{ topic: "open", post: "p-SECRET-dept" }, { topic: "open", reply: "x" }, { topic: "open", tab: "files" }, { post: "p-SECRET-dept" }])(
     "ลิงก์แบบอื่นใช้โครงรอเดิม %o",
-    async (params) => expect(await firstScreenFor(params as Record<string, string>)).toBeNull()
+    async (params) => expect(await firstScreenFor(params as unknown as Record<string, string>)).toBeNull()
   );
+
+  it.each(["dept", "managers", "named", "old", "b-room", "nope", ""])("ลิงก์เปล่า + คุกกี้ปลอม (%s) = ได้แค่ห้องที่เห็น", async (cookie) => {
+    const out = await html({}, cookie);
+    expect(secrets(out)).toEqual(["SECRET-open"]);
+    const screen = await firstScreenFor({}, cookie);
+    expect(screen?.rooms).toEqual(["open", "daily-report", "shown-daily"]);
+  });
+
+  it("ลิงก์เปล่า: จำห้องล่าสุดได้ · มุมมองรวม = โครงรอเดิม", async () => {
+    expect(secrets(await html({}, "shown-daily"))).toEqual(["SECRET-shown-daily"]);
+    expect(await html({}, "-")).toBe("");
+  });
+
+  it("มีไฟล์แนบที่วาดล่วงหน้าไม่ได้ = โครงรอเดิม", async () => {
+    h.feeds = { "org-a": { topics: [room("open")], posts: [post("open", "a", { images: [{ id: "i", name: "a.pdf", mime: "application/pdf", url: "/x.pdf" }] })] } };
+    expect(await html({ topic: "open" })).toBe("");
+  });
 
   it("ห้องรวม = เอาเฉพาะห้องต้นทางที่คนนี้เห็น", async () => {
     expect(secrets(await html({ topic: "merged" }))).toEqual(["SECRET-merged", "SECRET-shown-daily"]);
@@ -117,7 +138,7 @@ describe("จอแรกของหน้ารายงาน", () => {
   });
 
   it("ผู้ดูแลระบบสูงสุดเห็นทุกห้องเหมือนหน้าจอ", async () => {
-    h.session = { ...h.session, roles: ["SUPER_ADMIN"] };
+    h.superAdmin = true;
     expect(secrets(await html({ topic: "named" }))).toEqual(["SECRET-named"]);
   });
 

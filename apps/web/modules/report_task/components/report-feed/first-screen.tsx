@@ -18,8 +18,18 @@ import { cn } from "@/modules/report_task/lib/utils";
  * ขนาดตัวหนังสือและกรอบรูปต้องเท่า report-card.tsx (ของจริงใหญ่กว่า = เบราว์เซอร์นับว่าจอแรกเพิ่งมา)
  */
 export function FirstScreenView({ screen }: { screen: FirstScreen }) {
+  const en = useLocale() === "en";
   return (
     <div className="flex h-full min-h-0" data-testid="first-screen" aria-busy="true">
+      {screen.rooms && (
+        // มือถือเข้าลิงก์เปล่า: หน้าจอจริงเปิดรายการห้องทับเต็มจอ (เหนือแถบล่าง 68px)
+        <div className="fixed inset-x-0 top-0 bottom-[68px] z-20 overflow-hidden bg-white lg:hidden" aria-hidden>
+          <p className="border-b border-[var(--line)]/60 px-4 py-3 font-semibold">{en ? "Rooms" : "หัวข้อ"}</p>
+          {screen.rooms.map((name, i) => (
+            <p key={i} className="truncate px-4 py-2.5 text-sm"># {name}</p>
+          ))}
+        </div>
+      )}
       <div className="hidden lg:block w-[280px] shrink-0 border-r border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_55%,var(--mix-paper,white))]" aria-hidden />
       <div className="flex flex-1 min-w-0 flex-col bg-white">
         {/* ไม่มีเส้น NEW = ชิดล่าง · มีเส้น = เส้นอยู่ห่างขอบบน 60px (useOpenAtUnread) หรือชิดล่างถ้าของใหม่ไม่เต็มจอ */}
@@ -95,10 +105,27 @@ function Card({ post, eager }: { post: FirstScreenPost; eager: boolean }) {
           )}
         </div>
       )}
-      <div className="pt-3 mt-3 border-t border-[var(--line)]">
+      <div className="space-y-3 pt-3 mt-3 border-t border-[var(--line)]">
+        {post.lastReply && (
+          <div className="ml-1 border-l border-[var(--line)] pl-3 sm:pl-4">
+            {post.replyCount > 1 && <p className="mb-1.5 text-xs font-medium">{post.replyCount}</p>}
+            <div className="flex items-start gap-2 sm:gap-3">
+              <Avatar className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 mt-0.5">
+                <AvatarImage src={post.lastReply.authorAvatarUrl} alt={post.lastReply.authorName} />
+                <AvatarFallback className="text-[11px] sm:text-xs bg-[var(--bg-soft)]">{post.lastReply.authorInitials}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1 rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-2.5 sm:py-2 border border-[var(--line)] bg-white">
+                <p className="text-sm sm:text-[15px] font-semibold">
+                  {post.lastReply.authorName} <span className="text-xs font-normal text-[var(--ink-soft)]">· {post.lastReply.time}</span>
+                </p>
+                <p className="text-sm sm:text-[15px] break-words whitespace-pre-wrap">{renderRichBulletText(post.lastReply.body)}</p>
+              </div>
+            </div>
+          </div>
+        )}
         <p className="flex h-4 items-center gap-1.5 text-xs font-medium text-[var(--brand-green-dark)]">
           <MessageSquare className="h-3.5 w-3.5" />
-          {post.replyCount > 0 ? post.replyCount : en ? "Reply" : "ตอบกลับ"}
+          {en ? "Reply" : "ตอบกลับ"}
         </p>
       </div>
     </div>

@@ -7,7 +7,8 @@ import { TopicSidebar, TopicLogo, ALL_TOPICS_ID, PENDING_ID, MENTIONS_ID } from 
 import { ReportComposer } from "@/modules/report_task/components/report-feed/report-composer";
 import { RetroSubmitBanner } from "@/modules/report_task/components/report-feed/retro-submit-banner";
 import { mergedReportRoomFrequency, topicReportFrequency } from "@/modules/report_task/lib/report-frequency";
-import { visibleReportRooms } from "@/modules/report_task/lib/room-view";
+import { resolveRoomId, ROOM_COOKIE, visibleReportRooms } from "@/modules/report_task/lib/room-view";
+import { useFeedThumbs } from "@/modules/report_task/components/report-feed/feed-thumbs";
 import { FirstScreenCover } from "@/modules/report_task/components/report-feed/first-screen";
 import { ReportFeed } from "@/modules/report_task/components/report-feed/report-feed";
 import { OpenchatFeed } from "@/modules/report_task/components/report-feed/openchat-feed";
@@ -207,6 +208,7 @@ function ReportFeedSkeleton() {
 
 function ReportFeedPageInner() {
   const tx = useFeedUiTx();
+  const firstScreenOn = useFeedThumbs(); // สวิตช์เดียวกัน (FEED_FIRST_SCREEN)
   const topics = useReportFeedStore((s) => s.topics);
   const posts = useReportFeedStore((s) => s.posts);
   const submitterGroups = useReportFeedStore((s) => s.submitterGroups);
@@ -419,11 +421,7 @@ function ReportFeedPageInner() {
       const room = topics.find((t) => t.id === selectedId);
       if (linked && room && postMentionsUser(linked, viewingAsUserId, room)) return MENTIONS_ID;
     }
-    if (selectedId && isParentId(selectedId)) {
-      const firstChild = visibleTopics.find((t) => t.parentId === selectedId);
-      if (firstChild) return firstChild.id;
-    }
-    return visibleTopics.find((t) => !isParentId(t.id))?.id ?? visibleTopics[0]?.id ?? "";
+    return resolveRoomId(selectedId, visibleTopics);
   })();
 
   // Clicking a room in the sidebar only ever updated `selectedId` in memory
@@ -450,6 +448,11 @@ function ReportFeedPageInner() {
     if (userSwitch && prevTopic && prevTopic !== activeId) pushUrlAfterOverlays(url);
     else window.history.replaceState(overlayHistoryState(), "", url);
     safeLocalStorage.setItem(LAST_TOPIC_KEY, activeId);
+    // เซิร์ฟเวอร์อ่าน localStorage ไม่ได้ — จอแรกของลิงก์เปล่าใช้คุกกี้นี้ (เปิดสวิตช์เท่านั้น)
+    if (firstScreenOn) {
+      const room = [ALL_TOPICS_ID, PENDING_ID, MENTIONS_ID].includes(activeId) ? "-" : activeId;
+      document.cookie = `${ROOM_COOKIE}=${encodeURIComponent(room)}; path=/chat-report; max-age=31536000; SameSite=Lax`;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
