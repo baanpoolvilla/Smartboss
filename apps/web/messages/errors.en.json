@@ -1293,5 +1293,19 @@
   "รหัสไม่ถูกต้อง ลองได้อีก {0} ครั้ง": "Wrong code. {0} tries left.",
   "{0} จบด้วย {1} {2}": "{0} ended with {1} {2}",
   "{0} — ปิดคำขอให้แล้ว": "{0}: the request has been closed",
-  "เนื้อไฟล์ไม่ตรงกับนามสกุล .{0} — ไฟล์อาจเสียหรือถูกเปลี่ยนชื่อมา": "The file content does not match the extension .{0}. The file may be damaged or renamed."
+  "เนื้อไฟล์ไม่ตรงกับนามสกุล .{0} — ไฟล์อาจเสียหรือถูกเปลี่ยนชื่อมา": "The file content does not match the extension .{0}. The file may be damaged or renamed.",
+  "รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน": "The two new passwords do not match",
+  "ไม่มีสิทธิ์อนุมัติ OT": "You do not have permission to approve OT",
+  "ไม่พบ OT ที่อนุมัติแล้วรายการนี้": "This approved OT item was not found",
+  "ดึงไม่ได้ — ยังไม่มี OPENAI_ADMIN_KEY หรือ Project ID": "Cannot fetch: no OPENAI_ADMIN_KEY or Project ID yet",
+  "เชื่อมต่อ OpenAI ได้": "Connected to OpenAI",
+  "คีย์ใช้ไม่ได้ (401)": "The key does not work (401)",
+  "สร้างงานแล้ว": "Task created",
+  "ส่งคำขอเลื่อนแล้ว รออนุมัติ": "Postpone request sent, awaiting approval",
+  "ไม่ได้สร้าง: {0}": "Not created: {0}",
+  "สร้างใบ {0} แล้ว": "Created {0} order(s)",
+  "สร้างไม่สำเร็จ: {0}": "Could not create: {0}",
+  "บันทึกวันหยุดพิเศษ \"{0}\" {1} วันแล้ว": "Special holiday \"{0}\" saved for {1} day(s)",
+  "ดึงยอดจริงแล้ว ${0}": "Actual cost fetched ${0}",
+  "เชื่อมต่อไม่ได้: {0}": "Cannot connect: {0}"
 }

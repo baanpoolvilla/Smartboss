@@ -76,7 +76,7 @@ export function OutingForm({ defaultDate }: { defaultDate: string }) {
       </form>
 
       {state.error && <p className="mt-2 text-sm text-(--danger)">{errorText(state.error)}</p>}
-      {state.ok && <p className="mt-2 text-sm text-(--ink)">{state.message}</p>}
+      {state.ok && <p className="mt-2 text-sm text-(--ink)">{errorText(state.message)}</p>}
     </>
   );
 }

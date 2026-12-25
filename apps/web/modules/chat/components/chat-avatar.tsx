@@ -66,7 +66,7 @@ export function OffBadge({ userId }: { userId: string | undefined }) {
   const off = useChatStore((s) => (userId ? s.offIds[userId] : undefined));
   if (!off) return null;
   const style = OFF_STYLE[off.kind] ?? OFF_STYLE.off;
-  const label = tx("k137", { p0: String(off.name || style.hint) });
+  const label = tx("k137", { p0: String(off.name || tx.label(style.hint)) });
   return (
     <svg
       viewBox="0 0 24 24"
