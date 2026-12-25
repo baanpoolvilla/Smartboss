@@ -510,7 +510,7 @@ function TicketSidePanel({
             <span className={cn("h-1.5 w-1.5 rounded-full", groupMeta.dot)} /> {tx.label(groupMeta.label)}
           </Badge>
         )}
-        {isDeskView && <p className="text-[11px] text-[var(--ink-soft)] mt-1.5">{tx.raw("k246")}{formatWaitDuration(ticket.createdAt)}</p>}
+        {isDeskView && <p className="text-[11px] text-[var(--ink-soft)] mt-1.5">{tx.raw("k246")}{formatWaitDuration(ticket.createdAt, tx.en)}</p>}
         {!isDeskView && (
           <p className={cn("mt-2 flex items-center gap-1.5 text-xs font-medium", acceptance.accepted ? "text-teal-700" : "text-amber-700")}>
             <span className={cn("h-1.5 w-1.5 rounded-full", acceptance.accepted ? "bg-teal-500" : "bg-amber-500")} />

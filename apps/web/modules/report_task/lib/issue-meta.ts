@@ -153,13 +153,13 @@ export function nextStatusOptions(current: IssueStatus): IssueStatus[] {
 
 /** "2 ชม. 14 นาที" — a plain duration, not a "X ago" relative string (see
  * lib/format.ts's relativeTime, which is the wrong shape for "รอมาแล้ว…"). */
-export function formatWaitDuration(fromIso: string): string {
+export function formatWaitDuration(fromIso: string, en = false): string {
   const ms = Date.now() - new Date(fromIso).getTime();
   const totalMinutes = Math.max(0, Math.floor(ms / 60000));
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes} นาที`;
-  return `${hours} ชม. ${minutes} นาที`;
+  if (hours === 0) return en ? `${minutes} min` : `${minutes} นาที`;
+  return en ? `${hours} hr ${minutes} min` : `${hours} ชม. ${minutes} นาที`;
 }
 
 /** The known-issues banner auto-expires 24h after it was last saved, so a

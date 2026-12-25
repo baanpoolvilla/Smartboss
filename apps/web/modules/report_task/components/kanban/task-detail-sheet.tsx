@@ -911,7 +911,7 @@ export function TaskDetailSheet({
         const att = await uploadTaskAttachment(file, viewingAsUserId);
         uploaded.push({ ...att, role });
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : tx.raw("k13"));
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k13"));
       }
     }
     addAttachments(task.id, uploaded);
@@ -1028,7 +1028,7 @@ export function TaskDetailSheet({
         const att = await uploadTaskAttachment(file, viewingAsUserId);
         setCommentAttachments((prev) => [...prev, att]);
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : tx.raw("k13"));
+        toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k13"));
       }
     }
     setCommentUploading(false);
