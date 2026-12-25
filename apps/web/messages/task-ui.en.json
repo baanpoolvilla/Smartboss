@@ -325,6 +325,7 @@
     "k323": "Add",
     "k324": "Split this task into small pieces, one per person, each with its own due date",
     "k325": "Finished subtasks",
-    "k326": "☰ Subtasks "
+    "k326": "☰ Subtasks ",
+    "submitDone": "Task submitted"
   }
 }
