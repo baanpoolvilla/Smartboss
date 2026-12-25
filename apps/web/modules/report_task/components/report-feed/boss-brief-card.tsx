@@ -11,6 +11,7 @@ import { safeLocalStorage } from "@/modules/report_task/lib/safe-storage";
 import { BriefDetailView, briefIcon } from "./boss-brief-detail";
 import { AiText } from "./ai-text";
 import { BRIEF_KINDS, MODEL_PRICES_USD, SOURCE_LABEL, type BossBrief, type BossBriefView, type BriefColor, type BriefKind } from "@/modules/report_task/lib/boss-brief/types";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /**
  * การ์ด "รอบนี้มีอะไร" บนสุดของแท็บสรุปในห้องรายงาน — เห็นเฉพาะ CEO (12/11/2569)
@@ -23,9 +24,11 @@ const DOT: Record<BriefColor, string> = { red: "var(--chart-red, #d6453d)", yell
 const MASCOT = "/brand/smartboss-ai-128.png";
 const MASCOT_ANIM = "/brand/smartboss-ai-anim.webp";
 const TH_M = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-const thDay = (d: string) => `${Number(d.slice(8, 10))} ${TH_M[Number(d.slice(5, 7))]}`;
+const EN_M = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const thDay = (d: string, en: boolean) => `${Number(d.slice(8, 10))} ${(en ? EN_M : TH_M)[Number(d.slice(5, 7))]}`;
 const TH_WD = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
-const thWeekday = (d: string) => TH_WD[new Date(`${d}T12:00:00`).getDay()];
+const EN_WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const thWeekday = (d: string, en: boolean) => (en ? EN_WD : TH_WD)[new Date(`${d}T12:00:00`).getDay()];
 const addDays = (d: string, n: number) => localDateStr(new Date(Date.parse(`${d}T12:00:00`) + n * 86_400_000));
 const baht = (n: number) => (n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString("th-TH"));
 
@@ -33,6 +36,7 @@ const baht = (n: number) => (n < 10 ? n.toFixed(2) : Math.round(n).toLocaleStrin
 const SHORT: Record<BriefKind, string> = { stuck: "ปัญหา", late: "ล่าช้า", ask: "รอคุณ", done: "เสร็จ" };
 
 export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJumpToPost: (postId: string) => void }) {
+  const tx = useFeedUiTx();
   const [view, setView] = useState<BossBriefView | null>(null);
   const [briefId, setBriefId] = useState<string | null>(null);
   const [kind, setKind] = useState<BriefKind>("stuck");
@@ -149,11 +153,11 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
     try {
       const res = await fetch("/api/report-task/boss-brief", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "ไม่สำเร็จ");
+      if (!res.ok) throw new Error(json.error ?? tx.raw("k61"));
       await load();
       return json;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : tx.raw("k61"));
       return null;
     } finally {
       setBusy(false);
@@ -167,11 +171,9 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
     return (
       <div className={`${shell} flex flex-wrap items-center gap-2 px-4 py-2.5`}>
         <Sparkles className="h-4 w-4 text-[var(--brand-navy)]" />
-        <span className="text-sm text-[var(--ink)]">ให้ AI สรุปรายงานห้องนี้ให้คุณหลังปิดรอบ ({view.roundsWithTopics.map((r) => `${r.label} ${r.time}`).join(" · ")})</span>
+        <span className="text-sm text-[var(--ink)]">{tx.raw("k62")}{view.roundsWithTopics.map((r) => `${r.label} ${r.time}`).join(" · ")})</span>
         <button type="button" disabled={busy} onClick={() => post({ action: "toggleRoom", topicId: topic.id, on: true })}
-          className="ml-auto rounded-full bg-[var(--brand-navy)] px-3 py-1 text-xs font-medium text-white disabled:opacity-50">
-          เปิดสรุป
-        </button>
+          className="ml-auto rounded-full bg-[var(--brand-navy)] px-3 py-1 text-xs font-medium text-white disabled:opacity-50">{tx.raw("k63")}</button>
       </div>
     );
   }
@@ -181,7 +183,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
 
   // ตั้งค่า = ปุ่มเล็กบนหัวการ์ด บอกค่าใช้จ่ายเดือนนี้ (13/11/2569 "กินพื้นที่ทั้งหน้า ลกมาก") — เดิมเป็นแถบใหญ่ท้ายการ์ด
   const settingsBtn = (
-    <button type="button" onClick={() => setPanel(panel === "settings" ? "none" : "settings")} aria-expanded={panel === "settings"} aria-label="ตั้งค่าสรุป" title="ตั้งค่า และค่า AI เดือนนี้"
+    <button type="button" onClick={() => setPanel(panel === "settings" ? "none" : "settings")} aria-expanded={panel === "settings"} aria-label={tx.raw("k64")} title={tx.raw("k65")}
       className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[12px] tabular-nums transition-colors ${panel === "settings" ? "border-[var(--brand-navy)] bg-[var(--bg-soft)]" : "border-[var(--line)] hover:bg-[var(--bg-soft)]"}`}>
       <Settings2 className="h-3.5 w-3.5 text-[var(--brand-navy)]" />
       <b style={{ color: pct >= 90 ? DOT.red : "var(--ink)" }}>฿{baht(view.usage.thb)}</b>
@@ -194,8 +196,8 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
       <div className={shell}>
         <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 text-sm text-[var(--ink-soft)] sm:px-4">
           <Sparkles className="h-4 w-4 text-[var(--brand-navy)]" />
-          <span className="min-w-0 flex-1">สรุปจะขึ้นที่นี่ 5 นาทีหลังปิดรอบ ({roundsText})</span>
-          <button type="button" onClick={() => openRange()} className="rounded-full border border-[var(--brand-navy)] px-3 py-1 text-xs font-medium text-[var(--brand-navy)]">สรุปรวมหลายวัน</button>
+          <span className="min-w-0 flex-1">{tx.raw("k66")}{roundsText})</span>
+          <button type="button" onClick={() => openRange()} className="rounded-full border border-[var(--brand-navy)] px-3 py-1 text-xs font-medium text-[var(--brand-navy)]">{tx.raw("k67")}</button>
           {settingsBtn}
         </div>
         {panel === "settings" && <SettingsPanel view={view} topicId={topic.id} busy={busy} post={post} close={() => setPanel("none")} />}
@@ -232,15 +234,15 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
   const chip = (on: boolean) => `rounded-full border px-2.5 py-1 text-[12px] ${on ? "border-[var(--brand-navy)] bg-[var(--brand-navy)] font-semibold text-white" : "border-[var(--line)] text-[var(--ink)] hover:bg-[var(--bg-soft)]"}`;
   const kindWord = (b: BossBrief) =>
     b.rangeFrom
-      ? `${b.postCount} รายงาน`
+      ? tx("k68", { p0: String(b.postCount) })
       : b.detail?.roundKind === "plan"
-      ? "แผนงานของวันนี้"
+      ? tx.raw("k69")
       : b.detail?.period === "weekly"
-      ? "ผลงานของสัปดาห์นี้"
+      ? tx.raw("k70")
       : b.detail?.period === "monthly"
-      ? "ผลงานของเดือนนี้"
+      ? tx.raw("k71")
       : b.detail
-      ? "ผลงานของวันนี้"
+      ? tx.raw("k72")
       : "";
 
   const savedFor = (f: string, t: string) => view.ranges?.find((r) => r.rangeFrom === f && r.day === t) ?? null;
@@ -261,9 +263,9 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
   const picker = (
     <div className="px-3 pt-2.5 sm:px-4 sm:pt-3">
       <div className="flex items-center gap-2">
-        <div role="tablist" aria-label="ดูสรุปแบบ" className="inline-flex shrink-0 rounded-lg bg-[var(--bg-soft)] p-0.5 text-[13px]">
-          <button type="button" role="tab" aria-selected={span === "day"} onClick={() => setSpan("day")} className={tabBtn(span === "day")}>ทีละวัน</button>
-          <button type="button" role="tab" aria-selected={span === "range"} onClick={() => openRange()} className={tabBtn(span === "range")} data-testid="boss-brief-range-tab">สรุปรวม</button>
+        <div role="tablist" aria-label={tx.raw("k73")} className="inline-flex shrink-0 rounded-lg bg-[var(--bg-soft)] p-0.5 text-[13px]">
+          <button type="button" role="tab" aria-selected={span === "day"} onClick={() => setSpan("day")} className={tabBtn(span === "day")}>{tx.raw("k74")}</button>
+          <button type="button" role="tab" aria-selected={span === "range"} onClick={() => openRange()} className={tabBtn(span === "range")} data-testid="boss-brief-range-tab">{tx.raw("k75")}</button>
         </div>
         {settingsBtn}
       </div>
@@ -274,12 +276,12 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
         return (
           <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="boss-brief-daypicker">
             <div className="inline-flex items-center rounded-lg border border-[var(--line)] bg-white">
-              <button type="button" aria-label="วันก่อนหน้า" disabled={i >= days.length - 1} onClick={() => pickDay(days[i + 1]!)}
+              <button type="button" aria-label={tx.raw("k76")} disabled={i >= days.length - 1} onClick={() => pickDay(days[i + 1]!)}
                 className="rounded-l-lg p-1 text-[var(--ink)] hover:bg-[var(--bg-soft)] disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
               <span className="px-1 text-center text-[13px] font-semibold text-[var(--ink)]">
-                {dayBrief.day === today ? "วันนี้" : `วัน${thWeekday(dayBrief.day)}`} {thDay(dayBrief.day)}
+                {dayBrief.day === today ? tx.raw("k77") : tx("k78", { p0: String(thWeekday(dayBrief.day, tx.en)) })} {thDay(dayBrief.day, tx.en)}
               </span>
-              <button type="button" aria-label="วันถัดไป" disabled={i <= 0} onClick={() => pickDay(days[i - 1]!)}
+              <button type="button" aria-label={tx.raw("k79")} disabled={i <= 0} onClick={() => pickDay(days[i - 1]!)}
                 className="rounded-r-lg p-1 text-[var(--ink)] hover:bg-[var(--bg-soft)] disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
             </div>
             {rounds.length > 1 && rounds.map((b) => (
@@ -293,33 +295,32 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
 
       {span === "range" && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="boss-brief-rangepicker">
-          <select id="boss-brief-range" aria-label="เลือกช่วงวัน" value={rangeSel} onChange={(e) => pickRange(e.target.value)} className={`${field} min-w-0 max-w-full font-medium text-[var(--ink)]`}>
-            <optgroup label="ช่วงวัน">
+          <select id="boss-brief-range" aria-label={tx.raw("k80")} value={rangeSel} onChange={(e) => pickRange(e.target.value)} className={`${field} min-w-0 max-w-full font-medium text-[var(--ink)]`}>
+            <optgroup label={tx.raw("k81")}>
               {presets.map(([label, f, t]) => (
-                <option key={label} value={label}>{label} ({thDay(f)}–{thDay(t)}){savedFor(f, t) ? " ✓" : ""}</option>
+                <option key={label} value={label}>{tx.label(label)} ({thDay(f, tx.en)}–{thDay(t, tx.en)}){savedFor(f, t) ? " ✓" : ""}</option>
               ))}
-              <option value="custom">เลือกช่วงเอง…</option>
+              <option value="custom">{tx.raw("k82")}</option>
             </optgroup>
             {(view.ranges?.length ?? 0) > 0 && (
-              <optgroup label="สรุปไว้แล้ว (เปิดได้เลย ไม่เสียเงิน)">
-                {view.ranges.map((r) => <option key={r.id} value={`r:${r.id}`}>{thDay(r.rangeFrom!)} – {thDay(r.day)} ✓</option>)}
+              <optgroup label={tx.raw("k83")}>
+                {view.ranges.map((r) => <option key={r.id} value={`r:${r.id}`}>{thDay(r.rangeFrom!, tx.en)} – {thDay(r.day, tx.en)} ✓</option>)}
               </optgroup>
             )}
           </select>
           {rangeSel === "custom" && (
             <>
-              <input id="boss-brief-from" type="date" aria-label="ตั้งแต่วันที่" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setRangeId(savedFor(e.target.value, to)?.id ?? null); }} className={field} />
+              <input id="boss-brief-from" type="date" aria-label={tx.raw("k84")} value={from} max={to} onChange={(e) => { setFrom(e.target.value); setRangeId(savedFor(e.target.value, to)?.id ?? null); }} className={field} />
               <span className="text-[var(--ink-soft)]">–</span>
-              <input id="boss-brief-to" type="date" aria-label="ถึงวันที่" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setRangeId(savedFor(from, e.target.value)?.id ?? null); }} className={field} />
+              <input id="boss-brief-to" type="date" aria-label={tx.raw("k85")} value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setRangeId(savedFor(from, e.target.value)?.id ?? null); }} className={field} />
             </>
           )}
           {pending || waitingRange ? (
-            <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--ink-soft)]"><Loader2 className="h-3.5 w-3.5 animate-spin" /> กำลังสรุป ~1 นาที</span>
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--ink-soft)]"><Loader2 className="h-3.5 w-3.5 animate-spin" />{tx.raw("k86")}</span>
           ) : (
             needRun && (
               <button type="button" disabled={busy || !from || !to || from > to} onClick={() => runRange(from, to)} data-testid="boss-brief-range-run"
-                className="h-8 rounded-full bg-[var(--brand-navy)] px-3 text-[12px] font-semibold text-white disabled:opacity-50">
-                สรุป ≈฿{estimate(from, to)}
+                className="h-8 rounded-full bg-[var(--brand-navy)] px-3 text-[12px] font-semibold text-white disabled:opacity-50">{tx.raw("k87")}{estimate(from, to)}
               </button>
             )
           )}
@@ -333,7 +334,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
       <div className={shell} data-testid="boss-brief-card">
         {picker}
         {needFull ? (
-          <p className="flex items-center gap-2 px-3 py-3 text-[13px] text-[var(--ink-soft)] sm:px-4"><Loader2 className="h-4 w-4 animate-spin" /> กำลังโหลดสรุป…</p>
+          <p className="flex items-center gap-2 px-3 py-3 text-[13px] text-[var(--ink-soft)] sm:px-4"><Loader2 className="h-4 w-4 animate-spin" />{tx.raw("k88")}</p>
         ) : (
           <div className="pb-2.5" />
         )}
@@ -345,7 +346,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
   const list = brief.items[kind];
   const SHOW = 3;
   const reds = (k: BriefKind) => brief.items[k].filter((i) => i.color === "red").length;
-  const roundName = brief.rangeFrom ? `รวม ${thDay(brief.rangeFrom)} – ${thDay(brief.day)}` : `รอบ ${brief.roundLabel} · ${thDay(brief.day)}`;
+  const roundName = brief.rangeFrom ? tx("k89", { p0: String(thDay(brief.rangeFrom, tx.en)), p1: String(thDay(brief.day, tx.en)) }) : tx("k90", { p0: String(brief.roundLabel), p1: String(thDay(brief.day, tx.en)) });
 
   return (
     <div className={shell} data-testid="boss-brief-card">
@@ -354,18 +355,17 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
       <div className="px-3 pt-2 sm:px-4">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <b className="text-[14px] text-[var(--ink)] sm:text-[15px]">
-            {briefIcon(brief)} สรุป{roundName}
+            {briefIcon(brief)}{tx.raw("k91")}{roundName}
             {kindWord(brief) && <span className="font-normal text-[var(--ink-soft)]"> · {kindWord(brief)}</span>}
           </b>
           {!brief.rangeFrom && (
-            <span className="text-xs text-[var(--ink-soft)]">
-              ส่งแล้ว {brief.postCount} คน{missing && missing.length > 0 ? ` · ยังไม่ส่ง: ${missing.join(", ")}` : ""}
+            <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k92")}{brief.postCount}{tx.raw("k25")}{missing && missing.length > 0 ? tx("k93", { p0: String(missing.join(", ")) }) : ""}
             </span>
           )}
         </div>
         {brief.headline && <p className="mt-1 text-[13px] leading-snug text-[var(--ink)] sm:text-[14px]">{brief.headline}</p>}
-        {!brief.detail && <div role="tablist" aria-label="ดูสรุปแบบ" className="mt-2 inline-flex rounded-lg bg-[var(--bg-soft)] p-0.5 text-[13px]">
-          {([["person", `รายคน (${brief.people.length})`], ["kind", "ตามเรื่อง"]] as const).map(([m, label]) => (
+        {!brief.detail && <div role="tablist" aria-label={tx.raw("k73")} className="mt-2 inline-flex rounded-lg bg-[var(--bg-soft)] p-0.5 text-[13px]">
+          {([["person", tx("k94", { p0: String(brief.people.length) })], ["kind", tx.raw("k95")]] as const).map(([m, label]) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
               className={`rounded-md px-3 py-1 font-medium transition-colors ${mode === m ? "bg-[var(--brand-navy)] text-white" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"}`}>
               {label}
@@ -390,7 +390,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
         <div className="px-3 pb-1 pt-1.5 sm:px-4" data-testid="boss-brief-people">
           <div className="flex flex-col divide-y divide-[var(--line)]">
             {brief.people.map((pp) => (
-              <button key={pp.postId} type="button" onClick={() => onJumpToPost(pp.postId)} title="ไปที่รายงานของคนนี้" className="flex items-start gap-2 py-1.5 text-left hover:bg-[var(--bg-soft)] sm:gap-2.5">
+              <button key={pp.postId} type="button" onClick={() => onJumpToPost(pp.postId)} title={tx.raw("k96")} className="flex items-start gap-2 py-1.5 text-left hover:bg-[var(--bg-soft)] sm:gap-2.5">
                 <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: DOT[pp.worst] }} />
                 <span className="min-w-0 flex-1 text-[13px] leading-snug text-[var(--ink)] sm:text-[14px]"><b>{pp.name}</b> · {pp.oneLine}</span>
                 <span className="shrink-0 pt-0.5 text-xs text-[var(--ink-faint,var(--ink-soft))]">›</span>
@@ -407,15 +407,15 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
           const on = kind === k.id;
           const red = reds(k.id);
           return (
-            <button key={k.id} type="button" onClick={() => { setKind(k.id); setMore(false); }} aria-pressed={on} aria-label={`${k.label} ${brief.items[k.id].length} เรื่อง`}
+            <button key={k.id} type="button" onClick={() => { setKind(k.id); setMore(false); }} aria-pressed={on} aria-label={tx("k97", { p0: String(tx.label(k.label)), p1: String(brief.items[k.id].length) })}
               className={`flex flex-col items-center rounded-lg border-2 px-1 py-1 text-center transition-colors sm:flex-row sm:gap-2 sm:px-3 sm:py-1.5 sm:text-left ${on ? "border-[var(--brand-navy)] bg-[var(--bg-soft)]" : "border-[var(--line)] hover:bg-[var(--bg-soft)]"}`}>
               <span className="flex items-baseline gap-1">
                 <span className="text-[13px]">{k.icon}</span>
                 <span className="text-lg font-bold leading-tight text-[var(--ink)] sm:text-xl">{brief.items[k.id].length}</span>
                 {red > 0 && <span className="text-[10px] font-semibold sm:text-[11px]" style={{ color: DOT.red }}>🔴{red}</span>}
               </span>
-              <span className="text-[11px] leading-tight text-[var(--ink-soft)] sm:hidden">{SHORT[k.id]}</span>
-              <span className="hidden truncate text-xs text-[var(--ink-soft)] sm:inline">{k.label}</span>
+              <span className="text-[11px] leading-tight text-[var(--ink-soft)] sm:hidden">{tx.label(SHORT[k.id])}</span>
+              <span className="hidden truncate text-xs text-[var(--ink-soft)] sm:inline">{tx.label(k.label)}</span>
             </button>
           );
         })}
@@ -426,7 +426,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
         {list.length === 0 && <p className="py-2 text-sm text-[var(--ink-soft)]">{BRIEF_KINDS.find((k) => k.id === kind)!.empty}</p>}
         <div className="flex flex-col divide-y divide-[var(--line)]">
           {(more ? list : list.slice(0, SHOW)).map((it, i) => (
-            <button key={`${it.postId}-${i}`} type="button" onClick={() => onJumpToPost(it.postId)} title="ไปที่โพสต์นี้" className="flex items-start gap-2 py-1.5 text-left hover:bg-[var(--bg-soft)] sm:gap-2.5">
+            <button key={`${it.postId}-${i}`} type="button" onClick={() => onJumpToPost(it.postId)} title={tx.raw("k98")} className="flex items-start gap-2 py-1.5 text-left hover:bg-[var(--bg-soft)] sm:gap-2.5">
               <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: DOT[it.color] }} />
               <span className="min-w-0 flex-1 text-[13px] leading-snug text-[var(--ink)] sm:text-[14px]"><b>{it.name}</b> · {it.text}</span>
             </button>
@@ -434,12 +434,12 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
         </div>
         {list.length > SHOW && (
           <button type="button" onClick={() => setMore(!more)} className="py-1 text-xs font-medium text-[var(--brand-navy)]">
-            {more ? "ย่อ" : `ดูอีก ${list.length - SHOW} เรื่อง`}
+            {more ? tx.raw("k99") : tx("k100", { p0: String(list.length - SHOW) })}
           </button>
         )}
         {brief.aiSkipped && (
           <p className="mt-1 text-[11px] text-[var(--ink-soft)]">
-            {brief.aiSkipped === "cap" ? "ถึงเพดานค่าใช้จ่ายของเดือนนี้ — แสดงข้อความจริงตัดสั้นแทนใจความย่อ" : "AI ย่อไม่สำเร็จรอบนี้ — แสดงข้อความจริงตัดสั้นแทน"}
+            {brief.aiSkipped === "cap" ? tx.raw("k101") : tx.raw("k102")}
           </p>
         )}
       </div>
@@ -453,8 +453,8 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
           className={`flex min-w-0 items-center gap-2 rounded-full border-2 py-1 pl-1 pr-4 text-left transition-colors ${panel === "ask" ? "border-[var(--brand-navy)] bg-[var(--brand-navy)] text-white" : "border-[var(--brand-navy)] bg-white text-[var(--brand-navy)] hover:bg-[var(--bg-soft)]"}`}>
           <img src={MASCOT} alt="" aria-hidden="true" width={36} height={36} className="h-9 w-9 shrink-0 rounded-full bg-white" />
           <span className="min-w-0">
-            <b className="block text-[13px] leading-tight">คุยกับ AI{brief.qa.length ? ` (${brief.qa.length})` : ""}</b>
-            <span className={`block truncate text-[11px] leading-tight ${panel === "ask" ? "text-white/80" : "text-[var(--ink-soft)]"}`}>ถามอะไรก็ได้เกี่ยวกับบริษัท</span>
+            <b className="block text-[13px] leading-tight">{tx.raw("k103")}{brief.qa.length ? ` (${brief.qa.length})` : ""}</b>
+            <span className={`block truncate text-[11px] leading-tight ${panel === "ask" ? "text-white/80" : "text-[var(--ink-soft)]"}`}>{tx.raw("k104")}</span>
           </span>
         </button>
       </div>
@@ -465,8 +465,8 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
           {brief.qa.length === 0 && !asking && (
             <div className="flex flex-col items-center gap-1 py-1 text-center">
               <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={88} height={88} className="h-[88px] w-[88px]" />
-              <p className="text-[13px] font-semibold text-[var(--ink)]">สวัสดีครับ ถามอะไรเกี่ยวกับบริษัทได้เลย</p>
-              <p className="text-[12px] text-[var(--ink-soft)]">เช่น &ldquo;เดือนนี้ใครสายบ่อย&rdquo; &ldquo;สระ HS2 เสียกี่ครั้ง&rdquo; &ldquo;งานไหนเลยกำหนด&rdquo;</p>
+              <p className="text-[13px] font-semibold text-[var(--ink)]">{tx.raw("k105")}</p>
+              <p className="text-[12px] text-[var(--ink-soft)]">{tx.raw("k106")}</p>
             </div>
           )}
           {brief.qa.map((x, i) => (
@@ -479,7 +479,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
                 <div className="min-w-0 max-w-[90%] rounded-2xl rounded-tl-md border border-[var(--line)] bg-white px-3 py-2">
                   <AiText text={x.a} />
                   {(x.sources?.length ?? 0) > 0 && (
-                    <p className="mt-1.5 border-t border-[var(--line)] pt-1 text-[11px] text-[var(--ink-soft)]">ค้นจาก: {x.sources!.map((s) => SOURCE_LABEL[s] ?? s).join(" · ")}</p>
+                    <p className="mt-1.5 border-t border-[var(--line)] pt-1 text-[11px] text-[var(--ink-soft)]">{tx.raw("k107")}{x.sources!.map((s) => SOURCE_LABEL[s] ?? s).join(" · ")}</p>
                   )}
                 </div>
               </div>
@@ -491,9 +491,7 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
                 <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-[var(--brand-navy)] px-3 py-2 text-white opacity-80">{asking}</p>
               </div>
               <div className="flex items-center gap-2 text-[12px] text-[var(--ink-soft)]">
-                <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={40} height={40} className="sb-think h-10 w-10 shrink-0" />
-                กำลังค้นข้อมูลและตอบ ~10 วินาที
-              </div>
+                <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={40} height={40} className="sb-think h-10 w-10 shrink-0" />{tx.raw("k108")}</div>
             </div>
           )}
           <form
@@ -509,13 +507,12 @@ export function BossBriefCard({ topic, onJumpToPost }: { topic: ReportTopic; onJ
               if (!r) setQuestion(q);
             }}
           >
-            <input id="boss-brief-ask" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="ถามอะไรก็ได้ เช่น เดือนนี้ใครสายบ่อย, สระ HS2 เสียกี่ครั้ง"
+            <input id="boss-brief-ask" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={tx.raw("k109")}
               className="min-w-0 flex-1 rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-sm outline-none [@media(pointer:coarse)]:text-base" />
             <button type="submit" disabled={busy || !question.trim()} className="flex items-center gap-1 rounded-full bg-[var(--brand-navy)] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} ถาม
-            </button>
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}{tx.raw("k110")}</button>
           </form>
-          <p className="text-[11px] text-[var(--ink-soft)]">ตอบจากข้อมูลทั้งบริษัท: รายงานทุกห้อง แชทกลุ่ม งาน ใบซ่อม สั่งซื้อ คำขอเงิน ลงเวลา ลา เงินเดือน คะแนน (ไม่อ่านแชทส่วนตัว) · ถาม 1 ครั้ง ≈ ฿1–3</p>
+          <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k111")}</p>
         </div>
       )}
       {panel === "settings" && <SettingsPanel view={view} topicId={topic.id} busy={busy} post={post} close={() => setPanel("none")} />}
@@ -540,6 +537,7 @@ function SettingsPanel({
   post: (b: Record<string, unknown>) => Promise<unknown>;
   close: () => void;
 }) {
+  const tx = useFeedUiTx();
   const planMax = view.usage.planMaxThb ?? 5000;
   const [cap, setCap] = useState(String(Math.min(view.settings.monthlyCapThb, planMax)));
   const [sum, setSum] = useState(view.settings.detailModel);
@@ -555,85 +553,76 @@ function SettingsPanel({
   return (
     <div className="flex flex-col gap-2.5 border-t border-[var(--line)] bg-[var(--bg-soft)] px-3 py-3 text-[13px] text-[var(--ink)] sm:px-4" data-testid="boss-brief-settings">
       <div className="flex items-center justify-between">
-        <b className="text-[14px]">ตั้งค่าสรุปให้ Boss</b>
-        <button type="button" onClick={close} aria-label="ปิด" className="rounded-full p-1 hover:bg-white"><X className="h-4 w-4" /></button>
+        <b className="text-[14px]">{tx.raw("k112")}</b>
+        <button type="button" onClick={close} aria-label={tx.raw("k5")} className="rounded-full p-1 hover:bg-white"><X className="h-4 w-4" /></button>
       </div>
 
       <div className={section}>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">ห้องนี้</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">{tx.raw("k113")}</p>
         <div className="flex items-center gap-3">
-          <span className="min-w-0 flex-1">
-            สรุปห้องนี้ให้ฉันหลังปิดรอบ
-            <span className="block text-xs text-[var(--ink-soft)]">{view.roundsWithTopics.map((r) => `${r.label} ${r.time}`).join(" · ")} · ขึ้นหลังปิดรอบ 5 นาที แจ้งเตือนในแอป</span>
+          <span className="min-w-0 flex-1">{tx.raw("k114")}<span className="block text-xs text-[var(--ink-soft)]">{view.roundsWithTopics.map((r) => `${r.label} ${r.time}`).join(" · ")}{tx.raw("k115")}</span>
           </span>
           <button type="button" disabled={busy} onClick={() => post({ action: "toggleRoom", topicId, on: false })}
-            className="shrink-0 rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] disabled:opacity-50">
-            ปิดสรุปห้องนี้
-          </button>
+            className="shrink-0 rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] disabled:opacity-50">{tx.raw("k116")}</button>
         </div>
       </div>
 
       <div className={section}>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">ค่า AI ของบริษัท (รวมทุกห้อง{otherRooms > 0 ? ` · เปิดอยู่อีก ${otherRooms} ห้อง` : ""})</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">{tx.raw("k117")}{otherRooms > 0 ? tx("k118", { p0: String(otherRooms) }) : ""})</p>
         <div className="flex items-baseline justify-between gap-2">
-          <span>เดือนนี้ใช้ไป <b className="text-[18px] tabular-nums">฿{baht(view.usage.thb)}</b> <span className="text-xs text-[var(--ink-soft)]">({view.usage.calls} ครั้ง)</span></span>
-          <span className="text-xs tabular-nums text-[var(--ink-soft)]">เพดาน ฿{view.usage.capThb.toLocaleString("th-TH")}</span>
+          <span>{tx.raw("k119")}<b className="text-[18px] tabular-nums">฿{baht(view.usage.thb)}</b> <span className="text-xs text-[var(--ink-soft)]">({view.usage.calls}{tx.raw("k120")}</span></span>
+          <span className="text-xs tabular-nums text-[var(--ink-soft)]">{tx.raw("k121")}{view.usage.capThb.toLocaleString("th-TH")}</span>
         </div>
         {/* ยอดจริงจาก OpenAI (13/11/2569 "อยากได้ตัวเลขจริง") — เพดานยึดค่าที่สูงกว่าระหว่างยอดจริงกับยอดที่ระบบนับเอง */}
         <div className="grid gap-0.5 rounded-md bg-[var(--bg-soft)] px-2.5 py-1.5 text-[11.5px] text-[var(--ink-soft)]">
           {view.usage.actualUsd !== undefined ? (
-            <span>
-              ยอดจริงจาก OpenAI: <b className="tabular-nums text-[var(--ink)]">${view.usage.actualUsd.toFixed(2)}</b> (≈ ฿{baht(view.usage.actualUsd * 36)}) · อัปเดต{" "}
+            <span>{tx.raw("k122")}<b className="tabular-nums text-[var(--ink)]">${view.usage.actualUsd.toFixed(2)}</b> (≈ ฿{baht(view.usage.actualUsd * 36)}{tx.raw("k123")}{" "}
               {new Date(view.usage.actualSyncedAt!).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
             </span>
           ) : (
-            <span>ยอดจริงจาก OpenAI: ยังไม่ได้เชื่อม (ผู้ให้บริการตั้งค่า)</span>
+            <span>{tx.raw("k124")}</span>
           )}
-          <span>ระบบนับเอง (รวมวันนี้): <b className="tabular-nums text-[var(--ink)]">฿{baht(view.usage.trackedThb ?? view.usage.thb)}</b> · เพดานใช้ตัวเลขที่สูงกว่า</span>
+          <span>{tx.raw("k125")}<b className="tabular-nums text-[var(--ink)]">฿{baht(view.usage.trackedThb ?? view.usage.thb)}</b>{tx.raw("k126")}</span>
         </div>
         <span className="block h-2 overflow-hidden rounded-full bg-[var(--line)]">
           <span className="block h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: pct >= 90 ? DOT.red : pct >= 70 ? DOT.yellow : "var(--brand-navy)" }} />
         </span>
         <label className="flex items-center justify-between gap-3 pt-1">
-          <span>
-            เพดานต่อเดือน (บาท)
-            <span className="block text-[11px] text-[var(--ink-soft)]">ตั้งได้ไม่เกิน ฿{planMax.toLocaleString("th-TH")} ตามแพ็กเกจ · ถึงแล้ว AI หยุดย่อ แต่ยังนับประเภทและสีให้</span>
+          <span>{tx.raw("k127")}<span className="block text-[11px] text-[var(--ink-soft)]">{tx.raw("k128")}{planMax.toLocaleString("th-TH")}{tx.raw("k129")}</span>
           </span>
           <input id="boss-brief-cap" inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value.replace(/\D/g, "").slice(0, 5))}
             className={`${box} w-24 shrink-0 text-right ${overMax ? "border-[var(--chart-red)]" : ""}`} />
         </label>
-        {overMax && <p className="text-xs" style={{ color: DOT.red }}>เกินที่แพ็กเกจให้ จะบันทึกเป็น ฿{planMax.toLocaleString("th-TH")}</p>}
-        <p className="text-[11px] text-[var(--ink-soft)]">ประมาณการ (รุ่นกลาง): สรุป 1 รอบ ≈ ฿0.6–1.2 · ถาม AI 1 ครั้ง ≈ ฿0.3–0.5 → เช้า+เย็นทุกวัน ≈ ฿40–70/เดือน</p>
+        {overMax && <p className="text-xs" style={{ color: DOT.red }}>{tx.raw("k130")}{planMax.toLocaleString("th-TH")}</p>}
+        <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k131")}</p>
       </div>
 
       <div className={section}>
         <button type="button" onClick={() => setAdvanced(!advanced)} className="flex items-center justify-between text-left">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">ขั้นสูง · รุ่น AI</span>
-          <span className="text-xs text-[var(--brand-navy)]">{advanced ? "ซ่อน" : "แสดง"}</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-soft)]">{tx.raw("k132")}</span>
+          <span className="text-xs text-[var(--brand-navy)]">{advanced ? tx.raw("k133") : tx.raw("k134")}</span>
         </button>
         {advanced && (
           <>
-            <label className="flex items-center justify-between gap-3">สรุปหลังปิดรอบ
-              <select id="boss-brief-sum" value={sum} onChange={(e) => setSum(e.target.value)} className={box}>
+            <label className="flex items-center justify-between gap-3">{tx.raw("k135")}<select id="boss-brief-sum" value={sum} onChange={(e) => setSum(e.target.value)} className={box}>
                 {Object.entries(MODEL_PRICES_USD).map(([id, m]) => <option key={id} value={id}>{m.label}</option>)}
               </select>
             </label>
-            <label className="flex items-center justify-between gap-3">ตอบคำถาม
-              <select id="boss-brief-askm" value={ask} onChange={(e) => setAsk(e.target.value)} className={box}>
+            <label className="flex items-center justify-between gap-3">{tx.raw("k136")}<select id="boss-brief-askm" value={ask} onChange={(e) => setAsk(e.target.value)} className={box}>
                 {Object.entries(MODEL_PRICES_USD).map(([id, m]) => <option key={id} value={id}>{m.label}</option>)}
               </select>
             </label>
-            <p className="text-[11px] text-[var(--ink-soft)]">ค่าเริ่มต้น (กลาง) คุ้มสุด: สรุป 1 รอบ ≈ ฿0.6–1.2 · ถาม 1 ครั้ง ≈ ฿0.3–0.5 · รุ่นแม่นที่สุดแพงขึ้นราว 2 เท่า · รุ่นประหยัดถูกมากแต่ตอบตื้นกว่า</p>
+            <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k137")}</p>
           </>
         )}
       </div>
 
       <div className="flex items-center justify-end gap-2">
         {/* 15/11/2569 หน้าตั้งค่า AI รวมทุกอย่าง (ห้องทั้งหมด ใช้เงินแยกประเภท/รายวัน ประวัติ ผู้ช่วย) */}
-        <a href="/ai-settings" className="mr-auto text-xs font-medium text-[var(--brand-navy)] hover:underline">ตั้งค่า AI ทั้งหมด ›</a>
-        <button type="button" onClick={close} className="rounded-full px-3 py-1.5 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)]">ยกเลิก</button>
-        <button type="button" disabled={busy || !dirty} onClick={async () => { const r = await post({ action: "settings", monthlyCapThb: Math.min(capNum, planMax), detailModel: sum, askModel: ask }); if (r) { toast.success("บันทึกแล้ว"); close(); } }}
-          className="rounded-full bg-[var(--brand-navy)] px-4 py-1.5 text-xs font-medium text-white disabled:opacity-50">บันทึก</button>
+        <a href="/ai-settings" className="mr-auto text-xs font-medium text-[var(--brand-navy)] hover:underline">{tx.raw("k138")}</a>
+        <button type="button" onClick={close} className="rounded-full px-3 py-1.5 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)]">{tx.raw("k139")}</button>
+        <button type="button" disabled={busy || !dirty} onClick={async () => { const r = await post({ action: "settings", monthlyCapThb: Math.min(capNum, planMax), detailModel: sum, askModel: ask }); if (r) { toast.success(tx.raw("k140")); close(); } }}
+          className="rounded-full bg-[var(--brand-navy)] px-4 py-1.5 text-xs font-medium text-white disabled:opacity-50">{tx.raw("k141")}</button>
       </div>
     </div>
   );

@@ -824,5 +824,12 @@
   "แก้ไข": "Edit",
   "อนุมัติแล้ว": "Approved",
   "ต่างกันรายคน": "differs per person",
-  "แก้ไขความเห็นแล้ว": "Comment updated"
+  "แก้ไขความเห็นแล้ว": "Comment updated",
+  "รอคุณ": "Waiting for you",
+  "ค้าง": "Pending",
+  "ปัญหา": "Problem",
+  "มีปัญหา": "Has a problem",
+  "มีเรื่องต้องตาม": "Needs follow-up",
+  "ไม่มีอะไรติด": "Nothing blocking",
+  "30 วันล่าสุด": "Last 30 days"
 }
