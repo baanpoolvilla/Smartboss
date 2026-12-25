@@ -13,7 +13,6 @@ import { useRun } from "./use-run";
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
-import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงเทพ", "กรุงไทย", "กรุงศรีอยุธยา", "ทหารไทยธนชาต (ttb)", "ออมสิน", "ธ.ก.ส.", "ยูโอบี", "ซีไอเอ็มบี", "เกียรตินาคินภัทร", "แลนด์ แอนด์ เฮ้าส์", "อื่นๆ"];
 
 /** 1. เงินเดือน — ตั้ง/ขึ้นเงินเดือน (มีวันมีผล เก็บประวัติ) */
@@ -106,7 +105,6 @@ export function ProfileSection({
   /** บริษัทเปิดเบี้ยขยัน — ขั้นที่ตั้งไว้ + ขั้นรอบล่าสุดที่จ่ายผ่านระบบแล้ว (มี = ช่องยกมาไม่มีผล) */
   diligence?: { steps: number[]; lastPaid: { amount: number; period: string } | null };
 }) {
-  const tr = useOfficeUiTx();
   const tx = useTranslations("people.ui");
   const txa = useHrUiTx();
   const ceo = useCeoTitle();
@@ -148,7 +146,7 @@ export function ProfileSection({
                 {BANKS.map((b) => <option key={b} value={b}>{txa.label(b)}</option>)}
               </select>
               {bankIsOther && (
-                <input aria-label={tx.raw("k281")} className={field} value={v.bankName === "อื่นๆ" ? "" : v.bankName} onChange={(e) => set({ bankName: e.target.value || tr.raw("k651") })} placeholder={tx.raw("k282")} />
+                <input aria-label={tx.raw("k281")} className={field} value={v.bankName === "อื่นๆ" ? "" : v.bankName} onChange={(e) => set({ bankName: e.target.value || "อื่นๆ" })} placeholder={tx.raw("k282")} />
               )}
             </label>
             <label className={label}>
@@ -177,7 +175,7 @@ export function ProfileSection({
         {v.ssoExempt && (
           <label className={label}>
             <span className={labelText}>{tx.raw("k294")}</span>
-            <select className={field} value={["อายุเกิน 60 ปีตอนเริ่มงาน", "กรรมการ/เจ้าของ (ไม่ใช่ลูกจ้าง)", "แรงงานต่างด้าวที่ได้รับยกเว้น"].includes(v.ssoExemptReason) ? v.ssoExemptReason : v.ssoExemptReason ? tr.raw("k652") : ""} onChange={(e) => set({ ssoExemptReason: e.target.value === "อื่น" ? " " : e.target.value })}>
+            <select className={field} value={["อายุเกิน 60 ปีตอนเริ่มงาน", "กรรมการ/เจ้าของ (ไม่ใช่ลูกจ้าง)", "แรงงานต่างด้าวที่ได้รับยกเว้น"].includes(v.ssoExemptReason) ? v.ssoExemptReason : v.ssoExemptReason ? "อื่น" : ""} onChange={(e) => set({ ssoExemptReason: e.target.value === "อื่น" ? " " : e.target.value })}>
               <option value="">{tx.raw("k280")}</option>
               <option value="อายุเกิน 60 ปีตอนเริ่มงาน">{tx.raw("k526")}</option>
               <option value="กรรมการ/เจ้าของ (ไม่ใช่ลูกจ้าง)">{tx.raw("k527")}</option>
