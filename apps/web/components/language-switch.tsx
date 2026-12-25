@@ -1,6 +1,6 @@
 "use client";
 
-import { LOCALE_COOKIE, type Locale } from "@/lib/i18n";
+import { LOCALE_COOKIE, type Locale } from "@/lib/i18n-locale";
 
 /** สลับภาษา — จำในเครื่องนี้ 1 ปี แล้วโหลดหน้าใหม่ */
 export function LanguageSwitch({ locale }: { locale: Locale }) {

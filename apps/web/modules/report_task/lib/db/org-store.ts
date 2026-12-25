@@ -50,6 +50,14 @@ export async function readStore<T>(orgId: string, key: string): Promise<StoreRea
 }
 
 /**
+ * หลายคีย์เล็กของบริษัทเดียวในคิวรีเดียว — คืนเฉพาะคีย์ที่มีแถว (ก้อนใหญ่ใช้ readStore ซึ่งจำไว้ในหน่วยความจำ)
+ */
+export async function readStores(orgId: string, keys: string[]): Promise<Map<string, unknown>> {
+  const rows = await prisma.reportTaskStore.findMany({ where: { orgId, key: { in: keys } }, select: { key: true, data: true } });
+  return new Map(rows.map((r) => [r.key, r.data]));
+}
+
+/**
  * คีย์ก้อนใหญ่ (หลายร้อย KB – หลาย MB) — จำก้อนล่าสุดไว้ในโปรเซส ถามฐานข้อมูลแค่ version + updated_at
  *
  * prod 20/11/2569 (หลัง 81ab6c9 แล้ว): คิวรีช้า ≥300ms วันละ ~4,800 ครั้ง ตัวที่เยอะสุดคือ ReportTaskStore.findUnique

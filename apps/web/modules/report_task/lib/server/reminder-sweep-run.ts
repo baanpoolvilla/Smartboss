@@ -2,15 +2,13 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { createStoreIfAbsent, readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
+import { createStoreIfAbsent, readStore, readStores, writeStore } from "@/modules/report_task/lib/db/org-store";
 import { readTasksCached } from "@/modules/report_task/lib/db/task-cache";
 import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
 import { computeServerReminders } from "@/modules/report_task/lib/reminder-server";
 import { loadReminderDirectory } from "@/modules/report_task/lib/server/reminder-directory";
 import { effectiveRoundsOf } from "@/modules/report_task/lib/submission-rounds";
 import { nextReminderAt } from "@/modules/report_task/lib/reminder-next";
-import { listOutingEvents } from "@/modules/report_task/lib/db/workforce-calendar";
-import { buildDateExemptions } from "@/modules/report_task/lib/report-feed-exemptions";
 import { todayIso } from "@/modules/report_task/lib/now";
 import { normalizeEarlySubmitDays } from "@/modules/report_task/lib/submission-rounds";
 import { defaultReminderSettings, type ReminderSettings } from "@/modules/report_task/store/reminder-settings-store";
@@ -24,6 +22,7 @@ const NOTIFICATIONS_KEY = "notifications";
 const MEETINGS_KEY = "meetings";
 const TODOS_KEY = "todos";
 const REPORT_FEED_KEY = "report-feed";
+const EARLY_DAYS_KEY = "report-early-submit-days";
 // Dedup keys accumulate roughly one per (task × lead-day) and (person × room
 // × day × lead) — capped so a company running this for years doesn't grow
 // the row unbounded. Old keys aging out just means a years-old task/day
@@ -38,15 +37,17 @@ const MAX_SENT_KEYS = 20_000;
  */
 export async function runReminderSweep(orgId: string, actorId: string | null) {
   const startedAt = Date.now();
-  const [{ data: settingsRaw }, { tasks }, { data: meetings }, { data: todos }, { data: reportFeed }, { data: earlyRaw }] = await Promise.all([
-    readStore<ReminderSettings>(orgId, SETTINGS_KEY),
+  // คีย์เล็กอ่านรวมคิวรีเดียว — cron ไล่ทีละบริษัทเป็นหมื่น ทุกรอบที่ไปกลับฐานข้อมูลต้องต่อคิวกับคำขอหน้าเว็บ
+  const [stores, { tasks }, { data: reportFeed }] = await Promise.all([
+    readStores(orgId, [SETTINGS_KEY, MEETINGS_KEY, TODOS_KEY, EARLY_DAYS_KEY]),
     // งานทั้งบริษัท + ฟีดรายงาน: ใช้ชุดที่จำไว้ถ้าไม่มีใครแก้ (task-cache.ts / store-cached-read.ts · 10/11/2569)
     readTasksCached(orgId),
-    readStore<CalendarEvent[]>(orgId, MEETINGS_KEY),
-    readStore<TodoItem[]>(orgId, TODOS_KEY),
     readStoreCached<{ topics: ReportTopic[]; posts: ReportPost[]; albums: ReportAlbum[]; submitterGroups?: SubmitterGroup[] }>(orgId, REPORT_FEED_KEY),
-    readStore<unknown>(orgId, "report-early-submit-days"),
   ]);
+  const settingsRaw = stores.get(SETTINGS_KEY) as ReminderSettings | undefined;
+  const meetings = stores.get(MEETINGS_KEY) as CalendarEvent[] | undefined;
+  const todos = stores.get(TODOS_KEY) as TodoItem[] | undefined;
+  const earlyRaw = stores.get(EARLY_DAYS_KEY);
   // Merged field-by-field, not a plain `?? default` — a row saved before
   // `task.leadMinutes`/`todo` existed on ReminderSettings only has the old
   // shape (`task.leadDays`, no `todo` key at all), and computeReminders reads
@@ -68,13 +69,8 @@ export async function runReminderSweep(orgId: string, actorId: string | null) {
   // มีห้องที่มีรอบส่งและเปิดเตือน = โหลดรายชื่อจริง + คนที่ได้หยุดวันนี้ (lib/reminder-server.ts)
   const reportRooms = settings.report.enabled && (reportFeed?.topics ?? []).some((t) => effectiveRoundsOf(t).length > 0);
   const people = reportRooms ? await loadReminderDirectory(orgId, today) : null;
-  // ไม่มีห้อง: ประชุมฯลฯ คิดเหมือนเดิม — วันหยุดพิเศษบริษัทของวันนี้ยังอ่านแบบเดิม
-  const outings = people ? [] : await listOutingEvents(orgId, today, today).catch(() => []);
-  const exemptions =
-    people?.exemptions ??
-    (outings.length > 0
-      ? buildDateExemptions([], [], { pickedDates: {}, rules: [], ruleExceptions: {} }, 0, false, [], outings)
-      : undefined);
+  // วันหยุด/วันลาใช้กับการเตือนรีพอตอย่างเดียว (reminder-sweep.ts pendingToday) — ไม่มีห้องที่ต้องเตือน = ไม่ต้องอ่าน
+  const exemptions = people?.exemptions;
 
   const { data: sentLog, version: sentVersion } = await readStore<string[]>(orgId, SENT_LOG_KEY);
   const alreadySent = new Set(sentLog ?? []);

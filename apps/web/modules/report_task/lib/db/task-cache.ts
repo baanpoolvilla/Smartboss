@@ -13,7 +13,7 @@ import { readTasks, readTasksVersion, type TaskCollection } from "@/modules/repo
  * และเก็บชุดที่อ่านไว้ใต้เลขรุ่นที่อ่าน "ก่อน" อ่านงาน — ถ้ามีการเขียนแทรกระหว่างนั้น เลขรุ่นจะไม่ตรงในรอบหน้า → อ่านใหม่
  * ส่งสำเนาออกไปทุกครั้ง ผู้เรียกแก้ข้อมูลที่ได้ไปได้ (ตัวหักคะแนนแก้แล้วบันทึกกลับ) โดยไม่กระทบชุดที่จำไว้
  */
-type Entry = { version: number; tasks: TaskCollection["tasks"]; json?: string[] };
+type Entry = { version: number; tasks: TaskCollection["tasks"]; json?: string[]; bytes?: Buffer };
 const g = globalThis as unknown as { __taskCache?: Map<string, Entry> };
 const cache = (g.__taskCache ??= new LruMap(300));
 /** กำลังอ่านอยู่ — เอาออกทันทีที่อ่านเสร็จ (ไม่ถือ Promise ของคำขอค้างไว้) */
@@ -61,10 +61,24 @@ export async function readTasksCached(orgId: string): Promise<TaskCollection> {
  * งานที่ไม่มีใครแก้ไม่ต้องอ่านทุกแถวและแปลงเป็น JSON ใหม่ทุกครั้งที่มีคนเปิดหน้า · bodyFor คัดงานที่ผู้ขอเห็นได้ทุกคำขอ ไม่จำผลไว้
  * เลขรุ่นที่ส่งออกคือเลขที่อ่าน "ก่อน" อ่านงาน — ข้อมูลใหม่กว่าเลขได้ แต่เก่ากว่าเลขไม่ได้ (บันทึกกลับจะไม่ทับของคนอื่น)
  */
-export async function readTasksJson(
-  orgId: string,
-): Promise<{ version: number; bodyFor: (visible: (task: TaskCollection["tasks"][number]) => boolean) => string }> {
+export async function readTasksJson(orgId: string): Promise<{
+  version: number;
+  bodyFor: (visible: (task: TaskCollection["tasks"][number]) => boolean) => string;
+  /** เนื้อหาเดียวกับ bodyFor เป็นไบต์ UTF-8 — คนที่เห็นครบทุกใบใช้ชุดที่แปลงไว้แล้วร่วมกันต่อรุ่น */
+  bytesFor: (visible: (task: TaskCollection["tasks"][number]) => boolean) => Buffer<ArrayBuffer>;
+}> {
   const { version, entry, json } = await currentEntry(orgId);
   const { tasks } = entry;
-  return { version, bodyFor: (visible) => `[${json.filter((_, i) => visible(tasks[i]!)).join(",")}]` };
+  const bodyFor = (visible: (task: TaskCollection["tasks"][number]) => boolean) => `[${json.filter((_, i) => visible(tasks[i]!)).join(",")}]`;
+  return {
+    version,
+    bodyFor,
+    // บริษัทใหญ่ ~19 MB: แปลงข้อความเป็นไบต์ใหม่ทุกคำขอคือเวลาส่วนใหญ่ของเส้นนี้ (วัด 25/12/2569)
+    bytesFor: (visible) => {
+      let all = true;
+      const shown = json.filter((_, i) => visible(tasks[i]!) || (all = false));
+      if (all) return (entry.bytes ??= Buffer.from(`[${shown.join(",")}]`)) as Buffer<ArrayBuffer>;
+      return Buffer.from(`[${shown.join(",")}]`) as Buffer<ArrayBuffer>;
+    },
+  };
 }

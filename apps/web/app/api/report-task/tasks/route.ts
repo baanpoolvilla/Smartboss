@@ -74,10 +74,10 @@ async function putTasks(request: NextRequest) {
 
 export async function GET() {
   const session = await requireOrg();
-  const [{ version, bodyFor }, boss] = await Promise.all([readTasksJson(session.orgId), isDirectoryOwner(session.orgId, session.userId)]);
+  const [{ version, bytesFor }, boss] = await Promise.all([readTasksJson(session.orgId), isDirectoryOwner(session.orgId, session.userId)]);
   // งานส่วนตัวของคนอื่นไม่ส่งออกไปเลย (personal-task.ts) — ซ่อนแค่ในหน้าจอยังเปิด DevTools อ่านได้
   // ฝั่งบันทึก (writeTasks) รู้ว่าเครื่องนี้ไม่มีงานพวกนี้ จึงไม่ลบทิ้ง · Boss (เจ้าของบริษัท) ได้ครบทุกงาน (10/11/2569)
-  const body = bodyFor((t) => boss || !isOthersPersonalTask(t, session.userId));
+  const body = bytesFor((t) => boss || !isOthersPersonalTask(t, session.userId));
   // บริษัทที่ยังไม่เคยบันทึก = ยังไม่มีงาน — คืนอาร์เรย์ว่าง ไม่ใช่ข้อมูลตัวอย่าง
   // (ต้นฉบับ seed ข้อมูลสาธิตให้ ซึ่งใช้กับบริษัทลูกค้าจริงไม่ได้)
   return new Response(body, {

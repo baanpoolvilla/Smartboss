@@ -33,3 +33,11 @@ test("th.json กับ en.json มีคีย์ชุดเดียวกั
   const keys = (o: object, prefix = ""): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? keys(v, `${prefix}${k}.`) : [prefix + k])).sort();
   assert.deepEqual(keys(messagesFor("en")), keys(messagesFor("th")));
 });
+
+test("พจนานุกรมฝั่ง client (ฝังในชุด JavaScript) ตรงกับชุดฝั่ง server ยกเว้น people.page", async () => {
+  for (const locale of ["th", "en"] as const) {
+    const { clientMessages } = locale === "th" ? await import("../../lib/i18n-client-th") : await import("../../lib/i18n-client-en");
+    const all = messagesFor(locale);
+    assert.deepStrictEqual(clientMessages, { ...all, people: { ui: all.people.ui } });
+  }
+});
