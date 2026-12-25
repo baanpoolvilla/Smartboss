@@ -82,6 +82,8 @@ export function buildFirstScreen({ data, topicId, bare, userId, users, departmen
         images: images.slice(0, MAX_IMAGES).map((i) => ({ id: i.id, url: i.url, mime: i.mime, name: i.name })),
         imagesMore: Math.max(0, images.length - MAX_IMAGES),
         replyCount: p.replies.length,
+        replyNames: [...new Set(p.replies.flatMap((r) => users.find((u) => u.id === r.authorId)?.name || []))],
+        reacted: Object.values(p.reactions ?? {}).some((by) => by.length > 0) || (p.stickerReactions?.length ?? 0) > 0,
         lastReply: replyView(p.replies.at(-1)),
       };
     };

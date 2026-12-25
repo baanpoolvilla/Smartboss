@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import { MessageSquare } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 import { useFeedThumbs } from "@/modules/report_task/components/report-feed/feed-thumbs";
 import { NewMessagesDivider } from "@/modules/report_task/components/report-feed/report-new-divider";
 import { feedImageSrc } from "@/modules/report_task/lib/feed-image";
@@ -56,6 +57,10 @@ export function FirstScreenView({ screen }: { screen: FirstScreen }) {
 
 function Card({ post, eager }: { post: FirstScreenPost; eager: boolean }) {
   const en = useLocale() === "en";
+  const tx = useReportFeedTx();
+  const shown = post.replyNames.slice(0, 2);
+  const extra = post.replyNames.length - shown.length;
+  const who = extra > 0 ? tx("k6", { p0: shown.join(", "), p1: String(extra) }) : shown.join(tx.raw("k7"));
   return (
     <div className={cn("shrink-0 rounded-xl sm:rounded-2xl border border-[var(--line)] bg-[var(--bg)] px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-sm", post.unread && "ring-2 ring-[var(--danger)]/65 ring-offset-0")}>
       <div className="flex items-start gap-2.5 sm:gap-4">
@@ -105,17 +110,22 @@ function Card({ post, eager }: { post: FirstScreenPost; eager: boolean }) {
           )}
         </div>
       )}
+      {post.reacted && (
+        <div className="pl-[46px] sm:pl-14 pt-3">
+          <div className="h-8" />
+        </div>
+      )}
       <div className="space-y-3 pt-3 mt-3 border-t border-[var(--line)]">
         {post.lastReply && (
           <div className="ml-1 border-l border-[var(--line)] pl-3 sm:pl-4">
-            {post.replyCount > 1 && <p className="mb-1.5 text-xs font-medium">{post.replyCount}</p>}
+            {post.replyCount > 1 && <p className="mb-1.5 text-xs font-medium text-[#4752c4]">{tx("k9", { p0: String(post.replyCount), p1: String(who) })}</p>}
             <div className="flex items-start gap-2 sm:gap-3">
               <Avatar className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 mt-0.5">
                 <AvatarImage src={post.lastReply.authorAvatarUrl} alt={post.lastReply.authorName} />
                 <AvatarFallback className="text-[11px] sm:text-xs bg-[var(--bg-soft)]">{post.lastReply.authorInitials}</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1 rounded-lg sm:rounded-xl px-2 py-1.5 sm:px-2.5 sm:py-2 border border-[var(--line)] bg-white">
-                <p className="text-sm sm:text-[15px] font-semibold">
+                <p className="text-sm sm:text-[15px] font-semibold [@media(hover:none)]:flex [@media(hover:none)]:min-h-[37px] [@media(hover:none)]:items-center [@media(hover:none)]:gap-1">
                   {post.lastReply.authorName} <span className="text-xs font-normal text-[var(--ink-soft)]">· {post.lastReply.time}</span>
                 </p>
                 <p className="text-sm sm:text-[15px] break-words whitespace-pre-wrap">{renderRichBulletText(post.lastReply.body)}</p>

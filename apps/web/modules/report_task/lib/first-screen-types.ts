@@ -17,6 +17,10 @@ export interface FirstScreenPost {
   images: { id: string; url?: string; mime?: string; name: string }[];
   imagesMore: number;
   replyCount: number;
+  /** ชื่อคนตอบตามลำดับ (ไม่ซ้ำ) สำหรับบรรทัด "การตอบกลับ N รายการ จาก …" */
+  replyNames: string[];
+  /** มีแถวรีแอคชัน/สติกเกอร์ — จองที่ไว้ให้การ์ดสูงเท่าของจริง */
+  reacted: boolean;
   lastReply?: { authorName: string; authorInitials: string; authorAvatarUrl?: string; time: string; body: string };
 }
 
