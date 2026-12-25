@@ -90,17 +90,23 @@ web_wait_healthy() { # พอร์ต ช่อง วินาที
 
 # ลองเปิดรุ่นใหม่ที่พอร์ตสำรองก่อนแตะของจริง — SMARTBOSS_PREFLIGHT ปิดงานเบื้องหลัง (คิว ตัววัด)
 web_preflight() { # ช่อง พอร์ต
-  local pid rc=0
+  local rc=0
   (
     cd "$WEB" && NEXT_DIST_DIR=$1 SMARTBOSS_PREFLIGHT=1 QUEUE_BULL=0 ALERT_EMAIL_TO= SENTRY_DSN= TZ=Asia/Bangkok \
       exec node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$2"
-  ) &
-  pid=$!
+  ) 9>&- &
+  PREFLIGHT_PID=$!
   web_wait_healthy "$2" "$1" "${PREFLIGHT_TIMEOUT:-60}" || rc=1
-  kill -0 "$pid" 2>/dev/null || rc=1 # ตายไปแล้ว = ที่ตอบคือโปรเซสอื่นที่ครองพอร์ตอยู่
-  kill "$pid" 2>/dev/null || true
-  wait "$pid" 2>/dev/null || true
+  kill -0 "$PREFLIGHT_PID" 2>/dev/null || rc=1 # ตายไปแล้ว = ที่ตอบคือโปรเซสอื่นที่ครองพอร์ตอยู่
+  web_stop_preflight
   return "$rc"
+}
+
+web_stop_preflight() {
+  [ -n "${PREFLIGHT_PID:-}" ] || return 0
+  kill "$PREFLIGHT_PID" 2>/dev/null || true
+  wait "$PREFLIGHT_PID" 2>/dev/null || true
+  PREFLIGHT_PID=
 }
 
 # dist/ ของบริการฝั่งหลังถูก build ทับที่เดิม — เก็บสำเนาไว้คืนเมื่อปล่อยรุ่นไม่สำเร็จ

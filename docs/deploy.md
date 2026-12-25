@@ -604,6 +604,7 @@ sudo -u smartboss bash -c 'set -a; . /etc/smartboss/smartboss.env; set +a; pnpm 
 > **รอบแรกที่เปลี่ยนมาใช้แบบนี้** ต้องดึงโค้ดก่อนแล้วค่อยรัน ไม่งั้นรอบนั้นยังเป็นสคริปต์ตัวเก่า:
 > ```bash
 > cd /opt/smartboss
+> sudo -u smartboss sh -c 'git rev-parse HEAD > /var/tmp/smartboss-rollback-point'
 > sudo -u smartboss git pull --ff-only
 > sudo -u smartboss bash deploy/release.sh --no-pull
 > ```

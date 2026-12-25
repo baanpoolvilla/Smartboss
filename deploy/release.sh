@@ -24,10 +24,9 @@ fi
 if [ "$PULL" = 1 ]; then
   step "ดึงโค้ดล่าสุด"
   before=$(git rev-parse HEAD)
-  git pull --ff-only
+  git pull --ff-only 9>&-
   if [ "$(git rev-parse HEAD)" != "$before" ]; then
-    # จดรุ่นก่อนหน้าไว้ให้ rollback.sh แล้วเริ่มใหม่ด้วยสคริปต์ของรุ่นที่เพิ่งดึงมา
-    echo "$before" > /var/tmp/smartboss-rollback-point || true
+    # เริ่มใหม่ด้วยสคริปต์ของรุ่นที่เพิ่งดึงมา
     exec 9>&-
     exec bash deploy/release.sh --no-pull
   fi
@@ -45,13 +44,18 @@ fi
 # ── ออกกลางทางเมื่อไหร่ ของที่ให้บริการอยู่ต้องกลับมาครบ ──
 DIST_BACKUP=.release-prev-dist.tar
 OLD_SLOT=$(web_current_slot)
+web_point "$OLD_SLOT" # ไฟล์ชี้ค้างหลังย้อนไปโค้ดเก่า — แก้ให้ตรงกับตัวที่รันจริงก่อนเริ่ม
 NEW_SLOT=$(web_next_slot)
 STAGE=start # start → building → switched → done
 cleanup() {
   local rc=$?
+  set +e
+  trap '' INT TERM HUP PIPE # เก็บกวาดให้จบ แม้กด Ctrl-C ซ้ำหรือ SSH หลุด
+  web_stop_preflight
   case "$STAGE" in
     building) web_return_cache "$NEW_SLOT"; dist_restore "$DIST_BACKUP" ;;
-    switched) web_point "$OLD_SLOT"; dist_restore "$DIST_BACKUP" ;;
+    # สลับแล้วแต่ยังไม่ผ่านการตรวจ: ชี้กลับอย่างเดียวไม่พอ ต้องรีสตาร์ตให้ตัวที่รันตรงกับไฟล์ชี้
+    switched) web_point "$OLD_SLOT"; dist_restore "$DIST_BACKUP"; restart_all ;;
   esac
   rm -f "$DIST_BACKUP"
   return "$rc"
@@ -61,7 +65,7 @@ trap 'exit 130' INT TERM HUP
 
 step "ติดตั้ง dependency"
 # --frozen-lockfile: ถ้า lockfile ไม่ตรงกับ package.json ให้ล้มดีกว่าแอบอัปเกรดเอง
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile 9>&-
 
 step "สร้าง Prisma client ใหม่ให้ตรงกับ schema ที่เพิ่งดึงมา"
 # ⚠ ห้ามตัดขั้นนี้ออก — prisma generate ผูกไว้กับ postinstall ซึ่งจะทำงาน
@@ -94,7 +98,7 @@ step "build แพ็กเกจและบริการฝั่งหล�
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}"
 dist_snapshot "$DIST_BACKUP"
 STAGE=building
-pnpm turbo run build --filter='!@smartboss/web'
+pnpm turbo run build --filter='!@smartboss/web' 9>&-
 
 # ตรวจ migration ของ workforce **หลัง build** เพราะ wf:migrate เป็น TypeScript ที่
 # import @workforce/config ซึ่งชี้ main ไปที่ dist/ (ดู bootstrap-db.sh) — ตรวจก่อน
@@ -128,7 +132,7 @@ if grep -E '\|(failed|missing)' <<<"$audit"; then echo "⚠ ตารางข�
 step "build เว็บลง $NEW_SLOT (ตัวที่ให้บริการอยู่ $OLD_SLOT ไม่ถูกแตะ)"
 web_prepare "$NEW_SLOT"
 # ปิดแคชของ turbo: มันจำผลลัพธ์เป็น .next/** ถ้าใช้กับช่องอื่นจะได้ช่องว่างหรือเขียนทับของที่ให้บริการอยู่
-NEXT_DIST_DIR=$NEW_SLOT pnpm turbo run build --filter=@smartboss/web --only --cache=local:,remote:
+NEXT_DIST_DIR=$NEW_SLOT pnpm turbo run build --filter=@smartboss/web --only --cache=local:,remote: 9>&-
 [ -f "$WEB/$NEW_SLOT/BUILD_ID" ] || { echo "✗ build เว็บไม่ได้ผลลัพธ์ที่ $NEW_SLOT" >&2; exit 1; }
 web_keep_old_chunks "$NEW_SLOT"
 
@@ -187,6 +191,7 @@ HINT
   web_point "$OLD_SLOT"
   dist_restore "$DIST_BACKUP"
   restart_all || true # เผื่อบางบริการถูกรีสตาร์ตไปแล้ว
+  STAGE=done
   exit 1
 fi
 
@@ -217,6 +222,17 @@ if [ "$healthy" != 1 ]; then
   exit 1
 fi
 STAGE=done
+
+# จดรุ่นที่ให้บริการสำเร็จ — rollback.sh ย้อนไปรุ่นสำเร็จก่อนหน้า ไม่ใช่รุ่นที่ปล่อยไม่ผ่าน
+STATE_DIR=${STATE_DIR:-/var/tmp}
+head_sha=$(git rev-parse HEAD 2>/dev/null || true)
+live_sha=$(cat "$STATE_DIR/smartboss-live-sha" 2>/dev/null || true)
+if [ -n "$head_sha" ]; then
+  if [ -n "$live_sha" ] && [ "$live_sha" != "$head_sha" ]; then
+    echo "$live_sha" > "$STATE_DIR/smartboss-rollback-point" || true
+  fi
+  echo "$head_sha" > "$STATE_DIR/smartboss-live-sha" || true
+fi
 
 step "ติดตั้งตารางงานอัตโนมัติ (deploy/smartboss.crontab)"
 # ตารางงานอยู่ในโค้ด ไม่ได้ตั้งมือบนเครื่อง ⇒ ย้ายเครื่องแล้ว deploy ครั้งแรกก็มาครบ (ผู้ใช้ 3/11/2569)
