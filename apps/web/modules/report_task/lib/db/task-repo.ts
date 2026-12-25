@@ -6,6 +6,8 @@ import { recordPerformanceEvents, type PerformanceEventInput } from "@/lib/perfo
 import { defaultStickers } from "../../data/stickers";
 import { readStore, removeNotificationsFor } from "./org-store";
 import { removeTaskCards } from "@/modules/chat/data/task-cards";
+import { removedItems } from "../removed-items";
+import { logDeletions } from "./deletion-audit";
 import { publishToOrg } from "@/lib/realtime/server";
 import { listDirectory } from "./employee-directory";
 import type { Sticker, Task, TaskReaction } from "../../types";
@@ -253,6 +255,10 @@ export async function writeTasks(
     return ownerIdsPromise;
   }
 
+  // งานที่ถูกแก้ในรอบนี้ (ก่อน/หลัง) — หาคอมเมนต์ เช็กลิสต์ ไฟล์แนบที่ถูกลบ (TOR แถว 144)
+  const changedBefore: Task[] = [];
+  const changedAfter: Task[] = [];
+
   const result = await prisma.$transaction(async (tx) => {
     const meta = await tx.reportTaskCollection.findUnique({ where: { orgId } });
     const current = meta?.version ?? 0;
@@ -339,6 +345,11 @@ export async function writeTasks(
             data: cols,
           });
           updated += 1;
+          const prior = priorById.get(task.id);
+          if (prior) {
+            changedBefore.push(prior);
+            changedAfter.push(task);
+          }
         }
         codes[task.id] = known;
       } else {
@@ -396,6 +407,8 @@ export async function writeTasks(
     await removeNotificationsFor(orgId, { taskIds: result.removedIds });
     // การ์ดของงานนั้นในแชท (DM งานใหม่ / ห้องกลุ่ม / รอตรวจ / ขอเลื่อน) หายไปด้วย
     await removeTaskCards(orgId, result.removedIds);
+    // งานที่ลบทั้งใบลง core.data_changes อยู่แล้ว — ตรงนี้คือของข้างในงานที่ยังอยู่
+    await logDeletions(orgId, userId, "tasks", removedItems({ tasks: changedBefore }, { tasks: changedAfter }));
     const { removedIds: _removedIds, ...response } = result;
     return response;
   }

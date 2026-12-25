@@ -1,4 +1,5 @@
 import "server-only";
+import { withActor } from "@/lib/audit-actor";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@smartboss/database";
 
@@ -142,7 +143,7 @@ export async function updateSticker(
 /** เอาออกจากชุด — ไฟล์ไม่ลบ ข้อความ/คอมเมนต์ที่เคยส่งสติกเกอร์นี้ไปยังแสดงได้ */
 export async function deleteSticker(actor: ChatActor, id: string): Promise<void> {
   await requireAdmin(actor);
-  const res = await prisma.chatSticker.deleteMany({ where: { orgId: actor.orgId, id } });
+  const res = await withActor(prisma.chatSticker.deleteMany({ where: { orgId: actor.orgId, id } }));
   if (res.count === 0) throw new ChatError("ไม่พบสติกเกอร์นี้", 404);
 }
 
@@ -174,7 +175,7 @@ export async function renamePack(actor: ChatActor, id: string, name: unknown): P
 /** ลบหมวด — สติกเกอร์ในหมวดไม่หาย ย้ายไป "ทั่วไป" (ไม่มีหมวด) */
 export async function deletePack(actor: ChatActor, id: string): Promise<void> {
   await requireAdmin(actor);
-  const res = await prisma.chatStickerPack.deleteMany({ where: { orgId: actor.orgId, id } });
+  const res = await withActor(prisma.chatStickerPack.deleteMany({ where: { orgId: actor.orgId, id } }));
   if (res.count === 0) throw new ChatError("ไม่พบหมวดนี้", 404);
 }
 

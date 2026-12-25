@@ -1,4 +1,5 @@
 import "server-only";
+import { withActor } from "@/lib/audit-actor";
 import { prisma } from "@smartboss/database";
 
 import {
@@ -274,7 +275,7 @@ async function ownItem(actor: ChatActor, id: string) {
  */
 export async function deleteKeepItem(actor: ChatActor, id: string): Promise<void> {
   await ownItem(actor, id);
-  const row = await prisma.chatKeepItem.delete({ where: { id }, select: { attachment: true } });
+  const row = await withActor(prisma.chatKeepItem.delete({ where: { id }, select: { attachment: true } }));
   const att = row.attachment as ChatAttachment | null;
   if (att?.url) await deleteOrphanFiles(actor.orgId, [att.url, ...(att.thumbUrl ? [att.thumbUrl] : [])]).catch(() => {});
 }
@@ -331,7 +332,7 @@ export async function deleteCollection(actor: ChatActor, id: string): Promise<vo
   await prisma.$executeRaw`
     UPDATE chat.keep_items SET collection_ids = array_remove(collection_ids, ${id})
     WHERE org_id = ${actor.orgId} AND user_id = ${actor.userId} AND ${id} = ANY(collection_ids)`;
-  await prisma.chatKeepCollection.delete({ where: { id } });
+  await withActor(prisma.chatKeepCollection.delete({ where: { id } }));
 }
 
 // ─── ไฟล์ที่อยู่ใน Keep (ห้ามหมดอายุ/ห้ามลบ) ─────────────────────────────────────

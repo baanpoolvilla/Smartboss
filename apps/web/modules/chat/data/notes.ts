@@ -1,4 +1,5 @@
 import "server-only";
+import { withActor } from "@/lib/audit-actor";
 import { appendEditHistory } from "@/lib/edit-history";
 import { prisma } from "@smartboss/database";
 import { rateLimit } from "@smartboss/auth/ratelimit";
@@ -180,7 +181,7 @@ export async function updateNote(actor: ChatActor, noteId: string, input: { body
 export async function deleteNote(actor: ChatActor, noteId: string): Promise<void> {
   const { note, canEdit } = await noteWithAccess(actor, noteId);
   if (!canEdit) throw new ChatError("ลบได้เฉพาะคนเขียนโน้ตหรือแอดมินห้อง", 403);
-  await prisma.chatNote.delete({ where: { id: noteId } });
+  await withActor(prisma.chatNote.delete({ where: { id: noteId } }));
   if (note.messageId) {
     await prisma.chatMessage.updateMany({ where: { orgId: actor.orgId, id: note.messageId }, data: { deletedAt: new Date() } });
     await broadcastToChannel(actor.orgId, note.channelId, { type: "chat.message.deleted", channelId: note.channelId, messageId: note.messageId });
@@ -264,7 +265,7 @@ export async function deleteComment(actor: ChatActor, noteId: string, commentId:
   if (comment.authorId !== actor.userId && note.authorId !== actor.userId && !access.canManage) {
     throw new ChatError("ลบได้เฉพาะคอมเมนต์ของตัวเอง", 403);
   }
-  await prisma.chatNoteComment.delete({ where: { id: comment.id } });
+  await withActor(prisma.chatNoteComment.delete({ where: { id: comment.id } }));
   await broadcastToChannel(actor.orgId, note.channelId, { type: "chat.note", channelId: note.channelId, noteId });
 }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { withActor } from "@/lib/audit-actor";
 import { prisma } from "@smartboss/database";
 import {
   DEFAULT_BENCHMARKS,
@@ -91,7 +92,7 @@ export async function saveBenchmarks(orgId: string, customerId: string | null, i
 
 /** เลิกใช้เกณฑ์เฉพาะบัญชี กลับไปใช้ค่าเริ่มต้นของบริษัท */
 export async function resetAccountBenchmarks(orgId: string, customerId: string): Promise<void> {
-  await prisma.adsKpiBenchmark.deleteMany({ where: { orgId, customerId } });
+  await withActor(prisma.adsKpiBenchmark.deleteMany({ where: { orgId, customerId } }));
 }
 
 export interface AnalysisSettings extends RuleSettings {

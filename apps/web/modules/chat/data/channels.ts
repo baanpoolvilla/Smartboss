@@ -1,4 +1,5 @@
 import "server-only";
+import { withActor } from "@/lib/audit-actor";
 import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
 import { readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
 import { CAN_SIGN_IN, isWorkerUser } from "@/lib/worker-role";
@@ -195,7 +196,7 @@ export async function syncDepartmentChannels(orgId: string, actorId: string, for
         });
       }
       if (toRemove.length > 0) {
-        await prisma.chatChannelMember.deleteMany({ where: { orgId, channelId: channel.id, userId: { in: toRemove } } });
+        await withActor(prisma.chatChannelMember.deleteMany({ where: { orgId, channelId: channel.id, userId: { in: toRemove } } }));
       }
       for (const userId of toRole) {
         await prisma.chatChannelMember.update({
@@ -297,7 +298,7 @@ export async function syncWorkerChannel(orgId: string, actorId: string, force = 
         skipDuplicates: true,
       });
     }
-    if (toRemove.length > 0) await prisma.chatChannelMember.deleteMany({ where: { orgId, channelId: id, userId: { in: toRemove } } });
+    if (toRemove.length > 0) await withActor(prisma.chatChannelMember.deleteMany({ where: { orgId, channelId: id, userId: { in: toRemove } } }));
     for (const userId of toAdmin) {
       await prisma.chatChannelMember.update({ where: { channelId_userId: { channelId: id, userId } }, data: { role: "admin" } });
     }
@@ -736,7 +737,7 @@ export async function removeMember(actor: ChatActor, channelId: string, userId: 
   if (!members.some((m) => m.userId === userId)) return;
 
   const before = members.map((m) => m.userId);
-  await prisma.chatChannelMember.delete({ where: { channelId_userId: { channelId, userId } } });
+  await withActor(prisma.chatChannelMember.delete({ where: { channelId_userId: { channelId, userId } } }));
   // ห้องรวมพนักงานและคนงาน: ถูกเอาออก/ออกเอง = ระบบไม่เพิ่มกลับให้อีก
   if (channelId.startsWith(WORKER_CHANNEL_PREFIX)) {
     await changeExcluded(actor.orgId, actor.userId, (set) => set.add(userId));

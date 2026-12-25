@@ -1,4 +1,5 @@
 import "server-only";
+import { withActor } from "@/lib/audit-actor";
 import { prisma } from "@smartboss/database";
 
 /**
@@ -139,7 +140,7 @@ export async function saveWeeklyDayOff(
 ): Promise<void> {
   const key = { orgId, employmentId, month: WEEKLY_MONTH, leaveTypeId: WEEKLY_TYPE };
   if (daysPerWeek === null) {
-    await prisma.employeeDayOffQuota.deleteMany({ where: key });
+    await withActor(prisma.employeeDayOffQuota.deleteMany({ where: key }));
     return;
   }
   await prisma.employeeDayOffQuota.upsert({
@@ -204,5 +205,5 @@ export async function saveDayOffQuota(
 
 /** ล้าง "ค่าประจำของคน" ที่ตั้งไว้ก่อนเปลี่ยนเป็นรายเดือน — ตั้งใหม่ไม่ได้แล้ว เหลือแต่ทางล้าง */
 export async function clearEmployeeDayOffStanding(orgId: string, employmentId: string): Promise<void> {
-  await prisma.employeeDayOffQuotaDefault.deleteMany({ where: { orgId, employmentId } });
+  await withActor(prisma.employeeDayOffQuotaDefault.deleteMany({ where: { orgId, employmentId } }));
 }
