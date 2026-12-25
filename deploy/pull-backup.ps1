@@ -7,9 +7,12 @@
 param(
   [string]$Server = "root@68.183.237.13",
   [string]$OutDir = "D:\SmartBoss-backup",
+  [string]$Key = "$env:USERPROFILE\.ssh\smartboss_do",
   [switch]$IncludeSecrets
 )
 $ErrorActionPreference = "Stop"
+$identity = ""
+if (Test-Path $Key) { $identity = "-i `"$Key`"" }
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $file = Join-Path $OutDir ("smartboss-{0}.tar.gz" -f (Get-Date -Format "yyyyMMdd-HHmm"))
@@ -21,7 +24,7 @@ $remote = 'set -e; bash /opt/smartboss/deploy/backup.sh >&2; d=$(ls -t /var/back
 
 Write-Host "Copying from $Server (you may be asked for the server password)..."
 # cmd keeps the binary stream intact; PowerShell 5.1 redirection would corrupt it
-cmd /c "ssh $Server `"$remote`" > `"$file.part`""
+cmd /c "ssh $identity $Server `"$remote`" > `"$file.part`""
 if ($LASTEXITCODE -ne 0) { Remove-Item "$file.part" -ErrorAction SilentlyContinue; throw "Backup failed - nothing was saved." }
 
 Write-Host "Checking the archive..."
