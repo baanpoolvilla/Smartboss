@@ -1,57 +1,141 @@
-# เปิดใช้ Cloudflare (TOR แถว 133 WAF/Anti-DDoS, แถว 151 CDN)
+# เปิด Cloudflare ให้ smartboss.in.th (TOR แถว 133 WAF/Anti-DDoS, แถว 151 CDN)
 
-**สถานะ 24 ธ.ค. 2569:** เพิ่ม `smartboss.in.th` ใน Cloudflare แล้ว (แพ็กเกจฟรี) · DNS ครบ 5 ชื่อ (`@`, `www`, `app`, `files`, `device`) ตรงกับผู้ให้บริการเดิม เมฆเทาทั้งหมด · SSL = Full (strict) · Email Obfuscation และ Rocket Loader ปิด · WAF Managed Ruleset และ DDoS เปิดมาให้
+**สถานะ 25 ธ.ค. 2569:** โดเมนใช้ name server ของ Cloudflare แล้ว เมฆยังสีเทาทั้งหมด (ยังไม่ได้ป้องกันอะไร) · โค้ดฝั่งเครื่องพร้อม แต่ยังไม่ได้ลงเครื่องจริง · **สองแถวนี้เขียวได้เมื่อทำครบคู่มือนี้แล้ว**
 
-ลำดับที่เหลือ:
-1. เปลี่ยน nameserver ที่ผู้จดโดเมนเป็น `adam.ns.cloudflare.com` และ `rayne.ns.cloudflare.com` (เมฆยังเทา เว็บทำงานเหมือนเดิม)
-2. รอ Cloudflare ขึ้นว่า Active แล้วตรวจเว็บ ไฟล์แนบ และเครื่องสแกน
-3. ที่เครื่อง: `sudo bash deploy/enable-cloudflare.sh --apply`
-4. เปิดเมฆสีส้มที่ `app`, `files`, `www`, `@` · **ห้ามเปิดที่ `device`**
-5. เพิ่ม Rate limiting rule ของ `/api/auth/*`
+ทำนอกเวลางาน เผื่อเวลา 1 ชั่วโมง ทำตามลำดับ ข้อไหนไม่ผ่านให้หยุด
 
-รายละเอียดเดิมอยู่ข้างล่าง
+**กฎสองข้อที่ห้ามพลาด**
+- `device.smartboss.in.th` ต้องเป็น**เมฆสีเทา**ตลอด เครื่องสแกนนิ้วผ่านการตรวจของ Cloudflare ไม่ได้
+- **ห้าม**ตั้งไฟร์วอลล์ให้เครื่องรับเฉพาะ IP ของ Cloudflare เครื่องสแกนจะต่อไม่ได้
 
-## สิ่งที่ต้องมี
-- บัญชี Cloudflare (แพ็กเกจฟรีพอสำหรับเริ่ม)
-- สิทธิ์แก้ nameserver ของโดเมน `smartboss.in.th`
+แก้เฉพาะโดเมน `smartboss.in.th` เท่านั้น ไม่แตะโดเมนอื่นในบัญชี
 
-## ขั้นตอน
-1. เพิ่มโดเมนใน Cloudflare แล้ว**เทียบรายการ DNS ทุกตัวกับของเดิม** (`app`, `files`, `device`, `www`, โดเมนหลัก, และระเบียนอีเมลถ้ามี)
-2. ตั้ง proxy (เมฆสีส้ม) เฉพาะ `app`, `files`, `www` และโดเมนหลัก
-3. **`device` ต้องเป็นเมฆสีเทา (DNS only)** เครื่องสแกน ESP32 ผ่านการตรวจของ Cloudflare ไม่ได้
-4. SSL/TLS › โหมด **Full (strict)** (ห้าม Flexible จะวนลูป)
-5. เปลี่ยน nameserver ที่ผู้จดทะเบียนโดเมน
-6. ปิด Rocket Loader และ Email Obfuscation (ทำให้หน้าเว็บแบบ React ทำงานผิด)
-7. เปิด WAF Managed Ruleset และ Rate limiting rule สำหรับ `/api/auth/*`
+## 1. ก่อนเริ่ม: จดค่าไว้
 
-## แก้ที่เครื่อง (ทำพร้อมกับการเปิดเมฆสีส้ม)
-ไม่แก้ข้อนี้ ตัวจำกัดคำขอและประวัติการเข้าสู่ระบบจะเห็น IP ของ Cloudflare แทนของผู้ใช้
+1. ในเว็บ SmartBoss เปิด `/admin/security` (ทำทุกบริษัทที่ใช้หน้าเงินเดือน) ดูว่ามีรายการ **IP ที่เปิดหน้าเงินเดือนได้** ไหม
+   - ถ้ามี: หลังเปิด Cloudflare เครื่องในออฟฟิศอาจเปลี่ยนไปใช้ IP แบบ IPv6 (มีเครื่องหมาย `:`) แล้วเปิดหน้าเงินเดือนไม่ได้ ให้ดูข้อ 6
+2. จด IP ของตัวเองที่หน้านั้นแสดง
 
-ใส่ในบล็อกบนสุดของ `deploy/Caddyfile` (ช่วง IP อ่านจาก https://www.cloudflare.com/ips/ วันที่ทำจริง):
+## 2. ที่เครื่องเซิร์ฟเวอร์: ลงโค้ดและโหลดค่า
 
-```
-{
-	email {$ACME_EMAIL}
-	servers {
-		trusted_proxies static <ช่วง IPv4 และ IPv6 ของ Cloudflare คั่นด้วยช่องว่าง>
-		client_ip_headers CF-Connecting-IP
-	}
-}
+ต้องมีโค้ดชุดนี้บน `main` ก่อน (ให้ผู้พัฒนารวมและ push ให้)
+
+```bash
+cd /opt/smartboss
+sudo -u smartboss bash deploy/release.sh
+sudo -u smartboss bash deploy/enable-cloudflare.sh
+sudo -u smartboss bash deploy/enable-cloudflare.sh --apply
 ```
 
-แล้วตรวจ: `docker compose -f deploy/docker-compose.yml run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`
-และโหลดใหม่: `docker compose -f deploy/docker-compose.yml restart caddy`
+ต้องเห็น `รายการ IP ของ Cloudflare ตรง`, `Caddyfile ตรวจผ่าน` และ `โหลดค่าใหม่แล้ว` · เว็บสะดุดไม่กี่วินาที
 
-## เรื่องที่ตรวจไว้แล้ว
-- ท่อสด (`/api/realtime`) ส่งสัญญาณทุก 25 วินาที ต่ำกว่าเวลาตัดของ Cloudflare (100 วินาที)
-- อัปโหลดสูงสุด 25MB ต่ำกว่าเพดานแพ็กเกจฟรี (100MB)
-- ไฟล์ `/_next/static/*` มีหัว cache อยู่แล้ว Cloudflare จะทำ CDN ให้เอง · ห้ามตั้งกฎ cache กับ `/api/*`
+ให้เซิร์ฟเวอร์คุยกับที่เก็บไฟล์ของตัวเองตรง ๆ ไม่ต้องอ้อมออกไปผ่าน Cloudflare:
 
-## ตรวจหลังเปิด
-- ล็อกอิน แชทรับข้อความสด อัปโหลดรูป เปิดไฟล์เก่า
-- เครื่องสแกนส่งเวลาเข้า (log ของ `device`)
-- `/admin/audit` เห็น IP จริงของผู้ใช้
-- Caddy ต่ออายุใบรับรองได้ (ดู log ภายในสัปดาห์แรก)
+```bash
+sudo grep -E '^(S3|STORAGE)_ENDPOINT' /etc/smartboss/smartboss.env
+```
 
-## ถอยกลับ
-เปลี่ยนเมฆสีส้มเป็นสีเทา มีผลภายในไม่กี่นาที
+ถ้าขึ้น `https://files.smartboss.in.th` ให้รัน (ครั้งเดียว):
+
+```bash
+echo "127.0.0.1 files.smartboss.in.th" | sudo tee -a /etc/hosts
+getent hosts files.smartboss.in.th     # ต้องขึ้น 127.0.0.1
+head -5 /etc/hosts
+```
+
+ถ้าหัวไฟล์ `/etc/hosts` เขียนถึง `cloud-init` / `manage_etc_hosts` ค่านี้จะหายเมื่อรีสตาร์ตเครื่อง ให้เพิ่มบรรทัดเดียวกันใน `/etc/cloud/templates/hosts.debian.tmpl` ด้วย
+
+ตรวจใบรับรองของเครื่องเรา (ต้องผ่านก่อนเปิดเมฆส้ม):
+
+```bash
+for h in smartboss.in.th www.smartboss.in.th app.smartboss.in.th files.smartboss.in.th; do
+  echo "== $h"; echo | openssl s_client -connect 127.0.0.1:443 -servername $h -verify_hostname $h 2>/dev/null \
+    | grep -m1 'Verify return code'; echo | openssl s_client -connect 127.0.0.1:443 -servername $h 2>/dev/null | openssl x509 -noout -enddate
+done
+```
+
+ทุกชื่อต้องขึ้น `Verify return code: 0 (ok)` และวันหมดอายุในอนาคต
+
+แล้วเปิดเว็บ ล็อกอิน เปิดรูปแนบ อัปโหลดรูป — ต้องใช้ได้เหมือนเดิม
+
+## 3. ใน Cloudflare: ตั้งค่าก่อนเปิดเมฆ
+
+เข้า dash.cloudflare.com → เลือก `smartboss.in.th` (ชื่อเมนูอาจย้ายที่ ใช้ช่องค้นหาด้านบนได้)
+
+| เมนู | ตั้งเป็น | ทำไม |
+|---|---|---|
+| SSL/TLS › Overview | **Full (strict)** | โหมด Flexible ทำให้เว็บวนไม่จบ |
+| SSL/TLS › Edge Certificates › Always Use HTTPS | **ปิด** | เครื่องเราเด้งไป https ให้อยู่แล้ว และใช้ port 80 ต่ออายุใบรับรอง |
+| SSL/TLS › Edge Certificates › Minimum TLS Version | **1.2** (ดูหมายเหตุ TLS ข้างล่าง) | |
+| Caching › Configuration › Browser Cache TTL | **Respect Existing Headers** | ไม่งั้นหน้าเว็บเก่าค้างในเครื่องผู้ใช้ |
+| Speed › Rocket Loader | **ปิด** | ทำให้หน้าเว็บเสีย |
+| Scrape Shield › Email Obfuscation | **ปิด** | ทำให้หน้าเว็บเสีย |
+| Security › Bots › Bot Fight Mode | **ปิด** | อาจบล็อก LINE, Stripe, n8n |
+
+**Caching › Cache Rules › Create rule** ชื่อ `no-cache-api-files` กด Edit expression วาง:
+
+```
+(starts_with(http.request.uri.path, "/api/")) or (http.host eq "files.smartboss.in.th")
+```
+
+เลือก **Bypass cache** แล้ว Deploy (กันข้อมูลส่วนตัวถูกเก็บสำเนา เป็นชั้นที่สองจากค่าที่เครื่องเราส่งอยู่แล้ว)
+
+**Security › WAF › Rate limiting rules** (ฟรีได้ 1 กฎ): เมื่อ `URI Path` **equals** `/api/auth/login` · เกิน **20** คำขอใน **10 วินาที** ต่อ IP → **Block** 10 วินาที
+อย่าใช้ `/api/auth/*` เพราะรวมการต่ออายุการล็อกอิน และทั้งออฟฟิศใช้ IP เดียวกัน
+
+**Security › WAF › Managed rules**: ตรวจว่า Cloudflare Managed Ruleset เปิดอยู่
+
+## 4. เปิดเมฆสีส้ม ทีละกลุ่ม
+
+DNS › Records → กด Edit ที่แถวนั้น → สลับ Proxy status เป็นส้ม → Save · รอ 5 นาที ตรวจ แล้วค่อยทำกลุ่มถัดไป
+
+| ลำดับ | ชื่อ | ตรวจ |
+|---|---|---|
+| 1 | `smartboss.in.th` และ `www` | หน้าแนะนำระบบเปิดได้ |
+| 2 | `app` | ข้อ 5 ทุกข้อ |
+| 3 | `files` | เปิดรูปเก่า รูปใหม่ ดาวน์โหลดไฟล์ อัปโหลดรูปและไฟล์ |
+| ✋ | `device` | **ไม่เปิด** |
+
+## 5. ตรวจหลังเปิด
+
+1. ล็อกอิน ออกแล้วล็อกอินใหม่
+2. เปิดแชทสองเครื่อง ส่งข้อความ ต้องเด้งเองโดยไม่รีเฟรช (รอ 3 นาทีแล้วลองอีกครั้ง)
+3. **`/admin/security` ต้องแสดง IP ของคุณเอง** (เทียบกับ whatismyipaddress.com) ถ้าแสดง IP ที่ขึ้นต้น `104.`, `172.6x.`, `162.158.` แปลว่าเป็น IP ของ Cloudflare → ถอยกลับ (ข้อ 7)
+4. `/admin/audit` การล็อกอินล่าสุดเป็น IP จริง
+5. เครื่องสแกนนิ้ว: สแกนหนึ่งครั้ง เวลาต้องเข้าระบบ
+6. ถ้าใช้ LINE / Stripe / n8n: ส่งทดสอบ · ถ้าไม่เข้า ดู Cloudflare › Security › Events ว่าถูกบล็อกไหม
+7. บนเครื่องของคุณ (Windows ใช้ `curl.exe`):
+
+```bash
+curl -sI https://app.smartboss.in.th/api/version
+```
+
+ต้องเห็น `server: cloudflare` และ `cf-cache-status:` เป็น `DYNAMIC` หรือ `BYPASS` — **ห้ามเป็น `HIT`**
+ส่วนไฟล์ `https://app.smartboss.in.th/_next/static/...` (ดูจาก F12 › Network) กดซ้ำแล้วขึ้น `HIT` = CDN ทำงาน
+
+แคปหน้าจอข้อ 7 และหน้า Security ของ Cloudflare เก็บเป็นหลักฐาน TOR
+
+## 6. ถ้ามีรายการ IP หน้าเงินเดือน
+
+เปิด `/admin/security` ถ้า IP ที่แสดงมี `:` ให้เพิ่มเข้ารายการ โดยใส่สี่กลุ่มแรกตามด้วย `*` เช่น `2001:fb1:14a:9c3:*`
+ผู้ให้บริการเน็ตบ้านอาจเปลี่ยนเลขนี้ได้ ถ้าเข้าไม่ได้อีกให้เพิ่มใหม่ · เจ้าของที่เข้าหน้า `/admin/security` จากที่ไหนก็แก้รายการได้
+
+## 7. ถอยกลับ
+
+1. **DNS › Records → สลับเมฆกลับเป็นสีเทา** ทุกชื่อที่เปิด — มีผลภายในราว 5 นาที เท่านี้พอ
+2. ค่าในเครื่องปล่อยไว้ได้ (เมฆเทาแล้วไม่มีผลอะไร) บรรทัดใน `/etc/hosts` ก็ปล่อยได้
+
+## 8. ดูต่อในสัปดาห์แรกและหลังจากนั้น
+
+- **ใบรับรอง:** เครื่องเรายังต่ออายุเองผ่าน port 80 (ห้ามปิด port 80 · ห้ามเปิด Always Use HTTPS) รันคำสั่งตรวจในข้อ 2 เดือนละครั้ง วันหมดอายุต้องเหลือเกิน 25 วัน ถ้าเหลือน้อยกว่า:
+  `sudo -u smartboss docker compose -f /opt/smartboss/deploy/docker-compose.yml logs --tail=100 caddy`
+  ถ้าหมดอายุ ผู้ใช้จะเห็น Error 526 → สลับเมฆเป็นเทาแล้วแจ้งผู้พัฒนา
+- **รายการ IP ของ Cloudflare** นาน ๆ เปลี่ยนที: `sudo -u smartboss bash deploy/enable-cloudflare.sh` ถ้าบอกว่าไม่ตรง ให้ผู้พัฒนาแก้ `deploy/Caddyfile`
+- **ขึ้น server ใหม่:** ต้องเพิ่มบรรทัด `/etc/hosts` ในข้อ 2 ด้วย
+
+## ข้อจำกัดที่ควรรู้
+
+- อัปโหลดผ่าน Cloudflare ฟรีได้สูงสุด 100MB ระบบเราจำกัด 25MB จึงไม่กระทบ
+- Cloudflare ตัดคำขอที่เซิร์ฟเวอร์ไม่ตอบเกิน **100 วินาที** (Error 524) · แชทสดไม่โดน (ส่งสัญญาณทุก 25 วินาที) · งานที่อาจโดนคือ AI วิเคราะห์โฆษณาช่วงยาว ๆ ถ้าเจอ ให้รอสักครู่แล้วรีเฟรชดูผลก่อนกดซ้ำ
+- **หมายเหตุ TLS (TOR แถว 129):** เมื่อเมฆส้ม เบราว์เซอร์คุยกับ Cloudflare ค่า `APP_TLS_MIN` บนเครื่องไม่ได้กำหนดสิ่งที่ผู้ใช้เห็นอีกต่อไป ให้ตั้ง Minimum TLS Version ใน Cloudflare แทน · ถ้าตั้ง `APP_TLS_MIN=tls1.3` บนเครื่อง Cloudflare ยังต่อได้ (ใช้ TLS 1.3 กับเครื่องเรา ต้องเปิด SSL/TLS › Edge Certificates › TLS 1.3 ไว้)
+- คนที่รู้ IP ของเครื่องยังยิงตรงข้าม Cloudflare ได้ (IP หาได้จาก `device` ที่เป็นเมฆเทา) การป้องกัน DDoS จึงไม่สมบูรณ์ · ทางปิดช่องนี้คือแยกเครื่องสแกนไปคนละ IP แล้วค่อยจำกัด ต้องออกแบบเพิ่ม
