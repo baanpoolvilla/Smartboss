@@ -10,8 +10,12 @@ SHELL=/bin/bash
 # สำรองฐานข้อมูลทุกคืน 02:30 — เก็บ 14 วันใน /var/backups/smartboss (ตั้ง BACKUP_BUCKET เพื่อส่งออกนอกเครื่องด้วย)
 30 2 * * * root bash /opt/smartboss/deploy/backup.sh >> /var/log/smartboss-backup.log 2>&1
 
+# สำรองรายชั่วโมงไว้บนเครื่อง เก็บราว 2 วัน — เสียข้อมูลไม่เกิน 1 ชม. เมื่อลบผิด/ข้อมูลเสีย (TOR แถว 139)
+# ⚠ อยู่เครื่องเดียวกับฐานข้อมูล: เครื่องหายก็หายด้วย และไม่รวมไฟล์แนบ
+5 * * * * root OUT_DIR=/var/backups/smartboss/hourly KEEP_DAYS=1 bash /opt/smartboss/deploy/backup.sh >> /var/log/smartboss-backup.log 2>&1
+
 # แจ้งเมื่อเว็บมีปัญหา (TOR แถว 145) — ส่งต่อเมื่อตั้ง ALERT_EMAIL_TO แล้วเท่านั้น
 * * * * * root bash /opt/smartboss/deploy/alert-5xx.sh 2>&1 | systemd-cat -t smartboss-alert
 
 # ── ตาม TOR: เปิดหลังตั้ง BACKUP_BUCKET แล้ว (ลบ # หน้าบรรทัด แล้วติดตั้งไฟล์นี้ใหม่) ──
-# 5 * * * * root bash /opt/smartboss/deploy/backup-offsite.sh >> /var/log/smartboss-backup.log 2>&1
+# 35 * * * * root bash /opt/smartboss/deploy/backup-offsite.sh >> /var/log/smartboss-backup.log 2>&1
