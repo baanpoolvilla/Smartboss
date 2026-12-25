@@ -186,7 +186,9 @@ export function ReportFeed({
   useFeedBodies(olderWanted ? [...visiblePosts, ...nextOlder] : visiblePosts);
   const bodiesReady = !visiblePosts.some((p) => p.light);
   if (bodiesReady && openedFor !== topic.id) setOpenedFor(topic.id);
-  const openKey = bodiesReady || openedFor === topic.id ? topic.id : `${topic.id}:loading`;
+  // ยังไม่เคยได้เนื้อหาชุดแรกของห้องนี้ — โชว์โครงรอเฉย ๆ แทนรายการจริง การ์ดสูงไม่เท่าโครง ถ้าสลับทีละใบจอจะกระโดด (CLS)
+  const opening = !bodiesReady && openedFor !== topic.id;
+  const openKey = opening ? `${topic.id}:loading` : topic.id;
 
   // ต่อชุดเก่าแล้วเนื้อหาด้านบนงอกขึ้นมา ถ้าไม่ทำอะไรหน้าจะกระโดด — จำ "ระยะ
   // ห่างจากก้นฟีด" ไว้ก่อนต่อ แล้วเลื่อนกลับมาที่ระยะเดิมหลังวาดเสร็จ สายตา
@@ -227,7 +229,7 @@ export function ReportFeed({
 
   function handleScroll() {
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el || opening) return;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
     if (nearBottom) setShowJumpToLatest(false);
     // ใกล้ยอดแล้วและยังมีของเก่าเหลือ → ต่อชุดถัดไปให้เอง (anchorFromBottomRef
@@ -278,6 +280,12 @@ export function ReportFeed({
               <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k241")}</p>
             </div>
           </div>
+        ) : opening ? (
+          <div key="opening" className="space-y-3 px-2 sm:px-3">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <LightPostRow key={i} />
+            ))}
+          </div>
         ) : (
           // Not capped in here — the reading-width constraint now lives one
           // level up, in page.tsx, wrapping the whole room column (header +
@@ -291,7 +299,7 @@ export function ReportFeed({
           // one — each post is now its own bordered card (see ReportCard),
           // so the gap between them has to be real whitespace, not just a
           // border each card leans on.
-          <div className="space-y-6 px-2 sm:px-3">
+          <div key="list" className="space-y-6 px-2 sm:px-3">
             {olderCount > 0 && (
               // ตัวบอกว่ายังมีของเก่าอยู่ข้างบน — เลื่อนขึ้นต่ออีกนิดแล้วมันต่อให้เอง
               <p className="py-2 text-center text-xs text-[var(--ink-soft)]">{tx.raw("k242")}{olderCount}{tx.raw("k243")}</p>
@@ -311,6 +319,7 @@ export function ReportFeed({
                       )}
                       {p.light ? <LightPostRow /> : <ReportCard
                         post={p}
+                        priorityImages={visiblePosts.indexOf(p) >= visiblePosts.length - 2}
                         topic={postTopic}
                         highlighted={p.id === highlightPostId}
                         // ปุ่ม "ตอบกลับใหม่ในโพสต์เก่า" — กางเธรด เลื่อนไปหาคอมเมนต์ แล้วกะพริบ (กลไกเดียวกับลิงก์ ?reply=)
