@@ -15,6 +15,8 @@ const MODEL = "text-embedding-3-small";
 const PRICE_PER_M = 0.02;
 const DIMENSIONS = 512;
 const INDEX_PER_CALL = 200;
+/** ต่อคำขอ: OpenAI รับรวมไม่เกิน 300,000 token · ข้อความไทย 2,000 ตัวอักษร × 200 ชิ้นเกินได้ */
+const EMBED_PER_REQUEST = 100;
 
 export const toDoc = (id: string, text: string): Doc => ({ id, text: text.slice(0, 2000), hash: createHash("sha1").update(text).digest("hex") });
 
@@ -23,7 +25,7 @@ export const toDoc = (id: string, text: string): Doc => ({ id, text: text.slice(
  * คืน token ที่ใช้ให้ผู้เรียกไปนับเงิน
  * limit: จำนวนที่สร้างเวกเตอร์เพิ่มได้ในครั้งนี้ และจำนวนที่ส่งต่อคำขอ (OpenAI จำกัด token ต่อคำขอ)
  */
-export async function semanticSearch(orgId: string, query: string, docs: Doc[], top = 15, limit = { index: INDEX_PER_CALL, perRequest: INDEX_PER_CALL }): Promise<{ hits: { id: string; score: number }[]; tokens: number; pending: number }> {
+export async function semanticSearch(orgId: string, query: string, docs: Doc[], top = 15, limit = { index: INDEX_PER_CALL, perRequest: EMBED_PER_REQUEST }): Promise<{ hits: { id: string; score: number }[]; tokens: number; pending: number }> {
   const client = await aiClientFor(orgId);
   const embed = async (input: string[]) => client.embeddings.create({ model: MODEL, input, dimensions: DIMENSIONS });
 

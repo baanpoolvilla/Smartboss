@@ -13,7 +13,8 @@ name: smartboss
 
 services:
   postgres:
-    image: postgres:18
+    # POSTGRES_IMAGE ใน deploy/.env: ใช้เมื่อเปิด pgvector (deploy/extras/compose.pgvector.yml) — ไม่ตั้ง = image เดิม
+    image: ${POSTGRES_IMAGE:-postgres:18}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-smartboss}

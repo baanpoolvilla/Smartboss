@@ -21,6 +21,7 @@ export interface VectorBackend {
   existing(orgId: string, ids: string[]): Promise<Map<string, string>>;
   upsert(orgId: string, items: Item[]): Promise<void>;
   search(orgId: string, ids: string[], vector: number[], top: number): Promise<Hit[]>;
+  remove(orgId: string, ids: string[]): Promise<void>;
 }
 export type Sql = (text: string, params: unknown[]) => Promise<unknown>;
 
@@ -81,6 +82,9 @@ export function pgvectorBackend(sql: Sql): VectorBackend {
       )) as { source_id: string; score: number }[];
       return rows.map((r) => ({ id: r.source_id, score: Number(r.score) }));
     },
+    async remove(orgId, ids) {
+      await sql(`DELETE FROM core.search_vectors_pg WHERE org_id = $1 AND source_id = ANY($2::text[]) RETURNING source_id`, [orgId, ids]);
+    },
   };
 }
 
@@ -124,6 +128,9 @@ export function meiliBackend(url: string, key: string, fetcher: typeof fetch = f
     async search(orgId, ids, vector, top) {
       const res = await call(`${index(orgId)}/search`, { method: "POST", body: { vector, hybrid: { embedder: "default", semanticRatio: 1 }, filter: filter(ids), limit: top, showRankingScore: true } });
       return (res.hits as { id: string; _rankingScore?: number }[]).map((h) => ({ id: h.id, score: h._rankingScore ?? 0 }));
+    },
+    async remove(orgId, ids) {
+      await done(await call(`${index(orgId)}/documents/delete-batch`, { method: "POST", body: ids }));
     },
   };
 }

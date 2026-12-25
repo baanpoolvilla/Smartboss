@@ -1,5 +1,8 @@
 import "server-only";
-import { prisma } from "@smartboss/database";
+import { prisma, type Prisma } from "@smartboss/database";
+
+import { vectorBackend } from "@/modules/report_task/lib/boss-brief/vector-store";
+import { prismaSql } from "@/modules/report_task/lib/boss-brief/vector-sql";
 
 import { extractText, ExtractBusyError } from "./text-extract";
 import { MAX_BYTES, ownedKey, textKindOf } from "./text-rules";
@@ -101,9 +104,19 @@ async function extractAndSave(orgId: string, file: TextFile): Promise<void> {
     update: { data: row, version: { increment: 1 } },
   });
   // เวกเตอร์ของเวอร์ชันเก่าไม่ใช้แล้ว
-  await prisma.searchVector.deleteMany({
-    where: { orgId, sourceId: { startsWith: `cf_${file.id}_` }, NOT: { sourceId: { startsWith: `cf_${file.id}_v${now.currentVersion}_` } } },
+  await dropVectors(orgId, {
+    orgId,
+    sourceId: { startsWith: `cf_${file.id}_` },
+    NOT: { sourceId: { startsWith: `cf_${file.id}_v${now.currentVersion}_` } },
   });
+}
+
+/** ลบเวกเตอร์ทั้งในฐานหลักและใน pgvector/Meilisearch (ถ้าเปิดใช้) — ที่เก็บภายนอกลบพลาดแค่เหลือค้าง ค้นไม่เจอเพราะกรองรหัส */
+async function dropVectors(orgId: string, where: Prisma.SearchVectorWhereInput & { orgId: string }): Promise<void> {
+  const backend = vectorBackend(prismaSql);
+  const ids = backend ? (await prisma.searchVector.findMany({ where, select: { sourceId: true } })).map((r) => r.sourceId) : [];
+  await prisma.searchVector.deleteMany({ where });
+  if (backend && ids.length) await backend.remove(orgId, ids).catch((e: unknown) => console.warn("[file-text] ลบเวกเตอร์ภายนอกไม่สำเร็จ", e instanceof Error ? e.message : e));
 }
 
 /** รหัสท่อนข้อความในที่เก็บเวกเตอร์ — มีเลขเวอร์ชันกันใช้เวกเตอร์เก่ากับข้อความใหม่ · Meilisearch รับแค่ A-Z a-z 0-9 _ - */
@@ -117,7 +130,7 @@ export async function forgetPurgedTexts(orgId: string): Promise<void> {
     const ids = rows.map((r) => r.key.slice(PREFIX.length));
     const alive = new Set((await prisma.companyFile.findMany({ where: { orgId, id: { in: ids } }, select: { id: true } })).map((f) => f.id));
     for (const id of ids.filter((x) => !alive.has(x))) {
-      await prisma.searchVector.deleteMany({ where: { orgId, sourceId: { startsWith: `cf_${id}_` } } });
+      await dropVectors(orgId, { orgId, sourceId: { startsWith: `cf_${id}_` } });
       await prisma.reportTaskStore.deleteMany({ where: { orgId, key: PREFIX + id } });
     }
   } catch (e) {

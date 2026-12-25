@@ -1,6 +1,15 @@
-# เปลี่ยน Postgres เป็น image ที่มี pgvector (รุ่นหลักเดียวกัน ข้อมูลเดิมใช้ต่อได้) — สำรองฐานก่อนเสมอ
-#   docker compose -f deploy/docker-compose.yml -f deploy/extras/compose.pgvector.yml up -d postgres
-# ยังไม่เคยรันจริง · ย้อน: up -d postgres ด้วยไฟล์หลักไฟล์เดียว (ลบ VECTOR_BACKEND ก่อน)
+# เปลี่ยน Postgres เป็น image ที่มี pgvector (TOR แถว 50, 111) · รุ่นหลัก 18 และ Debian trixie เหมือน postgres:18
+# ห้ามใช้ tag -bookworm: ตัวเรียงอักษรคนละรุ่น ดัชนีข้อความอาจเพี้ยน
+#
+# วิธีเปิดที่แนะนำ: ใส่ใน deploy/.env แล้วทุกคำสั่ง compose (รวมสคริปต์กู้/ซ้อมกู้) ใช้ image เดียวกัน
+#   POSTGRES_IMAGE=pgvector/pgvector:pg18-trixie
+# สำรองฐานก่อน แล้ว: docker compose -f deploy/docker-compose.yml up -d postgres
+# (สั่งด้วยไฟล์นี้ซ้อนก็ได้ แต่ up -d ครั้งถัดไปด้วยไฟล์หลักไฟล์เดียวจะสลับกลับเป็น image เดิม)
+#
+# ย้อนกลับ ต้องตามลำดับ: 1) ลบ VECTOR_BACKEND แล้ว restart เว็บ
+#   2) DROP TABLE core.search_vectors_pg; DROP EXTENSION vector;   ← ข้ามข้อนี้ pg_dump บน postgres:18 จะล้ม (สำรองข้อมูลไม่ได้)
+#   3) ลบ POSTGRES_IMAGE แล้ว up -d postgres
+# ยังไม่เคยสลับ image บนเครื่องจริง
 services:
   postgres:
-    image: pgvector/pgvector:pg18
+    image: pgvector/pgvector:pg18-trixie
