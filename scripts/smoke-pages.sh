@@ -36,6 +36,8 @@ for _ in $(seq 60); do curl -sf -o /dev/null "$BASE/favicon.ico" && break; sleep
 code=$(curl -s -c "$OUT/jar" -o "$OUT/login.json" -w '%{http_code}' -H 'content-type: application/json' -H "origin: $BASE" \
   -d "{\"email\":\"$SMOKE_EMAIL\",\"password\":\"$SMOKE_PASSWORD\"}" "$BASE/api/auth/login")
 [ "$code" = 200 ] || { echo "ล็อกอินไม่ได้ ($code) ดู $OUT" >&2; exit 1; }
+# SMOKE_LANG=en (ใช้คู่กับ I18N=1) = เปิดทุกหน้าในภาษาอังกฤษ
+if [ -n "${SMOKE_LANG:-}" ]; then printf '127.0.0.1\tFALSE\t/\tFALSE\t0\tsb_lang\t%s\n' "$SMOKE_LANG" >>"$OUT/jar"; fi
 
 # ทุก page.tsx ที่ไม่มีช่องแปรผัน ([id]) — ตัดวงเล็บกลุ่มออกจาก path
 ROUTES=$(find apps/web/app -name page.tsx | sed -e 's#^apps/web/app##' -e 's#/page\.tsx$##' -e 's#/([^)]*)##g' -e 's#^$#/#' | grep -v '\[' | sort -u)
