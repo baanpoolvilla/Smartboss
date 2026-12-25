@@ -378,8 +378,12 @@ async function taskDue(ctx: Ctx): Promise<PendingItem[]> {
     if (!(boss || t.assignedById === ctx.s.userId || (t.project && lead.get(t.project.projectId) === ctx.s.userId))) continue;
     for (const r of t.dueDateRequests ?? []) {
       if (r.status !== "pending" || r.requestedBy === ctx.s.userId) continue;
+      // งานกลุ่ม: บอกว่าอนุมัติแล้วเลื่อนให้ใคร (ค่าตั้งต้นเดียวกับ decideDueDateRequest)
+      const targets = t.taskMode === "group" ? (r.forUserIds?.length ? r.forUserIds : [r.requestedBy]) : [];
+      const forNames = (await Promise.all(targets.map((id) => nameIn(ctx, id)))).join(", ");
       out.push({
         id: `${t.id}:${r.id}`,
+        taskDue: { taskId: t.id, requestId: r.id, previousDate: r.previousDate, newDate: r.newDate, ...(r.reason ? { reason: r.reason } : {}), ...(forNames ? { forNames } : {}) },
         title: `ขอเลื่อนกำหนดส่งงาน ${t.title}`,
         who: await nameIn(ctx, r.requestedBy),
         detail: `ขอเป็น ${day(r.newDate)}${r.reason ? ` · ${r.reason}` : ""}`,
