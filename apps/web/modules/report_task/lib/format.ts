@@ -4,6 +4,14 @@ const TH_LOCALE = "th-TH-u-ca-gregory";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
+// สร้างตัวจัดรูปเวลาครั้งเดียว — toLocaleTimeString สร้างใหม่ทุกครั้ง ฟีดรายงานเรียกหลายร้อยครั้งต่อการวาด (ผลเหมือนกันทุกตัวอักษร)
+let clock: Intl.DateTimeFormat | undefined;
+function clockOf(d: Date): string {
+  if (Number.isNaN(d.getTime())) return "Invalid Date";
+  clock ??= new Intl.DateTimeFormat(TH_LOCALE, { hour: "numeric", minute: "2-digit" });
+  return clock.format(d);
+}
+
 /**
  * Date-only fields (dueDate, startDate, revision dates, ...) are stored as
  * UTC-midnight-of-the-chosen-day (`new Date("YYYY-MM-DD")` is always parsed
@@ -43,7 +51,7 @@ export function formatShortDate(input: string | Date) {
 
 export function formatDateTime(input: string | Date) {
   const d = typeof input === "string" ? new Date(input) : input;
-  const time = d.toLocaleTimeString(TH_LOCALE, { hour: "numeric", minute: "2-digit" });
+  const time = clockOf(d);
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${time}`;
 }
 
@@ -55,7 +63,7 @@ export function formatDateTime(input: string | Date) {
  * not printed twice in a row most viewers don't need spelled out. */
 export function formatDateTimeShort(input: string | Date) {
   const d = typeof input === "string" ? new Date(input) : input;
-  const time = d.toLocaleTimeString(TH_LOCALE, { hour: "numeric", minute: "2-digit" });
+  const time = clockOf(d);
   return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)} ${time}`;
 }
 
@@ -79,7 +87,7 @@ const THAI_MONTHS = [
  * applies here, just for a tooltip instead of the main text. */
 export function formatDateTimeFull(input: string | Date, en = false) {
   const d = typeof input === "string" ? new Date(input) : input;
-  const time = d.toLocaleTimeString(TH_LOCALE, { hour: "numeric", minute: "2-digit" });
+  const time = clockOf(d);
   if (en) return `${EN_WEEKDAYS[d.getDay()]} ${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()} at ${time}`;
   return `วัน${THAI_WEEKDAYS[d.getDay()]}ที่ ${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear()} เวลา ${time} น.`;
 }
