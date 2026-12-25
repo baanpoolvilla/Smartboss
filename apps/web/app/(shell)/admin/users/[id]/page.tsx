@@ -76,7 +76,7 @@ export default async function AdminUserDetailPage({
             {emailLabel(user.email)}
             {!user.isActive && (
               <span className="ml-2">
-                <Pill color="#DC2626">{tx.raw("k51")}</Pill>
+                <Pill color="#DC2626">{tx.raw("k660")}</Pill>
               </span>
             )}
           </p>

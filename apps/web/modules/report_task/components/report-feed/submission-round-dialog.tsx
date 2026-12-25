@@ -261,7 +261,7 @@ export function SubmissionRoundDialog({
                   )}
                 >
                   <Icon className="h-4 w-4" />
-                  <span className="text-[11px] font-medium">{ml}</span>
+                  <span className="text-[11px] font-medium">{tx.label(ml)}</span>
                 </button>
               ))}
             </div>

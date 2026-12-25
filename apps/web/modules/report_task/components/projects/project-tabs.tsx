@@ -26,7 +26,6 @@ import type { ChatChannelDetail, ChatMessageDTO } from "@/modules/chat/types";
 import { SoloProjectBadge } from "@/modules/report_task/components/shared/solo-project-badge";
 import { PersonDot, STATE_COLOR, STATE_LABEL, StatePill, TH_MONTH_SHORT, ensureProjectMembers, fmtDay } from "./project-ui";
 import { useProjectsTx } from "@/lib/area-tx/projects";
-import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 const seg = (on: boolean) => cn("rounded-md px-3 py-1 text-xs", on ? "bg-[var(--bg)] font-semibold shadow-sm" : "text-[var(--ink-soft)]");
 const segWrap = "inline-flex rounded-lg border border-[var(--line)] bg-[var(--bg-soft)] p-0.5";
@@ -56,7 +55,6 @@ const dateCell = "h-8 w-[128px] border-0 bg-transparent px-1.5 text-[13px] text-
 const cellInput = "max-w-[150px] rounded-md border-0 bg-transparent px-1 py-1 text-base text-[var(--ink)] tabular-nums outline-none hover:ring-1 hover:ring-[var(--line)] focus:ring-2 focus:ring-[var(--brand-green)] sm:text-[13px]";
 
 export function ListTab({ project, items, canEdit = false, canPlan = false, onOpen, pendingIds }: { project: Project; items: TimelineItem[]; canEdit?: boolean; canPlan?: boolean; onOpen: (id: string) => void; /** งานที่มีเรื่องรอเรา (project-pending.tsx) — พื้นแดงอ่อน */ pendingIds?: Set<string> }) {
-  const tr = useMoreUiTx();
   const tx = useProjectsTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const saveTaskDetails = useTaskStore((s) => s.saveTaskDetails);
@@ -82,7 +80,7 @@ export function ListTab({ project, items, canEdit = false, canPlan = false, onOp
       </button>
     ) : null;
   const teamIds = [...new Set([project.ownerId, ...project.members.map((m) => m.userId)])];
-  const why = tr.raw("k1");
+  const why = "แก้จากหน้ารายการโปรเจกต์";
   const [group, setGroup] = useState<"section" | "none">("section");
   const [sort, setSort] = useState<SortKey>("due");
   const [hideDone, setHideDone] = useState(false);

@@ -60,7 +60,7 @@ function setNoteParam(pageId: string | null) {
 export function NotesTab({ topic }: { topic: ReportTopic }) {
   const tx = useFeedUiTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
-  const myName = getUser(me)?.name ?? tx.raw("k488");
+  const myName = getUser(me)?.name ?? "ฉัน";
   const [list, setList] = useState<ListData | null>(null);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -239,7 +239,7 @@ export function NotesTab({ topic }: { topic: ReportTopic }) {
           {newMenu && (
             <div className="absolute left-0 right-0 top-11 z-30 rounded-lg border border-[var(--line)] bg-white py-1 text-[13px] shadow-lg">
               {NOTE_TEMPLATES.map((t) => (
-                <button key={t.id} type="button" onClick={() => void createPage(t.id, current?.sectionId ?? null)} className="block w-full px-3 py-2 text-left hover:bg-[var(--bg-soft)]">{t.label}</button>
+                <button key={t.id} type="button" onClick={() => void createPage(t.id, current?.sectionId ?? null)} className="block w-full px-3 py-2 text-left hover:bg-[var(--bg-soft)]">{tx.label(t.label)}</button>
               ))}
             </div>
           )}
