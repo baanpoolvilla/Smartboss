@@ -1,7 +1,8 @@
 "use client";
 
+import { SystemKpiHeader } from "./system-kpi-header";
 import { useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/modules/report_task/components/ui/card";
+import { Card, CardContent } from "@/modules/report_task/components/ui/card";
 import { DASHBOARD_CARD_STATIC } from "@/modules/report_task/components/dashboard/dashboard-card-style";
 import { taskKpiBuckets, taskBucketsByAssignee, reportKpiBuckets, type KpiBucketKey } from "@/modules/report_task/lib/kpi-buckets";
 import { combineKpiBuckets } from "@/modules/report_task/lib/combine-kpi-buckets";
@@ -19,7 +20,7 @@ import { useDashboardFilterStore } from "@/modules/report_task/store/dashboard-f
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/modules/report_task/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { issueSuggestion, type IssueTipKey } from "@/modules/report_task/lib/issue-tips";
-import { Gauge, Lightbulb, AlertTriangle, ListChecks, MessageSquareText, CircleCheck } from "lucide-react";
+import { Lightbulb, AlertTriangle, ListChecks, MessageSquareText, CircleCheck } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
 import { useTranslations } from "next-intl";
 import { useLabel } from "@/modules/report_task/lib/use-label";
@@ -439,11 +440,7 @@ export function SystemKpiSummary() {
     // tooltip on a near-full-height bar gets clipped by the card's own
     // rounded edge instead of floating above it.
     <Card className={cn(DASHBOARD_CARD_STATIC, "overflow-visible")}>
-      <CardHeader>
-        <CardTitle className="text-base font-semibold flex items-center gap-2">
-          <Gauge className="h-4.5 w-4.5 text-[var(--ink-soft)]" />{tx.raw("k151")}</CardTitle>
-        <p className="text-[13px] text-[var(--ink-soft)] mt-0.5">{tx.raw("k152")}</p>
-      </CardHeader>
+      <SystemKpiHeader />
       <CardContent className="flex flex-col gap-4 @container">
         {data.total === 0 ? (
           <p className="text-sm text-[var(--ink-soft)] text-center py-16">{tx.raw("k153")}</p>

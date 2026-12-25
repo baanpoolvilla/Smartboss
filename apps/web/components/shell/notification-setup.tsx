@@ -6,12 +6,13 @@ import { BellRing, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { detectDevice, isStandalone, useIsClient, type DeviceInfo } from "@/lib/app-install";
+import { afterFirstInteraction } from "@/lib/first-interaction";
 import { enablePush, pushSupport, refreshPushSubscription, serverPushConfigured } from "@/lib/push-client";
 import { useShellTx } from "@/lib/area-tx/shell";
 import type { AreaTx } from "@/lib/area-tx/core";
 
 /**
- * ชวนเปิดการแจ้งเตือนทันทีที่เปิดแอป ("เปิดแจ้งเตือนให้ตั้งค่าง่าย ๆ ตั้งแต่ตอนโหลดเสร็จ")
+ * ชวนเปิดการแจ้งเตือนตอนเปิดแอป ("เปิดแจ้งเตือนให้ตั้งค่าง่าย ๆ ตั้งแต่ตอนโหลดเสร็จ") — ขึ้นหลังผู้ใช้แตะ/กดครั้งแรก
  *
  * ขึ้นเมื่อ: เปิดจากแอปที่ติดตั้งแล้ว (ทุกระบบ) หรือใช้บนคอม และยังไม่เคยตอบ
  *   - iPhone/iPad: Web Push ใช้ได้เฉพาะจากแอปที่ติดตั้ง (iOS 16.4+) — ใน Safari จึงไม่ถาม
@@ -65,14 +66,18 @@ export function NotificationSetup() {
     if (snoozed()) return;
 
     let cancelled = false;
-    // รอให้หน้าโหลดเสร็จก่อนค่อยขึ้น ไม่แย่งความสนใจตอนเปิดแอปพอดี
-    const timer = window.setTimeout(async () => {
-      if (!(await serverPushConfigured()) || cancelled) return;
-      setDevice(d);
-      setMode(support === "denied" ? "denied" : "ask");
-    }, 1500);
+    let timer = 0;
+    // รอให้หน้าโหลดเสร็จ และผู้ใช้เริ่มใช้งานก่อนค่อยขึ้น — ไม่แย่งความสนใจตอนเปิดแอป และไม่เป็นเนื้อหาหลักของหน้า (LCP)
+    const stopWaiting = afterFirstInteraction(() => {
+      timer = window.setTimeout(async () => {
+        if (!(await serverPushConfigured()) || cancelled) return;
+        setDevice(d);
+        setMode(support === "denied" ? "denied" : "ask");
+      }, 1500);
+    });
     return () => {
       cancelled = true;
+      stopWaiting();
       window.clearTimeout(timer);
     };
   }, []);

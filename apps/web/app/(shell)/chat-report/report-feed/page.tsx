@@ -1,5 +1,6 @@
 "use client";
 
+import { useReportFeedTx } from "@/lib/area-tx/report-feed";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TopicSidebar, TopicLogo, ALL_TOPICS_ID, PENDING_ID, MENTIONS_ID } from "@/modules/report_task/components/report-feed/topic-sidebar";
@@ -162,16 +163,21 @@ export default function ReportFeedPage() {
 /** Placeholder with the same bones as the real layout (header, topic rail,
  *  room panel) so the switch to real content doesn't jump the page around. */
 function ReportFeedSkeleton() {
+  const tx = useReportFeedTx();
   return (
-    <div className="flex flex-col h-full animate-pulse" aria-hidden>
+    <div className="flex flex-col h-full">
       <div className="flex flex-col lg:flex-row flex-1 min-h-0">
         {/* Matches the real layout's now-flat panels (no border/rounded/
             white-card) — this skeleton is what actually renders for the
             first moment of every page load, so leaving the old bordered-card
             look here would flash the "gรอบซ้อนกัน" look right back on every
             visit even after the real content underneath was already fixed. */}
-        <div className="hidden lg:block w-[280px] shrink-0 border-r border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_55%,var(--mix-paper,white))]" />
-        <div className="flex-1 bg-white" />
+        <div className="hidden lg:block w-[280px] shrink-0 animate-pulse border-r border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_55%,var(--mix-paper,white))]" aria-hidden />
+        {/* ข้อความบอกสถานะขึ้นตั้งแต่ HTML ชุดแรก ไม่ต้องรอฟีดครบ (LCP — TOR แถว 156) */}
+        <output className="flex flex-1 flex-col items-center justify-center gap-2 bg-white px-6 text-center">
+          <p className="text-base font-semibold">{tx.raw("k574")}</p>
+          <p className="max-w-xs text-sm text-[var(--ink-soft)]">{tx.raw("k575")}</p>
+        </output>
       </div>
     </div>
   );

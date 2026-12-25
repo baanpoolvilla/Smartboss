@@ -33,6 +33,19 @@ function renderActiveShape({ key, ...props }: PieSectorDataItem & { key?: React.
   return <Sector key={key} {...props} outerRadius={(props.outerRadius ?? 0) + 4} />;
 }
 
+/** ชื่อ + คำอธิบายของการ์ด — โครงรอโหลดใช้ตัวเดียวกัน จะได้ขึ้นก่อนข้อมูลในขนาดเดียวกัน (LCP — TOR แถว 156) */
+export function StatusOverviewHeading({ title, subtitle, icon }: { title: string; subtitle: string; icon: ReactNode }) {
+  return (
+    <>
+      <CardTitle className="text-base font-semibold flex items-center gap-2">
+        {icon}
+        {title}
+      </CardTitle>
+      <p className="text-[13px] text-[var(--ink-soft)]">{subtitle}</p>
+    </>
+  );
+}
+
 /**
  * The shared shape behind both Overview donuts (§2.6) — Task and Report must
  * look identical structurally, differing only in wording, so this is the one
@@ -167,11 +180,7 @@ export function StatusOverviewDonut({
   return (
     <Card className={`${DASHBOARD_CARD} h-full`}>
       <CardHeader>
-        <CardTitle className="text-base font-semibold flex items-center gap-2">
-          {icon}
-          {title}
-        </CardTitle>
-        <p className="text-[13px] text-[var(--ink-soft)]">{subtitle}</p>
+        <StatusOverviewHeading title={title} subtitle={subtitle} icon={icon} />
         {buckets.total > 0 && (
           <div className="flex items-center gap-2 mt-1">
             <span className={cn("text-[11px] font-medium px-2 py-0.5 rounded-full", tier.bg)} style={{ color: tier.color }}>

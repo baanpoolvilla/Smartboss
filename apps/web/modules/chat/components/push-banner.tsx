@@ -10,7 +10,7 @@ import { useChatTx } from "@/lib/area-tx/chat";
 const DISMISS_KEY = "chat-push-banner-dismissed";
 
 /**
- * แถบชวนเปิดแจ้งเตือนเด้ง (Web Push) บนหัวรายการแชท — ขึ้นเฉพาะตอนที่ยังไม่ได้เปิด
+ * แถบชวนเปิดแจ้งเตือนเด้ง (Web Push) ใต้รายการแชท — ขึ้นเฉพาะตอนที่ยังไม่ได้เปิด
  * และผู้ใช้ยังไม่ได้กดซ่อน iPhone ที่ยังไม่ได้ "เพิ่มลงหน้าจอหลัก" จะเห็นวิธีทำแทนปุ่ม
  */
 export function PushBanner() {
@@ -37,7 +37,7 @@ export function PushBanner() {
   }, []);
 
   const installRow = canInstall && (
-    <div className="mx-3 mb-2 flex items-center gap-3 rounded-xl border border-(--line) px-3 py-2">
+    <div className="mx-3 my-2 flex shrink-0 items-center gap-3 rounded-xl border border-(--line) px-3 py-2">
       <Download className="h-5 w-5 shrink-0 text-(--chat-accent-strong)" />
       <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-(--ink)">
         <b>{tx.raw("k218")}</b>
@@ -65,7 +65,7 @@ export function PushBanner() {
   return (
     <>
     {installRow}
-    <div className="mx-3 mb-2 flex items-start gap-3 rounded-xl bg-(--chat-accent-soft) px-3 py-2.5">
+    <div className="mx-3 my-2 flex shrink-0 items-start gap-3 rounded-xl bg-(--chat-accent-soft) px-3 py-2.5">
       <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-(--chat-accent-strong)" />
       <div className="min-w-0 flex-1 text-[12.5px] leading-snug text-(--ink)">
         {support === "ios-needs-install" ? (
