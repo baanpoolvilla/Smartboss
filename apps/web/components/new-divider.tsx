@@ -1,3 +1,4 @@
+import { useLocale } from "next-intl";
 import { cn } from "@smartboss/ui/cn";
 
 /**
@@ -7,7 +8,7 @@ import { cn } from "@smartboss/ui/cn";
  */
 export function NewDivider({ className }: { className?: string }) {
   return (
-    <div className={cn("flex items-center", className)} role="separator" aria-label="ข้อความใหม่">
+    <div className={cn("flex items-center", className)} role="separator" aria-label={useLocale() === "en" ? "New message" : "ข้อความใหม่"}>
       <div className="h-px flex-1 bg-[#dc2626]" />
       <span className="shrink-0 rounded-[4px] bg-[#dc2626] px-1.5 py-px text-[10px] font-bold uppercase leading-4 tracking-wide text-white">New</span>
     </div>

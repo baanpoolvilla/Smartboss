@@ -1,5 +1,6 @@
 import { Bell, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+import { labelNow } from "@/lib/area-tx/core";
 
 /** ไอคอนวงกลมหน้ากล่องเด้งแจ้งเตือน — กระดิ่ง (งาน/HR/งานซ่อม/รายงาน) หรือแชท ให้รู้ว่ามาจากไหนแวบเดียว */
 export function NotifyToastIcon({ kind }: { kind: "notify" | "chat" }) {
@@ -44,7 +45,7 @@ export function showNotifyToast(input: { title: string; body?: string; kind: "no
     classNames: { ...NOTIFY_TOAST_CLASSES, toast: `${key} cursor-pointer` },
     duration: input.duration ?? 8000,
     action: {
-      label: "เปิด",
+      label: labelNow("เปิด"),
       onClick: () => {
         forget();
         input.onOpen();
