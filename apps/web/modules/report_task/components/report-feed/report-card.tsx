@@ -148,6 +148,7 @@ import { isCoarsePointer } from "@/modules/report_task/lib/device";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useReportFeedTx } from "@/lib/area-tx/report-feed";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 // ขยายจาก 12 เป็นชุดใหญ่ขึ้นอีก ("สติกเกอร์ปกติด้วยสิแบบมีให้เลือกเยอะๆ") —
 // เลี่ยงอิโมจิที่ชนกับชุดสติกเกอร์มีคะแนนเริ่มต้น (😡⚠️🔥👏⭐ ดู
 // data/stickers.ts) เพราะอันเดียวกันไปโผล่สองแถวในป็อปอัปเดียวกันจะงงว่า
@@ -256,6 +257,7 @@ export function ReportCard({
   /** มีคำตอบใหม่ — กางเธรดให้ตั้งแต่เปิดห้อง */
   openReplies?: boolean;
 }) {
+  const tr = useMoreUiTx();
   const tx = useReportFeedTx();
   const ceo = useCeoTitle();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);

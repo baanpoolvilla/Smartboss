@@ -857,5 +857,11 @@
   "ยังไม่ส่งวันนี้": "Not submitted today",
   "ส่งครบทุกคนแล้ววันนี้": "Everyone has submitted today",
   "รายคน": "Individuals",
-  "รอบส่ง": "Round"
+  "รอบส่ง": "Round",
+  "โหลดข้อมูลไม่สำเร็จ (report-feed) ลองรีเฟรชหน้า": "Could not load data (report-feed). Please refresh the page.",
+  "ยังบันทึกไม่สำเร็จ — ระบบกำลังลองใหม่ให้อัตโนมัติ อย่าเพิ่งปิดหน้านี้": "Not saved yet. Retrying automatically; do not close this page.",
+  "บันทึกเรียบร้อยแล้ว": "Saved",
+  "ข้อมูลใหญ่เกินกว่าที่บันทึกได้ — แจ้งผู้ดูแลระบบ (การเปลี่ยนแปลงล่าสุดไม่ถูกบันทึก)": "The data is too large to save. Tell your administrator (the latest change was not saved).",
+  "(ยังไม่ได้บันทึก)": "(not saved yet)",
+  "บันทึกข้อมูลไม่สำเร็จ กำลังโหลดข้อมูลล่าสุดกลับมา": "Could not save. Reloading the latest data."
 }

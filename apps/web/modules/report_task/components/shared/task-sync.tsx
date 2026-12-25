@@ -10,6 +10,7 @@ import { getUser } from "@/modules/report_task/lib/directory";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useNotificationStore } from "@/modules/report_task/store/notification-store";
 import { realtimeStatus, subscribeRealtime } from "@/lib/realtime-client";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 // Task collides often (everyone works the same board at once), so it polls
 // tighter than ServerStoreSync's default 4s — matches report-feed's own
@@ -130,6 +131,7 @@ const ENABLE_TASK_POLL = true;
  * can still read the response — sendBeacon can only fire-and-forget.
  */
 export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
+  const tx = useMoreUiTx();
   const loadedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Snapshot waiting to be written — set the moment a change comes in, only
@@ -174,7 +176,7 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
         timerRef.current = null;
         flushPending();
       }, retryDelayRef.current);
-      toast.warning("ยังบันทึกไม่สำเร็จ (เชื่อมต่อเซิร์ฟเวอร์ไม่ได้) — ระบบกำลังลองบันทึกใหม่ให้เอง ถ้าปิดหน้าไป จะบันทึกต่อให้ตอนเปิดครั้งหน้า", {
+      toast.warning(tx.raw("k2"), {
         id: "tasksync-retry",
         duration: Infinity,
       });
@@ -277,7 +279,7 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
         // nothing lost (unless the same task was deleted on one side while
         // edited on the other — see mergeThreeWay's own doc comment).
         if (res.status === 409 && !ENABLE_TASK_MERGE) {
-          toast.error("มีคนอื่นแก้ไขงานพร้อมกัน กำลังโหลดข้อมูลล่าสุด — การเปลี่ยนแปลงล่าสุดของคุณอาจไม่ถูกบันทึก", { id: "tasksync-conflict" });
+          toast.error(tx.raw("k3"), { id: "tasksync-conflict" });
           await reloadFromServer();
           return;
         }
@@ -342,7 +344,7 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
           // the persisted copy until the next unrelated reload. A fixed `id`
           // makes a repeated failure (e.g. sweep retrying every minute)
           // replace the existing toast instead of stacking a new one on top.
-          toast.error("บันทึกข้อมูลไม่สำเร็จ กำลังโหลดข้อมูลล่าสุดกลับมา", { id: "tasksync-save-error" });
+          toast.error(tx.raw("k4"), { id: "tasksync-save-error" });
           await reloadFromServer();
           return;
         }
@@ -376,7 +378,7 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
         writeDraft(draftScope, null);
         if (retryDelayRef.current) {
           retryDelayRef.current = 0;
-          toast.success("บันทึกสำเร็จแล้ว", { id: "tasksync-retry", duration: 3000 });
+          toast.success(tx.raw("k5"), { id: "tasksync-retry", duration: 3000 });
         }
         return;
       }
@@ -457,13 +459,13 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
             } else {
               applyRemoteTasks(merged);
               pendingRef.current = merged;
-              toast.info("พบงานที่ยังบันทึกไม่สำเร็จจากครั้งก่อน — กำลังบันทึกให้", { id: "tasksync-draft", duration: 5000 });
+              toast.info(tx.raw("k6"), { id: "tasksync-draft", duration: 5000 });
             }
           }
         }
       })
       .catch(() => {
-        toast.error("โหลดข้อมูลงานไม่สำเร็จ ลองรีเฟรชหน้า");
+        toast.error(tx.raw("k7"));
       })
       .finally(() => {
         loadedRef.current = true;

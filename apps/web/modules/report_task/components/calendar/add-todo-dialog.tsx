@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import type { CalendarEvent, TodoItem } from "@/modules/report_task/types";
 import { uuid } from "@/modules/report_task/lib/uuid";
 import { useCalendarTx } from "@/lib/area-tx/calendar";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 // Exported so DeadlineReminderSettingsPanel's "สิ่งที่ต้องทำ" default picker
 // offers the exact same choices this dialog's own per-item picker does —
@@ -69,6 +70,7 @@ export function AddTodoDialog({
   defaultDate?: string;
   editingTodo?: TodoItem | null;
 }) {
+  const tr = useMoreUiTx();
   const tx = useCalendarTx();
   const addTodo = useTodoStore((s) => s.addTodo);
   const updateTodo = useTodoStore((s) => s.updateTodo);
@@ -281,7 +283,7 @@ export function AddTodoDialog({
             >
               <SelectTrigger className="w-full">
                 <SelectValue>
-                  {tx.label(REMINDER_OPTIONS.find((o) => o.minutes === reminderMinutes)?.label ?? "ไม่แจ้งเตือน")}
+                  {tx.label(REMINDER_OPTIONS.find((o) => o.minutes === reminderMinutes)?.label ?? tr.raw("k13"))}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>

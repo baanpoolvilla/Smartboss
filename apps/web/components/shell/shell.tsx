@@ -52,6 +52,7 @@ import { ShellProvider, type ShellUser } from "./shell-context";
 import { ActiveModuleProvider } from "./active-module";
 import { WorkerLangToggle } from "@/modules/daily_worker/components/lang-toggle";
 import { useBackToClose, useBackToCloseOnTouch, whenHistorySettled } from "@/lib/back-to-close";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 export type { ShellUser };
 
@@ -182,6 +183,7 @@ function LauncherFrame({
   tabs: MainTabs;
   children: React.ReactNode;
 }) {
+  const tx = useMoreUiTx();
   const t = useTranslations("ui");
   const router = useRouter();
   // มือถือ: ปุ่มย้อนกลับปิดเมนูโปรไฟล์ก่อน
@@ -195,7 +197,7 @@ function LauncherFrame({
           แยกส่วนได้โดยไม่ต้องมีเส้นขีดเพิ่ม ให้ตรงกับหัวรางฝั่งซ้ายในโมดูล
           ที่เอาเส้นระหว่างโลโก้กับหัวข้อออกไปแล้วเหมือนกัน */}
       <header className="flex h-[60px] shrink-0 items-center justify-between bg-(--bg) px-4 sm:px-6">
-        <Link href="/" prefetch aria-label="หน้าหลัก">
+        <Link href="/" prefetch aria-label={tx.raw("k91")}>
           <Logo size="md" />
         </Link>
 
@@ -222,7 +224,7 @@ function LauncherFrame({
           {/* แจ้งเตือนมีที่เดียว = กระดิ่งนี้ (ทุกหน้า) — มือถือกดแล้วไปหน้า /notifications · เอาแท็บล่างออกแล้ว (15/12/2569) */}
           <NotificationBellPopover />
 
-          <Link href="/account" aria-label="บัญชีของฉัน" className="rounded-full sm:hidden">
+          <Link href="/account" aria-label={tx.raw("k92")} className="rounded-full sm:hidden">
             <Avatar name={user.name} src={user.avatarUrl} />
           </Link>
           <div className="hidden sm:block">
@@ -319,6 +321,7 @@ function ModuleRail({
   module: ModuleManifest;
   pathname: string;
 }) {
+  const tx = useMoreUiTx();
   return (
     // lg:sticky + h-dvh: เมนูยาวกว่าจอ (ระบบบุคคล + การเงิน ~20 เมนู บนโน้ตบุ๊ก 768px) ให้เลื่อนในแถบซ้ายเอง
     // (nav overflow-y-auto) — เดิมแถบยืดตามเมนู เมนูล่าง ๆ ตกจอ · โมดูลที่เมนูสั้นหน้าตาเหมือนเดิม
@@ -329,7 +332,7 @@ function ModuleRail({
       <Link
         href="/"
         prefetch
-        aria-label="หน้าหลัก"
+        aria-label={tx.raw("k91")}
         // h-[60px] + px-4 sm:px-6 ตรงกับ header ของ LauncherFrame ทุกตัวเป๊ะ ๆ
         // (เดิม px-4 ตายตัว ทำให้โลโก้อยู่คนละตำแหน่งกับหน้าหลัก "ให้มันตรง
         // กับตำแหน่งหน้าหลัก") — ความสูง 60px เท่ากับ topbar ของเนื้อหาฝั่งขวา
@@ -351,7 +354,7 @@ function ModuleRail({
           เส้นขอบล่างปิดท้ายก่อนเข้าเมนู */}
       <IntentLink
         href={module.menus[0]?.path ?? module.basePath}
-        title={`หน้าแรกของ${module.name}`}
+        title={tx("k93", { p0: String(module.name) })}
         className="flex h-[56px] shrink-0 items-center gap-2.5 border-b border-(--line) px-4 transition-colors hover:bg-(--bg-soft)"
       >
         <span
@@ -411,6 +414,7 @@ function ModuleBottomNav({
   primary: ModuleMenuItem[];
   overflow: ModuleMenuItem[];
 }) {
+  const tx = useMoreUiTx();
   const t = useTranslations("ui");
   const [sheetOpen, setSheetOpen] = useState(false);
   useBackToClose(sheetOpen, () => setSheetOpen(false));
@@ -465,7 +469,7 @@ function ModuleBottomNav({
               type="button"
               onClick={() => setSheetOpen(false)}
               className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-(--bg-soft) text-(--ink-soft) hover:bg-(--line) hover:text-(--ink) transition-colors"
-              aria-label="ปิด"
+              aria-label={tx.raw("k94")}
             >
               <X className="h-4 w-4" />
             </button>
