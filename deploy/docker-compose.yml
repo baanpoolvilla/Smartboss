@@ -44,9 +44,12 @@ services:
   redis:
     image: redis:8
     restart: unless-stopped
-    # ไม่มี persistence ตั้งใจ — redis ที่นี่ใช้ทำ rate limit อย่างเดียว
-    # ข้อมูลหายแล้วผลคือโควตารีเซ็ต ไม่ใช่ข้อมูลธุรกิจหาย
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # ค่าเริ่มต้นไม่เก็บลงดิสก์ — ใช้กับ rate limit และแคช ข้อมูลหายได้
+    # ก่อนเปิด QUEUE_BULL ตั้ง REDIS_APPENDONLY=yes ใน deploy/.env แล้ว up -d redis (งานในคิวไม่หายตอนรีสตาร์ต)
+    # ตั้งใน .env ไม่ใช้ไฟล์ compose เสริม เพราะ up ครั้งถัดไปที่ลืม -f จะกลับไปไม่เก็บเงียบ ๆ
+    command: ["redis-server", "--save", "", "--appendonly", "${REDIS_APPENDONLY:-no}", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:
@@ -69,8 +72,9 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?ต้องตั้งใน deploy/.env}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?ต้องตั้งใน deploy/.env}
       # เบราว์เซอร์ต้องเปิด presigned URL ได้ ⇒ ลายเซ็นต้องคิดจากโฮสต์สาธารณะ
+      # FILES_PRIMARY_DOMAIN: ใช้เมื่อ FILES_DOMAIN มีหลายโดเมน (Caddy รับทั้งคู่ แต่ลิงก์ลงนามต้องมีโฮสต์เดียว)
       # ไม่ตั้งค่านี้ ลิงก์รูปจะชี้ไป 127.0.0.1 แล้วเปิดไม่ขึ้นทุกเครื่องที่ไม่ใช่ VM
-      MINIO_SERVER_URL: https://${FILES_DOMAIN:?ต้องตั้งใน deploy/.env}
+      MINIO_SERVER_URL: https://${FILES_PRIMARY_DOMAIN:-${FILES_DOMAIN:?ต้องตั้งใน deploy/.env}}
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
@@ -109,6 +113,7 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?ต้องตั้งใน deploy/.env}
 
 volumes:
+  redisdata:
   pgdata:
   miniodata:
   caddydata:
