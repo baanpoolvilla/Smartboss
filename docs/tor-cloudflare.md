@@ -72,18 +72,18 @@ done
 | Scrape Shield › Email Obfuscation | **ปิด** | ทำให้หน้าเว็บเสีย |
 | Security › Bots › Bot Fight Mode | **ปิด** | อาจบล็อก LINE, Stripe, n8n |
 
-**Caching › Cache Rules › Create rule** ชื่อ `no-cache-api-files` กด Edit expression วาง:
+**บังคับทำก่อนเปิดเมฆส้ม** — **Caching › Cache Rules › Create rule** ชื่อ `no-cache-api-files` กด Edit expression วาง:
 
 ```
 (starts_with(http.request.uri.path, "/api/")) or (http.host eq "files.smartboss.in.th")
 ```
 
-เลือก **Bypass cache** แล้ว Deploy (กันข้อมูลส่วนตัวถูกเก็บสำเนา เป็นชั้นที่สองจากค่าที่เครื่องเราส่งอยู่แล้ว)
+เลือก **Bypass cache** แล้ว Deploy (กันรูปและไฟล์แนบส่วนตัวถูกเก็บสำเนาไว้ที่ Cloudflare)
 
 **Security › WAF › Rate limiting rules** (ฟรีได้ 1 กฎ): เมื่อ `URI Path` **equals** `/api/auth/login` · เกิน **20** คำขอใน **10 วินาที** ต่อ IP → **Block** 10 วินาที
 อย่าใช้ `/api/auth/*` เพราะรวมการต่ออายุการล็อกอิน และทั้งออฟฟิศใช้ IP เดียวกัน
 
-**Security › WAF › Managed rules**: ตรวจว่า Cloudflare Managed Ruleset เปิดอยู่
+**Security › WAF › Managed rules**: ตรวจว่า **Cloudflare Free Managed Ruleset** เปิดอยู่
 
 ## 4. เปิดเมฆสีส้ม ทีละกลุ่ม
 
@@ -93,7 +93,7 @@ DNS › Records → กด Edit ที่แถวนั้น → สลับ 
 |---|---|---|
 | 1 | `smartboss.in.th` และ `www` | หน้าแนะนำระบบเปิดได้ |
 | 2 | `app` | ข้อ 5 ทุกข้อ |
-| 3 | `files` | เปิดรูปเก่า รูปใหม่ ดาวน์โหลดไฟล์ อัปโหลดรูปและไฟล์ |
+| 3 | `files` | เปิดรูปเก่า รูปใหม่ ดาวน์โหลดไฟล์ อัปโหลดรูปและไฟล์ **แล้วตรวจข้อ 5.7 ทันที** |
 | ✋ | `device` | **ไม่เปิด** |
 
 ## 5. ตรวจหลังเปิด
@@ -104,16 +104,12 @@ DNS › Records → กด Edit ที่แถวนั้น → สลับ 
 4. `/admin/audit` การล็อกอินล่าสุดเป็น IP จริง
 5. เครื่องสแกนนิ้ว: สแกนหนึ่งครั้ง เวลาต้องเข้าระบบ
 6. ถ้าใช้ LINE / Stripe / n8n: ส่งทดสอบ · ถ้าไม่เข้า ดู Cloudflare › Security › Events ว่าถูกบล็อกไหม
-7. บนเครื่องของคุณ (Windows ใช้ `curl.exe`):
+7. **ไฟล์ส่วนตัวต้องไม่ถูกเก็บสำเนา** (สำคัญที่สุด): เปิดเว็บด้วย Chrome กด F12 › Network ติ๊ก **Disable cache** → เปิดรูปแนบหนึ่งรูป แล้วรีเฟรช 2 ครั้ง
+   กดดูคำขอ `/api/files/...` และคำขอที่ไป `files.smartboss.in.th` → Headers: `cf-cache-status` **ห้ามเป็น `HIT`** (เป็น `DYNAMIC` / `BYPASS` หรือไม่มีหัวนี้)
+   ถ้าเป็น `HIT` → ถอยกลับ (ข้อ 7) แล้วตรวจ Cache Rule
+8. CDN ทำงาน: ใน Network เลือกไฟล์ใต้ `/_next/static/` ต้องมี `server: cloudflare` และรีเฟรชซ้ำแล้ว `cf-cache-status: HIT`
 
-```bash
-curl -sI https://app.smartboss.in.th/api/version
-```
-
-ต้องเห็น `server: cloudflare` และ `cf-cache-status:` เป็น `DYNAMIC` หรือ `BYPASS` — **ห้ามเป็น `HIT`**
-ส่วนไฟล์ `https://app.smartboss.in.th/_next/static/...` (ดูจาก F12 › Network) กดซ้ำแล้วขึ้น `HIT` = CDN ทำงาน
-
-แคปหน้าจอข้อ 7 และหน้า Security ของ Cloudflare เก็บเป็นหลักฐาน TOR
+แคปหน้าจอข้อ 7–8 และหน้า Security ของ Cloudflare เก็บเป็นหลักฐาน TOR
 
 ## 6. ถ้ามีรายการ IP หน้าเงินเดือน
 
@@ -136,6 +132,8 @@ curl -sI https://app.smartboss.in.th/api/version
 ## ข้อจำกัดที่ควรรู้
 
 - อัปโหลดผ่าน Cloudflare ฟรีได้สูงสุด 100MB ระบบเราจำกัด 25MB จึงไม่กระทบ
-- Cloudflare ตัดคำขอที่เซิร์ฟเวอร์ไม่ตอบเกิน **100 วินาที** (Error 524) · แชทสดไม่โดน (ส่งสัญญาณทุก 25 วินาที) · งานที่อาจโดนคือ AI วิเคราะห์โฆษณาช่วงยาว ๆ ถ้าเจอ ให้รอสักครู่แล้วรีเฟรชดูผลก่อนกดซ้ำ
+- Cloudflare ตัดคำขอที่เซิร์ฟเวอร์ไม่ตอบเกิน **100 วินาที** (Error 524) · แชทสดไม่โดน (ส่งสัญญาณทุก 25 วินาที) · งานที่อาจโดน:
+  - AI วิเคราะห์โฆษณาช่วงยาว ๆ — เซิร์ฟเวอร์ยังทำต่อและบันทึกผล ให้รอสักครู่แล้วรีเฟรชดูในรายการรายงานก่อนกดซ้ำ
+  - เปิดดูวิดีโอใหญ่ที่ต้องแปลงก่อน (เช่น จาก iPhone) ครั้งแรก — แปลงได้นานสุด 5 นาที เซิร์ฟเวอร์เก็บผลไว้ ให้รอแล้วเปิดใหม่
 - **หมายเหตุ TLS (TOR แถว 129):** เมื่อเมฆส้ม เบราว์เซอร์คุยกับ Cloudflare ค่า `APP_TLS_MIN` บนเครื่องไม่ได้กำหนดสิ่งที่ผู้ใช้เห็นอีกต่อไป ให้ตั้ง Minimum TLS Version ใน Cloudflare แทน · ถ้าตั้ง `APP_TLS_MIN=tls1.3` บนเครื่อง Cloudflare ยังต่อได้ (ใช้ TLS 1.3 กับเครื่องเรา ต้องเปิด SSL/TLS › Edge Certificates › TLS 1.3 ไว้)
 - คนที่รู้ IP ของเครื่องยังยิงตรงข้าม Cloudflare ได้ (IP หาได้จาก `device` ที่เป็นเมฆเทา) การป้องกัน DDoS จึงไม่สมบูรณ์ · ทางปิดช่องนี้คือแยกเครื่องสแกนไปคนละ IP แล้วค่อยจำกัด ต้องออกแบบเพิ่ม
