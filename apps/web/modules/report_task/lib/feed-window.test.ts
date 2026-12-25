@@ -27,6 +27,7 @@ const hooks = vi.hoisted(() => ({ sticker: vi.fn(async () => {}), refund: vi.fn(
 vi.mock("./db/report-feed-performance", () => ({ recordReportStickerEvents: hooks.sticker, refundDeletedReportRoundEvents: hooks.refund }));
 vi.mock("./boss-brief/instant-review", () => ({ reviewNewReports: vi.fn(async () => {}) }));
 
+const { prisma } = await import("@smartboss/database");
 const { applyFeedWrite, feedPostsByIds, FeedWriteError, feedWindow, merge3 } = await import("./feed-window");
 const { GET, PUT } = await import("@/app/api/report-task/feed-window/route");
 const { PUT: PUT_FULL } = await import("@/app/api/report-task/store/[key]/route");
@@ -195,11 +196,12 @@ describe("API /feed-window", () => {
     expect(store().version).toBe(v);
   });
 
-  it("คำขอผิดรูปแบบ / ยังไม่มีฟีด: 409 และไม่แตะข้อมูล", async () => {
-    expect((await call({ set: { posts: { mine: [] } } })).status).toBe(409);
+  it("คำขอผิดรูปแบบ / ยังไม่มีฟีด: 400 (ส่งซ้ำไม่ช่วย) และไม่แตะข้อมูล · ใหญ่เกิน 413", async () => {
+    expect((await call({ set: { posts: { mine: [] } } })).status).toBe(400);
+    expect((await call({ x: "x".repeat(8 * 1024 * 1024) })).status).toBe(413);
     expect(store().data.posts).toHaveLength(300);
     rows.clear();
-    expect((await call({ lists: {} })).status).toBe(409);
+    expect((await call({ lists: {} })).status).toBe(400);
     expect(rows.size).toBe(0);
   });
 
@@ -269,4 +271,47 @@ describe("API /feed-window", () => {
       for (const m of marks) expect(got.has(m), `${pid} ขาด ${m}`).toBe(true);
     }
   }, 60_000);
+});
+
+describe("API /store/report-feed: ฟีดจากเครื่องที่ถือไม่ครบ", () => {
+  const putRaw = (body: unknown) =>
+    PUT_FULL(new Request("http://x/api/report-task/store/report-feed", { method: "PUT", body: JSON.stringify(body) }) as any, { params: Promise.resolve({ key: "report-feed" }) });
+  const light = { light: true, id: "p3", topicId: "t1", authorId: "u-1", createdAt: post("p3", 3).createdAt };
+  const untouched = () => expect(store()).toEqual({ data: feed(300), version: 7 });
+
+  it("โพสต์ย่อทั้งก้อนหรือเฉพาะส่วน = 400 ไม่ทับรีพอตจริง", async () => {
+    const data = feed(300);
+    expect((await full({ ...data, posts: data.posts.map((p) => (p.id === "p3" ? light : p)) }, 7)).status).toBe(400);
+    const res = await putRaw({ patch: { arrays: { posts: { upsert: [light], remove: [] } }, set: {}, unset: [] }, baseVersion: 7 });
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe("feed_unsafe");
+    untouched();
+  });
+
+  it("โพสต์หายยกชุด (posts: [] / เหลือแค่ของใหม่) = 400 ทั้งก้อนและเฉพาะส่วน", async () => {
+    expect((await full({ ...feed(300), posts: [] }, 7)).status).toBe(400);
+    expect((await full({ ...feed(300), posts: [post("n", 500)] }, 7)).status).toBe(400);
+    expect((await putRaw({ patch: { arrays: { posts: { upsert: [], remove: idsOf(feed(300)) } }, set: {}, unset: [] }, baseVersion: 7 })).status).toBe(400);
+    untouched();
+  });
+
+  it("ไม่บอกรุ่น (โหลดไม่สำเร็จ) ทับฟีดที่มีอยู่ไม่ได้ = 409 ให้ไปดึงมารวม · ยังไม่มีฟีด = สร้างได้", async () => {
+    const mine = { topics: [], posts: [post("n", 500)], albums: [], pinnedLinks: [], submitterGroups: [] };
+    expect((await putRaw({ data: mine, expectedVersion: null })).status).toBe(409);
+    untouched();
+    rows.clear();
+    (prisma.reportTaskStore as any).upsert = vi.fn(async () => ({ version: 1 }));
+    expect((await putRaw({ data: mine, expectedVersion: null })).status).toBe(200);
+  });
+
+  it("ลบทีละโพสต์ ลบหลายโพสต์ที่ค้างส่ง และลบทั้งห้อง ยังบันทึกได้", async () => {
+    const data = feed(300);
+    expect((await full({ ...data, posts: data.posts.slice(3) }, 7)).status).toBe(200);
+    const rooms = { ...data, topics: data.topics.slice(1), posts: data.posts.slice(3).filter((p) => p.topicId !== "t1") };
+    expect((await full(rooms, 8)).status).toBe(200);
+  });
+
+  it("ฉบับเก่าที่ขาดโพสต์ใหม่ของคนอื่นยังได้ 409 ให้รวมตามเดิม", async () => {
+    expect((await full({ ...feed(300), posts: [] }, 6)).status).toBe(409);
+  });
 });

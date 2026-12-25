@@ -1,5 +1,5 @@
 import { applyFeedWrite, FEED_LISTS, merge3, type FeedItem, type FeedList, type FeedWrite, type FeedWriteResult, type ListWrite } from "./feed-window";
-import { applyDelta, deepEqual, type StoreDelta } from "./store-delta";
+import { applyDelta, deepEqual, diffSlice, type StoreDelta } from "./store-delta";
 
 /**
  * ตัวซิงก์ฟีดรายงานแบบโหลดเนื้อหาทีละช่วง (TOR แถว 153, FEED_WINDOW=1) — ไม่ผูกกับ React
@@ -10,6 +10,7 @@ import { applyDelta, deepEqual, type StoreDelta } from "./store-delta";
  *
  * กติกา
  *  - ห้ามบันทึกทั้งก้อน (/store/report-feed) เด็ดขาด — โพสต์ย่อจะไปทับเนื้อหาจริง ส่งได้แค่ เพิ่ม/แก้/ลบ ทีละรายการ
+ *    ยกเว้นตอนสวิตช์ถูกปิด (feed_off): ดึงฟีดเต็มมาแทนโพสต์ย่อก่อน แล้วบันทึกที่ค้างทางเดิม จบแล้วส่งมอบให้ตัวซิงก์แบบเดิม
  *  - ของจากเซิร์ฟเวอร์เข้าทาง absorb() ทางเดียว: base = ของเซิร์ฟเวอร์, ในมือ = รวมสิ่งที่ยังไม่บันทึกทับ
  *  - บันทึกแล้วรุ่นขยับเกิน 1 = มีของคนอื่นแทรก ต้องดึงส่วนต่างก่อน ห้ามข้ามรุ่น
  */
@@ -31,6 +32,16 @@ export interface FeedSyncIo {
   /** กำลังลากจัดลำดับ ฯลฯ — ห้ามเปลี่ยนข้อมูลใต้มือผู้ใช้ */
   held(): boolean;
   tell(what: "load-failed" | "save-retrying" | "save-recovered" | "too-large" | "rejected", detail?: string): void;
+  /** อ่าน/บันทึกฟีดทั้งก้อนทางเดิม (/store/report-feed) */
+  full(init?: RequestInit): Promise<Response>;
+  /** สวิตช์ถูกปิดและไม่มีของค้างแล้ว — `slice` = ฟีดเต็มของรุ่น `version` */
+  switchedOff(version: number, slice: FeedSlice): void;
+}
+
+async function isOff(res: Response): Promise<boolean> {
+  if (res.status !== 404) return false;
+  const body = (await res.clone().json().catch(() => null)) as { code?: string } | null;
+  return body?.code === "feed_off";
 }
 
 export type LoadResult = "ok" | "failed" | "unsupported";
@@ -143,6 +154,11 @@ export class FeedSync {
   private fetching = new Set<string>();
   private bodyTimer: ReturnType<typeof setTimeout> | null = null;
   private bodyFailures = 0;
+  /** สวิตช์ถูกปิดระหว่างที่แท็บเปิดค้าง */
+  off = false;
+  /** base เป็นฟีดเต็มแล้ว (บันทึกทางเดิมได้) */
+  private whole = false;
+  handedOver = false;
 
   constructor(private io: FeedSyncIo) {}
 
@@ -171,6 +187,7 @@ export class FeedSync {
 
   /** เข้าหน้า: เคยโหลดแล้ว = ใช้ของเดิม (รวมที่ยังไม่บันทึก) แล้วถามเฉพาะส่วนต่าง */
   async attach(): Promise<LoadResult> {
+    if (this.handedOver) return "unsupported";
     this.attached = true;
     if (!this.base) return (this.loading ??= this.load().finally(() => (this.loading = null)));
     this.put(this.parked ?? this.base);
@@ -255,11 +272,12 @@ export class FeedSync {
   }
 
   private async pullOnce() {
-    if (!this.base || this.version === null) return;
+    if (!this.base || this.version === null || this.off) return;
     this.lastPull = Date.now();
     const from = this.version;
     const saves = this.saves;
     const res = await this.io.request(`?since=${from}`);
+    if (await isOff(res)) return this.goOff();
     if (res.status === 204) return;
     if (res.status !== 200) throw new Error(String(res.status));
     const version = Number(res.headers.get("X-Data-Version"));
@@ -321,6 +339,7 @@ export class FeedSync {
 
   private async bodies(ids: string[]): Promise<{ posts: FeedItem[]; missing: string[]; version: number }> {
     const res = await this.io.request(`?ids=${ids.map(encodeURIComponent).join(",")}`);
+    if (await isOff(res)) this.goOff();
     if (res.status !== 200) throw new Error(String(res.status));
     const body = (await res.json()) as { posts: FeedItem[]; missing: string[] };
     return { posts: this.io.normalize({ posts: body.posts }).posts, missing: body.missing, version: Number(res.headers.get("X-Data-Version")) };
@@ -348,7 +367,7 @@ export class FeedSync {
 
   /** ดึงเนื้อหาที่ขอไว้ทั้งหมด */
   async fetchBodies(): Promise<void> {
-    if (!this.base) return;
+    if (!this.base || this.off) return;
     if (this.io.held()) {
       if (this.wanted.size > 0) this.scheduleBodies(500);
       return;
@@ -389,7 +408,7 @@ export class FeedSync {
 
   /** ผู้ใช้แก้อะไรใน store — หน่วงแล้วบันทึก */
   touched() {
-    if (!this.base || this.applying) return;
+    if (!this.base || this.applying || this.handedOver) return;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), SAVE_DELAY);
   }
@@ -398,7 +417,7 @@ export class FeedSync {
   flush(): Promise<void> {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    if (!this.base) return Promise.resolve();
+    if (!this.base || this.handedOver) return Promise.resolve();
     if (this.saving) {
       this.dirty = true;
       return this.saving;
@@ -408,6 +427,7 @@ export class FeedSync {
     this.saving = this.run().finally(() => {
       this.saving = null;
       if (this.dirty && !this.retry) void this.flush(); // แก้เข้ามาจังหวะที่รอบบันทึกเพิ่งจบ
+      else this.handOverIfClean();
     });
     return this.saving;
   }
@@ -418,7 +438,8 @@ export class FeedSync {
       if (!(await this.save())) {
         this.dirty = true;
         this.failures++;
-        if (this.failures >= 2) this.io.tell("save-retrying");
+        // แท็บที่แค่เปิดค้างตอนปิดสวิตช์ไม่มีของค้าง ไม่ต้องเตือน
+        if (this.failures >= 2 && writeOf(this.base!, this.mine)) this.io.tell("save-retrying");
         const wait = Math.min(30_000, 2000 * 2 ** Math.min(this.failures - 1, 4));
         this.retry = setTimeout(() => {
           this.retry = null;
@@ -433,6 +454,7 @@ export class FeedSync {
 
   /** true = เซิร์ฟเวอร์รับแล้ว (หรือปฏิเสธถาวรและคืนของเซิร์ฟเวอร์แล้ว) · false = ลองใหม่ ของในมือยังอยู่ */
   private async save(): Promise<boolean> {
+    if (this.off) return this.saveWhole();
     const write = writeOf(this.base!, this.mine);
     if (!write) return true;
     for (const item of write.lists?.posts?.add ?? []) if (!this.sentAdds.has(item.id)) this.sentAdds.set(item.id, item);
@@ -443,12 +465,11 @@ export class FeedSync {
       return false;
     }
     if (!res.ok) {
-      const why = (await res.json().catch(() => null)) as { code?: string; error?: string } | null;
-      const denied = res.status === 403 && why?.code === "store_forbidden";
-      if (res.status !== 400 && res.status !== 413 && !denied) return false;
-      if (!denied) this.io.tell(res.status === 413 ? "too-large" : "rejected", why?.code === "report_format" ? why.error : undefined);
-      this.sentAdds.clear();
-      this.put(this.base!);
+      if (await isOff(res)) {
+        this.goOff();
+        return this.saveWhole();
+      }
+      if (!(await this.dropRejected(res))) return false;
       await this.pull();
       return true;
     }
@@ -457,6 +478,71 @@ export class FeedSync {
     this.acknowledge(write, saved.version, saved.changed === true, saved.skipped ?? []);
     if (this.version !== saved.version) await this.pull();
     return true;
+  }
+
+  /** เซิร์ฟเวอร์ปฏิเสธถาวร = แจ้งแล้วกลับไปใช้ของเซิร์ฟเวอร์ (แบบเดียวกับ ServerStoreSync) · false = ลองใหม่ได้ */
+  private async dropRejected(res: Response): Promise<boolean> {
+    const why = (await res.json().catch(() => null)) as { code?: string; error?: string } | null;
+    const denied = res.status === 403 && why?.code === "store_forbidden";
+    if (res.status !== 400 && res.status !== 413 && !denied) return false;
+    if (!denied) this.io.tell(res.status === 413 ? "too-large" : "rejected", why?.code === "report_format" ? why.error : undefined);
+    this.sentAdds.clear();
+    this.put(this.base!);
+    return true;
+  }
+
+  /* ───────────── สวิตช์ถูกปิด ───────────── */
+
+  private goOff() {
+    if (this.off) return;
+    this.off = true;
+    this.wanted.clear();
+    void this.flush();
+  }
+
+  /** ดึงฟีดเต็มมาแทนโพสต์ย่อ (ของที่ยังไม่บันทึกรวมทับ) แล้วบันทึกส่วนที่ต่างทางเดิม */
+  private async saveWhole(): Promise<boolean> {
+    let forceFull = false;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      let res: Response;
+      try {
+        const got = await this.io.full();
+        const version = Number(got.headers.get("X-Data-Version"));
+        const data = got.status === 200 && !got.redirected ? ((await got.json()) as Record<string, unknown> | null) : null;
+        if (!data || !version) return false;
+        this.version = version;
+        this.whole = true;
+        this.ahead.clear();
+        this.absorb(this.io.normalize(data));
+        const mine = this.mine;
+        if (!writeOf(this.base!, mine)) return true;
+        const patch = forceFull ? null : diffSlice(this.base, mine);
+        res = await this.io.full({ method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch ? { patch, baseVersion: version } : { data: mine, expectedVersion: version }) });
+        if (res.status === 409) continue;
+        if (res.status === 422 && patch) {
+          forceFull = true;
+          continue;
+        }
+        if (!res.ok) return this.dropRejected(res);
+        const saved = (await res.json()) as { version?: number };
+        if (typeof saved.version !== "number") return false;
+        this.saves++;
+        this.base = mine;
+        this.version = saved.version;
+        this.sentAdds.clear();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  private handOverIfClean() {
+    if (!this.off || this.handedOver || !this.whole || this.pending) return;
+    if (writeOf(this.base!, this.mine)) return this.touched();
+    this.handedOver = true;
+    this.io.switchedOff(this.version!, this.base!);
   }
 
   private acknowledge(write: FeedWrite, version: number, changed: boolean, skipped: FeedWriteResult["skipped"]) {
@@ -488,6 +574,10 @@ export class FeedSync {
   unloadBody(): string | null {
     if (!this.base || !this.pending) return null;
     const write = writeOf(this.base, this.mine);
-    return write ? JSON.stringify(write) : null;
+    if (!write) return null;
+    if (!this.off) return JSON.stringify(write);
+    // สวิตช์ปิดแล้ว: ส่งทางเดิมได้เมื่อมีฟีดเต็มเท่านั้น
+    const patch = this.whole ? diffSlice(this.base, this.mine) : null;
+    return patch ? JSON.stringify({ patch, baseVersion: this.version }) : null;
   }
 }
