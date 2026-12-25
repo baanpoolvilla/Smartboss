@@ -43,15 +43,16 @@ export function useNoteParam(channelId: string) {
   const open = useCallback(
     (id: string) => {
       const url = `${pathname}?c=${encodeURIComponent(channelId)}&note=${encodeURIComponent(id)}`;
-      if (noteId) return router.replace(url, { scroll: false });
+      // History API ไม่ใช่ router — เหตุผลเดียวกับการสลับห้องใน chat-app.tsx
+      if (noteId) return window.history.replaceState(null, "", url);
       pushedRef.current = true;
-      router.push(url, { scroll: false });
+      window.history.pushState(null, "", url);
     },
-    [router, pathname, channelId, noteId]
+    [pathname, channelId, noteId]
   );
   const close = useCallback(() => {
     if (pushedRef.current) return router.back();
-    router.replace(`${pathname}?c=${encodeURIComponent(channelId)}`, { scroll: false });
+    window.history.replaceState(null, "", `${pathname}?c=${encodeURIComponent(channelId)}`);
   }, [router, pathname, channelId]);
   return { noteId, open, close };
 }

@@ -165,11 +165,15 @@ export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?:
       // มือถือ push (ย้อนกลับ = กลับรายการ) · คอม replace (สลับห้องไม่ต้องสะสมประวัติ)
       if (id && !isDesktop() && !urlChannel) {
         pushedFromListRef.current = true;
-        router.push(url, { scroll: false });
-      } else router.replace(url, { scroll: false });
+        window.history.pushState(null, "", url);
+      } else window.history.replaceState(null, "", url);
     },
-    [pathname, router, urlChannel],
+    [pathname, urlChannel],
   );
+
+  // สลับห้องเปลี่ยนแค่ URL ด้วย History API (Next ซิงก์ useSearchParams ให้) ไม่ใช้ router.push/replace:
+  // หน้านี้เป็น force-dynamic ⇒ router ต้องถามเซิร์ฟเวอร์ใหม่ทุกครั้ง และบางครั้งคำสั่งถูกกลืน กดแล้วค้างจนต้องรีเฟรช (25/12/2569)
+  // ส่ง null เป็น state เสมอ — ส่ง history.state เดิมกลับไป Next จะไม่ซิงก์
 
   // URL → ห้องที่เปิด
   useEffect(() => {
@@ -222,8 +226,8 @@ export function ChatApp({ currentUser, first }: { currentUser: ChatUser; first?:
   // ห้องในหัวข้อโปรเจกต์ → สลับไปห้องอื่นของหัวข้อ (dropdown ใต้ชื่อ) — แทนที่ URL ไม่สะสมประวัติ
   // มือถือ: ย้อนกลับแล้วยังกลับไปรายการแชท (pushedFromListRef คงเดิม)
   const switchRoom = useCallback(
-    (id: string) => router.replace(`${pathname}?c=${encodeURIComponent(id)}`, { scroll: false }),
-    [pathname, router],
+    (id: string) => window.history.replaceState(null, "", `${pathname}?c=${encodeURIComponent(id)}`),
+    [pathname],
   );
 
   const back = () => {
