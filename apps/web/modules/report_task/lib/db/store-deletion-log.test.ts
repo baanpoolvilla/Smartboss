@@ -72,7 +72,7 @@ describe("writeStore จดสิ่งที่ถูกลบ (TOR แถว 1
   it("สิทธิ์เข้าหน้าตั้งค่า: เก็บก่อน-หลัง", async () => {
     db.row.data = { u1: ["a"], u2: ["b"] };
     await writeStore(`o${org}`, "settings-access", { u1: ["a"], u2: [] }, 1, "boss");
-    expect(logs()[0]).toMatchObject({ detail: { items: [{ id: "u2", before: ["b"], after: [] }] } });
+    expect(logs()[0]).toMatchObject({ action: "SETTINGS_ACCESS_CHANGED", detail: { items: [{ id: "u2", before: ["b"], after: [] }] } });
   });
 
   it("จดไม่ได้: งานยังบันทึกสำเร็จ และมีร่องรอยใน log", async () => {

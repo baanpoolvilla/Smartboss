@@ -248,5 +248,5 @@ export async function deleteOrphanFiles(orgId: string, urls: string[]): Promise<
   }
   if (orphans.length === 0) return;
   await deleteFiles(orphans);
-  await withActor(prisma.chatFile.deleteMany({ where: { orgId, url: { in: orphans } } }));
+  await prisma.chatFile.deleteMany({ where: { orgId, url: { in: orphans } } });
 }

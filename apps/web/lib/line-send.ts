@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { fallbackRetryKey, sendWithTextFallback } from "@/lib/line-flex";
+import { reportError } from "@/lib/sentry-lite";
 import { isTransientPushStatus, PUSH_RETRY_DELAYS_MS, sendWithRetry, TransientSendError } from "@/lib/push-retry";
 
 /**
@@ -78,6 +79,7 @@ export async function pushLineWithRetry(
       const error = err instanceof Error ? err.message : String(err);
       if (err instanceof TransientSendError && attempt <= delays.length) return "retry";
       console.error(`[line] ส่งไม่สำเร็จ ลองแล้ว ${attempt} ครั้ง: ${error}`);
+      void reportError(new Error(`ส่ง LINE ไม่สำเร็จ ลองแล้ว ${attempt} ครั้ง: ${error}`), "/line/push");
       return finish({ ok: false, error });
     }
   }, delays);

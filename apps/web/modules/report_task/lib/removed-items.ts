@@ -15,6 +15,8 @@ export interface RemovedItem {
   children?: number;
 }
 
+import { deepEqual } from "./store-delta";
+
 type Node = RemovedItem & { up: Node | null; matched: boolean };
 type Obj = Record<string, unknown>;
 
@@ -53,7 +55,31 @@ function collect(value: unknown, collection: string, up: Node | null, out: Node[
   }
 }
 
-export function removedItems(before: unknown, after: unknown, rootName = "items"): RemovedItem[] {
+const idOf = (v: unknown) => (v && typeof v === "object" && typeof (v as Obj).id === "string" ? ((v as Obj).id as string) : null);
+
+/** ตัดรายการชั้นบนที่เหมือนเดิมทุกอย่างออกทั้งสองฝั่ง — ของที่ไม่เปลี่ยนไม่มีอะไรหายหรือย้ายเข้าออกได้ ฟีดก้อนใหญ่จึงไม่ต้องเดินทั้งก้อน */
+function changedOnly(before: unknown, after: unknown): [unknown, unknown] {
+  if (Array.isArray(before) && Array.isArray(after)) {
+    const next = new Map(after.map((v) => [idOf(v), v]));
+    const same = new Set<string>();
+    for (const v of before) {
+      const id = idOf(v);
+      if (id !== null && next.has(id) && deepEqual(v, next.get(id))) same.add(id);
+    }
+    const keep = (v: unknown) => !same.has(idOf(v) ?? "");
+    return [before.filter(keep), after.filter(keep)];
+  }
+  if (before && after && typeof before === "object" && typeof after === "object" && !Array.isArray(before) && !Array.isArray(after)) {
+    const a: Obj = { ...(before as Obj) };
+    const b: Obj = { ...(after as Obj) };
+    for (const k of Object.keys(a)) if (Array.isArray(a[k]) && Array.isArray(b[k])) [a[k], b[k]] = changedOnly(a[k], b[k]);
+    return [a, b];
+  }
+  return [before, after];
+}
+
+export function removedItems(beforeAll: unknown, afterAll: unknown, rootName = "items"): RemovedItem[] {
+  const [before, after] = changedOnly(beforeAll, afterAll);
   const old: Node[] = [];
   const next: Node[] = [];
   collect(before, rootName, null, old);

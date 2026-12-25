@@ -187,8 +187,6 @@ const DELETION_LOG_KEYS = new Set<string>([
   "stickers",
   "report-tags",
   "issue-reports",
-  "holidays",
-  "leaves",
   "leave-types",
   "settings-access",
 ]);
@@ -206,10 +204,9 @@ async function priorForDeletionLog(orgId: string, key: string, expectedVersion: 
 
 async function logStoreChange(orgId: string, key: string, before: unknown, after: unknown, userId: string | undefined) {
   try {
-    const removed =
-      // สิทธิ์เข้าหน้าตั้งค่า: เก็บก่อน-หลังของคนที่เปลี่ยน (ไม่ใช่อาร์เรย์ของรายการ)
-      key === "settings-access" ? changedAccess(before, after) : removedItems(before, after, key);
-    await logDeletions(orgId, userId, `store:${key}`, removed);
+    // สิทธิ์เข้าหน้าตั้งค่า: เก็บก่อน-หลังของคนที่เปลี่ยน (ไม่ใช่อาร์เรย์ของรายการ)
+    if (key === "settings-access") await logDeletions(orgId, userId, `store:${key}`, changedAccess(before, after), "SETTINGS_ACCESS_CHANGED");
+    else await logDeletions(orgId, userId, `store:${key}`, removedItems(before, after, key));
   } catch (err) {
     console.error("[audit] หาประวัติการลบไม่สำเร็จ", key, err);
   }

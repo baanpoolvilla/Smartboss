@@ -35,7 +35,7 @@ describe('core.data_changes: การลบที่เคยตกหล่น
   it('ทุกตารางในรายการติดตัวบันทึกแล้ว', async () => {
     const rows = await all<{ t: string }>(`SELECT tgrelid::regclass::text t FROM pg_trigger WHERE tgname = 'capture_change'`);
     const have = rows.map((r) => r.t);
-    for (const t of ['chat.stickers', 'chat.sticker_packs', 'chat.album_items', 'chat.channel_members', 'chat.keep_items', 'chat.keep_collections', 'chat.files', 'company_files.file_versions', 'maintenance.work_order_upload_links', 'ads.ads_kpi_benchmarks']) {
+    for (const t of ['chat.stickers', 'chat.sticker_packs', 'chat.album_items', 'chat.channel_members', 'chat.keep_items', 'chat.keep_collections', 'company_files.file_versions', 'maintenance.work_order_upload_links']) {
       expect(have).toContain(t);
     }
   });

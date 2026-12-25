@@ -1,4 +1,4 @@
--- TOR แถว 144: การลบที่ยังไม่มีประวัติ (สติกเกอร์ อัลบั้ม Keep สมาชิกห้อง ไฟล์แชท เวอร์ชันเอกสาร ลิงก์อัปโหลด)
+-- TOR แถว 144: การลบที่ยังไม่มีประวัติ (สติกเกอร์ อัลบั้ม Keep สมาชิกห้อง เวอร์ชันเอกสาร ลิงก์อัปโหลด)
 -- และตัวบันทึกไม่เงียบเมื่อเขียนประวัติพลาด · รันซ้ำได้ · บันทึกเฉพาะการลบ ไม่เก็บเนื้อความ
 -- ตารางลูกบันทึกเฉพาะตอนลบตรง ๆ (pg_trigger_depth() = 0) — ลบตัวแม่ทีเดียวได้แถวเดียว ไม่ท่วมประวัติ
 
@@ -89,10 +89,8 @@ BEGIN
     ('chat.channel_members', 'org_id,channel_id,user_id,role,joined_at', true),
     ('chat.keep_items', 'id,org_id,user_id,kind,size,created_at', false),
     ('chat.keep_collections', 'id,org_id,user_id,created_at', false),
-    ('chat.files', 'id,org_id,uploaded_by_id,url,size,mime,created_at', false),
     ('company_files.file_versions', 'id,org_id,file_id,version_number,size,uploaded_by,uploaded_at', true),
-    ('maintenance.work_order_upload_links', 'id,org_id,work_order_id,expires_at,revoked,created_at', true),
-    ('ads.ads_kpi_benchmarks', '', false)
+    ('maintenance.work_order_upload_links', 'id,org_id,work_order_id,expires_at,revoked,created_at', true)
   ) v(tbl, keep, child) LOOP
     IF to_regclass(s.tbl) IS NULL THEN CONTINUE; END IF;
     EXECUTE format('CREATE OR REPLACE TRIGGER capture_change AFTER DELETE ON %s FOR EACH ROW %s EXECUTE FUNCTION core.capture_change(%L)',
