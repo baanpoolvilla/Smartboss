@@ -11,7 +11,7 @@ import { card, field, hint, label, labelText, navy, outline } from "./ui";
 import { useRun } from "./use-run";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
 import { errorText } from "@/lib/error-text";
 const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงเทพ", "กรุงไทย", "กรุงศรีอยุธยา", "ทหารไทยธนชาต (ttb)", "ออมสิน", "ธ.ก.ส.", "ยูโอบี", "ซีไอเอ็มบี", "เกียรตินาคินภัทร", "แลนด์ แอนด์ เฮ้าส์", "อื่นๆ"];
@@ -422,12 +422,13 @@ export function RecurringSection({
 
 function RecurringRow({ r }: { r: { id: string; name: string; kind: string; amount: number; fromPeriod: string; toPeriod: string | null; note: string } }) {
   const tx = useTranslations("people.ui");
+  const en = useLocale() === "en";
   const { busy, error, run } = useRun();
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-(--radius) bg-(--bg-soft) px-3 py-2 text-sm">
       <div>
-        <strong>{r.name}</strong> · {r.kind === "earning" ? tx.raw("k364") : tx.raw("k365")}{tx.raw("k366")}{periodLabel(r.fromPeriod)}{r.toPeriod ? tx("k367", { p0: String(periodLabel(r.toPeriod)) }) : tx.raw("k368")}
+        <strong>{r.name}</strong> · {r.kind === "earning" ? tx.raw("k364") : tx.raw("k365")}{tx.raw("k366")}{periodLabel(r.fromPeriod, false, en)}{r.toPeriod ? tx("k367", { p0: String(periodLabel(r.toPeriod, false, en)) }) : tx.raw("k368")}
         {r.note && <div className="text-xs text-(--ink-soft)">{r.note}</div>}
       </div>
       <div className="flex items-center gap-2">

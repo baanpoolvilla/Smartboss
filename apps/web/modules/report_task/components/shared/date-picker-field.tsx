@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { Calendar } from "@/modules/report_task/components/ui/calendar";
-import { th as thDateFns } from "date-fns/locale";
+import { enGB as enDateFns, th as thDateFns } from "date-fns/locale";
 import { CalendarDays } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
 import { useBoardTx } from "@/lib/area-tx/board";
@@ -100,7 +100,7 @@ export function DatePickerField({
         <Calendar
           mode="single"
           {...calendarProps}
-          locale={thDateFns}
+          locale={tx.en ? enDateFns : thDateFns}
           weekStartsOn={0}
           captionLayout="dropdown"
           startMonth={minDateObj ?? (startYear ? new Date(startYear, 0, 1) : PICKER_START)}

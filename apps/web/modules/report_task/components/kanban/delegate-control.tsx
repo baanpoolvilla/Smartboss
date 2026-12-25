@@ -5,7 +5,7 @@
  * บนคอมเป็นกล่องเล็กข้างชื่อ บนมือถือเป็นแผงเลื่อนขึ้นจากล่างจอ (ป๊อปอัปตัวเดียวกัน เปลี่ยนแค่ตำแหน่ง)
  */
 import { useState, useSyncExternalStore } from "react";
-import { th as thDateFns } from "date-fns/locale";
+import { enGB as enDateFns, th as thDateFns } from "date-fns/locale";
 import { Check, ChevronDown, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -96,7 +96,7 @@ export function OwnerDelegate({ task, item, me, ownerName }: { task: Task; item:
           <>
             <Calendar
               mode="single"
-              locale={thDateFns}
+              locale={tx.en ? enDateFns : thDateFns}
               weekStartsOn={0}
               selected={fromYMD(due)}
               defaultMonth={fromYMD(due)}

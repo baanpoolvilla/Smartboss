@@ -122,7 +122,7 @@ export async function renderCommissionTab(
           <Button type="submit" variant="outline" size="sm">{closed ? tx.raw("k439") : tx.raw("k440")}</Button>
           <span>
             {closed
-              ? tx("k442", { p0: String(new Date(closed.computedAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })), p1: String(closed.totalSatang > 0 ? tx("k441", { p0: String(formatSatang(closed.totalSatang)) }) : "") })
+              ? tx("k442", { p0: String(new Date(closed.computedAt).toLocaleString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })), p1: String(closed.totalSatang > 0 ? tx("k441", { p0: String(formatSatang(closed.totalSatang)) }) : "") })
               : tx.raw("k443")}
           </span>
         </form>

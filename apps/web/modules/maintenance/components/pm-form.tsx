@@ -221,7 +221,7 @@ export function PmForm({
               className="sr-only"
             />
             {firstPicked && (
-              <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">{tx.raw("m461")}{fmtThaiDate(firstPicked)}{tx.raw("m462")}{picked.map(mdShort).join(" · ")}{tx.raw("m463")}</span>
+              <span className="text-xs text-(--ink-soft)" data-testid="pm-due-hint">{tx.raw("m461")}{fmtThaiDate(firstPicked, en)}{tx.raw("m462")}{picked.map((md) => mdShort(md, en)).join(" · ")}{tx.raw("m463")}</span>
             )}
           </>
         )}
@@ -303,7 +303,7 @@ export function PmForm({
               {repeat ? ` · ${repeat}` : ""}
               {mode === "limitedCount"
                 ? ""
-                : tx("m476", { p0: String(opensNow ? tx.raw("m474") : tx("m475", { p0: String(fmtThaiDate(opens)) })), p1: String(fmtThaiDate(finishBy)) })}
+                : tx("m476", { p0: String(opensNow ? tx.raw("m474") : tx("m475", { p0: String(fmtThaiDate(opens, en)) })), p1: String(fmtThaiDate(finishBy, en)) })}
             </span>
           )}
         </div>

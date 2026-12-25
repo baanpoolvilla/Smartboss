@@ -11,7 +11,7 @@ import type { AreaTx } from "@/lib/area-tx/core";
 
 function fmtDate(txa: AreaTx, d: Date | null | undefined): string {
   if (!d) return txa.raw("k282");
-  return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(txa.en ? "en-GB" : "th-TH", { dateStyle: "medium" }).format(d);
 }
 
 export default async function AssetsListPage() {

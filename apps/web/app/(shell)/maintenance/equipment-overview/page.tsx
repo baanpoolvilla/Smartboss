@@ -105,9 +105,9 @@ export default async function EquipmentOverviewPage({
                       <p className="text-sm font-medium text-(--ink)">
                         {assetName ? `${s.title} (${assetName})` : s.title}
                       </p>
-                      <p className="text-xs text-(--ink-soft)">{tx.raw("m742")}{fmtThaiDate(s.nextDueDate)}{tx.raw("m743")}{" "}
+                      <p className="text-xs text-(--ink-soft)">{tx.raw("m742")}{fmtThaiDate(s.nextDueDate, tx.en)}{tx.raw("m743")}{" "}
                         {s.lastCompletedDate
-                          ? fmtThaiDate(s.lastCompletedDate)
+                          ? fmtThaiDate(s.lastCompletedDate, tx.en)
                           : tx.raw("m744")}
                       </p>
                       <p className="text-xs text-(--ink-soft)">{tx.raw("m745")}{labelIn(en, freqLabel(s.frequency))}

@@ -23,7 +23,7 @@ export interface InviteData {
   staffRights: Rights | null;
 }
 
-const thDate = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "long", timeZone: "Asia/Bangkok" });
+const thDate = (iso: string, en: boolean) => new Date(iso).toLocaleDateString(en ? "en-GB" : "th-TH", { day: "numeric", month: "long", timeZone: "Asia/Bangkok" });
 
 function useLink() {
   const tx = useOfficeUiTx();
@@ -92,7 +92,7 @@ function TeamLink({ data }: { data: InviteData }) {
         </p>
       )}
       {!link && data.openTeamLinks > 0 && data.lastExpires && (
-        <p className="m-0 mt-2 text-sm text-(--ink-soft)" data-testid="start-open-links">{tx.raw("k229")}{thDate(data.lastExpires)}{tx.raw("k230")}</p>
+        <p className="m-0 mt-2 text-sm text-(--ink-soft)" data-testid="start-open-links">{tx.raw("k229")}{thDate(data.lastExpires, tx.en)}{tx.raw("k230")}</p>
       )}
       {link ? (
         <>

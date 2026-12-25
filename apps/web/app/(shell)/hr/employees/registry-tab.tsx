@@ -185,7 +185,7 @@ export async function renderRegistryTab(
                 )}
               </Td>
               <Td>{employmentTypeLabel(e.employment_type)}</Td>
-              <Td>{formatDate(e.hired_on)}</Td>
+              <Td>{formatDate(e.hired_on, tx.en)}</Td>
               <Td>
                 {(() => {
                   const card = gradeOfEmployment(e.person_id);

@@ -178,16 +178,18 @@ function Chip({ icon, label }: { icon: React.ReactNode; label: string }) {
 /** ตัวย่อเดือนมาตรฐาน (ม.ค. … ธ.ค.) — เดิมตัด 3 ตัวแรกของชื่อเต็ม ได้ "ธัน." "มีน." ไม่ตรงกับที่คนเขียนกัน */
 const TH_MON_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
+const EN_MON_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 /** "03-03" → "3 มี.ค." */
-function mdLabel(md: string): string {
+function mdLabel(md: string, en = false): string {
   const p = parseIso(`2024-${md}`);
-  return `${p.day} ${TH_MON_SHORT[p.month]}`;
+  return `${p.day} ${en ? EN_MON_SHORT[p.month] : TH_MON_SHORT[p.month]}`;
 }
 
 /** วันที่แบบสั้นสำหรับหัวรายการ เช่น "21 ส.ค. 2569" */
-function shortThaiDate(iso: string): string {
+function shortThaiDate(iso: string, en = false): string {
   const p = parseIso(iso);
-  return `${p.day} ${TH_MON_SHORT[p.month]} ${p.year + 543}`;
+  return en ? `${p.day} ${EN_MON_SHORT[p.month]} ${p.year}` : `${p.day} ${TH_MON_SHORT[p.month]} ${p.year + 543}`;
 }
 
 export function PmCalendar({
@@ -344,7 +346,7 @@ export function PmCalendar({
             empty: tx.raw("m384"),
           }
         : {
-            title: `${shortThaiDate(pick.iso)}${
+            title: `${shortThaiDate(pick.iso, en)}${
               pick.iso === todayIso ? tx.raw("m385") : ""
             }`,
             rows: [...new Map(occOfPick.map((o) => [o.row.id, o.row])).values()],
@@ -372,7 +374,7 @@ export function PmCalendar({
             <ChevronLeft className="h-5 w-5" />
           </button>
           <h2 className="min-w-[9.5rem] text-center text-base font-bold text-(--ink)">
-            {thaiMonthLabel(ym)}
+            {thaiMonthLabel(ym, en)}
           </h2>
           <button
             type="button"
@@ -514,9 +516,9 @@ export function PmCalendar({
                   onClick={() => toggleLockDay(`2024-${d}`)}
                   className="rounded-full border px-2.5 py-0.5 text-xs font-semibold"
                   style={{ color: "#1D4ED8", borderColor: "#1D4ED8", backgroundColor: "#fff" }}
-                  aria-label={tx("m397", { p0: String(mdLabel(d)) })}
+                  aria-label={tx("m397", { p0: String(mdLabel(d, en)) })}
                 >
-                  {mdLabel(d)} ✕
+                  {mdLabel(d, en)} ✕
                 </button>
               ))
             )}
@@ -572,7 +574,7 @@ export function PmCalendar({
                 type="button"
                 onClick={() => (locking ? toggleLockDay(cell.iso) : setPick({ kind: "day", iso: cell.iso }))}
                 aria-pressed={locking ? locking.dates.includes(cell.iso.slice(5)) : isPicked}
-                aria-label={tx("m400", { p0: String(shortThaiDate(cell.iso)), p1: String(occs.length) })}
+                aria-label={tx("m400", { p0: String(shortThaiDate(cell.iso, en)), p1: String(occs.length) })}
                 className={`flex min-h-[62px] flex-col gap-1 p-1.5 text-left transition-colors sm:min-h-[94px] ${
                   i % 7 !== 0 ? "border-l border-(--line)" : ""
                 } ${i >= 7 ? "border-t border-(--line)" : ""} ${
@@ -1041,7 +1043,7 @@ function PmDetailCard({
       {s.fixedDates.length > 0 && (
         <p className="mt-2 flex items-start gap-1.5 text-xs" style={{ color: "#1D4ED8" }}>
           <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>{tx.raw("m431")}{s.fixedDates.map(mdLabel).join(" · ")}{tx.raw("m432")}</span>
+          <span>{tx.raw("m431")}{s.fixedDates.map((d) => mdLabel(d, tx.raw("lang") === "en")).join(" · ")}{tx.raw("m432")}</span>
         </p>
       )}
       {canManage && onLock && (

@@ -31,17 +31,17 @@ interface PenaltyRequestItem {
   evidence?: PenaltyEvidence | null;
 }
 
-const fmtShort = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmtShort = (en: boolean) => new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** สถานะหลังตัดสิน — ขอส่งย้อนหลังที่อนุมัติแล้วแยก "รอส่ง" / "ส่งแล้ว" */
 function decidedLabel(tx: AreaTx, item: PenaltyRequestItem): { text: string; color: string } {
   if (item.status !== "approved") return { text: tx.raw("k81"), color: "#B42318" };
   if (!item.awaitingPost) return { text: tx.raw("k82"), color: "#15803D" };
-  if (item.fulfilledAt) return { text: tx("k83", { p0: String(fmtShort.format(new Date(item.fulfilledAt))) }), color: "#15803D" };
+  if (item.fulfilledAt) return { text: tx("k83", { p0: String(fmtShort(tx.en).format(new Date(item.fulfilledAt))) }), color: "#15803D" };
   const deadline = item.retroDeadline ? new Date(item.retroDeadline) : null;
   if (deadline && new Date() >= deadline) return { text: tx.raw("k84"), color: "#B42318" };
   return {
-    text: tx("k86", { p0: String(deadline ? tx("k85", { p0: String(fmtShort.format(new Date(deadline.getTime() - 60_000))) }) : "") }),
+    text: tx("k86", { p0: String(deadline ? tx("k85", { p0: String(fmtShort(tx.en).format(new Date(deadline.getTime() - 60_000))) }) : "") }),
     color: "#B54708",
   };
 }

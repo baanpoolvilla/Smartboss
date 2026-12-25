@@ -11,7 +11,7 @@ import { field, hint, label, labelText, navy, outline } from "./ui";
 import { useRun } from "./use-run";
 import { addDays, periodLabel, thaiDate } from "../lib/types";
 import { bangkokDay, hasPassed, scorePeriodLabel, scorePeriodRange, scorePeriodReadyAt, type ScorePeriodConfig } from "@/lib/score-period";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { errorText } from "@/lib/error-text";
 
 /** "สร้างใหม่" — เติมช่วงวันที่/วันจ่ายตามตั้งค่าให้ แก้ได้ก่อนกด (FlowAccount: วันที่ทำรายการ / ช่วงวันที่ / วันที่ชำระ) */
@@ -32,6 +32,7 @@ export function CreateRun({
   carried: { otDates: string[]; advances: number } | null;
 }) {
   const tx = useTranslations("people.ui");
+  const en = useLocale() === "en";
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(defaults);
@@ -60,7 +61,7 @@ export function CreateRun({
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={tx.raw("k50")}>
       <div className="flex max-h-[95dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-(--radius-lg) bg-(--bg) p-5 sm:rounded-(--radius-lg)">
         <div>
-          <h2 className="text-lg font-bold text-(--ink)">{tx.raw("k51")}{periodLabel(v.period)}</h2>
+          <h2 className="text-lg font-bold text-(--ink)">{tx.raw("k51")}{periodLabel(v.period, false, en)}</h2>
           <p className={hint}>{tx.raw("k52")}</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -89,7 +90,7 @@ export function CreateRun({
           </Notice>
         )}
         {offGrade && (
-          <Notice tone="warn">{tx.raw("k64")}{scorePeriodLabel(grade, v.period)}{tx.raw("k65")}</Notice>
+          <Notice tone="warn">{tx.raw("k64")}{scorePeriodLabel(grade, v.period, en)}{tx.raw("k65")}</Notice>
         )}
         {!gradeReady && (
           <Notice tone="warn">{tx.raw("k66")}{" "}

@@ -36,8 +36,8 @@ export default async function SalaryEmployeePage({ params }: { params: Promise<{
         <div>
           <h1 className="text-xl font-bold text-(--ink)">{row.name}</h1>
           <p className="text-sm text-(--ink-soft)">
-            {[row.employeeCode, row.department, tx("k272", { p0: String(thaiDate(row.hiredOn)) })].filter(Boolean).join(" · ")}
-            {row.terminatedOn ? tx("k273", { p0: String(thaiDate(row.terminatedOn)) }) : ""}{tx.raw("k274")}</p>
+            {[row.employeeCode, row.department, tx("k272", { p0: String(thaiDate(row.hiredOn, true, tx.en)) })].filter(Boolean).join(" · ")}
+            {row.terminatedOn ? tx("k273", { p0: String(thaiDate(row.terminatedOn, true, tx.en)) }) : ""}{tx.raw("k274")}</p>
         </div>
         {ownLocked ? (
           <div className="rounded-(--radius) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">

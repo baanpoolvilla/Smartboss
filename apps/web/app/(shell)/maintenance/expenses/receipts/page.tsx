@@ -122,7 +122,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
                 <p className="truncate text-(--ink)">{i.description ?? "-"}</p>
                 <p className="truncate text-xs text-(--ink-soft)">{i.houseNames.join(", ")}</p>
                 <p className="truncate text-xs text-(--ink-soft)">
-                  {[i.paidAt ? fmtThaiDateTime(i.paidAt) : fmtThaiDate(i.date), i.payee, paymentMethodLabel(i.paymentMethod), i.receiptNo ? tx("m902", { p0: String(i.receiptNo) }) : null].filter(Boolean).join(" · ")}
+                  {[i.paidAt ? fmtThaiDateTime(i.paidAt, tx.en) : fmtThaiDate(i.date, tx.en), i.payee, paymentMethodLabel(i.paymentMethod), i.receiptNo ? tx("m902", { p0: String(i.receiptNo) }) : null].filter(Boolean).join(" · ")}
                 </p>
                 {i.workOrder && (
                   <Link href={`/maintenance/work-orders/${i.workOrder.id}`} className="text-xs text-[#0F766E] hover:underline">

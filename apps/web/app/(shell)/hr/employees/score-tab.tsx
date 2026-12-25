@@ -142,7 +142,7 @@ export async function renderScoreTab(
 
       <SectionCard
         title={tx.raw("k323")}
-        description={tx("k324", { p0: String(monthDisplay(month)), p1: String(scorePeriodLabel(period, month)) })}
+        description={tx("k324", { p0: String(monthDisplay(month)), p1: String(scorePeriodLabel(period, month, tx.en)) })}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <form method="GET" action="/hr/employees" className="flex items-center gap-2">

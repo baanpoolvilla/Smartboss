@@ -94,7 +94,7 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
               >
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-sm font-medium text-(--ink)">{g.partnerName || g.name || tx.raw("k587")}</span>
-                  <span className="shrink-0 text-xs text-(--ink-soft)">{new Date(g.lastMessageAt).toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</span>
+                  <span className="shrink-0 text-xs text-(--ink-soft)">{new Date(g.lastMessageAt).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short" })}</span>
                 </span>
                 <span className="block truncate text-xs text-(--ink-soft)">{g.lastPreview}</span>
                 <span className="block truncate text-xs text-(--ink-soft)">

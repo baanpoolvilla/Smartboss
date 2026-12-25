@@ -65,7 +65,7 @@ import { bangkokDayOf, poDueAt, poDueRequestOf, poResponsibleId } from "@/module
 import { getTx } from "@/lib/i18n-server";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 
-function TimelineRow({
+async function TimelineRow({
   icon,
   color,
   label,
@@ -78,13 +78,14 @@ function TimelineRow({
   who: string;
   when: Date;
 }) {
+  const tx = await getTx("maint");
   return (
     <div className="flex items-start gap-2 pb-2 text-sm">
       <span style={{ color }}>{icon}</span>
       <p className="min-w-0">
         <span style={{ color, fontWeight: 600 }}>{label}: </span>
         <span className="text-(--ink)">{who}</span>
-        <span className="text-(--ink-soft)"> • {fmtThaiDate(when)}</span>
+        <span className="text-(--ink-soft)"> • {fmtThaiDate(when, tx.en)}</span>
       </p>
     </div>
   );
@@ -392,7 +393,7 @@ export default async function PoDetailPage({
           id={id}
           status={po.inspectStatus as "pending" | "passed" | "failed"}
           canInspect={po.createdBy === session.userId || canManagePo}
-          result={po.inspectedBy ? { byName: names[po.inspectedBy] ?? tx.raw("m170"), at: fmtThaiDateTime(po.inspectedAt), note: po.inspectNote } : null}
+          result={po.inspectedBy ? { byName: names[po.inspectedBy] ?? tx.raw("m170"), at: fmtThaiDateTime(po.inspectedAt, tx.en), note: po.inspectNote } : null}
         />
       )}
 
@@ -479,7 +480,7 @@ export default async function PoDetailPage({
                   commentId={c.id}
                   kind={c.kind}
                   author={author}
-                  timeLabel={fmtThaiDateTime(c.createdAt)}
+                  timeLabel={fmtThaiDateTime(c.createdAt, tx.en)}
                   content={c.content}
                   imageUrls={c.imageUrls}
                   editedAt={c.editedAt?.toISOString() ?? null}

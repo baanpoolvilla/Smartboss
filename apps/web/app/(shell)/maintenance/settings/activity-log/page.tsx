@@ -47,8 +47,8 @@ function hrefFor(entity: string, id: string | null, action: string): string | nu
 
 const BKK = "Asia/Bangkok";
 const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: BKK }).format(d);
-const dayLabel = (d: Date) =>
-  new Intl.DateTimeFormat("th-TH", { timeZone: BKK, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
+const dayLabel = (d: Date, en: boolean) =>
+  new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { timeZone: BKK, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
 const timeLabel = (d: Date) => new Intl.DateTimeFormat("th-TH", { timeZone: BKK, hour: "2-digit", minute: "2-digit" }).format(d);
 const parseDay = (v: string | undefined, endOfDay = false) => {
   if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined;
@@ -112,7 +112,7 @@ export default async function ActivityLogPage({
     const key = dayKey(r.createdAt);
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.items.push(r);
-    else groups.push({ key, label: dayLabel(r.createdAt), items: [r] });
+    else groups.push({ key, label: dayLabel(r.createdAt, tx.en), items: [r] });
   }
 
   return (

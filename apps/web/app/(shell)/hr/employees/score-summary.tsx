@@ -57,7 +57,7 @@ export async function renderScoreSummary(
 
   return (
     <SectionCard
-      title={tx("k351", { p0: String(year + 543) })}
+      title={tx("k351", { p0: String(tx.en ? year : year + 543) })}
       description={tx.raw("k352")}
     >
       <div className="flex flex-col gap-3">

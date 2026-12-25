@@ -51,7 +51,7 @@ export default async function VendorsPage() {
                   <VendorEditToggle initial={{ ...v, kind: v.kind === "company" ? "company" : "person" }} whtRates={settings.whtRates} />
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 rounded-(--radius) bg-(--bg-soft) p-2.5 text-center">
-                  <div><div className="text-[11px] text-(--ink-soft)">{tx.raw("k1132")}{Number(year) + 543}{tx.raw("k1133")}</div><div className="text-sm font-bold tabular-nums">{baht(gross)}</div></div>
+                  <div><div className="text-[11px] text-(--ink-soft)">{tx.raw("k1132")}{tx.raw("lang") === "en" ? year : Number(year) + 543}{tx.raw("k1133")}</div><div className="text-sm font-bold tabular-nums">{baht(gross)}</div></div>
                   <div><div className="text-[11px] text-(--ink-soft)">{tx.raw("k1134")}</div><div className="text-sm font-bold tabular-nums text-(--danger)">{wht > 0 ? `−${baht(wht)}` : baht(0)}</div></div>
                   <div><div className="text-[11px] text-(--ink-soft)">{tx.raw("k1135")}</div><div className="text-sm font-bold tabular-nums">{baht(net)}</div></div>
                 </div>

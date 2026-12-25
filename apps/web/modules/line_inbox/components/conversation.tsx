@@ -173,7 +173,7 @@ export function Conversation({ detail, quick, onBack, onPanel, onChanged }: { de
 function Bubble({ m }: { m: Message }) {
   const tx = useOfficeUiTx();
   const mine = m.direction === "out";
-  const time = new Date(m.createdAt).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const time = new Date(m.createdAt).toLocaleString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
     <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
       <span className="text-xs text-(--ink-soft)">

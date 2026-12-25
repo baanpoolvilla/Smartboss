@@ -60,7 +60,7 @@ export async function ScorePeriodForm({ period, orgId }: { period: ScorePeriodCo
                 className={`${inputClass} w-24`}
                 aria-label={tx("k972", { p0: String(monthDisplay(month)) })}
               />
-              <span className="text-xs text-(--ink-soft)">{tx.raw("k973")}{cutoffDayOf(period, month)} · {scorePeriodLabel(period, month)}
+              <span className="text-xs text-(--ink-soft)">{tx.raw("k973")}{cutoffDayOf(period, month)} · {scorePeriodLabel(period, month, tx.en)}
               </span>
             </div>
           ))}

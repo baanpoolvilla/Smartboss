@@ -30,7 +30,7 @@ export default async function InternPayPage({ searchParams }: { searchParams: Pr
         <section className={`${card} flex flex-col gap-3`}>
           <div className="flex items-center justify-between gap-2">
             <Link href={`?period=${shiftPeriod(sheet.period, -1)}`} scroll={false} className="rounded-(--radius) border border-(--line) px-3 py-1 text-sm text-(--ink) print:hidden" aria-label={tx.raw("k1095")}>◀</Link>
-            <p className="text-center text-sm text-(--ink-soft)">{tx.raw("k1096")}{periodLabel(sheet.period)} ({thaiDate(sheet.startsOn, tx.raw("lang") === "en")} – {thaiDate(sheet.endsOn, tx.raw("lang") === "en")})
+            <p className="text-center text-sm text-(--ink-soft)">{tx.raw("k1096")}{periodLabel(sheet.period, false, tx.raw("lang") === "en")} ({thaiDate(sheet.startsOn, tx.raw("lang") === "en")} – {thaiDate(sheet.endsOn, tx.raw("lang") === "en")})
             </p>
             <Link href={`?period=${shiftPeriod(sheet.period, 1)}`} scroll={false} className="rounded-(--radius) border border-(--line) px-3 py-1 text-sm text-(--ink) print:hidden" aria-label={tx.raw("k1097")}>▶</Link>
           </div>

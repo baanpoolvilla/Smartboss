@@ -165,8 +165,8 @@ export default async function ExpenseReportPage({
                               : (e.description ?? labelIn(en, categoryLabel(e.category)))}
                           </p>
                           <p className="truncate text-xs text-(--ink-soft)">
-                            {fmtThaiDate(e.expenseDate)}{tx.raw("m908")}{" "}
-                            {fmtThaiDateTime(e.createdAt)}
+                            {fmtThaiDate(e.expenseDate, tx.en)}{tx.raw("m908")}{" "}
+                            {fmtThaiDateTime(e.createdAt, tx.en)}
                           </p>
                         </div>
                         <p

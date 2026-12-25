@@ -179,14 +179,14 @@ export default async function HolidaysPage({
             </SectionCard>
 
             <SectionCard
-              title={tx("k717", { p0: String(formatBuddhistYear(year)) })}
+              title={tx("k717", { p0: String((tx.en ? year : formatBuddhistYear(year))) })}
               description={tx("k718", { p0: String(dates.length) })}
               action={
                 <div className="flex gap-1">
                   {[year - 1, year, year + 1].map((y) => (
                     <Link prefetch={false} key={y} href={`/hr/settings/holidays?year=${y}`}>
                       <Button size="sm" variant={y === year ? "primary" : "outline"}>
-                        {formatBuddhistYear(y)}
+                        {tx.en ? y : formatBuddhistYear(y)}
                       </Button>
                     </Link>
                   ))}
@@ -200,14 +200,14 @@ export default async function HolidaysPage({
               </div>
             </SectionCard>
 
-            <SectionCard title={tx("k719", { p0: String(formatBuddhistYear(year)) })}>
+            <SectionCard title={tx("k719", { p0: String((tx.en ? year : formatBuddhistYear(year))) })}>
               {sorted.length === 0 ? (
                 <EmptyState>{tx.raw("k720")}</EmptyState>
               ) : (
                 <DataTable head={[tx.raw("k721"), tx.raw("k722"), tx.raw("k723"), tx.raw("k724")]}>
                   {sorted.map((d) => (
                     <tr key={d.id} className="hover:bg-(--bg-soft)">
-                      <Td className="text-xs">{formatDate(d.holiday_date)}</Td>
+                      <Td className="text-xs">{formatDate(d.holiday_date, tx.en)}</Td>
                       <Td className="font-medium">{d.name}</Td>
                       <Td>
                         {d.paid ? (

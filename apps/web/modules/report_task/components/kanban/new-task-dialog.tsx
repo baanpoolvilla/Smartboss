@@ -1776,7 +1776,7 @@ export function NewTaskDialog({
                         reader to work out themselves. */}
                     <div className="pt-2 border-t border-[var(--line)] text-[var(--ink-soft)]">{tx.raw("k195")}{monthlyStatus.grantedThisMonth}{tx.raw("k190")}{monthlyStatus.thisMonthLastUsableKey && (
                         <>{tx.raw("k196")}{" "}
-                          {new Date(`${monthlyStatus.thisMonthLastUsableKey}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", {
+                          {new Date(`${monthlyStatus.thisMonthLastUsableKey}-01T00:00:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH-u-ca-gregory", {
                             month: "long",
                             year: "numeric",
                           })}
@@ -1790,7 +1790,7 @@ export function NewTaskDialog({
                         <div className="text-amber-700 flex items-start gap-1">
                           <span className="shrink-0">⏳</span>
                           <span>{tx.raw("k198")}{monthlyStatus.nextExpiry.amount}{tx.raw("k199")}{" "}
-                            {new Date(`${monthlyStatus.nextExpiry.lastUsableMonthKey}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", {
+                            {new Date(`${monthlyStatus.nextExpiry.lastUsableMonthKey}-01T00:00:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH-u-ca-gregory", {
                               month: "long",
                               year: "numeric",
                             })}
@@ -1809,7 +1809,7 @@ export function NewTaskDialog({
                 <div className="space-y-1">
                   <Label className="text-xs text-[var(--ink-soft)]">{dayoffRecurring ? tx.raw("k200") : tx.raw("k174")}</Label>
                   <DatePickerField value={dayoffDate} onChange={setDayoffDate} minDate={todayIso()} />
-                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k201")}{myRoutineUsedThisMonth}/{myRoutineQuota}{tx.raw("k202")}{new Date(`${dayoffDate}T00:00:00`).toLocaleDateString("th-TH-u-ca-gregory", { month: "long", year: "numeric" })}
+                  <p className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k201")}{myRoutineUsedThisMonth}/{myRoutineQuota}{tx.raw("k202")}{new Date(`${dayoffDate}T00:00:00`).toLocaleDateString(tx.en ? "en-GB" : "th-TH-u-ca-gregory", { month: "long", year: "numeric" })}
                   </p>
                 </div>
               </Row>

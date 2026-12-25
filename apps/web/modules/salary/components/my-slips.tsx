@@ -17,7 +17,7 @@ export async function MySavingsBox({ orgId, userId }: { orgId: string; userId: s
         <section key={r.name} className={`${card} flex flex-col gap-0.5 p-4`}>
           <span className="text-sm text-(--ink-soft)">{tx.raw("k975")}{r.name}</span>
           <span className="text-2xl font-bold tabular-nums text-(--ink)">{fmtBaht(r.total)}</span>
-          <span className="text-xs text-(--ink-soft)">{r.asOf ? tx("k976", { p0: String(periodLabel(r.asOf)) }) : ""}{tx.raw("k977")}</span>
+          <span className="text-xs text-(--ink-soft)">{r.asOf ? tx("k976", { p0: String(periodLabel(r.asOf, false, tx.en)) }) : ""}{tx.raw("k977")}</span>
         </section>
       ))}
     </div>
@@ -37,7 +37,7 @@ export async function MySlipList({ orgId, userId }: { orgId: string; userId: str
         <li key={s.runId}>
           <Link href={`/salary/my/${s.runId}`} className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-(--bg-soft)">
             <div className="min-w-0">
-              <div className="font-semibold text-(--ink)">{tx.raw("k979")}{periodLabel(s.period)}</div>
+              <div className="font-semibold text-(--ink)">{tx.raw("k979")}{periodLabel(s.period, false, tx.en)}</div>
               <div className="text-xs text-(--ink-soft)">{tx.raw("k980")}{thaiDate(s.paidOn ?? s.payDate)}</div>
             </div>
             <div className="flex items-center gap-2">

@@ -90,8 +90,8 @@ export default async function SalaryHome() {
             </p>
           </div>
           <CreateRun
-            defaults={{ period: nextPeriod, periodLabel: periodLabel(nextPeriod), ...d }}
-            blocked={open ? tx("k48", { p0: String(periodLabel(open.period)) }) : null}
+            defaults={{ period: nextPeriod, periodLabel: periodLabel(nextPeriod, false, tx.en), ...d }}
+            blocked={open ? tx("k48", { p0: String(periodLabel(open.period, false, tx.en)) }) : null}
             grade={grade}
             lastEndsOn={runs[0]?.endsOn ?? null}
             carried={carried}
@@ -139,11 +139,11 @@ export default async function SalaryHome() {
                     <tr key={r.id} className="hover:bg-(--bg-soft)">
                       <td className="px-4 py-3">
                         <Link href={`/salary/runs/${r.id}`} className="font-semibold text-(--ink) hover:underline">
-                          {periodLabel(r.period)}
+                          {periodLabel(r.period, false, tx.en)}
                         </Link>
-                        <div className="text-xs text-(--ink-soft)">{thaiDate(r.startsOn, false)} – {thaiDate(r.endsOn)}</div>
+                        <div className="text-xs text-(--ink-soft)">{thaiDate(r.startsOn, false, tx.en)} – {thaiDate(r.endsOn, true, tx.en)}</div>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap">{thaiDate(r.paidOn ?? r.payDate)}</td>
+                      <td className="px-3 py-3 whitespace-nowrap">{thaiDate(r.paidOn ?? r.payDate, true, tx.en)}</td>
                       <td className="px-3 py-3 text-right tabular-nums">{fmtBaht(r.totals?.gross ?? 0)}</td>
                       <td className="px-3 py-3 text-right font-bold tabular-nums">
                         {fmtBaht(r.totals?.net ?? 0)}
@@ -155,7 +155,7 @@ export default async function SalaryHome() {
                         <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
                       </td>
                       <td className="px-3 py-3 text-right">
-                        <Link href={`/salary/runs/${r.id}`} aria-label={tx("k74", { p0: String(periodLabel(r.period)) })} className="inline-flex h-9 w-9 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-(--bg)">
+                        <Link href={`/salary/runs/${r.id}`} aria-label={tx("k74", { p0: String(periodLabel(r.period, false, tx.en)) })} className="inline-flex h-9 w-9 items-center justify-center rounded-(--radius) border border-(--line) hover:bg-(--bg)">
                           <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         </Link>
                       </td>

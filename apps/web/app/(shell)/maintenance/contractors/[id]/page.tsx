@@ -153,7 +153,7 @@ export default async function ContractorDetailPage({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm text-(--ink)">{h.description || "-"}</p>
                 <p className="text-xs text-(--ink-soft)">
-                  {h.workDate ? fmtThaiDate(h.workDate) : "-"}
+                  {h.workDate ? fmtThaiDate(h.workDate, tx.en) : "-"}
                   {h.rating ? ` · ${h.rating}★` : ""}
                 </p>
               </div>

@@ -13,7 +13,7 @@ import {
 } from "@/app/(shell)/maintenance/work-orders/due-request-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 export interface DueRequestView {
   id: string;
   requestedBy: string;
@@ -62,10 +62,10 @@ function DueTargetPicker({ members, value, onChange, label }: { members: { id: s
 }
 
 /** YYYY-MM-DD → "18 ต.ค. 2569" */
-function th(ymd: string | null): string {
+function th(ymd: string | null, en: boolean): string {
   if (!ymd) return "-";
   const d = new Date(`${ymd}T00:00:00Z`);
-  return d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString(en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 const addDay = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
@@ -99,6 +99,7 @@ export function WorkOrderDueRequest({
   requestForAllByDefault?: boolean;
 }) {
   const tx = useTranslations("maint");
+  const en = useLocale() === "en";
   const ceo = useCeoTitle();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -154,7 +155,7 @@ export function WorkOrderDueRequest({
             <button type="button" className="rounded-lg px-3 py-1.5 text-[13px] text-(--ink-soft)" onClick={() => setEditing(false)}>{tx.raw("m19")}</button>
             <button type="button" disabled={pending || editDate < today || (!isGroup && editDate === dueDate) || (editSome && editFor!.length === 0)}
               className="rounded-lg bg-[#2E7D32] px-4 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50"
-              onClick={() => run(async () => { const r = await editDueDateAction(workOrderId, editDate, editReason, editSome ? editFor! : undefined); if (!r.error) { setEditing(false); setEditReason(""); } return r; }, tx("m320", { p0: String(th(editDate)) }))}>
+              onClick={() => run(async () => { const r = await editDueDateAction(workOrderId, editDate, editReason, editSome ? editFor! : undefined); if (!r.error) { setEditing(false); setEditReason(""); } return r; }, tx("m320", { p0: String(th(editDate, en)) }))}>
               {isGroup ? (editSome ? tx("m321", { p0: String(editFor!.length) }) : tx("m322", { p0: String(allIds.length) })) : tx.raw("m300")}
             </button>
           </div>
@@ -170,7 +171,7 @@ export function WorkOrderDueRequest({
       {open && (
         <div className="grid gap-2 rounded-xl border border-(--line) bg-(--bg-soft) p-3">
           <b className="text-[13.5px]">{tx.raw("m324")}</b>
-          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">{tx.raw("m325")}{th(dueDate)})
+          <label className="grid gap-1 text-[12.5px] text-(--ink-soft)">{tx.raw("m325")}{th(dueDate, en)})
             <FormDateField value={date} minDate={addDay(dueDate, 1)} onChange={(v) => v && setDate(v)} className="text-(--ink)" />
           </label>
           {isGroup && (
@@ -197,7 +198,7 @@ export function WorkOrderDueRequest({
         <div key={pendingReq.id} className="grid gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13px]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11.5px] font-bold text-amber-900">{tx.raw("m332")}</span>
-            <span><b>{pendingReq.requestedByName}</b>{tx.raw("m333")}{th(pendingReq.previousDate)} → <b>{th(pendingReq.newDate)}</b></span>
+            <span><b>{pendingReq.requestedByName}</b>{tx.raw("m333")}{th(pendingReq.previousDate, en)} → <b>{th(pendingReq.newDate, en)}</b></span>
           </div>
           {isGroup && (
             <p className="m-0 text-(--ink)" data-testid="due-request-for">{tx.raw("m334")}<b>{forLabel(pendingReq.forUserIds.length ? pendingReq.forUserIds : [pendingReq.requestedBy])}</b>
@@ -218,7 +219,7 @@ export function WorkOrderDueRequest({
                 <button type="button" disabled={pending || !(notes[pendingReq.id] ?? "").trim()} title={(notes[pendingReq.id] ?? "").trim() ? undefined : tx.raw("m338")} className="pointer-coarse:min-h-11 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-700 disabled:opacity-50"
                   onClick={() => run(() => decideDueRequestAction(pendingReq.id, false, notes[pendingReq.id] ?? ""), tx.raw("m339"))}>{tx.raw("m340")}</button>
                 <button type="button" disabled={pending || (approveFor[pendingReq.id] ?? null)?.length === 0} className="pointer-coarse:min-h-11 rounded-lg bg-[#2E7D32] px-4 py-1.5 font-semibold text-white disabled:opacity-50"
-                  onClick={() => run(() => decideDueRequestAction(pendingReq.id, true, notes[pendingReq.id] ?? "", isGroup && approveFor[pendingReq.id] !== undefined ? (approveFor[pendingReq.id] ?? allIds) : undefined), tx("m341", { p0: String(th(pendingReq.newDate)) }))}>{tx.raw("m342")}</button>
+                  onClick={() => run(() => decideDueRequestAction(pendingReq.id, true, notes[pendingReq.id] ?? "", isGroup && approveFor[pendingReq.id] !== undefined ? (approveFor[pendingReq.id] ?? allIds) : undefined), tx("m341", { p0: String(th(pendingReq.newDate, en)) }))}>{tx.raw("m342")}</button>
               </div>
             </div>
           )}
@@ -235,7 +236,7 @@ export function WorkOrderDueRequest({
           <span className={r.status === "approved" ? "rounded-full bg-green-100 px-2 py-0.5 font-bold text-green-800" : "rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-700"}>
             {r.status === "approved" ? tx.raw("m347") : tx.raw("m348")}
           </span>
-          <span>{r.requestedByName}{tx.raw("m349")}{th(r.previousDate)} → {th(r.newDate)}{r.decidedByName ? tx("m350", { p0: String(r.decidedByName) }) : ""}{r.decisionNote ? ` · ${r.decisionNote}` : ""}</span>
+          <span>{r.requestedByName}{tx.raw("m349")}{th(r.previousDate, en)} → {th(r.newDate, en)}{r.decidedByName ? tx("m350", { p0: String(r.decidedByName) }) : ""}{r.decisionNote ? ` · ${r.decisionNote}` : ""}</span>
         </div>
       ))}
     </div>

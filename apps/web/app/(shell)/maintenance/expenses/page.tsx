@@ -256,7 +256,7 @@ export default async function ExpensesReportPage({
                       const sourceLabel = e.purchaseOrderId
                         ? tx.raw("m881")
                         : labelIn(en, costTypeLabel(e.costType));
-                      const subtitle = `${displayDetail(e)} • ${fmtThaiDate(e.expenseDate)} • ${sourceLabel} • ${labelIn(en, paidByLabel(e.paidBy))}${
+                      const subtitle = `${displayDetail(e)} • ${fmtThaiDate(e.expenseDate, tx.en)} • ${sourceLabel} • ${labelIn(en, paidByLabel(e.paidBy))}${
                         e.createdBy && creatorNames[e.createdBy]
                           ? tx("m882", { p0: String(creatorNames[e.createdBy]) })
                           : ""

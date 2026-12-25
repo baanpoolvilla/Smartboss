@@ -94,12 +94,16 @@ export function editableScorePeriodMonths(config: ScorePeriodConfig, now: Date =
 }
 
 /** "26 ก.ย. – 25 ต.ค. 2569" */
-export function scorePeriodLabel(config: ScorePeriodConfig, month: string): string {
+export function scorePeriodLabel(config: ScorePeriodConfig, month: string, en = false): string {
   const { from, to } = scorePeriodRange(config, month);
   const f = bangkokDay(from);
   const t = bangkokDay(to);
   const fm = Number(f.slice(5, 7));
   const tm = Number(t.slice(5, 7));
+  if (en) {
+    const short = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+    return `${short(f)} – ${short(t)} ${t.slice(0, 4)}`;
+  }
   return `${Number(f.slice(8, 10))} ${THAI_MONTH[fm - 1]} – ${Number(t.slice(8, 10))} ${THAI_MONTH[tm - 1]} ${Number(t.slice(0, 4)) + 543}`;
 }
 

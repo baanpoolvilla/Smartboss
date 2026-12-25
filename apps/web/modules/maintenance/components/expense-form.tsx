@@ -122,7 +122,7 @@ export function ExpenseForm({
   const [aiRead, setAiRead] = useState<ReceiptData | null>(null);
   const dateWarning = labelIn(en, receiptDateWarning(paidAt || null) ?? "");
   // ช่องรายละเอียดพับไว้ (ผู้ใช้ 3/11/2569 "ไม่ต้องเยอะ") บรรทัดสรุปบอกว่าเติมอะไรแล้ว
-  const detailSummary = [payee, paidAt ? `${thaiDateText(paidAt.slice(0, 10))} ${paidAt.slice(11, 16)}` : "", receiptNo ? tx("m902", { p0: String(receiptNo) }) : "", labelIn(en, paymentMethodLabel(paymentMethod) ?? "")].filter(Boolean).join(" · ");
+  const detailSummary = [payee, paidAt ? `${thaiDateText(paidAt.slice(0, 10), "numeric", en)} ${paidAt.slice(11, 16)}` : "", receiptNo ? tx("m902", { p0: String(receiptNo) }) : "", labelIn(en, paymentMethodLabel(paymentMethod) ?? "")].filter(Boolean).join(" · ");
   // อ่านใบเสร็จ: เติมลงช่องให้ คนตรวจแล้วกดบันทึกเอง (lib/receipt-read.ts) · เลือกรูปใหม่ระหว่างรอ = ทิ้งผลของรูปเก่า
   const [reading, setReading] = useState(false);
   const [readNote, setReadNote] = useState<{ ok: boolean; text: string } | null>(null);

@@ -50,7 +50,7 @@ export function ScorePeriodNotice({
           </b>
           {" · "}
           {left === 0 ? tx.raw("k30") : tx("k31", { p0: String(left) })}
-          <span className="block text-xs text-(--ink-soft)">{tx.raw("k32")}{monthName(current, tx.en)}: {scorePeriodLabel(period, current)}{tx.raw("k33")}</span>
+          <span className="block text-xs text-(--ink-soft)">{tx.raw("k32")}{monthName(current, tx.en)}: {scorePeriodLabel(period, current, tx.en)}{tx.raw("k33")}</span>
           {readyAt && (
             <span className="block text-xs text-(--ink-soft)">{tx.raw("k34")}{thaiDateTime(readyAt, tx.en)}</span>
           )}
@@ -58,9 +58,9 @@ export function ScorePeriodNotice({
       </summary>
       <ul className="mt-2 list-disc space-y-1 pl-9 text-xs leading-relaxed text-(--ink-soft)">
         <li>{tx.raw("k35")}{monthName(current, tx.en)} ={" "}
-          {scorePeriodLabel(period, current)}
+          {scorePeriodLabel(period, current, tx.en)}
         </li>
-        <li>{tx.raw("k36")}{monthName(next, tx.en)}: {scorePeriodLabel(period, next)})
+        <li>{tx.raw("k36")}{monthName(next, tx.en)}: {scorePeriodLabel(period, next, tx.en)})
         </li>
         <li>{tx.raw("k37")}</li>
         <li>{tx.raw("k38")}</li>

@@ -56,10 +56,10 @@ export default async function RequestsPayrollPage() {
   return (
     <AppScaffold title={tx.raw("k1139")} backHref="/requests" width="max-w-none">
       <div className="flex flex-col gap-4">
-        <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) px-4 py-3 text-sm">{tx.raw("k1140")}<strong>{scorePeriodLabel(config, period)}</strong>{tx.raw("k1141")}</div>
+        <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) px-4 py-3 text-sm">{tx.raw("k1140")}<strong>{scorePeriodLabel(config, period, tx.raw("lang") === "en")}</strong>{tx.raw("k1141")}</div>
         <PayrollForm
           period={period}
-          periodLabel={scorePeriodLabel(config, period)}
+          periodLabel={scorePeriodLabel(config, period, tx.raw("lang") === "en")}
           pays={pays.map((r) => toItem(r, round2(r.netAmount - r.paidTotal), r.otMinutes ? `${r.otStart}–${r.otEnd}` : ""))}
           deducts={deducts.map((r) => toItem(r, r.deductAmount, r.kind === "advance" ? tx.raw("k1142") : tx.raw("k1143")))}
         />

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /** "7 ธ.ค. 2569" — เดือนเป็นคำ อ่านสลับกับวันไม่ได้ */
 export function thaiDateText(ymd: string, year: "numeric" | "2-digit" = "numeric", en = false): string {
@@ -20,8 +20,9 @@ export function thaiDateText(ymd: string, year: "numeric" | "2-digit" = "numeric
  * ไม่ใช้ CSS container query — มันทำให้ปุ่มไม่มีความกว้างของตัวเอง วางในแถว flex แล้วหดเหลือแค่ไอคอน
  */
 function DateText({ ymd, tight, onTight }: { ymd: string; tight: boolean; onTight: (v: boolean) => void }) {
-  const full = thaiDateText(ymd);
-  const short = thaiDateText(ymd, "2-digit");
+  const en = useLocale() === "en";
+  const full = thaiDateText(ymd, "numeric", en);
+  const short = thaiDateText(ymd, "2-digit", en);
   const fullRef = useRef<HTMLSpanElement>(null);
   const shortRef = useRef<HTMLSpanElement>(null);
   const chevW = useRef(0);
@@ -111,6 +112,7 @@ export function FormDateField({
   placeholder?: string;
 }) {
   const tx = useTranslations("maint");
+  const en = useLocale() === "en";
   const [inner, setInner] = useState(defaultValue);
   const [from, setFrom] = useState(defaultValue);
   if (from !== defaultValue) {
@@ -138,7 +140,7 @@ export function FormDateField({
       <div inert={disabled} className={cn("min-w-0 flex-1", disabled && "opacity-60")}>
         <DatePickerField value={value} onChange={set} minDate={minDate} aboveModal={aboveModal} startYear={startYear} placeholder={placeholder ?? tx.raw("k13")}
           display={value ? <DateText ymd={value} tight={tight} onTight={setTight} /> : undefined}
-          calendarProps={calendarProps}
+          calendarProps={en ? { ...calendarProps, formatters: undefined } : calendarProps}
           trailing={<ChevronDown data-date-chevron="" className={cn("ml-auto h-4 w-4 shrink-0 text-(--ink-soft)", tight && value && "hidden")} aria-hidden="true" />}
           className={cn("h-11 whitespace-nowrap font-normal text-(--ink)", className)} />
       </div>

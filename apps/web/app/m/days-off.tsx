@@ -40,9 +40,10 @@ function shiftMonth(month: string, delta: number): string {
   return date.toISOString().slice(0, 7);
 }
 
-function monthTitle(month: string): string {
+function monthTitle(month: string, en: boolean): string {
   const [year, m] = month.split("-").map(Number);
   // ปีพุทธศักราช — ปฏิทินภายในบริษัทไทยใช้ พ.ศ. กันทั้งนั้น
+  if (en) return new Date(Date.UTC(year!, m! - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   return `${THAI_MONTHS[m! - 1]} ${year! + 543}`;
 }
 
@@ -128,7 +129,7 @@ export function DaysOff() {
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
-        <h1 className="text-lg font-bold">{monthTitle(month)}</h1>
+        <h1 className="text-lg font-bold">{monthTitle(month, tx.en)}</h1>
         <button
           type="button"
           aria-label={tx.raw("k372")}

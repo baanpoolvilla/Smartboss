@@ -57,7 +57,7 @@ export function PartnerPanel({ detail, list, onChanged }: { detail: Detail; list
       <div className="space-y-1 border-t border-(--line) pt-3 text-(--ink-soft)">
         <p>{tx.raw("k623")}{group.name || tx.raw("k624")}</p>
         {group.memberCount > 0 && <p>{tx.raw("k625")}{group.memberCount}</p>}
-        <p>{tx.raw("k626")}{new Date(group.claimedAt).toLocaleDateString("th-TH", { dateStyle: "medium" })}</p>
+        <p>{tx.raw("k626")}{new Date(group.claimedAt).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium" })}</p>
         {members.length > 0 && <p>{tx.raw("k627")}{members.join(", ")}</p>}
       </div>
       {list.canManage && group.connected && (

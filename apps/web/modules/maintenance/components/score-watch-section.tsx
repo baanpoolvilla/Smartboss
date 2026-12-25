@@ -42,7 +42,7 @@ async function Row({ item, late }: { item: ScoreWatchItem; late: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-(--ink)">{item.title}</p>
           <p className="truncate text-xs text-(--ink-soft)">
-            {[item.place, item.responsibleName, tx("m104", { p0: String(fmtThaiDate(item.dueDate)) })].filter(Boolean).join(" · ")}
+            {[item.place, item.responsibleName, tx("m104", { p0: String(fmtThaiDate(item.dueDate, tx.en)) })].filter(Boolean).join(" · ")}
           </p>
         </div>
         <span

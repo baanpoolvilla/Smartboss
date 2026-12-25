@@ -50,7 +50,7 @@ export default async function LineLogPage() {
                     {l.message.replace(/\n/g, " ")}
                   </p>
                   <p className="text-xs text-(--ink-soft)">
-                    {fmtThaiDateTime(l.createdAt)}
+                    {fmtThaiDateTime(l.createdAt, tx.en)}
                     {l.error ? ` · ${l.error}` : ""}
                   </p>
                 </div>

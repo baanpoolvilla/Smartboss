@@ -14,7 +14,7 @@ import {
 } from "@/app/(shell)/maintenance/work-orders/expense-deadline-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 export interface ExpenseRequestView {
   id: string;
   requestedBy: string;
@@ -27,8 +27,8 @@ export interface ExpenseRequestView {
 }
 
 /** YYYY-MM-DD → "18 ต.ค. 2569" */
-function th(ymd: string): string {
-  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+function th(ymd: string, en: boolean): string {
+  return new Date(`${ymd}T00:00:00Z`).toLocaleDateString(en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 const addDay = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
@@ -63,6 +63,7 @@ export function ExpenseDeadlineBox({
   requests: ExpenseRequestView[];
 }) {
   const tx = useTranslations("maint");
+  const en = useLocale() === "en";
   const ceo = useCeoTitle();
   const [asking, setAsking] = useState(false);
   const [date, setDate] = useState("");
@@ -91,7 +92,7 @@ export function ExpenseDeadlineBox({
         <ReceiptText className={`mt-0.5 h-5 w-5 shrink-0 ${late ? "text-red-600" : "text-amber-700"}`} aria-hidden="true" />
         <div className="min-w-0 flex-1 basis-60">
           <p className="text-sm font-bold text-(--ink)">{tx.raw("m351")}</p>
-          <p className="mt-0.5 text-sm text-(--ink)">{tx.raw("m352")}{closedLabel}{tx.raw("m353")}<b>{th(dueDate)}</b> ·{" "}
+          <p className="mt-0.5 text-sm text-(--ink)">{tx.raw("m352")}{closedLabel}{tx.raw("m353")}<b>{th(dueDate, en)}</b> ·{" "}
             <b className={late ? "text-red-600" : "text-amber-700"}>{expenseDaysLabel(daysLeft)}</b>
           </p>
           {noDock && <p className="mt-0.5 text-xs text-(--ink-soft)">{tx.raw("m354")}</p>}
@@ -140,7 +141,7 @@ export function ExpenseDeadlineBox({
       {pending && (
         <div className="mt-3 rounded-(--radius) border border-(--line) bg-(--bg) p-3 text-sm text-(--ink)">
           <p>
-            <b>{pending.requestedByName}</b>{tx.raw("m364")}<b>{th(pending.newDate)}</b>{tx.raw("m365")}{ceo}{tx.raw("m366")}</p>
+            <b>{pending.requestedByName}</b>{tx.raw("m364")}<b>{th(pending.newDate, en)}</b>{tx.raw("m365")}{ceo}{tx.raw("m366")}</p>
           <p className="mt-0.5 text-(--ink-soft)">{tx.raw("m335")}{pending.reason}</p>
           {canDecide && pending.requestedBy !== myId && (
             <div className="mt-2 flex flex-col gap-2">
@@ -166,7 +167,7 @@ export function ExpenseDeadlineBox({
 
       {!pending && latest && (
         <p className="mt-2 text-xs text-(--ink-soft)">
-          {latest.status === "approved" ? tx.raw("m370") : tx.raw("m371")} {th(latest.newDate)}{tx.raw("m372")}{latest.decidedByName ?? "-"}
+          {latest.status === "approved" ? tx.raw("m370") : tx.raw("m371")} {th(latest.newDate, en)}{tx.raw("m372")}{latest.decidedByName ?? "-"}
           {latest.decisionNote ? ` · ${latest.decisionNote}` : ""}
         </p>
       )}

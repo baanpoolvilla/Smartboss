@@ -29,9 +29,9 @@ import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { getTx } from "@/lib/i18n-server";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 
-function fmtDate(d: Date | null | undefined): string {
+function fmtDate(d: Date | null | undefined, en = false): string {
   if (!d) return "-";
-  return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { dateStyle: "medium" }).format(d);
 }
 function dateInput(d: Date | null | undefined): string {
   return d ? d.toISOString().slice(0, 10) : "";
@@ -102,7 +102,7 @@ export default async function AssetDetailPage({
         <InfoRow label={tx.raw("m678")} value={asset.category || "-"} />
         <InfoRow label={tx.raw("m679")} value={asset.brand || "-"} />
         <InfoRow label={tx.raw("m680")} value={asset.model || "-"} />
-        <InfoRow label={tx.raw("m681")} value={fmtDate(asset.installDate)} />
+        <InfoRow label={tx.raw("m681")} value={fmtDate(asset.installDate, tx.en)} />
         <div className="flex justify-between gap-4 py-1.5 text-sm">
           <span className="text-(--ink-soft)">{tx.raw("m682")}</span>
           <span
@@ -116,7 +116,7 @@ export default async function AssetDetailPage({
                 ) : (
                   <ShieldCheck className="h-4 w-4" />
                 )}
-                {fmtDate(asset.warrantyExpiry)}
+                {fmtDate(asset.warrantyExpiry, tx.en)}
                 {warrantyExpired ? tx.raw("m683") : ""}
               </>
             ) : (
@@ -125,7 +125,7 @@ export default async function AssetDetailPage({
           </span>
         </div>
         {asset.notes && <InfoRow label={tx.raw("m538")} value={asset.notes} />}
-        <InfoRow label={tx.raw("m684")} value={fmtDate(lastMap[id])} />
+        <InfoRow label={tx.raw("m684")} value={fmtDate(lastMap[id], tx.en)} />
       </Card>
 
       {canManage && (
@@ -224,8 +224,8 @@ export default async function AssetDetailPage({
                       {s.title}
                     </p>
                     <p className="truncate text-xs text-(--ink-soft)">{tx.raw("m692")}{labelIn(en, freqLabel(s.frequency))}{tx.raw("m693")}{" "}
-                      {fmtDate(firstDue ?? s.nextDueDate)}
-                      {firstDue && tx("m694", { p0: String(fmtDate(s.nextDueDate)) })}
+                      {fmtDate(firstDue ?? s.nextDueDate, tx.en)}
+                      {firstDue && tx("m694", { p0: String(fmtDate(s.nextDueDate, tx.en)) })}
                     </p>
                   </div>
                   <span
@@ -252,7 +252,7 @@ export default async function AssetDetailPage({
                           className="inline-flex items-center gap-1.5 rounded-lg bg-(--bg-soft) px-2.5 py-1 text-xs text-(--ink) hover:underline"
                         >
                           <ClipboardList className="h-3.5 w-3.5 text-(--ink-soft)" />{tx.raw("m696")}{w.code}
-                          {w.dueDate && tx("m697", { p0: String(fmtDate(w.dueDate)) })} · {w.status === "in_progress" ? tx.raw("m698") : tx.raw("m699")}
+                          {w.dueDate && tx("m697", { p0: String(fmtDate(w.dueDate, tx.en)) })} · {w.status === "in_progress" ? tx.raw("m698") : tx.raw("m699")}
                           {lateDays > 0 && <span className="text-[#DC2626]">{tx.raw("m700")}{lateDays}{tx.raw("m490")}</span>}
                           <span className="text-(--ink-soft)">{tx.raw("m701")}</span>
                         </Link>
@@ -265,7 +265,7 @@ export default async function AssetDetailPage({
                     s={s}
                     users={users}
                     today={today}
-                    openRoundLabels={openWos.filter((w) => w.pmRoundDate).map((w) => fmtDate(w.pmRoundDate))}
+                    openRoundLabels={openWos.filter((w) => w.pmRoundDate).map((w) => fmtDate(w.pmRoundDate, tx.en))}
                     firstOpenRound={[...openWos].filter((w) => w.pmRoundDate).sort((a, b) => a.pmRoundDate!.getTime() - b.pmRoundDate!.getTime())[0]?.pmRoundDate ?? null}
                     canMoveRounds={canEditDueDate({ userId: session.userId, viewAll: canViewAll(session) || hasPermission(session, MAINT_PERMS.pmMoveRounds) }, { createdBy: s.createdBy }) && !hiddenRoundPms.has(s.id)}
                     roundsHidden={hiddenRoundPms.has(s.id)}

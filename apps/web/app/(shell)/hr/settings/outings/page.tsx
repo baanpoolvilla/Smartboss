@@ -28,7 +28,7 @@ export default async function OutingDaysPage() {
     ceoTitle(session.orgId),
   ]);
   const today = todayIso();
-  const range = (from: string, to: string) => (from === to ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`);
+  const range = (from: string, to: string) => (from === to ? formatDate(from, tx.en) : `${formatDate(from, tx.en)} – ${formatDate(to, tx.en)}`);
   const dayCount = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 
   return (

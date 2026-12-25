@@ -22,9 +22,9 @@ import { PasteDropFiles } from "@/components/annotate/paste-drop-files";
 import { getTx } from "@/lib/i18n-server";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
 
-function fmtDate(d: Date | null | undefined): string {
+function fmtDate(d: Date | null | undefined, en = false): string {
   if (!d) return "-";
-  return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { dateStyle: "medium" }).format(d);
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -145,7 +145,7 @@ export default async function PropertyDetailPage({
                 const href = e.workOrderId ? `/maintenance/work-orders/${e.workOrderId}` : e.purchaseOrderId ? `/maintenance/purchase-orders/${e.purchaseOrderId}` : null;
                 return (
                   <li key={e.id} className="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-(--bg-soft)">
-                    <span className="w-20 shrink-0 text-xs tabular-nums text-(--ink-soft)">{fmtDate(e.expenseDate)}</span>
+                    <span className="w-20 shrink-0 text-xs tabular-nums text-(--ink-soft)">{fmtDate(e.expenseDate, tx.en)}</span>
                     <span className="min-w-0 flex-1">
                       {href ? <Link href={href} className="block truncate hover:underline">{title}</Link> : <span className="block truncate">{title}</span>}
                       {e.workOrder && e.description?.trim() && <span className="block truncate text-xs text-(--ink-soft)">{e.description}</span>}
@@ -205,7 +205,7 @@ export default async function PropertyDetailPage({
                     )}
                     <p className="truncate text-xs text-(--ink-soft)">
                       🔧{" "}
-                      {last ? tx("m783", { p0: String(fmtDate(last)) }) : tx.raw("m784")}
+                      {last ? tx("m783", { p0: String(fmtDate(last, tx.en)) }) : tx.raw("m784")}
                     </p>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" />

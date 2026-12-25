@@ -74,7 +74,7 @@ export default async function MyScorePage({
             <p className="text-center text-sm font-semibold text-(--ink)">
               {month === thisMonth ? tx("k325", { p0: String(monthDisplay(month)) }) : monthDisplay(month)}
               {/* รอบเกรดไม่ใช่เดือนปฏิทิน — บอกช่วงวันที่นับจริง */}
-              <span className="block text-xs font-normal text-(--ink-soft)">{scorePeriodLabel(period, month)}</span>
+              <span className="block text-xs font-normal text-(--ink-soft)">{scorePeriodLabel(period, month, tx.en)}</span>
               <span
                 className="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium"
                 style={
@@ -83,7 +83,7 @@ export default async function MyScorePage({
                     : { color: "var(--tone-warn)", backgroundColor: "var(--bg-soft)" }
                 }
               >
-                {monthReady ? tx.raw("k421") : tx("k422", { p0: String(thaiDateTime(monthReadyAt)) })}
+                {monthReady ? tx.raw("k421") : tx("k422", { p0: String(thaiDateTime(monthReadyAt, tx.en)) })}
               </span>
             </p>
             {month < thisMonth ? (

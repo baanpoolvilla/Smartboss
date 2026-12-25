@@ -38,7 +38,7 @@ export interface TeamData {
   people: Person[];
 }
 
-const thDate = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const thDate = (ymd: string, en: boolean) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(en ? "en-GB" : "th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const NET = "บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่";
 
 function EditPerson({ person, departments, headOfDept, onClose }: { person: Person; departments: TeamData["departments"]; headOfDept: Map<string, Person>; onClose: () => void }) {
@@ -153,7 +153,7 @@ export function TeamList({ data }: { data: TeamData }) {
                   {[p.role, dept.get(p.departmentId) ?? tx.raw("k273")].filter(Boolean).join(" · ")}
                 </p>
                 <p className="m-0 mt-0.5 text-sm text-(--ink-soft)">
-                  {p.registered ? tx("k289", { p0: String(thDate(p.hiredOn)) }) : p.left ? tx.raw("k290") : p.clock ? tx.raw("k291") : tx.raw("k292")}
+                  {p.registered ? tx("k289", { p0: String(thDate(p.hiredOn, tx.en)) }) : p.left ? tx.raw("k290") : p.clock ? tx.raw("k291") : tx.raw("k292")}
                 </p>
                 {p.lead && (
                   <p className={`m-0 mt-0.5 text-sm ${p.headOf.length === 0 && nextHead.get(p.departmentId)?.id !== p.id ? "text-(--tone-warn)" : "text-(--ink-soft)"}`} data-testid="team-lead-note">

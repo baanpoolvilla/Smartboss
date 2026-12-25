@@ -178,7 +178,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
           : [{ target: "downloads", title: tx.raw("k127"), body: tx("k128", { p0: String(fileMonth) }) }];
 
   return (
-    <AppScaffold title={tx("k129", { p0: String(periodLabel(run.period)) })} backHref="/salary" width="max-w-none">
+    <AppScaffold title={tx("k129", { p0: String(periodLabel(run.period, false, tx.en)) })} backHref="/salary" width="max-w-none">
       <div className="flex flex-col gap-4">
         {/* หัวเอกสาร */}
         <section className={`${card} flex flex-col gap-4 p-4 sm:p-5`}>
@@ -189,9 +189,9 @@ export default async function RunPage({ params, searchParams }: { params: Promis
                 <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{st.label}</span>
               </div>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
-                <div><dt className={hint}>{tx.raw("k66")}</dt><dd className="font-medium text-(--ink)">{thaiDate(run.startsOn, false)} – {thaiDate(run.endsOn)}</dd></div>
-                <div><dt className={hint}>{tx.raw("k67")}</dt><dd className="font-medium text-(--ink)">{thaiDate(run.paidOn ?? run.payDate)}</dd></div>
-                <div><dt className={hint}>{tx.raw("k131")}</dt><dd className="text-(--ink)">{run.computedAt ? new Date(run.computedAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" }) : "—"}</dd></div>
+                <div><dt className={hint}>{tx.raw("k66")}</dt><dd className="font-medium text-(--ink)">{thaiDate(run.startsOn, false, tx.en)} – {thaiDate(run.endsOn, true, tx.en)}</dd></div>
+                <div><dt className={hint}>{tx.raw("k67")}</dt><dd className="font-medium text-(--ink)">{thaiDate(run.paidOn ?? run.payDate, true, tx.en)}</dd></div>
+                <div><dt className={hint}>{tx.raw("k131")}</dt><dd className="text-(--ink)">{run.computedAt ? new Date(run.computedAt).toLocaleString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" }) : "—"}</dd></div>
               </dl>
             </div>
             <div className="flex gap-6 text-right">
@@ -229,8 +229,8 @@ export default async function RunPage({ params, searchParams }: { params: Promis
           </ol>
           {run.returnedReason && run.status === "draft" && <Notice tone="warn">{tx.raw("k150")}{run.returnedReason}</Notice>}
           {laterAdvances.length > 0 && (
-            <Notice tone="info">{tx.raw("k151")}{laterAdvances.length}{tx.raw("k152")}{thaiDate(run.endsOn)}) — <strong>{tx.raw("k153")}{periodLabel(shiftPeriod(run.period, 1))}</strong>:{" "}
-              {laterAdvances.map((r) => tx("k154", { p0: String(r.beneficiaryName), p1: String(fmtBaht(r.deductAmount)), p2: String(r.code), p3: String(thaiDate(r.workDate, false)) })).join(" · ")}
+            <Notice tone="info">{tx.raw("k151")}{laterAdvances.length}{tx.raw("k152")}{thaiDate(run.endsOn, true, tx.en)}) — <strong>{tx.raw("k153")}{periodLabel(shiftPeriod(run.period, 1), false, tx.en)}</strong>:{" "}
+              {laterAdvances.map((r) => tx("k154", { p0: String(r.beneficiaryName), p1: String(fmtBaht(r.deductAmount)), p2: String(r.code), p3: String(thaiDate(r.workDate, false, tx.en)) })).join(" · ")}
             </Notice>
           )}
           {editable && blocks.length > 0 && (
@@ -247,7 +247,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
             <PageTour id={`run-${run.status}`} steps={tourSteps} />
             {run.status === "draft" && (
               <>
-                <DeleteRunButton runId={run.id} period={periodLabel(run.period)} />
+                <DeleteRunButton runId={run.id} period={periodLabel(run.period, false, tx.en)} />
                 <span data-tour="recompute" className="inline-flex"><RecomputeButton runId={run.id} /></span>
                 <AdjustmentsDialog runId={run.id} people={reviewPeople} items={reviewItems} editable trigger={tx.raw("k157")} />
                 <span data-tour="submit" className="inline-flex">
@@ -271,7 +271,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
                 <a data-tour="bankfile" href={`/salary/runs/${run.id}/export?type=bank`} className={outline}><Download className="h-4 w-4" aria-hidden="true" />{tx.raw("k165")}</a>
                 <span data-tour="pay" className="inline-flex"><PayDialog
                   runId={run.id}
-                  period={`${thaiDate(run.startsOn)} – ${thaiDate(run.endsOn)}`}
+                  period={`${thaiDate(run.startsOn, true, tx.en)} – ${thaiDate(run.endsOn, true, tx.en)}`}
                   payDate={run.payDate}
                   people={t.people}
                   transferNet={t.transferNet}
@@ -300,7 +300,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
                 <h2 className="text-base font-bold text-(--ink)">{access.canApprove ? tx.raw("k173") : tx("k174", { p0: String(ceo) })}</h2>
                 <p className="text-sm text-(--ink-soft)">{tx.raw("k175")}{t.people}{tx.raw("k176")}<strong className="text-(--ink)">{fmtBaht(t.net)}</strong>
                   {summary.prevNet !== null && (
-                    <>{tx.raw("k177")}{periodLabel(summary.prevPeriod!)}) {fmtBaht(summary.prevNet)} ({t.net - summary.prevNet >= 0 ? "+" : ""}{fmtBaht(t.net - summary.prevNet)})</>
+                    <>{tx.raw("k177")}{periodLabel(summary.prevPeriod!, false, tx.en)}) {fmtBaht(summary.prevNet)} ({t.net - summary.prevNet >= 0 ? "+" : ""}{fmtBaht(t.net - summary.prevNet)})</>
                   )}
                   {" "}{tx.raw("k178")}{fmtBaht(t.ssoEmployee + t.ssoEmployer)}{settings.taxEnabled ? tx("k179", { p0: String(fmtBaht(t.tax)) }) : ""}
                 </p>
@@ -453,7 +453,7 @@ export default async function RunPage({ params, searchParams }: { params: Promis
               <ol className="mt-2 flex flex-col gap-2">
                 {run.events.map((e) => (
                   <li key={e.id} className="text-xs">
-                    <span className="text-(--ink-soft)">{new Date(e.at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" })} · {e.byName}</span>
+                    <span className="text-(--ink-soft)">{new Date(e.at).toLocaleString(tx.en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", dateStyle: "short", timeStyle: "short" })} · {e.byName}</span>
                     <div className="text-sm text-(--ink)">{e.summary}</div>
                   </li>
                 ))}

@@ -28,7 +28,7 @@ export function ScorePeriodStatus({
       <span className="min-w-0">
         <b>{tx.raw("k44")}{name}{tx.raw("k45")}</b>
         <span className="block text-xs text-(--ink-soft)">
-          {scorePeriodLabel(period, month)}{tx.raw("k46")}{thaiDateTime(readyAt, tx.en)}{tx.raw("k47")}</span>
+          {scorePeriodLabel(period, month, tx.en)}{tx.raw("k46")}{thaiDateTime(readyAt, tx.en)}{tx.raw("k47")}</span>
       </span>
     </div>
   ) : (
@@ -37,7 +37,7 @@ export function ScorePeriodStatus({
       <span className="min-w-0">
         <b>{tx.raw("k44")}{name}{tx.raw("k48")}</b>
         <span className="block text-xs text-(--ink-soft)">
-          {scorePeriodLabel(period, month)}{tx.raw("k49")}{thaiDateTime(readyAt, tx.en)}{tx.raw("k50")}</span>
+          {scorePeriodLabel(period, month, tx.en)}{tx.raw("k49")}{thaiDateTime(readyAt, tx.en)}{tx.raw("k50")}</span>
       </span>
     </div>
   );

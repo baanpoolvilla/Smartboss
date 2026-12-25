@@ -101,13 +101,13 @@ export default async function ReturnDetailPage({
           <Row
             icon={<User className="h-4 w-4" />}
             label={tx.raw("m554")}
-            value={`${(r.createdBy && names[r.createdBy]) || tx.raw("m527")}  •  ${fmtThaiDate(r.createdAt)}`}
+            value={`${(r.createdBy && names[r.createdBy]) || tx.raw("m527")}  •  ${fmtThaiDate(r.createdAt, tx.en)}`}
           />
           {r.resolvedAt && (
             <Row
               icon={<CheckCircle2 className="h-4 w-4" />}
               label={tx.raw("m555")}
-              value={`${(r.resolvedBy && names[r.resolvedBy]) || tx.raw("m527")}  •  ${fmtThaiDate(r.resolvedAt)}`}
+              value={`${(r.resolvedBy && names[r.resolvedBy]) || tx.raw("m527")}  •  ${fmtThaiDate(r.resolvedAt, tx.en)}`}
               color="#15803D"
             />
           )}

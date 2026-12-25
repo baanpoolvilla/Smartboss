@@ -70,7 +70,7 @@ export function OvertimeCard({ item, canDecide = true, approvers = "" }: { item:
             <span className="font-mono text-[11px] text-(--ink-soft)">{item.code}</span>
           </p>
           <p className="text-sm text-(--ink-soft)">
-            {formatDate(item.workDate)}{tx.raw("k61")}{item.inAt ? formatTime(item.inAt) : "—"} –{" "}
+            {formatDate(item.workDate, tx.en)}{tx.raw("k61")}{item.inAt ? formatTime(item.inAt) : "—"} –{" "}
             {item.outAt ? formatTime(item.outAt) : "—"}
           </p>
         </div>

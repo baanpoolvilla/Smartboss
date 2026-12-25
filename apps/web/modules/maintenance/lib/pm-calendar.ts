@@ -46,7 +46,8 @@ export function parseIso(iso: string): YearMonth & { day: number } {
 }
 
 /** ปี พ.ศ. — โมดูลนี้ใช้ พ.ศ. ทุกที่ (ต่างจากโมดูลรายงานและงานที่ใช้ ค.ศ.) */
-export function thaiMonthLabel(ym: YearMonth): string {
+export function thaiMonthLabel(ym: YearMonth, en = false): string {
+  if (en) return new Date(Date.UTC(ym.year, ym.month, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   return `${THAI_MONTHS[ym.month]} ${ym.year + 543}`;
 }
 
