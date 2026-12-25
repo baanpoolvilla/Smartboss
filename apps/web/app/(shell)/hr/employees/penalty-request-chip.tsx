@@ -7,7 +7,7 @@ import { Modal } from "@/components/module/dialog";
 import type { PenaltyEvidence } from "@/modules/report_task/lib/penalty-evidence";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { errorText } from "@/lib/error-text";
 import { enDateText } from "@/lib/en-date-text";
 /**
@@ -99,6 +99,7 @@ export function PenaltyRequestDialog({
   onClose: () => void;
 }) {
   const tx = useTranslations("people.ui");
+  const en = useLocale() === "en";
   const ceo = useCeoTitle();
   const [loading, setLoading] = useState(!fixedItem);
   const [items, setItems] = useState<PenaltyEventItem[]>(fixedItem ? [fixedItem] : []);
@@ -189,7 +190,7 @@ export function PenaltyRequestDialog({
               <>
                 <dt className="text-(--ink-soft)">{tx.raw("k543")}</dt>
                 <dd className="m-0 min-w-0">
-                  {enDateText(fixedItem.evidence.dueText, tx.raw("lang") === "en")}
+                  {enDateText(fixedItem.evidence.dueText, en)}
                   {!isLate && fixedItem.evidence.closeTime ? tx("k544", { p0: String(fixedItem.evidence.closeTime) }) : ""}
                 </dd>
               </>

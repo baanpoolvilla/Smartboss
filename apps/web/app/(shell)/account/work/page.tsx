@@ -7,6 +7,7 @@ import { SectionCard } from "@/modules/admin/components/ui";
 import { AccountTabs } from "../account-tabs";
 import { ClipboardList, Users } from "lucide-react";
 import { getTx } from "@/lib/i18n-server";
+import { enRoundWhen } from "@/lib/en-date-text";
 
 /**
  * "งานของฉัน" — แท็บที่สองของ "บัญชีของฉัน" ตอบสองคำถามที่พนักงานใหม่มักไม่รู้
@@ -43,7 +44,7 @@ export default async function MyWorkPage() {
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                   {room.rounds.map((r, i) => (
                     <span key={i} className="text-xs text-(--ink-soft)">
-                      {r.label} · {r.when}
+                      {r.label} · {enRoundWhen(r.when, tx.en)}
                     </span>
                   ))}
                 </div>

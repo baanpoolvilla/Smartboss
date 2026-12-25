@@ -8,6 +8,7 @@ import { decideAction } from "@/app/(shell)/approvals/actions";
 import type { PendingItem } from "../data/types";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 import { errorText } from "@/lib/error-text";
+import { enApprovalDetail, enApprovalTitle } from "../lib/en-item";
 
 const btn = "inline-flex min-h-11 items-center justify-center rounded-(--radius) px-4 text-sm font-medium disabled:opacity-50";
 const fmt = (en: boolean) => new Intl.DateTimeFormat(en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short" });
@@ -45,11 +46,11 @@ export function ApprovalRow({ item }: { item: PendingItem }) {
     <li className="rounded-2xl border border-(--line) bg-(--bg) p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold break-words text-(--ink)">{item.title}</p>
+          <p className="text-sm font-semibold break-words text-(--ink)">{enApprovalTitle(item.title, tx.en)}</p>
           <p className="text-sm text-(--ink-soft)">
-            {item.who} · {fmt(tx.en).format(new Date(item.at))}
+            {tx.en && item.who === "พนักงาน" ? "Staff" : item.who} · {fmt(tx.en).format(new Date(item.at))}
           </p>
-          {item.detail && <p className="text-sm break-words text-(--ink-soft)">{item.detail}</p>}
+          {item.detail && <p className="text-sm break-words text-(--ink-soft)">{enApprovalDetail(item.detail, tx.en)}</p>}
         </div>
         {item.amount !== undefined && <p className="text-sm font-semibold text-(--ink)">{item.amount.toLocaleString("th-TH")}{tx.raw("k574")}</p>}
       </div>

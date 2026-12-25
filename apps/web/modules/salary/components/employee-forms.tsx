@@ -19,6 +19,7 @@ const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "�
 /** 1. เงินเดือน — ตั้ง/ขึ้นเงินเดือน (มีวันมีผล เก็บประวัติ) */
 export function SalarySection({ employmentId, salary, history, hiredOn, today, log = [] }: { employmentId: string; salary: number | null; history: { amount: number; from: string; to: string | null; note: string }[]; hiredOn: string; today: string; log?: { at: string; byName: string; summary: string }[] }) {
   const tx = useTranslations("people.ui");
+  const en = useLocale() === "en";
   const [amount, setAmount] = useState(salary !== null ? String(salary) : "");
   const [from, setFrom] = useState(salary === null ? hiredOn : today);
   const [reason, setReason] = useState("");
@@ -78,7 +79,7 @@ export function SalarySection({ employmentId, salary, history, hiredOn, today, l
           <ul className="mt-2 flex flex-col gap-1.5">
             {log.map((l, i) => (
               <li key={i} className="flex flex-wrap gap-x-3 gap-y-0.5">
-                <span className="tabular-nums text-(--ink-soft)">{new Date(l.at).toLocaleString(tx.raw("lang") === "en" ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" })}</span>
+                <span className="tabular-nums text-(--ink-soft)">{new Date(l.at).toLocaleString(en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" })}</span>
                 <span className="font-medium">{l.byName}</span>
                 <span>{l.summary}</span>
               </li>

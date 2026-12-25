@@ -94,7 +94,7 @@ export function CreateRun({
         )}
         {!gradeReady && (
           <Notice tone="warn">{tx.raw("k66")}{" "}
-            {readyAt.toLocaleString(tx.raw("lang") === "en" ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{tx.raw("k67")}</Notice>
+            {readyAt.toLocaleString(en ? "en-GB" : "th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}{tx.raw("k67")}</Notice>
         )}
         {carried && (oldOt.length > 0 || carried.advances > 0) && (
           <Notice tone="warn">{tx.raw("k68")}{oldOt.length > 0 && tx("k69", { p0: String(oldOt.length), p1: String(thaiDate(oldOt[0]!, false)), p2: String(thaiDate(oldOt[oldOt.length - 1]!)) })}

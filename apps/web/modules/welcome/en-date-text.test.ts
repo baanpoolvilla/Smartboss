@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { enDateText } from "@/lib/en-date-text";
+import { enDateText, enRoundWhen } from "@/lib/en-date-text";
+import { reportDayText } from "@/modules/report_task/lib/penalty-evidence";
 import { fmtThaiDate, fmtThaiDateTime } from "@/modules/maintenance/lib/format";
 
 describe("enDateText", () => {
@@ -13,5 +14,12 @@ describe("enDateText", () => {
     expect(enDateText(fmtThaiDateTime(at), true)).not.toMatch(/[ก-๙]/);
     expect(enDateText("ภายใน 3 ธ.ค. 23:59", true)).toBe("by 3 Dec 23:59");
     expect(enDateText("24 มี.ค. 09:00 น.", true)).toBe("24 Mar 09:00");
+  });
+  it("กำหนดส่งรายงานในหลักฐานหักคะแนน และรอบส่งหน้างานของฉัน", () => {
+    expect(enDateText(`${reportDayText("2026-11-03")} 09:00 น.`, true)).toBe("3 Nov 09:00");
+    expect(enRoundWhen("ทุกวัน · ก่อน 09:00 น.", true)).toBe("Every day · before 09:00");
+    expect(enRoundWhen("จ ศ · ก่อน 17:00 น.", true)).toBe("Mon Fri · before 17:00");
+    expect(enRoundWhen("วันที่ 5 ของเดือน · ก่อน 12:00 น.", true)).toBe("Day 5 of the month · before 12:00");
+    expect(enRoundWhen("จ ศ · ก่อน 17:00 น.", false)).toBe("จ ศ · ก่อน 17:00 น.");
   });
 });

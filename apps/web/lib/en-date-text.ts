@@ -17,3 +17,19 @@ export function enDateText(text: string, en: boolean): string {
     .replace(/^ภายใน /, "by ")
     .replace(/(\d{1,2}:\d{2}) น\./g, "$1");
 }
+
+const TH_WEEKDAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+const EN_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "ทุกวัน · ก่อน 09:00 น." ของรอบส่งรายงาน (lib/server/my-work-overview.ts) → อังกฤษตอนแสดงเท่านั้น */
+export function enRoundWhen(text: string, en: boolean): string {
+  if (!en) return text;
+  const [day = "", time] = text.split(" · ");
+  const monthly = /^วันที่ (\d+) ของเดือน$/.exec(day);
+  const days = monthly
+    ? `Day ${monthly[1]} of the month`
+    : day === "ทุกวัน"
+      ? "Every day"
+      : day.split(" ").map((d) => EN_WEEKDAYS[TH_WEEKDAYS.indexOf(d)] ?? d).join(" ");
+  return time ? `${days} · ${time.replace(/^ก่อน /, "before ").replace(/ น\.$/, "")}` : days;
+}
