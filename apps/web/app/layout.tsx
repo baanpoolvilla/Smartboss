@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { parseThemePref, SYSTEM_THEME_SCRIPT, THEME_COLOR, THEME_COOKIE } from "@/lib/theme";
 import { FileLinkInterceptor } from "@/components/file-preview/file-link-interceptor";
 import { I18nProvider } from "@/components/i18n-provider";
-import { clientMessagesFor, LOCALE_COOKIE, resolveLocale } from "@/lib/i18n";
+import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -56,7 +56,7 @@ export default async function RootLayout({
       <body spellCheck={false}>
         {/* Schema.org ทุกหน้า (TOR แถว 59) — บอกแค่ว่าเป็นระบบอะไร ไม่มีข้อมูลบริษัทหรือผู้ใช้ */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SCHEMA_ORG }} />
-        <I18nProvider locale={locale} messages={clientMessagesFor(locale)} timeZone="Asia/Bangkok">
+        <I18nProvider locale={locale}>
           {children}
           {/* ลิงก์ไฟล์ทุกที่เปิดในหน้าดูไฟล์ แทนการเปิดแท็บใหม่ (components/file-preview) · ต้องอยู่ในตัวจ่ายคำแปล ไม่งั้นทุกหน้าเป็น 500 */}
           <FileLinkInterceptor />
