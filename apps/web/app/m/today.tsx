@@ -12,6 +12,7 @@ import { CLOCK_CHANGED_EVENT, clockState } from "@/modules/hr/lib/clock-state";
 import { DesktopQr, useIsDesktop } from "./desktop-qr";
 import { recentPosition, rememberPosition } from "./last-position";
 import { CheckinIssueReport } from "./checkin-issue-report";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 /**
  * ต้องโหลดแบบ `ssr: false` เท่านั้น — ห้ามเปลี่ยนเป็น static import เด็ดขาด
  *
@@ -279,6 +280,7 @@ export function Today({
   /** การ์ด "เดือนนี้ของฉัน" ของคนงาน — ปิดในหน้าลงเวลาของโมดูลคนงาน (มีเมนู "เข้าออกของฉัน" แยกแล้ว) */
   showMyMonth?: boolean;
 }) {
+  const tx = useOfficeUiTx();
   const t = useT();
   const lang = useWorkerLang();
   const [data, setData] = useState<TodayData | null>(null);
@@ -502,10 +504,7 @@ export function Today({
       </div>
 
       {showFriendHint && (
-        <p className="rounded-(--radius) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">
-          เพิ่ม SmartBoss เป็นเพื่อนใน LINE เพื่อรับแจ้งเตือน — ตอนนี้ยังใช้งานได้ตามปกติ
-          แต่จะไม่ได้รับข้อความแจ้งเตือน
-        </p>
+        <p className="rounded-(--radius) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">{tx.raw("k496")}</p>
       )}
 
       {/* คอมพิวเตอร์: QR ไปลงเวลาบนมือถือแทนแผนที่ + ปุ่ม (คอมไม่มี GPS ลงไม่ผ่านอยู่แล้ว)

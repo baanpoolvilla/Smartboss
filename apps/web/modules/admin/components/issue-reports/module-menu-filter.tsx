@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { selectClass } from "@/modules/admin/components/ui";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 export interface FilterModule {
   id: string;
@@ -28,6 +29,7 @@ export function ModuleMenuFilter({
   defaultModule: string;
   defaultMenu: string;
 }) {
+  const tx = useOfficeUiTx();
   const [moduleId, setModuleId] = useState(defaultModule);
   const [menu, setMenu] = useState(defaultMenu);
   const menus = moduleId ? (menusByModule[moduleId] ?? []) : [];
@@ -35,7 +37,7 @@ export function ModuleMenuFilter({
   return (
     <>
       <label className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-(--ink-soft)">โมดูลที่แจ้ง</span>
+        <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k545")}</span>
         <select
           name="module"
           value={moduleId}
@@ -45,14 +47,14 @@ export function ModuleMenuFilter({
           }}
           className={selectClass}
         >
-          <option value="">ทุกโมดูล</option>
+          <option value="">{tx.raw("k546")}</option>
           {modules.map((m) => (
             <option key={m.id} value={m.id}>{m.name}</option>
           ))}
         </select>
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-(--ink-soft)">เมนู</span>
+        <span className="text-xs font-medium text-(--ink-soft)">{tx.raw("k547")}</span>
         <select
           name="menu"
           value={menu}
@@ -61,7 +63,7 @@ export function ModuleMenuFilter({
           className={selectClass}
         >
           <option value="">
-            {!moduleId ? "เลือกโมดูลก่อน" : menus.length === 0 ? "โมดูลนี้ไม่มีเมนูให้เลือก" : "ทุกเมนู"}
+            {!moduleId ? tx.raw("k548") : menus.length === 0 ? tx.raw("k549") : tx.raw("k550")}
           </option>
           {menus.map((m) => (
             <option key={m.path} value={m.path}>{m.label}</option>

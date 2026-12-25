@@ -11,6 +11,7 @@ import { isServerSyncHeld } from "@/modules/report_task/lib/sync-pause";
 import { realtimeStatus, subscribeRealtime } from "@/lib/realtime-client";
 import { registerSyncProbe } from "@/lib/unsaved-work";
 import { mergeThreeWay } from "./store-merge";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 type AnyStore<T> = UseBoundStore<StoreApi<T>>;
 
@@ -92,6 +93,7 @@ export function ServerStoreSync<T, S>({
   apply: (state: T, slice: S) => T;
   pollMs?: number | false;
 }) {
+  const tx = useMoreUiTx();
   const loadedRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<S | null>(null);
@@ -186,7 +188,7 @@ export function ServerStoreSync<T, S>({
           baseRef.current = select(store.getState()); // in sync with the server now
         }
       } catch {
-        toast.error(`โหลดข้อมูลไม่สำเร็จ (${apiKey}) ลองรีเฟรชหน้า`);
+        toast.error(tx("k8", { p0: String(apiKey) }));
       } finally {
         loadedRef.current = true;
       }
@@ -280,10 +282,10 @@ export function ServerStoreSync<T, S>({
           const rejected = (await res.json().catch(() => null)) as { code?: string; error?: string } | null;
           toast.error(
             res.status === 413
-              ? "ข้อมูลใหญ่เกินกว่าที่บันทึกได้ — แจ้งผู้ดูแลระบบ (การเปลี่ยนแปลงล่าสุดไม่ถูกบันทึก)"
+              ? tx.raw("k9")
               : rejected?.code === "report_format" && rejected.error
-                ? `${rejected.error} (ยังไม่ได้บันทึก)`
-                : "บันทึกข้อมูลไม่สำเร็จ กำลังโหลดข้อมูลล่าสุดกลับมา",
+                ? tx("k10", { p0: String(rejected.error) })
+                : tx.raw("k4"),
             { id: `storesync-save-error-${apiKey}`, duration: rejected?.code === "report_format" ? 10_000 : undefined }
           );
           await load();
@@ -323,7 +325,7 @@ export function ServerStoreSync<T, S>({
             failuresRef.current++;
             const wait = Math.min(30_000, 2000 * 2 ** Math.min(failuresRef.current - 1, 4));
             if (failuresRef.current >= 2) {
-              toast.error("ยังบันทึกไม่สำเร็จ — ระบบกำลังลองใหม่ให้อัตโนมัติ อย่าเพิ่งปิดหน้านี้", {
+              toast.error(tx.raw("k11"), {
                 id: `storesync-retrying-${apiKey}`,
                 duration: 60_000,
               });
@@ -335,7 +337,7 @@ export function ServerStoreSync<T, S>({
             return;
           }
           if (failuresRef.current >= 2) {
-            toast.success("บันทึกเรียบร้อยแล้ว", { id: `storesync-retrying-${apiKey}`, duration: 3000 });
+            toast.success(tx.raw("k12"), { id: `storesync-retrying-${apiKey}`, duration: 3000 });
           }
           failuresRef.current = 0;
         } while (dirtyRef.current);

@@ -1,5 +1,6 @@
 "use client";
 
+import { labelIn } from "@/lib/area-tx/labels";
 import { useState } from "react";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { Label } from "@/modules/report_task/components/ui/label";
@@ -21,6 +22,7 @@ import { cn } from "@/modules/report_task/lib/utils";
 import { uuid } from "@/modules/report_task/lib/uuid";
 import { toast } from "sonner";
 import { Check, ClipboardCopy, Clock, Globe, HelpCircle, Lock, Pencil, Plus, Trash2, TriangleAlert, User, Users, UserCheck, X } from "lucide-react";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /**
  * แบนเนอร์ต้อนรับ — โผล่อัตโนมัติครั้งแรกที่คนคนนั้นเปิดหน้าตั้งค่าห้อง (ทุกห้อง
@@ -32,6 +34,7 @@ import { Check, ClipboardCopy, Clock, Globe, HelpCircle, Lock, Pencil, Plus, Tra
  * (เคยพิจารณาไว้) เพราะจะพูดเรื่องเดียวกันซ้ำสองรอบ งงกว่าเดิม.
  */
 function RoomSettingsIntroBanner({ viewingAsUserId }: { viewingAsUserId: string }) {
+  const tx = useFeedUiTx();
   const seenBy = useRoomSettingsIntroStore((s) => s.seenBy);
   const markSeen = useRoomSettingsIntroStore((s) => s.markSeen);
   const [forceOpen, setForceOpen] = useState(false);
@@ -44,8 +47,8 @@ function RoomSettingsIntroBanner({ viewingAsUserId }: { viewingAsUserId: string 
         <button
           type="button"
           onClick={() => setForceOpen(true)}
-          aria-label="เปิดดูคำอธิบายหน้าตั้งค่าห้องอีกครั้ง"
-          title="หน้านี้ตั้งค่าอะไรได้บ้าง"
+          aria-label={tx.raw("k344")}
+          title={tx.raw("k345")}
           className="ml-auto flex h-6 w-6 items-center justify-center rounded-full border border-[var(--line)] text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] shrink-0"
         >
           <HelpCircle className="h-3.5 w-3.5" />
@@ -54,14 +57,14 @@ function RoomSettingsIntroBanner({ viewingAsUserId }: { viewingAsUserId: string 
       {open && (
         <div className="w-full rounded-xl border border-[var(--brand-green)]/35 bg-gradient-to-b from-[var(--accent)] to-[var(--accent)]/60 p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[var(--ink)]">👋 หน้านี้ตั้งค่าได้ 4 อย่าง</span>
+            <span className="text-xs font-semibold text-[var(--ink)]">{tx.raw("k346")}</span>
             <button
               type="button"
               onClick={() => {
                 markSeen(viewingAsUserId);
                 setForceOpen(false);
               }}
-              aria-label="ปิดคำอธิบายนี้"
+              aria-label={tx.raw("k347")}
               className="text-[var(--ink-faint)] hover:text-[var(--ink)] shrink-0"
             >
               <X className="h-3.5 w-3.5" />
@@ -70,30 +73,25 @@ function RoomSettingsIntroBanner({ viewingAsUserId }: { viewingAsUserId: string 
           <ol className="space-y-1.5">
             <li className="flex gap-1.5 text-[11px] leading-relaxed text-[var(--ink)]">
               <span className="font-semibold text-[var(--brand-green-dark)] shrink-0">1.</span>
-              <span><b>ใครเห็นห้อง</b> — ใครเปิดเข้ามาอ่านได้</span>
+              <span><b>{tx.raw("k348")}</b>{tx.raw("k349")}</span>
             </li>
             <li className="flex gap-1.5 text-[11px] leading-relaxed text-[var(--ink)]">
               <span className="font-semibold text-[var(--brand-green-dark)] shrink-0">2.</span>
               <span>
-                <b>รอบส่ง</b> — ใครต้องส่งจริง + กี่โมง{" "}
+                <b>{tx.raw("k350")}</b>{tx.raw("k351")}{" "}
                 <span className="inline-flex items-center gap-0.5 text-[var(--danger)] font-medium">
-                  <TriangleAlert className="h-3 w-3 shrink-0" />คนละเรื่องกับข้อ 1 นะ
-                </span>{" "}
-                — เห็นห้องได้ไม่ได้แปลว่าต้องส่ง
-              </span>
+                  <TriangleAlert className="h-3 w-3 shrink-0" />{tx.raw("k352")}</span>{" "}{tx.raw("k353")}</span>
             </li>
             <li className="flex gap-1.5 text-[11px] leading-relaxed text-[var(--ink)]">
               <span className="font-semibold text-[var(--brand-green-dark)] shrink-0">3.</span>
-              <span><b>แจ้งเตือน</b> — เตือนคนที่ยังไม่ส่งให้อัตโนมัติ</span>
+              <span><b>{tx.raw("k354")}</b>{tx.raw("k355")}</span>
             </li>
             <li className="flex gap-1.5 text-[11px] leading-relaxed text-[var(--ink)]">
               <span className="font-semibold text-[var(--brand-green-dark)] shrink-0">4.</span>
-              <span><b>ปิดรับอัตโนมัติ</b> — ล็อกจริง ส่งไม่ได้เมื่อเลยเวลา</span>
+              <span><b>{tx.raw("k356")}</b>{tx.raw("k357")}</span>
             </li>
           </ol>
-          <p className="text-[11px] leading-relaxed text-[var(--ink-soft)]">
-            💡 แก้ข้อ 2 เมื่อไหร่ คนที่เกี่ยวข้องได้รับแจ้งเตือนทันทีอัตโนมัติ
-          </p>
+          <p className="text-[11px] leading-relaxed text-[var(--ink-soft)]">{tx.raw("k358")}</p>
           <div className="flex justify-end">
             <Button
               size="sm"
@@ -101,9 +99,7 @@ function RoomSettingsIntroBanner({ viewingAsUserId }: { viewingAsUserId: string 
                 markSeen(viewingAsUserId);
                 setForceOpen(false);
               }}
-            >
-              เข้าใจแล้ว
-            </Button>
+            >{tx.raw("k359")}</Button>
           </div>
         </div>
       )}
@@ -112,18 +108,18 @@ function RoomSettingsIntroBanner({ viewingAsUserId }: { viewingAsUserId: string 
 }
 
 const WD = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-function daysLabel(w?: number[], dayOfMonth?: number): string {
-  if (dayOfMonth) return `วันที่ ${dayOfMonth} ของเดือน`;
-  if (!w || w.length === 0) return "ทุกวัน";
-  return w.slice().sort((a, b) => a - b).map((d) => WD[d]).join(" ");
+function daysLabel(en: boolean, w?: number[], dayOfMonth?: number): string {
+  if (dayOfMonth) return en ? `Day ${dayOfMonth} of the month` : `วันที่ ${dayOfMonth} ของเดือน`;
+  if (!w || w.length === 0) return labelIn("ทุกวัน", en);
+  return w.slice().sort((a, b) => a - b).map((d) => labelIn(WD[d]!, en)).join(" ");
 }
-function whoLabel(r: SubmissionRound, groups: { id: string; name: string }[]): string {
+function whoLabel(en: boolean, r: SubmissionRound, groups: { id: string; name: string }[]): string {
   const s = r.submitters;
   let base: string;
-  if (s.mode === "everyone") base = "ทุกคนในห้อง";
-  else if (s.mode === "groups") base = "กลุ่ม: " + (s.groupIds ?? []).map((id) => groups.find((g) => g.id === id)?.name ?? "?").join(", ");
-  else if (s.mode === "departments") base = "แผนก: " + (s.departmentIds ?? []).map((id) => departments.find((d) => d.id === id)?.name ?? "?").join(", ");
-  else base = (s.userIds?.length ?? 0) + " คน";
+  if (s.mode === "everyone") base = labelIn("ทุกคนในห้อง", en);
+  else if (s.mode === "groups") base = (en ? "Groups: " : "กลุ่ม: ") + (s.groupIds ?? []).map((id) => groups.find((g) => g.id === id)?.name ?? "?").join(", ");
+  else if (s.mode === "departments") base = (en ? "Departments: " : "แผนก: ") + (s.departmentIds ?? []).map((id) => departments.find((d) => d.id === id)?.name ?? "?").join(", ");
+  else base = (s.userIds?.length ?? 0) + (en ? " people" : " คน");
   const extra: string[] = [];
   if (s.addUserIds?.length) extra.push("+" + s.addUserIds.length);
   if (s.removeUserIds?.length) extra.push("\u2212" + s.removeUserIds.length);
@@ -149,6 +145,7 @@ export function ReportTopicSettingsPanel({
    * live (plain /settings usage), where `topic.visibility` is correct as-is. */
   liveVisibility?: ReportTopic["visibility"];
 }) {
+  const tx = useFeedUiTx();
   const updateTopicSettings = useReportFeedStore((s) => s.updateTopicSettings);
   const lockSettings = useReminderSettingsStore((s) => s.settings.submissionLock);
   const apply = onUpdate ?? ((patch: Partial<ReportTopic>) => updateTopicSettings(topic.id, patch));
@@ -226,7 +223,7 @@ export function ReportTopicSettingsPanel({
     const groups = new Map<string, { label: string; items: ReportTopic[] }>();
     for (const t of copyTargets) {
       const key = !t.parentId ? "" : t.parentId;
-      const label = !t.parentId ? "หัวข้อหลัก" : (allTopics.find((p) => p.id === t.parentId)?.name ?? "ไม่มีหมวดหมู่ (หาหัวข้อแม่ไม่เจอ)");
+      const label = !t.parentId ? tx.raw("k360") : (allTopics.find((p) => p.id === t.parentId)?.name ?? tx.raw("k361"));
       if (!groups.has(key)) groups.set(key, { label, items: [] });
       groups.get(key)!.items.push(t);
     }
@@ -249,7 +246,7 @@ export function ReportTopicSettingsPanel({
       const targetRounds = target.submissionRounds ?? [];
       updateTopicSettings(id, { submissionRounds: [...targetRounds, { ...round, id: `round-${uuid()}` }] });
     }
-    toast.success(`คัดลอกรอบ "${round.label}" ไปอีก ${targetIds.length} ห้องแล้ว`);
+    toast.success(tx("k362", { p0: String(round.label), p1: String(targetIds.length) }));
     setCopyRoundId(null);
     setCopyTargetIds([]);
   }
@@ -265,12 +262,12 @@ export function ReportTopicSettingsPanel({
           className="w-[104px] shrink-0"
           value={topic.hardCutoffTime}
           onChange={(time) => apply({ hardCutoffTime: time || undefined })}
-          aria-label="เวลาปิดรับของห้องนี้"
+          aria-label={tx.raw("k363")}
         />
-        <span className="text-[11px] text-[var(--ink-soft)]">น. — เลยเวลานี้ส่งรายงานของวันนั้นไม่ได้อีก (เปิดรับใหม่ทุกเที่ยงคืน)</span>
+        <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k364")}</span>
       </div>
     ) : (
-      <p className={cn("text-[11px] text-[var(--ink-faint)]", pad)}>ปิดอยู่ — ส่งได้ตลอดเวลา ไม่มีการปิดรับ</p>
+      <p className={cn("text-[11px] text-[var(--ink-faint)]", pad)}>{tx.raw("k365")}</p>
     );
   }
 
@@ -278,8 +275,8 @@ export function ReportTopicSettingsPanel({
     <div className="space-y-4">
       {!hideHeading && (
         <div>
-          <h2 className="text-base font-semibold">ตั้งค่าห้อง &quot;{topic.name}&quot;</h2>
-          <p className="text-sm text-[var(--ink-soft)] mt-0.5">กำหนดข้อบังคับการส่งรีพอตของห้องนี้ — ปรับด้วยตัวเองได้ตลอด</p>
+          <h2 className="text-base font-semibold">{tx.raw("k183")}{topic.name}&quot;</h2>
+          <p className="text-sm text-[var(--ink-soft)] mt-0.5">{tx.raw("k366")}</p>
         </div>
       )}
 
@@ -291,16 +288,12 @@ export function ReportTopicSettingsPanel({
         {section !== "access" && (
         <div className="space-y-2">
           <div>
-            <Label className="text-sm font-semibold text-[var(--ink)]">รอบส่ง — ใครต้องส่ง กี่โมง</Label>
-            <p className="text-[11.5px] text-[var(--ink-soft)]">
-              ไม่มีรอบส่ง = ไม่มีใครต้องส่ง ไม่หักคะแนน · เพิ่ม/แก้รอบแล้ว ระบบแจ้งคนที่เกี่ยวข้องให้เอง
-            </p>
+            <Label className="text-sm font-semibold text-[var(--ink)]">{tx.raw("k367")}</Label>
+            <p className="text-[11.5px] text-[var(--ink-soft)]">{tx.raw("k368")}</p>
           </div>
 
           {rounds.length === 0 && (
-            <p className="rounded-lg border border-dashed border-[var(--line)] px-3 py-3 text-center text-[12px] text-[var(--ink-soft)]" data-testid="no-rounds">
-              ห้องนี้ยังไม่มีรอบส่ง — ใช้คุย/ประกาศอย่างเดียว ไม่มีใครต้องส่ง
-            </p>
+            <p className="rounded-lg border border-dashed border-[var(--line)] px-3 py-3 text-center text-[12px] text-[var(--ink-soft)]" data-testid="no-rounds">{tx.raw("k369")}</p>
           )}
 
           {rounds.length > 0 && (
@@ -310,9 +303,9 @@ export function ReportTopicSettingsPanel({
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium">{r.label}</span>
                     <span className="flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-medium text-[var(--brand-green-dark)]">
-                      <Clock className="h-3 w-3" />ก่อน {r.time}
+                      <Clock className="h-3 w-3" />{tx.raw("k370")}{r.time}
                     </span>
-                    <span className="rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[11px] text-[var(--ink-soft)]">{daysLabel(r.weekdays, r.dayOfMonth)}</span>
+                    <span className="rounded-full bg-[var(--bg-soft)] px-2 py-0.5 text-[11px] text-[var(--ink-soft)]">{daysLabel(tx.en, r.weekdays, r.dayOfMonth)}</span>
                     <div className="ml-auto flex items-center gap-1">
                       {copyTargets.length > 0 && (
                         <Popover
@@ -324,16 +317,14 @@ export function ReportTopicSettingsPanel({
                         >
                           <PopoverTrigger
                             render={
-                              <Button variant="ghost" size="icon" aria-label={`คัดลอกรอบ ${r.label} ไปห้องอื่น`} title="คัดลอกไปห้องอื่น">
+                              <Button variant="ghost" size="icon" aria-label={tx("k371", { p0: String(r.label) })} title={tx.raw("k372")}>
                                 <ClipboardCopy className="h-3.5 w-3.5 text-[var(--brand-green-dark)]" />
                               </Button>
                             }
                           />
                           <PopoverContent align="end" className="w-64 p-2.5">
-                            <p className="text-xs font-semibold">คัดลอกรอบนี้ไปห้องอื่น</p>
-                            <p className="mt-0.5 text-[11px] text-[var(--ink-soft)]">
-                              เลือกห้องปลายทาง — เพิ่มรอบใหม่ให้ ไม่ทับรอบเดิมที่มีอยู่
-                            </p>
+                            <p className="text-xs font-semibold">{tx.raw("k373")}</p>
+                            <p className="mt-0.5 text-[11px] text-[var(--ink-soft)]">{tx.raw("k374")}</p>
                             <div className="mt-2 max-h-52 space-y-2 overflow-y-auto">
                               {copyTargetGroups.map((g) => (
                                 <div key={g.label}>
@@ -369,34 +360,31 @@ export function ReportTopicSettingsPanel({
                                   setCopyRoundId(null);
                                   setCopyTargetIds([]);
                                 }}
-                              >
-                                ยกเลิก
-                              </Button>
+                              >{tx.raw("k139")}</Button>
                               <Button
                                 size="sm"
                                 className="flex-1"
                                 disabled={copyTargetIds.length === 0}
                                 onClick={() => copyRoundToRooms(r, copyTargetIds)}
-                              >
-                                คัดลอก{copyTargetIds.length > 0 ? ` (${copyTargetIds.length})` : ""}
+                              >{tx.raw("k375")}{copyTargetIds.length > 0 ? ` (${copyTargetIds.length})` : ""}
                               </Button>
                             </div>
                           </PopoverContent>
                         </Popover>
                       )}
-                      <Button variant="ghost" size="icon" onClick={() => { setEditingRound(r); setRoundDialogOpen(true); }} aria-label={`แก้รอบ ${r.label}`}>
+                      <Button variant="ghost" size="icon" onClick={() => { setEditingRound(r); setRoundDialogOpen(true); }} aria-label={tx("k376", { p0: String(r.label) })}>
                         <Pencil className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => removeRound(r.id)} aria-label={`ลบรอบ ${r.label}`}>
+                      <Button variant="ghost" size="icon" onClick={() => removeRound(r.id)} aria-label={tx("k377", { p0: String(r.label) })}>
                         <Trash2 className="h-4 w-4 text-[var(--ink-soft)]" />
                       </Button>
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-soft)]">
                     <Users className="h-3 w-3 shrink-0" />
-                    <span className="truncate">{whoLabel(r, submitterGroups)}</span>
-                    {(r.minImages ?? 0) > 0 && <span className="shrink-0">· รูป ≥ {r.minImages ?? 0}</span>}
-                    {(r.requiredTopics?.length ?? 0) > 0 && <span className="shrink-0">· ต้องมี {r.requiredTopics!.length} หัวข้อ{r.requireStatusColor !== false ? " + สี" : ""}</span>}
+                    <span className="truncate">{whoLabel(tx.en, r, submitterGroups)}</span>
+                    {(r.minImages ?? 0) > 0 && <span className="shrink-0">{tx.raw("k378")}{r.minImages ?? 0}</span>}
+                    {(r.requiredTopics?.length ?? 0) > 0 && <span className="shrink-0">{tx.raw("k379")}{r.requiredTopics!.length}{tx.raw("k380")}{r.requireStatusColor !== false ? tx.raw("k381") : ""}</span>}
                   </div>
                 </div>
               ))}
@@ -404,8 +392,7 @@ export function ReportTopicSettingsPanel({
           )}
 
           <Button variant="outline" size="sm" className="w-full" onClick={() => { setEditingRound(null); setRoundDialogOpen(true); }}>
-            <Plus className="mr-1 h-3.5 w-3.5" />เพิ่มรอบส่ง
-          </Button>
+            <Plus className="mr-1 h-3.5 w-3.5" />{tx.raw("k296")}</Button>
 
           {rounds.length > 0 && (() => {
             const ids = resolvedSubmittersOfTopic(memberTopic, submitterGroups);
@@ -413,10 +400,9 @@ export function ReportTopicSettingsPanel({
             return (
               <div className="rounded-lg bg-[var(--bg-soft)] p-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <UserCheck className="h-3.5 w-3.5 text-[var(--tone-ok)]" />คนที่ต้องส่งจริงในห้องนี้ · {ids.length} คน
-                </div>
+                  <UserCheck className="h-3.5 w-3.5 text-[var(--tone-ok)]" />{tx.raw("k382")}{ids.length}{tx.raw("k25")}</div>
                 {names.length > 0 && <p className="mt-1 text-[11px] text-[var(--ink-soft)]">{names.slice(0, 12).join(", ")}{names.length > 12 ? ` +${names.length - 12}` : ""}</p>}
-                <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--ink-soft)]"><Check className="h-3 w-3 text-[var(--tone-ok)]" />คนลา/หยุดวันนั้นระบบไม่นับให้อัตโนมัติ</p>
+                <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--ink-soft)]"><Check className="h-3 w-3 text-[var(--tone-ok)]" />{tx.raw("k383")}</p>
               </div>
             );
           })()}
@@ -430,12 +416,9 @@ export function ReportTopicSettingsPanel({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <Label className="flex items-center gap-1 text-xs text-[var(--ink-soft)]">
-                  <Lock className="h-3 w-3 shrink-0" />ปิดรับรายงานของห้องนี้อัตโนมัติ
-                </Label>
+                  <Lock className="h-3 w-3 shrink-0" />{tx.raw("k384")}</Label>
                 {lockSettings.useGlobalCutoff && (
-                  <p className="mt-1 text-[11px] text-[var(--ink-soft)]">
-                    ใช้เวลาปิดรับกลางที่ตั้งรวมทุกห้องอยู่: <b className="text-[var(--ink)]">{lockSettings.time} น.</b> — แก้ที่การตั้งค่า ▸ แจ้งเตือนใกล้ถึงกำหนด
-                  </p>
+                  <p className="mt-1 text-[11px] text-[var(--ink-soft)]">{tx.raw("k385")}<b className="text-[var(--ink)]">{lockSettings.time}{tx.raw("k386")}</b>{tx.raw("k387")}</p>
                 )}
               </div>
               {!lockSettings.useGlobalCutoff && (
@@ -456,9 +439,7 @@ export function ReportTopicSettingsPanel({
                     onCheckedChange={(v) =>
                       apply({ hardCutoffExemptFromGlobal: v, hardCutoffTime: v ? (topic.hardCutoffTime || lockSettings.time) : topic.hardCutoffTime })
                     }
-                  />
-                  ยกเว้นห้องนี้จากเวลากลาง — ใช้เวลาของตัวเอง
-                </label>
+                  />{tx.raw("k388")}</label>
                 {topic.hardCutoffExemptFromGlobal && ownHardCutoffEditor(false)}
               </div>
             ) : (

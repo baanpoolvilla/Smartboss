@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { bangkokToday, mFetch, shortDay } from "./m-fetch";
 import { LoadState, plainButton, Screen, type OpenPage } from "./ui";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 interface Notice {
   id: string;
@@ -20,6 +21,7 @@ function when(iso: string): string {
 }
 
 export function MyNotices({ openPage }: { openPage: OpenPage }) {
+  const tx = useOfficeUiTx();
   const [data, setData] = useState<{ items: Notice[]; unread: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,17 +63,15 @@ export function MyNotices({ openPage }: { openPage: OpenPage }) {
 
   return (
     <Screen
-      title={`แจ้งเตือน${data?.unread ? ` (${data.unread})` : ""}`}
+      title={tx("k459", { p0: String(data?.unread ? ` (${data.unread})` : "") })}
       action={
         data && data.unread > 0 ? (
-          <button type="button" disabled={busy} onClick={() => void readAll()} className={plainButton}>
-            อ่านทั้งหมด
-          </button>
+          <button type="button" disabled={busy} onClick={() => void readAll()} className={plainButton}>{tx.raw("k460")}</button>
         ) : null
       }
     >
       <LoadState error={error} loading={!data} onRetry={() => void load()} />
-      {data && data.items.length === 0 && <p className="text-sm text-(--ink-soft)">ยังไม่มีแจ้งเตือน</p>}
+      {data && data.items.length === 0 && <p className="text-sm text-(--ink-soft)">{tx.raw("k461")}</p>}
       {data && data.items.length > 0 && (
         <ul className="divide-y divide-(--line) rounded-(--radius) border border-(--line)">
           {data.items.map((n) => (
@@ -80,7 +80,7 @@ export function MyNotices({ openPage }: { openPage: OpenPage }) {
                 <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.read ? "" : "bg-(--danger)"}`} />
                 <span className="min-w-0 flex-1">
                   <span className={`block text-sm break-words ${n.read ? "" : "font-semibold"}`}>
-                    {!n.read && <span className="sr-only">ยังไม่อ่าน </span>}
+                    {!n.read && <span className="sr-only">{tx.raw("k462")}</span>}
                     {n.title}
                   </span>
                   {n.body && <span className="line-clamp-2 text-xs break-words text-(--ink-soft)">{n.body}</span>}

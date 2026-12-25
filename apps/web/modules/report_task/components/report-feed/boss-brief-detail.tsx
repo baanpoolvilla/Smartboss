@@ -1,9 +1,11 @@
 "use client";
 
+import { labelIn } from "@/lib/area-tx/labels";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { BossBrief, BriefColor, BriefDetail } from "@/modules/report_task/lib/boss-brief/types";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 /**
  * สรุปละเอียดในแท็บสรุป (13/11/2569 ผู้ใช้: "boss เข้ามาแล้วรู้ว่าคนนี้ทำอะไร กลุ่มไหนเป็นยังไง ติดอะไร รออะไรจากเรา อะไรด่วน/อันตราย")
@@ -14,7 +16,8 @@ import type { BossBrief, BriefColor, BriefDetail } from "@/modules/report_task/l
 const DOT: Record<BriefColor, string> = { red: "var(--chart-red, #d6453d)", yellow: "#d39b00", green: "var(--brand-green, #1f9d55)", none: "var(--line)" };
 const COLOR_WORD: Record<BriefColor, string> = { red: "มีปัญหา", yellow: "มีเรื่องต้องตาม", green: "ไม่มีอะไรติด", none: "" };
 const TH_M = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-const thDay = (d: string) => `${Number(d.slice(8, 10))} ${TH_M[Number(d.slice(5, 7))]}`;
+const EN_M = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const thDay = (d: string, en: boolean) => `${Number(d.slice(8, 10))} ${(en ? EN_M : TH_M)[Number(d.slice(5, 7))]}`;
 const daysBetween = (a: string, b: string) => Math.max(0, Math.round((Date.parse(`${b}T12:00:00`) - Date.parse(`${a}T12:00:00`)) / 86_400_000));
 
 /** ไอคอนรอบ: ☀️ แผนเช้า · 🌙 ผลงานรายวัน · 📅 รายสัปดาห์ · 🗓️ รายเดือน · 📊 สรุปรวม */
@@ -34,7 +37,7 @@ type MustKnow = { key: string; kind: "urgent" | "decide" | "carry"; title: strin
  * เรื่องเดียวกันมักโผล่หลายหมวด (เช่น สินเชื่อ SL1 ทั้งด่วน+ค้าง) → เก็บแค่หมวดที่สำคัญกว่า
  * ซ้ำ = คนเดียวกัน (โพสต์เดียวกัน) และมีคำอังกฤษ/รหัสเดียวกัน (SL1, HS2, CI) หรือขึ้นต้นเหมือนกัน
  */
-function mustKnow(brief: BossBrief): MustKnow[] {
+function mustKnow(brief: BossBrief, en: boolean): MustKnow[] {
   const d = brief.detail as BriefDetail;
   const codes = (t: string) => new Set((t.match(/[A-Za-z][A-Za-z0-9]+|\d+[A-Za-z]+[A-Za-z0-9]*/g) ?? []).map((x) => x.toLowerCase()));
   const out: MustKnow[] = [];
@@ -46,12 +49,12 @@ function mustKnow(brief: BossBrief): MustKnow[] {
       return o.title.replace(/\s/g, "").slice(0, 10) === title.replace(/\s/g, "").slice(0, 10);
     });
   };
-  for (const u of d.urgent) if (!dup(u.postId, u.title)) out.push({ key: `u${out.length}`, kind: "urgent", title: u.title, why: u.why, postId: u.postId, name: u.name, tag: u.level === "ด่วนมาก" ? "ด่วนมาก" : "ด่วน" });
+  for (const u of d.urgent) if (!dup(u.postId, u.title)) out.push({ key: `u${out.length}`, kind: "urgent", title: u.title, why: u.why, postId: u.postId, name: u.name, tag: labelIn(u.level === "ด่วนมาก" ? "ด่วนมาก" : "ด่วน", en) });
   for (const x of d.decisions) if (!dup(x.postId, x.what)) {
     const age = daysBetween(x.since, brief.day);
-    out.push({ key: `d${out.length}`, kind: "decide", title: x.what, postId: x.postId, name: x.name, tag: age > 0 ? `รอคุณ ${age} วัน` : "รอคุณ" });
+    out.push({ key: `d${out.length}`, kind: "decide", title: x.what, postId: x.postId, name: x.name, tag: age > 0 ? (en ? `Waiting for you ${age} d` : `รอคุณ ${age} วัน`) : labelIn("รอคุณ", en) });
   }
-  for (const x of d.carry) if (!dup(x.postId, x.what)) out.push({ key: `c${out.length}`, kind: "carry", title: x.what, postId: x.postId, name: x.name, tag: x.since ? `ค้าง ${daysBetween(x.since, brief.day)} วัน` : "ค้าง" });
+  for (const x of d.carry) if (!dup(x.postId, x.what)) out.push({ key: `c${out.length}`, kind: "carry", title: x.what, postId: x.postId, name: x.name, tag: x.since ? (en ? `Pending ${daysBetween(x.since, brief.day)} d` : `ค้าง ${daysBetween(x.since, brief.day)} วัน`) : labelIn("ค้าง", en) });
   return out;
 }
 
@@ -77,13 +80,14 @@ export function BriefDetailView({
   openUserId?: string | null;
   onOpenOther?: (briefId: string, userId: string) => void;
 }) {
+  const tx = useFeedUiTx();
   const d = brief.detail as BriefDetail;
   const [open, setOpen] = useState<string | null>(() => (openUserId ? brief.people.find((p) => p.userId === openUserId)?.postId ?? null : null));
   const [more, setMore] = useState(false);
   useEffect(() => {
     if (openUserId) setOpen(brief.people.find((p) => p.userId === openUserId)?.postId ?? null);
   }, [openUserId, brief]);
-  const items = mustKnow(brief);
+  const items = mustKnow(brief, tx.en);
   const SHOW = 5;
   const shown = more ? items : items.slice(0, SHOW);
   const tap = (postId: string) => (d.people[postId] ? setOpen(postId) : onJumpToPost(postId));
@@ -91,7 +95,7 @@ export function BriefDetailView({
   // คนจัดเป็นทีม (ทีมที่มีคนสีแดงขึ้นก่อน) — ชื่อ + จุดสี ไม่มีข้อความยาว แตะชื่อ = รายละเอียด
   const groups = new Map<string, BossBrief["people"]>();
   for (const p of brief.people) {
-    const t = d.people[p.postId]?.team || "ไม่ระบุทีม";
+    const t = d.people[p.postId]?.team || tx.raw("k142");
     groups.set(t, [...(groups.get(t) ?? []), p]);
   }
   const RANKC: Record<BriefColor, number> = { red: 0, yellow: 1, green: 2, none: 3 };
@@ -102,13 +106,12 @@ export function BriefDetailView({
   return (
     <div className="flex flex-col gap-2 px-3 pb-2 pt-1 sm:px-4" data-testid="boss-brief-detail">
       {brief.compact && (
-        <p className="rounded-lg bg-[var(--bg-soft)] px-3 py-1.5 text-[12px] text-[var(--ink-soft)]">สรุปนี้เก่ากว่า 12 เดือน ระบบเก็บแบบย่อไว้ · แตะชื่อคนเพื่อไปที่รายงานต้นทาง</p>
+        <p className="rounded-lg bg-[var(--bg-soft)] px-3 py-1.5 text-[12px] text-[var(--ink-soft)]">{tx.raw("k143")}</p>
       )}
       <section className="overflow-hidden rounded-lg border border-[var(--line)] bg-white" data-testid="boss-brief-mustknow">
-        <h4 className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ink)]">
-          เรื่องที่คุณต้องรู้ <span className="text-xs font-normal text-[var(--ink-soft)]">{items.length ? `${items.length} เรื่อง` : ""}</span>
+        <h4 className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ink)]">{tx.raw("k144")}<span className="text-xs font-normal text-[var(--ink-soft)]">{items.length ? tx("k145", { p0: String(items.length) }) : ""}</span>
         </h4>
-        {items.length === 0 && <p className="px-3 py-2 text-[13px] text-[var(--ink-soft)]">ไม่มีเรื่องด่วน ไม่มีเรื่องรอคุณ ✓</p>}
+        {items.length === 0 && <p className="px-3 py-2 text-[13px] text-[var(--ink-soft)]">{tx.raw("k146")}</p>}
         <div className="divide-y divide-[var(--line)]">
           {shown.map((it) => (
             <button key={it.key} type="button" onClick={() => tap(it.postId)} className="flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-[var(--bg-soft)]">
@@ -123,15 +126,15 @@ export function BriefDetailView({
         </div>
         {items.length > SHOW && (
           <button type="button" onClick={() => setMore(!more)} className="w-full border-t border-[var(--line)] px-3 py-1 text-left text-xs font-medium text-[var(--brand-navy)]">
-            {more ? "ย่อ" : `ดูอีก ${items.length - SHOW} เรื่อง`}
+            {more ? tx.raw("k99") : tx("k100", { p0: String(items.length - SHOW) })}
           </button>
         )}
       </section>
 
       <section className="rounded-lg border border-[var(--line)] bg-white px-3 py-2" data-testid="boss-brief-all">
         <div className="mb-1 flex flex-wrap items-baseline gap-x-2 text-[13px]">
-          <b className="font-semibold text-[var(--ink)]">ทุกคน ({brief.people.length})</b>
-          <span className="text-[11px] text-[var(--ink-soft)]">แตะชื่อเพื่อดูว่าทำอะไร ติดอะไร</span>
+          <b className="font-semibold text-[var(--ink)]">{tx.raw("k147")}{brief.people.length})</b>
+          <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k148")}</span>
         </div>
         <div className="flex flex-col gap-1">
           {teams.map(({ team, ps }) => (
@@ -178,12 +181,13 @@ function PersonSheet({
   others: BossBrief[];
   onOpenOther?: (briefId: string, userId: string) => void;
 }) {
+  const tx = useFeedUiTx();
   const d = brief.detail as BriefDetail;
   const info = d.people[postId];
   const person = brief.people.find((p) => p.postId === postId);
   const plan = d.roundKind === "plan";
   const range = d.roundKind === "range";
-  const mine = mustKnow(brief).filter((it) => it.postId === postId);
+  const mine = mustKnow(brief, tx.en).filter((it) => it.postId === postId);
   // วันอื่นๆ ของคนนี้ในห้องเดียวกัน (13/11/2569 "ข้อมูลคนนั้นวันนั้น วันอื่นๆเป็นยังไง") — ใหม่สุดก่อน
   const history = person
     ? others
@@ -204,7 +208,7 @@ function PersonSheet({
     items.length ? (
       <ul className="list-disc space-y-0.5 pl-5">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>
     ) : (
-      <p className="text-[var(--ink-soft)]">ไม่มี</p>
+      <p className="text-[var(--ink-soft)]">{tx.raw("k149")}</p>
     );
   const block = (title: string, body: React.ReactNode, color?: string) => (
     <div>
@@ -214,13 +218,13 @@ function PersonSheet({
   );
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose} data-testid="boss-brief-person">
-      <div role="dialog" aria-modal="true" aria-label={`รายละเอียดของ ${person.name}`} onClick={(e) => e.stopPropagation()}
+      <div role="dialog" aria-modal="true" aria-label={tx("k150", { p0: String(person.name) })} onClick={(e) => e.stopPropagation()}
         className="flex max-h-[85vh] w-full flex-col gap-3 overflow-y-auto rounded-t-2xl bg-white px-4 pt-3 text-[13.5px] text-[var(--ink)] pb-[max(16px,env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-2xl">
         <div className="flex items-center gap-2">
           <i className="inline-block h-3 w-3 rounded-full" style={{ background: DOT[info.color] }} />
           <b className="text-[16px]">{person.name}</b>
-          <span className="text-xs text-[var(--ink-soft)]">{[info.team, COLOR_WORD[info.color]].filter(Boolean).join(" · ")}</span>
-          <button type="button" onClick={onClose} aria-label="ปิด" className="ml-auto rounded-full p-1 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"><X className="h-5 w-5" /></button>
+          <span className="text-xs text-[var(--ink-soft)]">{[info.team, tx.label(COLOR_WORD[info.color])].filter(Boolean).join(" · ")}</span>
+          <button type="button" onClick={onClose} aria-label={tx.raw("k5")} className="ml-auto rounded-full p-1 text-[var(--ink-soft)] hover:bg-[var(--bg-soft)]"><X className="h-5 w-5" /></button>
         </div>
         {person.oneLine && <p className="rounded-lg bg-[var(--bg-soft)] px-3 py-2">{person.oneLine}</p>}
         {mine.length > 0 && (
@@ -234,32 +238,32 @@ function PersonSheet({
             ))}
           </div>
         )}
-        {block(plan ? "วันนี้จะทำอะไร" : range ? "งานหลักในช่วงนี้" : d.period === "weekly" ? "ทำอะไรสัปดาห์นี้" : d.period === "monthly" ? "ทำอะไรเดือนนี้" : "ทำอะไรวันนี้", list(info.did))}
-        {block(plan ? "ความเสี่ยง / ติดอะไร" : "ติดอะไร / ปัญหา", list(info.stuck), DOT.red)}
+        {block(plan ? tx.raw("k151") : range ? tx.raw("k152") : d.period === "weekly" ? tx.raw("k153") : d.period === "monthly" ? tx.raw("k154") : tx.raw("k155"), list(info.did))}
+        {block(plan ? tx.raw("k156") : tx.raw("k157"), list(info.stuck), DOT.red)}
         {block(
-          "รออะไร จากใคร",
+          tx.raw("k158"),
           info.waiting.length ? (
             <ul className="list-disc space-y-0.5 pl-5">
               {info.waiting.map((w, i) => (
-                <li key={i}>{w.what}{w.from && <span className="text-[var(--ink-soft)]"> — รอ {w.from}</span>}</li>
+                <li key={i}>{w.what}{w.from && <span className="text-[var(--ink-soft)]">{tx.raw("k159")}{w.from}</span>}</li>
               ))}
             </ul>
           ) : (
-            <p className="text-[var(--ink-soft)]">ไม่มี</p>
+            <p className="text-[var(--ink-soft)]">{tx.raw("k149")}</p>
           ),
           "#a86a00"
         )}
-        {!plan && !range && block(d.period === "weekly" ? "สัปดาห์หน้าจะทำ" : d.period === "monthly" ? "เดือนหน้าจะทำ" : "พรุ่งนี้จะทำ", list(info.next))}
+        {!plan && !range && block(d.period === "weekly" ? tx.raw("k160") : d.period === "monthly" ? tx.raw("k161") : tx.raw("k162"), list(info.next))}
         {history.length > 0 && (
           <div data-testid="boss-brief-person-history">
-            <h5 className="mb-1 text-[12px] font-semibold text-[var(--ink-soft)]">{range ? "แต่ละวันในช่วงนี้" : "วันอื่นๆ"} ของ {person.name} ({history.length})</h5>
+            <h5 className="mb-1 text-[12px] font-semibold text-[var(--ink-soft)]">{range ? tx.raw("k163") : tx.raw("k164")}{tx.raw("k165")}{person.name} ({history.length})</h5>
             <div className="flex flex-col divide-y divide-[var(--line)] rounded-lg border border-[var(--line)]">
               {history.slice(0, 20).map(({ b, pp, color }) => (
                 <button key={b.id} type="button" onClick={() => (onOpenOther ? onOpenOther(b.id, pp.userId) : onJumpToPost(pp.postId))}
                   className="flex items-start gap-2 px-2.5 py-1.5 text-left hover:bg-[var(--bg-soft)]">
                   <i className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: DOT[color] }} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[12px] text-[var(--ink-soft)]">{briefIcon(b)} {thDay(b.day)} · {b.roundLabel}</span>
+                    <span className="block text-[12px] text-[var(--ink-soft)]">{briefIcon(b)} {thDay(b.day, tx.en)} · {b.roundLabel}</span>
                     <span className="block text-[13px] leading-snug">{pp.oneLine || "—"}</span>
                   </span>
                   <span className="shrink-0 pt-1 text-xs text-[var(--ink-soft)]">›</span>
@@ -269,9 +273,7 @@ function PersonSheet({
           </div>
         )}
         <button type="button" onClick={() => { onClose(); onJumpToPost(postId); }}
-          className="rounded-lg bg-[var(--brand-navy)] py-2.5 text-[13px] font-semibold text-white">
-          ไปที่รายงานของ {person.name} ในห้อง
-        </button>
+          className="rounded-lg bg-[var(--brand-navy)] py-2.5 text-[13px] font-semibold text-white">{tx.raw("k166")}{person.name}{tx.raw("k167")}</button>
       </div>
     </div>,
     document.body

@@ -5,6 +5,7 @@ import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { COACH_PATHS, JOIN_CUES, SIGNUP_CUES, cuesFor, type Cue } from "@/lib/onboarding/coach-cues";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 const OFF = "sb-coach-off";
 export const COACH_ON = "sb-coach-on";
@@ -55,6 +56,7 @@ interface Spot {
 
 /** ตัวนำสอนบนหน้าจริง: กรอบชี้จุดที่ต้องทำ + กล่องข้อความสั้น · หน้าเว็บกดได้ตามปกติ ทำแล้วเลื่อนไปจุดต่อไปเอง */
 export function StepCoach({ only }: { only?: "signup" | "join" }) {
+  const tx = useMoreUiTx();
   const pathname = usePathname() ?? "/";
   const locale = useLocale();
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -187,14 +189,12 @@ export function StepCoach({ only }: { only?: "signup" | "join" }) {
             <p className="m-0 text-base font-semibold">{cue.title}</p>
             {cue.body && <p className="m-0 mt-0.5 text-sm text-(--ink-soft)">{cue.body}</p>}
           </div>
-          <button type="button" aria-label="ปิดตัวนำสอนหน้านี้" data-testid="coach-close" onClick={() => close(false)} className="-mt-1.5 -mr-1.5 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)">
+          <button type="button" aria-label={tx.raw("k124")} data-testid="coach-close" onClick={() => close(false)} className="-mt-1.5 -mr-1.5 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)">
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <button type="button" data-testid="coach-off" onClick={() => close(true)} className="min-h-10 cursor-pointer text-sm text-(--ink-soft) hover:underline">
-            ไม่ต้องสอนอีก
-          </button>
+          <button type="button" data-testid="coach-off" onClick={() => close(true)} className="min-h-10 cursor-pointer text-sm text-(--ink-soft) hover:underline">{tx.raw("k125")}</button>
           {cue.ok ? (
             <button
               type="button"
@@ -211,9 +211,7 @@ export function StepCoach({ only }: { only?: "signup" | "join" }) {
               data-testid="coach-next"
               onClick={() => (document.activeElement as HTMLElement | null)?.blur()}
               className="min-h-10 cursor-pointer rounded-(--radius) bg-(--brand-navy) px-4 text-sm font-semibold text-white hover:brightness-110"
-            >
-              ต่อไป
-            </button>
+            >{tx.raw("k126")}</button>
           ) : (
             spot.total > 1 && <span className="text-sm text-(--ink-soft)">{spot.n} / {spot.total}</span>
           )}
@@ -225,6 +223,7 @@ export function StepCoach({ only }: { only?: "signup" | "join" }) {
 
 /** เปิดตัวนำสอนกลับมา (หน้าเริ่มต้นใช้งาน) */
 export function CoachOnButton() {
+  const tx = useMoreUiTx();
   return (
     <button
       type="button"
@@ -238,8 +237,6 @@ export function CoachOnButton() {
         window.dispatchEvent(new Event(COACH_ON));
       }}
       className="cursor-pointer text-(--brand-navy) underline"
-    >
-      เปิดตัวนำสอนอีกครั้ง
-    </button>
+    >{tx.raw("k127")}</button>
   );
 }

@@ -32,6 +32,7 @@ import { useProjectStore } from "@/modules/report_task/store/project-store";
 
 /** ป้ายบอกว่างานนี้อยู่โปรเจกต์ไหน ช่วงไหน — กดแล้วไปที่ Timeline ของโปรเจกต์ (ไม่เปิดการ์ด) */
 function ProjectChip({ projectId, sectionId }: { projectId: string; sectionId: string }) {
+  const tx = useTaskUiTx();
   const name = useProjectStore((s) => {
     const p = s.projects.find((x) => x.id === projectId);
     if (!p) return null;
@@ -44,7 +45,7 @@ function ProjectChip({ projectId, sectionId }: { projectId: string; sectionId: s
       href={`/report-task/projects/${projectId}`}
       onClick={(e) => e.stopPropagation()}
       className="inline-flex h-5 max-w-[180px] items-center gap-0.5 truncate rounded-md bg-[var(--accent)] px-1.5 text-[10px] font-semibold text-[var(--brand-green-dark)] hover:underline"
-      title={`โปรเจกต์: ${name}`}
+      title={tx("k240", { p0: String(name) })}
     >
       ◧ <span className="truncate">{name}</span>
     </a>
@@ -56,6 +57,7 @@ import { useCeoTitle } from "@/lib/ceo-title-client";
 import { showStickerToast } from "@/modules/report_task/lib/sticker-toast";
 import { StickerConfirmDialog } from "@/modules/report_task/components/shared/sticker-confirm-dialog";
 import type { Sticker } from "@/modules/report_task/types";
+import { useTaskUiTx } from "@/lib/area-tx/task-ui";
 
 interface CardBodyProps {
   hideProjectChip?: boolean;
@@ -78,6 +80,7 @@ interface CardBodyProps {
 }
 
 function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dimWhenDone = true, hideProjectChip }: CardBodyProps) {
+  const tx = useTaskUiTx();
   const addReaction = useTaskStore((s) => s.addReaction);
   const moveTask = useTaskStore((s) => s.moveTask);
   const toggleAssigneeChecklist = useTaskStore((s) => s.toggleAssigneeChecklist);
@@ -120,28 +123,28 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
   // เปิดดูงานแล้ว (markTaskActivityRead) แถบ + พื้นแดงหายเอง · รอตรวจหายเมื่อกด ผ่าน/ไม่ผ่าน
   // คอมเมนต์ใหม่ไม่ทำให้ทั้งการ์ดแดงแล้ว — ขึ้นแค่ป้ายแดง "N ใหม่" ตรงตัวนับคอมเมนต์ (ผู้ใช้ขอ 20/10/2569 "ขึ้นสีแดงอะไรแบบนั้นพอ")
   const unreadParts = [
-    unreadAttachments > 0 ? `📎 ไฟล์ ${unreadAttachments}` : null,
-    unreadAssigned > 0 ? "👤 งานที่มอบให้คุณ" : null,
+    unreadAttachments > 0 ? tx("k241", { p0: String(unreadAttachments) }) : null,
+    unreadAssigned > 0 ? tx.raw("k242") : null,
   ].filter(Boolean);
   // ขอเลื่อนกำหนดส่งที่รออนุมัติ — คนที่ต้องกดอนุมัติเห็นแถบแดง "รอคุณอนุมัติ" · คนอื่นเห็นป้ายแดงข้างคอมเมนต์ (ผู้ใช้ขอ 29/10/2569)
   const pendingDue = pendingDueRequestsOf(task);
   const dueWaitingMe = dueRequestWaitsFor(task, viewingAsUserId);
   const dueTo = (d: string) => `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`;
-  const dueLabel = pendingDue.length > 1 ? `ขอเลื่อนกำหนดส่ง ${pendingDue.length} คำขอ` : pendingDue[0] ? `ขอเลื่อนกำหนดส่ง → ${dueTo(pendingDue[0].newDate)}` : "";
+  const dueLabel = pendingDue.length > 1 ? tx("k243", { p0: String(pendingDue.length) }) : pendingDue[0] ? tx("k244", { p0: String(dueTo(pendingDue[0].newDate)) }) : "";
   const pendingBand =
     unreadParts.length > 0
-      ? `ยังไม่ได้อ่าน · ${unreadParts.join(" · ")}`
+      ? tx("k245", { p0: String(unreadParts.join(" · ")) })
       : dueWaitingMe
-        ? `⏰ ${dueLabel} · รอคุณอนุมัติ`
+        ? tx("k246", { p0: String(dueLabel) })
         : reviewWaiting
-          ? "✅ รอคุณตรวจ · กด ผ่าน / ไม่ผ่าน"
+          ? tx.raw("k247")
           : null;
   const pendingHint =
     unreadParts.length > 0
-      ? "มีเรื่องใหม่ที่คุณยังไม่ได้อ่าน · เปิดดูแล้วการ์ดจะกลับเป็นสีปกติ"
+      ? tx.raw("k248")
       : dueWaitingMe
-        ? "มีคนขอเลื่อนกำหนดส่ง · เปิดงานแล้วกด อนุมัติ / ไม่อนุมัติ"
-        : "งานเสร็จแล้ว รอคุณกด ผ่าน / ไม่ผ่าน";
+        ? tx.raw("k249")
+        : tx.raw("k250");
   const pendingForMe = reviewWaiting || dueWaitingMe || unreadAssigned > 0 || unreadAttachments > 0;
   // A group task tracks each assignee's own completion, derived from their
   // own checklist items — the card's status only follows once everyone's
@@ -206,7 +209,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
   const pillInFooterRow = !isDone;
   const hasStickers = Object.keys(reactionTotals).length > 0;
   const pillMeta = groupedByPriority ? statusMeta[task.status] : priorityMeta[task.priority];
-  const pillKind = groupedByPriority ? "สถานะ" : "ความสำคัญ";
+  const pillKind = groupedByPriority ? tx.raw("k38") : tx.raw("k41");
   // ตัวหนังสือสีอย่างเดียว ไม่มีจุด ไม่มีพื้น (ผู้ใช้ 8/11/2569 "เอาจุดออกและให้เหลือแค่ตัวหนังสือ" — เดิม 21/10 เป็นจุดสีอย่างเดียว)
   const priorityPill = (
     <span
@@ -309,9 +312,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
             checked it. */}
         {isReviewedDone ? (
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[color-mix(in_srgb,var(--brand-green)_14%,var(--mix-paper,white))] text-[var(--brand-green-dark)]">
-              <Check className="h-2.5 w-2.5" strokeWidth={3} />
-              เสร็จสิ้น
-            </span>
+              <Check className="h-2.5 w-2.5" strokeWidth={3} />{tx.raw("k251")}</span>
           ) : (
             <Tooltip>
               <TooltipTrigger
@@ -331,9 +332,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                   // lines, which read as broken/blurry rather than a clean pill.
                   <span className="inline-flex items-stretch text-[10px] font-semibold rounded-full overflow-hidden ring-1 ring-inset ring-[color-mix(in_srgb,var(--chart-green)_30%,var(--mix-paper,white))] whitespace-nowrap">
                     <span className="flex items-center gap-1 px-2.5 py-1 bg-[color-mix(in_srgb,var(--chart-green)_10%,var(--mix-paper,white))] text-[var(--chart-green)]">
-                      <Check className="h-2.5 w-2.5 shrink-0" strokeWidth={3} />
-                      เสร็จ
-                    </span>
+                      <Check className="h-2.5 w-2.5 shrink-0" strokeWidth={3} />{tx.raw("k252")}</span>
                     {/* Same greenPale as the "รอตรวจสอบ" column's own dot/bar
                         (chartColors.greenPale) — was the column's own full
                         chart-green before, which didn't match its column at
@@ -344,13 +343,11 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                       className="flex items-center gap-1 px-2.5 py-1"
                       style={{ backgroundColor: chartColors.greenPale, color: `color-mix(in srgb, ${chartColors.greenPale} 45%, var(--mix-ink, black))` }}
                     >
-                      <Clock className="h-2.5 w-2.5 shrink-0" />
-                      รอตรวจสอบ
-                    </span>
+                      <Clock className="h-2.5 w-2.5 shrink-0" />{tx.raw("k43")}</span>
                   </span>
                 }
               />
-              <TooltipContent>ส่งงานแล้ว รอหัวหน้าตรวจสอบยืนยันว่าเสร็จจริง</TooltipContent>
+              <TooltipContent>{tx.raw("k253")}</TooltipContent>
             </Tooltip>
           )}
         {hasStickers && <span className="ml-auto">{stickerChips}</span>}
@@ -372,13 +369,13 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                     } else if (isDone) {
                       moveTask(task.id, "todo");
                     } else if (!isTaskFullyDone(task.assigneeIds, task.checklist, task.completionRule, task.completedAssigneeIds)) {
-                      toast.error(`ยังติ๊ก checklist ไม่ครบ ${remainingChecklistCount(task.checklist)} ข้อ — ทำให้ครบก่อนถึงจะปิดงานได้`);
+                      toast.error(tx("k39", { p0: String(remainingChecklistCount(task.checklist)) }));
                     } else {
                       moveTask(task.id, "done");
                     }
                   }}
                   disabled={isShared && !iAmAssignee}
-                  aria-label={myPartDone ? "ทำเครื่องหมายว่ายังไม่เสร็จ" : "ทำเครื่องหมายว่าเสร็จแล้ว"}
+                  aria-label={myPartDone ? tx.raw("k254") : tx.raw("k255")}
                   className={cn(
                     "mt-0.5 h-4.5 w-4.5 rounded-full flex items-center justify-center shrink-0 transition-all",
                     myPartDone
@@ -400,12 +397,12 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
               {isShared
                 ? iAmAssignee
                   ? myPartDone
-                    ? "ยกเลิกเครื่องหมายว่าส่วนของฉันเสร็จ"
-                    : `ทำเครื่องหมายว่าส่วนของฉันเสร็จแล้ว (${completedCount}/${task.assigneeIds.length} คนเสร็จแล้ว)`
-                  : `${completedCount}/${task.assigneeIds.length} คนเสร็จแล้ว — ไม่ได้รับมอบหมายงานนี้`
+                    ? tx.raw("k256")
+                    : tx("k257", { p0: String(completedCount), p1: String(task.assigneeIds.length) })
+                  : tx("k258", { p0: String(completedCount), p1: String(task.assigneeIds.length) })
                 : myPartDone
-                  ? "ทำเครื่องหมายว่ายังไม่เสร็จ"
-                  : "ทำเครื่องหมายว่าเสร็จแล้ว (คลิกเดียว ไม่ต้องเปิดงาน)"}
+                  ? tx.raw("k254")
+                  : tx.raw("k259")}
             </TooltipContent>
           </Tooltip>
         )}
@@ -415,8 +412,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           </p>
           {isShared && (
             <p className="text-[11px] text-[var(--ink)] mt-0.5">
-              {completedCount}/{task.assigneeIds.length} คนเสร็จแล้ว
-              <span className="text-[var(--ink-soft)]"> · {task.completionRule === "any" ? "คนใดคนหนึ่งก็ปิดงาน" : task.completionRule === "shared" ? "ช่วยกันทำ" : "ต้องครบทุกคน"}</span>
+              {completedCount}/{task.assigneeIds.length}{tx.raw("k260")}<span className="text-[var(--ink-soft)]"> · {task.completionRule === "any" ? tx.raw("k261") : task.completionRule === "shared" ? tx.raw("k262") : tx.raw("k263")}</span>
             </p>
           )}
         </div>
@@ -472,14 +468,14 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
             </div>
           ))}
           {visibleChecklist.length > 4 && (
-            <p className="text-[10px] font-medium text-[var(--ink)] pl-4.5">+{visibleChecklist.length - 4} รายการ</p>
+            <p className="text-[10px] font-medium text-[var(--ink)] pl-4.5">+{visibleChecklist.length - 4}{tx.raw("k264")}</p>
           )}
         </div>
       )}
 
       {pendingOverdueAssignees.length > 0 && (
         <div className="mt-2 space-y-1">
-          <p className="text-[10px] font-medium text-[var(--chart-red)]">ยังไม่เสร็จ ({pendingOverdueAssignees.length}):</p>
+          <p className="text-[10px] font-medium text-[var(--chart-red)]">{tx.raw("k265")}{pendingOverdueAssignees.length}):</p>
           {pendingOverdueAssignees.map((u) => (
             <div key={u!.id} className="flex items-center gap-1.5">
               <Avatar className="h-4 w-4 shrink-0">
@@ -503,7 +499,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           {suspicious && (
             <span
               className="flex items-center gap-0.5 text-[10px] font-medium text-[var(--chart-gray)]"
-              title={`แก้ไขกำหนดส่ง ${task.revisions.length} ครั้ง — ควรตรวจสอบ`}
+              title={tx("k266", { p0: String(task.revisions.length) })}
             >
               <SearchCheck className="h-2.5 w-2.5" />
               {task.revisions.length}
@@ -513,10 +509,9 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           {pendingDue.length > 0 && !dueWaitingMe && (
             <span
               className="flex h-4 items-center gap-1 rounded-full bg-(--danger) px-1.5 text-[10px] font-bold text-white"
-              title={pendingDue.map((r) => `${getUser(r.requestedBy)?.name ?? "ผู้รับผิดชอบ"} ขอเลื่อนเป็น ${dueTo(r.newDate)} — ${r.reason}`).join("\n")}
+              title={pendingDue.map((r) => tx("k267", { p0: String(getUser(r.requestedBy)?.name ?? tx.raw("k101")), p1: String(dueTo(r.newDate)), p2: String(r.reason) })).join("\n")}
             >
-              <Clock className="h-2.5 w-2.5" /> {pendingDue.length > 1 ? `ขอเลื่อน ${pendingDue.length}` : `ขอเลื่อน ${dueTo(pendingDue[0]!.newDate)}`} · รออนุมัติ
-            </span>
+              <Clock className="h-2.5 w-2.5" /> {pendingDue.length > 1 ? tx("k268", { p0: String(pendingDue.length) }) : tx("k268", { p0: String(dueTo(pendingDue[0]!.newDate)) })}{tx.raw("k269")}</span>
           )}
           {task.comments.length > 0 && (
             <span
@@ -524,9 +519,9 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                 "flex items-center gap-0.5 text-[10px] font-medium text-[var(--chart-gray)]",
                 unreadComments > 0 && "h-4 gap-1 rounded-full bg-(--danger) px-1.5 font-bold text-white"
               )}
-              title={unreadComments > 0 ? `มีความคิดเห็นใหม่ที่ยังไม่ได้อ่าน ${unreadComments} รายการ (ทั้งหมด ${task.comments.length})` : "ความคิดเห็น"}
+              title={unreadComments > 0 ? tx("k270", { p0: String(unreadComments), p1: String(task.comments.length) }) : tx.raw("k271")}
             >
-              <MessageSquare className="h-2.5 w-2.5" /> {unreadComments > 0 ? `${unreadComments} ใหม่` : task.comments.length}
+              <MessageSquare className="h-2.5 w-2.5" /> {unreadComments > 0 ? tx("k272", { p0: String(unreadComments) }) : task.comments.length}
             </span>
           )}
         </div>
@@ -562,10 +557,10 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           {task.recurrence && (
             <span
               className="inline-flex items-center gap-0.5 h-5 rounded-md px-1.5 text-[10px] font-semibold bg-violet-100 text-violet-700 whitespace-nowrap dark:bg-violet-950/60 dark:text-violet-300"
-              title={`งานทำซ้ำ · ${describeRule(task.recurrence.rule)}`}
+              title={tx("k273", { p0: String(describeRule(task.recurrence.rule)) })}
             >
               <Repeat className="h-2.5 w-2.5" />
-              {freqLabel(task.recurrence.rule)} · รอบ {task.recurrence.occurrence}
+              {freqLabel(task.recurrence.rule)}{tx.raw("k274")}{task.recurrence.occurrence}
               {(() => {
                 const total = totalOccurrences(task.recurrence.rule);
                 return total ? `/${total}` : "";
@@ -576,10 +571,10 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           {isPersonalTask(task) && (
             <span
               className="inline-flex items-center gap-0.5 h-5 rounded-md px-1.5 text-[10px] font-semibold bg-[var(--accent)] text-[var(--brand-green-dark)] whitespace-nowrap"
-              title={task.personalGroup ? `งานส่วนตัวแบบกลุ่ม · เห็นเฉพาะคนในงานกับ ${ceo} ไม่มีผลกับคะแนน` : `งานส่วนตัว · เห็นเฉพาะเจ้าของกับ ${ceo} ไม่มีผลกับคะแนน`}
+              title={task.personalGroup ? tx("k275", { p0: String(ceo) }) : tx("k276", { p0: String(ceo) })}
             >
               <Lock className="h-2.5 w-2.5" />
-              {task.personalGroup ? "ส่วนตัว · กลุ่ม" : "ส่วนตัว"}
+              {task.personalGroup ? tx.raw("k277") : tx.raw("k278")}
             </span>
           )}
           {/* งานโปรเจกต์ที่เปิดให้ตัวเอง — ป้าย "ส่วนตัว" แบบเดียวกัน (ไม่มีผลกับคะแนน) */}
@@ -587,7 +582,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           {isWatching && (
             <span
               className="flex items-center justify-center h-5 w-5 rounded-full bg-[var(--brand-green-dark)]/12 text-[var(--brand-green-dark)] shrink-0"
-              title="กำลังติดตามงานนี้อยู่"
+              title={tx.raw("k279")}
             >
               <Eye className="h-3 w-3" />
             </span>
@@ -595,7 +590,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
           {onOpen && !isShared && <PenaltyChip task={task} variant="card" />}
           {/* ที่ยกเว้นแล้ว (คืนคะแนน) ไม่นับ — หมดแล้วป้ายแดงหายไป */}
           {onOpen && isShared && Object.values(task.penalties ?? {}).some((p) => !p.waived) && (
-            <span className="flex items-center gap-0.5 h-5 rounded-md px-1.5 text-[10px] font-semibold bg-red-600 text-white" title="มีคนถูกหักคะแนน">
+            <span className="flex items-center gap-0.5 h-5 rounded-md px-1.5 text-[10px] font-semibold bg-red-600 text-white" title={tx.raw("k280")}>
               −{Object.values(task.penalties ?? {}).reduce((sum, p) => sum + (p.waived ? 0 : Math.abs(p.points)), 0)}
             </span>
           )}
@@ -605,7 +600,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                 "relative flex items-center gap-0.5 text-xs font-medium",
                 unreadAttachments > 0 && "font-semibold text-(--danger)"
               )}
-              title={unreadAttachments > 0 ? `มีไฟล์แนบใหม่ที่ยังไม่ได้ดู ${unreadAttachments} รายการ` : "ไฟล์แนบ"}
+              title={unreadAttachments > 0 ? tx("k281", { p0: String(unreadAttachments) }) : tx.raw("k282")}
             >
               <Paperclip className="h-3.5 w-3.5" /> {task.attachments.length}
               {unreadAttachments > 0 && (
@@ -624,8 +619,8 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => e.stopPropagation()}
                     className="h-6 w-6 rounded-full flex items-center justify-center text-[var(--ink-soft)] ring-1 ring-inset ring-[var(--line)] bg-white hover:bg-[var(--accent)] hover:text-[var(--brand-green-dark)] hover:ring-[var(--brand-green)] data-[popup-open]:bg-[var(--accent)] data-[popup-open]:text-[var(--brand-green-dark)] transition-colors"
-                    title="ติดสติกเกอร์ / ให้คะแนน"
-                    aria-label="ติดสติกเกอร์ / ให้คะแนน"
+                    title={tx.raw("k283")}
+                    aria-label={tx.raw("k283")}
                   >
                     <SmilePlus className="h-3.5 w-3.5" />
                   </button>
@@ -655,15 +650,15 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
             className="flex items-center -space-x-2"
             title={
               assignees.length > 1
-                ? `ผู้รับผิดชอบร่วม ${assignees.length} คน: ${assignees
+                ? tx("k284", { p0: String(assignees.length), p1: String(assignees
                     .map((a) => {
                       const tags = [
-                        task.mainAssigneeId === a!.id && "หัวหน้า",
-                        isShared && completedAssigneeIdsOf(task).includes(a!.id) && "เสร็จแล้ว",
+                        task.mainAssigneeId === a!.id && tx.raw("k285"),
+                        isShared && completedAssigneeIdsOf(task).includes(a!.id) && tx.raw("k72"),
                       ].filter(Boolean);
                       return tags.length > 0 ? `${a!.name} (${tags.join(", ")})` : a!.name;
                     })
-                    .join(", ")}`
+                    .join(", ")) })
                 : assignees[0]?.name
             }
           >
@@ -704,7 +699,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
       open={!!pendingSticker}
       onOpenChange={(open) => !open && setPendingSticker(null)}
       sticker={pendingSticker}
-      recipientName={assignees[0]?.name ?? "ผู้รับผิดชอบ"}
+      recipientName={assignees[0]?.name ?? tx.raw("k101")}
       taskTitle={task.title}
       targets={task.taskMode === "group" && assignees.length > 1 ? assignees.flatMap((u) => (u ? [{ id: u.id, name: u.name }] : [])) : undefined}
       onConfirm={confirmSticker}

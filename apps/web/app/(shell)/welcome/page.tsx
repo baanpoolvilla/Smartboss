@@ -7,6 +7,7 @@ import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { ROLE_FIRST_DAY, guideRoleOf, type GuideRole } from "@/lib/onboarding/guides";
 import { RightsList } from "@/components/shell/rights-list";
 import { TeachButton } from "@/components/tour/teach-button";
+import { getAreaTx } from "@/lib/area-tx/server";
 
 /**
  * วันแรกของคุณ (13/12/2569) — คู่มือสั้นตามบทบาท ทำตามทีละข้อ (คนรับคำเชิญมาที่หน้านี้ทันที)
@@ -19,6 +20,7 @@ const LABEL = (boss: string): Record<GuideRole, string> => ({ boss, it: "IT / �
 const ROLE_CODE: Record<GuideRole, string> = { boss: "CEO", it: "ADMIN", manager: "MANAGER", hr: "HR_OFFICER", staff: "STAFF" };
 
 export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
+  const tx = await getAreaTx("office-ui");
   const session = await requireOrg();
 
   const { role } = await searchParams;  const _data = await readData("account.welcome", {  });
@@ -32,27 +34,22 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const shown = !rights ? null : show === mine && !role ? rights.mine : (rights.byRole[ROLE_CODE[show]] ?? null);
   const yours = !!rights && shown === rights.mine;
   return (
-    <LauncherPage title="วันแรกของคุณ" width="max-w-3xl">
+    <LauncherPage title={tx.raw("k355")} width="max-w-3xl">
       <div className="flex flex-col gap-4" data-tour-hold={self ? "" : undefined}>
         <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-5">
-          <p className="m-0 text-lg font-semibold text-(--ink)" data-testid="welcome-title">
-            ยินดีต้อนรับ{me ? ` คุณ${me.name}` : ""} สู่ {org?.name ?? "SmartBoss"}
+          <p className="m-0 text-lg font-semibold text-(--ink)" data-testid="welcome-title">{tx.raw("k356")}{me ? tx("k357", { p0: String(me.name) }) : ""}{tx.raw("k358")}{org?.name ?? "SmartBoss"}
           </p>
           <p className="m-0 mt-1 text-sm text-(--ink-soft)">
             {guide.title} · {guide.intro}
           </p>
           {clock === "waiting" && show === mine && (
-            <p className="m-0 mt-2 text-sm text-(--tone-warn)" data-testid="welcome-clock-waiting">
-              ยังลงเวลาไม่ได้ เพราะบริษัทยังไม่ได้ปักหมุดที่ทำงาน แจ้งคนที่ชวนคุณเข้ามาให้ตั้งก่อน
-            </p>
+            <p className="m-0 mt-2 text-sm text-(--tone-warn)" data-testid="welcome-clock-waiting">{tx.raw("k359")}</p>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {clock === "ready" && show === mine && (
-              <Link href="/hr/clock" data-testid="welcome-clock" className="inline-flex min-h-11 items-center justify-center rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white hover:brightness-110">
-                ลงเวลาเข้างานเลย
-              </Link>
+              <Link href="/hr/clock" data-testid="welcome-clock" className="inline-flex min-h-11 items-center justify-center rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white hover:brightness-110">{tx.raw("k360")}</Link>
             )}
-            <TeachButton tour={`role:${show}`} label="พาฉันทำทีละข้อ" primary={!(clock === "ready" && show === mine)} testid="welcome-teach-all" />
+            <TeachButton tour={`role:${show}`} label={tx.raw("k361")} primary={!(clock === "ready" && show === mine)} testid="welcome-teach-all" />
           </div>
         </div>
         {canBrowse && (
@@ -87,18 +84,14 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
         </ol>
         {shown && (
           <section className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 sm:p-5" data-testid="welcome-rights">
-            <h2 className="m-0 mb-3 text-base font-semibold text-(--ink)">{yours ? "สิทธิ์ของคุณ" : `สิทธิ์ของ${labels[show]}`}</h2>
+            <h2 className="m-0 mb-3 text-base font-semibold text-(--ink)">{yours ? tx.raw("k362") : tx("k363", { p0: String(labels[show]) })}</h2>
             <RightsList rights={shown} you={yours} />
             {canBrowse && (
-              <Link href="/admin/roles" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-(--brand-navy) underline">
-                เปลี่ยนสิทธิ์ของแต่ละตำแหน่ง
-              </Link>
+              <Link href="/admin/roles" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-(--brand-navy) underline">{tx.raw("k364")}</Link>
             )}
           </section>
         )}
-        <Link href="/" className="self-start text-sm text-(--ink-soft) underline">
-          ไปหน้าแรก
-        </Link>
+        <Link href="/" className="self-start text-sm text-(--ink-soft) underline">{tx.raw("k365")}</Link>
       </div>
     </LauncherPage>
   );

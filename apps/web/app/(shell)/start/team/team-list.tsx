@@ -8,6 +8,7 @@ import { Check } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
 import { DateSelects } from "@/components/date-selects";
 import { addToClockAction, confirmTeamAction, savePersonAction } from "../setup-actions";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 const input = "h-11 w-full min-w-0 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-base text-(--ink) sm:text-sm";
 
@@ -40,6 +41,7 @@ const thDate = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString(
 const NET = "บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่";
 
 function EditPerson({ person, departments, headOfDept, onClose }: { person: Person; departments: TeamData["departments"]; headOfDept: Map<string, Person>; onClose: () => void }) {
+  const tx = useOfficeUiTx();
   const router = useRouter();
   const [f, setF] = useState({ firstName: person.firstName, lastName: person.lastName, departmentId: person.departmentId, hiredOn: person.hiredOn, heads: person.headOf.length > 0 || !person.checked });
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,7 @@ function EditPerson({ person, departments, headOfDept, onClose }: { person: Pers
       try {
         const res = await savePersonAction({ userId: person.id, ...f, heads: person.lead ? f.heads && !taken : undefined });
         if (!res.ok) return void setError(res.error);
-        toast.success("บันทึกแล้ว");
+        toast.success(tx.raw("k156"));
         router.refresh();
         onClose();
       } catch {
@@ -64,19 +66,13 @@ function EditPerson({ person, departments, headOfDept, onClose }: { person: Pers
   return (
     <form onSubmit={save} data-save-toast="off" className="mt-3 grid gap-3" data-testid="team-edit-form">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm text-(--ink-soft)">
-          ชื่อจริง
-          <input value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} required className={input} data-testid="team-first" />
+        <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k271")}<input value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} required className={input} data-testid="team-first" />
         </label>
-        <label className="grid gap-1 text-sm text-(--ink-soft)">
-          นามสกุล
-          <input value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} required className={input} data-testid="team-last" />
+        <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k272")}<input value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} required className={input} data-testid="team-last" />
         </label>
       </div>
-      <label className="grid gap-1 text-sm text-(--ink-soft)">
-        แผนก
-        <select value={f.departmentId} onChange={(e) => setF({ ...f, departmentId: e.target.value })} className={input} data-testid="team-dept">
-          <option value="">ยังไม่มีแผนก</option>
+      <label className="grid gap-1 text-sm text-(--ink-soft)">{tx.raw("k109")}<select value={f.departmentId} onChange={(e) => setF({ ...f, departmentId: e.target.value })} className={input} data-testid="team-dept">
+          <option value="">{tx.raw("k273")}</option>
           {departments.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
@@ -87,24 +83,23 @@ function EditPerson({ person, departments, headOfDept, onClose }: { person: Pers
       {person.lead && (
         <label className="flex min-h-11 items-center gap-2.5 text-sm text-(--ink)">
           <input type="checkbox" checked={f.heads && !!f.departmentId && !taken} disabled={!f.departmentId || !!taken} onChange={(e) => setF({ ...f, heads: e.target.checked })} className="h-5 w-5 accent-(--brand-navy)" data-testid="team-heads" />
-          <span>{taken ? `แผนกนี้มี ${taken.firstName} เป็นหัวหน้าอยู่แล้ว มีได้แผนกละคน` : "เป็นหัวหน้าแผนกนี้ เห็นและตรวจงานของคนในแผนก"}</span>
+          <span>{taken ? tx("k274", { p0: String(taken.firstName) }) : tx.raw("k275")}</span>
         </label>
       )}
-      <DateSelects label="วันเริ่มงาน" value={f.hiredOn} onChange={(hiredOn) => setF((v) => ({ ...v, hiredOn }))} text={{ day: "วัน", month: "เดือน", year: "ปี" }} testid="team-hired" />
+      <DateSelects label={tx.raw("k276")} value={f.hiredOn} onChange={(hiredOn) => setF((v) => ({ ...v, hiredOn }))} text={{ day: tx.raw("k150"), month: tx.raw("k277"), year: tx.raw("k278") }} testid="team-hired" />
       {error && <p role="alert" className="m-0 text-sm text-red-600" data-testid="team-error">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy} className="h-11" data-testid="team-save">
-          {busy ? "กำลังบันทึก…" : "บันทึก"}
+          {busy ? tx.raw("k279") : tx.raw("k26")}
         </Button>
-        <Button type="button" variant="ghost" onClick={onClose} className="h-11">
-          ยกเลิก
-        </Button>
+        <Button type="button" variant="ghost" onClick={onClose} className="h-11">{tx.raw("k280")}</Button>
       </div>
     </form>
   );
 }
 
 export function TeamList({ data }: { data: TeamData }) {
+  const tx = useOfficeUiTx();
   const router = useRouter();
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,22 +127,16 @@ export function TeamList({ data }: { data: TeamData }) {
   return (
     <div className="flex flex-col gap-4">
       {data.people.length < 2 ? (
-        <p className="m-0 text-sm text-(--ink-soft)" data-testid="team-empty">
-          ยังไม่มีคนเข้าร่วม{" "}
-          <Link href="/start/invite" className="font-medium text-(--brand-navy) underline">
-            สร้างลิงก์ชวนทีม
-          </Link>
+        <p className="m-0 text-sm text-(--ink-soft)" data-testid="team-empty">{tx.raw("k281")}{" "}
+          <Link href="/start/invite" className="font-medium text-(--brand-navy) underline">{tx.raw("k282")}</Link>
         </p>
       ) : (
-        <p className="m-0 text-sm text-(--ink-soft)">แต่ละคนกรอกข้อมูลเองตอนเข้าร่วม ตรวจว่าแผนกและวันเริ่มงานถูกต้อง เพราะใช้คิดเงินเดือนและวันลา</p>
+        <p className="m-0 text-sm text-(--ink-soft)">{tx.raw("k283")}</p>
       )}
-      {!data.ready && <p role="alert" className="m-0 text-sm text-red-600">ระบบบุคคลไม่พร้อมใช้งานชั่วคราว บางคนอาจยังลงเวลาไม่ได้ เปิดหน้านี้ใหม่อีกครั้งในอีกสักครู่</p>}
+      {!data.ready && <p role="alert" className="m-0 text-sm text-red-600">{tx.raw("k284")}</p>}
       {!data.workplaceDone && (
-        <p className="m-0 text-sm text-(--tone-warn)">
-          ยังไม่ได้ปักหมุดที่ทำงาน ทุกคนจึงยังลงเวลาไม่ได้{" "}
-          <Link href="/start/workplace" className="font-medium underline">
-            ปักหมุดที่ทำงาน
-          </Link>
+        <p className="m-0 text-sm text-(--tone-warn)">{tx.raw("k285")}{" "}
+          <Link href="/start/workplace" className="font-medium underline">{tx.raw("k286")}</Link>
         </p>
       )}
       <ul className="m-0 flex list-none flex-col divide-y divide-(--line) overflow-hidden rounded-(--radius-lg) border border-(--line) bg-(--bg) p-0" data-testid="team-list">
@@ -156,41 +145,36 @@ export function TeamList({ data }: { data: TeamData }) {
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <p className="m-0 text-sm font-semibold break-words text-(--ink)">
-                  {p.firstName} {p.lastName || <span className="font-normal text-(--tone-warn)">ยังไม่ได้ใส่นามสกุล</span>}
-                  {p.me && <span className="font-normal text-(--ink-soft)"> (คุณ)</span>}
+                  {p.firstName} {p.lastName || <span className="font-normal text-(--tone-warn)">{tx.raw("k287")}</span>}
+                  {p.me && <span className="font-normal text-(--ink-soft)">{tx.raw("k288")}</span>}
                 </p>
                 <p className="m-0 mt-0.5 text-sm text-(--ink-soft)">
-                  {[p.role, dept.get(p.departmentId) ?? "ยังไม่มีแผนก"].filter(Boolean).join(" · ")}
+                  {[p.role, dept.get(p.departmentId) ?? tx.raw("k273")].filter(Boolean).join(" · ")}
                 </p>
                 <p className="m-0 mt-0.5 text-sm text-(--ink-soft)">
-                  {p.registered ? `เริ่มงาน ${thDate(p.hiredOn)}` : p.left ? "พ้นสภาพพนักงานแล้ว" : p.clock ? "ยังลงเวลาไม่ได้ เปิดหน้านี้ใหม่เพื่อลองอีกครั้ง" : "ไม่ต้องลงเวลา"}
+                  {p.registered ? tx("k289", { p0: String(thDate(p.hiredOn)) }) : p.left ? tx.raw("k290") : p.clock ? tx.raw("k291") : tx.raw("k292")}
                 </p>
                 {p.lead && (
                   <p className={`m-0 mt-0.5 text-sm ${p.headOf.length === 0 && nextHead.get(p.departmentId)?.id !== p.id ? "text-(--tone-warn)" : "text-(--ink-soft)"}`} data-testid="team-lead-note">
                     {p.headOf.length > 0
-                      ? `หัวหน้าแผนก${p.headOf.map((d) => dept.get(d)).filter(Boolean).join(", ")}`
+                      ? tx("k293", { p0: String(p.headOf.map((d) => dept.get(d)).filter(Boolean).join(", ")) })
                       : nextHead.get(p.departmentId)?.id === p.id
-                        ? `ยืนยันแล้วจะเป็นหัวหน้าแผนก${dept.get(p.departmentId)} เห็นงานของคนในแผนก`
+                        ? tx("k294", { p0: String(dept.get(p.departmentId)) })
                         : nextHead.has(p.departmentId)
-                          ? `แผนกนี้มี ${nextHead.get(p.departmentId)!.firstName} เป็นหัวหน้าแล้ว คนนี้จึงไม่เห็นงานของทีม`
-                          : "ยังไม่ได้เป็นหัวหน้าแผนกไหน จึงไม่เห็นงานของทีม"}
+                          ? tx("k295", { p0: String(nextHead.get(p.departmentId)!.firstName) })
+                          : tx.raw("k296")}
                   </p>
                 )}
               </div>
               {p.checked && (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400" data-testid="team-checked">
-                  <Check className="h-4 w-4" aria-hidden /> ตรวจแล้ว
-                </span>
+                  <Check className="h-4 w-4" aria-hidden />{tx.raw("k297")}</span>
               )}
               {p.registered && editing !== p.id && (
-                <button type="button" onClick={() => setEditing(p.id)} aria-label={`แก้ข้อมูล ${p.firstName}`} data-testid="team-edit" className="min-h-9 shrink-0 cursor-pointer rounded-(--radius) border border-(--line) px-3 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">
-                  แก้
-                </button>
+                <button type="button" onClick={() => setEditing(p.id)} aria-label={tx("k298", { p0: String(p.firstName) })} data-testid="team-edit" className="min-h-9 shrink-0 cursor-pointer rounded-(--radius) border border-(--line) px-3 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">{tx.raw("k299")}</button>
               )}
               {!p.registered && !p.left && !p.clock && (
-                <button type="button" disabled={busy} onClick={() => act(() => addToClockAction(p.id), "เพิ่มแล้ว ลงเวลาได้เลย")} data-testid="team-add-clock" className="min-h-9 shrink-0 cursor-pointer rounded-(--radius) border border-(--line) px-3 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">
-                  ให้ลงเวลาด้วย
-                </button>
+                <button type="button" disabled={busy} onClick={() => act(() => addToClockAction(p.id), tx.raw("k300"))} data-testid="team-add-clock" className="min-h-9 shrink-0 cursor-pointer rounded-(--radius) border border-(--line) px-3 text-sm font-medium text-(--ink) hover:bg-(--bg-soft)">{tx.raw("k301")}</button>
               )}
             </div>
             {editing === p.id && <EditPerson person={p} departments={data.departments} headOfDept={headOfDept} onClose={() => setEditing(null)} />}
@@ -199,8 +183,8 @@ export function TeamList({ data }: { data: TeamData }) {
       </ul>
       {error && <p role="alert" className="m-0 text-sm text-red-600">{error}</p>}
       {waiting.length > 0 && (
-        <Button type="button" disabled={busy || editing !== null} onClick={() => act(() => confirmTeamAction(waiting.map((p) => p.id)), "ยืนยันแล้ว")} className="h-12 w-full text-base sm:w-auto sm:self-start sm:px-8" data-testid="team-confirm">
-          {busy ? "กำลังบันทึก…" : waiting.length === 1 ? "ข้อมูลถูกต้อง ยืนยัน" : `ข้อมูลถูกต้อง ยืนยันทั้ง ${waiting.length} คน`}
+        <Button type="button" disabled={busy || editing !== null} onClick={() => act(() => confirmTeamAction(waiting.map((p) => p.id)), tx.raw("k302"))} className="h-12 w-full text-base sm:w-auto sm:self-start sm:px-8" data-testid="team-confirm">
+          {busy ? tx.raw("k279") : waiting.length === 1 ? tx.raw("k303") : tx("k304", { p0: String(waiting.length) })}
         </Button>
       )}
     </div>

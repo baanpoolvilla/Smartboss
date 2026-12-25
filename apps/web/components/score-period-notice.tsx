@@ -1,11 +1,14 @@
 import { TriangleAlert } from "lucide-react";
 import { cutoffDayOf, daysUntilCutoff, scorePeriodLabel, scorePeriodOf, shiftPeriodMonth, type ScorePeriodConfig } from "@/lib/score-period";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 const THAI_MONTH_FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 
-function monthName(month: string): string {
+const EN_MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function monthName(month: string, en: boolean): string {
   const [y, m] = month.split("-").map(Number) as [number, number];
-  return `${THAI_MONTH_FULL[m - 1]} ${y + 543}`;
+  return en ? `${EN_MONTH_FULL[m - 1]} ${y}` : `${THAI_MONTH_FULL[m - 1]} ${y + 543}`;
 }
 
 /**
@@ -13,7 +16,8 @@ function monthName(month: string): string {
  * ใช้ <details> ล้วน ไม่ต้องมี JS ฝั่ง client
  */
 /** "26 พ.ย. 2569 00:00 น." ตามเวลาไทย */
-export function thaiDateTime(at: Date): string {
+export function thaiDateTime(at: Date, en = false): string {
+  if (en) return at.toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   return `${at.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" })} ${at.toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" })} น.`;
 }
 
@@ -27,6 +31,7 @@ export function ScorePeriodNotice({
   readyAt?: Date;
   now?: Date;
 }) {
+  const tx = useMoreUiTx();
   const current = scorePeriodOf(period, now);
   const next = shiftPeriodMonth(current, 1);
   const left = daysUntilCutoff(period, now);
@@ -40,41 +45,29 @@ export function ScorePeriodNotice({
       <summary className="flex cursor-pointer list-none items-start gap-2 text-(--ink) [&::-webkit-details-marker]:hidden">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-(--tone-warn)" aria-hidden />
         <span className="min-w-0 flex-1">
-          <b>
-            ตัดรอบเกรดวันที่ {cutoff}{" "}
-            {changed ? "(เดือนนี้เปลี่ยนจากปกติ)" : clamped ? "(วันสุดท้ายของเดือนนี้)" : "ของทุกเดือน"}
+          <b>{tx.raw("k26")}{cutoff}{" "}
+            {changed ? tx.raw("k27") : clamped ? tx.raw("k28") : tx.raw("k29")}
           </b>
           {" · "}
-          {left === 0 ? "วันนี้วันสุดท้ายของรอบ" : `อีก ${left} วัน`}
-          <span className="block text-xs text-(--ink-soft)">
-            รอบเกรด{monthName(current)}: {scorePeriodLabel(period, current)} · กดอ่านรายละเอียด
-          </span>
+          {left === 0 ? tx.raw("k30") : tx("k31", { p0: String(left) })}
+          <span className="block text-xs text-(--ink-soft)">{tx.raw("k32")}{monthName(current, tx.en)}: {scorePeriodLabel(period, current)}{tx.raw("k33")}</span>
           {readyAt && (
-            <span className="block text-xs text-(--ink-soft)">เกรดรอบนี้พร้อมใช้คิดเงินเดือน: {thaiDateTime(readyAt)}</span>
+            <span className="block text-xs text-(--ink-soft)">{tx.raw("k34")}{thaiDateTime(readyAt, tx.en)}</span>
           )}
         </span>
       </summary>
       <ul className="mt-2 list-disc space-y-1 pl-9 text-xs leading-relaxed text-(--ink-soft)">
-        <li>
-          เกรดของแต่ละเดือนนับคะแนนตั้งแต่วันถัดจากวันตัดรอบของเดือนก่อน ถึงวันตัดรอบของเดือนนั้น เช่น เกรด{monthName(current)} ={" "}
+        <li>{tx.raw("k35")}{monthName(current, tx.en)} ={" "}
           {scorePeriodLabel(period, current)}
         </li>
-        <li>
-          เรื่องที่เกิดหลังวันตัดรอบไปนับในเกรดเดือนถัดไป ({monthName(next)}: {scorePeriodLabel(period, next)})
+        <li>{tx.raw("k36")}{monthName(next, tx.en)}: {scorePeriodLabel(period, next)})
         </li>
-        <li>
-          รอบปิดตอน 23:59 ของวันตัดรอบ คำร้องขอแก้คะแนน การอนุมัติ และการแก้เวลาลงเวลา ต้องทำให้ทันก่อนเวลานี้
+        <li>{tx.raw("k37")}</li>
+        <li>{tx.raw("k38")}</li>
+        <li>{tx.raw("k39")}{readyAt ? tx("k40", { p0: String(thaiDateTime(readyAt, tx.en)) }) : ""}
         </li>
-        <li>ปิดแล้วเกรดของรอบนั้นไม่เปลี่ยนอีก (ใช้คิดเงินเดือน) และไม่มีการย้ายไปปรับในรอบถัดไป</li>
-        <li>
-          เกรดพร้อมใช้ (นิ่ง เอาไปคิดเงินเดือนได้) เมื่อระบบหักคะแนนของวันตัดรอบครบ คิดจากกะที่เลิกช้าที่สุดของบริษัท
-          {readyAt ? ` รอบนี้คือ ${thaiDateTime(readyAt)}` : ""}
-        </li>
-        <li>ระบบหักคะแนนลงเวลาเมื่อกะจบ กะปกติหักภายใน 23:59 ของวันนั้น ส่วนกะดึกที่เลิกเช้าวันถัดไป หักหลังเลิกกะและยังนับในรอบของวันที่เข้ากะ</li>
-        <li>
-          วันตัดรอบปกติคือวันที่ {period.cutoffDay} ของทุกเดือน เดือนที่ไม่มีวันนั้นตัดวันสุดท้ายของเดือนแทน บางเดือนฝ่ายบุคคลอาจเปลี่ยนวันได้
-          ป้ายนี้จะบอกวันของเดือนนั้นเสมอ
-        </li>
+        <li>{tx.raw("k41")}</li>
+        <li>{tx.raw("k42")}{period.cutoffDay}{tx.raw("k43")}</li>
       </ul>
     </details>
   );

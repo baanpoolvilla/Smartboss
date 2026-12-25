@@ -9,6 +9,7 @@ import { MyTasks } from "./my-tasks";
 import { Today } from "./today";
 import { useMiniTabs } from "./use-mini-tabs";
 import { PasswordInput } from "@/components/password-input";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 /**
  * ตัวควบคุมตัวตนของ Mini App
@@ -88,6 +89,7 @@ async function openWebPage(liffId: string, path: string): Promise<void> {
 }
 
 export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: boolean }) {
+  const tx = useOfficeUiTx();
   const [phase, setPhase] = useState<Phase>({ kind: "booting" });
   const [notFriend, setNotFriend] = useState(false);
   // React 18 StrictMode เรียก effect สองรอบใน dev — การ init LIFF ซ้ำทำให้
@@ -125,7 +127,7 @@ export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: bool
       try {
         await loadLiffSdk();
         const liff = window.liff;
-        if (!liff) throw new Error("ไม่พบ LIFF SDK");
+        if (!liff) throw new Error(tx.raw("k409"));
 
         await liff.init({ liffId });
 
@@ -149,7 +151,7 @@ export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: bool
             if (alreadyTried) {
               setPhase({
                 kind: "needs_login",
-                reason: "เข้าสู่ระบบผ่าน LINE ไม่สำเร็จ — เข้าด้วยอีเมลแทนได้",
+                reason: tx.raw("k410"),
               });
               return;
             }
@@ -174,8 +176,8 @@ export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: bool
           setPhase({
             kind: "error",
             message:
-              "ขอข้อมูลยืนยันตัวตนจาก LINE ไม่ได้ — แจ้งผู้ดูแลระบบว่า Mini App " +
-              "ยังไม่ได้เปิดสิทธิ์ openid",
+              tx.raw("k411") +
+              tx.raw("k412"),
           });
           return;
         }
@@ -209,13 +211,13 @@ export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: bool
         }
         setPhase({
           kind: "needs_login",
-          reason: problem.error ?? "เข้าสู่ระบบผ่าน LINE ไม่สำเร็จ",
+          reason: problem.error ?? tx.raw("k413"),
         });
       } catch (error) {
         // LIFF พังไม่ใช่จุดจบ — ยังเข้าด้วยอีเมล/รหัสผ่านได้
         setPhase({
           kind: "needs_login",
-          reason: error instanceof Error ? error.message : "เปิดผ่าน LINE ไม่สำเร็จ",
+          reason: error instanceof Error ? error.message : tx.raw("k414"),
         });
       }
     })();
@@ -259,6 +261,7 @@ function SignedIn({
   showFriendHint: boolean;
   liffId: string;
 }) {
+  const tx = useOfficeUiTx();
   const [tab, setTab] = useState<"today" | "days-off" | "tasks" | "requests" | "notices">("today");
   const openPage = (path: string) => void openWebPage(liffId, path);
   const show = useMiniTabs();
@@ -281,29 +284,19 @@ function SignedIn({
 
       {/* ลอยติดขอบล่างเสมอ — พนักงานถือมือถือมือเดียว นิ้วโป้งเอื้อมถึงแค่ครึ่งล่างของจอ */}
       <nav className="fixed inset-x-0 bottom-0 mx-auto flex max-w-lg border-t border-(--line) bg-(--bg) pb-[env(safe-area-inset-bottom)]">
-        <TabButton active={tab === "today"} onClick={() => setTab("today")} icon={<Clock className="h-5 w-5" />}>
-          วันนี้
-        </TabButton>
+        <TabButton active={tab === "today"} onClick={() => setTab("today")} icon={<Clock className="h-5 w-5" />}>{tx.raw("k415")}</TabButton>
         <TabButton
           active={tab === "days-off"}
           onClick={() => setTab("days-off")}
           icon={<CalendarDays className="h-5 w-5" />}
-        >
-          วันหยุด
-        </TabButton>
+        >{tx.raw("k416")}</TabButton>
         {show.work && (
-          <TabButton active={tab === "tasks"} onClick={() => setTab("tasks")} icon={<ClipboardList className="h-5 w-5" />}>
-            งาน
-          </TabButton>
+          <TabButton active={tab === "tasks"} onClick={() => setTab("tasks")} icon={<ClipboardList className="h-5 w-5" />}>{tx.raw("k417")}</TabButton>
         )}
         {show.requests && (
-          <TabButton active={tab === "requests"} onClick={() => setTab("requests")} icon={<FileText className="h-5 w-5" />}>
-            คำขอ
-          </TabButton>
+          <TabButton active={tab === "requests"} onClick={() => setTab("requests")} icon={<FileText className="h-5 w-5" />}>{tx.raw("k418")}</TabButton>
         )}
-        <TabButton active={tab === "notices"} onClick={() => setTab("notices")} icon={<Bell className="h-5 w-5" />}>
-          แจ้งเตือน
-        </TabButton>
+        <TabButton active={tab === "notices"} onClick={() => setTab("notices")} icon={<Bell className="h-5 w-5" />}>{tx.raw("k419")}</TabButton>
       </nav>
     </div>
   );
@@ -336,9 +329,10 @@ function TabButton({
 }
 
 function Splash() {
+  const tx = useOfficeUiTx();
   return (
     <Centered>
-      <p className="text-sm text-(--ink-soft)">กำลังเข้าสู่ระบบ…</p>
+      <p className="text-sm text-(--ink-soft)">{tx.raw("k420")}</p>
     </Centered>
   );
 }
@@ -367,11 +361,12 @@ function LoginForm({
   reason: string | null;
   onDone: (name: string) => void;
 }) {
+  const tx = useOfficeUiTx();
   return (
     <CredentialForm
-      title="เข้าสู่ระบบ"
-      hint={reason ?? "กรอกอีเมลและรหัสผ่านของคุณ"}
-      submitLabel="เข้าสู่ระบบ"
+      title={tx.raw("k421")}
+      hint={reason ?? tx.raw("k422")}
+      submitLabel={tx.raw("k421")}
       endpoint="/api/auth/login"
       extraBody={{}}
       onDone={onDone}
@@ -386,15 +381,16 @@ function LinkForm({
   idToken: string;
   onDone: (name: string) => void;
 }) {
+  const tx = useOfficeUiTx();
   return (
     <CredentialForm
-      title="ผูกบัญชีครั้งแรก"
+      title={tx.raw("k423")}
       hint={
-        "ยืนยันตัวตนด้วยอีเมลและรหัสผ่านของ Smartboss หนึ่งครั้ง " +
-        "หลังจากนี้เปิดจาก LINE ได้เลยไม่ต้องกรอกอีก " +
-        "ถ้าได้ลิงก์หรือ QR จากฝ่ายบุคคล ให้เปิดลิงก์นั้นแทน ไม่ต้องใช้รหัสผ่าน"
+        tx.raw("k424") +
+        tx.raw("k425") +
+        tx.raw("k426")
       }
-      submitLabel="ผูกบัญชี"
+      submitLabel={tx.raw("k408")}
       endpoint="/api/auth/line/link"
       extraBody={{ idToken }}
       onDone={onDone}
@@ -417,6 +413,7 @@ function CredentialForm({
   extraBody: Record<string, unknown>;
   onDone: (name: string) => void;
 }) {
+  const tx = useOfficeUiTx();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   // บัญชีที่เปิดยืนยันตัวตน 2 ชั้น — ล็อกอินตอบ 401 TOTP_REQUIRED แล้วค่อยถามรหัส (ผูก LINE ตอบ 403 = ขึ้นข้อความเฉย ๆ)
@@ -447,12 +444,12 @@ function CredentialForm({
           return;
         }
         if (data.code === "TOTP_INVALID") setCode("");
-        setError(data.error ?? "เข้าสู่ระบบไม่สำเร็จ");
+        setError(data.error ?? tx.raw("k1"));
         return;
       }
       onDone(data.user.name);
     } catch {
-      setError("เชื่อมต่อไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่");
+      setError(tx.raw("k370"));
     } finally {
       setPending(false);
     }
@@ -469,7 +466,7 @@ function CredentialForm({
         type="email"
         inputMode="email"
         autoComplete="username"
-        placeholder="อีเมล"
+        placeholder={tx.raw("k427")}
         required
         value={email}
         onChange={(e) => setEmail(e.target.value)}
@@ -477,7 +474,7 @@ function CredentialForm({
       />
       <PasswordInput
         autoComplete="current-password"
-        placeholder="รหัสผ่าน"
+        placeholder={tx.raw("k428")}
         required
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -488,8 +485,8 @@ function CredentialForm({
         <input
           type="text"
           autoComplete="one-time-code"
-          aria-label="รหัสยืนยันจากแอป Authenticator"
-          placeholder="รหัส 6 หลักจากแอป Authenticator"
+          aria-label={tx.raw("k429")}
+          placeholder={tx.raw("k430")}
           required
           autoFocus
           maxLength={20}
@@ -502,7 +499,7 @@ function CredentialForm({
       {error && <p className="text-sm text-(--danger)">{error}</p>}
 
       <button type="submit" disabled={pending} className={primaryButtonClass}>
-        {pending ? "กำลังตรวจสอบ…" : submitLabel}
+        {pending ? tx.raw("k407") : submitLabel}
       </button>
     </form>
   );

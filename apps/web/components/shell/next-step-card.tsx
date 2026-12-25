@@ -3,11 +3,13 @@ import { CalendarCheck, CheckCircle2, ClipboardList, Clock, Gift, MapPin, Shield
 import type { HomeStep, StepIcon } from "@/lib/onboarding/next-step";
 import { stepId } from "@/lib/onboarding/step-id";
 import { TrialLater } from "./trial-later";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 const ICON: Record<StepIcon, LucideIcon> = { clock: Clock, task: ClipboardList, leave: CalendarCheck, owner: ShieldCheck, pin: MapPin, team: Users, gift: Gift, check: CheckCircle2 };
 
 /** การ์ด "ขั้นต่อไป" บนหน้าหลัก — เรื่องเดียว ปุ่มเดียว · บริษัทที่สมัครเอง */
 export function NextStepCard({ step, hide }: { step: HomeStep; hide?: () => Promise<void> }) {
+  const tx = useMoreUiTx();
   const Icon = ICON[step.icon];
   const card = (
     <section className="mx-auto mb-6 w-full max-w-md rounded-(--radius-lg) border border-(--brand-navy) bg-(--bg) p-4 text-left" data-testid="home-step" data-step={step.key} aria-label={step.label}>
@@ -42,9 +44,7 @@ export function NextStepCard({ step, hide }: { step: HomeStep; hide?: () => Prom
           )}
           {hide && (
             <form action={hide}>
-              <button type="submit" data-testid="home-step-hide" className="min-h-11 cursor-pointer text-(--ink-soft) hover:underline">
-                ซ่อน
-              </button>
+              <button type="submit" data-testid="home-step-hide" className="min-h-11 cursor-pointer text-(--ink-soft) hover:underline">{tx.raw("k75")}</button>
             </form>
           )}
         </div>

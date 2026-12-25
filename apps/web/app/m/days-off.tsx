@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 /**
  * ปฏิทิน "วันหยุดของฉัน" ในเดือนหนึ่ง
@@ -56,6 +57,7 @@ function expandDates(item: DayOff): string[] {
 }
 
 export function DaysOff() {
+  const tx = useOfficeUiTx();
   const [month, setMonth] = useState(currentMonth);
   const [items, setItems] = useState<DayOff[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -69,14 +71,14 @@ export function DaysOff() {
         error?: string;
       };
       if (!response.ok) {
-        setError(payload.error ?? "โหลดวันหยุดไม่สำเร็จ");
+        setError(payload.error ?? tx.raw("k369"));
         setItems([]);
         return;
       }
       setItems(payload.items ?? []);
       setError(null);
     } catch {
-      setError("เชื่อมต่อไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่");
+      setError(tx.raw("k370"));
       setItems([]);
     } finally {
       setLoading(false);
@@ -116,7 +118,7 @@ export function DaysOff() {
       <div className="flex items-center justify-between">
         <button
           type="button"
-          aria-label="เดือนก่อนหน้า"
+          aria-label={tx.raw("k371")}
           onClick={() => {
             setLoading(true);
             setMonth((current) => shiftMonth(current, -1));
@@ -128,7 +130,7 @@ export function DaysOff() {
         <h1 className="text-lg font-bold">{monthTitle(month)}</h1>
         <button
           type="button"
-          aria-label="เดือนถัดไป"
+          aria-label={tx.raw("k372")}
           onClick={() => {
             setLoading(true);
             setMonth((current) => shiftMonth(current, 1));
@@ -181,14 +183,13 @@ export function DaysOff() {
       <div>
         <h2 className="mb-2 text-sm font-semibold text-(--ink-soft)">
           {/* แยก "วันหยุด" กับ "วันลา" ไม่เหมารวม — วันหยุดประจำเดือนคือสิทธิ์
-              ตามสัญญาจ้าง ส่วนลาป่วย/ลากิจคนละเรื่องกัน แต่ละแถวบอกชื่อจริงของตัวเอง */}
-          วันหยุด / วันลาเดือนนี้ {items.length > 0 && `(${marked.size} วัน)`}
+              ตามสัญญาจ้าง ส่วนลาป่วย/ลากิจคนละเรื่องกัน แต่ละแถวบอกชื่อจริงของตัวเอง */}{tx.raw("k373")}{items.length > 0 && tx("k374", { p0: String(marked.size) })}
         </h2>
 
         {loading ? (
-          <p className="text-sm text-(--ink-soft)">กำลังโหลด…</p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k375")}</p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-(--ink-soft)">เดือนนี้ยังไม่มีวันหยุดหรือวันลา</p>
+          <p className="text-sm text-(--ink-soft)">{tx.raw("k376")}</p>
         ) : (
           <ul className="divide-y divide-(--line) rounded-(--radius) border border-(--line)">
             {items.map((item) => (
@@ -208,7 +209,7 @@ export function DaysOff() {
                       : `${Number(item.startsOn.slice(-2))}–${Number(item.endsOn.slice(-2))}`}
                   </span>
                   {item.pending && (
-                    <span className="block text-xs text-(--tone-warn)">รออนุมัติ</span>
+                    <span className="block text-xs text-(--tone-warn)">{tx.raw("k377")}</span>
                   )}
                 </span>
               </li>

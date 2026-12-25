@@ -17,6 +17,7 @@ import { uuid } from "@/modules/report_task/lib/uuid";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
 import type { Task } from "@/modules/report_task/types";
+import { useTaskUiTx } from "@/lib/area-tx/task-ui";
 
 /** เปิดงานอื่นในแผ่นรายละเอียด — หน้าที่ใช้ ?task= อยู่แล้วสลับในที่เดิม · หน้าอื่นไปเปิดบนบอร์ดงาน */
 export function useOpenTask() {
@@ -43,6 +44,7 @@ const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 
  * - งานย่อย: บอกว่าเป็นงานย่อยของงานไหน กดกลับไปงานหลักได้
  */
 export function SubtasksSection({ task }: { task: Task }) {
+  const tx = useTaskUiTx();
   const me = useIdentityStore((s) => s.viewingAsUserId);
   const tasks = useTaskStore((s) => s.tasks);
   const addTask = useTaskStore((s) => s.addTask);
@@ -60,8 +62,7 @@ export function SubtasksSection({ task }: { task: Task }) {
     if (task.delegation) {
       return (
         <>
-          <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px] text-[var(--ink-soft)]" data-testid="delegated-from">
-            ↳ มอบต่อจาก <b className="text-[var(--ink)]">{getUser(task.delegation.fromUserId)?.name ?? "?"}</b> · {parent.title}
+          <div className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px] text-[var(--ink-soft)]" data-testid="delegated-from">{tx.raw("k308")}<b className="text-[var(--ink)]">{getUser(task.delegation.fromUserId)?.name ?? "?"}</b> · {parent.title}
           </div>
           <Separator />
         </>
@@ -70,7 +71,7 @@ export function SubtasksSection({ task }: { task: Task }) {
     return (
       <>
       <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px]">
-        <span className="text-[var(--ink-soft)]">↳ งานย่อยของ</span>
+        <span className="text-[var(--ink-soft)]">{tx.raw("k309")}</span>
         <button type="button" className="font-semibold text-[var(--brand-green-dark)] hover:underline" onClick={() => openTask(parent.id)}>
           {parent.title}
         </button>
@@ -96,7 +97,7 @@ export function SubtasksSection({ task }: { task: Task }) {
     const pid = task.project?.projectId;
     if (pid) void postProjectTaskNotices(useProjectStore.getState().projects.find((x) => x.id === pid)?.chatChannelId, [sub.id]);
     // งานในโปรเจกต์ไม่ขึ้นบอร์ดงาน (แยกกัน 17/10/2569) — บอกให้ตรงที่อยู่จริง
-    toast.success(pid ? `เพิ่มงานย่อยแล้ว · ${getUser(who)?.name ?? ""} เห็นงานในเมนูโปรเจกต์` : `เพิ่มงานย่อยแล้ว · ขึ้นบอร์ดงานของ ${getUser(who)?.name ?? ""}`);
+    toast.success(pid ? tx("k310", { p0: String(getUser(who)?.name ?? "") }) : tx("k311", { p0: String(getUser(who)?.name ?? "") }));
     setTitle("");
   }
 
@@ -104,16 +105,13 @@ export function SubtasksSection({ task }: { task: Task }) {
     <>
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <h4 className="text-sm font-semibold">งานย่อย</h4>
+        <h4 className="text-sm font-semibold">{tx.raw("k312")}</h4>
         {subs.length > 0 && (
-          <span className="text-xs text-[var(--ink-soft)]">
-            เสร็จ {done}/{subs.length}
+          <span className="text-xs text-[var(--ink-soft)]">{tx.raw("k313")}{done}/{subs.length}
           </span>
         )}
         {canAdd && !adding && (
-          <button type="button" className="ml-auto rounded-md px-2 py-0.5 text-xs font-semibold text-[var(--brand-green-dark)] hover:bg-[var(--bg-soft)]" onClick={() => setAdding(true)}>
-            + เพิ่มงานย่อย
-          </button>
+          <button type="button" className="ml-auto rounded-md px-2 py-0.5 text-xs font-semibold text-[var(--brand-green-dark)] hover:bg-[var(--bg-soft)]" onClick={() => setAdding(true)}>{tx.raw("k314")}</button>
         )}
       </div>
       {subs.length > 0 && (
@@ -128,8 +126,8 @@ export function SubtasksSection({ task }: { task: Task }) {
                   className="h-4 w-4 shrink-0 accent-[var(--brand-green)]"
                   checked={s.status === "done"}
                   disabled={!mine}
-                  title={mine ? "ติ๊กเมื่อทำเสร็จ" : "คนที่รับงานย่อยเป็นคนติ๊กเสร็จ"}
-                  aria-label={`เสร็จ: ${s.title}`}
+                  title={mine ? tx.raw("k315") : tx.raw("k316")}
+                  aria-label={tx("k317", { p0: String(s.title) })}
                   onChange={(e) => moveTask(s.id, e.target.checked ? "done" : "in_progress")}
                 />
                 <button type="button" className={cn("min-w-0 flex-1 truncate text-left hover:underline", s.status === "done" && "text-[var(--ink-soft)] line-through")} onClick={() => openTask(s.id)}>
@@ -149,27 +147,25 @@ export function SubtasksSection({ task }: { task: Task }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
-            placeholder="ชื่องานย่อย เช่น เดินสายชั้น 1"
+            placeholder={tx.raw("k318")}
             className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1.5 text-base text-[var(--ink)] sm:text-sm"
           />
           <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-2">
-            <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="คนทำ"
+            <select value={who} onChange={(e) => setWho(e.target.value)} aria-label={tx.raw("k319")}
               className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 py-1.5 text-base text-[var(--ink)] sm:text-sm">
               {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
             <DatePickerField value={due} minDate={todayBkk()} onChange={(v) => v && setDue(v)} className="text-[var(--ink)]" />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[11.5px] text-[var(--ink-soft)]">{task.project ? "งานย่อยอยู่ในโปรเจกต์นี้ คนที่ได้รับเห็นในเมนูโปรเจกต์" : "งานย่อยขึ้นบอร์ดงานของคนที่ได้รับ"} · เลยกำหนดถูกหักคะแนนเหมือนงานปกติ</span>
-            <button type="button" className="ml-auto rounded-lg px-3 py-1 text-xs" onClick={() => { setAdding(false); setTitle(""); }}>ปิด</button>
-            <button type="button" className="rounded-lg bg-[var(--brand-green)] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50" disabled={!title.trim()} onClick={add}>
-              เพิ่ม
-            </button>
+            <span className="text-[11.5px] text-[var(--ink-soft)]">{task.project ? tx.raw("k320") : tx.raw("k321")}{tx.raw("k322")}</span>
+            <button type="button" className="ml-auto rounded-lg px-3 py-1 text-xs" onClick={() => { setAdding(false); setTitle(""); }}>{tx.raw("k95")}</button>
+            <button type="button" className="rounded-lg bg-[var(--brand-green)] px-3 py-1 text-xs font-semibold text-white disabled:opacity-50" disabled={!title.trim()} onClick={add}>{tx.raw("k323")}</button>
           </div>
         </div>
       )}
       {!subs.length && !adding && canAdd && (
-        <p className="m-0 text-xs text-[var(--ink-soft)]">แตกงานนี้เป็นชิ้นเล็ก ๆ ให้แต่ละคน มีวันส่งของตัวเอง</p>
+        <p className="m-0 text-xs text-[var(--ink-soft)]">{tx.raw("k324")}</p>
       )}
     </div>
     <Separator />
@@ -179,6 +175,7 @@ export function SubtasksSection({ task }: { task: Task }) {
 
 /** ป้ายบนการ์ดงานหลัก: "งานย่อย 1/3" — ไม่มีงานย่อย = ไม่แสดง */
 export function SubtaskCountChip({ taskId }: { taskId: string }) {
+  const tx = useTaskUiTx();
   // คืนค่าเป็นข้อความ (ค่าเดิม = ไม่ render ใหม่) ไม่ใช่ array ที่สร้างใหม่ทุกครั้ง
   const label = useTaskStore((s) => {
     let n = 0, d = 0;
@@ -187,17 +184,17 @@ export function SubtaskCountChip({ taskId }: { taskId: string }) {
   });
   if (!label) return null;
   return (
-    <span className="inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-md bg-sky-100 px-1.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300" title="งานย่อยที่เสร็จแล้ว">
-      ☰ งานย่อย {label}
+    <span className="inline-flex h-5 items-center gap-0.5 whitespace-nowrap rounded-md bg-sky-100 px-1.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300" title={tx.raw("k325")}>{tx.raw("k326")}{label}
     </span>
   );
 }
 
 /** ลิงก์ไปงานหลัก (ใช้บนการ์ด) */
 export function ParentTaskLink({ parentId, delegatedFrom }: { parentId: string; delegatedFrom?: string }) {
+  const tx = useTaskUiTx();
   const parent = useTaskStore((s) => s.tasks.find((t) => t.id === parentId));
   if (!parent) return null;
-  if (delegatedFrom) return <span className="truncate text-[10.5px] text-[var(--ink-soft)]">↳ มอบต่อจาก {getUser(delegatedFrom)?.name ?? "?"}</span>;
+  if (delegatedFrom) return <span className="truncate text-[10.5px] text-[var(--ink-soft)]">{tx.raw("k308")}{getUser(delegatedFrom)?.name ?? "?"}</span>;
   return (
     <Link href={`/report-task/tasks?task=${encodeURIComponent(parent.id)}`} onClick={(e) => e.stopPropagation()}
       className="truncate text-[10.5px] text-[var(--ink-soft)] hover:underline">

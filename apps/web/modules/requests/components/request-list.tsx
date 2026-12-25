@@ -13,6 +13,7 @@ import { defaultTab, filterRows, isMonthly, summarize, tabCounts, toQuery, type 
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
 import { useTranslations } from "next-intl";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 export interface ListRow {
   id: string;
   code: string;
@@ -81,6 +82,7 @@ export function RequestsHome({
   queue?: React.ReactNode;
   server?: { query: string; filter: ListFilter; counts: TabCounts; summary: ListSummary } | null;
 }) {
+  const tr = useOfficeUiTx();
   const tx = useTranslations("req");
   const en = tx.raw("lang") === "en";
   const ceo = useCeoTitle();
@@ -276,11 +278,11 @@ export function RequestsHome({
               </div>
             </div>
             <div>
-              <div className="mb-1.5 text-xs font-semibold text-(--ink-soft)">{en ? "Created between" : "วันที่สร้างใบ"}</div>
+              <div className="mb-1.5 text-xs font-semibold text-(--ink-soft)">{en ? "Created between" : tr.raw("k643")}</div>
               <div className="flex items-center gap-2">
-                <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label={en ? "From date" : "ตั้งแต่วันที่"} className="h-9 min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg) px-2 text-sm" />
-                <span className="text-xs text-(--ink-soft)">{en ? "to" : "ถึง"}</span>
-                <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label={en ? "To date" : "ถึงวันที่"} className="h-9 min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg) px-2 text-sm" />
+                <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} aria-label={en ? "From date" : tr.raw("k644")} className="h-9 min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg) px-2 text-sm" />
+                <span className="text-xs text-(--ink-soft)">{en ? "to" : tr.raw("k441")}</span>
+                <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} aria-label={en ? "To date" : tr.raw("k645")} className="h-9 min-w-0 flex-1 rounded-xl border border-(--line) bg-(--bg) px-2 text-sm" />
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {(
@@ -419,7 +421,7 @@ export function RequestsHome({
               )}
               {ranged && (
                 <button type="button" onClick={() => { setFrom(""); setTo(""); }} className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 font-medium text-(--ink)">
-                  {from ? thaiDate(from, en) : "…"} – {to ? thaiDate(to, en) : "…"} <X className="h-3 w-3" aria-label={en ? "Clear date range" : "ล้างช่วงวันที่"} />
+                  {from ? thaiDate(from, en) : "…"} – {to ? thaiDate(to, en) : "…"} <X className="h-3 w-3" aria-label={en ? "Clear date range" : tr.raw("k646")} />
                 </button>
               )}
             </div>
@@ -427,12 +429,12 @@ export function RequestsHome({
 
           {ranged && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-(--radius-lg) border border-(--line) bg-(--bg) px-3 py-2 text-xs text-(--ink-soft)" data-testid="range-summary">
-              <span className="text-sm font-bold text-(--ink)">{en ? "Date range" : "ช่วงวันที่สร้างใบ"}</span>
+              <span className="text-sm font-bold text-(--ink)">{en ? "Date range" : tr.raw("k647")}</span>
               <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                <span>{en ? "Total " : "รวม "}<strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong></span>
-                <span><strong className="tabular-nums text-(--ink)">{summary.total}</strong>{en ? " requests" : " รายการ"}</span>
-                <span><strong className="tabular-nums text-(--ink)">{Object.keys(summary.days).length}</strong>{en ? " work days" : " วันทำงาน"}</span>
-                <span><strong className="tabular-nums text-(--ink)">{summary.people}</strong>{en ? " people" : " คน"}</span>
+                <span>{en ? "Total " : tr.raw("k648")}<strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong></span>
+                <span><strong className="tabular-nums text-(--ink)">{summary.total}</strong>{en ? " requests" : tr.raw("k649")}</span>
+                <span><strong className="tabular-nums text-(--ink)">{Object.keys(summary.days).length}</strong>{en ? " work days" : tr.raw("k650")}</span>
+                <span><strong className="tabular-nums text-(--ink)">{summary.people}</strong>{en ? " people" : tr.raw("k88")}</span>
               </span>
             </div>
           )}
@@ -449,7 +451,7 @@ export function RequestsHome({
               {viewMonth !== month && (
                 <button type="button" onClick={() => setViewMonth(month)} className="text-xs font-medium text-(--app-strong) hover:underline">{tx.raw("k44")}</button>
               )}
-              <span className="ml-auto text-xs text-(--ink-soft)">{tx.raw("k45")}<strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong> · {summary.total}{tx.raw("k46")} · {Object.keys(summary.days).length}{en ? " work days" : " วันทำงาน"} · {summary.people}{en ? " people" : " คน"}</span>
+              <span className="ml-auto text-xs text-(--ink-soft)">{tx.raw("k45")}<strong className="text-sm text-(--ink) tabular-nums">{baht(sum)}</strong> · {summary.total}{tx.raw("k46")} · {Object.keys(summary.days).length}{en ? " work days" : tr.raw("k650")} · {summary.people}{en ? " people" : tr.raw("k88")}</span>
             </div>
           )}
           <div aria-busy={stale} className={stale ? "pointer-events-none opacity-50 transition-opacity" : "contents"}>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { BossBriefSettings } from "@/modules/report_task/lib/boss-brief/types";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /** สวิตช์เพิ่มของผู้ช่วย AI — ปิดทั้งคู่เป็นค่าเริ่มต้น (TOR แถว 117, 123) */
 export function AssistantExtras({
@@ -12,6 +13,7 @@ export function AssistantExtras({
   disabled: boolean;
   onSave: (patch: Record<string, unknown>) => void;
 }) {
+  const tx = useMoreUiTx();
   const row = (key: "staffAssistant" | "assistantDrafts", title: string, detail: string) => (
     <label className="flex items-center gap-3">
       <span className="min-w-0 flex-1">
@@ -23,10 +25,10 @@ export function AssistantExtras({
   );
   return (
     <div className="mt-4 flex flex-col gap-4 border-t border-[var(--line)] pt-4">
-      {row("staffAssistant", "ให้พนักงานใช้ผู้ช่วย AI", "พนักงานถามได้เฉพาะข้อมูลที่ตัวเองมีสิทธิ์เห็น เช่น งานของตัวเอง ใบลาของตัวเอง ค่า AI นับรวมในเพดานของบริษัท")}
+      {row("staffAssistant", tx.raw("k14"), tx.raw("k15"))}
       {settings.staffAssistant === true && (
         <label className="flex items-center gap-3 text-[13px] text-[var(--ink)]">
-          <span className="min-w-0 flex-1">พนักงานถามได้คนละกี่คำถามต่อวัน</span>
+          <span className="min-w-0 flex-1">{tx.raw("k16")}</span>
           <input
             key={settings.staffDailyQuestions ?? 10}
             type="number"
@@ -42,7 +44,7 @@ export function AssistantExtras({
           />
         </label>
       )}
-      {row("assistantDrafts", "ให้ AI ร่างรายการให้", "ร่างงานใหม่ ใบลา และคำขอเลื่อนใบงานได้ ทุกรายการต้องกดยืนยันเองก่อนจึงจะทำจริง")}
+      {row("assistantDrafts", tx.raw("k17"), tx.raw("k18"))}
     </div>
   );
 }

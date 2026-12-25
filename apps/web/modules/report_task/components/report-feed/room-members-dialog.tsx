@@ -26,6 +26,7 @@ import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useNotificationStore } from "@/modules/report_task/store/notification-store";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search, Users } from "lucide-react";
 import { cn } from "@/modules/report_task/lib/utils";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
 
 interface MemberRow {
   id: string;
@@ -52,6 +53,7 @@ export function RoomMembersSummaryCard({
   canManage: boolean;
   onManage: () => void;
 }) {
+  const tx = useFeedUiTx();
   // Subscribed, not the module-level `users` view — that one isn't reactive,
   // so a count computed while the store still held the demo seed (before the
   // real directory landed) stayed frozen on those fake people until a full
@@ -71,13 +73,11 @@ export function RoomMembersSummaryCard({
           <Users className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium">สมาชิกที่มีสิทธิ์เข้าห้อง</p>
+          <p className="text-sm font-medium">{tx.raw("k271")}</p>
           <p className="text-2xl font-bold tabular-nums leading-tight">
-            {employeesLoaded ? memberCount : "…"} <span className="text-sm font-normal text-[var(--ink-soft)]">คน</span>
+            {employeesLoaded ? memberCount : "…"} <span className="text-sm font-normal text-[var(--ink-soft)]">{tx.raw("k272")}</span>
           </p>
-          <p className="text-xs text-[var(--ink-soft)]">
-            มีสมาชิกทั้งหมดที่สามารถเข้าห้องนี้ได้
-            {exemptCount > 0 && ` · ยกเว้น ${exemptCount} คนจากการส่ง`}
+          <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k273")}{exemptCount > 0 && tx("k274", { p0: String(exemptCount) })}
           </p>
         </div>
       </div>
@@ -86,7 +86,7 @@ export function RoomMembersSummaryCard({
           shows here (vs. a plain viewer elsewhere) is what actually confuses
           people, not a "ดูสมาชิก"/"จัดการสมาชิก" label difference. */}
       <Button onClick={onManage} variant={canManage ? "default" : "outline"} className="shrink-0">
-        <Users className="h-4 w-4" /> {canManage ? "จัดการสมาชิก" : "ดูสมาชิก"}
+        <Users className="h-4 w-4" /> {canManage ? tx.raw("k275") : tx.raw("k276")}
       </Button>
     </div>
   );
@@ -123,6 +123,7 @@ export function RoomMembersDialog({
   /** true = แค่เลือกเข้า draft ของหน้าต่างตั้งค่าห้อง (ยังไม่บันทึก) — ปุ่มเป็น "ตกลง" และยังไม่แจ้งเตือนคนที่ถูกเพิ่ม */
   staged?: boolean;
 }) {
+  const tx = useFeedUiTx();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   // Reactive roster — see RoomMembersSummaryCard for why. Until the real
   // directory has loaded, the store still holds the demo seed (usr-01..15,
@@ -212,7 +213,7 @@ export function RoomMembersDialog({
     const nameEtc: ColumnDef<MemberRow>[] = [
       {
         accessorKey: "name",
-        header: "ชื่อ",
+        header: tx.raw("k259"),
         cell: ({ row }) => (
           <div className="flex items-center gap-2.5 min-w-0">
             <Avatar className="h-8 w-8 shrink-0">
@@ -226,9 +227,7 @@ export function RoomMembersDialog({
                     the committed visibility (not the editable draft) is the
                     only place to read it from here. */}
                 {!editable && topic.visibility?.exemptUserIds?.includes(row.original.id) && (
-                  <span className="shrink-0 text-[10px] font-medium text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-1.5 py-0.5">
-                    ยกเว้นส่ง
-                  </span>
+                  <span className="shrink-0 text-[10px] font-medium text-[var(--ink-soft)] bg-[var(--bg-soft)] rounded-full px-1.5 py-0.5">{tx.raw("k277")}</span>
                 )}
               </p>
               <p className="text-xs text-[var(--ink-soft)] truncate">{emailLabel(row.original.email)}</p>
@@ -236,8 +235,8 @@ export function RoomMembersDialog({
           </div>
         ),
       },
-      { id: "department", accessorKey: "departmentName", header: "แผนก" },
-      { id: "role", accessorKey: "role", header: "ตำแหน่ง", enableSorting: false },
+      { id: "department", accessorKey: "departmentName", header: tx.raw("k278") },
+      { id: "role", accessorKey: "role", header: tx.raw("k279"), enableSorting: false },
     ];
     if (!editable) return nameEtc;
     const selectCol: ColumnDef<MemberRow> = {
@@ -270,14 +269,14 @@ export function RoomMembersDialog({
                 return next;
               })
             }
-            aria-label={`เลือก ${row.original.name}`}
+            aria-label={tx("k280", { p0: String(row.original.name) })}
           />
         );
       },
     };
     const exemptCol: ColumnDef<MemberRow> = {
       id: "exempt",
-      header: "ยกเว้นส่ง",
+      header: tx.raw("k277"),
       enableSorting: false,
       cell: ({ row }) => {
         const id = row.original.id;
@@ -286,7 +285,7 @@ export function RoomMembersDialog({
           <Checkbox
             checked={exempt.has(id)}
             disabled={!isMember}
-            title={isMember ? "อยู่ในห้องได้ แต่ไม่ถูกนับในสถิติตรงเวลา/สาย/ไม่ส่ง" : "ต้องเป็นสมาชิกก่อนถึงจะยกเว้นได้"}
+            title={isMember ? tx.raw("k281") : tx.raw("k282")}
             onCheckedChange={() =>
               setExempt((prev) => {
                 const next = new Set(prev);
@@ -295,7 +294,7 @@ export function RoomMembersDialog({
                 return next;
               })
             }
-            aria-label={`ยกเว้น ${row.original.name} จากการส่งรายงาน`}
+            aria-label={tx("k283", { p0: String(row.original.name) })}
           />
         );
       },
@@ -348,23 +347,23 @@ export function RoomMembersDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[85vh] max-sm:!inset-0 max-sm:!top-0 max-sm:!left-0 max-sm:!h-full max-sm:!max-h-full max-sm:!w-full max-sm:!max-w-full max-sm:!translate-x-0 max-sm:!translate-y-0 max-sm:!rounded-none flex flex-col gap-0 p-0 overflow-hidden">
         <DialogHeader className="p-4 pb-3 border-b border-[var(--line)] gap-3">
-          <DialogTitle>สมาชิกทั้งหมด ({employeesLoaded ? rows.length : "…"})</DialogTitle>
+          <DialogTitle>{tx.raw("k284")}{employeesLoaded ? rows.length : "…"})</DialogTitle>
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--ink-soft)]" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="ค้นหาชื่อ, อีเมล, ตำแหน่ง..."
+                placeholder={tx.raw("k285")}
                 className="pl-8"
               />
             </div>
             <Select value={deptFilter} onValueChange={(v) => v && setDeptFilter(v)}>
               <SelectTrigger className="w-full sm:w-44">
-                <SelectValue>{deptFilter === "all" ? "ทุกแผนก" : getDepartment(deptFilter)?.name}</SelectValue>
+                <SelectValue>{deptFilter === "all" ? tx.raw("k286") : getDepartment(deptFilter)?.name}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">ทุกแผนก</SelectItem>
+                <SelectItem value="all">{tx.raw("k286")}</SelectItem>
                 {departments.map((d) => (
                   <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                 ))}
@@ -414,15 +413,11 @@ export function RoomMembersDialog({
             <TableBody>
               {!employeesLoaded ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="text-center text-sm text-[var(--ink-soft)] py-8">
-                    กำลังโหลดรายชื่อพนักงาน…
-                  </TableCell>
+                  <TableCell colSpan={columns.length} className="text-center text-sm text-[var(--ink-soft)] py-8">{tx.raw("k287")}</TableCell>
                 </TableRow>
               ) : table.getRowModel().rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="text-center text-sm text-[var(--ink-soft)] py-8">
-                    ไม่พบคนที่ค้นหา
-                  </TableCell>
+                  <TableCell colSpan={columns.length} className="text-center text-sm text-[var(--ink-soft)] py-8">{tx.raw("k288")}</TableCell>
                 </TableRow>
               ) : (
                 table.getRowModel().rows.map((row) => (
@@ -439,15 +434,15 @@ export function RoomMembersDialog({
 
         <DialogFooter className="!mx-0 !mb-0 rounded-b-none justify-between sm:justify-between items-center">
           <p className="text-sm text-[var(--ink-soft)]">
-            {!employeesLoaded ? "กำลังโหลด…" : editable ? `เลือกแล้ว ${selectedCount} คน` : `ทั้งหมด ${filteredRows.length} คน`}
+            {!employeesLoaded ? tx.raw("k289") : editable ? tx("k290", { p0: String(selectedCount) }) : tx("k291", { p0: String(filteredRows.length) })}
           </p>
           {editable ? (
             <div className="flex gap-2">
-              <Button data-tour="member-dialog-close" variant="outline" onClick={() => onOpenChange(false)}>ยกเลิก</Button>
-              <Button onClick={handleSave} disabled={!canSave}>{staged ? "ตกลง" : "บันทึก"}</Button>
+              <Button data-tour="member-dialog-close" variant="outline" onClick={() => onOpenChange(false)}>{tx.raw("k139")}</Button>
+              <Button onClick={handleSave} disabled={!canSave}>{staged ? tx.raw("k292") : tx.raw("k141")}</Button>
             </div>
           ) : (
-            <Button data-tour="member-dialog-close" variant="outline" onClick={() => onOpenChange(false)}>ปิด</Button>
+            <Button data-tour="member-dialog-close" variant="outline" onClick={() => onOpenChange(false)}>{tx.raw("k197")}</Button>
           )}
         </DialogFooter>
       </DialogContent>

@@ -46,6 +46,8 @@ import { toast } from "sonner";
 import { ArrowLeft, AtSign, BarChart3, Check, CheckCircle2, ChevronDown, ChevronRight, Clock, FolderHeart, FolderOpen, Hash, Lock, MessageSquareText, NotebookPen, Pin, Search, Settings, TriangleAlert, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/modules/report_task/components/ui/avatar";
 import { overlayHistoryState, pushUrlAfterOverlays } from "@/lib/back-to-close";
+import { useFeedUiTx } from "@/lib/area-tx/feed-ui";
+import { labelIn } from "@/lib/area-tx/labels";
 
 // Beyond this many pinned posts, the rest move into the "+N เพิ่มเติม"
 // popover instead of forcing the bar to scroll horizontally.
@@ -62,7 +64,7 @@ function scrollToPost(postId: string) {
   document.getElementById(`report-post-${postId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-function pinnedChip(p: ReportPost, onUnpin: (id: string) => void) {
+function pinnedChip(p: ReportPost, onUnpin: (id: string) => void, en: boolean) {
   return (
     <span
       key={p.id}
@@ -73,8 +75,8 @@ function pinnedChip(p: ReportPost, onUnpin: (id: string) => void) {
       </button>
       <button
         onClick={() => onUnpin(p.id)}
-        aria-label={`เลิกปักหมุด ${p.title}`}
-        title="เลิกปักหมุด"
+        aria-label={`${labelIn("เลิกปักหมุด", en)} ${p.title}`}
+        title={labelIn("เลิกปักหมุด", en)}
         className="shrink-0 h-3.5 w-3.5 rounded-full flex items-center justify-center text-[var(--brand-green-dark)]/60 hover:text-[var(--brand-green-dark)] hover:bg-white/60"
       >
         <X className="h-2.5 w-2.5" />
@@ -178,6 +180,7 @@ function ReportFeedSkeleton() {
 }
 
 function ReportFeedPageInner() {
+  const tx = useFeedUiTx();
   const topics = useReportFeedStore((s) => s.topics);
   const posts = useReportFeedStore((s) => s.posts);
   const submitterGroups = useReportFeedStore((s) => s.submitterGroups);
@@ -451,11 +454,11 @@ function ReportFeedPageInner() {
   // bar matches the highlighted row in the sidebar no matter where you are.
   // The ☰ trigger (mobile only) keeps its top-left spot to the left of it.
   const activeViewLabel = showAllPosts
-    ? "โพสต์ทั้งหมด"
+    ? tx.raw("k1")
     : showPending
-      ? "รอฉันส่ง"
+      ? tx.raw("k2")
       : showMentions
-        ? "กล่าวถึงฉัน"
+        ? tx.raw("k3")
         : activeTopic?.name ?? "";
   const exemptions = useReportComplianceExemptions();
   // "ที่ฉันต้องส่ง" — same pendingToday() the sidebar badge counts, filtered
@@ -506,7 +509,7 @@ function ReportFeedPageInner() {
   // กดชื่อห้องบนการ์ด: ห้องที่ไม่ได้อยู่เปิดไม่ได้ — บอกตรง ๆ แทนการเด้งไปห้องแรกเงียบ ๆ
   const jumpFromMention = (topicId: string) => {
     if (visibleTopics.some((t) => t.id === topicId)) selectView(topicId);
-    else toast.info("คุณไม่ได้อยู่ในห้องนี้ — เห็นเฉพาะโพสต์ที่แท็กคุณ");
+    else toast.info(tx.raw("k4"));
   };
   // Badge counts for the "มุมมอง" switcher (ReportViewSwitcher) — same
   // formulas the old sidebar "ภาพรวม" block used, computed here now that the
@@ -583,7 +586,7 @@ function ReportFeedPageInner() {
                 e.stopPropagation();
                 toast.dismiss(id);
               }}
-              aria-label="ปิด"
+              aria-label={tx.raw("k5")}
               className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-[var(--ink-soft)] transition-colors hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
             >
               <X className="h-3 w-3" />
@@ -593,21 +596,16 @@ function ReportFeedPageInner() {
                 <TriangleAlert className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--ink)]">ยังไม่ได้ส่งรอบนี้</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-soft)]">
-                  ห้อง &quot;{entry.topicName}&quot; · รอบ &quot;{entry.roundLabel}&quot; ปิดรอบไปแล้วตั้งแต่ {entry.roundTime}
-                  <br />
-                  ส่งตอนนี้จะถูกนับว่า <b className="font-semibold text-[var(--chart-red)]">ส่งย้อนหลัง = สาย</b> — แตะเพื่อไปห้องนี้
-                </p>
+                <p className="text-sm font-semibold text-[var(--ink)]">{tx.raw("k6")}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[var(--ink-soft)]">{tx.raw("k7")}{entry.topicName}{tx.raw("k8")}{entry.roundLabel}{tx.raw("k9")}{entry.roundTime}
+                  <br />{tx.raw("k10")}<b className="font-semibold text-[var(--chart-red)]">{tx.raw("k11")}</b>{tx.raw("k12")}</p>
               </div>
             </div>
             <label
               className="mt-2 flex cursor-pointer items-center gap-1.5 pl-[42px] text-xs text-[var(--ink-soft)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <input type="checkbox" className="h-3.5 w-3.5" onChange={(e) => { dontShowAgain = e.target.checked; }} />
-              ไม่ต้องแสดงอีก (รอบนี้/วันนี้)
-            </label>
+              <input type="checkbox" className="h-3.5 w-3.5" onChange={(e) => { dontShowAgain = e.target.checked; }} />{tx.raw("k13")}</label>
           </div>
         ),
         {
@@ -630,7 +628,7 @@ function ReportFeedPageInner() {
           type="button"
           onClick={() => selectView(lastRoomId)}
           className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium text-[var(--ink-soft)] transition-colors hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]"
-          title={`กลับไป # ${backRoomName}`}
+          title={tx("k14", { p0: String(backRoomName) })}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden md:inline max-w-[120px] truncate">{backRoomName}</span>
@@ -831,7 +829,7 @@ function ReportFeedPageInner() {
       const required = requiredOf(a!);
       return [
         {
-          text: `${a!.time}–${b!.time} น.${required > 0 ? ` · แนบอย่างน้อย ${required} รูป` : ""}`,
+          text: tx("k15", { p0: String(a!.time), p1: String(b!.time), p2: String(required > 0 ? tx("k16", { p0: String(required) }) : "") }),
           active: !!active,
           status: worseStatus(statusOf(a!), statusOf(b!)),
         },
@@ -854,7 +852,7 @@ function ReportFeedPageInner() {
       // ("มันเยอะไปมันรก"). Real, longer labels still show.
       const label = c.label.trim().length > 2 ? c.label.trim() : null;
       return {
-        text: `${label ? `${label} ` : ""}${c.time} น.${required > 0 ? ` · แนบอย่างน้อย ${required} รูป` : ""}`,
+        text: tx("k17", { p0: String(label ? `${label} ` : ""), p1: String(c.time), p2: String(required > 0 ? tx("k16", { p0: String(required) }) : "") }),
         active: active?.id === c.id,
         status: statusOf(c),
       };
@@ -948,7 +946,7 @@ function ReportFeedPageInner() {
                                 )}
                               >
                                 <Clock className="h-3 w-3" />
-                                <span className="@max-[720px]/roomhead:hidden">เวลาส่ง</span>
+                                <span className="@max-[720px]/roomhead:hidden">{tx.raw("k18")}</span>
                                 <ChevronDown className="h-3 w-3" />
                               </button>
                             }
@@ -967,9 +965,7 @@ function ReportFeedPageInner() {
                                 never claims a status that isn't theirs to
                                 have. */}
                             <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)] mb-2">
-                              <Clock className="h-3.5 w-3.5 text-[var(--ink-soft)]" />
-                              เวลาส่งวันนี้
-                            </p>
+                              <Clock className="h-3.5 w-3.5 text-[var(--ink-soft)]" />{tx.raw("k19")}</p>
                             <div className="space-y-1.5">
                               {requirementParts.map((r, i) => {
                                 const dotColor =
@@ -981,7 +977,7 @@ function ReportFeedPageInner() {
                                         ? "bg-[var(--brand-green)]"
                                         : "bg-[var(--ink-faint)]";
                                 const statusLabel =
-                                  r.status === "late" ? "ยังไม่ส่ง (เลยกำหนด)" : r.status === "pending" ? "ยังไม่ส่ง" : r.status === "done" ? "ส่งแล้ว" : null;
+                                  r.status === "late" ? tx.raw("k20") : r.status === "pending" ? tx.raw("k21") : r.status === "done" ? tx.raw("k22") : null;
                                 const statusTextColor =
                                   r.status === "late" ? "text-[var(--chart-red)]" : r.status === "pending" ? "text-amber-600" : "text-[var(--brand-green-dark)]";
                                 return (
@@ -1009,7 +1005,7 @@ function ReportFeedPageInner() {
         <button
           type="button"
           onClick={() => setMobileTopicsOpen(true)}
-          aria-label="เปิดรายการห้อง"
+          aria-label={tx.raw("k23")}
           className="relative shrink-0 rounded-full p-2 text-[var(--ink)] transition-colors hover:bg-[var(--bg-soft)] lg:hidden"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -1031,7 +1027,7 @@ function ReportFeedPageInner() {
               <span className="truncate text-[16px] font-semibold lg:text-[15px]">{activeViewLabel}</span>
               {inRoom && <ChevronRight className="h-4 w-4 shrink-0 text-[var(--ink-soft)] lg:hidden" />}
             </span>
-            {inRoom && <span className="text-xs leading-tight text-[var(--ink-soft)] lg:hidden">สมาชิก {topicMembers.length} คน</span>}
+            {inRoom && <span className="text-xs leading-tight text-[var(--ink-soft)] lg:hidden">{tx.raw("k24")}{topicMembers.length}{tx.raw("k25")}</span>}
           </button>
         )}
         {inRoom && (
@@ -1041,7 +1037,7 @@ function ReportFeedPageInner() {
               setActiveTab("posts");
               setMobileFilterOpen(true);
             }}
-            aria-label="ค้นหาและกรองโพสต์"
+            aria-label={tx.raw("k26")}
             className="relative shrink-0 rounded-full p-2 text-[var(--ink)] transition-colors hover:bg-[var(--bg-soft)] lg:hidden"
           >
             <Search className="h-5 w-5" />
@@ -1055,7 +1051,7 @@ function ReportFeedPageInner() {
           // ให้แถวเลื่อนข้างได้ แทนที่จะล้นไปทับปุ่ม 🐛/🔔/ออกจากระบบทางขวา ("มันซ้อนกันมั่วซั่วเลยแบบย่อขนาดจอ" 19/10/2569)
           <div className="@container/roomhead hidden min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] lg:flex [&::-webkit-scrollbar]:hidden">
             <span className="h-5 w-px shrink-0 bg-[var(--line)]" aria-hidden />
-            <div role="tablist" aria-label="ส่วนของหัวข้อ" className="flex shrink-0 items-center gap-0.5">
+            <div role="tablist" aria-label={tx.raw("k27")} className="flex shrink-0 items-center gap-0.5">
               {topicTabs.map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -1066,14 +1062,14 @@ function ReportFeedPageInner() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveTab(t.id)}
-                    title={t.label}
+                    title={tx.label(t.label)}
                     className={cn(
                       "flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium transition-colors",
                       active ? "bg-[#dde3eb] text-[var(--ink)]" : "text-[var(--ink-soft)] hover:bg-[#e9edf2] hover:text-[var(--ink)]"
                     )}
                   >
                     <Icon className="h-4 w-4" />
-                    <span className="hidden xl:inline">{t.label}</span>
+                    <span className="hidden xl:inline">{tx.label(t.label)}</span>
                     {count != null && count > 0 && <span className="tabular-nums text-[11px] text-[var(--ink-soft)]">{count > 99 ? "99+" : count}</span>}
                   </button>
                 );
@@ -1085,7 +1081,7 @@ function ReportFeedPageInner() {
               data-tour="member-count"
               onClick={() => openMembers()}
               className="flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs tabular-nums text-[var(--ink-soft)] transition-colors hover:bg-[#e9edf2] hover:text-[var(--ink)]"
-              title={canManageMembers ? "จัดการสมาชิกในหัวข้อนี้" : "ดูรายชื่อสมาชิกในหัวข้อนี้"}
+              title={canManageMembers ? tx.raw("k28") : tx.raw("k29")}
             >
               {activeTopic.visibility?.managerOnly && <Lock className="h-3.5 w-3.5" />}
               <Users className="h-3.5 w-3.5" />
@@ -1114,8 +1110,8 @@ function ReportFeedPageInner() {
             {canEditReportTopic(activeTopic.visibility, viewingAsUserId) && (
               <button
                 onClick={() => setRoomSettingsOpen(true)}
-                aria-label="ตั้งค่าห้อง"
-                title="ตั้งค่าห้อง"
+                aria-label={tx.raw("k30")}
+                title={tx.raw("k30")}
                 className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "h-8 w-8 shrink-0")}
               >
                 <Settings className="h-4 w-4 text-[var(--ink-soft)]" />
@@ -1157,7 +1153,7 @@ function ReportFeedPageInner() {
           className="p-0 data-[side=left]:top-0 data-[side=left]:bottom-[68px]! data-[side=left]:h-auto data-[side=left]:w-full data-[side=left]:sm:max-w-none data-[side=left]:border-r-0 data-[side=left]:shadow-none flex flex-col"
         >
           <SheetHeader className="px-4 py-3 border-b border-[var(--line)]/60">
-            <SheetTitle>หัวข้อทั้งหมด</SheetTitle>
+            <SheetTitle>{tx.raw("k31")}</SheetTitle>
           </SheetHeader>
           <div className="flex-1 min-h-0">
             <TopicSidebar
@@ -1197,14 +1193,12 @@ function ReportFeedPageInner() {
           <button
             type="button"
             onClick={() => setSidebarCollapsed(false)}
-            title="เปิดหัวข้อ"
-            aria-label="เปิดหัวข้อ"
+            title={tx.raw("k32")}
+            aria-label={tx.raw("k32")}
             className="group absolute left-0 top-1/2 z-10 hidden -translate-y-1/2 items-center gap-1.5 overflow-hidden rounded-r-[22px] border border-l-0 border-[var(--line)] bg-white py-2 pl-2.5 pr-2.5 text-sm font-bold text-[var(--brand-green-dark)] shadow-[2px_0_8px_rgba(0,0,0,0.08)] transition-all duration-200 hover:bg-[var(--accent)] hover:pr-3.5 lg:flex"
           >
             <ChevronRight className="h-4 w-4 shrink-0" />
-            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:max-w-[56px] group-hover:opacity-100">
-              หัวข้อ
-            </span>
+            <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:max-w-[56px] group-hover:opacity-100">{tx.raw("k33")}</span>
           </button>
         ) : (
           <div className="hidden lg:flex lg:shrink-0 lg:border-r lg:border-[var(--line)]">
@@ -1284,11 +1278,11 @@ function ReportFeedPageInner() {
               <ReportAllPostsFeed
                 topics={mentionTopics}
                 posts={mentionPosts}
-                title="กล่าวถึงฉัน"
-                description="ทุกโพสต์และความคิดเห็นที่มีคนแท็กคุณ เรียงตามเวลา ล่าสุดอยู่ล่างสุด"
+                title={tx.raw("k3")}
+                description={tx.raw("k34")}
                 icon={AtSign}
-                emptyTitle="ยังไม่มีใครกล่าวถึงคุณ"
-                emptyDescription="โพสต์หรือความคิดเห็นที่แท็กคุณด้วย @ จะขึ้นที่นี่"
+                emptyTitle={tx.raw("k35")}
+                emptyDescription={tx.raw("k36")}
                 onJumpToTopic={jumpFromMention}
                 onOpenTask={setOpenTaskId}
                 showFilters={false}
@@ -1305,7 +1299,7 @@ function ReportFeedPageInner() {
                 <Dialog open={membersDialogOpen} onOpenChange={setMembersDialogOpen}>
                   <DialogContent className="p-0 gap-0 sm:max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden">
                     <DialogHeader className="px-5 py-3.5 border-b border-[var(--line)]">
-                      <DialogTitle className="truncate">ใครเห็นห้อง &quot;{activeTopic.name}&quot;</DialogTitle>
+                      <DialogTitle className="truncate">{tx.raw("k37")}{activeTopic.name}&quot;</DialogTitle>
                     </DialogHeader>
                     <div className="flex-1 overflow-y-auto px-5 py-4" data-testid="room-access-view">
                       <RoomAccessPanel topic={activeTopic} apply={() => {}} staged viewingAsUserId={viewingAsUserId} hideTitle readOnly />
@@ -1325,14 +1319,12 @@ function ReportFeedPageInner() {
                         return (
                           <>
                             <Icon className="h-4 w-4 text-[var(--ink-soft)]" />
-                            {t?.label}
+                            {tx.label(t?.label)}
                           </>
                         );
                       })()}
                     </span>
-                    <button type="button" onClick={() => setActiveTab("posts")} className="text-sm font-medium text-[var(--brand-green-dark)]">
-                      กลับไปที่โพสต์
-                    </button>
+                    <button type="button" onClick={() => setActiveTab("posts")} className="text-sm font-medium text-[var(--brand-green-dark)]">{tx.raw("k38")}</button>
                   </div>
                 )}
                 {/* Active-filter chips — only when something's actually
@@ -1361,10 +1353,10 @@ function ReportFeedPageInner() {
                         row below already ends with its own "ล้างตัวกรอง (N)"
                         button, so this was a redundant second copy anyway. */}
                     <SheetHeader className="pb-2 pr-11">
-                      <SheetTitle>กรองโพสต์</SheetTitle>
+                      <SheetTitle>{tx.raw("k39")}</SheetTitle>
                     </SheetHeader>
                     <div className="px-4 pb-4">
-                      <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">แสดงเฉพาะ</p>
+                      <p className="mb-2 px-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k40")}</p>
                       <PostFilterBar
                         filters={filters}
                         onChange={setFilters}
@@ -1377,9 +1369,7 @@ function ReportFeedPageInner() {
                       <Button
                         className="h-[46px] w-full bg-[var(--brand-green)] hover:bg-[var(--brand-green-dark)] text-[var(--ink)] hover:text-white"
                         onClick={() => setMobileFilterOpen(false)}
-                      >
-                        แสดง {filteredTopicPosts.length} โพสต์
-                      </Button>
+                      >{tx.raw("k41")}{filteredTopicPosts.length}{tx.raw("k42")}</Button>
                     </SheetFooter>
                   </SheetContent>
                 </Sheet>
@@ -1408,9 +1398,7 @@ function ReportFeedPageInner() {
                           className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--line)] py-3 text-sm font-medium"
                         >
                           {activeTopic.visibility?.managerOnly && <Lock className="h-4 w-4" />}
-                          <Users className="h-4 w-4" />
-                          สมาชิก {topicMembers.length} คน
-                        </button>
+                          <Users className="h-4 w-4" />{tx.raw("k24")}{topicMembers.length}{tx.raw("k25")}</button>
                         {canEditReportTopic(activeTopic.visibility, viewingAsUserId) && (
                           <button
                             type="button"
@@ -1420,14 +1408,12 @@ function ReportFeedPageInner() {
                             }}
                             className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--line)] py-3 text-sm font-medium"
                           >
-                            <Settings className="h-4 w-4" />
-                            ตั้งค่าห้อง
-                          </button>
+                            <Settings className="h-4 w-4" />{tx.raw("k30")}</button>
                         )}
                       </div>
 
                       <div className="flex flex-col gap-1">
-                        <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">ในห้องนี้</p>
+                        <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k43")}</p>
                         {topicTabs.map((t) => {
                           const Icon = t.icon;
                           const count = tabCounts[t.id];
@@ -1445,7 +1431,7 @@ function ReportFeedPageInner() {
                               )}
                             >
                               <Icon className="h-5 w-5 text-[var(--ink-soft)]" />
-                              <span className="flex-1">{t.label}</span>
+                              <span className="flex-1">{tx.label(t.label)}</span>
                               {count != null && count > 0 && <span className="text-sm tabular-nums text-[var(--ink-soft)]">{count > 99 ? "99+" : count}</span>}
                             </button>
                           );
@@ -1455,9 +1441,7 @@ function ReportFeedPageInner() {
                       {requirementParts.length > 0 && (
                         <div className="flex flex-col gap-2">
                           <p className="flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">
-                            <Clock className="h-3.5 w-3.5" />
-                            เวลาส่งวันนี้
-                          </p>
+                            <Clock className="h-3.5 w-3.5" />{tx.raw("k19")}</p>
                           <div className="flex flex-col gap-2 rounded-xl border border-[var(--line)] px-3 py-3">
                             {requirementParts.map((r, i) => (
                               <div key={i} className="flex items-center gap-2">
@@ -1482,7 +1466,7 @@ function ReportFeedPageInner() {
                                       r.status === "late" ? "text-[var(--chart-red)]" : r.status === "pending" ? "text-amber-600" : "text-[var(--brand-green-dark)]"
                                     )}
                                   >
-                                    {r.status === "late" ? "เลยกำหนด" : r.status === "pending" ? "ยังไม่ส่ง" : "ส่งแล้ว"}
+                                    {r.status === "late" ? tx.raw("k44") : r.status === "pending" ? tx.raw("k21") : tx.raw("k22")}
                                   </span>
                                 )}
                               </div>
@@ -1492,7 +1476,7 @@ function ReportFeedPageInner() {
                       )}
 
                       <div className="flex items-center justify-between gap-2">
-                        <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">ดูรวมทุกห้อง</p>
+                        <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-faint)]">{tx.raw("k45")}</p>
                         <ReportViewSwitcher
                           activeId={activeId}
                           onSelect={(id) => {
@@ -1521,22 +1505,21 @@ function ReportFeedPageInner() {
                     {pinnedPosts.length > 0 && (
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Pin className="h-3 w-3 shrink-0 text-[var(--brand-green-dark)]" />
-                        {pinnedPosts.slice(0, PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin))}
+                        {pinnedPosts.slice(0, PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin, tx.en))}
                         {pinnedPosts.length > PIN_CHIP_LIMIT && (
                           <Popover>
                             <PopoverTrigger
                               render={
                                 <button
                                   className="shrink-0 text-xs font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] rounded-full border border-[var(--line)] px-2 py-0.5 hover:bg-[var(--bg-soft)] transition-colors"
-                                  title="โพสต์ที่ปักหมุดเพิ่มเติม"
+                                  title={tx.raw("k46")}
                                 >
-                                  +{pinnedPosts.length - PIN_CHIP_LIMIT} เพิ่มเติม
-                                </button>
+                                  +{pinnedPosts.length - PIN_CHIP_LIMIT}{tx.raw("k47")}</button>
                               }
                             />
                             <PopoverContent align="start" className="w-auto max-w-xs p-2">
                               <div className="flex flex-col gap-1">
-                                {pinnedPosts.slice(PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin))}
+                                {pinnedPosts.slice(PIN_CHIP_LIMIT).map((p) => pinnedChip(p, togglePin, tx.en))}
                               </div>
                             </PopoverContent>
                           </Popover>
@@ -1552,10 +1535,8 @@ function ReportFeedPageInner() {
                 <>
                   {filteredTopicPosts.length === 0 && topicPosts.length > 0 ? (
                     <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center px-6 bg-[var(--bg-soft)]">
-                      <p className="text-sm font-semibold">ไม่พบโพสต์ตามตัวกรองนี้</p>
-                      <Button variant="outline" size="sm" onClick={() => setFilters(emptyPostFilters)}>
-                        ล้างทั้งหมด
-                      </Button>
+                      <p className="text-sm font-semibold">{tx.raw("k48")}</p>
+                      <Button variant="outline" size="sm" onClick={() => setFilters(emptyPostFilters)}>{tx.raw("k49")}</Button>
                     </div>
                   ) : isOpenchatTopic(activeTopic) ? (
                     /* Openchat rooms carry their own composer built into the
@@ -1631,7 +1612,7 @@ function ReportFeedPageInner() {
           ) : (
             <div className="flex-1 bg-white flex flex-col items-center justify-center gap-2 text-[var(--ink-soft)]">
               <MessageSquareText className="h-8 w-8" />
-              <p className="text-sm">ยังไม่มีหัวข้อ — กด + ทางซ้ายเพื่อเริ่มต้น</p>
+              <p className="text-sm">{tx.raw("k50")}</p>
             </div>
           )}
           </div>
@@ -1657,6 +1638,7 @@ function PendingTopicsPanel({
    * + back button share this one title row instead of a separate line above it. */
   headerRight?: React.ReactNode;
 }) {
+  const tx = useFeedUiTx();
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <div className="shrink-0 px-3 sm:px-5 pt-3.5 pb-2.5 flex items-center gap-2 border-b border-[var(--line)]/60">
@@ -1664,8 +1646,8 @@ function PendingTopicsPanel({
           <Clock className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] sm:text-[16px] font-semibold leading-tight truncate">รอฉันส่ง</h2>
-          <p className="hidden sm:block text-xs text-[var(--ink-soft)] leading-tight truncate">ห้องที่คุณยังไม่ได้โพสต์รายงานวันนี้</p>
+          <h2 className="text-[15px] sm:text-[16px] font-semibold leading-tight truncate">{tx.raw("k2")}</h2>
+          <p className="hidden sm:block text-xs text-[var(--ink-soft)] leading-tight truncate">{tx.raw("k51")}</p>
         </div>
         {headerRight && <div className="shrink-0 flex items-center gap-1">{headerRight}</div>}
       </div>
@@ -1675,8 +1657,8 @@ function PendingTopicsPanel({
             <Check className="h-6 w-6 text-[var(--brand-green-dark)]" />
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-semibold">ส่งครบทุกห้องแล้ววันนี้</p>
-            <p className="text-xs text-[var(--ink-soft)]">ไม่มีห้องที่ต้องส่งรายงานเพิ่มแล้ว</p>
+            <p className="text-sm font-semibold">{tx.raw("k52")}</p>
+            <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k53")}</p>
           </div>
         </div>
       ) : (
@@ -1697,10 +1679,10 @@ function PendingTopicsPanel({
                 <p className="text-sm font-medium truncate">{e.topicName}</p>
                 <p className="text-xs text-[var(--ink-soft)] truncate">
                   {/* 1 รอบ (ห้องเก่า/ห้องรอบเดียว) → ข้อความเดิมเป๊ะ. 2+ รอบ → บอกว่ารอบไหนบ้าง แทนคำว่า "ยังไม่ได้ส่งวันนี้" เฉยๆ ที่จะกำกวมว่านับกี่รอบ */}
-                  {e.roundLabels.length > 1 ? `ยังไม่ได้ส่ง: ${e.roundLabels.join(", ")}` : "ยังไม่ได้ส่งวันนี้"}
+                  {e.roundLabels.length > 1 ? tx("k54", { p0: String(e.roundLabels.join(", ")) }) : tx.raw("k55")}
                 </p>
               </div>
-              <span className="shrink-0 text-xs font-medium text-[var(--brand-green-dark)]">ไปที่ห้องนี้ →</span>
+              <span className="shrink-0 text-xs font-medium text-[var(--brand-green-dark)]">{tx.raw("k56")}</span>
             </button>
           ))}
         </div>
@@ -1734,6 +1716,7 @@ function TodayStatusPanel({
    * ย้อนกลับ"). */
   onClose: () => void;
 }) {
+  const tx = useFeedUiTx();
   const meta = todayStatusMeta[status];
   const Icon = meta.icon;
   const byTopic = useMemo(() => {
@@ -1752,8 +1735,8 @@ function TodayStatusPanel({
       <div className={cn("shrink-0 px-3 pt-3.5 pb-2.5 flex items-center gap-2.5 border-b border-[var(--line)]/60")}>
         <button
           onClick={onClose}
-          aria-label="ย้อนกลับ"
-          title="ย้อนกลับ"
+          aria-label={tx.raw("k57")}
+          title={tx.raw("k57")}
           className="shrink-0 h-8 w-8 flex items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -1762,14 +1745,13 @@ function TodayStatusPanel({
           <Icon className="h-4 w-4" />
         </span>
         <div>
-          <h2 className="text-[16px] font-semibold leading-tight">{meta.title}</h2>
+          <h2 className="text-[16px] font-semibold leading-tight">{tx.label(meta.title)}</h2>
           <p className="text-xs text-[var(--ink-soft)] leading-tight">
             {/* Phase 1.1: entries.length is per (person, round) — a room with
                 2 rounds counts the same person twice. Say "รายการ" (items),
                 not "คน" (people), whenever that's not the same number, so
                 "4 รายการ" for 2 people × 2 rounds doesn't read as 4 people. */}
-            {uniquePeopleCount === entries.length ? `${entries.length} คน` : `${entries.length} รายการ (${uniquePeopleCount} คน)`} — ในห้องนี้
-          </p>
+            {uniquePeopleCount === entries.length ? tx("k58", { p0: String(entries.length) }) : tx("k59", { p0: String(entries.length), p1: String(uniquePeopleCount) })}{tx.raw("k60")}</p>
         </div>
       </div>
       {entries.length === 0 ? (
@@ -1777,7 +1759,7 @@ function TodayStatusPanel({
           <div className={cn("h-14 w-14 rounded-full flex items-center justify-center", meta.iconBg)} style={{ color: meta.iconColor }}>
             <Icon className="h-6 w-6" />
           </div>
-          <p className="text-sm font-semibold">{meta.empty}</p>
+          <p className="text-sm font-semibold">{tx.label(meta.empty)}</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto bg-[var(--bg-soft)] p-5 space-y-4">
@@ -1789,7 +1771,7 @@ function TodayStatusPanel({
               >
                 <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: group.topicColor }} aria-hidden />
                 <span className="flex-1 text-xs font-semibold truncate">{group.topicName}</span>
-                <span className="shrink-0 text-[11px] font-medium text-[var(--brand-green-dark)]">ไปที่ห้องนี้ →</span>
+                <span className="shrink-0 text-[11px] font-medium text-[var(--brand-green-dark)]">{tx.raw("k56")}</span>
               </button>
               <div className="divide-y divide-[var(--line)]">
                 {group.rows.map((r) => (

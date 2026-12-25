@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { EXTERNAL_APP_GROUPS, appKey, appsInGroup, type ExternalAppGroup } from "@/lib/external-apps";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 /**
  * รายการเว็บภายนอกของการ์ด "งานขาย" / "การตลาด" ในหน้าหลัก (แยกจากการ์ด "ขาย & การตลาด" เดิม)
@@ -12,6 +13,7 @@ import { EXTERNAL_APP_GROUPS, appKey, appsInGroup, type ExternalAppGroup } from 
  * ของ scaffold ซ้อนเข้าไปอีกจะได้แถบบนสองชั้น — วางแบบเดียวกับหน้าโฮมแทน
  */
 export function ExternalAppList({ group }: { group: ExternalAppGroup }) {
+  const tx = useOfficeUiTx();
   const info = EXTERNAL_APP_GROUPS[group];
 
   return (
@@ -20,13 +22,11 @@ export function ExternalAppList({ group }: { group: ExternalAppGroup }) {
         href="/"
         className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-(--ink-soft) transition-colors hover:bg-(--bg) hover:text-(--ink)"
       >
-        <ArrowLeft className="h-4 w-4" />
-        หน้าหลัก
-      </Link>
+        <ArrowLeft className="h-4 w-4" />{tx.raw("k216")}</Link>
 
       <header className="mt-4 mb-8 text-center sm:mb-10">
         <h1 className="text-2xl font-semibold text-(--ink)">{info.title}</h1>
-        <p className="mt-1 text-sm text-(--ink-soft)">{info.subtitle} · กดเพื่อเปิดใน SmartBoss</p>
+        <p className="mt-1 text-sm text-(--ink-soft)">{info.subtitle}{tx.raw("k217")}</p>
       </header>
 
       <ul className="grid gap-4 sm:grid-cols-2">

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Loader2, RotateCw } from "lucide-react";
+import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 /** token ล็อกอินอายุ 60 วินาที — หน้าเก่ากว่านี้ (กดย้อนกลับมา / router cache) ต้องขอลิงก์ใหม่ก่อนโหลด */
 const TOKEN_FRESH_MS = 45_000;
@@ -29,6 +30,7 @@ export function EmbeddedApp({
   /** ปุ่มสำรอง — เปิดแท็บใหม่ (route ของ SmartBoss เซ็น token ใหม่ตอนกด) */
   newTabHref: string;
 }) {
+  const tx = useOfficeUiTx();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   // หน้าที่ได้มาจาก cache (กดย้อนกลับมา) อาจมี token หมดอายุแล้ว — ยังไม่โหลดกรอบ ขอหน้าใหม่ก่อน
@@ -46,7 +48,7 @@ export function EmbeddedApp({
         <Link
           href={backHref}
           className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-sm text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
-          aria-label={`กลับไปหน้า ${backLabel}`}
+          aria-label={tx("k211", { p0: String(backLabel) })}
         >
           <ArrowLeft className="h-4 w-4" />
           <span className="hidden sm:inline">{backLabel}</span>
@@ -54,7 +56,7 @@ export function EmbeddedApp({
         <div className="flex min-w-0 flex-1 items-baseline gap-2 px-1">
           <span className="truncate text-sm font-semibold text-(--ink)">{name}</span>
           <span className="hidden truncate text-xs text-(--ink-soft) sm:inline">{host}</span>
-          {(loading || stale) && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin self-center text-(--ink-soft)" aria-label="กำลังโหลด" />}
+          {(loading || stale) && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin self-center text-(--ink-soft)" aria-label={tx.raw("k212")} />}
         </div>
         <button
           type="button"
@@ -64,8 +66,8 @@ export function EmbeddedApp({
             router.refresh();
           }}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
-          aria-label="โหลดใหม่"
-          title="โหลดใหม่"
+          aria-label={tx.raw("k213")}
+          title={tx.raw("k213")}
         >
           <RotateCw className="h-4 w-4" />
         </button>
@@ -75,10 +77,10 @@ export function EmbeddedApp({
           target="_blank"
           rel="noopener noreferrer"
           className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-(--ink-soft) hover:bg-(--bg-soft) hover:text-(--ink)"
-          title="เปิดในแท็บใหม่"
+          title={tx.raw("k214")}
         >
           <ExternalLink className="h-4 w-4" />
-          <span className="hidden sm:inline">เปิดในแท็บใหม่</span>
+          <span className="hidden sm:inline">{tx.raw("k214")}</span>
         </a>
       </div>
       {stale ? (

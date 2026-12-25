@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { categoryLabel, displayCategory, eventDay, isReversalEvent, MANUAL_BONUS_ROW } from "@/lib/performance";
 import type { EventDetail } from "@/lib/performance-details";
 import { formatDate } from "@/modules/hr/lib/labels";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /**
  * "เสียคะแนนเพราะ" แบบกดขยายได้ — กดหมวดไหนเห็นทุกครั้งที่โดนในหมวดนั้น วันไหน เพราะอะไร
@@ -89,6 +90,7 @@ export function ScoreBreakdown({
   /** ปุ่ม "ขอแก้ไข"/สถานะคำขอ ใต้รายการ (event id → ปุ่ม) — หน้า "คะแนนของฉัน" เท่านั้น */
   actions?: Map<string, React.ReactNode>;
 }) {
+  const tx = useMoreUiTx();
   const { reversalOf, matched } = pairReversals(events);
   // คืนคะแนนไปแล้วกี่ครั้งต่อหมวด — หมวดที่ถูกคืนหมด (0 ครั้ง 0 คะแนน) ยังต้องโชว์ ไม่งั้นยื่นคำร้องแล้ว
   // ได้คืน หน้านี้กลับว่างเปล่าเหมือนไม่เคยเกิดอะไร ("คืนคะแนนแล้วหน้านี้ยังไม่ขึ้นว่ามีการแก้ไข")
@@ -113,9 +115,9 @@ export function ScoreBreakdown({
   return (
     <div className="overflow-hidden rounded-xl border border-(--line)">
       <div className="flex items-center gap-3 border-b border-(--line) bg-(--bg-soft) px-4 py-2.5 text-xs font-semibold text-(--ink-soft)">
-        <span className="flex-1">เสียคะแนนเพราะ · กดดูว่าวันไหน</span>
-        <span className="w-16 text-right">ครั้ง</span>
-        <span className="w-14 text-right">คะแนน</span>
+        <span className="flex-1">{tx.raw("k53")}</span>
+        <span className="w-16 text-right">{tx.raw("k54")}</span>
+        <span className="w-14 text-right">{tx.raw("k55")}</span>
       </div>
       {allRows.map((row) => {
         const list = [...(byCategory.get(row.category) ?? [])].sort(
@@ -128,9 +130,7 @@ export function ScoreBreakdown({
               <span className="min-w-0 flex-1">
                 {row.label}
                 {restoredByCategory.get(row.category) ? (
-                  <span className="ml-2 rounded-full bg-(--tone-ok)/10 px-2 py-0.5 text-[11px] font-semibold text-(--tone-ok)">
-                    คืนคะแนนแล้ว {restoredByCategory.get(row.category)} ครั้ง
-                  </span>
+                  <span className="ml-2 rounded-full bg-(--tone-ok)/10 px-2 py-0.5 text-[11px] font-semibold text-(--tone-ok)">{tx.raw("k56")}{restoredByCategory.get(row.category)}{tx.raw("k57")}</span>
                 ) : null}
               </span>
               <span className="w-16 text-right">{row.count}</span>
@@ -140,7 +140,7 @@ export function ScoreBreakdown({
             </summary>
             <ul className="bg-(--bg-soft)/60 pb-1">
               {list.length === 0 && (
-                <li className="px-4 py-2 pl-11 text-xs text-(--ink-soft)">ไม่พบรายการ</li>
+                <li className="px-4 py-2 pl-11 text-xs text-(--ink-soft)">{tx.raw("k58")}</li>
               )}
               {list.map((ev) => {
                 const points = Number(ev.points);
@@ -158,17 +158,14 @@ export function ScoreBreakdown({
                     <span className="w-24 shrink-0 text-(--ink-soft)">{formatDate(workDate)}</span>
                     <span className="min-w-0 flex-1 text-(--ink)">
                       <span className={reversal ? "text-(--ink-soft) line-through" : undefined}>
-                        {ev.note || (points > 0 && row.category !== MANUAL_BONUS_ROW ? "คืนคะแนน" : (detail?.title ?? row.label))}
+                        {ev.note || (points > 0 && row.category !== MANUAL_BONUS_ROW ? tx.raw("k59") : (detail?.title ?? row.label))}
                       </span>
                       {reversal && (
-                        <span className="mt-0.5 block text-xs font-medium text-(--tone-ok)">
-                          คืนคะแนนแล้ว · ไม่นับ{reversal.note ? ` — ${reversal.note}` : ""}
+                        <span className="mt-0.5 block text-xs font-medium text-(--tone-ok)">{tx.raw("k60")}{reversal.note ? ` — ${reversal.note}` : ""}
                         </span>
                       )}
                       {href && (
-                        <Link href={href} className="ml-2 text-xs text-(--app-strong,var(--ink)) hover:underline">
-                          ดู →
-                        </Link>
+                        <Link href={href} className="ml-2 text-xs text-(--app-strong,var(--ink)) hover:underline">{tx.raw("k61")}</Link>
                       )}
                     </span>
                     <span
@@ -210,7 +207,7 @@ export function ScoreBreakdown({
                         ))}
                         {detail.href && (
                           <Link href={detail.href} className="mt-0.5 font-medium text-(--app-strong,var(--ink)) hover:underline">
-                            {detail.hrefLabel ?? "ดู →"}
+                            {detail.hrefLabel ?? tx.raw("k61")}
                           </Link>
                         )}
                       </div>

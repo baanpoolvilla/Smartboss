@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import type { StepAfter } from "@/lib/onboarding/next-step";
+import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 const KEY = "sb-step-now";
 const EVERY_MS = 4_000;
@@ -35,6 +36,7 @@ const write = (id: string | null) => {
  * ปุ่มที่เริ่มข้อมี data-step-go ซึ่งมีเฉพาะบริษัทที่สมัครเอง · บริษัทอื่นไม่มีการเรียกเซิร์ฟเวอร์เลย
  */
 export function StepDoneBar() {
+  const tx = useMoreUiTx();
   const pathname = usePathname();
   const [after, setAfter] = useState<StepAfter | null>(null);
 
@@ -124,10 +126,10 @@ export function StepDoneBar() {
           <div className="min-w-0 flex-1">
             <p className="m-0 text-sm text-(--ink-soft)">{after.message}{next ? ` · ${next.label}` : ""}</p>
             <p className="m-0 text-base font-semibold break-words text-(--ink)" data-testid="step-done-next">
-              {next ? next.title : "ตอนนี้ไม่มีเรื่องที่ต้องทำต่อ"}
+              {next ? next.title : tx.raw("k100")}
             </p>
           </div>
-          <button type="button" onClick={close} aria-label="ปิด" className="-mt-1 -mr-1 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)">
+          <button type="button" onClick={close} aria-label={tx.raw("k94")} className="-mt-1 -mr-1 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-(--ink-soft) hover:bg-(--bg-soft)">
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -138,7 +140,7 @@ export function StepDoneBar() {
           data-testid="step-done-go"
           className="mt-2 flex min-h-11 items-center justify-center rounded-(--radius) bg-(--brand-navy) px-5 text-sm font-semibold text-white hover:brightness-110"
         >
-          {next ? next.text : "กลับหน้าหลัก"}
+          {next ? next.text : tx.raw("k101")}
         </Link>
       </section>
     </div>
