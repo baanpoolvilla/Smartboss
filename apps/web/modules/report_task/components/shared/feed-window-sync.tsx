@@ -51,7 +51,7 @@ let engine: { scope: string; sync: FeedSync } | null = null;
 let active: FeedSync | null = null;
 
 /** ตัวที่ mount อยู่ — เปลี่ยนไปใช้ตัวซิงก์แบบเดิม */
-let useFallback: (() => void) | null = null;
+let switchToFallback: (() => void) | null = null;
 
 function syncFor(scope: string): FeedSync {
   if (engine?.scope !== scope) {
@@ -61,7 +61,7 @@ function syncFor(scope: string): FeedSync {
         const onScreen = active === sync;
         if (engine?.sync === sync) engine = null;
         handOverStore("report-feed", version, slice, onScreen);
-        if (onScreen) useFallback?.();
+        if (onScreen) switchToFallback?.();
       },
     });
     engine = { scope, sync };
@@ -100,7 +100,7 @@ export function FeedWindowSync({ scope, fallback }: { scope: string; fallback: R
     let retry: ReturnType<typeof setTimeout> | null = null;
     const sync = syncFor(scope);
     active = sync;
-    useFallback = () => setUnsupported(true);
+    switchToFallback = () => setUnsupported(true);
     if (!sync.loaded) useReportFeedStore.setState({ loaded: false });
 
     const start = async () => {
@@ -160,7 +160,7 @@ export function FeedWindowSync({ scope, fallback }: { scope: string; fallback: R
       sync.detach();
       if (active === sync) {
         active = null;
-        useFallback = null;
+        switchToFallback = null;
       }
       // โพสต์ย่อห้ามค้างใน store ให้ตัวซิงก์แบบเดิมของหน้าอื่น (ปฏิทิน HR) เห็นว่าเป็นของจริง
       // ส่งมอบแล้ว = ใน store เป็นฟีดเต็ม ตัวแบบเดิมใช้ต่อได้เลย

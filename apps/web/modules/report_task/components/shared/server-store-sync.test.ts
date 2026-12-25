@@ -116,3 +116,15 @@ it("รับช่วงจากตัวซิงก์แบบทีละ�
   sentOnlyMyEdit(puts[0]);
   unmount();
 });
+
+it("รับช่วงแล้วถามของใหม่รอบถัดไปเลย (อาจมีคนบันทึกระหว่างเปลี่ยนตัว)", async () => {
+  const store = create<{ posts: Post[] }>(() => ({ posts: real }));
+  handOverStore("report-feed", 5, { posts: real }, true);
+  server = { posts: [...real, { id: "c", title: "ของคนอื่น" }], version: 6 };
+  ServerStoreSync({ apiKey: "report-feed", store, pollMs: 60_000, select: (s) => ({ posts: s.posts }), apply: (s, slice) => ({ ...s, ...slice }) });
+  const unmount = effects.pop()!() as () => void;
+  await vi.advanceTimersByTimeAsync(4000);
+  expect(gets).toBe(1);
+  expect(store.getState().posts).toHaveLength(3);
+  unmount();
+});

@@ -455,6 +455,8 @@ export function ServerStoreSync<T, S>({
     // (`signalRef`) and pulled as soon as it's safe. `pollMs: false` opts a
     // store out of the fallback poll; realtime signals still apply.
     const signalRef = { current: false };
+    // รับช่วงมาไม่ได้โหลด — อาจมีคนบันทึกระหว่างเปลี่ยนตัว ให้รอบถัดไปดึงเลย
+    if (handover) signalRef.current = true;
     let lastPull = Date.now();
 
     function canPullNow(): boolean {
