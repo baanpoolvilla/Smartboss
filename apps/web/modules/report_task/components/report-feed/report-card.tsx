@@ -101,7 +101,7 @@ import type { Sticker as CompanySticker } from "@/lib/stickers-client";
 import { activeReactionList } from "@/lib/emoji";
 import { toast } from "sonner";
 import { useFeedThumbs } from "@/modules/report_task/components/report-feed/feed-thumbs";
-import { feedImageSrc } from "@/modules/report_task/lib/feed-image";
+import { feedImageSrc, firstScreenRatio } from "@/modules/report_task/lib/feed-image";
 import { clampSections, LONG_POST_BULLET_THRESHOLD } from "@/modules/report_task/lib/clamp-sections";
 import { formatDateTimeFull, formatDateTimeShort } from "@/modules/report_task/lib/format";
 import {
@@ -2638,7 +2638,8 @@ function PostImageThumb({
 }) {
   const tx = useReportFeedTx();
   const thumbs = useFeedThumbs();
-  const [ratio, setRatio] = useState<number | null>(null);
+  // ปิดสวิตช์ = ไม่มีจอแรกในหน้า ได้ null เหมือนเดิม
+  const [ratio, setRatio] = useState<number | null>(() => (thumbs && fitToImage ? firstScreenRatio(feedImageSrc(img.url, thumbs)) : null));
   const [failedThumb, setFailedThumb] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
 
