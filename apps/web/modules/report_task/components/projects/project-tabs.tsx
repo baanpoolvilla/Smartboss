@@ -497,7 +497,7 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       updateProject(project.id, { chatChannelId: channelId });
       toast.success(tx.raw("k190"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : tx.raw("k191"));
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k191"));
     } finally {
       setBusy(false);
     }
@@ -511,7 +511,7 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       setMsgs((m) => [...(m ?? []), message]);
     } catch (err) {
       setText(body);
-      toast.error(err instanceof Error ? err.message : tx.raw("k192"));
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k192"));
     }
   }
   async function act(fn: () => Promise<unknown>, ok: string) {
@@ -522,7 +522,7 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       loadRoom();
       if (ch) fetchMessages(ch).then((p) => setMsgs(p.messages)).catch(() => {});
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : tx.raw("k193"));
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k193"));
     } finally {
       setBusy(false);
     }
@@ -538,7 +538,7 @@ export function MessagesTab({ project, canEdit }: { project: Project; canEdit: b
       setConfirmDelete(false);
       toast.success(tx.raw("k194"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : tx.raw("k195"));
+      toast.error(err instanceof Error ? tx.label(err.message) : tx.raw("k195"));
     } finally {
       setBusy(false);
     }

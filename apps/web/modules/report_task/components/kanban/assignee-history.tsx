@@ -39,7 +39,7 @@ export function AssigneeHistory({ taskId }: { taskId: string }) {
             <li key={e.id} className="flex items-start gap-1.5">
               <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${removed ? "text-[var(--chart-red)]" : "text-[var(--chart-blue)]"}`} />
               <span className="min-w-0 text-[var(--ink)]">
-                <span className="font-medium">{getUser(e.userId)?.name ?? tx.raw("k2")}</span> {e.action}
+                <span className="font-medium">{getUser(e.userId)?.name ?? tx.raw("k2")}</span> {tx.label(e.action)}
                 {e.detail ? <span className="text-[var(--ink-soft)]"> · {e.detail}</span> : null}
                 <span className="whitespace-nowrap text-[var(--ink-soft)]"> · {formatDateTime(e.createdAt)}</span>
               </span>

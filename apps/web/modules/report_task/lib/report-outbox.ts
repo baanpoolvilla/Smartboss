@@ -31,8 +31,11 @@ function reconcile() {
   writeOutbox(missing); // ถึงเซิร์ฟเวอร์แล้ว/เก่าเกิน/ห้องถูกลบ = ทิ้ง · ที่ใส่กลับยังเก็บไว้จนรอบหน้าเห็นว่าถึงแล้ว
   if (missing.length === 0) return;
   useReportFeedStore.setState((s) => ({ posts: [...s.posts, ...missing.map((e) => e.post)] }));
+  const en = typeof document !== "undefined" && document.documentElement.lang === "en";
   toast.success(
-    missing.length === 1
+    en
+      ? `Recovered ${missing.length === 1 ? `the post "${missing[0]!.post.title}"` : `${missing.length} posts`} that had not reached the system. Saving now.`
+      : missing.length === 1
       ? `กู้โพสต์ "${missing[0]!.post.title}" ที่ยังส่งไม่ถึงระบบกลับมาแล้ว กำลังบันทึกให้`
       : `กู้โพสต์ ${missing.length} รายการที่ยังส่งไม่ถึงระบบกลับมาแล้ว กำลังบันทึกให้`,
     { duration: 6000 }

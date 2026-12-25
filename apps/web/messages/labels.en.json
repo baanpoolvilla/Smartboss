@@ -970,5 +970,18 @@
   "แก้การทำซ้ำ": "Edited recurrence",
   "แก้วันรอบงานทำซ้ำ": "Edited a recurring round date",
   "แก้ไขกำหนดส่ง": "Edited due date",
-  "แก้ไขข้อมูลงาน": "Edited task details"
+  "แก้ไขข้อมูลงาน": "Edited task details",
+  "มีคน": "Someone",
+  "อนุมัติ": "Approved",
+  "ห้องรวมของหัวข้อยังไม่ครบ — ลองย้ายโปรเจกต์ใหม่อีกครั้ง หรือให้แอดมินแชทเพิ่มคนเข้าห้อง": "The topic group room is incomplete. Move the project again or ask a chat admin to add people.",
+  "บันทึกสติกเกอร์ไม่สำเร็จ มีคนแก้พร้อมกัน — ลองใหม่อีกครั้ง": "Could not save the sticker because someone else edited at the same time. Try again.",
+  "บันทึกสติกเกอร์ไม่สำเร็จ ลองใหม่อีกครั้ง": "Could not save the sticker. Try again.",
+  "ส่งข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง": "Could not send the data. Try again.",
+  "เฉพาะหัวหน้า/ผู้จัดการที่ให้สติกเกอร์ได้": "Only heads or managers can give stickers",
+  "เฉพาะหัวหน้า/ผู้จัดการที่ยกเลิกสติกเกอร์ได้": "Only heads or managers can remove stickers",
+  "ไม่พบสติกเกอร์นี้": "Sticker not found",
+  "ไม่พบใบงานนี้": "Work order not found",
+  "ใบงานนี้ยังไม่มีผู้รับผิดชอบ — มอบหมายในแจ้งซ่อมก่อน": "This work order has no assignee yet. Assign it in Maintenance first.",
+  "ไม่พบใบสั่งซื้อนี้": "Purchase order not found",
+  "ใบนี้ยังไม่มีผู้รับผิดชอบ": "This order has no assignee yet"
 }

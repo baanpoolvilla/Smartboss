@@ -304,7 +304,7 @@ export function TaskSync({ draftScope }: { draftScope?: string } = {}) {
           for (const l of lost) {
             const who = (l.winner.decidedBy && getUser(l.winner.decidedBy)?.name) || "มีคน";
             const verdict = l.winner.status === "approved" ? "อนุมัติ" : l.winner.status === "rejected" ? "ไม่อนุมัติ" : "ยกเลิก";
-            toast.info(`คำขอเลื่อนกำหนดส่ง "${l.taskTitle}" — ${who} ${verdict}ไปก่อนแล้ว คำตัดสินของคุณไม่ถูกบันทึก`, { duration: 8000 });
+            toast.info(tx("dueRace", { p0: String(l.taskTitle), p1: String(tx.label(who)), p2: String(tx.label(verdict)) }), { duration: 8000 });
             // คนขออาจได้ข้อความผลของเราไปแล้ว (ส่งตอนกด) — ส่งข้อความแก้ให้ชัดว่าผลจริงคืออะไร
             const me = useIdentityStore.getState().viewingAsUserId;
             useNotificationStore

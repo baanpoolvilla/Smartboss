@@ -1,5 +1,6 @@
 "use client";
 
+import { labelNow } from "@/lib/area-tx/core";
 import { toast } from "sonner";
 
 import { addChannelMembers, createGroupChannel, deleteChannel, sendMessage, updateChannel } from "@/modules/chat/lib/api";
@@ -66,7 +67,7 @@ export async function ensureGroupRoom(groupId: string, actorId: string): Promise
       body: `ห้องรวมของหัวข้อ "${g.name}" · คุยเรื่องรวมของหัวข้อได้ที่นี่ เรื่องเฉพาะโปรเจกต์ไปคุยในห้องของโปรเจกต์นั้น (เลือกห้องได้ใต้ชื่อหัวข้อ)`,
     }).catch(() => {});
   } catch {
-    toast.error("ห้องรวมของหัวข้อยังไม่ครบ — ลองย้ายโปรเจกต์ใหม่อีกครั้ง หรือให้แอดมินแชทเพิ่มคนเข้าห้อง");
+    toast.error(labelNow("ห้องรวมของหัวข้อยังไม่ครบ — ลองย้ายโปรเจกต์ใหม่อีกครั้ง หรือให้แอดมินแชทเพิ่มคนเข้าห้อง"));
   }
 }
 

@@ -58,7 +58,7 @@ export function useCardStickers({
     const err = await onReact(sticker.id);
     setBusy(false);
     if (err) {
-      toast.error(err);
+      toast.error(tx.label(err));
       return;
     }
     showStickerToast(sticker, title, itemLabel);
@@ -69,7 +69,7 @@ export function useCardStickers({
     setBusy(true);
     const err = await onUnreact(reactionId);
     setBusy(false);
-    if (err) toast.error(err);
+    if (err) toast.error(tx.label(err));
     else toast.success(tx.raw("k5"));
   }
 
