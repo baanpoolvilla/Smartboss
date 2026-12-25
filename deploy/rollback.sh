@@ -25,7 +25,11 @@ set -a; . "$ENV_FILE"; set +a
 export DATABASE_URL="${DATABASE_URL_UNPOOLED:-$DATABASE_URL}"
 # ล้างความจำของ tsc — เปลี่ยนแค่รุ่นแพ็กเกจ tsc ไม่รู้ว่าต้องสร้าง type ใหม่ แล้ว build ล้ม
 find apps packages -path '*/dist/*.tsbuildinfo' -not -path '*/node_modules/*' -delete
-pnpm turbo run build
+# รุ่นเป้าหมายอาจเก่ากว่าช่อง build ของ release.sh — build ลง .next เสมอ
+# เลิกชี้ช่องหลัง build สำเร็จเท่านั้น: build ล้มแล้วเครื่องรีสตาร์ต ยังเปิดช่องเดิมได้
+rm -rf apps/web/.next-a/types apps/web/.next-b/types
+NEXT_DIST_DIR=.next pnpm turbo run build
+rm -f apps/web/.next-current
 sudo -n systemctl restart smartboss-web smartboss-api smartboss-worker smartboss-gateway
 for i in $(seq 1 60); do
   curl -fsS -o /dev/null http://127.0.0.1:3000/login && { echo "✔ ย้อนกลับแล้ว เว็บพร้อม"; exit 0; }

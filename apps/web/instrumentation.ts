@@ -9,7 +9,8 @@
  */
 export async function register() {
   // โค้ด Node อยู่ใน instrumentation-node.ts — import ภายในเงื่อนไขนี้ Next.js จะไม่ build ให้ Edge (ไม่มีคำเตือน)
-  if (process.env.NEXT_RUNTIME === "nodejs") {
+  // SMARTBOSS_PREFLIGHT = release.sh เปิดรุ่นใหม่ลองที่พอร์ตสำรอง — ห้ามเริ่มคิวหรืองานเบื้องหลังซ้อนกับตัวจริง
+  if (process.env.NEXT_RUNTIME === "nodejs" && !process.env.SMARTBOSS_PREFLIGHT) {
     const { startPerfMonitor } = await import("./instrumentation-node");
     startPerfMonitor();
   }

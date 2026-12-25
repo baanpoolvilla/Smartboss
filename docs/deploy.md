@@ -582,14 +582,32 @@ cd /opt/smartboss
 sudo -u smartboss bash deploy/release.sh
 ```
 
-สคริปต์จะ `git pull` → `pnpm install` → เช็ค migration ค้าง → `build` → รีสตาร์ต →
-รอจนเว็บตอบ ถ้ามี migration ใหม่จะ **หยุดแล้วบอกให้ลงเอง** โดยตั้งใจ
+สคริปต์จะ `git pull` → `pnpm install` → เช็ค migration ค้าง → `build` → ลองเปิดรุ่นใหม่ → สลับ →
+รีสตาร์ต → ตรวจว่าเว็บใช้ได้ ถ้ามี migration ใหม่จะ **หยุดแล้วบอกให้ลงเอง** โดยตั้งใจ
 เพราะการเปลี่ยนโครงฐานข้อมูลควรเป็นการตัดสินใจของคน ไม่ใช่ผลข้างเคียงของ deploy
 
 ```bash
 # ลง migration ใหม่ (ทำตอนมีเวลาดูผล ไม่ใช่ตอนรีบ)
 sudo -u smartboss bash -c 'set -a; . /etc/smartboss/smartboss.env; set +a; pnpm db:deploy && pnpm wf:migrate'
 ```
+
+**เว็บไม่หยุดตอน build** (TOR แถว 32, 71)
+เว็บ build ลงช่องว่าง `apps/web/.next-a` หรือ `.next-b` (ไฟล์ `apps/web/.next-current` บอกว่าใช้ช่องไหน)
+ตัวที่ให้บริการอยู่ไม่ถูกเขียนทับ หยุดเฉพาะช่วงรีสตาร์ต และสคริปต์พิมพ์จำนวนวินาทีที่หยุดจริงไว้
+- เปิดรุ่นใหม่ที่พอร์ต 3999 ไม่ผ่าน = ไม่สลับ · รีสตาร์ตแล้วตรวจไม่ผ่าน = กลับช่องเดิมเอง
+- แท็บที่เปิดค้างยังโหลดไฟล์ JS ของรุ่นก่อนหน้าได้อีกหนึ่งรุ่น
+- ต้องมีดิสก์ว่างอย่างน้อย 2 GB
+- ข้อจำกัด: `node_modules` กับ Prisma client ยังอัปเดตที่เดิม ถ้ารุ่นใหม่เปลี่ยน Next เวอร์ชันแล้วพังหลังสลับ
+  การกลับอัตโนมัติอาจไม่พอ ให้ใช้ `deploy/rollback.sh`
+- ทดสอบสคริปต์ (ไม่แตะเครื่องจริง): `bash deploy/test-release.sh`
+
+> **รอบแรกที่เปลี่ยนมาใช้แบบนี้** ต้องดึงโค้ดก่อนแล้วค่อยรัน ไม่งั้นรอบนั้นยังเป็นสคริปต์ตัวเก่า:
+> ```bash
+> cd /opt/smartboss
+> sudo -u smartboss sh -c 'git rev-parse HEAD > /var/tmp/smartboss-rollback-point'
+> sudo -u smartboss git pull --ff-only
+> sudo -u smartboss bash deploy/release.sh --no-pull
+> ```
 
 **ย้อนกลับเวอร์ชัน**
 ```bash
