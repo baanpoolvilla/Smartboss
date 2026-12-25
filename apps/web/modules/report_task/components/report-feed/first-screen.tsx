@@ -22,7 +22,6 @@ export function FirstScreenView({ screen }: { screen: FirstScreen }) {
     <div className="flex h-full min-h-0" data-testid="first-screen" aria-busy="true">
       <div className="hidden lg:block w-[280px] shrink-0 border-r border-[var(--line)] bg-[color-mix(in_srgb,var(--bg-soft)_55%,var(--mix-paper,white))]" aria-hidden />
       <div className="flex flex-1 min-w-0 flex-col bg-white">
-        <div className="hidden lg:block shrink-0 border-b border-[var(--line)] px-5 py-3 text-base font-semibold">{screen.roomName}</div>
         {/* ไม่มีเส้น NEW = ชิดล่าง · มีเส้น = เส้นอยู่ห่างขอบบน 60px (useOpenAtUnread) หรือชิดล่างถ้าของใหม่ไม่เต็มจอ */}
         <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[var(--bg-soft)] pb-3">
           <div className={cn("flex flex-col justify-end gap-3 overflow-hidden px-2 sm:px-3", screen.after.length > 0 ? "min-h-[48px] flex-[1_1_0]" : "min-h-0 flex-1")}>

@@ -78,7 +78,6 @@ export function buildFirstScreen({ data, topicId, userId, users, departments, se
     };
 
     return {
-      roomName: room.name,
       before: posts.slice(Math.max(0, at - BEFORE), at).map(view),
       after: posts.slice(at, at + AFTER).map(view),
     };

@@ -20,7 +20,6 @@ export interface FirstScreenPost {
 }
 
 export interface FirstScreen {
-  roomName: string;
   /** โพสต์ก่อนเส้น NEW (ไม่มีเส้น = ทั้งหมด) เก่า → ใหม่ */
   before: FirstScreenPost[];
   /** ตั้งแต่โพสต์ที่ยังไม่อ่านอันแรก · ว่าง = จอเปิดที่ล่างสุด */
