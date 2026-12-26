@@ -297,7 +297,7 @@ export async function hydrateMessages(orgId: string, rows: MessageRow[]): Promis
       ? (r.meta as { proposalId: string }).proposalId
       : null;
   const proposalIds = rows.map(proposalIdOf).filter((id): id is string => !!id);
-  const viewProposal = proposalIds.length > 0 ? await proposalViewer(orgId, proposalIds) : null;
+  const proposals = proposalIds.length > 0 ? proposalViewer(orgId, proposalIds) : Promise.resolve(null);
 
   const reactions = groupReactions(reactionRows);
 
@@ -305,11 +305,10 @@ export async function hydrateMessages(orgId: string, rows: MessageRow[]): Promis
   const expiringUrls = rows.flatMap((r) =>
     ((r.attachments as ChatAttachment[] | null) ?? []).filter((a) => EXPIRING_KINDS.has(a.kind) && !a.expired).map((a) => a.url)
   );
-  const kept = new Set(
+  const keptRows =
     expiringUrls.length > 0
-      ? (await prisma.chatAlbumItem.findMany({ where: { orgId, url: { in: expiringUrls } }, select: { url: true } })).map((i) => i.url)
-      : []
-  );
+      ? prisma.chatAlbumItem.findMany({ where: { orgId, url: { in: expiringUrls } }, select: { url: true } }).then((items) => items.map((i) => i.url))
+      : Promise.resolve<string[]>([]);
   // ห้อง Keep Memo ไม่หมดอายุ (media-retention.ts ข้าม) — ไม่ขึ้นป้ายเตือน
   const withExpiry = (row: MessageRow): ChatAttachment[] =>
     ((row.attachments as ChatAttachment[] | null) ?? []).map((a) =>
@@ -337,24 +336,36 @@ export async function hydrateMessages(orgId: string, rows: MessageRow[]): Promis
     const c = taskCard(row);
     if (c) cards.set(row.id, c);
   }
-  // ชื่องาน/ใบงาน กำหนดส่ง และชื่อโปรเจกต์ อ่านสดจากของจริง — แก้ชื่อทีหลัง การ์ดเก่าทุกใบเปลี่ยนตาม (ผู้ใช้ 24/11/2569)
-  if (cards.size) await refreshCardLabels(orgId, [...cards.values()]).catch(() => undefined);
+  // สามชุดนี้ไม่ขึ้นต่อกัน อ่านพร้อมกัน: ป้ายบนการ์ดแก้ title/dueDate/meeting/project · สถานะแก้ approval กับ review คนละช่อง
   const approvalCards = [...cards.values()].filter((c) => c.approval);
-  if (approvalCards.length) {
-    const live = await liveApprovalStatuses(orgId, approvalCards).catch(() => new Map());
-    for (const c of approvalCards) {
-      const s = live.get(`${c.approval!.source}:${c.approval!.requestId}`);
-      if (s) c.approval = { ...c.approval!, ...s };
-    }
-  }
   const reviewCards = [...cards.values()].filter((c) => c.review);
-  if (reviewCards.length) {
-    const live = await liveReviewStatuses(orgId, reviewCards).catch(() => new Map());
-    for (const c of reviewCards) {
-      const s = live.get(`${c.review!.source}:${c.taskId}:${c.review!.submittedAt}`);
-      if (s) c.review = { ...c.review!, ...s };
-    }
-  }
+  const [viewProposal, keptUrls] = await Promise.all([
+    proposals,
+    keptRows,
+    // ชื่องาน/ใบงาน กำหนดส่ง และชื่อโปรเจกต์ อ่านสดจากของจริง — แก้ชื่อทีหลัง การ์ดเก่าทุกใบเปลี่ยนตาม (ผู้ใช้ 24/11/2569)
+    cards.size ? refreshCardLabels(orgId, [...cards.values()]).catch(() => undefined) : undefined,
+    approvalCards.length
+      ? liveApprovalStatuses(orgId, approvalCards)
+          .catch(() => new Map())
+          .then((live) => {
+            for (const c of approvalCards) {
+              const s = live.get(`${c.approval!.source}:${c.approval!.requestId}`);
+              if (s) c.approval = { ...c.approval!, ...s };
+            }
+          })
+      : undefined,
+    reviewCards.length
+      ? liveReviewStatuses(orgId, reviewCards)
+          .catch(() => new Map())
+          .then((live) => {
+            for (const c of reviewCards) {
+              const s = live.get(`${c.review!.source}:${c.taskId}:${c.review!.submittedAt}`);
+              if (s) c.review = { ...c.review!, ...s };
+            }
+          })
+      : undefined,
+  ]);
+  const kept = new Set(keptUrls);
 
   return rows.map((row) => {
     const deleted = Boolean(row.deletedAt);
