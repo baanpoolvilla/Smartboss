@@ -3,7 +3,7 @@ import "server-only";
 import { LruMap } from "@/lib/lru-map";
 import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
 import { listDepartmentsWithOverlay } from "@/modules/report_task/lib/db/departments";
-import { ownNotifications, readStore, readStoreVersion } from "@/modules/report_task/lib/db/org-store";
+import { isBigStoreKey, ownNotifications, readStore, readStoresVersioned, readStoreVersion } from "@/modules/report_task/lib/db/org-store";
 import {
   listHolidayCalendar,
   listLeaveEvents,
@@ -47,6 +47,16 @@ export const LEAVE_TYPE_CATALOG_KEY = "leave-type-catalog";
 /** คีย์ที่ version คงที่ 1 (สร้างจากที่อื่นทุกครั้ง ไม่ได้เก็บเป็นก้อน) */
 export function isFixedVersionKey(key: string): boolean {
   return key === DIRECTORY_KEY || key === DEPARTMENTS_KEY || key === LEAVE_TYPE_CATALOG_KEY || WORKFORCE_KEYS.has(key);
+}
+
+/** คีย์ธรรมดา = readStorePayload คืนก้อนในตาราง stores ตรง ๆ — อ่านหลายคีย์รวมในคิวรีเดียวได้ */
+export function isPlainStoreKey(key: string): boolean {
+  return !isFixedVersionKey(key) && key !== NOTIFICATIONS_KEY && !isBigStoreKey(key);
+}
+
+export async function readPlainStorePayloads(orgId: string, keys: string[]): Promise<Map<string, { payload: unknown; version: number }>> {
+  const rows = await readStoresVersioned(orgId, keys);
+  return new Map([...rows].map(([key, { data, version }]) => [key, { payload: data, version }]));
 }
 
 /** ช่วงที่ปฏิทินขอมาโดยปริยาย — กว้างพอครอบคลุมมุมมองปีของ FullCalendar */
@@ -98,13 +108,25 @@ export async function readStorePayload(
  */
 const g = globalThis as unknown as { __notifShared?: Map<string, { version: number; data: unknown }> };
 const notifShared = (g.__notifShared ??= new LruMap(300));
+const gn = globalThis as unknown as { __notifLoading?: Map<string, Promise<{ data: unknown; version: number }>> };
+const notifLoading = (gn.__notifLoading ??= new Map<string, Promise<{ data: unknown; version: number }>>());
 
 async function readNotificationsShared(orgId: string): Promise<{ data: unknown; version: number }> {
   const version = await readStoreVersion(orgId, NOTIFICATIONS_KEY);
   const hit = notifShared.get(orgId);
   if (hit && hit.version === version) return hit;
-  const fresh = await readStore<unknown>(orgId, NOTIFICATIONS_KEY);
-  const cur = notifShared.get(orgId);
-  if (!cur || fresh.version >= cur.version) notifShared.set(orgId, { version: fresh.version, data: fresh.data });
-  return { data: fresh.data, version: fresh.version };
+  // หลายแท็บขอรุ่นเดียวกันพร้อมกัน = อ่าน+สำเนาหลาย MB รอบเดียว
+  const id = `${orgId}:${version}`;
+  let pending = notifLoading.get(id);
+  if (!pending) {
+    pending = readStore<unknown>(orgId, NOTIFICATIONS_KEY)
+      .then((fresh) => {
+        const cur = notifShared.get(orgId);
+        if (!cur || fresh.version >= cur.version) notifShared.set(orgId, { version: fresh.version, data: fresh.data });
+        return { data: fresh.data as unknown, version: fresh.version };
+      })
+      .finally(() => notifLoading.delete(id));
+    notifLoading.set(id, pending);
+  }
+  return pending;
 }
