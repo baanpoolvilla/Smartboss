@@ -13,6 +13,7 @@ import { sellerInfo, sellerMissing, vatSettings } from "@/lib/billing/receipt";
 import { publicOrigin } from "@/lib/google-oauth";
 import { savePlatformSettingsAction } from "./actions";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { loadErrorText, toEnglish } from "@/lib/error-text";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,9 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
   const session = await requireAuth();
   if (!isSuperAdmin(session)) redirect("/");
   const saved = await applyPlatformSettings();
-  const { msg } = await searchParams;
+  const { msg: rawMsg } = await searchParams;
+  if (tx.en) await loadErrorText();
+  const msg = tx.en && rawMsg ? toEnglish(rawMsg) : rawMsg;
   // ความพร้อมรับค่าบริการ — บอกว่าขาดอะไร (อ่านจากค่าที่ตั้งอยู่ตอนนี้)
   const seller = sellerInfo();
   const missing = sellerMissing(seller);

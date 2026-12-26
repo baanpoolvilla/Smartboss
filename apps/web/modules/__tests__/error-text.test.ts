@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { errorText, setErrorDictionary, toEnglish } from "../../lib/error-text";
 
-const dictionary = JSON.parse(readFileSync(new URL("../../messages/errors.en.json", import.meta.url), "utf8")) as Record<string, string>;
+const read = (file: string) => JSON.parse(readFileSync(new URL(`../../messages/${file}`, import.meta.url), "utf8")) as Record<string, string>;
+const dictionary = { ...read("errors-shell2.en.json"), ...read("errors.en.json") };
 
 test("ค่าแทรกใน errors.en.json ตรงกันทั้งสองฝั่ง และไม่มีคำแปลว่าง", () => {
   const slots = (s: string) => [...new Set(s.match(/\{\d\}/g) ?? [])].sort().join();
