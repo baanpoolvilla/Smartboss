@@ -203,8 +203,8 @@ export function MoneyForm({ openPage, onClose }: { openPage: OpenPage; onClose: 
           {check && (
             <div className="flex flex-col gap-1 text-sm">
               {check.amount !== null && !check.payHidden && <p>{tx.raw("k449")}{check.amount.toLocaleString("th-TH", { maximumFractionDigits: 2 })}</p>}
-              {check.blocks.map((b) => <p key={b} className="text-(--danger)">{b}</p>)}
-              {check.warns.map((w) => <p key={w} className="text-(--tone-warn)">{w}</p>)}
+              {check.blocks.map((b) => <p key={b} className="text-(--danger)">{errorText(b)}</p>)}
+              {check.warns.map((w) => <p key={w} className="text-(--tone-warn)">{errorText(w)}</p>)}
               {check.approvers.length > 0 && <p className="text-(--ink-soft)">{tx.raw("k450")}{check.approvers.join(", ")}</p>}
             </div>
           )}

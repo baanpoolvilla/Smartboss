@@ -81,7 +81,7 @@ export function OffBadge({ userId }: { userId: string | undefined }) {
       <rect x="6.5" y="1" width="2.2" height="6" rx="1.1" fill="#374151" />
       <rect x="15.3" y="1" width="2.2" height="6" rx="1.1" fill="#374151" />
       <text x="12" y="19.4" textAnchor="middle" fontSize={style.size} fontWeight="800" fill={OFF_RED} style={{ fontFamily: "system-ui, sans-serif", letterSpacing: "0.2px" }}>
-        {style.text}
+        {tx.en && style.text === "ลา" ? "LV" : style.text}
       </text>
     </svg>
   );

@@ -27,6 +27,7 @@ import { CloseCostFields } from "./close-cost-fields";
 import { QuickExpenseFields } from "./quick-expense-fields";
 import { useTranslations } from "next-intl";
 import { labelIn } from "@/modules/maintenance/lib/label-en";
+import { errorText } from "@/lib/error-text";
 
 type Action = (formData: FormData) => void | Promise<void>;
 /** ปุ่มเปลี่ยนสถานะคืน { error } ได้ (ข้อความเตือนสำหรับคนกด) */
@@ -128,7 +129,7 @@ export function CompleteJobButton({
         <CheckCircle2 className="h-6 w-6" />{tx.raw("m201")}</button>
       {settle && requiresExpense && (
         <p className="mt-1.5 text-center text-xs text-(--ink-soft)" data-testid="close-hint">
-          {settle.reason ?? (settle.review ? tx.raw("m202") : tx.raw("m203"))}
+          {errorText(settle.reason) ?? (settle.review ? tx.raw("m202") : tx.raw("m203"))}
         </p>
       )}
 

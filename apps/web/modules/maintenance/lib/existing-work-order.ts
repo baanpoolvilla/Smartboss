@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { labelNow } from "@/lib/area-tx/core";
 
 interface Found {
   id: string;
@@ -27,10 +28,11 @@ export async function guardDuplicateWorkOrder(link: string, proceed: () => void,
     return;
   }
   const more = found.length > 1 ? ` (และอีก ${found.length - 1} ใบ)` : "";
-  toast(`มีใบแจ้งซ่อมจากข้อความนี้แล้ว: ${first.code}${more}`, {
+  const en = typeof document !== "undefined" && document.documentElement.lang === "en";
+  toast(en ? `There is already a work order from this message: ${first.code}${found.length > 1 ? ` (and ${found.length - 1} more)` : ""}` : `มีใบแจ้งซ่อมจากข้อความนี้แล้ว: ${first.code}${more}`, {
     description: first.title,
     duration: 20_000,
-    action: { label: "เปิดใบนั้น", onClick: () => openExisting(first.id) },
-    cancel: { label: "เปิดใบใหม่อยู่ดี", onClick: proceed },
+    action: { label: labelNow("เปิดใบนั้น"), onClick: () => openExisting(first.id) },
+    cancel: { label: labelNow("เปิดใบใหม่อยู่ดี"), onClick: proceed },
   });
 }

@@ -100,5 +100,7 @@
   "ทำไม่สำเร็จ": "Failed",
   "เบิกค่าใช้จ่าย": "Expense claim",
   "เบิกไปซื้อของ": "Money to buy things",
-  "แสดงแผนที่ไม่ได้บนเครื่องนี้ — ยังลงเวลาได้ตามปกติ": "The map cannot be shown on this device. You can still clock in as usual"
+  "แสดงแผนที่ไม่ได้บนเครื่องนี้ — ยังลงเวลาได้ตามปกติ": "The map cannot be shown on this device. You can still clock in as usual",
+  "เปิดใบนั้น": "Open that one",
+  "เปิดใบใหม่อยู่ดี": "Create a new one anyway"
 }
