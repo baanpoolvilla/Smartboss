@@ -30,12 +30,16 @@ $remote = 'set -e; bash /opt/smartboss/deploy/backup.sh >&2; d=$(ls -t /var/back
 
 Write-Host "Copying from $Server (you may be asked for the server password)..."
 # cmd keeps the binary stream intact; PowerShell 5.1 redirection would corrupt it
+# The server reports progress on stderr. When output is redirected to a log, PowerShell 5.1
+# turns each such line into an error, so "Stop" would abort here. Exit codes are checked instead.
+$ErrorActionPreference = "Continue"
 cmd /c "ssh $identity $Server `"$remote`" > `"$file.part`""
-if ($LASTEXITCODE -ne 0) { Remove-Item "$file.part" -ErrorAction SilentlyContinue; throw "Backup failed - nothing was saved." }
+if ($LASTEXITCODE -ne 0) { Remove-Item "$file.part" -ErrorAction SilentlyContinue; Write-Host "FAILED: nothing was saved."; exit 1 }
 
 Write-Host "Checking the archive..."
 $list = & "$env:SystemRoot\System32\tar.exe" -tzf "$file.part"
-if ($LASTEXITCODE -ne 0) { throw "Archive is damaged: $file.part" }
+if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: archive is damaged: $file.part"; exit 1 }
+$ErrorActionPreference = "Stop"
 $dump = @($list | Where-Object { $_ -like "*.dump" }).Count
 $objects = @($list | Where-Object { $_ -like "*miniodata/_data/smartboss/*" }).Count
 if ($dump -lt 1) { throw "No database dump inside: $file.part" }
