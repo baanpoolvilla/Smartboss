@@ -7,6 +7,7 @@ import { StorageBar } from "@/modules/company-files/components/storage-bar";
 import { getAreaTx } from "@/lib/area-tx/server";
 import { Suspense } from "react";
 import { MeaningResults } from "@/modules/company-files/components/meaning-results";
+import { isAiFolder } from "@/modules/company-files/lib/ai-folder";
 import { meaningSearchOn } from "@/modules/company-files/lib/meaning-rules";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,13 @@ export default async function CompanyFilesPage({
   return (
     <AppScaffold title={tx.raw("k11")} width="max-w-none">
       <div className="flex flex-col gap-6">
+        {isAiFolder(folderId) && (
+          <p className="rounded-(--radius) border border-(--line) bg-(--bg) p-3 text-sm">
+            {tx.en
+              ? "Put company rules, handbooks and benefits here (PDF, Word, Excel or text). The AI assistant reads these first when asked about the company. Scanned images cannot be read, and the text used is sent to the AI provider, so do not put secrets here."
+              : "ใส่ระเบียบ คู่มือ สวัสดิการของบริษัทไว้ที่นี่ (PDF, Word, Excel หรือข้อความ) ผู้ช่วย AI จะอ่านไฟล์ในนี้ก่อนเมื่อถามเรื่องบริษัท · ไฟล์สแกนเป็นรูปอ่านไม่ได้ · ข้อความที่ใช้ตอบจะถูกส่งให้ผู้ให้บริการ AI จึงไม่ควรใส่ข้อมูลลับ"}
+          </p>
+        )}
         {folderId === null && (
           <StorageBar
             orgId={session.orgId}

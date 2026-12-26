@@ -2,6 +2,7 @@ import "server-only";
 import { getSession, hasPermission } from "@smartboss/auth";
 
 import { listAllFiles } from "@/modules/company-files/data/files";
+import { aiFolderId } from "@/modules/company-files/lib/ai-folder";
 import { canExtract, chunkId, queueExtract, readFileTexts, type FileText } from "@/modules/company-files/lib/file-text";
 import { CHUNK_CHARS, chunkText, textKindOf } from "@/modules/company-files/lib/text-rules";
 import { maskIds } from "@/lib/mask-ids";
@@ -73,8 +74,11 @@ export async function searchCompanyFiles(
   const named = (opts.file ?? "").toLowerCase();
   const all = (await listAllFiles()).filter((f) => textKindOf(f.storageKey) && (!named || f.name.toLowerCase().includes(named)));
   const readable = all.filter((f) => canExtract(orgId, f));
-  // ชื่อตรงคำถามก่อน แล้วเอกสารนโยบาย แล้วใหม่สุด
-  const weight = new Map(readable.map((f) => [f.id, hitsIn(f.name, words) * 2 + (POLICY.test(f.name) ? 1 : 0)]));
+  // โฟลเดอร์ "ความรู้สำหรับ AI" ก่อน แล้วชื่อตรงคำถาม แล้วเอกสารนโยบาย แล้วใหม่สุด
+  const knowledge = aiFolderId(orgId);
+  const weight = new Map(
+    readable.map((f) => [f.id, (f.folderId === knowledge ? 100 : 0) + hitsIn(f.name, words) * 2 + (POLICY.test(f.name) ? 1 : 0)]),
+  );
   const files = [...readable]
     .sort((x, y) => weight.get(y.id)! - weight.get(x.id)! || y.updatedAt.getTime() - x.updatedAt.getTime())
     .slice(0, MAX_FILES);

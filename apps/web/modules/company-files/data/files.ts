@@ -725,6 +725,8 @@ export interface AllFilesRow {
   /** "ไฟล์บริษัท" (อยู่ที่ราก), "โฟลเดอร์: X" หรือ "ห้อง: X" — บอกว่าไฟล์นี้มาจากไหน
    * โดยไม่ต้องกดเข้าไปดูทีละโฟลเดอร์/ห้องก่อน (มุมมองรวมแบบหน้า SharePoint) */
   sourceLabel: string;
+  /** โฟลเดอร์ที่ไฟล์อยู่ — ผู้ช่วย AI ใช้หาไฟล์ในโฟลเดอร์ความรู้ก่อน */
+  folderId?: string | null;
   /** ชื่อคนอัปโหลดไฟล์นี้ครั้งแรก (ไม่ใช่คนแก้เวอร์ชันล่าสุด) — null ถ้าบัญชีถูกปิดใช้งานไปแล้ว */
   uploaderName: string | null;
   /** ชื่อคนแก้ล่าสุด (updatedBy ถ้ามี ไม่งั้น = คนอัปโหลดแรก) — null ถ้าบัญชีถูกปิด */
@@ -784,6 +786,7 @@ export async function listAllFiles(): Promise<AllFilesRow[]> {
       createdAt: file.createdAt,
       updatedAt: file.updatedAt,
       sourceLabel: sourceLabelOf(file.folderId),
+      folderId: file.folderId,
       uploaderName: uploaderNameById.get(file.createdBy) ?? null,
       modifiedByName: (file.updatedBy && uploaderNameById.get(file.updatedBy)) || uploaderNameById.get(file.createdBy) || null,
     }));

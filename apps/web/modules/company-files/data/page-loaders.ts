@@ -4,6 +4,7 @@ import { prisma } from "@smartboss/database";
 import { getStorageBreakdown } from "@/modules/admin/data/storage-breakdown";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { COMPANY_FILES_PERMS } from "@/modules/company-files/permissions";
+import { ensureAiFolder } from "@/modules/company-files/data/ai-folder";
 import {
   getFolderPath,
   listAllFiles,
@@ -26,6 +27,7 @@ type Params = Record<string, string | undefined>;
 async function cfHome(session: OrgSession, params: Params) {
   const query = (params.q ?? "").trim();
   const folderId = params.folder ?? null;
+  if (folderId === null) await ensureAiFolder(session);
   // "ห้องรายงาน" กับลิสต์ไฟล์ทั้งหมดโชว์แค่ที่หน้าราก — เข้าไปในโฟลเดอร์ใดโฟลเดอร์หนึ่งแล้วก็เป็นการเรียกดูแบบปกติ
   const [{ folders, files }, path, roomFolders, allFiles] = await Promise.all([
     listFolder(folderId),
