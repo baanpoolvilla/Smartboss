@@ -168,7 +168,7 @@ export default async function DevicesPage() {
                 <tr key={device.id} className="hover:bg-(--bg-soft)">
                   <Td className="font-mono text-xs">{device.device_code}</Td>
                   <Td className="font-medium">{device.name}</Td>
-                  <Td>{deviceTypeLabel(device.device_type)}</Td>
+                  <Td>{tx.label(deviceTypeLabel(device.device_type))}</Td>
                   <Td>{device.firmware_version ?? "—"}</Td>
                   <Td>{formatDateTime(device.last_seen_at, tx.en)}</Td>
                   <Td>

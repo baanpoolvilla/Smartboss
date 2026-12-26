@@ -1,3 +1,4 @@
+import { enOtScanNote } from "../../../requests/en-ot-scan";
 import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { requireOrg } from "@smartboss/auth";
@@ -111,7 +112,8 @@ export default async function WorkerOtPage({ searchParams }: { searchParams: Pro
     const canSetWorker =
       r.status === "pending" && !r.firstDecidedAt && !!r.beneficiaryUserId && !!r.employmentId &&
       (viewer.canApprove || viewer.canApproveCeo) && r.createdBy !== session.userId && r.beneficiaryUserId !== session.userId;
-    const { rate, workers, note, companyOtPercent } = detail!;
+    const { rate, workers, note: rawNote, companyOtPercent } = detail!;
+    const note = tx.en ? enOtScanNote(rawNote) : rawNote;
     const canLink = unlinked && (r.createdBy === session.userId || viewer.canApprove || viewer.canApproveCeo);
     const hours = r.otDayHours ?? 8;
     return (

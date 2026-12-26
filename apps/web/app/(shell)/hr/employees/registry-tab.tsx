@@ -1,3 +1,4 @@
+import { labelIn } from "@/lib/area-tx/labels";
 import { unlinkedPeople } from "@/lib/data-api/remote";
 import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
@@ -184,7 +185,7 @@ export async function renderRegistryTab(
                   </span>
                 )}
               </Td>
-              <Td>{employmentTypeLabel(e.employment_type)}</Td>
+              <Td>{labelIn(employmentTypeLabel(e.employment_type), tx.en)}</Td>
               <Td>{formatDate(e.hired_on, tx.en)}</Td>
               <Td>
                 {(() => {

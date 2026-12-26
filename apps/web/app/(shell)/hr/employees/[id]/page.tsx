@@ -407,7 +407,7 @@ export default async function EmployeeDetailPage({
                   )}
                 </p>
                 <p className="truncate text-xs text-(--ink-soft)">
-                  {employment.employee_code} · {employmentTypeLabel(employment.employment_type)}
+                  {employment.employee_code} · {tx.label(employmentTypeLabel(employment.employment_type))}
                   {" · "}{tx.raw("k337")}{formatDate(employment.hired_on, tx.en)}
                 </p>
               </div>
@@ -472,7 +472,7 @@ export default async function EmployeeDetailPage({
               ) : (
                 <Row
                   label={tx.raw("k342")}
-                  value={employmentTypeLabel(employment.employment_type)}
+                  value={tx.label(employmentTypeLabel(employment.employment_type))}
                 />
               )}
               <Row label={tx.raw("k346")} value={formatDate(employment.hired_on, tx.en)} />
@@ -683,7 +683,7 @@ export default async function EmployeeDetailPage({
                 <DataTable head={[tx.raw("k388"), tx.raw("k389"), tx.raw("k390"), tx.raw("k391"), tx.raw("k392")]}>
                   {rates.items.map((rate) => (
                     <tr key={rate.id} className="hover:bg-(--bg-soft)">
-                      <Td>{employmentTypeLabel(rate.pay_basis)}</Td>
+                      <Td>{tx.label(employmentTypeLabel(rate.pay_basis))}</Td>
                       <Td align="right" className="font-medium">
                         {formatMoney(rate.amount)} {rate.currency}
                       </Td>

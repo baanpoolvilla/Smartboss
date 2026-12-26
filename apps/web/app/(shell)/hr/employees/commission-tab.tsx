@@ -1,3 +1,4 @@
+import { labelIn } from "@/lib/area-tx/labels";
 import { loadCommissionMonth, readPeriodClose } from "@/lib/data-api/remote";
 import { callData } from "@/lib/data-api/call";
 import Link from "next/link";
@@ -42,9 +43,9 @@ const fmt4 = (satang: number) => (satang / 100).toLocaleString("th-TH", { minimu
 async function MethodDetails({ m }: { m: (typeof COMMISSION_METHODS)[number] }) {
   const tx = await getTx("people.page");
   const rows: [string, string][] = [
-    [tx.raw("k435"), m.from],
-    [tx.raw("k436"), m.each],
-    [tx.raw("k437"), m.example],
+    [tx.raw("k435"), labelIn(m.from, tx.en)],
+    [tx.raw("k436"), labelIn(m.each, tx.en)],
+    [tx.raw("k437"), labelIn(m.example, tx.en)],
   ];
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
@@ -164,7 +165,7 @@ export async function renderCommissionTab(
                 >
                   <input type="radio" name="method" value={m.id} defaultChecked={m.id === method} className="mt-1 h-4 w-4" />
                   <span className="flex min-w-0 flex-col gap-1.5">
-                    <span className="text-sm font-semibold text-(--ink)">{m.label}</span>
+                    <span className="text-sm font-semibold text-(--ink)">{labelIn(m.label, tx.en)}</span>
                     <MethodDetails m={m} />
                   </span>
                 </label>
@@ -177,7 +178,7 @@ export async function renderCommissionTab(
           </form>
         ) : (
           <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-semibold text-(--ink)">{methodInfo.label}</p>
+            <p className="text-sm font-semibold text-(--ink)">{labelIn(methodInfo.label, tx.en)}</p>
             <MethodDetails m={methodInfo} />
           </div>
         )}

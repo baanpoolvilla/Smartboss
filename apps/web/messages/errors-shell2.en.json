@@ -25,5 +25,9 @@
   "บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่": "Could not save. Check your internet connection and try again.",
   "ระบบยังไม่ได้เปิดใช้การเข้าสู่ระบบผ่าน LINE": "LINE sign-in is not turned on for this system",
   "ตั้งแต่ใช้โมดูลเงินเดือน OT และเบิกล่วงหน้าของพนักงานประจำเข้ารอบเงินเดือนให้เองแล้ว ไม่ต้องส่งที่หน้านี้": "Since you use the Payroll module, OT and advances of permanent staff go into the pay run automatically. Nothing needs to be sent from this page.",
-  "หน้านี้มียอด OT รายคน (บอกเงินเดือนได้) — ทำได้เฉพาะ {0} และคนที่ {0} เลือกให้ดูแลเงินเดือน": "This page shows OT amounts per person (which reveals salaries). Only {0} and the people {0} chose to run payroll can use it."
+  "หน้านี้มียอด OT รายคน (บอกเงินเดือนได้) — ทำได้เฉพาะ {0} และคนที่ {0} เลือกให้ดูแลเงินเดือน": "This page shows OT amounts per person (which reveals salaries). Only {0} and the people {0} chose to run payroll can use it.",
+  "ไม่พบบัญชีนี้ในบริษัท": "This account was not found in the company",
+  "บัญชีนี้เข้าระบบไม่ได้ (ปิดใช้งานหรือพ้นสภาพแล้ว)": "This account cannot sign in (disabled, or the person has left)",
+  "บัญชีระดับผู้ดูแลหรือหัวหน้าที่จัดการผู้ใช้ได้ ใช้ลิงก์ไม่ได้ ให้เจ้าตัวผูกเองด้วยอีเมลและรหัสผ่าน": "Administrator accounts, and heads who can manage users, cannot use a link. The account owner must connect it with their email and password",
+  "บัญชีนี้เปิดยืนยันตัวตน 2 ชั้นไว้ ใช้ลิงก์ไม่ได้": "This account has two-step verification on, so a link cannot be used"
 }
