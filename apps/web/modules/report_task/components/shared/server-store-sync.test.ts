@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { create } from "zustand";
 
 const effects = vi.hoisted(() => [] as (() => void | (() => void))[]);
+const listeners = vi.hoisted(() => [] as ((event: any) => void)[]);
 vi.mock("react", () => ({ useEffect: (f: () => void) => void effects.push(f), useRef: (current: unknown) => ({ current }) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/lib/area-tx/more-ui", () => ({ useMoreUiTx: () => Object.assign((k: string) => k, { raw: (k: string) => k }) }));
-vi.mock("@/lib/realtime-client", () => ({ realtimeStatus: () => "closed", subscribeRealtime: () => () => {} }));
+vi.mock("@/lib/realtime-client", () => ({ realtimeStatus: () => "closed", subscribeRealtime: (f: (event: any) => void) => (listeners.push(f), () => {}) }));
 vi.mock("@/lib/unsaved-work", () => ({ registerSyncProbe: () => () => {} }));
 
 const { ServerStoreSync, handOverStore } = await import("./server-store-sync");
@@ -25,6 +26,7 @@ let gets: number;
 beforeEach(() => {
   vi.useFakeTimers();
   effects.length = 0;
+  listeners.length = 0;
   puts = [];
   gets = 0;
   server = { posts: real, version: 1 };
@@ -125,7 +127,8 @@ it("รับช่วงแล้วถามของใหม่รอบถ�
   server = { posts: [...real, { id: "c", title: "ของคนอื่น" }], version: 6 };
   ServerStoreSync({ apiKey: "report-feed", store, pollMs: 60_000, select: (s) => ({ posts: s.posts }), apply: (s, slice) => ({ ...s, ...slice }) });
   const unmount = effects.pop()!() as () => void;
-  await vi.advanceTimersByTimeAsync(4000);
+  // รอบถัดไป 4 วินาที + ช่วงรวมคำถามเลข version 0.1 วินาที
+  await vi.advanceTimersByTimeAsync(4100);
   expect(gets).toBe(1);
   expect(store.getState().posts).toHaveLength(3);
   unmount();
@@ -140,5 +143,40 @@ it("รอบเช็คเองแล้วเลข version ไม่เป�
   await vi.advanceTimersByTimeAsync(130_000);
   expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("?versions=report-feed"))).toBe(true);
   expect(gets).toBe(0);
+  unmount();
+});
+
+const mountHandedOver = () => {
+  const store = create<{ posts: Post[] }>(() => ({ posts: real }));
+  handOverStore("report-feed", 5, { posts: real }, true);
+  ServerStoreSync({ apiKey: "report-feed", store, pollMs: 60_000, select: (s) => ({ posts: s.posts }), apply: (s, slice) => ({ ...s, ...slice }) });
+  return { store, unmount: effects.pop()!() as () => void };
+};
+
+it("ระหว่างรอเลข version มีสัญญาณให้โหลดแทรก: ส่วนที่เปลี่ยนประกอบบนชุดล่าสุด ของรอบแรกไม่หาย", async () => {
+  const add = (id: string, version: number) =>
+    new Response(JSON.stringify({ deltas: [{ arrays: { posts: { upsert: [{ id }], remove: [] } }, set: {}, unset: [] }] }), {
+      headers: { "X-Data-Version": String(version), "X-Delta": "1" },
+    });
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes("?versions=")) return json({ versions: { "report-feed": 7 } });
+    const known = (init?.headers as Record<string, string> | undefined)?.["X-Known-Version"];
+    return known === "5" ? add("c", 6) : add("d", 7);
+  }));
+  const { store, unmount } = mountHandedOver();
+  await vi.advanceTimersByTimeAsync(4050); // รอบเช็คเริ่มแล้ว คำถามรวมยังไม่ถูกส่ง
+  listeners.forEach((f) => f({ type: "store.changed", key: "report-feed", version: 6 }));
+  await vi.advanceTimersByTimeAsync(500);
+  expect(store.getState().posts.map((p) => p.id)).toEqual(["a", "b", "c", "d"]);
+  unmount();
+});
+
+it("ถามเลข version รวมไม่ได้: กลับไปถามรายคีย์แบบเดิม", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+    url.includes("?versions=") ? json({}, 500) : json({ posts: [...real, { id: "c" }] }, 200, 6)
+  ));
+  const { store, unmount } = mountHandedOver();
+  await vi.advanceTimersByTimeAsync(4200);
+  expect(store.getState().posts).toHaveLength(3);
   unmount();
 });

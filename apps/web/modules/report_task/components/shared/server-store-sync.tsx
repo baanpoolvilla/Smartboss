@@ -477,14 +477,19 @@ export function ServerStoreSync<T, S>({
     async function pull(check = false) {
       lastPull = Date.now();
       signalRef.current = false;
+      if (check && versionRef.current != null) {
+        const latest = await batchVersion(apiKey); // ไม่โยน error — ถามไม่ได้คืน null แล้วอ่านแบบเดิมต่อ
+        if (cancelled || latest === versionRef.current) return;
+        if (!canPullNow()) {
+          signalRef.current = true; // ระหว่างถามมีการแก้เกิดขึ้น — รอบหน้าค่อยดึง
+          return;
+        }
+      }
+      // จำค่าตั้งต้นหลังถามเสร็จ — ระหว่างรออาจมีรอบอื่นโหลดของใหม่ไปแล้ว ส่วนที่เปลี่ยนต้องประกอบบนชุดเดียวกับ version ที่ส่งไป
       const seqAtStart = saveSeqRef.current;
       const baseAtStart = baseRef.current;
       const deltaOk = DELTA_SYNC.has(apiKey) && versionRef.current != null && baseAtStart != null;
       try {
-        if (check && versionRef.current != null) {
-          const latest = await batchVersion(apiKey);
-          if (cancelled || latest === versionRef.current) return;
-        }
         // บอก version ที่ถืออยู่ — ไม่มีอะไรใหม่เซิร์ฟเวอร์ตอบ 204 ไม่มี body
         const res = await fetch(`/api/report-task/store/${apiKey}`, {
           cache: "no-store",
