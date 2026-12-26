@@ -7,11 +7,21 @@ import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { readStore } from "@/modules/report_task/lib/db/org-store";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { salaryAccess } from "@/modules/salary/lib/access";
+import { pendingTotal } from "../lib/filter";
+import { recallPendingCount, rememberPendingCount } from "./count-cache";
 
 /** ข้อมูลของหน้า /approvals — หน้าเว็บอ่านผ่าน lib/data-api · โหลดตัวรวมเมื่อเรียกเท่านั้น */
 async function approvalsList(session: OrgSession) {
   const { listPendingApprovals } = await import("./pending");
-  return { groups: await listPendingApprovals(session) };
+  const groups = await listPendingApprovals(session);
+  rememberPendingCount(session.orgId, session.userId, pendingTotal(groups));
+  return { groups };
+}
+
+/** ตัวเลขบนลิงก์หน้าแรก — นับด้วยตัวเดียวกับหน้ารายการ เลขจึงตรงกัน */
+async function approvalsCount(session: OrgSession) {
+  const hit = recallPendingCount(session.orgId, session.userId);
+  return { total: hit ? hit.total : pendingTotal((await approvalsList(session)).groups) };
 }
 
 /**
@@ -35,4 +45,4 @@ async function approvalsEntry(session: OrgSession) {
   return { show: found.some(Boolean) };
 }
 
-export const approvalsLoaders = { "approvals.list": approvalsList, "approvals.entry": approvalsEntry };
+export const approvalsLoaders = { "approvals.count": approvalsCount, "approvals.list": approvalsList, "approvals.entry": approvalsEntry };

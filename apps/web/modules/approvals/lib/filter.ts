@@ -1,0 +1,45 @@
+import type { PendingGroup, PendingItem } from "../data/types";
+
+/** ค่าในช่องเลือกที่แปลว่า "ไม่ระบุ" (รายการที่ไม่มีคน/ไม่มีแผนก) */
+export const NONE = "none";
+
+export interface PendingFilter {
+  type: string;
+  person: string;
+  dept: string;
+}
+
+export const personKey = (i: PendingItem): string => i.personId ?? (i.employmentId ? `e:${i.employmentId}` : NONE);
+export const deptKey = (i: PendingItem): string => i.departmentId ?? NONE;
+
+export const isFiltering = (f: PendingFilter): boolean => !!(f.type || f.person || f.dept);
+
+/** กรองคิว · หัวข้อที่โหลดไม่สำเร็จแสดงเสมอ (ไม่งั้นคนอนุมัติเข้าใจว่าไม่มีเรื่องค้าง) */
+export function filterPending(groups: PendingGroup[], f: PendingFilter): PendingGroup[] {
+  return groups.flatMap((g) => {
+    if (g.failed) return [g];
+    if (f.type && g.key !== f.type) return [];
+    const items = g.items.filter((i) => (!f.person || personKey(i) === f.person) && (!f.dept || deptKey(i) === f.dept));
+    return items.length ? [{ ...g, items }] : [];
+  });
+}
+
+/** ตัวเลือกคน/แผนกจากรายการที่ค้างจริง — ค่าว่าง = ไม่ระบุ อยู่ท้ายรายการ */
+export function filterOptions(groups: PendingGroup[], noneLabel: string) {
+  const people = new Map<string, string>();
+  const depts = new Map<string, string>();
+  for (const item of groups.flatMap((g) => g.items)) {
+    const p = personKey(item);
+    const d = deptKey(item);
+    people.set(p, p === NONE ? noneLabel : item.who);
+    depts.set(d, d === NONE ? noneLabel : (item.department ?? noneLabel));
+  }
+  const sorted = (m: Map<string, string>) =>
+    [...m].map(([value, label]) => ({ value, label })).sort((a, b) => Number(a.value === NONE) - Number(b.value === NONE) || a.label.localeCompare(b.label, "th"));
+  return { people: sorted(people), depts: sorted(depts) };
+}
+
+/** จำนวนรายการทั้งหมด — null = มีหัวข้อที่โหลดไม่สำเร็จ จึงบอกตัวเลขแน่นอนไม่ได้ */
+export function pendingTotal(groups: PendingGroup[]): number | null {
+  return groups.some((g) => g.failed) ? null : groups.reduce((n, g) => n + g.items.length, 0);
+}

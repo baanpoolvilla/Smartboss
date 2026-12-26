@@ -48,7 +48,8 @@ export function ApprovalRow({ item }: { item: PendingItem }) {
         <div className="min-w-0">
           <p className="text-sm font-semibold break-words text-(--ink)">{enApprovalTitle(item.title, tx.en)}</p>
           <p className="text-sm text-(--ink-soft)">
-            {tx.en && item.who === "พนักงาน" ? "Staff" : item.who} · {fmt(tx.en).format(new Date(item.at))}
+            {tx.en && item.who === "พนักงาน" ? "Staff" : item.who}
+            {item.department && ` · ${item.department}`} · {fmt(tx.en).format(new Date(item.at))}
           </p>
           {item.detail && <p className="text-sm break-words text-(--ink-soft)">{enApprovalDetail(item.detail, tx.en)}</p>}
         </div>

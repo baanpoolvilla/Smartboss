@@ -34,6 +34,7 @@ import { kindMeta } from "@/modules/requests/lib/types";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { salaryAccess } from "@/modules/salary/lib/access";
 import { withSalaryTenant } from "@/modules/salary/lib/db";
+import { attachPeople } from "./people";
 import { canReviewTaskHere } from "./task-rules";
 import type { PendingGroup, PendingItem } from "./types";
 
@@ -104,6 +105,8 @@ async function leave(ctx: Ctx): Promise<PendingItem[]> {
       id: r.id,
       title: r.display_label || r.type_name,
       who: r.full_name,
+      personId: r.subject ?? undefined,
+      employmentId: r.employment_id,
       detail: [r.starts_on === r.ends_on ? day(r.starts_on) : `${day(r.starts_on)} – ${day(r.ends_on)}`, r.reason].filter(Boolean).join(" · "),
       at: iso(r.sent_at),
       href: `/hr?tab=calendar&leave=${r.id}`,
@@ -121,6 +124,7 @@ async function corrections(ctx: Ctx): Promise<PendingItem[]> {
       id: c.id,
       title: c.approval_stage === "AWAITING_SECOND_APPROVAL" ? "ขอแก้เวลา (รอคนที่ 2)" : "ขอแก้เวลา",
       who: c.full_name,
+      employmentId: c.employment_id,
       detail: `${day(c.work_date)} · ${c.reason}`,
       at: iso(c.created_at),
       href: "/hr?tab=corrections",
@@ -147,6 +151,7 @@ async function overtime(ctx: Ctx): Promise<PendingItem[]> {
       id: `${r.employment_id}|${r.work_date}`,
       title: "OT จากเวลาสแกน",
       who: names.get(r.employment_id) ?? "ไม่ทราบชื่อ",
+      employmentId: r.employment_id,
       detail: `${day(r.work_date)} · ตรวจพบ ${Math.floor(r.ot_candidate_minutes / 60)} ชม. ${r.ot_candidate_minutes % 60} นาที`,
       at: iso(r.work_date),
       href: "/hr?tab=overtime",
@@ -158,11 +163,14 @@ async function score(ctx: Ctx): Promise<PendingItem[]> {
   if (!pending.length) return [];
   // ตัวจัดคิวเดิมส่งวันที่เป็นข้อความแล้ว — อ่านเวลายื่นจริงจากคำขอเพื่อเรียงลำดับ
   const { listScoreRequests } = await import("@/lib/score-request-store");
-  const at = new Map((await listScoreRequests(ctx.s.orgId)).map((r) => [r.id, r.createdAt]));
+  const stored = await listScoreRequests(ctx.s.orgId);
+  const at = new Map(stored.map((r) => [r.id, r.createdAt]));
+  const userOf = new Map(stored.map((r) => [r.id, r.userId]));
   return pending.map((r) => ({
     id: r.id,
     title: `ขอแก้คะแนน: ${r.title}`,
     who: r.userName,
+    personId: userOf.get(r.id),
     detail: [`คืน ${Math.abs(r.points)} คะแนน`, r.reason, r.open ? r.deadlineText : "เลยเวลาตัดรอบแล้ว"].filter(Boolean).join(" · "),
     at: iso(at.get(r.id) ?? new Date()),
     href: "/hr/penalty-requests",
@@ -180,6 +188,7 @@ async function penalty(ctx: Ctx): Promise<PendingItem[]> {
         id: r.id,
         title: r.type === "retroactive" ? "ขอส่งรายงานย้อนหลัง" : "ขอยกเลิกการหักคะแนนรายงาน",
         who: await nameIn(ctx, r.userId),
+        personId: r.userId,
         detail: `${day(r.day)} · ${r.reason}`,
         at: iso(r.createdAt),
         href: "/hr/penalty-requests",
@@ -209,6 +218,7 @@ async function requests(ctx: Ctx): Promise<PendingItem[]> {
         id: r.id,
         title: `${kindMeta(r.kind).short} ${r.code} · ${r.title}`,
         who: r.beneficiaryName,
+        personId: r.beneficiaryUserId ?? undefined,
         detail: waitsAmount ? "ยังไม่มียอด — ใส่ยอดที่หน้าใบก่อน" : r.createdByName !== r.beneficiaryName ? `ยื่นโดย ${r.createdByName}` : undefined,
         amount: r.payHidden ? undefined : r.netAmount,
         at: iso(r.createdAt),
@@ -225,7 +235,7 @@ async function pettyTopups(ctx: Ctx): Promise<PendingItem[]> {
   const rows = await withRequestsTenant(ctx.s.orgId, (tx) => tx.moneyPettyTopup.findMany({ where: { orgId: ctx.s.orgId, status: "pending" }, orderBy: { createdAt: "asc" } }));
   return rows
     .filter((t) => t.holderUserId !== ctx.s.userId && t.requestedByUserId !== ctx.s.userId && (!t.needsCeo || ceo))
-    .map((t) => ({ id: t.id, title: "ขอเติมเงินสดย่อย", who: t.holderName, detail: t.note || undefined, amount: Number(t.amount), at: iso(t.createdAt), href: "/requests/petty-cash" }));
+    .map((t) => ({ id: t.id, title: "ขอเติมเงินสดย่อย", who: t.holderName, personId: t.holderUserId, detail: t.note || undefined, amount: Number(t.amount), at: iso(t.createdAt), href: "/requests/petty-cash" }));
 }
 
 async function pettySpends(ctx: Ctx): Promise<PendingItem[]> {
@@ -245,6 +255,7 @@ async function pettySpends(ctx: Ctx): Promise<PendingItem[]> {
     id: e.id,
     title: `ตรวจเงินสดย่อยที่ซื้อของเอง · ${e.note}`,
     who: e.holderName,
+    personId: e.holderUserId,
     amount: Math.abs(Number(e.delta)),
     at: iso(e.createdAt),
     href: "/requests/petty-cash",
@@ -266,6 +277,7 @@ async function woReview(ctx: Ctx): Promise<PendingItem[]> {
       id: wo.id,
       title: `ตรวจงาน ${wo.code ?? ""} ${wo.title}`,
       who: await nameIn(ctx, wo.assignedTo),
+      personId: wo.assignedTo ?? undefined,
       at: iso(wo.completedAt ?? wo.createdAt),
       href: `/maintenance/work-orders/${wo.id}`,
       // ไม่ผ่านต้องใส่เหตุผลและกำหนดส่งใหม่ — ทำที่หน้าใบ
@@ -300,6 +312,7 @@ async function woRequests(ctx: Ctx, kind: null | "expense"): Promise<PendingItem
       id: r.id,
       title: `${kind === "expense" ? "ขอเลื่อนบันทึกค่าใช้จ่าย" : "ขอเลื่อนกำหนดส่ง"} ${wo.code ?? ""} ${wo.title}`,
       who: await nameIn(ctx, r.requestedBy),
+      personId: r.requestedBy,
       detail: `ขอเป็น ${day(r.newDate)}${r.reason ? ` · ${r.reason}` : ""}`,
       at: iso(r.createdAt),
       href: `/maintenance/work-orders/${wo.id}`,
@@ -318,6 +331,7 @@ async function purchase(ctx: Ctx): Promise<PendingItem[]> {
       id: po.id,
       title: `${po.isEmergencyPurchase ? "PR ฉุกเฉิน" : "PR"} ${po.code} ${po.title}`,
       who: await nameIn(ctx, po.createdBy),
+      personId: po.createdBy ?? undefined,
       amount: Number(po.totalPrice),
       at: iso(po.createdAt),
       href: `/maintenance/purchase-orders/${po.id}`,
@@ -337,6 +351,7 @@ async function poDue(ctx: Ctx): Promise<PendingItem[]> {
       id: po.id,
       title: `ขอเลื่อนกำหนด ${po.code} ${po.title}`,
       who: await nameIn(ctx, req.by),
+      personId: req.by,
       detail: `ขอเป็น ${day(req.date)}${req.reason ? ` · ${req.reason}` : ""}`,
       at: iso(req.at || po.createdAt),
       href: `/maintenance/purchase-orders/${po.id}`,
@@ -356,6 +371,7 @@ async function salary(ctx: Ctx): Promise<PendingItem[]> {
       id: r.id,
       title: `เงินเดือนงวด ${r.period}`,
       who: await nameIn(ctx, r.submittedBy),
+      personId: r.submittedBy ?? undefined,
       at: iso(r.submittedAt ?? r.startsOn),
       href: `/salary/runs/${r.id}`,
     })),
@@ -386,6 +402,7 @@ async function taskDue(ctx: Ctx): Promise<PendingItem[]> {
         taskDue: { taskId: t.id, requestId: r.id, previousDate: r.previousDate, newDate: r.newDate, ...(r.reason ? { reason: r.reason } : {}), ...(forNames ? { forNames } : {}) },
         title: `ขอเลื่อนกำหนดส่งงาน ${t.title}`,
         who: await nameIn(ctx, r.requestedBy),
+        personId: r.requestedBy,
         detail: `ขอเป็น ${day(r.newDate)}${r.reason ? ` · ${r.reason}` : ""}`,
         at: iso(r.requestedAt),
         href: `/report-task/tasks?task=${encodeURIComponent(t.id)}`,
@@ -418,6 +435,7 @@ async function taskReview(ctx: Ctx): Promise<PendingItem[]> {
         id: t.id,
         title: `ตรวจงาน ${t.title}`,
         who: await nameIn(ctx, t.assigneeIds?.[0]),
+        personId: t.assigneeIds?.[0],
         at: iso(t.completedAt ?? t.createdAt),
         href: `/report-task/tasks?task=${encodeURIComponent(t.id)}`,
       })),
@@ -438,7 +456,7 @@ async function checkin(ctx: Ctx): Promise<PendingItem[]> {
           FROM workforce.employments e JOIN workforce.people pe ON pe.id = e.person_id`)
     ).map((r) => [r.id, r.full_name]),
   );
-  return rows.map((r) => ({ id: r.id, title: "ลงเวลาผิดปกติ รอตรวจ", who: people.get(r.employment_id) ?? "พนักงาน", at: iso(r.created_at), href: "/hr/checkin-review" }));
+  return rows.map((r) => ({ id: r.id, title: "ลงเวลาผิดปกติ รอตรวจ", who: people.get(r.employment_id) ?? "พนักงาน", employmentId: r.employment_id, at: iso(r.created_at), href: "/hr/checkin-review" }));
 }
 
 async function pileups(ctx: Ctx): Promise<PendingItem[]> {
@@ -466,6 +484,7 @@ async function ads(ctx: Ctx): Promise<PendingItem[]> {
         id: r.id,
         title: `คำขอแก้โฆษณา ${r.code}${r.campaignName ? ` · ${r.campaignName}` : ""}`,
         who: r.requestedBy ? await nameIn(ctx, r.requestedBy) : "AI เสนอ",
+        personId: r.requestedBy ?? undefined,
         at: iso(r.createdAt),
         href: "/ads/proposals",
       })),
@@ -514,5 +533,5 @@ export async function listPendingApprovals(s: OrgSession): Promise<PendingGroup[
       }
     }),
   );
-  return groups.filter((g) => g.failed || g.items.length > 0);
+  return attachPeople(s, groups.filter((g) => g.failed || g.items.length > 0));
 }
