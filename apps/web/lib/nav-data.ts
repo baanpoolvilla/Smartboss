@@ -3,6 +3,7 @@ import { maybeNotifyPendingOvertime } from "@/modules/hr/lib/hr-notify";
 import { sweepDueAccountDisables } from "@/lib/offboarding";
 import { cookies } from "next/headers";
 import { cached } from "@/lib/cache";
+import { peopleListBlocked } from "@/lib/people-access";
 import { LOCALE_COOKIE, resolveLocale, translateModules } from "@/lib/i18n";
 import { getSession, loadAuthUser } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
@@ -115,10 +116,16 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
     .map((m) => (internPay ? m : { ...m, menus: m.menus.filter((menu) => menu.path !== "/requests/interns") }))
     .filter((m) => m.menus.length > 0)
     .filter((m) => m.id !== ADMIN_ISSUE_REPORT_CODE || consoleAccess !== null);
+  // ปุ่ม "พนักงาน" บนแถบล่างมือถือ: ซ่อนจากคนที่กดแล้วเจอแค่หน้า "ไม่มีสิทธิ์" (เมนูซ้ายจอใหญ่และสิทธิ์เหมือนเดิม)
+  const hasPeopleMenu = visible.some((m) => m.menus.some((menu) => menu.path === "/hr/employees"));
+  const noPeople = hasPeopleMenu && (await peopleListBlocked(user));
+  const withBar = noPeople
+    ? visible.map((m) => ({ ...m, menus: m.menus.map((menu) => (menu.path === "/hr/employees" ? { ...menu, hideOnPhoneBar: true } : menu)) }))
+    : visible;
   const modules =
     workerLang === null
-      ? visible
-      : visible.map((m) => ({
+      ? withBar
+      : withBar.map((m) => ({
           ...m,
           name: WORKER_MODULE_KEYS[m.id] ? tr(workerLang, WORKER_MODULE_KEYS[m.id]!) : m.name,
           menus: m.menus.map((menu) => {

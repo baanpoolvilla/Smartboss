@@ -289,9 +289,10 @@ function ModuleFrame({
   // มือถือ: เข้าโมดูลแล้วแถบล่างเปลี่ยนเป็นเมนูของโมดูลนั้น (หน้าหลัก ← ซ้ายสุด + เมนูย่อย + "เพิ่มเติม")
   // เดิม (4 ธ.ค.) ใช้แถบหลัก 6 ปุ่มทุกหน้า + เมนูย่อยเป็นแถบเลื่อนด้านบน — Boss: "กดไประบบบุคคลแถบก็จะเปลี่ยนเป็น
   // เมนูของระบบบุคคล … ตัวเลือกย่อยอยู่ข้างล่าง ไม่ใช่ไปอยู่หัว" (13/12/2569) · หน้าหลักยังเป็นแถบหลักเหมือนเดิม
-  const shown = module.menus.length <= MAX_TABS ? MAX_TABS : MAX_TABS - 1;
-  const primary = module.menus.slice(0, shown);
-  const overflow = module.menus.slice(shown);
+  const barMenus = module.menus.filter((m) => !m.hideOnPhoneBar);
+  const shown = barMenus.length <= MAX_TABS ? MAX_TABS : MAX_TABS - 1;
+  const primary = barMenus.slice(0, shown);
+  const overflow = barMenus.slice(shown);
 
   return (
     <div

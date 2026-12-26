@@ -37,6 +37,8 @@ export interface ModuleMenuItem {
    * this unset; Shell renders nothing when it's absent.
    */
   badge?: ReactNode;
+  /** ไม่ขึ้นบนแถบล่างมือถือของผู้ใช้คนนี้ (ตั้งรายคนตอนอ่านเมนู — lib/nav-data.ts) */
+  hideOnPhoneBar?: boolean;
   /**
    * true = CEO/ADMIN ของ "บริษัทของเรา" (ISSUE_SUPPORT_ORG, ดู
    * modules/admin/support-org.ts) เห็นเมนูนี้ด้วย แม้ไม่มี permission ข้างบน —
