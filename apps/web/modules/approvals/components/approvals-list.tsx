@@ -97,7 +97,7 @@ export function ApprovalsList({ groups }: { groups: PendingGroup[] }) {
       {shown.map((g) => (
         <section key={g.key} className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold text-(--ink)">
-            {g.label}
+            {tx.label(g.label)}
             {!g.failed && ` (${g.items.length})`}
           </h2>
           {g.failed ? (
