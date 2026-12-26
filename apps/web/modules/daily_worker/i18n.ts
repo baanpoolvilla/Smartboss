@@ -60,6 +60,7 @@ const DICT = {
   saved: { th: "บันทึก{what}เรียบร้อย", en: "{what} saved", my: "{what} မှတ်ပြီးပါပြီ" },
   pendingReview: { th: "บันทึกแล้ว รอฝ่ายบุคคลตรวจสอบ", en: "Saved · waiting for HR review", my: "မှတ်ပြီးပါပြီ · HR စစ်ဆေးရန် စောင့်ပါ" },
   rejected: { th: "ลงเวลาไม่ผ่าน", en: "Not accepted", my: "အချိန်မှတ်ခြင်း မအောင်မြင်ပါ" },
+  clockInAgain: { th: "เข้างานอีกครั้ง", en: "Clock in again", my: "ထပ်မံ အလုပ်ဝင်ရန်" },
   doneAt: { th: "{what}แล้ว {time}", en: "{what} done {time}", my: "{what} ပြီးပါပြီ {time}" },
   noNeedAgain: { th: "บันทึกแล้ว ไม่ต้องกดซ้ำ", en: "Saved — no need to tap again", my: "မှတ်ပြီးပါပြီ · ထပ်နှိပ်ရန် မလိုပါ" },
   justClockedIn: { th: "บันทึกเข้างานแล้ว ไม่ต้องกดซ้ำ", en: "Clock-in already saved — no need to tap again", my: "အလုပ်ဝင်ချိန် မှတ်ပြီးပါပြီ · ထပ်နှိပ်ရန် မလိုပါ" },
