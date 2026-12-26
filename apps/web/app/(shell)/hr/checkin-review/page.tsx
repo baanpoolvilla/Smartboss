@@ -102,7 +102,7 @@ export default async function CheckinReviewPage() {
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {a.risk_flags.map((f) => (
                     <Pill key={f} tone="var(--tone-warn)">
-                      {checkinFlagLabel(f)}
+                      {tx.label(checkinFlagLabel(f))}
                     </Pill>
                   ))}
                 </div>

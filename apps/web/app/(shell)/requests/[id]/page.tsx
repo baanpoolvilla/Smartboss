@@ -1,3 +1,4 @@
+import { enOtScanNote } from "../en-ot-scan";
 import { emailLabel } from "@/lib/no-email";
 import { requestsPage, ceoTitle } from "@/lib/data-api/remote";
 import Link from "next/link";
@@ -120,13 +121,14 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   // ยอด OT พนักงานประจำ: คนที่ไม่ใช่เจ้าตัว/CEO/ผู้ดูแลเงินเดือนเห็นแค่ชั่วโมง (lib/pay-privacy.ts)
   // ตัวเลขที่ส่งลงหน้าเว็บมาจาก `shown` (ถูกตัดแล้ว) — `r` ใช้คิดขั้นตอนฝั่งเซิร์ฟเวอร์เท่านั้น
   // ไม่ขึ้นต่อกัน อ่านพร้อมกัน (ผ่าน API กลางแต่ละตัวคือหนึ่งคำขอ) — ทำหลังผ่านด่านสิทธิ์ของใบแล้วเท่านั้น
-  const [privacy, scanNote, holderUsers, periodConfig, vendor] = await Promise.all([
+  const [privacy, rawScanNote, holderUsers, periodConfig, vendor] = await Promise.all([
     callData("payPrivacy"),
     callData("otScanNote", r),
     callData("pettyHolders"),
     callData("scorePeriodConfig"),
     r.vendorId ? callData("requestVendor", r.vendorId) : null,
   ]);
+  const scanNote = en ? enOtScanNote(rawScanNote) : rawScanNote;
   const payHidden = !canSeePay(privacy, r);
   const shown = maskRequest(privacy, r);
   const today = bangkokToday();

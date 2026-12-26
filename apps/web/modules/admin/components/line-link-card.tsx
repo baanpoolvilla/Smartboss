@@ -97,7 +97,7 @@ export function LineLinkCard({ userId, employmentId }: LineLinkTarget) {
           <p className="text-sm text-(--ink)">{status.linked ? tx.raw("k556") : tx.raw("k557")}</p>
 
           {status.blocked ? (
-            <p className="text-sm text-(--ink-soft)">{status.blocked}</p>
+            <p className="text-sm text-(--ink-soft)">{errorText(status.blocked)}</p>
           ) : (
             <>
               {!status.hasPhone && (
