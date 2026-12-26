@@ -36,3 +36,36 @@ export function batchRead(key: string): Promise<Result> {
     if (!timer) timer = setTimeout(() => void flush(), 0);
   });
 }
+
+/*
+ * รอบเช็คสำรองของ store ทุกตัวเดินพร้อมกัน — เดิมแต่ละตัวยิง GET ของตัวเอง (~30 คำขอทุกนาทีต่อแท็บ)
+ * ถามเลข version รวมทีเดียวก่อน ตัวที่เลขเปลี่ยนจึงค่อยโหลดแบบเดิม · ได้ null = ถามรวมไม่ได้ ผู้เรียกอ่านแบบเดิมเอง
+ */
+const WINDOW_MS = 100;
+const MAX_KEYS = 40;
+let asking: { key: string; resolve: (version: number | null) => void }[] = [];
+let asker: ReturnType<typeof setTimeout> | null = null;
+
+async function askVersions() {
+  const batch = asking;
+  asking = [];
+  asker = null;
+  const keys = [...new Set(batch.map((b) => b.key))];
+  const versions: Record<string, number> = {};
+  for (let at = 0; at < keys.length; at += MAX_KEYS) {
+    try {
+      const res = await fetch(`/api/report-task/stores?versions=${encodeURIComponent(keys.slice(at, at + MAX_KEYS).join(","))}`, { cache: "no-store" });
+      if (res.ok) Object.assign(versions, ((await res.json()) as { versions?: Record<string, number> }).versions);
+    } catch {
+      // เน็ตสะดุด — ทุกตัวย้อนไปอ่านรายคีย์เอง
+    }
+  }
+  for (const { key, resolve } of batch) resolve(typeof versions[key] === "number" ? versions[key] : null);
+}
+
+export function batchVersion(key: string): Promise<number | null> {
+  return new Promise((resolve) => {
+    asking.push({ key, resolve });
+    if (!asker) asker = setTimeout(() => void askVersions(), WINDOW_MS);
+  });
+}

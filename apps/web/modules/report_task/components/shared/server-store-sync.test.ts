@@ -30,11 +30,13 @@ beforeEach(() => {
   server = { posts: real, version: 1 };
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal("document", { addEventListener() {}, removeEventListener() {}, visibilityState: "visible" });
-  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") {
       puts.push(JSON.parse(String(init.body)));
       return onPut(puts.length);
     }
+    // คำถามเลข version รวม (store-batch.ts) — ไม่ใช่การโหลดข้อมูล
+    if (url.includes("?versions=")) return json({ versions: { "report-feed": server.version } });
     gets++;
     return json({ posts: server.posts }, 200, server.version);
   }));
@@ -126,5 +128,17 @@ it("รับช่วงแล้วถามของใหม่รอบถ�
   await vi.advanceTimersByTimeAsync(4000);
   expect(gets).toBe(1);
   expect(store.getState().posts).toHaveLength(3);
+  unmount();
+});
+
+it("รอบเช็คเองแล้วเลข version ไม่เปลี่ยน: ถามรวมอย่างเดียว ไม่โหลดข้อมูล", async () => {
+  const store = create<{ posts: Post[] }>(() => ({ posts: real }));
+  handOverStore("report-feed", 5, { posts: real }, true);
+  server = { posts: real, version: 5 };
+  ServerStoreSync({ apiKey: "report-feed", store, pollMs: 60_000, select: (s) => ({ posts: s.posts }), apply: (s, slice) => ({ ...s, ...slice }) });
+  const unmount = effects.pop()!() as () => void;
+  await vi.advanceTimersByTimeAsync(130_000);
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("?versions=report-feed"))).toBe(true);
+  expect(gets).toBe(0);
   unmount();
 });

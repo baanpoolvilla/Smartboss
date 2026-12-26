@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { batchRead } from "@/modules/report_task/lib/store-batch";
+import { batchRead, batchVersion } from "@/modules/report_task/lib/store-batch";
 import { assembleFeed } from "@/modules/report_task/lib/feed-parts";
 import { applyDelta, diffSlice, type StoreDelta } from "@/modules/report_task/lib/store-delta";
 import { toast } from "sonner";
@@ -473,13 +473,18 @@ export function ServerStoreSync<T, S>({
       return true;
     }
 
-    async function pull() {
+    /** check = รอบเช็คเอง (ไม่ได้มีสัญญาณบอกว่าเปลี่ยน) — ถามเลข version รวมกับ store อื่นก่อน */
+    async function pull(check = false) {
       lastPull = Date.now();
       signalRef.current = false;
       const seqAtStart = saveSeqRef.current;
       const baseAtStart = baseRef.current;
       const deltaOk = DELTA_SYNC.has(apiKey) && versionRef.current != null && baseAtStart != null;
       try {
+        if (check && versionRef.current != null) {
+          const latest = await batchVersion(apiKey);
+          if (cancelled || latest === versionRef.current) return;
+        }
         // บอก version ที่ถืออยู่ — ไม่มีอะไรใหม่เซิร์ฟเวอร์ตอบ 204 ไม่มี body
         const res = await fetch(`/api/report-task/store/${apiKey}`, {
           cache: "no-store",
@@ -539,7 +544,7 @@ export function ServerStoreSync<T, S>({
     const offRealtime = subscribeRealtime((event) => {
       if (event.type === "realtime.reconnected") {
         // หลุดไปช่วงหนึ่ง อาจพลาดสัญญาณ — ดึงเช็คทันที
-        if (canPullNow()) void pull();
+        if (canPullNow()) void pull(true);
         else signalRef.current = true;
         return;
       }
@@ -551,21 +556,21 @@ export function ServerStoreSync<T, S>({
     });
 
     function onVisible() {
-      if (document.visibilityState === "visible" && signalRef.current && canPullNow()) void pull();
+      if (document.visibilityState === "visible" && signalRef.current && canPullNow()) void pull(true);
     }
     document.addEventListener("visibilitychange", onVisible);
 
     const poll =
       pollMs === false
         ? setInterval(() => {
-            if (signalRef.current && canPullNow()) void pull();
+            if (signalRef.current && canPullNow()) void pull(true);
           }, DEFAULT_POLL_MS)
         : setInterval(() => {
             if (!canPullNow()) return;
             // ท่อสดต่ออยู่ = สัญญาณมาเองแล้ว เช็คสำรองนาทีละครั้งพอ (เว้นมีสัญญาณค้าง)
             const fallbackMs = realtimeStatus() === "open" ? Math.max(pollMs, REALTIME_FALLBACK_MS) : pollMs;
             if (!signalRef.current && Date.now() - lastPull < fallbackMs) return;
-            void pull();
+            void pull(true);
           }, Math.min(pollMs, DEFAULT_POLL_MS));
 
     window.addEventListener("pagehide", flushOnUnload);

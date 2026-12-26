@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readStore } from "@/modules/report_task/lib/db/org-store";
+import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
 import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
 import { listDepartmentsWithOverlay } from "@/modules/report_task/lib/db/departments";
 import type { ReportTopic, ReportTopicVisibility } from "@/modules/report_task/store/report-feed-store";
@@ -41,7 +41,7 @@ function evaluateVisibility(
 
 async function loadTopicsAndContext(orgId: string) {
   const [store, users, departments] = await Promise.all([
-    readStore<{ topics?: ReportTopic[] }>(orgId, "report-feed"),
+    readStoreCached<{ topics?: ReportTopic[] }>(orgId, "report-feed"),
     listDirectory(orgId),
     listDepartmentsWithOverlay(orgId),
   ]);
@@ -86,6 +86,6 @@ export async function canUserAccessReportTopic(
 
 /** ชื่อห้อง (สำหรับตั้งชื่อโฟลเดอร์ตอนสร้างครั้งแรก) — null ถ้าไม่พบห้องนี้ */
 export async function getTopicName(orgId: string, topicId: string): Promise<string | null> {
-  const { data } = await readStore<{ topics?: ReportTopic[] }>(orgId, "report-feed");
+  const { data } = await readStoreCached<{ topics?: ReportTopic[] }>(orgId, "report-feed");
   return data?.topics?.find((t) => t.id === topicId)?.name ?? null;
 }

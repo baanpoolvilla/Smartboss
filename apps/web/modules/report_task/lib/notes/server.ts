@@ -5,7 +5,7 @@ import { prisma } from "@smartboss/database";
 import { crossOrg } from "@smartboss/database/cross-org";
 
 import { publishToUsers } from "@/lib/realtime/server";
-import { readStore } from "@/modules/report_task/lib/db/org-store";
+import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
 import { listDirectory, type DirectoryUser } from "@/modules/report_task/lib/db/employee-directory";
 import { listDepartmentsWithOverlay } from "@/modules/report_task/lib/db/departments";
 import type { ReportTopic } from "@/modules/report_task/store/report-feed-store";
@@ -101,7 +101,7 @@ export async function requireRoom(session: Session, topicId: string): Promise<Ro
     return hit.ctx;
   }
   const [feed, users, departments] = await Promise.all([
-    readStore<{ topics?: ReportTopic[] }>(session.orgId, "report-feed"),
+    readStoreCached<{ topics?: ReportTopic[] }>(session.orgId, "report-feed"),
     listDirectory(session.orgId),
     listDepartmentsWithOverlay(session.orgId),
   ]);

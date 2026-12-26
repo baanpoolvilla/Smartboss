@@ -143,6 +143,13 @@ async function readBigStore<T>(orgId: string, key: string): Promise<StoreRead<T>
   return { data: copyOf(cur && cur.data === row.data ? cur : { data: row.data }) as T, version: row.version };
 }
 
+/** เลข version ของหลายคีย์ในคิวรีเดียว — คีย์ที่ไม่มีแถว = 0 (เท่ากับ readStoreVersion) */
+export async function readStoreVersions(orgId: string, keys: string[]): Promise<Map<string, number>> {
+  const rows = await prisma.reportTaskStore.findMany({ where: { orgId, key: { in: keys } }, select: { key: true, version: true } });
+  const found = new Map(rows.map((r) => [r.key, r.version]));
+  return new Map(keys.map((key) => [key, found.get(key) ?? 0]));
+}
+
 /** แค่เลข version ของคีย์ (0 = ยังไม่เคยบันทึก) — ให้ poll เช็คว่ามีอะไรใหม่ไหม
  * โดยไม่ต้องดึง data ทั้งก้อน (ฟีดรายงานใหญ่หลาย MB) */
 export async function readStoreVersion(orgId: string, key: string): Promise<number> {

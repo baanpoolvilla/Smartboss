@@ -1,6 +1,6 @@
 import "server-only";
 
-import { readStore } from "@/modules/report_task/lib/db/org-store";
+import { readStoreCached } from "@/modules/report_task/lib/db/store-cached-read";
 import { readTasks } from "@/modules/report_task/lib/db/task-repo";
 import { listDirectory, type DirectoryUser } from "@/modules/report_task/lib/db/employee-directory";
 import { listDepartmentsWithOverlay } from "@/modules/report_task/lib/db/departments";
@@ -138,7 +138,7 @@ export async function buildMyWorkOverview(orgId: string, userId: string): Promis
   const [directory, departments, reportFeed, { tasks }] = await Promise.all([
     listDirectory(orgId),
     listDepartmentsWithOverlay(orgId),
-    readStore<{ topics?: ReportTopic[]; submitterGroups?: SubmitterGroup[] }>(orgId, "report-feed"),
+    readStoreCached<{ topics?: ReportTopic[]; submitterGroups?: SubmitterGroup[] }>(orgId, "report-feed"),
     readTasks(orgId),
   ]);
 
