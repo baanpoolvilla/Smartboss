@@ -266,22 +266,22 @@ export function ProfileSection({
                 f.kind === "flag" ? (
                   <label key={f.key} className="flex min-h-11 items-center gap-3 self-end text-sm sm:col-span-1">
                     <input type="checkbox" className="h-5 w-5" checked={countOf(f.key) > 0} onChange={(e) => setAllowance(f.key, f.label, { count: e.target.checked ? 1 : 0, amount: 0 })} />
-                    <span>{f.label} <span className="text-(--ink-soft)">({f.hint})</span></span>
+                    <span>{txa.label(f.label)} <span className="text-(--ink-soft)">({txa.label(f.hint)})</span></span>
                   </label>
                 ) : f.kind === "count" ? (
                   <label key={f.key} className={label}>
-                    <span className={labelText}>{f.label}</span>
+                    <span className={labelText}>{txa.label(f.label)}</span>
                     <div className="flex items-center gap-2">
                       <input inputMode="numeric" className={`${field} w-24`} value={entry(f.key)?.count ? String(entry(f.key)!.count) : ""} onChange={(e) => setAllowance(f.key, f.label, { count: Math.floor(Number(e.target.value.replace(/\D/g, "")) || 0), amount: 0 })} placeholder="0" />
                       <span className="text-sm text-(--ink-soft)">{tx.raw("k326")}{countOf(f.key) > 0 && <> = <strong className="tabular-nums text-(--ink)">{fmtBaht(countOf(f.key) * f.per!)}</strong></>}</span>
                     </div>
-                    {f.hint && <span className={hint}>{f.hint}</span>}
+                    {f.hint && <span className={hint}>{txa.label(f.hint)}</span>}
                   </label>
                 ) : (
                   <label key={f.key} className={label}>
-                    <span className={labelText}>{f.label}{tx.raw("k327")}</span>
+                    <span className={labelText}>{txa.label(f.label)}{tx.raw("k327")}</span>
                     <input inputMode="decimal" className={field} value={entry(f.key)?.amount ? String(entry(f.key)!.amount) : ""} onChange={(e) => setAllowance(f.key, f.label, { amount: Number(e.target.value.replace(/,/g, "")) || 0 })} placeholder="0" />
-                    {f.hint && <span className={hint}>{f.hint}</span>}
+                    {f.hint && <span className={hint}>{txa.label(f.hint)}</span>}
                   </label>
                 ),
               )}

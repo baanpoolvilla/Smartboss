@@ -153,7 +153,7 @@ export function IssueTicketDetailClient({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs text-(--ink-soft)">
-                {orgName} · {category.label} · {issueImpactMeta[ticket.impact].label}
+                {orgName} · {tx.label(category.label)} · {tx.label(issueImpactMeta[ticket.impact].label)}
                 {sourceLabel && tx("k513", { p0: String(sourceLabel) })}
               </p>
               <h2 className="mt-0.5 text-base font-semibold text-(--ink) break-words">{ticket.title}</h2>
@@ -253,7 +253,7 @@ export function IssueTicketDetailClient({
               onChange={(e) => handleStatusChange(e.target.value as IssueStatus)}
             >
               {nextStatusOptions(ticket.status).map((s) => (
-                <option key={s} value={s}>{issueStatusMeta[s].label}</option>
+                <option key={s} value={s}>{tx.label(issueStatusMeta[s].label)}</option>
               ))}
             </select>
           </Field>
@@ -266,7 +266,7 @@ export function IssueTicketDetailClient({
               onChange={(e) => run(() => adminSetPriority(orgId, ticket.id, e.target.value as IssuePriority))}
             >
               {(Object.keys(issuePriorityMeta) as IssuePriority[]).map((p) => (
-                <option key={p} value={p}>{issuePriorityMeta[p].label}</option>
+                <option key={p} value={p}>{tx.label(issuePriorityMeta[p].label)}</option>
               ))}
             </select>
           </Field>

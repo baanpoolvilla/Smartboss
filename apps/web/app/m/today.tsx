@@ -451,7 +451,7 @@ export function Today({
           return;
         }
 
-        const flags = (payload.riskFlags ?? []).map((f) => checkinFlagLabel(f));
+        const flags = (payload.riskFlags ?? []).map((f) => tx.label(checkinFlagLabel(f)));
         const distance =
           typeof payload.distanceM === "number"
             ? t("distance", { m: Math.round(payload.distanceM) })

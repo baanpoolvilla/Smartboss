@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
 
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 interface MyMonth {
   worker: boolean;
@@ -38,7 +39,7 @@ export function MyMonthCard() {
     };
   }, []);
   if (!data?.worker || !data.summary || !data.month) return null;
-  const m = MONTHS[Number(data.month.slice(5, 7)) - 1];
+  const m = (tx.en ? EN_MONTHS : MONTHS)[Number(data.month.slice(5, 7)) - 1];
   const s = data.summary;
   return (
     <section className="rounded-2xl border border-(--line) p-4">

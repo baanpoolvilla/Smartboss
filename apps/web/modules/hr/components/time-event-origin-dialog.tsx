@@ -93,7 +93,7 @@ export function TimeEventOriginDialog({
                   >
                     <Icon name={eventSourceIcon(ev.source_type)} className="h-3.5 w-3.5" />
                     <span className="font-mono tabular-nums">{formatTime(ev.captured_at)}</span>
-                    <span>{eventIntentLabel(ev.event_intent)}</span>
+                    <span>{tx.label(eventIntentLabel(ev.event_intent))}</span>
                   </button>
                 );
               })}
@@ -152,11 +152,11 @@ function OriginDetail({ origin }: { origin: TimeEventOrigin }) {
       value: (
         <span className="inline-flex items-center gap-1.5">
           <Icon name={eventSourceIcon(origin.source_type)} className="h-4 w-4" />
-          {eventSourceLabel(origin.source_type)}
+          {tx.label(eventSourceLabel(origin.source_type))}
         </span>
       ),
     },
-    { label: tx.raw("k307"), value: `${formatTime(origin.captured_at)} · ${eventIntentLabel(origin.event_intent)}` },
+    { label: tx.raw("k307"), value: `${formatTime(origin.captured_at)} · ${tx.label(eventIntentLabel(origin.event_intent))}` },
   ];
   if (origin.device) {
     rows.push({ label: tx.raw("k308"), value: `${origin.device.name || tx.raw("k309")} (${origin.device.device_code})` });
@@ -230,7 +230,7 @@ function OriginDetail({ origin }: { origin: TimeEventOrigin }) {
                 backgroundColor: "color-mix(in srgb, var(--tone-warn) 14%, transparent)",
               }}
             >
-              {checkinFlagLabel(f)}
+              {tx.label(checkinFlagLabel(f))}
             </span>
           ))}
         </div>

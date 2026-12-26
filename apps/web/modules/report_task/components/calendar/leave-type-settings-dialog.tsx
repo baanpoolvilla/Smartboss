@@ -93,8 +93,8 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
               onClick={() => onChange(c.value)}
               className="h-7 w-7 rounded-md flex items-center justify-center ring-1 ring-black/5 hover:scale-110 transition-transform"
               style={{ backgroundColor: c.value }}
-              title={c.name}
-              aria-label={c.name}
+              title={tx.label(c.name)}
+              aria-label={tx.label(c.name)}
             >
               {value === c.value && <Check className="h-4 w-4 text-white" />}
             </button>

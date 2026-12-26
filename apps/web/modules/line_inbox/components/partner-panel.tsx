@@ -7,6 +7,7 @@ import { LINE_INBOX_STATUSES, STATUS_LABELS } from "../constants";
 import { api, json, type Detail, type ListData } from "./api";
 import { fieldClass } from "./line-inbox";
 import { useOfficeUiTx } from "@/lib/area-tx/office-ui";
+import { errorText } from "@/lib/error-text";
 
 /** ข้อมูลพาร์ทเนอร์ สถานะ และผู้รับผิดชอบ */
 export function PartnerPanel({ detail, list, onChanged }: { detail: Detail; list: ListData; onChanged: () => void }) {
@@ -21,7 +22,7 @@ export function PartnerPanel({ detail, list, onChanged }: { detail: Detail; list
       setMessage(done);
       onChanged();
     } catch (err) {
-      setMessage((err as Error).message);
+      setMessage(errorText((err as Error).message));
     }
   }
   const patch = (data: object, done?: string) => run(json("PATCH", data), done);
@@ -32,7 +33,7 @@ export function PartnerPanel({ detail, list, onChanged }: { detail: Detail; list
       <label className={label}>{tx.raw("k526")}<select className={fieldClass} value={group.status} onChange={(e) => void patch({ status: e.target.value })}>
           {LINE_INBOX_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {STATUS_LABELS[s]}
+              {tx.label(STATUS_LABELS[s])}
             </option>
           ))}
         </select>

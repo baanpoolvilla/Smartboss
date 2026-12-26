@@ -5,7 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 
 import { PETTY_CATEGORIES } from "../lib/types";
 import { LIMIT_KINDS, type LimitKind, type SpendLimitRule } from "../lib/spend-rules";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { labelIn } from "@/lib/area-tx/labels";
 
 const field = "h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)";
 const chip = (on: boolean) => `inline-flex h-9 items-center rounded-full px-3 text-sm ${on ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line)"}`;
@@ -90,6 +91,7 @@ export function WorkloadSettings({ value, onChange, people }: { value: WorkloadS
 }
 
 function RuleCard({ rule, people, onChange, onRemove }: { rule: SpendLimitRule; people: { userId: string; name: string; isWorker: boolean }[]; onChange: (p: Partial<SpendLimitRule>) => void; onRemove: () => void }) {
+  const en = useLocale() === "en";
   const tx = useTranslations("req");
   const [query, setQuery] = useState("");
   const picked = new Set(rule.userIds);
@@ -120,7 +122,7 @@ function RuleCard({ rule, people, onChange, onRemove }: { rule: SpendLimitRule; 
         <div className="flex flex-wrap gap-1.5">
           {PETTY_CATEGORIES.map((c) => (
             <button key={c} type="button" aria-pressed={rule.categories.includes(c)} onClick={() => onChange({ categories: toggle(rule.categories, c) })} className={chip(rule.categories.includes(c))}>
-              {c}
+              {labelIn(c, en)}
             </button>
           ))}
         </div>

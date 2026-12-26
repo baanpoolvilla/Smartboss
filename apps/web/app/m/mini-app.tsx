@@ -212,7 +212,7 @@ export function MiniApp({ liffId, lineReady }: { liffId: string; lineReady: bool
         }
         setPhase({
           kind: "needs_login",
-          reason: problem.error ?? tx.raw("k413"),
+          reason: errorText(problem.error) ?? tx.raw("k413"),
         });
       } catch (error) {
         // LIFF พังไม่ใช่จุดจบ — ยังเข้าด้วยอีเมล/รหัสผ่านได้

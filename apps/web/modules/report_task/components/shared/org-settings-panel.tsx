@@ -94,8 +94,8 @@ export function DepartmentSettingsPanel() {
                       key={c.value}
                       type="button"
                       onClick={() => update(dep.id, { color: c.value })}
-                      title={c.name}
-                      aria-label={tx("k208", { p0: String(c.name) })}
+                      title={tx.label(c.name)}
+                      aria-label={tx("k208", { p0: String(tx.label(c.name)) })}
                       className="h-5 w-5 rounded-full flex items-center justify-center ring-1 ring-black/5 shrink-0"
                       style={{ backgroundColor: c.value }}
                     >

@@ -32,8 +32,19 @@ export function setErrorDictionary(dictionary: Record<string, string>, shared: R
 }
 
 export function loadErrorText(): Promise<void> {
-  loading ??= Promise.all([import("@/messages/errors.en.json"), import("@/messages/labels.en.json"), import("@/messages/errors-shell2.en.json")])
-    .then(([errors, shared, shell2]) => setErrorDictionary({ ...shell2.default, ...errors.default } as Record<string, string>, shared.default as Record<string, string>))
+  loading ??= Promise.all([
+    import("@/messages/errors.en.json"),
+    import("@/messages/labels.en.json"),
+    import("@/messages/errors-shell2.en.json"),
+    import("@/messages/errors-mod2.en.json"),
+    import("@/messages/labels-mod2.en.json"),
+  ])
+    .then(([errors, shared, shell2, errors2, shared2]) =>
+      setErrorDictionary(
+        { ...shell2.default, ...errors2.default, ...errors.default } as Record<string, string>,
+        { ...shared2.default, ...shared.default } as Record<string, string>,
+      ),
+    )
     .catch(() => {
       loading = null; // เน็ตหลุด — ลองใหม่ครั้งหน้า ระหว่างนี้แสดงภาษาไทย
     });

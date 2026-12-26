@@ -53,7 +53,7 @@ export function AiDraftCard({ draft, onChange, onNavigate }: { draft: DraftView;
         </div>
       ) : (
         <p className="mt-2 border-t border-[var(--line)] pt-1.5 text-[12px]">
-          {draft.result ?? DONE_TEXT[draft.status]}
+          {draft.result ?? tx.label(DONE_TEXT[draft.status])}
           {draft.status === "done" && draft.link && (
             <Link href={draft.link} onClick={onNavigate} className="ml-2 font-medium text-[var(--brand-navy)] underline">{tx.raw("k66")}</Link>
           )}

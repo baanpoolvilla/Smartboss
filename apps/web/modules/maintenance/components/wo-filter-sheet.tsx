@@ -6,7 +6,8 @@ import { createPortal } from "react-dom";
 import { SlidersHorizontal, X } from "lucide-react";
 import { DUE_OPTIONS, KIND_OPTIONS, type DueFilter, type KindFilter } from "@/modules/maintenance/lib/board-filters";
 import { ASSIGNED_BY_ME, ASSIGNED_TO_ME, UNASSIGNED } from "./person-filter";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { labelIn } from "@/lib/area-tx/labels";
 
 /**
  * ตัวกรองบอร์ดใบงานรวมไว้ปุ่มเดียว (มือถือ 13/11/2569 · จอคอมด้วย 15/12/2569 "กินพื้นที่เยอะเกินไป")
@@ -93,6 +94,7 @@ export function FilterSheet({
   resultCount: number;
   onClearAll: () => void;
 }) {
+  const en = useLocale() === "en";
   const tx = useTranslations("maint");
   useEffect(() => {
     if (!open) return;
@@ -129,7 +131,7 @@ export function FilterSheet({
           <h3 className="text-xs font-semibold text-(--ink-soft)">{tx.raw("m184")}</h3>
           <div className="flex flex-wrap gap-2">
             {KIND_OPTIONS.map((o) => (
-              <Chip key={o.key} on={kind === o.key} onClick={() => onKind(o.key)}>{o.label}</Chip>
+              <Chip key={o.key} on={kind === o.key} onClick={() => onKind(o.key)}>{labelIn(o.label, en)}</Chip>
             ))}
           </div>
         </section>
@@ -138,7 +140,7 @@ export function FilterSheet({
           <h3 className="text-xs font-semibold text-(--ink-soft)">{tx.raw("m72")}</h3>
           <div className="flex flex-wrap gap-2">
             {DUE_OPTIONS.map((o) => (
-              <Chip key={o.key} on={due === o.key} onClick={() => onDue(o.key)}>{o.label}</Chip>
+              <Chip key={o.key} on={due === o.key} onClick={() => onDue(o.key)}>{labelIn(o.label, en)}</Chip>
             ))}
           </div>
         </section>

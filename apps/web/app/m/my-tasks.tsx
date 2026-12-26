@@ -125,7 +125,7 @@ export function MyTasks({ openPage }: { openPage: OpenPage }) {
                           {busy ? tx.raw("k279") : confirmId === t.id ? tx.raw("k492") : tx.raw("k493")}
                         </button>
                       ) : (
-                        <p className="text-xs text-(--ink-soft)">{t.act.close.reason}</p>
+                        <p className="text-xs text-(--ink-soft)">{errorText(t.act.close.reason)}</p>
                       ))}
                     <button type="button" onClick={() => openPage(t.link)} className={bigButton}>
                       {t.act ? tx.raw("k494") : tx.raw("k495")}
