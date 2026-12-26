@@ -14,10 +14,12 @@ import "server-only";
 const lastRun = new Map<string, number>();
 const running = new Set<string>();
 /*
- * รอบตรวจที่ทั้ง route ของแท็บและ cron สั่ง ต้องจองในที่เดียวกัน — Next แยกชุดโค้ดต่อเส้นทาง ตัวแปรในไฟล์มีได้หลายชุด
- * ชื่ออื่น (boss-brief ฯลฯ) จองแยกตามเดิม
+ * เตือนใกล้ถึงกำหนด: route ของแท็บกับ cron จองในที่เดียวกัน — Next แยกชุดโค้ดต่อเส้นทาง ตัวแปรในไฟล์มีได้หลายชุด
+ * (cron รันทุกนาที จองไม่ได้ = รอบหน้าทำต่อ)
+ * ห้ามเพิ่ม tasks/reports: cron หักคะแนนรันชั่วโมงละครั้ง จองไม่ได้ = ข้ามทั้งชั่วโมง และรอบของแท็บแทนรอบของระบบไม่ได้
+ * (แท็บบันทึกในนามคน ระบบเห็นงานครบทุกใบ) — กันชนกันด้วย version ของงาน / advisory lock อยู่แล้ว
  */
-const SHARED_NAMES = new Set(["reminders", "tasks", "reports"]);
+const SHARED_NAMES = new Set(["reminders"]);
 const g = globalThis as unknown as { __sweepLastRun?: Map<string, number>; __sweepRunning?: Set<string> };
 const sharedLastRun = (g.__sweepLastRun ??= new Map());
 const sharedRunning = (g.__sweepRunning ??= new Set());

@@ -18,6 +18,21 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 
+describe("การจองข้ามชุดโค้ดของเส้นทาง (แท็บ กับ cron)", () => {
+  it("เตือน: จองร่วมกัน · หักคะแนน: แท็บจองแล้วไม่บล็อก cron", async () => {
+    vi.resetModules();
+    const tab = await import("./sweep-throttle");
+    vi.resetModules();
+    const cron = await import("./sweep-throttle");
+    expect(tab.claimSweep("reminders", "o-x")).toBe(true);
+    expect(cron.claimSweep("reminders", "o-x")).toBe(false);
+    for (const name of ["tasks", "reports"]) {
+      expect(tab.claimSweep(name, "o-x")).toBe(true);
+      expect(cron.claimSweep(name, "o-x")).toBe(true);
+    }
+  });
+});
+
 describe("POST reminders/sweep", () => {
   it("ตอบก่อนตรวจ · ระหว่างตรวจคนอื่น (cron) จองไม่ได้ · พังแล้วก็ปล่อยการจอง", async () => {
     h.org = "o-throw";
