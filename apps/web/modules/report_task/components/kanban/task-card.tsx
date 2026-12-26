@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { isMyPartDone, pressDoneCircle } from "@/modules/report_task/lib/done-circle";
 import { isAwaitingReview } from "@/modules/report_task/lib/personal-task";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { Progress } from "@/modules/report_task/components/ui/progress";
@@ -12,9 +13,7 @@ import { getUser, getDepartment, isOwner } from "@/modules/report_task/lib/direc
 import { priorityMeta, statusMeta } from "@/modules/report_task/lib/task-meta";
 import { chartColors } from "@/modules/report_task/lib/chart-colors";
 import { isSuspiciousRevision, reactionCounts } from "@/modules/report_task/lib/task-flags";
-import { completedAssigneeIdsOf, isSharedItem, isTaskFullyDone, remainingChecklistCount } from "@/modules/report_task/lib/task-completion";
-import { toast } from "sonner";
-import { submittedOnServer } from "@/modules/report_task/lib/confirm-submitted";
+import { completedAssigneeIdsOf, isSharedItem } from "@/modules/report_task/lib/task-completion";
 import { daysUntil } from "@/modules/report_task/lib/format";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { Task } from "@/modules/report_task/types";
@@ -83,8 +82,6 @@ interface CardBodyProps {
 function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dimWhenDone = true, hideProjectChip }: CardBodyProps) {
   const tx = useTaskUiTx();
   const addReaction = useTaskStore((s) => s.addReaction);
-  const moveTask = useTaskStore((s) => s.moveTask);
-  const toggleAssigneeChecklist = useTaskStore((s) => s.toggleAssigneeChecklist);
   const stickers = useStickerStore((s) => s.stickers);
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const ceo = useCeoTitle();
@@ -157,8 +154,7 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
   const iAmAssignee = task.assigneeIds.includes(viewingAsUserId);
   // งานกลุ่มที่ไม่มีเช็คลิสต์เลยไม่มี "ส่วนของฉัน" ให้ติ๊ก — ปุ่มวงกลมปิด/เปิดทั้งงานเหมือนงานเดี่ยว
   // ช่วยกันทำ — ไม่มีส่วนของใคร ปุ่มวงกลมปิดทั้งงานเหมือนงานเดี่ยว (ต้องติ๊กครบทุกข้อก่อน)
-  const trackPerPerson = isShared && task.checklist.length > 0 && task.completionRule !== "shared";
-  const myPartDone = trackPerPerson ? (task.completedAssigneeIds ?? []).includes(viewingAsUserId) : isDone;
+  const myPartDone = isMyPartDone(task, viewingAsUserId);
   // Only the owner (CEO) can hand out any sticker — the picker itself is
   // gated to isOwner below, so anyone who reaches this list is already the
   // owner and sees every sticker, no per-sticker split anymore.
@@ -365,22 +361,10 @@ function TaskCardBody({ task, onOpen, showOriginalStatus, groupedByPriority, dim
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (trackPerPerson) {
-                      if (iAmAssignee) toggleAssigneeChecklist(task.id, viewingAsUserId);
-                    } else if (isDone) {
-                      moveTask(task.id, "todo");
-                    } else if (!isTaskFullyDone(task.assigneeIds, task.checklist, task.completionRule, task.completedAssigneeIds)) {
-                      toast.error(tx("k39", { p0: String(remainingChecklistCount(task.checklist)) }));
-                    } else {
-                      moveTask(task.id, "done");
-                    }
-                    // เพิ่งส่ง (ไม่ใช่เอาคืน) — บอกเมื่อเซิร์ฟเวอร์บันทึกแล้วเท่านั้น
-                    const now = useTaskStore.getState().tasks.find((t) => t.id === task.id);
-                    if (!myPartDone && now && (now.status === "done" || (now.completedAssigneeIds ?? []).includes(viewingAsUserId))) {
-                      void submittedOnServer(task.id, viewingAsUserId).then((ok) => {
-                        if (ok) toast.success(tx.raw("submitDone"), { id: `submit-${task.id}`, duration: 2500 });
-                      });
-                    }
+                    pressDoneCircle(task, viewingAsUserId, {
+                      remaining: (n) => tx("k39", { p0: String(n) }),
+                      submitted: tx.raw("submitDone"),
+                    });
                   }}
                   disabled={isShared && !iAmAssignee}
                   aria-label={myPartDone ? tx.raw("k254") : tx.raw("k255")}
