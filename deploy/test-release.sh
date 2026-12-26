@@ -95,7 +95,7 @@ check "ชี้ .next-a" '[ "$(pointer)" = .next-a ]'
 check "ลองเปิดก่อนสลับ โดยปิดงานเบื้องหลัง" 'grep -q "^.next-a 1$" "$T/preflight"'
 check "ของเดิมยังอยู่ครบ" '[ -f "$W/.next/static/chunks/c0.js" ]'
 check "ไฟล์ของแท็บเก่ายังโหลดได้จากช่องใหม่" '[ -f "$W/.next-a/static/chunks/c0.js" ]'
-check "ย้ายแคช build และกุญแจ action" '[ -f "$W/.next-a/cache/turbopack/x" ] && [ -f "$W/.next-a/cache/.rscinfo" ]'
+check "ไม่ยกแคช build ข้ามช่อง แต่ยกกุญแจ action" '[ ! -e "$W/.next-a/cache/turbopack" ] && [ -f "$W/.next-a/cache/.rscinfo" ]'
 check "ลบ types เก่า" '[ ! -d "$W/.next/types" ]'
 [ $rc = 0 ] || cat "$T/log"
 
@@ -104,7 +104,7 @@ run build; rc=$?
 check "ล้ม" '[ $rc != 0 ]'
 check "ยังชี้รุ่นเดิม" '[ "$(pointer)" = .next-a ] && [ -f "$W/.next-a/BUILD_ID" ]'
 check "คืน dist ของบริการฝั่งหลัง" '[ "$(cat "$T/repo/apps/workforce-api/dist/main.js")" = new-dist ]'
-check "คืนแคช build" '[ -f "$W/.next-a/cache/turbopack/x" ]'
+check "ทิ้งแคชของช่องที่ build ล้ม" '[ ! -e "$W/.next-b/cache/turbopack" ]'
 check "ไม่รีสตาร์ต" '[ "$(wc -l < "$T/restarts")" -eq 1 ]'
 
 echo "3) ลองเปิดไม่ผ่าน"

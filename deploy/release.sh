@@ -53,7 +53,7 @@ cleanup() {
   trap '' INT TERM HUP PIPE # เก็บกวาดให้จบ แม้กด Ctrl-C ซ้ำหรือ SSH หลุด
   web_stop_preflight
   case "$STAGE" in
-    building) web_return_cache "$NEW_SLOT"; dist_restore "$DIST_BACKUP" ;;
+    building) web_drop_cache "$NEW_SLOT"; dist_restore "$DIST_BACKUP" ;;
     # สลับแล้วแต่ยังไม่ผ่านการตรวจ: ชี้กลับอย่างเดียวไม่พอ ต้องรีสตาร์ตให้ตัวที่รันตรงกับไฟล์ชี้
     switched) web_point "$OLD_SLOT"; dist_restore "$DIST_BACKUP"; restart_all ;;
   esac

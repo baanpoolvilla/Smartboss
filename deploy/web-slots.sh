@@ -23,31 +23,29 @@ web_point() { # ช่อง — เขียนไฟล์ชี้แบบ�
   printf '%s\n' "$1" > "$POINTER.tmp" && mv -f "$POINTER.tmp" "$POINTER"
 }
 
-# ก่อน build: เก็บเฉพาะช่องที่ให้บริการอยู่ แล้วยกแคชไปช่องใหม่
+# ก่อน build: เก็บช่องที่ให้บริการอยู่ · ช่องที่จะ build เหลือเฉพาะแคชของตัวเอง
+# ⚠ ห้ามยกแคช Turbopack ข้ามช่อง — แคชจำตำแหน่งไฟล์ของช่องเดิม build บนเครื่องจริงล้มด้วย
+#   "Can't resolve '../modules/report_task/theme.css'" แล้วค้างไม่จบ (26 ธ.ค. 2569)
 web_prepare() { # ช่องใหม่
   local cur new=$1 s
   cur=$(web_current_slot)
   [ "$new" != "$cur" ] || { echo "ช่องใหม่ซ้ำกับช่องที่ใช้อยู่" >&2; return 1; }
-  web_return_cache "$new"
   for s in .next .next-a .next-b; do
-    [ "$s" = "$cur" ] || rm -rf "${WEB:?}/$s"
+    [ "$s" = "$cur" ] || [ "$s" = "$new" ] || rm -rf "${WEB:?}/$s"
   done
+  if [ -d "$WEB/$new" ]; then
+    find "$WEB/$new" -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
+  fi
   # tsconfig.json รวม types/ ของทุกช่อง — ของรุ่นเก่าอ้างหน้าที่อาจถูกลบแล้ว build จะล้ม (ตอนรันไม่ได้อ่าน)
   rm -rf "${WEB:?}/$cur/types" "${WEB:?}/$cur/dev"
   mkdir -p "$WEB/$new/cache"
-  # แคชของ Turbopack ใช้ตอน build อย่างเดียว ย้ายได้ (ไม่กินดิสก์เพิ่ม)
-  [ ! -d "$WEB/$cur/cache/turbopack" ] || mv "$WEB/$cur/cache/turbopack" "$WEB/$new/cache/turbopack"
   # กุญแจของ Server Action — ถ้าเปลี่ยน แท็บที่เปิดค้างกดบันทึกไม่ได้
   [ ! -f "$WEB/$cur/cache/.rscinfo" ] || cp -p "$WEB/$cur/cache/.rscinfo" "$WEB/$new/cache/.rscinfo"
 }
 
-# build ไม่สำเร็จ / ถูกทิ้ง: คืนแคชให้ช่องที่ใช้อยู่
-web_return_cache() { # ช่องที่จะทิ้ง
-  local cur from=$1
-  cur=$(web_current_slot)
-  if [ "$from" != "$cur" ] && [ -d "$WEB/$from/cache/turbopack" ] && [ -d "$WEB/$cur" ] && [ ! -d "$WEB/$cur/cache/turbopack" ]; then
-    mkdir -p "$WEB/$cur/cache" && mv "$WEB/$from/cache/turbopack" "$WEB/$cur/cache/turbopack"
-  fi
+# build ไม่สำเร็จ: ทิ้งแคชของช่องนั้น รอบหน้าเริ่มสะอาด
+web_drop_cache() { # ช่องที่ build ไม่สำเร็จ
+  [ "$1" = "$(web_current_slot)" ] || rm -rf "${WEB:?}/$1/cache/turbopack"
 }
 
 # แท็บที่เปิดค้างยังขอไฟล์ JS/CSS ของรุ่นก่อน — ยกมาไว้ในช่องใหม่ (ชื่อไฟล์เป็นแฮช ไม่ทับกัน)
