@@ -1164,7 +1164,7 @@ export function TaskDetailSheet({
               {task.project ? tx.raw("k16") : isPersonalTask(task) ? tx.raw("k17") : tx.raw("k18")}
             </span>
             <Badge variant="outline" className={cn("text-[10px]", priorityMeta[task.priority].badgeClass)}>
-              {priorityMeta[task.priority].label}
+              {tx.label(priorityMeta[task.priority].label)}
             </Badge>
             <span className="text-xs text-[var(--ink-soft)]">{taskLabel}</span>
             <Badge variant="secondary" className="text-[10px] ml-auto">
@@ -1330,7 +1330,7 @@ export function TaskDetailSheet({
                   <SelectValue>
                     <span className="flex items-center gap-2">
                       <span className={cn("h-2 w-2 rounded-full", statusMeta[task.status]?.dot)} />
-                      {statusMeta[task.status]?.label}
+                      {tx.label(statusMeta[task.status]?.label)}
                     </span>
                   </SelectValue>
                 </SelectTrigger>
@@ -1341,7 +1341,7 @@ export function TaskDetailSheet({
                       <SelectItem key={s} value={s}>
                         <span className="flex items-center gap-2">
                           <span className={cn("h-2 w-2 rounded-full", statusMeta[s].dot)} />
-                          {statusMeta[s].label}
+                          {tx.label(statusMeta[s].label)}
                         </span>
                       </SelectItem>
                     ))}

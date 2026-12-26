@@ -871,7 +871,7 @@ export function TaskFilters({
                       groupBy === g ? "bg-white font-semibold text-[var(--ink)] shadow-sm" : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
                     )}
                   >
-                    {groupByShort[g]}
+                    {tx.label(groupByShort[g])}
                   </button>
                 ))}
               </span>

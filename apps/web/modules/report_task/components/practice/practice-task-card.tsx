@@ -7,6 +7,8 @@ import { priorityMeta } from "@/modules/report_task/lib/task-meta";
 import { cn } from "@/modules/report_task/lib/utils";
 import type { PracticeTask } from "@/modules/report_task/store/practice-store";
 import { MessageSquare } from "lucide-react";
+import { useLocale } from "next-intl";
+import { labelIn } from "@/lib/area-tx/labels";
 
 export function PracticeTaskCard({
   task,
@@ -20,6 +22,7 @@ export function PracticeTaskCard({
   /** A brief glow while this card is the thing the current mission wants touched — a spotlight-style nudge without a separate overlay component. */
   highlight?: boolean;
 }) {
+  const en = useLocale() === "en";
   const pMeta = priorityMeta[task.priority];
   return (
     <button
@@ -36,7 +39,7 @@ export function PracticeTaskCard({
       <p className="text-sm font-medium leading-snug">{task.title}</p>
       <div className="flex items-center justify-between gap-2">
         <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", pMeta.badgeClass)}>
-          {pMeta.label}
+          {labelIn(pMeta.label, en)}
         </Badge>
         <div className="flex items-center gap-1.5">
           {task.comments.length > 0 && (
