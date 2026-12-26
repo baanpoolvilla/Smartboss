@@ -1,7 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalDependencies": [".env"],
-  "globalPassThroughEnv": ["NODE_OPTIONS", "NEXT_DIST_DIR"],
+  "globalPassThroughEnv": ["NODE_OPTIONS", "NEXT_DIST_DIR", "NEXT_SKIP_TYPECHECK"],
   "globalEnv": [
     "DATABASE_URL",
     "DATABASE_URL_UNPOOLED",

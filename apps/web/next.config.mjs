@@ -58,6 +58,9 @@ const nextConfig = {
   reactStrictMode: true,
   distDir: distDir(),
   poweredByHeader: false,
+  // ตรวจชนิดข้อมูลบนเครื่องจริง (2 CPU / 4 GB) กินแรมราว 2 GB จนต้องใช้ swap และดีพอยนานมาก (26 ธ.ค. 2569)
+  // release.sh จึงข้าม เพราะรัน tsc บนเครื่องพัฒนาก่อน commit อยู่แล้ว · ที่อื่นยังตรวจตามเดิม
+  typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === "1" },
   turbopack: { root: repoRoot },
   outputFileTracingRoot: repoRoot,
   env: {

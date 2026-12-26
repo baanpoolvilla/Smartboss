@@ -132,7 +132,8 @@ if grep -E '\|(failed|missing)' <<<"$audit"; then echo "⚠ ตารางข�
 step "build เว็บลง $NEW_SLOT (ตัวที่ให้บริการอยู่ $OLD_SLOT ไม่ถูกแตะ)"
 web_prepare "$NEW_SLOT"
 # ปิดแคชของ turbo: มันจำผลลัพธ์เป็น .next/** ถ้าใช้กับช่องอื่นจะได้ช่องว่างหรือเขียนทับของที่ให้บริการอยู่
-NEXT_DIST_DIR=$NEW_SLOT pnpm turbo run build --filter=@smartboss/web --only --cache=local:,remote: 9>&-
+# ไม่ตรวจชนิดข้อมูลบนเครื่องจริง (ดู next.config.mjs) · อยากให้ตรวจ: สั่งด้วย NEXT_SKIP_TYPECHECK=0
+NEXT_SKIP_TYPECHECK=${NEXT_SKIP_TYPECHECK:-1} NEXT_DIST_DIR=$NEW_SLOT pnpm turbo run build --filter=@smartboss/web --only --cache=local:,remote: 9>&-
 [ -f "$WEB/$NEW_SLOT/BUILD_ID" ] || { echo "✗ build เว็บไม่ได้ผลลัพธ์ที่ $NEW_SLOT" >&2; exit 1; }
 web_keep_old_chunks "$NEW_SLOT"
 
