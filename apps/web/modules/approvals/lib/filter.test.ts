@@ -26,6 +26,10 @@ describe("filterPending", () => {
     expect(pendingTotal(groups)).toBeNull();
     expect(pendingTotal(groups.slice(0, 2))).toBe(3);
   });
+  it("คนเดียวกันที่ชื่อในทะเบียนต่างจากชื่อบัญชี ขึ้นเป็นตัวเลือกเดียวมีทั้งสองชื่อ", () => {
+    const two: PendingGroup[] = [{ key: "leave", label: "ใบลา", items: [item("a", { personId: "u", who: "บอย ทดสอบ", personName: "บอย ช่างไฟ" }), item("b", { personId: "u", who: "บอย ช่างไฟ", personName: "บอย ช่างไฟ" })] }];
+    expect(filterOptions(two, "ไม่ระบุ").people).toEqual([{ value: "u", label: "บอย ช่างไฟ (บอย ทดสอบ)" }]);
+  });
   it("ตัวเลือก: ไม่ระบุ อยู่ท้าย", () => {
     expect(filterOptions(groups, "ไม่ระบุ").depts).toEqual([
       { value: "d1", label: "ช่าง" },

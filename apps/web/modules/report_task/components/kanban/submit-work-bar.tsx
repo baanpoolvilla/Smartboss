@@ -4,10 +4,9 @@ import { Check, Send } from "lucide-react";
 
 import { useTaskUiTx } from "@/lib/area-tx/task-ui";
 import { Button } from "@/modules/report_task/components/ui/button";
-import { cardOfItem } from "@/modules/report_task/lib/delegation";
 import { isMyPartDone, pressDoneCircle, tracksPerPerson } from "@/modules/report_task/lib/done-circle";
 import { isPersonalTask } from "@/modules/report_task/lib/personal-task";
-import { isSharedItem, isTaskFullyDone, remainingChecklistCount } from "@/modules/report_task/lib/task-completion";
+import { submitCheck } from "@/modules/report_task/lib/submit-block";
 import { useTaskStore } from "@/modules/report_task/store/task-store";
 import type { Task } from "@/modules/report_task/types";
 
@@ -36,7 +35,7 @@ export function SubmitWorkBar({
   if (myPartDone || task.status === "done") {
     if (attached || task.reviewedBy) return null;
     return (
-      <p data-testid="submit-state" className="m-0 flex items-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2.5 text-sm font-medium text-[var(--brand-green-dark)]">
+      <p data-testid="submit-state" className="flex items-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2.5 text-sm font-medium text-[var(--brand-green-dark)]">
         <Check className="h-4 w-4 shrink-0" />
         {task.status === "done" ? tx.raw("submitWaitReview") : tx.raw("submitMyPartDone")}
       </p>
@@ -44,19 +43,10 @@ export function SubmitWorkBar({
   }
 
   // เหตุที่ยังส่งไม่ได้ (กติกาเดียวกับวงกลม) — บอกไว้ข้างปุ่ม ไม่ต้องกดก่อนถึงรู้
-  let waiting: string | null = null;
-  if (tracksPerPerson(task)) {
-    // ติ๊กข้อของตัวเองครบหมดแล้วแต่ส่วนยังไม่ครบ (รอข้อช่วยกันทำ/ข้อที่มอบต่อ) — กดซ้ำจะกลายเป็นเอาติ๊กออก จึงปิดปุ่ม
-    const own = task.checklist.filter((c) => c.ownerId === userId);
-    const mine = own.filter((c) => !cardOfItem(allTasks, task.id, c.id));
-    const nothingLeftToTick = mine.length > 0 ? mine.every((c) => c.done) : own.length > 0;
-    if (nothingLeftToTick) {
-      const open = task.checklist.filter((c) => !c.done && (isSharedItem(c) || c.ownerId === userId));
-      waiting = tx("submitWaitOthers", { n: String(open.length) });
-    }
-  } else if (!isTaskFullyDone(task.assigneeIds, task.checklist, task.completionRule, task.completedAssigneeIds)) {
-    waiting = tx("submitNeedChecklist", { n: String(remainingChecklistCount(task.checklist)) });
-  }
+  const check = submitCheck(task, userId, allTasks, tracksPerPerson(task));
+  const waiting =
+    check.state === "checklist" ? tx("submitNeedChecklist", { n: String(check.left) }) : check.state === "others" ? tx("submitWaitOthers", { n: String(check.left) }) : null;
+  const hint = waiting ?? (check.state === "ready" && check.ticks > 0 ? tx("submitTicksMine", { n: String(check.ticks) }) : null);
 
   return (
     <div data-testid={attached ? "submit-after-upload" : "submit-work"} className="space-y-1.5">
@@ -74,7 +64,7 @@ export function SubmitWorkBar({
         <Send className="h-4 w-4" />
         {tracksPerPerson(task) ? tx.raw("submitMine") : tx.raw("submitWork")}
       </Button>
-      {waiting && <p className="m-0 text-xs text-[var(--ink-soft)]">{waiting}</p>}
+      {hint && <p className="m-0 text-xs text-[var(--ink-soft)]">{hint}</p>}
     </div>
   );
 }

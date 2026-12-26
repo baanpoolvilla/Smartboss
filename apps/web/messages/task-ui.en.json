@@ -331,8 +331,9 @@
     "submitMine": "Submit my part",
     "submitWaitReview": "Submitted, waiting for review",
     "submitMyPartDone": "Your part is submitted, waiting for the others",
-    "submitNeedChecklist": "Finish the checklist first: {n} items left",
+    "submitNeedChecklist": "The work is submitted automatically when the checklist is complete: {n} items left",
     "submitWaitOthers": "Waiting for {n} remaining items (shared or delegated)",
-    "submitAfterUpload": "File attached, but the work is not submitted yet"
+    "submitAfterUpload": "File attached, but the work is not submitted yet",
+    "submitTicksMine": "Submitting also ticks your {n} remaining items"
   }
 }

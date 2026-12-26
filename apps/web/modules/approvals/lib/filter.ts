@@ -26,17 +26,23 @@ export function filterPending(groups: PendingGroup[], f: PendingFilter): Pending
 
 /** ตัวเลือกคน/แผนกจากรายการที่ค้างจริง — ค่าว่าง = ไม่ระบุ อยู่ท้ายรายการ */
 export function filterOptions(groups: PendingGroup[], noneLabel: string) {
-  const people = new Map<string, string>();
+  const people = new Map<string, Set<string>>();
   const depts = new Map<string, string>();
   for (const item of groups.flatMap((g) => g.items)) {
     const p = personKey(item);
     const d = deptKey(item);
-    people.set(p, p === NONE ? noneLabel : item.who);
+    const names = people.get(p) ?? new Set(p !== NONE && item.personName ? [item.personName] : []);
+    people.set(p, names.add(p === NONE ? noneLabel : item.who));
     depts.set(d, d === NONE ? noneLabel : (item.department ?? noneLabel));
   }
   const sorted = (m: Map<string, string>) =>
     [...m].map(([value, label]) => ({ value, label })).sort((a, b) => Number(a.value === NONE) - Number(b.value === NONE) || a.label.localeCompare(b.label, "th"));
-  return { people: sorted(people), depts: sorted(depts) };
+  // ชื่อบัญชีขึ้นก่อน ชื่อในทะเบียนที่ต่างกันอยู่ในวงเล็บ (หาเจอด้วยชื่อที่เห็นบนรายการ)
+  const labels = new Map([...people].map(([key, names]) => {
+    const [first, ...rest] = [...names];
+    return [key, rest.length ? `${first} (${rest.join(", ")})` : first!];
+  }));
+  return { people: sorted(labels), depts: sorted(depts) };
 }
 
 /** จำนวนรายการทั้งหมด — null = มีหัวข้อที่โหลดไม่สำเร็จ จึงบอกตัวเลขแน่นอนไม่ได้ */

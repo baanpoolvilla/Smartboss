@@ -31,10 +31,17 @@ export async function attachPeople(s: OrgSession, groups: PendingGroup[]): Promi
   }
   const ids = [...new Set(items.flatMap((i) => (i.personId ? [i.personId] : [])))];
   if (!ids.length) return groups;
-  const rows = await prisma.user.findMany({ where: { orgId: s.orgId, id: { in: ids } }, select: { id: true, departmentId: true, department: { select: { name: true } } } });
+  // อ่านไม่ได้ = รายการยังขึ้นครบ แค่ไม่มีแผนก (ห้ามทำให้ทั้งหน้าล้ม)
+  const rows = await prisma.user
+    .findMany({ where: { orgId: s.orgId, id: { in: ids } }, select: { id: true, name: true, departmentId: true, department: { select: { name: true } } } })
+    .catch((error: unknown) => {
+      console.error("[approvals] people", error instanceof Error ? error.message : error);
+      return [];
+    });
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const item of items) {
     const user = item.personId ? byId.get(item.personId) : undefined;
+    if (user) item.personName = user.name;
     if (user?.departmentId) {
       item.departmentId = user.departmentId;
       item.department = user.department?.name;
