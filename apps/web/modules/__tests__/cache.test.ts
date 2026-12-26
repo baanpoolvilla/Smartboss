@@ -47,3 +47,37 @@ test("แคช: ล้างแล้วอ่านใหม่ · ล้า�
   assert.equal(await cached("t:drop", load), 3);
   delete process.env.CACHE_TTL_SECONDS;
 });
+
+test("แคช: ขอคีย์เดียวกันพร้อมกันอ่านครั้งเดียว · ได้สำเนาคนละชุด · อ่านพลาดไม่ถูกจำ · เริ่มอ่านก่อนล้างไม่ใช้ร่วม", async () => {
+  let loads = 0;
+  const releases: (() => void)[] = [];
+  const load = () => new Promise<{ n: number }>((resolve) => {
+    const n = ++loads;
+    releases.push(() => resolve({ n }));
+  });
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const a = cached("t:flight", load, 60);
+  const b = cached("t:flight", load, 60);
+  await tick();
+  assert.equal(loads, 1);
+  releases[0]!();
+  const [x, y] = await Promise.all([a, b]);
+  assert.deepEqual([x, y], [{ n: 1 }, { n: 1 }]);
+  assert.notEqual(x, y);
+
+  await uncache("t:flight");
+  const before = cached("t:flight", load, 60);
+  await tick();
+  await uncache("t:flight"); // แก้สิทธิ์ระหว่างกำลังอ่าน
+  const afterDrop = cached("t:flight", load, 60);
+  await tick();
+  assert.equal(loads, 3);
+  releases[1]!();
+  releases[2]!();
+  assert.deepEqual(await before, { n: 2 });
+  assert.deepEqual(await afterDrop, { n: 3 });
+  assert.deepEqual(await cached("t:flight", load, 60), { n: 3 });
+
+  await assert.rejects(cached("t:fail", async () => Promise.reject(new Error("x")), 60));
+  assert.equal(await cached("t:fail", async () => 7, 60), 7);
+});
