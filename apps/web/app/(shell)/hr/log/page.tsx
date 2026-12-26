@@ -10,7 +10,9 @@ import { getAreaTx } from "@/lib/area-tx/server";
 import type { AreaTx } from "@/lib/area-tx/core";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Log การบันทึกระบบบุคคล · Smartboss" };
+export async function generateMetadata() {
+  return { title: (await getAreaTx("page-shell2")).raw("k13") };
+}
 
 /**
  * Log การบันทึกระบบบุคคล — ใครทำอะไร เมื่อไร กับข้อมูลของใคร เปลี่ยนจากอะไรเป็นอะไร (ผู้ใช้ 27/11/2569)

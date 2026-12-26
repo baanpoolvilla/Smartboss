@@ -13,6 +13,7 @@ import { ScoreRowAction } from "./score-row-action";
 import { hasPassed, resolveScorePeriodParam, scorePeriodLabel, scorePeriodOf } from "@/lib/score-period";
 import { ScorePeriodNotice, thaiDateTime } from "@/components/score-period-notice";
 import { getTx } from "@/lib/i18n-server";
+import { enRowSpec } from "./en-row";
 
 /**
  * "คะแนนของฉัน" — ทุกคนเข้าได้ (HR_PERMS.access เดียวกับเมนู "ของฉัน")
@@ -147,7 +148,7 @@ export default async function MyScorePage({
         const events = withoutSupersededLateReports(await callData("myPeriodEvents", period, month));
         // ปุ่ม "ขอแก้ไข"/สถานะคำขอใต้ทุกรายการที่โดนหัก — ทุกหมวดยื่นได้จากหน้านี้หน้าเดียว (ผู้ใช้ขอ 21/10/2569)
         const [details, specs] = await Promise.all([buildMyEventDetails(session.orgId, events), buildRowActions(session.orgId, session.userId, events, period)]);
-        const actions = new Map([...specs].map(([id, spec]) => [id, <ScoreRowAction key={id} spec={spec} />]));
+        const actions = new Map([...specs].map(([id, spec]) => [id, <ScoreRowAction key={id} spec={tx.en ? enRowSpec(spec) : spec} />]));
 
         return (
           <div className="flex flex-col gap-4">
