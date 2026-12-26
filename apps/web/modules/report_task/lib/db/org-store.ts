@@ -82,7 +82,7 @@ export function isBigStoreKey(key: string): boolean {
 const BIG_READ_KEYS =
   process.env.BIG_STORE_CACHE === "0" ? new Set<string>() : new Set<string>(["report-feed", "notifications", "activity-log", "reminder-sent-log"]);
 
-type BigEntry = { version: number; stamp: number; data: unknown };
+type BigEntry = { version: number; stamp: number; data: unknown; json?: string };
 const gBig = globalThis as unknown as { __bigStoreRead?: Map<string, BigEntry> };
 const bigStoreRead = (gBig.__bigStoreRead ??= new LruMap<string, BigEntry>(800)); // 4 คีย์ × 200 บริษัท
 
@@ -116,6 +116,12 @@ function loadBigRow(orgId: string, key: string, id: string, pendingId: string): 
   return pending;
 }
 
+/**
+ * สำเนาของก้อนที่จำไว้ สร้างจากข้อความ JSON (แบบเดียวกับ task-cache.ts) — เร็วกว่า structuredClone ราว 2 เท่า
+ * prod 26/12/2569: ระหว่างทำสำเนาเซิร์ฟเวอร์รับคำขออื่นไม่ได้ (CPU profile) · ค่าเท่ากันเพราะมาจาก jsonb
+ */
+const copyOf = (entry: { data: unknown; json?: string }): unknown => JSON.parse((entry.json ??= JSON.stringify(entry.data)));
+
 async function readBigStore<T>(orgId: string, key: string): Promise<StoreRead<T>> {
   const id = `${orgId}:${key}`;
   const head = await prisma.reportTaskStore.findUnique({
@@ -128,12 +134,13 @@ async function readBigStore<T>(orgId: string, key: string): Promise<StoreRead<T>
   }
   const hit = bigStoreRead.get(id);
   if (hit && hit.version === head.version && hit.stamp === stampOf(head.updatedAt)) {
-    return { data: structuredClone(hit.data) as T, version: hit.version };
+    return { data: copyOf(hit) as T, version: hit.version };
   }
   const row = await loadBigRow(orgId, key, id, `${id}:${head.version}:${stampOf(head.updatedAt)}`);
   if (!row) return { data: null, version: 0 };
   // ทุกคนได้สำเนาของตัวเอง — ชุดต้นฉบับอยู่ในที่จำไว้
-  return { data: structuredClone(row.data) as T, version: row.version };
+  const cur = bigStoreRead.get(id);
+  return { data: copyOf(cur && cur.data === row.data ? cur : { data: row.data }) as T, version: row.version };
 }
 
 /** แค่เลข version ของคีย์ (0 = ยังไม่เคยบันทึก) — ให้ poll เช็คว่ามีอะไรใหม่ไหม
