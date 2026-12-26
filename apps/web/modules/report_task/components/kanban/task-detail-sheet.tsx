@@ -1158,7 +1158,7 @@ export function TaskDetailSheet({
         <DialogHeader className="border-b border-[var(--line)] px-6 py-4 space-y-2 shrink-0">
           {/* pr-10 keeps this row clear of the dialog's own absolute close (X)
               button, which otherwise overlaps the delete button here. */}
-          <div className="flex items-center gap-2 pr-10">
+          <div className="flex flex-wrap items-center gap-2 pr-10">
             {/* บอกว่าเป็นอะไร มาจากไหน — แบบเดียวกับหน้าใบงานซ่อม/PR-PO ที่เปิดจากบอร์ดเดียวกัน (ผู้ใช้ 13/12/2569) */}
             <span data-testid="detail-kind" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--brand-navy,#1e3a6e)] px-2 py-0.5 text-[10px] font-semibold text-white">
               {task.project ? tx.raw("k16") : isPersonalTask(task) ? tx.raw("k17") : tx.raw("k18")}

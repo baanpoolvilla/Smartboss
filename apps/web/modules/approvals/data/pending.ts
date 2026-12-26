@@ -107,7 +107,7 @@ async function leave(ctx: Ctx): Promise<PendingItem[]> {
       detail: [r.starts_on === r.ends_on ? day(r.starts_on) : `${day(r.starts_on)} – ${day(r.ends_on)}`, r.reason].filter(Boolean).join(" · "),
       at: iso(r.sent_at),
       href: `/hr?tab=calendar&leave=${r.id}`,
-      action: { kind: "leave" as const, approve: "none" as const, reject: "none" as const },
+      action: { kind: "leave" as const, approve: "none" as const, reject: "optional" as const },
     }));
 }
 

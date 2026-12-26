@@ -217,6 +217,12 @@ export function GuidedTour({
     else router.refresh();
   }, [go, router, tour?.returnTo]);
 
+  /** ปิดจากแถบ "หยุดไว้" = ผู้ใช้ไปหน้าอื่นเองแล้ว ปิดเฉย ๆ ไม่พากลับหน้าที่เริ่มทัวร์ */
+  const dismiss = useCallback(() => {
+    go(null);
+    setPaused(false);
+  }, [go]);
+
   // โหลดทัวร์ที่ค้างไว้ + ฟังคำสั่งเริ่มทัวร์จากปุ่ม "ดูวิธีทำ"
   useEffect(() => {
     // หน้าสมัครรับเฉพาะทัวร์สมัคร · ในระบบไม่รับทัวร์สมัครที่ค้างมา
@@ -565,7 +571,7 @@ export function GuidedTour({
         <span className="min-w-0 flex-1 text-sm text-(--ink)">{tx.raw("k110")}{name}{tx.raw("k111")}<span className="text-(--ink-soft)">{tx.raw("k112")}{tour.i + 1}{tx.raw("k71")}{total})</span>
         </span>
         <button type="button" data-testid="tour-resume" onClick={() => go({ ...tour })} className="min-h-11 rounded-(--radius) bg-(--brand-navy) px-4 text-sm font-semibold text-white">{tx.raw("k74")}</button>
-        <button type="button" data-testid="tour-close" onClick={finish} className="min-h-11 rounded-(--radius) px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">{tx.raw("k94")}</button>
+        <button type="button" data-testid="tour-close" onClick={dismiss} className="min-h-11 rounded-(--radius) px-3 text-sm text-(--ink-soft) hover:bg-(--bg-soft)">{tx.raw("k94")}</button>
       </div>
     );
   }
