@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 
 import { isValidStoreKey } from "@/modules/report_task/lib/db/org-store";
-import { readStorePayload } from "@/modules/report_task/lib/db/store-read";
+import { isPlainStoreKey, readPlainStorePayloads, readStorePayload } from "@/modules/report_task/lib/db/store-read";
 
 /**
  * อ่านหลาย store ในคำขอเดียว — ตอนเข้าโมดูลรายงานและงาน ServerStoreSync ~25 ตัวเคยยิง
@@ -28,10 +28,24 @@ export async function GET(request: NextRequest) {
   }
 
   const stores: Record<string, { data: unknown; version: number }> = {};
+  // คีย์ธรรมดาอ่านรวมคิวรีเดียว — อ่านชุดรวมพลาด = ย้อนไปอ่านทีละคีย์แบบเดิม (พลาดคีย์ไหนหายแค่คีย์นั้น)
+  const plain = keys.filter(isPlainStoreKey);
+  let rest = keys.filter((key) => !isPlainStoreKey(key));
+  const batch = async () => {
+    if (plain.length === 0) return;
+    try {
+      for (const [key, { payload, version }] of await readPlainStorePayloads(session.orgId, plain)) stores[key] = { data: payload, version };
+    } catch (err) {
+      console.error("[report-task/stores] batch read failed", err);
+      rest = [...rest, ...plain];
+    }
+  };
+  await batch();
+
   let next = 0;
   async function worker() {
-    while (next < keys.length) {
-      const key = keys[next++]!;
+    while (next < rest.length) {
+      const key = rest[next++]!;
       try {
         const { payload, version } = await readStorePayload(session.orgId, session.userId, key);
         stores[key] = { data: payload, version };
@@ -40,7 +54,7 @@ export async function GET(request: NextRequest) {
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(PARALLEL, keys.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, rest.length) }, worker));
 
   return Response.json({ stores }, { headers: { "Cache-Control": "no-store" } });
 }

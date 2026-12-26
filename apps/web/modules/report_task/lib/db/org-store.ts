@@ -57,6 +57,17 @@ export async function readStores(orgId: string, keys: string[]): Promise<Map<str
   return new Map(rows.map((r) => [r.key, r.data]));
 }
 
+/** เหมือน readStore ของหลายคีย์ในคิวรีเดียว — คีย์ที่ไม่มีแถว = { data: null, version: 0 } · ก้อนใหญ่ (isBigStoreKey) ให้ใช้ readStore */
+export async function readStoresVersioned(orgId: string, keys: string[]): Promise<Map<string, StoreRead<unknown>>> {
+  const rows = await prisma.reportTaskStore.findMany({ where: { orgId, key: { in: keys } }, select: { key: true, data: true, version: true } });
+  const found = new Map(rows.map((r) => [r.key, { data: r.data as unknown, version: r.version }]));
+  return new Map(keys.map((key) => [key, found.get(key) ?? { data: null, version: 0 }]));
+}
+
+export function isBigStoreKey(key: string): boolean {
+  return BIG_READ_KEYS.has(key);
+}
+
 /**
  * คีย์ก้อนใหญ่ (หลายร้อย KB – หลาย MB) — จำก้อนล่าสุดไว้ในโปรเซส ถามฐานข้อมูลแค่ version + updated_at
  *
@@ -69,13 +80,41 @@ export async function readStores(orgId: string, keys: string[]): Promise<Map<str
  * และโปรเซสอื่นเขียนก็เห็นจาก version ที่เปลี่ยน · ปิดได้ด้วย BIG_STORE_CACHE=0
  */
 const BIG_READ_KEYS =
-  process.env.BIG_STORE_CACHE === "0" ? new Set<string>() : new Set<string>(["report-feed", "notifications", "activity-log"]);
+  process.env.BIG_STORE_CACHE === "0" ? new Set<string>() : new Set<string>(["report-feed", "notifications", "activity-log", "reminder-sent-log"]);
 
 type BigEntry = { version: number; stamp: number; data: unknown };
 const gBig = globalThis as unknown as { __bigStoreRead?: Map<string, BigEntry> };
-const bigStoreRead = (gBig.__bigStoreRead ??= new LruMap<string, BigEntry>(600)); // 3 คีย์ × 200 บริษัท
+const bigStoreRead = (gBig.__bigStoreRead ??= new LruMap<string, BigEntry>(800)); // 4 คีย์ × 200 บริษัท
 
 const stampOf = (d: unknown): number => (d instanceof Date ? d.getTime() : 0);
+
+/** กำลังดึงก้อนอยู่ (ต่อบริษัท+คีย์+รุ่น) — บันทึกครั้งเดียวแล้วทุกแท็บดึงพร้อมกัน ให้ดึง+แปลงหลาย MB รอบเดียว · เอาออกทันทีที่เสร็จ */
+type BigRow = { data: unknown; version: number; updatedAt: Date } | null;
+const gBigLoading = globalThis as unknown as { __bigStoreLoading?: Map<string, Promise<BigRow>> };
+const bigLoading = (gBigLoading.__bigStoreLoading ??= new Map<string, Promise<BigRow>>());
+
+function loadBigRow(orgId: string, key: string, id: string, pendingId: string): Promise<BigRow> {
+  let pending = bigLoading.get(pendingId);
+  if (!pending) {
+    pending = Promise.resolve(
+      prisma.reportTaskStore.findUnique({
+        where: { orgId_key: { orgId, key } },
+        select: { data: true, version: true, updatedAt: true },
+      }),
+    )
+      .then((row) => {
+        if (!row) bigStoreRead.delete(id);
+        else {
+          const cur = bigStoreRead.get(id);
+          if (!cur || row.version >= cur.version) bigStoreRead.set(id, { version: row.version, stamp: stampOf(row.updatedAt), data: row.data });
+        }
+        return row;
+      })
+      .finally(() => bigLoading.delete(pendingId));
+    bigLoading.set(pendingId, pending);
+  }
+  return pending;
+}
 
 async function readBigStore<T>(orgId: string, key: string): Promise<StoreRead<T>> {
   const id = `${orgId}:${key}`;
@@ -91,19 +130,10 @@ async function readBigStore<T>(orgId: string, key: string): Promise<StoreRead<T>
   if (hit && hit.version === head.version && hit.stamp === stampOf(head.updatedAt)) {
     return { data: structuredClone(hit.data) as T, version: hit.version };
   }
-  const row = await prisma.reportTaskStore.findUnique({
-    where: { orgId_key: { orgId, key } },
-    select: { data: true, version: true, updatedAt: true },
-  });
-  if (!row) {
-    bigStoreRead.delete(id);
-    return { data: null, version: 0 };
-  }
-  const cur = bigStoreRead.get(id);
-  if (!cur || row.version >= cur.version) {
-    bigStoreRead.set(id, { version: row.version, stamp: stampOf(row.updatedAt), data: structuredClone(row.data) });
-  }
-  return { data: row.data as T, version: row.version };
+  const row = await loadBigRow(orgId, key, id, `${id}:${head.version}:${stampOf(head.updatedAt)}`);
+  if (!row) return { data: null, version: 0 };
+  // ทุกคนได้สำเนาของตัวเอง — ชุดต้นฉบับอยู่ในที่จำไว้
+  return { data: structuredClone(row.data) as T, version: row.version };
 }
 
 /** แค่เลข version ของคีย์ (0 = ยังไม่เคยบันทึก) — ให้ poll เช็คว่ามีอะไรใหม่ไหม

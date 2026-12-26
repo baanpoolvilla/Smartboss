@@ -29,12 +29,15 @@ export async function assistantAccess(session: OrgSession): Promise<AssistantAcc
   const settings = await readBriefSettings(session.orgId);
   const staffOn = settings.staffAssistant === true;
   if (!staffOn && !session.roles.includes("CEO")) return null;
-  if (settings.assistantEnabled === false || !planAtLeast(await getOrgPlan(session.orgId), "PRO")) return null;
-  const user = await loadAuthUser(session.userId);
+  if (settings.assistantEnabled === false) return null;
+  if (!planAtLeast(await getOrgPlan(session.orgId), "PRO")) return null;
+  const [user, enabled] = await Promise.all([
+    loadAuthUser(session.userId),
+    prisma.orgModule.findMany({ where: { orgId: session.orgId, isEnabled: true }, select: { module: { select: { code: true } } } }),
+  ]);
   if (!user || user.orgId !== session.orgId) return null;
   const boss = user.roles.includes("CEO");
   if (!boss && (!staffOn || user.roles.includes(WORKER_ROLE_CODE))) return null;
-  const enabled = await prisma.orgModule.findMany({ where: { orgId: session.orgId, isEnabled: true }, select: { module: { select: { code: true } } } });
   return {
     session: { userId: session.userId, orgId: session.orgId, roles: user.roles, permissions: user.permissions },
     userName: user.name,

@@ -19,6 +19,7 @@ const g = globalThis as unknown as {
   __cacheRedis?: Redis | null;
   __cacheMemory?: Map<string, { until: number; value: string }>;
   __cacheDropped?: Map<string, number>;
+  __cacheLoading?: Map<string, { generation: number | undefined; text: Promise<string> }>;
 };
 
 function redis(): Redis | null {
@@ -37,32 +38,48 @@ export async function cached<T>(key: string, load: () => Promise<T>, ttl = cache
   if (!ttl) return load();
   const memory = (g.__cacheMemory ??= new Map());
   const dropped = (g.__cacheDropped ??= new Map());
+  const loading = (g.__cacheLoading ??= new Map());
   const client = redis();
+  // หน่วยความจำใช้เมื่อไม่มี Redis หรือถาม Redis ไม่ได้ (ค้างเกิน 200ms ตอนเครื่องยุ่ง) เท่านั้น — Redis ตอบว่าไม่มี = อ่านใหม่
+  let redisFailed = !client;
   try {
     const hit = client ? await client.get(PREFIX + key) : null;
     if (hit !== null) return JSON.parse(hit) as T;
   } catch {
-    // Redis ใช้ไม่ได้ — ตกไปหน่วยความจำ
+    redisFailed = true;
   }
-  const local = memory.get(key);
+  const local = redisFailed ? memory.get(key) : undefined;
   if (local && local.until > Date.now()) return JSON.parse(local.value) as T;
 
   const before = dropped.get(key);
-  const value = await load();
-  // มีคนแก้ (uncache) ระหว่างที่กำลังอ่าน — ค่าที่ได้อาจเป็นของเก่า ไม่เก็บ
-  if (dropped.get(key) !== before) return value;
-  const text = JSON.stringify(value);
-  try {
-    if (client) {
-      await client.set(PREFIX + key, text, "EX", ttl);
-      return value;
+  // คีย์เดียวกันกำลังอ่านอยู่ (ตอนแคชหมดอายุ หลายคำขอมาพร้อมกัน) — รออันเดียวกัน · เริ่มอ่านก่อน uncache = ไม่ใช้ร่วม
+  const pending = loading.get(key);
+  if (pending && pending.generation === before) return JSON.parse(await pending.text) as T;
+
+  let value!: T;
+  const text = (async () => {
+    value = await load();
+    const json = JSON.stringify(value);
+    // มีคนแก้ (uncache) ระหว่างที่กำลังอ่าน — ค่าที่ได้อาจเป็นของเก่า ไม่เก็บ
+    if (dropped.get(key) !== before) return json;
+    if (memory.size > 2000) memory.clear();
+    memory.set(key, { until: Date.now() + ttl * 1000, value: json });
+    try {
+      await client?.set(PREFIX + key, json, "EX", ttl);
+    } catch {
+      // เขียน Redis ไม่ได้ — ยังมีในหน่วยความจำ
     }
-  } catch {
-    // เขียน Redis ไม่ได้
+    return json;
+  })();
+  const entry = { generation: before, text };
+  loading.set(key, entry);
+  try {
+    await text;
+    return value;
+  } finally {
+    // ไม่เก็บ Promise ค้าง (Node ผูกข้อมูลของคำขอไว้กับ Promise)
+    if (loading.get(key) === entry) loading.delete(key);
   }
-  if (memory.size > 2000) memory.clear();
-  memory.set(key, { until: Date.now() + ttl * 1000, value: text });
-  return value;
 }
 
 /** ข้อมูลเปลี่ยนแล้ว — ล้างแคชทั้งใน Redis และหน่วยความจำ (เรียกหลังบันทึกลงฐานข้อมูลสำเร็จ) */

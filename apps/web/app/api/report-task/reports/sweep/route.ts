@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 
 import { claimSweep, releaseSweep } from "@/modules/report_task/lib/server/sweep-throttle";
@@ -33,19 +34,22 @@ export async function POST(request?: Request) {
   if (request && new URL(request.url).searchParams.get("dryRun") === "1") {
     return runReportPenaltySweep(session.orgId, session.userId, request);
   }
+  // แท็บไม่ได้ใช้ผลลัพธ์ (task-sync.tsx) — ตอบก่อน แล้วตรวจหลังส่งคำตอบ (after = Next รอให้จบแม้คำขอปิดแล้ว)
+  after(() => sweepIfNeeded(session.orgId, session.userId, request).catch((error) => console.error("[reports/sweep]", session.orgId, error)));
+  return Response.json({ ok: true, queued: true });
+}
+
+async function sweepIfNeeded(orgId: string, userId: string, request?: Request): Promise<void> {
   // ทุกแท็บสั่งทุก 60 วิ — รันจริงไม่เกิน 1 ครั้ง/30 วิ/บริษัท (ดู sweep-throttle.ts)
-  const { key: input, times } = await reportSweepInputs(session.orgId);
-  const last = lastRun.get(session.orgId);
-  if (last && last.input === input && Date.now() - last.at < IDLE_SWEEP_MS && !crossedClockBoundary(times, last.at)) {
-    return Response.json({ ok: true, changed: false, throttled: true });
-  }
-  if (!claimSweep("reports", session.orgId)) return Response.json({ ok: true, changed: false, throttled: true });
+  const { key: input, times } = await reportSweepInputs(orgId);
+  const last = lastRun.get(orgId);
+  if (last && last.input === input && Date.now() - last.at < IDLE_SWEEP_MS && !crossedClockBoundary(times, last.at)) return;
+  if (!claimSweep("reports", orgId)) return;
   try {
-    const res = await runReportPenaltySweep(session.orgId, session.userId, request);
+    const res = await runReportPenaltySweep(orgId, userId, request);
     // จำหลังรัน (ตัวงานอาจเขียนฟีดเอง เช่น ทำเครื่องหมายส่งย้อนหลังแล้ว)
-    if (res.ok) lastRun.set(session.orgId, { at: Date.now(), input: (await reportSweepInputs(session.orgId)).key });
-    return res;
+    if (res.ok) lastRun.set(orgId, { at: Date.now(), input: (await reportSweepInputs(orgId)).key });
   } finally {
-    releaseSweep("reports", session.orgId);
+    releaseSweep("reports", orgId);
   }
 }

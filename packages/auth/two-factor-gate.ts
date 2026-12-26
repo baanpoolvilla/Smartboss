@@ -24,10 +24,23 @@ const g = globalThis as unknown as { __sbTwoFactorOrgs?: Map<string, OrgRule>; _
 const orgs = (g.__sbTwoFactorOrgs ??= new Map());
 const enabledSeen = (g.__sbTwoFactorOn ??= new Map());
 
-async function companyRoles(orgId: string): Promise<string[]> {
+// คำขอที่มาพร้อมกันตอนค่าที่จำไว้หมดอายุ รอคิวรีเดียวกัน — เอาออกทันทีที่อ่านเสร็จ
+const reading = ((globalThis as unknown as { __sbTwoFactorReading?: Map<string, Promise<string[]>> }).__sbTwoFactorReading ??= new Map());
+
+function companyRoles(orgId: string): Promise<string[]> {
+  const hit = orgs.get(orgId);
+  if (hit && Date.now() - hit.at < TTL_MS) return Promise.resolve(hit.roles);
+  let pending = reading.get(orgId);
+  if (!pending) {
+    pending = readCompanyRoles(orgId).finally(() => reading.delete(orgId));
+    reading.set(orgId, pending);
+  }
+  return pending;
+}
+
+async function readCompanyRoles(orgId: string): Promise<string[]> {
   const now = Date.now();
   const hit = orgs.get(orgId);
-  if (hit && now - hit.at < TTL_MS) return hit.roles;
   try {
     const row = await prisma.securitySetting.findUnique({ where: { orgId }, select: { twoFactorRoles: true } });
     const roles = row?.twoFactorRoles ?? [];

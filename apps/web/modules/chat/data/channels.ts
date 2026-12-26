@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { withActor } from "@/lib/audit-actor";
 import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
 import { readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
@@ -313,11 +314,25 @@ export async function syncWorkerChannel(orgId: string, actorId: string, force = 
 
 // ─── รายการห้อง ───────────────────────────────────────────────────────────
 
+function runAfterResponse(task: () => Promise<void>): void {
+  try {
+    after(task);
+  } catch {
+    // ไม่ได้อยู่ในคำขอของ Next (สคริปต์/เทสต์) — รันเลย ตัวซิงก์กลืน error เอง
+    void task();
+  }
+}
+
 /** ห้องที่ผู้ใช้คนนี้เห็น (ซิงก์/สร้างห้องระบบให้ก่อนตามเดิม) */
-async function visibleChannelIds(orgId: string, userId: string): Promise<string[]> {
+async function visibleChannelIds(orgId: string, userId: string, deferSync = false): Promise<string[]> {
   const orgChanId = await ensureOrgChannel(orgId, userId);
-  await syncDepartmentChannels(orgId, userId);
-  await syncWorkerChannel(orgId, userId);
+  const sync = async () => {
+    await syncDepartmentChannels(orgId, userId);
+    await syncWorkerChannel(orgId, userId);
+  };
+  // ตัวเลขบนเมนูไม่ต้องรอซิงก์รอบนาที (ซิงก์เปลี่ยนสมาชิก = ส่ง chat.channel ให้ดึงตัวเลขใหม่เอง) · รอบแรกหลังเปิดเครื่องยังรอตามเดิม
+  if (deferSync && g.__chatDeptSyncAt?.has(orgId) && gw.__chatWorkerSyncAt?.has(orgId)) runAfterResponse(sync);
+  else await sync();
   // ห้อง Keep Memo ของตัวเอง (แชทกับตัวเอง แบบ LINE) — สร้างให้ครั้งแรกที่เปิดแชท
   await ensureKeepChannel(orgId, userId).catch((err) => console.error("[chat] ensure keep channel failed", err));
 
@@ -363,7 +378,7 @@ async function unreadCounts(orgId: string, userId: string, channelIds: string[])
  * แต่ไม่ดึงข้อความล่าสุด สมาชิกห้อง และข้อมูลโปรเจกต์ที่ตัวเลขนี้ไม่ได้ใช้
  */
 export async function unreadSummaryForUser(orgId: string, userId: string): Promise<{ unread: number; mutedIds: string[] }> {
-  const channelIds = await visibleChannelIds(orgId, userId);
+  const channelIds = await visibleChannelIds(orgId, userId, true);
   const [channels, readStates, counts] = await Promise.all([
     prisma.chatChannel.findMany({ where: { orgId, id: { in: channelIds }, archived: false }, select: { id: true } }),
     prisma.chatReadState.findMany({ where: { orgId, userId, channelId: { in: channelIds }, muted: true }, select: { channelId: true } }),
@@ -796,15 +811,17 @@ export async function setChannelPrefs(actor: ChatActor, channelId: string, prefs
 /** อ่านถึงข้อความล่าสุดของห้อง — คืน seq ที่อ่านถึง (null = ห้องว่าง) */
 export async function markChannelRead(actor: ChatActor, channelId: string): Promise<string | null> {
   const access = await getChannelAccess(actor, channelId);
-  const latest = await prisma.chatMessage.findFirst({
-    where: { orgId: actor.orgId, channelId },
-    orderBy: { seq: "desc" },
-    select: { seq: true },
-  });
-  const current = await prisma.chatReadState.findUnique({
-    where: { channelId_userId: { channelId, userId: actor.userId } },
-    select: { lastReadSeq: true },
-  });
+  const [latest, current] = await Promise.all([
+    prisma.chatMessage.findFirst({
+      where: { orgId: actor.orgId, channelId },
+      orderBy: { seq: "desc" },
+      select: { seq: true },
+    }),
+    prisma.chatReadState.findUnique({
+      where: { channelId_userId: { channelId, userId: actor.userId } },
+      select: { lastReadSeq: true },
+    }),
+  ]);
   // ไม่ส่งซ้ำถ้าอ่านถึงตรงนี้อยู่แล้ว — เปิดห้องค้างไว้แล้วสลับแท็บไปมาไม่ควรยิงเหตุการณ์ถี่ ๆ
   if (latest && current?.lastReadSeq != null && current.lastReadSeq >= latest.seq) return current.lastReadSeq.toString();
 
