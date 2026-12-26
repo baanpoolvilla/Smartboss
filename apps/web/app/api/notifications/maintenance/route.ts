@@ -1,7 +1,7 @@
 import { requireAuth } from "@smartboss/auth";
 import { logErrorRef } from "@/lib/error-ref";
 import { listNotifications, listOrgNotifications, markAllRead, markRead, markReadByReference } from "@/modules/maintenance/data/notify";
-import { listDirectory } from "@/modules/report_task/lib/db/employee-directory";
+import { isDirectoryOwner } from "@/modules/report_task/lib/db/employee-directory";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +23,16 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const session = await requireAuth();
-    const items = await listNotifications(session.userId);
-
     const wantsOrgScope = new URL(request.url).searchParams.get("scope") === "org";
+    // ถามแค่ "คนนี้เป็นเจ้าของไหม" (ผลเท่า isOwner ใน listDirectory) ไม่ต้องอ่านรายชื่อทั้งบริษัท + วันเริ่มงานจาก HR
+    const [items, owner] = await Promise.all([
+      listNotifications(session.userId),
+      wantsOrgScope && session.orgId ? isDirectoryOwner(session.orgId, session.userId) : false,
+    ]);
+
     let orgItems: Awaited<ReturnType<typeof listOrgNotifications>> = [];
-    if (wantsOrgScope && session.orgId) {
-      const me = (await listDirectory(session.orgId)).find((u) => u.id === session.userId);
-      if (me?.isOwner) {
+    if (session.orgId) {
+      if (owner) {
         // แจ้งบัคเป็นเรื่องส่วนตัวของผู้แจ้ง — ไม่ให้เจ้าของบริษัทเห็นหัวข้อตั๋วของคนอื่นผ่านภาพรวมนี้
         // (การดูตั๋วทุกเรื่องย้ายไปอยู่คอนโซลแจ้งบัคของทีมรับเรื่องแล้ว)
         orgItems = (await listOrgNotifications(session.orgId, session.userId)).filter((n) => !n.type.startsWith("issue_ticket"));
