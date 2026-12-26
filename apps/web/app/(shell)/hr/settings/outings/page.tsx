@@ -16,6 +16,8 @@ import { getTx } from "@/lib/i18n-server";
 /**
  * วันหยุดพิเศษ ทั้งบริษัท — Boss / ผู้ดูแลระบบสูงสุดตั้งและลบได้ · HR (ตั้งค่าบุคคล) เปิดดูได้อย่างเดียว
  */
+const AUDIENCE_EN: typeof OUTING_AUDIENCE_LABEL = { staff: "Staff only", worker: "Daily workers only", all: "Everyone (staff + workers)" };
+
 export default async function OutingDaysPage() {
   const tx = await getTx("people.page");
   const session = await requireOrg();
@@ -69,7 +71,7 @@ export default async function OutingDaysPage() {
                     </Td>
                     <Td className="font-medium">{o.name}</Td>
                     <Td>
-                      <Pill tone="var(--tone-info)">{OUTING_AUDIENCE_LABEL[o.appliesTo]}</Pill>
+                      <Pill tone="var(--tone-info)">{tx.en ? AUDIENCE_EN[o.appliesTo] : OUTING_AUDIENCE_LABEL[o.appliesTo]}</Pill>
                       {o.people !== null && (
                         <span className="ml-1 text-xs text-(--ink-soft)">{o.people}{tx.raw("k57")}</span>
                       )}

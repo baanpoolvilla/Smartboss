@@ -33,6 +33,8 @@ export type RowOpen =
       day: string;
       approverText: string;
       reasonTags: string[];
+      /** คำอังกฤษของเหตุผล (มีเฉพาะคนใช้อังกฤษ) */
+      reasonLabels?: Record<string, string>;
     }
   | { kind: "report"; userId: string; category: "report_missed" | "report_late"; categoryLabel: string; item: PenaltyEventItem }
   | { kind: "attendance"; employmentId: string; day: string; intent: "CLOCK_IN" | "CLOCK_OUT"; label: string; points: number };
@@ -203,7 +205,7 @@ function ScoreRequestDialog({
                     : "border-(--line) bg-white text-(--ink) hover:bg-(--bg-soft)"
                 }`}
               >
-                {t}
+                {spec.reasonLabels?.[t] ?? t}
               </button>
             ))}
           </div>

@@ -24,6 +24,7 @@ const SAMPLE = {
   lastName: "ใจดี",
   preferredName: "ชาย",
 };
+const SAMPLE_EN = { firstName: "Somchai", lastName: "Jaidee", preferredName: "Chai" };
 
 /**
  * รูปแบบชื่อที่แสดงทั้งระบบ — ตั้งครั้งเดียว มีผลกับทุกคนทุกหน้า
@@ -60,7 +61,7 @@ export default async function DisplayNameSettingsPage() {
           null;
         const parts =
           sample === null
-            ? SAMPLE
+            ? (tx.en ? SAMPLE_EN : SAMPLE)
             : {
                 firstName: sample.first_name,
                 lastName: sample.last_name,

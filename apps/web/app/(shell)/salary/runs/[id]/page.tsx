@@ -66,7 +66,9 @@ export default async function RunPage({ params, searchParams }: { params: Promis
   const orgId = session.orgId;
   const ssoP = rateOn(rates.sso, run.payDate, DEFAULT_SSO);
   // เดือนที่ต้องยื่นภาษี/ส่งประกันสังคม = เดือนถัดจากวันจ่าย
-  const fileMonth = `${TH_MONTH[Number(run.payDate.slice(5, 7)) % 12]} ${Number(run.payDate.slice(0, 4)) + (run.payDate.slice(5, 7) === "12" ? 1 : 0) + 543}`;
+  const fileMonth = tx.en
+    ? periodLabel(shiftPeriod(run.payDate.slice(0, 7), 1), false, true)
+    : `${TH_MONTH[Number(run.payDate.slice(5, 7)) % 12]} ${Number(run.payDate.slice(0, 4)) + (run.payDate.slice(5, 7) === "12" ? 1 : 0) + 543}`;
   const st = { ...STATUS_LABEL[run.status]!, label: ceoText(STATUS_LABEL[run.status]!.label, ceo) };
   const editable = run.status === "draft";
   const t = run.totals ?? { people: 0, gross: 0, deductions: 0, net: 0, ssoEmployee: 0, ssoEmployer: 0, tax: 0, transferNet: 0, cashNet: 0, skipped: [], warnings: 0, negatives: 0 };

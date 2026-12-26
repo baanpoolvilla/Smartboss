@@ -15,6 +15,7 @@ import {
 } from "@/modules/hr/components/ui";
 import { monthDisplay, shiftMonth } from "@/lib/performance-month";
 import { CategoryChipsRow } from "./category-chips-row";
+import { enCategory } from "../my-score/en-row";
 import { resolveScorePeriodParam, scorePeriodOf, scorePeriodRange, scorePeriodLabel } from "@/lib/score-period";
 import { ScorePeriodNotice } from "@/components/score-period-notice";
 import { ScorePeriodStatus } from "@/components/score-period-status";
@@ -193,14 +194,14 @@ export async function renderScoreTab(
                     <span className="text-(--ink-soft)">{tx.raw("k319")}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1">
-                      {card.byCategory.length > 0 && <CategoryChipsRow userId={card.userId} rows={card.byCategory} />}
+                      {card.byCategory.length > 0 && <CategoryChipsRow userId={card.userId} rows={tx.en ? card.byCategory.map((r) => ({ ...r, label: enCategory(r.label) })) : card.byCategory} />}
                       {card.refunds.map((r) => (
                         <span
                           key={`refund-${r.category}`}
                           className="rounded-full border border-dashed border-(--line) px-2 py-0.5 text-[11px] text-(--ink-soft)"
                           title={tx.raw("k332")}
                         >
-                          {r.label}{tx.raw("k333")}{r.count > 1 ? ` ×${r.count}` : ""}
+                          {tx.en ? enCategory(r.label) : r.label}{tx.raw("k333")}{r.count > 1 ? ` ×${r.count}` : ""}
                         </span>
                       ))}
                     </div>

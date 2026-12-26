@@ -26,6 +26,7 @@ import {
 import { importEmployeesAction } from "../../actions";
 import { employeeCodeAllocator } from "@/modules/hr/lib/employee-code";
 import { getTx } from "@/lib/i18n-server";
+import { loadErrorText, toEnglish } from "@/lib/error-text";
 
 /**
  * นำเข้าพนักงานจากบัญชีผู้ใช้ที่มีอยู่แล้วใน Smartboss
@@ -43,7 +44,19 @@ export default async function ImportEmployeesPage({
   searchParams: Promise<{ ok?: string; fail?: string; msg?: string }>;
 }) {
   const tx = await getTx("people.page");
-  const { ok, fail, msg } = await searchParams;
+  const { ok, fail, msg: rawMsg } = await searchParams;
+  if (tx.en) await loadErrorText();
+  // แต่ละบรรทัดต่อกันด้วย " · " (ดู importEmployeesAction) — แปลทีละรายการตอนแสดง
+  const msg = tx.en
+    ? rawMsg
+        ?.split(" · ")
+        .map((row) => {
+          const whole = toEnglish(row);
+          const at = row.indexOf(": ");
+          return whole !== row || at < 0 ? whole : `${row.slice(0, at)}: ${toEnglish(row.slice(at + 2))}`;
+        })
+        .join(" · ")
+    : rawMsg;
   const session = await requireOrg();
 
   const today = new Date().toISOString().slice(0, 10);  const _data = await readData("hr.employeesImport", {  });

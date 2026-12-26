@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/error-text";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@smartboss/ui/components/button";
@@ -24,7 +25,7 @@ function ErrorNote({ text }: { text: string | null }) {
   if (!text) return null;
   return (
     <p role="alert" className="rounded-(--radius) border border-(--danger-line) bg-(--danger-bg) px-3 py-2 text-sm text-(--danger)">
-      {text}
+      {errorText(text)}
     </p>
   );
 }

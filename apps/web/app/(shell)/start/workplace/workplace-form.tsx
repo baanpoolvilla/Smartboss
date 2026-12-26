@@ -207,7 +207,7 @@ export function WorkplaceForm({ data }: { data: WorkplaceData }) {
             <div className="flex flex-wrap gap-2">
               {DAYS.map(([d, name]) => (
                 <Choice key={d} on={daysOff.includes(d)} onClick={() => setDaysOff((v) => (v.includes(d) ? v.filter((x) => x !== d) : [...v, d]))} testid={`workplace-day-${d}`}>
-                  {name}
+                  {tx.label(name)}
                 </Choice>
               ))}
             </div>

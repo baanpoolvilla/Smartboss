@@ -4,10 +4,12 @@ import { requireOrg, hasPermission } from "@smartboss/auth";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { Input } from "@smartboss/ui/components/input";
+import { getAreaTx } from "@/lib/area-tx/server";
 import { EXAMPLE_PERMISSIONS } from "@/modules/example/manifest";
 import { createItemAction, deleteItemAction, toggleItemAction } from "./actions";
 
 export default async function ExamplePage() {
+  const tx = await getAreaTx("page-shell2");
   const session = await requireOrg();
   if (!hasPermission(session, EXAMPLE_PERMISSIONS.view)) redirect("/");
 
@@ -18,20 +20,20 @@ export default async function ExamplePage() {
     <div className="mx-auto max-w-3xl">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold text-(--ink)">
-          รายการตัวอย่าง
+          {tx.raw("k1")}
         </h1>
         <p className="mt-1 text-sm text-(--ink-soft)">
-          โมดูลตัวอย่าง (แม่แบบ) — ข้อมูลทั้งหมดเป็นของบริษัทคุณเท่านั้น
+          {tx.raw("k2")}
         </p>
       </header>
 
       {canManage && (
         <Card className="mb-6 p-5">
           <form action={createItemAction} className="flex flex-col gap-3 sm:flex-row">
-            <Input name="title" placeholder="ชื่อรายการ" required className="flex-1" />
-            <Input name="note" placeholder="รายละเอียด (ไม่บังคับ)" className="flex-1" />
+            <Input name="title" placeholder={tx.raw("k3")} required className="flex-1" />
+            <Input name="note" placeholder={tx.raw("k4")} className="flex-1" />
             <Button type="submit" className="sm:w-32">
-              เพิ่มรายการ
+              {tx.raw("k5")}
             </Button>
           </form>
         </Card>
@@ -39,7 +41,7 @@ export default async function ExamplePage() {
 
       {items.length === 0 ? (
         <Card className="p-10 text-center text-sm text-(--ink-soft)">
-          ยังไม่มีรายการ {canManage ? "— เพิ่มรายการแรกด้านบนได้เลย" : ""}
+          {tx.raw("k6")} {canManage ? tx.raw("k7") : ""}
         </Card>
       ) : (
         <div className="flex flex-col gap-2">
@@ -58,7 +60,7 @@ export default async function ExamplePage() {
                       : "var(--brand-green)",
                 }}
               >
-                {item.status === "done" ? "เสร็จแล้ว" : "กำลังทำ"}
+                {item.status === "done" ? tx.raw("k8") : tx.raw("k9")}
               </span>
 
               <div className="min-w-0 flex-1">
@@ -82,13 +84,13 @@ export default async function ExamplePage() {
                   <form action={toggleItemAction}>
                     <input type="hidden" name="id" value={item.id} />
                     <Button type="submit" variant="outline" size="sm">
-                      {item.status === "done" ? "ทำต่อ" : "เสร็จ"}
+                      {item.status === "done" ? tx.raw("k10") : tx.raw("k11")}
                     </Button>
                   </form>
                   <form action={deleteItemAction}>
                     <input type="hidden" name="id" value={item.id} />
                     <Button type="submit" variant="ghost" size="sm">
-                      ลบ
+                      {tx.raw("k12")}
                     </Button>
                   </form>
                 </div>

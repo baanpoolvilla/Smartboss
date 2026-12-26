@@ -10,7 +10,9 @@ import { getAreaTx } from "@/lib/area-tx/server";
 import type { AreaTx } from "@/lib/area-tx/core";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Log การบันทึกระบบบุคคล · Smartboss" };
+export async function generateMetadata() {
+  return { title: (await getAreaTx("page-shell2")).raw("k13") };
+}
 
 /**
  * Log การบันทึกระบบบุคคล — ใครทำอะไร เมื่อไร กับข้อมูลของใคร เปลี่ยนจากอะไรเป็นอะไร (ผู้ใช้ 27/11/2569)
@@ -33,6 +35,23 @@ const CAT_TONE: Record<ChangeCategory, string> = {
   view: "bg-pink-50 text-pink-800",
   checkin: "bg-slate-100 text-slate-600",
 };
+
+const CATEGORY_EN: Record<ChangeCategory, string> = {
+  people: "Employee data",
+  pay: "Salary / wages",
+  leave: "Leave",
+  time: "Time corrections",
+  ot: "OT",
+  shift: "Shifts / days off",
+  money: "Claims / petty cash",
+  worker: "Daily workers",
+  commission: "Commission / score",
+  settings: "Settings",
+  device: "Scanners / phones",
+  view: "Confidential data views",
+  checkin: "Normal clock-ins",
+};
+const categoryName = (c: ChangeCategory, en: boolean) => (en ? CATEGORY_EN : CHANGE_CATEGORIES)[c];
 
 function bkkDayKey(iso: string): string {
   return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
@@ -137,7 +156,7 @@ export default async function HrLogPage({ searchParams }: { searchParams: Promis
               href={hrLogHref(p, { cat: c })}
               className={`rounded-full px-3 py-1 text-[13px] ${p.category === c ? "bg-(--brand-navy) font-semibold text-white" : "border border-(--line) bg-(--bg) text-(--ink)"}`}
             >
-              {CHANGE_CATEGORIES[c]} {(counts.get(c) ?? 0).toLocaleString("th-TH")}
+              {categoryName(c, tx.en)} {(counts.get(c) ?? 0).toLocaleString("th-TH")}
             </Link>
           ))}
         </nav>
@@ -185,7 +204,7 @@ async function Row({ e }: { e: ChangeEntry }) {
       <span className="font-mono text-[13px] text-(--ink-soft) tabular-nums">{timeText(tx, e.at)}</span>
       <span className="min-w-0 text-sm font-semibold text-(--ink) md:font-medium">{e.actor}</span>
       <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-(--ink) md:col-span-1">
-        <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${CAT_TONE[e.category]}`}>{CHANGE_CATEGORIES[e.category]}</span>
+        <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${CAT_TONE[e.category]}`}>{categoryName(e.category, tx.en)}</span>
         <span className="min-w-0 break-words">{e.text}</span>
         {hasMore && <span className="text-xs text-(--ink-soft) group-open:hidden">{tx.raw("k42")}</span>}
       </span>

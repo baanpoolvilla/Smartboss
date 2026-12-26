@@ -8,7 +8,7 @@ import { canManageVendors } from "@/modules/requests/lib/page";
 import { typedNames } from "@/modules/requests/lib/people-summary";
 import { RequestForm, type EditInitial } from "@/modules/requests/components/request-form";
 import { KINDS, bangkokToday, type RequestKind } from "@/modules/requests/lib/types";
-import { thaiDate } from "@/modules/salary/lib/types";
+import { periodLabel, thaiDate } from "@/modules/salary/lib/types";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { getTx } from "@/lib/i18n-server";
 
@@ -58,7 +58,7 @@ export default async function NewRequestPage({ searchParams }: { searchParams: P
       }
     : undefined;
   const advanceRound = advance
-    ? tx("k704", { p0: advance.label, p1: String(thaiDate(advance.startsOn, en)), p2: String(thaiDate(advance.endsOn, en)), p3: String(thaiDate(advance.payDate, en)) })
+    ? tx("k704", { p0: en ? periodLabel(advance.endsOn.slice(0, 7), false, true) : advance.label, p1: String(thaiDate(advance.startsOn, false, en)), p2: String(thaiDate(advance.endsOn, false, en)), p3: String(thaiDate(advance.payDate, false, en)) })
     : null;
   const initialKind = workerOnly ? "ot" : source ? source.kind : KINDS.includes(sp.kind as RequestKind) ? (sp.kind as RequestKind) : null;
 

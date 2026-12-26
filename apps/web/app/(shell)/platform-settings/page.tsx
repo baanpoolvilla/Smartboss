@@ -12,7 +12,9 @@ import { billingConfig, billingPrice, cardEnabled } from "@/lib/billing/rules";
 import { sellerInfo, sellerMissing, vatSettings } from "@/lib/billing/receipt";
 import { publicOrigin } from "@/lib/google-oauth";
 import { savePlatformSettingsAction } from "./actions";
+import { EN_MODULES, EN_SETTINGS } from "./en-settings";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { loadErrorText, toEnglish } from "@/lib/error-text";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,9 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
   const session = await requireAuth();
   if (!isSuperAdmin(session)) redirect("/");
   const saved = await applyPlatformSettings();
-  const { msg } = await searchParams;
+  const { msg: rawMsg } = await searchParams;
+  if (tx.en) await loadErrorText();
+  const msg = tx.en && rawMsg ? toEnglish(rawMsg) : rawMsg;
   // ความพร้อมรับค่าบริการ — บอกว่าขาดอะไร (อ่านจากค่าที่ตั้งอยู่ตอนนี้)
   const seller = sellerInfo();
   const missing = sellerMissing(seller);
@@ -47,12 +51,13 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
   const requiredKeys = new Set(["BILLING_PRICE_PER_MONTH", "BILLING_SELLER_NAME", "BILLING_SELLER_ADDRESS", "BILLING_SELLER_TAX_ID", ...(card ? [] : ["BILLING_PROMPTPAY_ID"])]);
   const requiredTag = <span className="ml-1.5 rounded-full border border-(--line) px-1.5 py-px align-middle text-[11px] font-medium text-(--ink-soft)">{tx.raw("k191")}</span>;
 
+  const words = (d: (typeof SETTING_DEFS)[number]) => (tx.en ? { ...d, ...EN_SETTINGS[d.key] } : d);
   const field = (d: (typeof SETTING_DEFS)[number]) => (
 
     d.type === "modules" ? (
       <fieldset key={d.key} className="flex flex-col gap-2 text-sm">
         <legend className="font-semibold text-(--ink)">
-          {d.label} <span className="font-normal text-(--ink-soft)">{tx.raw("k192")}{d.tor}</span>
+          {words(d).label} <span className="font-normal text-(--ink-soft)">{tx.raw("k192")}{d.tor}</span>
         </legend>
         <input type="hidden" name={`${d.key}__present`} value="1" />
         {(() => {
@@ -60,16 +65,16 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
           return MODULE_OPTIONS.map((m) => (
             <label key={m.code} className="flex items-center gap-2.5">
               <input type="checkbox" name={d.key} value={m.code} defaultChecked={on === null || on.has(m.code)} className="h-4 w-4" />
-              {m.label}
+              {tx.en ? (EN_MODULES[m.code] ?? m.label) : m.label}
             </label>
           ));
         })()}
-        <span className="text-xs text-(--ink-soft)">{tx.raw("k193")}{d.advice}</span>
+        <span className="text-xs text-(--ink-soft)">{tx.raw("k193")}{words(d).advice}</span>
       </fieldset>
     ) : (
     <label key={d.key} className="flex flex-col gap-1 text-sm">
       <span className="font-semibold text-(--ink)">
-        {d.label}{requiredKeys.has(d.key) && requiredTag} <span className="font-normal text-(--ink-soft)">{tx.raw("k192")}{d.tor}</span>
+        {words(d).label}{requiredKeys.has(d.key) && requiredTag} <span className="font-normal text-(--ink-soft)">{tx.raw("k192")}{d.tor}</span>
       </span>
       {d.type === "bool" ? (
         <select name={d.key} defaultValue={saved.get(d.key) ?? ""} className={inputClass}>
@@ -88,7 +93,7 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
           className={inputClass}
         />
       )}
-      <span className="text-xs text-(--ink-soft)">{tx.raw("k193")}{d.advice}</span>
+      <span className="text-xs text-(--ink-soft)">{tx.raw("k193")}{words(d).advice}</span>
     </label>
     )
   );

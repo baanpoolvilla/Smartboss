@@ -10,6 +10,7 @@ import { StatCard } from "@/modules/admin/components/ui";
 import { iconByName } from "@/lib/icons";
 import { moduleRegistry } from "@/module-registry";
 import { getTx } from "@/lib/i18n-server";
+import { navWord } from "@/lib/i18n";
 
 export default async function AdminHomePage() {
   const tx = await getTx("people.page");
@@ -19,6 +20,7 @@ export default async function AdminHomePage() {
   const { users, roles, modules, org } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
 
+  const locale = tx.en ? "en" : "th";
   const enabledModules = modules.filter((m) => m.enabled);
 
   // เมนูหลังบ้านที่ผู้ใช้คนนี้เข้าได้ (ยกเว้น "ภาพรวม" ที่เป็นหน้านี้เอง)
@@ -95,7 +97,7 @@ export default async function AdminHomePage() {
                 <s.Icon className="h-4 w-4 text-(--ink)" />
               </span>
               <span className="flex-1 text-sm font-medium text-(--ink)">
-                {s.label}
+                {navWord(locale, s.label)}
               </span>
               <ChevronRight className="h-4 w-4 text-(--ink-soft)" />
             </Card>
@@ -121,10 +123,10 @@ export default async function AdminHomePage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-(--ink)">
-                        {m.name}
+                        {navWord(locale, m.name)}
                       </span>
                       <span className="block truncate text-xs text-(--ink-soft)">
-                        {m.label}
+                        {navWord(locale, m.label)}
                       </span>
                     </span>
                     <ChevronRight className="h-4 w-4 text-(--ink-soft)" />
