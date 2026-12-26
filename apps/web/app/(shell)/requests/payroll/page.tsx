@@ -7,6 +7,7 @@ import { scorePeriodLabel, scorePeriodOf } from "@/lib/score-period";
 import { PayrollForm, type PayrollItem } from "@/modules/requests/components/payroll-form";
 import { round2 } from "@/modules/requests/lib/types";
 import { getTx } from "@/lib/i18n-server";
+import { loadErrorText, toEnglish } from "@/lib/error-text";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,11 @@ export default async function RequestsPayrollPage() {
   // (กดที่นี่ = ใบถูกนับว่าจ่ายผ่านเงินเดือน รอบเงินเดือนจะไม่ดึงมาอีก ⇒ เงินไม่เข้าจริง)
   // ยอด OT พนักงานบอกเงินเดือนได้ — ทำหน้านี้ได้เฉพาะ CEO/ผู้ดูแลเงินเดือน (lib/pay-privacy.ts)
   if (block) {
+    if (tx.en) await loadErrorText();
     return (
       <AppScaffold title={tx.raw("k1137")} backHref="/requests" width="max-w-none">
         <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) px-4 py-3 text-sm text-(--ink)">
-          {block}
+          {tx.en ? toEnglish(block) : block}
           {block.startsWith("ตั้งแต่") && (
             <>
               {" "}

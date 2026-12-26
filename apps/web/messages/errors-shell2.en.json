@@ -22,5 +22,8 @@
   "ไม่ได้บันทึก (ค่าไม่ถูกต้อง): {0}": "Not saved (invalid value): {0}",
   "บันทึกแล้ว มีผลทันที": "Saved. Takes effect immediately.",
   "ไม่มีค่าที่เปลี่ยน": "Nothing changed",
-  "บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่": "Could not save. Check your internet connection and try again."
+  "บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่": "Could not save. Check your internet connection and try again.",
+  "ระบบยังไม่ได้เปิดใช้การเข้าสู่ระบบผ่าน LINE": "LINE sign-in is not turned on for this system",
+  "ตั้งแต่ใช้โมดูลเงินเดือน OT และเบิกล่วงหน้าของพนักงานประจำเข้ารอบเงินเดือนให้เองแล้ว ไม่ต้องส่งที่หน้านี้": "Since you use the Payroll module, OT and advances of permanent staff go into the pay run automatically. Nothing needs to be sent from this page.",
+  "หน้านี้มียอด OT รายคน (บอกเงินเดือนได้) — ทำได้เฉพาะ {0} และคนที่ {0} เลือกให้ดูแลเงินเดือน": "This page shows OT amounts per person (which reveals salaries). Only {0} and the people {0} chose to run payroll can use it."
 }

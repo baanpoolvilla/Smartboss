@@ -55,9 +55,6 @@ const REASONS: Record<string, string> = {
 
 const pick = (map: Record<string, string>, text: string) => (Object.hasOwn(map, text) ? map[text]! : text);
 
-/** ป้ายเหตุผลบนปุ่มเลือก — ค่าที่ส่งยังเป็นคำไทยเดิม */
-export const enReasonTag = (tag: string) => pick(REASONS, tag);
-
 const RULES: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^รอ HR \/ (.+) · ต้องอนุมัติถึง (.+)$/, (m) => `Waiting for HR / ${m[1]} · approve by ${enDateText(m[2]!, true)}`],
   [/^(.+) · ต้องอนุมัติถึง (.+)$/, (m) => `${m[1]} · approve by ${enDateText(m[2]!, true)}`],
@@ -77,6 +74,9 @@ function sentence(text: string): string {
 
 /** "ขอได้ถึง 25 ต.ค. 23:59" → "by 25 Oct 23:59" (หน้าต่างคำขอตัดคำว่า "ขอได้" ออกจากข้อความไทย — อังกฤษไม่มีคำนั้นให้ตัด) */
 const deadlineEn = (text: string) => enDateText(text.replace(/^ขอได้ถึง /, "by "), true);
+
+/** ชื่อหมวดคะแนน (PERFORMANCE_CATEGORIES) เป็นอังกฤษ — ใช้ฝั่ง server */
+export const enCategory = (label: string) => pick(CATEGORY, label);
 
 export function enRowSpec(spec: RowActionSpec): RowActionSpec {
   const open = spec.open;
@@ -98,6 +98,8 @@ export function enRowSpec(spec: RowActionSpec): RowActionSpec {
       ? {
           open: {
             ...open,
+            // ป้ายบนปุ่มเลือกเหตุผล — ค่าที่ส่งกลับยังเป็นคำไทยเดิมใน reasonTags
+            reasonLabels: Object.fromEntries(open.reasonTags.map((t) => [t, pick(REASONS, t)])),
             label: pick(CATEGORY, open.label),
             // หัวข้อ = โน้ตของรายการ (ข้อมูล) เว้นแต่ไม่มีโน้ตจึงเป็นชื่อหมวด
             title: open.title === open.label ? pick(CATEGORY, open.title) : open.title,

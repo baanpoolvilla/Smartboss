@@ -11,8 +11,7 @@ import { PenaltyRequestDialog, type PenaltyEventItem } from "@/app/(shell)/hr/em
 import { createScoreRequestAction } from "./score-request-actions";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
-import { useLocale, useTranslations } from "next-intl";
-import { enReasonTag } from "./en-row";
+import { useTranslations } from "next-intl";
 import { errorText } from "@/lib/error-text";
 /**
  * ปุ่ม "ขอแก้ไข" + สถานะ ใต้แต่ละรายการที่โดนหักในหน้า "คะแนนของฉัน" (ผู้ใช้ขอ 21/10/2569)
@@ -34,6 +33,8 @@ export type RowOpen =
       day: string;
       approverText: string;
       reasonTags: string[];
+      /** คำอังกฤษของเหตุผล (มีเฉพาะคนใช้อังกฤษ) */
+      reasonLabels?: Record<string, string>;
     }
   | { kind: "report"; userId: string; category: "report_missed" | "report_late"; categoryLabel: string; item: PenaltyEventItem }
   | { kind: "attendance"; employmentId: string; day: string; intent: "CLOCK_IN" | "CLOCK_OUT"; label: string; points: number };
@@ -148,7 +149,6 @@ function ScoreRequestDialog({
   deadline?: string;
   onClose: () => void;
 }) {
-  const en = useLocale() === "en";
   const tx = useTranslations("people.ui");
   const [tag, setTag] = useState("");
   const [reason, setReason] = useState("");
@@ -205,7 +205,7 @@ function ScoreRequestDialog({
                     : "border-(--line) bg-white text-(--ink) hover:bg-(--bg-soft)"
                 }`}
               >
-                {en ? enReasonTag(t) : t}
+                {spec.reasonLabels?.[t] ?? t}
               </button>
             ))}
           </div>

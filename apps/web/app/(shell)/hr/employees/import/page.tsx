@@ -47,7 +47,16 @@ export default async function ImportEmployeesPage({
   const { ok, fail, msg: rawMsg } = await searchParams;
   if (tx.en) await loadErrorText();
   // แต่ละบรรทัดต่อกันด้วย " · " (ดู importEmployeesAction) — แปลทีละรายการตอนแสดง
-  const msg = tx.en ? rawMsg?.split(" · ").map((m) => toEnglish(m)).join(" · ") : rawMsg;
+  const msg = tx.en
+    ? rawMsg
+        ?.split(" · ")
+        .map((row) => {
+          const whole = toEnglish(row);
+          const at = row.indexOf(": ");
+          return whole !== row || at < 0 ? whole : `${row.slice(0, at)}: ${toEnglish(row.slice(at + 2))}`;
+        })
+        .join(" · ")
+    : rawMsg;
   const session = await requireOrg();
 
   const today = new Date().toISOString().slice(0, 10);  const _data = await readData("hr.employeesImport", {  });

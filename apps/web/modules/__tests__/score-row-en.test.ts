@@ -29,4 +29,5 @@ test("เหตุผลที่คนพิมพ์และโน้ตไ�
   assert.equal(out.open.title, "ซ่อมแอร์");
   assert.equal(out.open.approverText, "Work order opener (or CEO)");
   assert.deepEqual(out.open.reasonTags, ["อื่น ๆ"]);
+  assert.equal(out.open.reasonLabels?.["อื่น ๆ"], "Other");
 });
