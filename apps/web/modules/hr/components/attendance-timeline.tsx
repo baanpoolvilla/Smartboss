@@ -205,7 +205,7 @@ export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
                       className="text-[11px] font-bold uppercase tracking-wide"
                       style={{ color: tone }}
                     >
-                      {eventIntentLabel(event.event_intent)}
+                      {tx.label(eventIntentLabel(event.event_intent))}
                     </span>
                     {event.late_minutes > 0 && (
                       <span
@@ -234,7 +234,7 @@ export function AttendanceTimeline({ events }: { events: TimeEvent[] }) {
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft)"
                   style={{ backgroundColor: "var(--bg-soft)" }}
-                  title={eventSourceLabel(event.source_type)}
+                  title={tx.label(eventSourceLabel(event.source_type))}
                 >
                   <Icon name={eventSourceIcon(event.source_type)} className="h-4 w-4" />
                 </span>

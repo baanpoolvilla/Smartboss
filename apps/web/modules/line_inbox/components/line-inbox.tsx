@@ -77,7 +77,7 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
           <div className="flex flex-wrap gap-1">
             {["", ...LINE_INBOX_STATUSES].map((s) => (
               <button key={s} type="button" className={tab(status === s)} onClick={() => setStatus(s)}>
-                {s ? `${STATUS_LABELS[s as keyof typeof STATUS_LABELS]}${list?.counts[s] ? ` ${list.counts[s]}` : ""}` : tx.raw("k609")}
+                {s ? `${tx.label(STATUS_LABELS[s as keyof typeof STATUS_LABELS])}${list?.counts[s] ? ` ${list.counts[s]}` : ""}` : tx.raw("k609")}
               </button>
             ))}
           </div>
@@ -98,7 +98,7 @@ export function LineInbox({ initialGroupId }: { initialGroupId: string | null })
                 </span>
                 <span className="block truncate text-xs text-(--ink-soft)">{g.lastPreview}</span>
                 <span className="block truncate text-xs text-(--ink-soft)">
-                  {g.releasedAt ? tx.raw("k611") : STATUS_LABELS[g.status]}
+                  {g.releasedAt ? tx.raw("k611") : tx.label(STATUS_LABELS[g.status])}
                   {g.assigneeId ? ` · ${staffName(g.assigneeId)}` : tx.raw("k612")}
                 </span>
               </button>

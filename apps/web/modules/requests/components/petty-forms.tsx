@@ -27,8 +27,9 @@ import { FilePicker } from "./file-picker";
 import { Notice } from "./ui";
 
 import { useCeoTitle } from "@/lib/ceo-title-client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { errorText } from "@/lib/error-text";
+import { labelIn } from "@/lib/area-tx/labels";
 /*
  * เงินสดย่อย (ผู้ใช้ 30/10/2569: "ใช้ยาก งง" → ปุ่มอยู่บนการ์ดของแต่ละคน + ปุ่ม ⓘ บอกว่าทำอะไร)
  *   ผู้ถือ:   − จ่ายเงิน = หน้าต่างเดียวสองแบบ (ผู้ใช้ 31/10/2569 "ทำทีเดียวกันเลย")
@@ -434,6 +435,7 @@ const WHT_HINT: Record<string, string> = {
 /** ซื้อของเองด้วยเงินในมือ — ไม่มีใบเบิก */
 function SpendForm({ balance, today, taxSettings, onClose }: { balance: number; today: string; taxSettings: PettyTaxSettings; onClose: () => void }) {
   const tx = useTranslations("req");
+  const en = useLocale() === "en";
   const ceo = useCeoTitle();
   const vatRate = taxSettings.vatPercent;
   const { busy, error, run } = useSave(onClose);
@@ -481,7 +483,7 @@ function SpendForm({ balance, today, taxSettings, onClose }: { balance: number; 
           <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">{tx.raw("k778")}</option>
             {PETTY_CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <option key={c} value={c}>{labelIn(c, en)}</option>
             ))}
           </select>
         </Field>

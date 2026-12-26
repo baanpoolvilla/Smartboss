@@ -56,7 +56,7 @@ export function PmPileupCard({
     start(async () => {
       setMsg(null);
       const r = await decidePileupAction(pmId, rounds.map((x) => ({ woId: x.id, skip: !!skip[x.id], waive: !!waive[x.id] })));
-      setMsg(r.error ?? tx.raw("m480"));
+      setMsg(errorText(r.error) ?? tx.raw("m480"));
     });
   const merge = () =>
     start(async () => {

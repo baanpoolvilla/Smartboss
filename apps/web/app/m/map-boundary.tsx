@@ -1,6 +1,8 @@
 "use client";
 
 import { Component, type ReactNode } from "react";
+import { labelNow } from "@/lib/area-tx/core";
+import { errorText } from "@/lib/error-text";
 
 /**
  * กันไม่ให้แผนที่ล้มทั้งแอป
@@ -29,8 +31,8 @@ export class MapBoundary extends Component<
     if (this.state.message !== null) {
       return (
         <div className="rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-xs text-(--ink-soft)">
-          แสดงแผนที่ไม่ได้บนเครื่องนี้ — ยังลงเวลาได้ตามปกติ
-          <span className="mt-1 block break-words opacity-70">{this.state.message}</span>
+          {labelNow("แสดงแผนที่ไม่ได้บนเครื่องนี้ — ยังลงเวลาได้ตามปกติ")}
+          <span className="mt-1 block break-words opacity-70">{errorText(this.state.message)}</span>
         </div>
       );
     }

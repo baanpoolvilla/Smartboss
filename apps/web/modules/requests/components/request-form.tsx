@@ -38,6 +38,7 @@ import { useCeoTitle } from "@/lib/ceo-title-client";
 import { ceoText } from "@/lib/ceo-title-shared";
 import { useTranslations } from "next-intl";
 import { errorText } from "@/lib/error-text";
+import { labelIn } from "@/lib/area-tx/labels";
 export interface FormPerson {
   userId: string;
   name: string;
@@ -317,7 +318,7 @@ export function RequestForm({
   const extraBlocks = extraIds.flatMap((id) => {
     const p = extraPreviews[id];
     if (!p) return [];
-    const own = p.blocks.map((b) => `${nameOfPerson(id)}: ${b}`);
+    const own = p.blocks.map((b) => `${nameOfPerson(id)}: ${errorText(b)}`);
     return own;
   });
   const pendingList = groupMode ? pendingNames : [];
@@ -964,7 +965,7 @@ export function RequestForm({
                 <select className={field} value={category} onChange={(e) => setCategory(e.target.value)} aria-label={tx.raw("k595")}>
                   <option value="">{tx.raw("k596")}</option>
                   {PETTY_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>{labelIn(c, en)}</option>
                   ))}
                 </select>
               </label>
@@ -1026,7 +1027,7 @@ export function RequestForm({
                 <select className={field} value={category} onChange={(e) => setCategory(e.target.value)} aria-label={tx.raw("k614")}>
                   <option value="">{tx.raw("k615")}</option>
                   {PETTY_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>{labelIn(c, en)}</option>
                   ))}
                 </select>
               </label>
@@ -1234,10 +1235,10 @@ export function RequestForm({
           )}
 
           {blocks.map((b, i) => (
-            <Notice key={`b${i}`} tone="danger">{b}</Notice>
+            <Notice key={`b${i}`} tone="danger">{errorText(b)}</Notice>
           ))}
           {(preview?.warns ?? []).map((w, i) => (
-            <Notice key={`w${i}`} tone="warn">{w}</Notice>
+            <Notice key={`w${i}`} tone="warn">{errorText(w)}</Notice>
           ))}
           {error && <Notice tone="danger">{errorText(error)}</Notice>}
 

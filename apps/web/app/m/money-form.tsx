@@ -122,7 +122,7 @@ export function MoneyForm({ openPage, onClose }: { openPage: OpenPage; onClose: 
                 }}
                 className={kind === k ? navyButton : bigButton}
               >
-                {LABEL[k] ?? k}
+                {tx.label(LABEL[k] ?? k)}
               </button>
             ))}
           </div>

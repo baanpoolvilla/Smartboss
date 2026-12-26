@@ -48,6 +48,7 @@ const COLOR_WARN = "#ea580c";
 
 function metersLabel(m: number, t?: ReturnType<typeof useT>): string {
   if (t) return m >= 1000 ? t("km", { n: (m / 1000).toFixed(1) }) : t("meters", { n: Math.round(m) });
+  if (typeof document !== "undefined" && document.documentElement.lang === "en") return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
   return m >= 1000 ? `${(m / 1000).toFixed(1)} กม.` : `${Math.round(m)} ม.`;
 }
 

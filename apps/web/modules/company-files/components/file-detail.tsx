@@ -203,7 +203,7 @@ export function FileDetail({
             aria-label={tx.raw("k41")}
           >
             {(Object.keys(SHARE_LINK_SCOPE_LABELS) as ShareLinkScope[]).map((sc) => (
-              <option key={sc} value={sc}>{SHARE_LINK_SCOPE_LABELS[sc]}</option>
+              <option key={sc} value={sc}>{tx.label(SHARE_LINK_SCOPE_LABELS[sc])}</option>
             ))}
           </select>
           <input

@@ -13,6 +13,7 @@ import { TodayBar } from "./today-bar";
 import type { OtListRow } from "../lib/ot-list";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
+import { errorText } from "@/lib/error-text";
 
 /** ช่องกะรายวันแบบพิมพ์เวลาเอง — ค่า "t:09:00-17:00" ฝั่ง server แปลงเป็นกะจริง (assignShiftAction) */
 const CUSTOM_PREFIX = "t:";
@@ -119,7 +120,7 @@ export function WorkerRoster({ data, canManage, canOverride, otList }: { data: M
   function run(task: () => Promise<{ ok?: true; done?: number; skipped?: number; error?: string }>, ok: (r: { done?: number; skipped?: number }) => string) {
     startTransition(async () => {
       const r = await task();
-      if (r.error) setStatus(`⚠ ${r.error}`);
+      if (r.error) setStatus(`⚠ ${errorText(r.error)}`);
       else {
         setStatus(ok(r));
         setSel(new Set());

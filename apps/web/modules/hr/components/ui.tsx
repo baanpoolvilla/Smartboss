@@ -3,6 +3,8 @@ import { AlertTriangle, PlugZap } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { statusLabel, statusTone } from "../lib/labels";
 import { useHrUiTx } from "@/lib/area-tx/hr-ui";
+import { useLocale } from "next-intl";
+import { labelIn } from "@/lib/area-tx/labels";
 
 export const inputClass =
   "flex h-11 w-full rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink) pointer-coarse:text-base focus-visible:border-(--app) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/30";
@@ -33,13 +35,14 @@ export function Field({
 
 /** ป้ายสถานะ — สีมาจาก CSS variable ตาม spec ข้อ 11 (ห้าม hardcode hex) */
 export function StatusBadge({ value }: { value: string | null | undefined }) {
+  const en = useLocale() === "en";
   const tone = statusTone(value);
   return (
     <span
       className="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium"
       style={{ color: tone, backgroundColor: `color-mix(in srgb, ${tone} 12%, transparent)`, border: `1px solid color-mix(in srgb, ${tone} 35%, transparent)` }}
     >
-      {statusLabel(value)}
+      {labelIn(statusLabel(value), en)}
     </span>
   );
 }

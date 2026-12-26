@@ -9,7 +9,8 @@ import { AttendanceTimeline } from "./attendance-timeline";
 import { TimeEventOriginDialog, type LoadOrigin } from "./time-event-origin-dialog";
 import { eventSourceIcon, eventSourceLabel, formatTime } from "../lib/labels";
 import type { TimeEvent } from "../lib/api";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { labelIn } from "@/lib/area-tx/labels";
 
 export type RosterCategory = "ok" | "late" | "absent" | "off" | "noshift" | "starting";
 
@@ -60,6 +61,7 @@ export function AttendanceRoster({
   /** server action ส่งมาจากหน้า — ไม่ส่ง = ไอคอนช่องทางเป็นแค่ไอคอน กดไม่ได้ */
   loadOrigin?: LoadOrigin;
 }) {
+  const en = useLocale() === "en";
   const tx = useTranslations("hr");
   const [active, setActive] = useState<Set<string>>(new Set());
   const [showTimeline, setShowTimeline] = useState(false);
@@ -167,7 +169,7 @@ export function AttendanceRoster({
                       onClick={() => setOriginFor(row)}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft) transition-colors hover:text-(--ink) hover:ring-2 hover:ring-(--app)/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--app)/40"
                       style={{ backgroundColor: "var(--bg-soft)" }}
-                      title={tx("k254", { p0: eventSourceLabel(row.sourceType) })}
+                      title={tx("k254", { p0: labelIn(eventSourceLabel(row.sourceType), en) })}
                       aria-label={tx("k255", { p0: row.name })}
                     >
                       <Icon name={eventSourceIcon(row.sourceType)} className="h-4 w-4" />
@@ -176,7 +178,7 @@ export function AttendanceRoster({
                     <span
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-(--ink-soft)"
                       style={{ backgroundColor: "var(--bg-soft)" }}
-                      title={eventSourceLabel(row.sourceType)}
+                      title={labelIn(eventSourceLabel(row.sourceType), en)}
                     >
                       <Icon name={eventSourceIcon(row.sourceType)} className="h-4 w-4" />
                     </span>

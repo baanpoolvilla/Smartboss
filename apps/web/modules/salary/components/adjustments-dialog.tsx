@@ -97,7 +97,7 @@ export function AdjustmentsDialog({
                       <Notice tone="danger">
                         <strong>{tx.raw("k197")}</strong>
                         <ul className="mt-1 list-disc pl-5">
-                          {submit.blocks.map((b) => <li key={b}>{b}</li>)}
+                          {submit.blocks.map((b) => <li key={b}>{errorText(b)}</li>)}
                           {submit.negatives.length > 0 && <li>{tx.raw("k198")}{submit.negatives.join(", ")}</li>}
                         </ul>
                         <span className="mt-1 block text-xs">{tx.raw("k199")}</span>

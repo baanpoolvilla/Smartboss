@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { saveDwSettingsAction, savePayRateAction } from "../actions";
 import { baht, parseDayHours } from "../lib/types";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
+import { errorText } from "@/lib/error-text";
 
 interface Row {
   employmentId: string;
@@ -40,7 +41,7 @@ export function PaySettings({ rows, otPercent, otPerPerson: savedPerPerson = tru
   const run = (task: () => Promise<{ error?: string; done?: number }>, ok: string) =>
     startTransition(async () => {
       const r = await task();
-      if (r.error) setStatus(`⚠ ${r.error}`);
+      if (r.error) setStatus(`⚠ ${errorText(r.error)}`);
       else {
         setStatus(ok);
         setSel(new Set());

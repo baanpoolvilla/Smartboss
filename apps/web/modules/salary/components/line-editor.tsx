@@ -100,7 +100,7 @@ export function LineEditor({ d }: { d: EditorData }) {
             {d.ownLocked && <Notice tone="warn">{tx.raw("k117")}{ceo}{tx.raw("k118")}</Notice>}
             {!d.editable && !d.ownLocked && <Notice tone="info">{tx.raw("k119")}</Notice>}
             {d.warnings.map((w, i) => (
-              <Notice key={i} tone={w.includes("ติดลบ") ? "danger" : "warn"}>{w}</Notice>
+              <Notice key={i} tone={w.includes("ติดลบ") ? "danger" : "warn"}>{errorText(w)}</Notice>
             ))}
 
             <section className="flex flex-col gap-2">
