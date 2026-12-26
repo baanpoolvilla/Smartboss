@@ -1,5 +1,7 @@
 # Copy a full backup (database + attached files) from the server to this PC.
 #   powershell -ExecutionPolicy Bypass -File deploy\pull-backup.ps1
+#   add -KeepDays 31 -Unattended for the daily scheduled task: never asks for a password and
+#   deletes copies older than KeepDays, only after a new copy has been saved.
 #   add -IncludeSecrets to also save /etc/smartboss/smartboss.env (passwords and encryption keys;
 #   without it encrypted fields such as bank accounts cannot be restored). Keep that file private.
 # Needs: ssh access to the server as root. Does not change or delete anything except
@@ -8,11 +10,15 @@ param(
   [string]$Server = "root@68.183.237.13",
   [string]$OutDir = "D:\SmartBoss-backup",
   [string]$Key = "$env:USERPROFILE\.ssh\smartboss_do",
+  [int]$KeepDays = 0,
+  [switch]$Unattended,
   [switch]$IncludeSecrets
 )
 $ErrorActionPreference = "Stop"
 $identity = ""
 if (Test-Path $Key) { $identity = "-i `"$Key`"" }
+
+if ($Unattended) { $identity += " -o BatchMode=yes -o ConnectTimeout=30" }
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $file = Join-Path $OutDir ("smartboss-{0}.tar.gz" -f (Get-Date -Format "yyyyMMdd-HHmm"))
@@ -37,4 +43,9 @@ Move-Item -Force "$file.part" $file
 
 $mb = [math]::Round((Get-Item $file).Length / 1MB, 1)
 Write-Host "OK: $file ($mb MB), database dump: $dump, stored file entries: $objects"
+if ($KeepDays -gt 0) {
+  Get-ChildItem $OutDir -Filter "smartboss-*.tar.gz" |
+    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$KeepDays) } |
+    ForEach-Object { Remove-Item $_.FullName; Write-Host "Removed old copy: $($_.Name)" }
+}
 Write-Host "This file holds staff and salary data. Keep it on an encrypted disk (BitLocker)."
