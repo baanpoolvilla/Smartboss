@@ -7,11 +7,21 @@ import { MAINT_PERMS } from "@/modules/maintenance/permissions";
 import { readStore } from "@/modules/report_task/lib/db/org-store";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { salaryAccess } from "@/modules/salary/lib/access";
+import { deptKey, pendingTotal } from "../lib/filter";
+import { recallPendingCount, rememberPendingCount } from "./count-cache";
 
 /** ข้อมูลของหน้า /approvals — หน้าเว็บอ่านผ่าน lib/data-api · โหลดตัวรวมเมื่อเรียกเท่านั้น */
 async function approvalsList(session: OrgSession) {
   const { listPendingApprovals } = await import("./pending");
-  return { groups: await listPendingApprovals(session) };
+  const groups = await listPendingApprovals(session);
+  rememberPendingCount(session.orgId, session.userId, pendingTotal(groups));
+  return { groups };
+}
+
+/** ตัวเลขบนลิงก์หน้าแรก — นับด้วยตัวเดียวกับหน้ารายการ เลขจึงตรงกัน */
+async function approvalsCount(session: OrgSession) {
+  const hit = recallPendingCount(session.orgId, session.userId);
+  return { total: hit ? hit.total : pendingTotal((await approvalsList(session)).groups) };
 }
 
 /**
@@ -35,4 +45,12 @@ async function approvalsEntry(session: OrgSession) {
   return { show: found.some(Boolean) };
 }
 
-export const approvalsLoaders = { "approvals.list": approvalsList, "approvals.entry": approvalsEntry };
+/** จำนวนรออนุมัติแยกแผนก สำหรับภาพรวมรายแผนกบนแดชบอร์ด — ชุดเดียวกับหน้ารายการ */
+async function approvalsByDepartment(session: OrgSession) {
+  const { groups } = await approvalsList(session);
+  const byDept: Record<string, number> = {};
+  for (const item of groups.flatMap((g) => g.items)) byDept[deptKey(item)] = (byDept[deptKey(item)] ?? 0) + 1;
+  return { byDept, failed: groups.some((g) => g.failed) };
+}
+
+export const approvalsLoaders = { "approvals.byDept": approvalsByDepartment, "approvals.count": approvalsCount, "approvals.list": approvalsList, "approvals.entry": approvalsEntry };

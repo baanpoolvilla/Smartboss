@@ -64,6 +64,7 @@ import { StickerManagerPanel } from "@/modules/report_task/components/shared/sti
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useNotificationStore } from "@/modules/report_task/store/notification-store";
 import { useProjectTopicStore } from "@/modules/report_task/store/project-topic-store";
+import { SubmitWorkBar } from "@/modules/report_task/components/kanban/submit-work-bar";
 import { isPersonalTask } from "@/modules/report_task/lib/personal-task";
 import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
 import { getUser, displayName, getDepartment, users, isOwner, canManage, departmentIdsOf } from "@/modules/report_task/lib/directory";
@@ -1243,6 +1244,7 @@ export function TaskDetailSheet({
               <span className="shrink-0 font-semibold">{tx.raw("k26")}</span>
             </Link>
           )}
+          {!viewOnly && <SubmitWorkBar task={task} userId={viewingAsUserId} busy={taskAttachUploading} />}
           {/* ดูอย่างเดียว: ปิดปุ่ม/ช่องกรอกตั้งแต่รายละเอียดถึงเช็คลิสต์ (ไฟล์แนบด้านล่างยังกดเปิดดูได้) */}
           <fieldset disabled={viewOnly} className="m-0 min-w-0 space-y-5 border-0 p-0">
           {/* Editable description (creator only) — staged in draftDescription */}
@@ -2587,6 +2589,9 @@ export function TaskDetailSheet({
                   </p>
                   {submittedFiles.length === 0 && emptyBox(tx.raw("k212"), canSubmit)}
                   {submittedFiles.map(renderFile)}
+                  {!viewOnly && submittedFiles.some((a) => a.uploadedBy === viewingAsUserId) && (
+                    <SubmitWorkBar task={task} userId={viewingAsUserId} busy={taskAttachUploading} attached />
+                  )}
                 </FileDropZone>
               </div>
             );

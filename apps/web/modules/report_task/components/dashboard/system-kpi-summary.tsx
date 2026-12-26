@@ -7,7 +7,7 @@ import { DASHBOARD_CARD_STATIC } from "@/modules/report_task/components/dashboar
 import { taskKpiBuckets, taskBucketsByAssignee, reportKpiBuckets, type KpiBucketKey } from "@/modules/report_task/lib/kpi-buckets";
 import { combineKpiBuckets } from "@/modules/report_task/lib/combine-kpi-buckets";
 import { previousPeriodRange, periodTrend } from "@/modules/report_task/lib/dashboard-trend";
-import { TrendText, tierFor } from "@/modules/report_task/components/shared/trend-badge";
+import { TrendText, tierForBuckets } from "@/modules/report_task/components/shared/trend-badge";
 import { filterTasksByDashboard, presetRange } from "@/modules/report_task/lib/date-filter";
 import { localDateStr } from "@/modules/report_task/lib/now";
 import { displayName } from "@/modules/report_task/lib/directory";
@@ -423,7 +423,7 @@ export function SystemKpiSummary() {
       groups,
       maxBar: Math.max(1, ...groups.flatMap((g) => [g.task, g.report])),
       total: combined.total,
-      tier: tierFor(combined.successRate),
+      tier: tierForBuckets(combined),
       successTrend: trend(combined.successRate, prevCombined?.successRate ?? null),
       mainIssue,
     };

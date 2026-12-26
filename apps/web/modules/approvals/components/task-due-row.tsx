@@ -86,7 +86,8 @@ export function TaskDueRow({ item }: { item: PendingItem & { taskDue: NonNullabl
     <li className="rounded-2xl border border-(--line) bg-(--bg) p-4">
       <p className="text-sm font-semibold break-words text-(--ink)">{item.title}</p>
       <p className="text-sm text-(--ink-soft)">
-        {item.who} · {date(item.at)}
+        {item.who}
+        {item.department && ` · ${item.department}`} · {date(item.at)}
       </p>
       <p className="mt-1 text-sm text-(--ink)">
         {tx.raw("dueLabel")} <span className="text-(--ink-soft) line-through">{date(previousDate)}</span> → <b>{date(newDate)}</b>

@@ -11,7 +11,7 @@ import type { KpiBuckets } from "@/modules/report_task/lib/kpi-buckets";
 import { useHasHover } from "@/modules/report_task/hooks/use-has-hover";
 import { cn } from "@/modules/report_task/lib/utils";
 import { periodTrend } from "@/modules/report_task/lib/dashboard-trend";
-import { TrendText, tierFor } from "@/modules/report_task/components/shared/trend-badge";
+import { TrendText, tierForBuckets } from "@/modules/report_task/components/shared/trend-badge";
 import type { RankedPerson } from "@/modules/report_task/lib/ranked-people";
 import { issueSuggestion, type IssueTipKey } from "@/modules/report_task/lib/issue-tips";
 import { Lightbulb, AlertTriangle, CircleCheck } from "lucide-react";
@@ -176,7 +176,7 @@ export function StatusOverviewDonut({
   // Same tier+trend row as the KPI card's own header — a rate-based badge,
   // so it only applies here (not on the two count-based backlog cards,
   // which have no natural 0-100 scale to tier against).
-  const tier = tierFor(buckets.successRate);
+  const tier = tierForBuckets(buckets);
   const trend = prevSuccessRate != null ? periodTrend(buckets.successRate, prevSuccessRate) : null;
 
   return (

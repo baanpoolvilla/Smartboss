@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 import { callData } from "@/lib/data-api/call";
+import { readData } from "@/lib/data-api/read";
 import { DashboardPage } from "@/modules/report_task/components/dashboard/dashboard-page";
 
 export default async function ReportTaskDashboard() {
@@ -10,5 +11,11 @@ export default async function ReportTaskDashboard() {
     console.error("[dashboard] manager check failed", error);
     return false;
   });
-  return <DashboardPage showKpi={showKpi} />;
+  // ไม่ await — ตัวเลขรออนุมัติรายแผนกตามมาทีหลัง ไม่ให้แดชบอร์ดช้าลง
+  const pending = showKpi
+    ? readData("approvals.byDept")
+        .then((d) => ("byDept" in d ? d : null))
+        .catch(() => null)
+    : Promise.resolve(null);
+  return <DashboardPage showKpi={showKpi} pending={pending} />;
 }

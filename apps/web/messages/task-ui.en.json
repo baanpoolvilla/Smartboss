@@ -326,6 +326,14 @@
     "k324": "Split this task into small pieces, one per person, each with its own due date",
     "k325": "Finished subtasks",
     "k326": "☰ Subtasks ",
-    "submitDone": "Task submitted"
+    "submitDone": "Task submitted",
+    "submitWork": "Submit work",
+    "submitMine": "Submit my part",
+    "submitWaitReview": "Submitted, waiting for review",
+    "submitMyPartDone": "Your part is submitted, waiting for the others",
+    "submitNeedChecklist": "The work is submitted automatically when the checklist is complete: {n} items left",
+    "submitWaitOthers": "Waiting for {n} remaining items (shared or delegated)",
+    "submitAfterUpload": "File attached, but the work is not submitted yet",
+    "submitTicksMine": "Submitting also ticks your {n} remaining items"
   }
 }

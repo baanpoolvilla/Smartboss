@@ -666,6 +666,16 @@
     "dueApproved": "อนุมัติแล้ว",
     "dueRejected": "ไม่อนุมัติแล้ว",
     "dueDecided": "คำขอนี้ถูกตัดสินไปแล้ว",
+    "filterButton": "ตัวกรอง",
+    "filterType": "ประเภท",
+    "filterPerson": "คน",
+    "filterDept": "แผนก",
+    "filterAll": "ทั้งหมด",
+    "filterNone": "ไม่ระบุ",
+    "filterNoItem": "(ไม่มีรายการ)",
+    "filterClear": "ล้างตัวกรอง",
+    "filterShowing": "แสดง {shown} จาก {total} รายการ",
+    "filterEmpty": "ไม่มีรายการที่ตรงกับตัวกรอง",
     "dueSaving": "กำลังบันทึก...",
     "dueNotSaved": "ยังบันทึกไม่สำเร็จ ระบบจะลองใหม่ให้เอง อย่าเพิ่งปิดหน้านี้"
   }

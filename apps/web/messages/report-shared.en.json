@@ -316,6 +316,17 @@
     "k314": "Close tour",
     "k315": " Back",
     "k316": "Finish",
-    "k317": "Next"
+    "k317": "Next",
+    "deptTitle": "Departments side by side",
+    "deptSubtitle": "Tasks in the period selected above · Open includes overdue · Done includes waiting for review · Tasks with several departments count in each · Approvals are those waiting for you now",
+    "deptPeople": "People",
+    "deptOpen": "Open",
+    "deptOverdue": "Overdue",
+    "deptReview": "To review",
+    "deptDone": "Done",
+    "deptPending": "Approvals",
+    "deptNone": "No department",
+    "deptPendingOther": "{n} more approvals from other departments",
+    "deptPendingFailed": "Some approvals failed to load, numbers may be incomplete"
   }
 }

@@ -5,6 +5,13 @@ export interface PendingItem {
   id: string;
   title: string;
   who: string;
+  /** บัญชีผู้ใช้ของคนใน `who` (ใช้กรอง) · employmentId = รู้แค่ทะเบียนพนักงาน จะแปลงเป็นบัญชีให้ทีหลัง */
+  personId?: string;
+  /** ชื่อบัญชีผู้ใช้ — ชื่อในทะเบียนพนักงาน (`who` ของใบลา ฯลฯ) อาจต่างกัน */
+  personName?: string;
+  employmentId?: string;
+  departmentId?: string;
+  department?: string;
   detail?: string;
   amount?: number;
   /** เวลาที่ยื่น (ISO) — เรียงเก่าสุดก่อน */

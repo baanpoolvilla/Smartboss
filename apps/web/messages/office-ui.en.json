@@ -666,6 +666,16 @@
     "dueApproved": "Approved",
     "dueRejected": "Rejected",
     "dueDecided": "This request has already been decided",
+    "filterButton": "Filter",
+    "filterType": "Type",
+    "filterPerson": "Person",
+    "filterDept": "Department",
+    "filterAll": "All",
+    "filterNone": "Not specified",
+    "filterNoItem": "(no items)",
+    "filterClear": "Clear filter",
+    "filterShowing": "Showing {shown} of {total}",
+    "filterEmpty": "Nothing matches this filter",
     "dueSaving": "Saving...",
     "dueNotSaved": "Not saved yet. It will retry, so keep this page open."
   }

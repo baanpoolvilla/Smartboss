@@ -81,7 +81,7 @@ function durationLabel(minutes: number, t: T): string {
  * เวลาบนจอเป็นเวลาเครื่อง (เวลาที่ระบบบันทึกจริงเป็นของเซิร์ฟเวอร์ ต่างกันไม่กี่วินาที)
  * เทียบกะเฉพาะกะของวันนี้ — ค้างจากกะข้ามคืนเมื่อวาน (carriedIn) ไม่บอกเวลากะ เดี๋ยวคิดผิดวัน
  */
-function ShiftClock({ shift, open, overnight }: { shift: TodayData["shift"]; open: boolean; overnight: boolean }) {
+function ShiftClock({ shift, open, overnight, finished }: { shift: TodayData["shift"]; open: boolean; overnight: boolean; finished: boolean }) {
   const t = useT();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -96,7 +96,7 @@ function ShiftClock({ shift, open, overnight }: { shift: TodayData["shift"]; ope
     : "--:--:--";
 
   let hint: { text: string; tone: "ok" | "warn" | "soft" } | null = null;
-  if (now && shift && !shift.restDay && !overnight) {
+  if (now && shift && !shift.restDay && !overnight && !finished) {
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const start = shift.startMinutes;
     const end = shift.endMinutes > start ? shift.endMinutes : shift.endMinutes + 1440; // ข้ามคืน = เลิกพรุ่งนี้
@@ -499,6 +499,10 @@ export function Today({
   const nextIntent: "CLOCK_IN" | "CLOCK_OUT" = open ? "CLOCK_OUT" : "CLOCK_IN";
   const busy = state !== "idle" || noEmployment;
   const isDesktop = useIsDesktop();
+  // ลงออกของวันนี้เรียบร้อยแล้ว: บอกว่าออกแล้วเป็นหลัก เข้าอีกครั้งเป็นปุ่มรอง (ยังกด 2 ครั้งเหมือนเดิม)
+  // ไม่นับกะดึกที่เข้าไว้เมื่อวาน — เช้าออกแล้ว เย็นเข้ากะใหม่ ต้องเป็นปุ่มใหญ่ปกติ
+  const finished = !open && !!lastOut && !!firstIn && firstIn !== data?.carriedIn && !noEmployment;
+  const showFinished = finished && !justSaved && state === "idle";
 
   // ปุ่มลงเวลา (หรือปุ่มถ่ายรูป) — ตำแหน่งขึ้นกับ buttonFirst
   const clockAction = isDesktop !== false ? null : needsPhoto && state === "idle" ? (
@@ -523,6 +527,12 @@ export function Today({
         </button>
       </div>
     ) : (
+      <div className="flex flex-col gap-3">
+      {showFinished && (
+        <p data-testid="clocked-out" className="m-0 rounded-2xl border border-(--line) bg-(--bg-soft) px-3 py-4 text-center text-2xl font-bold">
+          ✓ {t("doneAt", { what: t("clockOut"), time: timeOf(lastOut.capturedAt) })}
+        </p>
+      )}
       <button
         type="button"
         data-tour="clock-btn"
@@ -539,8 +549,10 @@ export function Today({
           void submit(nextIntent);
         }}
         // ปุ่มใหญ่ + บอกบนปุ่มเลยว่าต้องกด 2 ครั้ง และตอนนี้กดไปแล้วกี่ครั้ง ("ทำปุ่มใหญ่ๆ และบอกด้วยว่ากด 2 ที คนใช้จะได้ไม่งง")
-        className={`relative flex h-44 w-full touch-manipulation select-none flex-col items-center justify-center gap-2 overflow-hidden rounded-3xl font-bold text-white transition-colors disabled:opacity-60 ${
-          armed === nextIntent && !busy ? "bg-(--app-strong) ring-4 ring-(--app)/30" : "bg-(--app)"
+        className={`relative flex w-full touch-manipulation select-none flex-col items-center justify-center overflow-hidden font-bold transition-colors disabled:opacity-60 ${
+          showFinished && armed !== nextIntent
+            ? "min-h-14 gap-0.5 rounded-2xl border-2 border-(--app) bg-(--bg) py-2 text-(--app-strong)"
+            : `h-44 gap-2 rounded-3xl text-white ${armed === nextIntent && !busy ? "bg-(--app-strong) ring-4 ring-(--app)/30" : "bg-(--app)"}`
         }`}
       >
         {noEmployment ? (
@@ -553,6 +565,11 @@ export function Today({
           <>
             <span className="px-3 text-center text-3xl leading-tight">✓ {t("doneAt", { what: intentLabel(t, justSaved.intent), time: timeOf(justSaved.at) })}</span>
             <span className="rounded-full bg-white/20 px-3 py-0.5 text-base font-medium">{t("noNeedAgain")}</span>
+          </>
+        ) : showFinished && armed !== nextIntent ? (
+          <>
+            <span className="text-lg">{t("clockInAgain")}</span>
+            <span className="text-sm font-medium text-(--ink-soft)">{t("tapTwice", { what: intentLabel(t, nextIntent) })}</span>
           </>
         ) : (
           <>
@@ -578,6 +595,7 @@ export function Today({
           </>
         )}
       </button>
+      </div>
     );
 
   const timesBlock = (
@@ -598,7 +616,7 @@ export function Today({
       </div>
   );
   const shiftBlock =isDesktop === false && !noEmployment && (
-        <ShiftClock shift={data?.shift ?? null} open={open} overnight={!!data?.carriedIn && open} />
+        <ShiftClock shift={data?.shift ?? null} open={open} overnight={!!data?.carriedIn && open} finished={finished} />
       );
   const messageBlock =message && (
         <p
