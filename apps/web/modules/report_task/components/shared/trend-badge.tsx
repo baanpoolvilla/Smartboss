@@ -20,6 +20,15 @@ export function tierFor(rate: number): { label: string; color: string; bg: strin
 }
 
 /**
+ * อัตราต่ำเพราะงานยังไม่ถึงกำหนดอย่างเดียว (ไม่มีอะไรเลยกำหนด) ไม่ใช่ปัญหา — ไม่ขึ้น "วิกฤต/ต้องระวัง"
+ * ให้ขัดกับข้อความ "ยังไม่มีปัญหาหลักตอนนี้" ในการ์ดเดียวกัน · ตัวเลขและเกณฑ์เดิมไม่เปลี่ยน
+ */
+export function tierForBuckets(b: { successRate: number; overdue: number; pending: number }): { label: string; color: string; bg: string } {
+  if (b.overdue === 0 && b.pending > 0 && b.successRate < 80) return { label: "ยังไม่ถึงกำหนด", color: "var(--ink-soft)", bg: "bg-[var(--bg-soft)]" };
+  return tierFor(b.successRate);
+}
+
+/**
  * "↓ แย่ลง 12% จากช่วงก่อนหน้า" / "↑ ดีขึ้น 8% จากช่วงก่อนหน้า" — one shared
  * renderer for every Dashboard widget's period-over-period comparison, so
  * the wording/icons/colors never drift between the KPI card, the two

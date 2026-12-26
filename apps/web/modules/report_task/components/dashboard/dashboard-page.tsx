@@ -1,5 +1,6 @@
 "use client";
 
+import { DepartmentOverview, type PendingByDepartment } from "@/modules/report_task/components/dashboard/department-overview";
 import { DashboardFilters } from "@/modules/report_task/components/dashboard/dashboard-filters";
 import { DashboardGrid } from "@/modules/report_task/components/dashboard/dashboard-grid";
 import { DashboardSkeleton } from "@/modules/report_task/components/dashboard/dashboard-skeleton";
@@ -8,7 +9,7 @@ import { useTaskStore } from "@/modules/report_task/store/task-store";
 import { useReportFeedStore } from "@/modules/report_task/store/report-feed-store";
 import { useDirectoryReady } from "@/modules/report_task/hooks/use-directory-ready";
 
-export function DashboardPage({ showKpi }: { showKpi: boolean }) {
+export function DashboardPage({ showKpi, pending }: { showKpi: boolean; pending: Promise<PendingByDepartment> }) {
   const tasksLoaded = useTaskStore((s) => s.loaded);
   // The Report widgets read report-feed-store directly — wait for its own
   // server-synced load too, so they don't flash empty/zero before
@@ -32,6 +33,7 @@ export function DashboardPage({ showKpi }: { showKpi: boolean }) {
       <StickyFilterBar>
         <DashboardFilters />
       </StickyFilterBar>
+      <DepartmentOverview pending={pending} />
       <DashboardGrid editing={false} />
     </div>
   );
