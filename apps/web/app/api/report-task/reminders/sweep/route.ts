@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { requireOrg } from "@smartboss/auth";
 
 import { runReminderSweep } from "@/modules/report_task/lib/server/reminder-sweep-run";
@@ -23,10 +24,16 @@ export async function POST() {
   const session = await requireOrg();
   // ทุกแท็บสั่งทุก 60 วิ — รันจริงไม่เกิน 1 ครั้ง/30 วิ/บริษัท (ดู sweep-throttle.ts)
   if (!claimSweep("reminders", session.orgId)) return Response.json({ ok: true, sent: 0, throttled: true });
-  try {
-    maybeNotifyPendingOvertime(session.orgId);
-    return Response.json(await runReminderSweep(session.orgId, session.userId));
-  } finally {
-    releaseSweep("reminders", session.orgId);
-  }
+  // แท็บไม่ได้ใช้ผลลัพธ์ (task-sync.tsx) — ตอบก่อน แล้วตรวจหลังส่งคำตอบ (after = Next รอให้จบแม้คำขอปิดแล้ว)
+  after(async () => {
+    try {
+      maybeNotifyPendingOvertime(session.orgId);
+      await runReminderSweep(session.orgId, session.userId);
+    } catch (error) {
+      console.error("[reminders/sweep]", session.orgId, error);
+    } finally {
+      releaseSweep("reminders", session.orgId);
+    }
+  });
+  return Response.json({ ok: true, queued: true });
 }

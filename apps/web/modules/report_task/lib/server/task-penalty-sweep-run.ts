@@ -47,7 +47,10 @@ export async function runTaskPenaltySweep(orgId: string, actorId: string | null)
   // ค่านี้ตั้งได้ที่ /report-task/settings (สติกเกอร์ฯ) — เดิม sweep ใช้ค่าคงที่
   // ในโค้ดเสมอ (LATE_PENALTY_POINTS) โดยไม่สนใจว่าบริษัทตั้งไว้เท่าไหร่ ทำให้
   // ตัวเลขที่หักจริงกับตัวเลขที่ตั้งค่าไว้ไม่ตรงกัน
-  const { data: configuredPoints } = await readStore<number>(orgId, "penalty-settings");
+  const [{ data: configuredPoints }, { data: exemptIds }] = await Promise.all([
+    readStore<number>(orgId, "penalty-settings"),
+    readStore<string[]>(orgId, EXEMPT_PROJECTS_KEY),
+  ]);
   const latePenaltyPoints =
     typeof configuredPoints === "number" && configuredPoints > 0
       ? Math.round(configuredPoints)
@@ -69,7 +72,6 @@ export async function runTaskPenaltySweep(orgId: string, actorId: string | null)
   }
   const allTasks = spawned.length > 0 ? [...spawned.map((s) => s.task), ...tasks] : tasks;
 
-  const { data: exemptIds } = await readStore<string[]>(orgId, EXEMPT_PROJECTS_KEY);
   const swept = sweepAutoPenalties(allTasks, latePenaltyPoints, new Set(Array.isArray(exemptIds) ? exemptIds : []));
   const result = { ...swept, changed: swept.changed || spawned.length > 0 };
   if (!result.changed) {

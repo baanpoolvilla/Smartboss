@@ -13,18 +13,28 @@ import "server-only";
  */
 const lastRun = new Map<string, number>();
 const running = new Set<string>();
+/*
+ * รอบตรวจที่ทั้ง route ของแท็บและ cron สั่ง ต้องจองในที่เดียวกัน — Next แยกชุดโค้ดต่อเส้นทาง ตัวแปรในไฟล์มีได้หลายชุด
+ * ชื่ออื่น (boss-brief ฯลฯ) จองแยกตามเดิม
+ */
+const SHARED_NAMES = new Set(["reminders", "tasks", "reports"]);
+const g = globalThis as unknown as { __sweepLastRun?: Map<string, number>; __sweepRunning?: Set<string> };
+const sharedLastRun = (g.__sweepLastRun ??= new Map());
+const sharedRunning = (g.__sweepRunning ??= new Set());
 
 /** true = ให้รันได้ (จองไว้แล้ว ต้องเรียก `release` ตอนจบ) · false = เพิ่งรัน/กำลังรันอยู่ ข้ามได้ */
 export function claimSweep(name: string, orgId: string, minIntervalMs = 30_000): boolean {
   const key = `${name}:${orgId}`;
-  if (running.has(key)) return false;
-  const last = lastRun.get(key);
+  const shared = SHARED_NAMES.has(name);
+  const [times, busy] = shared ? [sharedLastRun, sharedRunning] : [lastRun, running];
+  if (busy.has(key)) return false;
+  const last = times.get(key);
   if (last !== undefined && Date.now() - last < minIntervalMs) return false;
-  running.add(key);
-  lastRun.set(key, Date.now());
+  busy.add(key);
+  times.set(key, Date.now());
   return true;
 }
 
 export function releaseSweep(name: string, orgId: string): void {
-  running.delete(`${name}:${orgId}`);
+  (SHARED_NAMES.has(name) ? sharedRunning : running).delete(`${name}:${orgId}`);
 }
