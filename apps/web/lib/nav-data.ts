@@ -74,33 +74,34 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
   // ปิดบัญชีพนักงานที่พ้นวันสุดท้ายแล้ว (ตั้งไว้ตอนแจ้งพ้นสภาพ) — ไม่รอผล · บริษัทละไม่เกิน 1 ครั้ง/10 นาที
   if (user.orgId) sweepDueAccountDisables(user.orgId);
 
-  // โมดูลที่บริษัทของผู้ใช้เปิดใช้งาน (subscription) — platform user (ไม่มี org) = ว่าง
-  // TOR แถว 150: อ่านทุกหน้า แคชได้ (ปิดเป็นค่าเริ่มต้น ดู lib/cache.ts) — เปิด/ปิดโมดูลแล้วเห็นผลภายในอายุแคช
+  // คำถามทั้งหมดนี้ต้องการแค่ตัวผู้ใช้ ไม่ขึ้นต่อกัน — ถามพร้อมกัน (เดิมรอทีละอย่าง ทุกการเปิด/รีเฟรชหน้าเลยช้าสะสม)
   const orgId = user.orgId;
-  const enabledCodes = orgId
-    ? await cached(`modules:${orgId}`, async () => {
-        const codes = (await prisma.orgModule.findMany({ where: { orgId, isEnabled: true }, include: { module: true } })).map((om) => om.module.code);
-        // ปิดเมนู "คนงาน" ไว้แล้วมีคนงานเพิ่มเข้ามา (ตั้งบทบาทที่หน้าผู้ใช้) = เมนูกลับมาเอง ไม่ให้มีคนงานที่ไม่มีใครเห็น
-        if (codes.includes("hr") && !codes.includes(WORKERS_MENU_CODE) && (await activeWorkerCount(orgId)) > 0) codes.push(WORKERS_MENU_CODE);
-        return codes;
-      })
-    : [];
-
-  // แผนก IT (คนแก้) และ CEO/ADMIN (แค่รู้) ของ "บริษัทของเรา" เห็นเมนูคอนโซลแจ้งบัคด้วย —
-  // query เฉพาะเมื่อตั้ง ISSUE_SUPPORT_ORG แล้ว (ดู getSupportRole)
+  const [enabledCodes, consoleAccess, workerLang, salaryEditor, pettyHolder, internPay] = await Promise.all([
+    // โมดูลที่บริษัทของผู้ใช้เปิดใช้งาน (subscription) — platform user (ไม่มี org) = ว่าง
+    // TOR แถว 150: อ่านทุกหน้า แคชได้ (ปิดเป็นค่าเริ่มต้น ดู lib/cache.ts) — เปิด/ปิดโมดูลแล้วเห็นผลภายในอายุแคช
+    orgId
+      ? cached(`modules:${orgId}`, async () => {
+          const codes = (await prisma.orgModule.findMany({ where: { orgId, isEnabled: true }, include: { module: true } })).map((om) => om.module.code);
+          // ปิดเมนู "คนงาน" ไว้แล้วมีคนงานเพิ่มเข้ามา (ตั้งบทบาทที่หน้าผู้ใช้) = เมนูกลับมาเอง ไม่ให้มีคนงานที่ไม่มีใครเห็น
+          if (codes.includes("hr") && !codes.includes(WORKERS_MENU_CODE) && (await activeWorkerCount(orgId)) > 0) codes.push(WORKERS_MENU_CODE);
+          return codes;
+        })
+      : [],
+    // แผนก IT (คนแก้) และ CEO/ADMIN (แค่รู้) ของ "บริษัทของเรา" เห็นเมนูคอนโซลแจ้งบัคด้วย —
+    // query เฉพาะเมื่อตั้ง ISSUE_SUPPORT_ORG แล้ว (ดู getSupportRole)
+    getIssueConsoleAccess({ userId: user.id, orgId: user.orgId, roles: user.roles }),
+    // คนงาน (WORKER): ชื่อโมดูล/เมนูตามภาษาที่เลือก (เริ่มต้นพม่า) · ผู้ใช้อื่นเหมือนเดิมทุกอย่าง
+    user.roles.includes(WORKER_ROLE_CODE) ? workerLangFor(user.roles) : null,
+    // เมนูของคนทำเงินเดือน (การเงินพนักงาน) ตัดสินจากรายชื่อที่ CEO เลือก ไม่ใช่บทบาท — SUPER_ADMIN ผ่านทุกสิทธิ์
+    // ตาม resolvePermission จึงต้องตัดออกเองตรงนี้ถ้าไม่ได้รับเลือก
+    orgId ? salaryAccess({ userId: user.id, roles: user.roles, orgId }).then((a) => a.canEdit) : false,
+    // คนถือเงินสดย่อยมาจากรายชื่อที่ติ๊กหน้าเงินสดย่อย ไม่ใช่บทบาท — ติ๊กที่บทบาทเดิมไม่มีผลกับเมนูแล้ว
+    orgId ? isPettyHolder(orgId, user.id) : false,
+    // เมนูค่าแรงเด็กฝึกงาน เฉพาะบริษัทที่มีเด็กฝึกงาน (หรือเคยจ่าย) — บริษัทอื่นไม่เห็นอะไรเพิ่ม
+    orgId && (user.permissions.includes(REQ_PERMS.pay) || user.roles.includes("SUPER_ADMIN")) ? hasInternPay(orgId) : false,
+  ]);
   // ไม่มีสิทธิ์เข้าคอนโซล (เช่น Super Admin ของบริษัทอื่น) → ซ่อนโมดูลนี้ทั้งอัน ไม่ให้โผล่แล้วกดเข้าไม่ได้
-  const consoleAccess = await getIssueConsoleAccess({ userId: user.id, orgId: user.orgId, roles: user.roles });
   const supportStaff = consoleAccess?.kind === "home";
-
-  // คนงาน (WORKER): ชื่อโมดูล/เมนูตามภาษาที่เลือก (เริ่มต้นพม่า) · ผู้ใช้อื่นเหมือนเดิมทุกอย่าง
-  const workerLang = user.roles.includes(WORKER_ROLE_CODE) ? await workerLangFor(user.roles) : null;
-  // เมนูของคนทำเงินเดือน (การเงินพนักงาน) ตัดสินจากรายชื่อที่ CEO เลือก ไม่ใช่บทบาท — SUPER_ADMIN ผ่านทุกสิทธิ์
-  // ตาม resolvePermission จึงต้องตัดออกเองตรงนี้ถ้าไม่ได้รับเลือก
-  const salaryEditor = user.orgId ? (await salaryAccess({ userId: user.id, roles: user.roles, orgId: user.orgId })).canEdit : false;
-  // คนถือเงินสดย่อยมาจากรายชื่อที่ติ๊กหน้าเงินสดย่อย ไม่ใช่บทบาท — ติ๊กที่บทบาทเดิมไม่มีผลกับเมนูแล้ว
-  const pettyHolder = user.orgId ? await isPettyHolder(user.orgId, user.id) : false;
-  // เมนูค่าแรงเด็กฝึกงาน เฉพาะบริษัทที่มีเด็กฝึกงาน (หรือเคยจ่าย) — บริษัทอื่นไม่เห็นอะไรเพิ่ม
-  const internPay = user.orgId && (user.permissions.includes(REQ_PERMS.pay) || user.roles.includes("SUPER_ADMIN")) ? await hasInternPay(user.orgId) : false;
   const permissions = [
     ...user.permissions.filter((p) => p !== REQ_PERMS.pettyCash),
     ...(salaryEditor ? [SALARY_EDIT_MENU] : []),
@@ -134,6 +135,13 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
           }),
         }));
 
+  // สามอย่างท้ายนี้ก็ไม่ขึ้นต่อกัน
+  const [unread, entitlement, tour] = await Promise.all([
+    unreadCount(user.id),
+    entitlementFor(user.orgId, user.permissions.includes("core.org.manage")),
+    tourState(user, modules),
+  ]);
+
   return {
     user: {
       workerLang,
@@ -145,12 +153,12 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
     },
     // คนงานมีภาษาของตัวเองอยู่แล้ว (daily_worker/i18n) — ไม่ทับ
     modules: workerLang === null ? translateModules(resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value), modules) : modules,
-    unread: await unreadCount(user.id),
-    entitlement: await entitlementFor(user.orgId, user.permissions.includes("core.org.manage")),
+    unread,
+    entitlement,
     tour: {
       role: user.roles.includes(WORKER_ROLE_CODE) ? null : guideRoleOf(user.roles),
       canManage: user.permissions.includes("core.org.manage"),
-      ...(await tourState(user, modules)),
+      ...tour,
     },
   };
 };
