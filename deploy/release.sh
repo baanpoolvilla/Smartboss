@@ -64,6 +64,13 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
 step "ติดตั้ง dependency"
+# ใช้ store เดิมที่ node_modules ถูกติดตั้งไว้ — `sudo -u` เปลี่ยน HOME แล้ว pnpm จะชี้ store อื่น
+# และขอลบ node_modules ทั้งก้อนซึ่งไม่มีใครกดยืนยันได้ (ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY)
+if [ -z "${pnpm_config_store_dir:-}" ] && [ -f node_modules/.modules.yaml ]; then
+  store=$(sed -nE 's/^[[:space:]]*"?storeDir"?:[[:space:]]*"?([^",]+)"?,?[[:space:]]*$/\1/p' node_modules/.modules.yaml)
+  store=${store%/v[0-9]*}
+  if [ -n "$store" ] && [ -d "$store" ]; then export pnpm_config_store_dir="$store"; fi
+fi
 # --frozen-lockfile: ถ้า lockfile ไม่ตรงกับ package.json ให้ล้มดีกว่าแอบอัปเกรดเอง
 pnpm install --frozen-lockfile 9>&-
 
