@@ -65,3 +65,6 @@ coverage/
 # มาแล้วครั้งหนึ่งเพราะไม่มีบรรทัดนี้ (614835c ก่อนจะ rm --cached ออก)
 .claude/settings.local.json
 deploy/extras/generated/
+
+# รูปย่อของฟีดที่เว็บแปลงเก็บไว้ (apps/web/lib/thumb-disk.ts) — ลบได้ทุกเมื่อ
+.thumb-cache/

@@ -12,6 +12,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3ClientConfig, s3TargetFromEnv } from "./s3-compat.mjs";
+import { removeThumb } from "../thumb-disk";
 
 /**
  * Storage abstraction — เลือก backend จาก env อัตโนมัติ
@@ -337,6 +338,8 @@ export async function deleteFile(urlOrKey: string): Promise<boolean> {
   // รูปหน้าแรกของเอกสาร (lib/doc-thumb.ts) ต้องหายตามไฟล์ — ไฟล์หมดอายุ/ถูกลบแล้ว
   // เนื้อหาหน้าแรกต้องไม่ค้างอยู่ · ลบไม่ได้ไม่กระทบผลของไฟล์หลัก
   if (isDocFileKey(key)) await deleteFile(docThumbKey(key)).catch(() => false);
+  // รูปย่อของฟีดที่เก็บไว้บนดิสก์ก็ต้องหายตาม (lib/thumb-disk.ts)
+  await removeThumb(key);
 
   try {
     if (isRemoteStorage()) {

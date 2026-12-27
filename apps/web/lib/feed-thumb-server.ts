@@ -2,9 +2,10 @@ import "server-only";
 
 import { LruMap } from "@/lib/lru-map";
 import { readStoredBytes, storedFileExists } from "@/lib/storage";
+import { readThumb, removeThumb, writeThumb } from "@/lib/thumb-disk";
 
 /**
- * รูปย่อของฟีดรายงาน (`/api/files/<key>?thumb=feed`) — สร้างตอนถูกขอ จำไว้ในหน่วยความจำ
+ * รูปย่อของฟีดรายงาน (`/api/files/<key>?thumb=feed`) — สร้างตอนถูกขอครั้งแรก จำไว้ในหน่วยความจำและดิสก์ของเครื่องเว็บ (thumb-disk.ts)
  * ไม่เขียนอะไรลงที่เก็บไฟล์ ต้นฉบับไม่ถูกแตะ · สิทธิ์ตรวจด้วย route เดิมก่อนเรียกที่นี่
  */
 // กรอบใหญ่สุดในฟีด 280×200 px × จอความละเอียด 3 เท่า
@@ -34,11 +35,15 @@ async function make(key: string): Promise<Buffer | null> {
 
 /** null = ใช้ต้นฉบับ (ย่อไม่ได้หรือย่อแล้วไม่เล็กลง) */
 export async function feedThumb(key: string): Promise<Buffer | null> {
-  const held = cache.get(key);
+  const held = cache.get(key) ?? (cache.has(key) ? null : await readThumb(key));
   if (held !== undefined) {
     // ไฟล์ถูกลบแล้ว = ห้ามส่งฉบับที่จำไว้
-    if (held === null || (await storedFileExists(key))) return held;
+    if (held === null || (await storedFileExists(key))) {
+      cache.set(key, held);
+      return held;
+    }
     cache.delete(key);
+    await removeThumb(key);
   }
   while (running >= CONCURRENCY) await new Promise<void>((resolve) => waiting.push(resolve));
   running++;
@@ -50,6 +55,7 @@ export async function feedThumb(key: string): Promise<Buffer | null> {
       return null;
     });
     cache.set(key, out);
+    if (out) await writeThumb(key, out);
     return out;
   } finally {
     running--;
