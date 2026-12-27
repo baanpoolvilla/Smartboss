@@ -64,6 +64,21 @@ export async function renderTodayTab(
   // วันเก่าซ้ำทุกครั้งที่มีคนย้อนดู
   void autoRecalculateAttendance(from, to);
 
+  // ของที่ไม่ขึ้นต่อกันถามไปพร้อมกับชุดแรก — เดิมรอทีละอย่างต่อท้าย (5 รอบ) หน้านี้เลยช้า
+  const session = await requireOrg();
+  const extras = Promise.all([
+    callData("workerEmploymentIds"),
+    // วันหยุดพิเศษบริษัท (/hr/settings/outings) — คนที่ได้หยุดไม่ใช่คนขาดงาน (ไม่มี = ทุกอย่างเหมือนเดิม)
+    outingsInRange(session.orgId, viewDate, viewDate).catch(() => []),
+    // บริษัทที่สมัครเอง: คนที่เพิ่งเข้าร่วมวันนี้เริ่มนับเวลาพรุ่งนี้ — ไม่ใช่คนที่ลืมผูกกะ (บริษัทอื่นได้รายการว่าง)
+    callData("clockFree").catch(() => []),
+    callData("startingLater", viewDate).catch(() => []),
+    // ตารางประจำของทุกคน — ใช้เฉพาะเมื่อมีคนที่ยังไม่สแกนและไม่มีตารางประกาศ (ข้างล่าง)
+    wfTry<{ items: (RecurringPattern & { employment_id: string })[] }>("/recurring-work-patterns"),
+  ]);
+  // ออกจากหน้าก่อนถึงบรรทัด await ข้างล่าง (ไม่มีสิทธิ์) ต้องไม่กลายเป็น error ลอย
+  extras.catch(() => {});
+
   const [
     employments,
     board,
@@ -118,14 +133,10 @@ export async function renderTodayTab(
 
   // คนงานรายวัน (บทบาท WORKER) ไม่แสดงที่นี่ — ดูที่โมดูล "คนงานรายวัน" ซึ่งใช้กติกาของคนงาน
   // (ไม่งั้นคนเดียวกันขึ้นสถานะไม่ตรงกันสองหน้า) · พนักงานประจำแสดงเหมือนเดิมทุกอย่าง
-  const session = await requireOrg();
-  const workerIds = await callData("workerEmploymentIds");
-  // วันหยุดพิเศษบริษัท (/hr/settings/outings) — คนที่ได้หยุดไม่ใช่คนขาดงาน (ไม่มี = ทุกอย่างเหมือนเดิม)
-  const outings = await outingsInRange(session.orgId, viewDate, viewDate).catch(() => []);
-  // บริษัทที่สมัครเอง: คนที่เพิ่งเข้าร่วมวันนี้เริ่มนับเวลาพรุ่งนี้ — ไม่ใช่คนที่ลืมผูกกะ (บริษัทอื่นได้รายการว่าง)
-  const noClock = new Set(await callData("clockFree").catch(() => []));
+  const [workerIds, outings, clockFree, startingLater, everyPattern] = await extras;
+  const noClock = new Set(clockFree);
   if (noClock.size > 0 && employments) employments.items = employments.items.filter((e) => !noClock.has(e.id));
-  const startsOn = new Map((await callData("startingLater", viewDate).catch(() => [])).map((r) => [r.employmentId, r.from]));
+  const startsOn = new Map(startingLater.map((r) => [r.employmentId, r.from]));
   if (workerIds.size > 0) {
     if (employments) employments.items = employments.items.filter((e) => !workerIds.has(e.id));
     if (board) board.items = board.items.filter((a) => !workerIds.has(a.employment_id));
@@ -184,10 +195,7 @@ export async function renderTodayTab(
   // ตารางประจำของทุกคนในครั้งเดียว — เดิมยิงทีละคน (คนที่ยังไม่สแกนทุกคน) เป็นสิบ ๆ request
   // ต่อการเปิดหน้า วันหยุด/เช้า ๆ ที่ยังไม่มีใครสแกนช้าที่สุด ("ระบบบุคคลโหลดช้า")
   // workforce-api รุ่นเก่า (ต้องมี employment_id) ตอบ null ⇒ ย้อนไปยิงทีละคนแบบเดิม
-  const allPatterns =
-    needsPatternLookup.length > 0
-      ? await wfTry<{ items: (RecurringPattern & { employment_id: string })[] }>("/recurring-work-patterns")
-      : null;
+  const allPatterns = needsPatternLookup.length > 0 ? everyPattern : null;
   const patternByEmployment = new Map<string, { items: RecurringPattern[] } | null>();
   if (allPatterns) {
     for (const e of needsPatternLookup) {
