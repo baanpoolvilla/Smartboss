@@ -199,9 +199,9 @@ function LauncherFrame({
           แยกส่วนได้โดยไม่ต้องมีเส้นขีดเพิ่ม ให้ตรงกับหัวรางฝั่งซ้ายในโมดูล
           ที่เอาเส้นระหว่างโลโก้กับหัวข้อออกไปแล้วเหมือนกัน */}
       <header className="flex h-[60px] shrink-0 items-center justify-between bg-(--bg) px-4 sm:px-6">
-        <Link href="/" prefetch aria-label={tx.raw("k91")}>
+        <IntentLink href="/" aria-label={tx.raw("k91")}>
           <Logo size="md" />
-        </Link>
+        </IntentLink>
 
         <div className="flex items-center gap-2">
           {/* This launcher header (home page, plus /notifications and
@@ -332,9 +332,8 @@ function ModuleRail({
       {/* โลโก้ SmartBoss ตรึงบนสุดทุกหน้าในโมดูล ("อยากให้โลโก้สมาบอสแสดงมุม
           ซ้ายขนทุกหน้าเลย") — เดิมแถวนี้เป็นของหัวข้อโมดูลไปเลย ทำให้โลโก้
           หายไปทันทีที่กดเข้าโมดูล เห็นแค่ตอนอยู่หน้ารวมแอป (LauncherFrame) */}
-      <Link
+      <IntentLink
         href="/"
-        prefetch
         aria-label={tx.raw("k91")}
         // h-[60px] + px-4 sm:px-6 ตรงกับ header ของ LauncherFrame ทุกตัวเป๊ะ ๆ
         // (เดิม px-4 ตายตัว ทำให้โลโก้อยู่คนละตำแหน่งกับหน้าหลัก "ให้มันตรง
@@ -349,7 +348,7 @@ function ModuleRail({
         className="flex h-[60px] shrink-0 items-center border-b border-(--line) px-4 sm:px-6 transition-colors hover:bg-(--bg-soft)"
       >
         <Logo size="md" />
-      </Link>
+      </IntentLink>
 
       {/* หัวข้อโมดูล ใต้โลโก้ — กดแล้วกลับหน้าแรกของโมดูลนี้ (โลโก้ด้านบน = กลับหน้ารวมแอป
           คนละหน้าที่กัน ไม่ซ้ำซ้อนแบบเดิมที่ทั้งคู่พากลับหน้ารวมแอป) ไปเมนูแรกที่ผู้ใช้คนนี้เห็น
@@ -565,18 +564,11 @@ function BottomNavItem({
   );
 
   return href ? (
-    // ปุ่ม "หน้าหลัก" โหลดรอไว้ล่วงหน้า (เก็บไว้ 5 นาที) — เดิมปิดทุกลิงก์ (เซิร์ฟเวอร์ 2 core รับ
-    // prefetch ทั้งเมนูไม่ไหว) กดกลับหน้าหลักจากทุกโมดูลเลยต้องรอเซิร์ฟเวอร์ 1–2 วิ จอนิ่งจนคนกดซ้ำ
-    // ("กดกลับหน้าแรกช้ามาก ต้องกดหลายครั้ง") หน้าหลักเบา (query เล็ก ๆ ไม่กี่ตัว) เปิดลิงก์เดียวนี้พอ
-    href === "/" ? (
-      <Link href={href} prefetch className={className}>
-        {body}
-      </Link>
-    ) : (
-      <IntentLink href={href} className={className}>
-        {body}
-      </IntentLink>
-    )
+    // ทุกปุ่มรวม "หน้าหลัก" โหลดรอเฉพาะตอนกำลังจะกด (intent-link.tsx) — ลิงก์หน้าหลักแบบโหลดรอตลอด (prefetch)
+    // ถูกโหลดซ้ำหลังแทบทุกการเปลี่ยนหน้า/รีเฟรช แย่งเครื่อง 2 core กับหน้าที่ผู้ใช้กดจริง (วัดจาก log 27/12/2569 ราว 17%)
+    <IntentLink href={href} className={className}>
+      {body}
+    </IntentLink>
   ) : (
     <button type="button" onClick={onClick} className={className}>
       {body}
