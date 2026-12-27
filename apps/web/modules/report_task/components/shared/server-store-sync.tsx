@@ -107,6 +107,8 @@ export function ServerStoreSync<T, S>({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<S | null>(null);
   const versionRef = useRef<number | null>(null);
+  /** เซิร์ฟเวอร์ตอบว่าคีย์นี้ยังไม่เคยมีใครบันทึก (version 0) — versionRef ยังเป็น null ตามเดิม (การบันทึกครั้งแรกใช้ค่านี้) */
+  const neverSavedRef = useRef(false);
   // The slice as the server last confirmed it — the common ancestor for the
   // 3-way merge on conflict. Kept in sync on every load and every successful save.
   const baseRef = useRef<S | null>(null);
@@ -477,9 +479,10 @@ export function ServerStoreSync<T, S>({
     async function pull(check = false) {
       lastPull = Date.now();
       signalRef.current = false;
-      if (check && versionRef.current != null) {
+      const held = versionRef.current ?? (neverSavedRef.current ? 0 : null);
+      if (check && held != null) {
         const latest = await batchVersion(apiKey); // ไม่โยน error — ถามไม่ได้คืน null แล้วอ่านแบบเดิมต่อ
-        if (cancelled || latest === versionRef.current) return;
+        if (cancelled || latest === held) return;
         if (!canPullNow()) {
           signalRef.current = true; // ระหว่างถามมีการแก้เกิดขึ้น — รอบหน้าค่อยดึง
           return;
@@ -501,6 +504,7 @@ export function ServerStoreSync<T, S>({
         if (res.status === 204) return; // nothing new
         if (!res.ok) return;
         const version = Number(res.headers.get("X-Data-Version")) || null;
+        neverSavedRef.current = res.headers.get("X-Data-Version") === "0";
         if (version === versionRef.current) return; // nothing new
         if (pendingRef.current || timerRef.current || dirtyRef.current || retryTimerRef.current) {
           signalRef.current = true; // user started editing meanwhile — try again after

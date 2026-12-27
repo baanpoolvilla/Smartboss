@@ -180,3 +180,21 @@ it("ถามเลข version รวมไม่ได้: กลับไป�
   expect(store.getState().posts).toHaveLength(3);
   unmount();
 });
+
+it("คีย์ที่ยังไม่เคยบันทึก: ถามรายคีย์ครั้งเดียว รอบต่อไปใช้คำถามรวม", async () => {
+  let single = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.includes("?versions=")) return json({ versions: { "report-feed": 0 } });
+    if (url.includes("?keys=")) return json({ stores: { "report-feed": { data: null, version: 0 } } });
+    single++;
+    return new Response("null", { headers: { "X-Data-Version": "0" } });
+  }));
+  const store = create<{ posts: Post[] }>(() => ({ posts: [] }));
+  ServerStoreSync({ apiKey: "report-feed", store, pollMs: 60_000, select: (s) => ({ posts: s.posts }), apply: (s, slice) => ({ ...s, ...slice }) });
+  const unmount = effects.pop()!() as () => void;
+  await vi.advanceTimersByTimeAsync(65_000);
+  const after = single;
+  await vi.advanceTimersByTimeAsync(300_000);
+  expect(single).toBe(after);
+  unmount();
+});
