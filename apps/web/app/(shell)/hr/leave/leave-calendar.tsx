@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState, useTransition } from "react";
+import { useCalendarFilters } from "./use-calendar-filters";
 import { useIsMobile } from "@/modules/report_task/hooks/use-is-mobile";
 import { Printer, SlidersHorizontal } from "lucide-react";
 import { Button } from "@smartboss/ui/components/button";
@@ -317,16 +318,15 @@ export function LeaveCalendar({
   const dow = tx.raw("dow") as unknown as string[];
   const dowFull = tx.raw("dowFull") as unknown as string[];
   const [state, formAction, pending] = useActionState(submitLeaveAction, EMPTY);
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  // ตัวกรองต้องอยู่รอดตอนเลื่อนเดือน — ดู use-calendar-filters.ts
+  const { hidden, setHidden, hiddenTypes, setHiddenTypes, showOt, setShowOt, peopleOpen, setPeopleOpen } = useCalendarFilters(employmentId ?? "none");
   /*
    * ตัวกรองแบบเดียวกับปฏิทินของโมดูลรายงาน/งาน: ชิปเปิด/ปิดได้ทีละอัน เปิดอยู่ทั้งหมดเป็นค่าเริ่มต้น
    *   "แสดง:"   = กลุ่ม — วันหยุดประจำ (ประเภทที่ไม่ต้องอนุมัติ เช่น Day-Off, Holiday) กับ ลา (ต้องอนุมัติ)
    *   "ประเภท:" = ประเภทจริงที่ HR ตั้งไว้ทีละตัว (เดิมมีแค่สองกลุ่ม แยก Day-Off กับ Holiday ไม่ได้)
    * เก็บเป็น "ชื่อประเภทที่ซ่อนอยู่" — ประเภทใหม่ที่ HR เพิ่มทีหลังจึงแสดงเองโดยไม่ต้องไปเปิด
    */
-  const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(new Set());
   // แถบ OT เปิด/ปิดได้จากตัวกรอง (เปิดอยู่เป็นค่าเริ่มต้น) · ซ่อนคนไหนก็ซ่อน OT ของคนนั้นด้วย
-  const [showOt, setShowOt] = useState(true);
   const otsOn = (iso: string) => (showOt ? (otByDate[iso] ?? []).filter((o) => !hidden.has(o.employmentId)) : []);
   // วันนั้นคนนี้ลงวันหยุด/ลาไว้ด้วย = "มาทำ OT" ในวันหยุด
   const offThatDay = (iso: string, id: string) => (entriesByDate[iso] ?? []).some((e) => e.employmentId === id);
@@ -386,7 +386,6 @@ export function LeaveCalendar({
    */
   const [selectedDay, setSelectedDay] = useState(() => (today.startsWith(month) ? today : `${month}-01`));
   // มือถือ: รายชื่อคนในทีม (ตัวกรอง) พับเก็บไว้ — กดเปิดเมื่อจะซ่อน/แสดงบางคน
-  const [peopleOpen, setPeopleOpen] = useState(false);
 
   // สลับวันหยุด — เลือกวันเดิมก่อน (กด "สลับ") แล้วเข้าโหมดคลิกเลือกวันใหม่
   const [swapFrom, setSwapFrom] = useState<
