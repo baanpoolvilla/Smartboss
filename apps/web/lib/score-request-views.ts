@@ -6,7 +6,7 @@ import { hasRole, isSuperAdmin, type OrgSession } from "@smartboss/auth";
 import { PERFORMANCE_CATEGORIES } from "@/lib/performance";
 import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { listScoreRequests, type ScoreRequest } from "@/lib/score-request-store";
-import { canDecideScoreRequest } from "@/lib/score-requests";
+import { canDecideScoreRequest, closeExpiredScoreRequests } from "@/lib/score-requests";
 import { penaltyRequestOpen, retroSubmitDeadline } from "@/modules/report_task/lib/penalty-request-window";
 import type { ScoreQueueItem } from "@/app/(shell)/hr/penalty-requests/score-requests-queue";
 
@@ -41,6 +41,7 @@ export async function buildScoreQueue(
   const ceo = await ceoTitle(session.orgId);
   const orgId = session.orgId;
   const isCeo = hasRole(session, "CEO") || isSuperAdmin(session);
+  await closeExpiredScoreRequests(orgId);
   const [all, period] = await Promise.all([listScoreRequests(orgId), loadScorePeriodConfig(orgId)]);
   const mine = all.filter(filter);
   const pendingReqs = mine.filter((r) => r.status === "pending" && canDecideScoreRequest(session, r));

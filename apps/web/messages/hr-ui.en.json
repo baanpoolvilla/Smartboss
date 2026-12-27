@@ -430,6 +430,7 @@
     "k428": "{p0} days overdue",
     "k429": "Under development (",
     "k430": "This feature is being ported from the old system (ChangYai) to fit Smartboss",
-    "k431": "{p0} succeeded"
+    "k431": "{p0} succeeded",
+    "k432": "Expired · period closed before approval"
   }
 }

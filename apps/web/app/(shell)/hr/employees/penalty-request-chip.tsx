@@ -69,7 +69,7 @@ export interface PenaltyEventItem {
   /** คืนคะแนนไปแล้ว (อนุมัติคำร้อง หรือระบบคืนเอง) — มีเฉพาะตอนขอ includeResolved=1 */
   restored?: boolean;
   /** สถานะคำร้องล่าสุดของรอบนี้ */
-  requestStatus?: "pending" | "approved" | "rejected" | null;
+  requestStatus?: "pending" | "approved" | "rejected" | "closed" | null;
   /** ยื่นคำร้องได้ไหม — ได้ถึงวันตัดรอบเกรดของรอบที่โดนหัก (penalty-request-window.ts) · ไม่มีค่า = ถือว่าได้ */
   requestOpen?: boolean;
   /** ห้อง รอบ กำหนดส่ง และเวลาโพสต์จริง — มีเฉพาะปุ่มบนแถวในหน้า "คะแนนของฉัน" */

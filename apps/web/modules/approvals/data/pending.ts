@@ -2,6 +2,8 @@ import "server-only";
 import { canViewAll, hasPermission, hasRole, isSuperAdmin, type OrgSession } from "@smartboss/auth";
 import { prisma } from "@smartboss/database";
 
+import { loadScorePeriodConfig } from "@/lib/score-period-config";
+import { penaltyRequestOpen } from "@/modules/report_task/lib/penalty-request-window";
 import { buildScoreQueue } from "@/lib/score-request-views";
 import { approverIds } from "@/modules/ads/data/bot";
 import { loadAgentSettings } from "@/modules/ads/data/agent-settings";
@@ -180,10 +182,11 @@ async function score(ctx: Ctx): Promise<PendingItem[]> {
 
 async function penalty(ctx: Ctx): Promise<PendingItem[]> {
   if (!hasRole(ctx.s, "CEO") && !isSuperAdmin(ctx.s)) return [];
-  const all = await listPenaltyRequests(ctx.s.orgId);
+  const [all, period] = await Promise.all([listPenaltyRequests(ctx.s.orgId), loadScorePeriodConfig(ctx.s.orgId)]);
   return Promise.all(
     all
-      .filter((r) => r.status === "pending")
+      // เลยวันตัดรอบแล้วอนุมัติไม่ได้ ไม่ต้องค้างในรายการรอ
+      .filter((r) => r.status === "pending" && penaltyRequestOpen(r.day, period))
       .map(async (r) => ({
         id: r.id,
         title: r.type === "retroactive" ? "ขอส่งรายงานย้อนหลัง" : "ขอยกเลิกการหักคะแนนรายงาน",

@@ -113,7 +113,9 @@ export async function buildRowActions(orgId: string, userId: string, events: Ev[
     // ── งาน / ใบงาน / PM เลยกำหนด ──
     if (SCORE_BASE[e.category] === e.refType) {
       const r = latestBy(scoreReqs.filter((x) => x.category === e.category && x.refId === e.refId));
-      if (r?.status === "pending") {
+      if (r?.status === "closed" && !open) {
+        out.set(e.id, { status: lateLock });
+      } else if (r?.status === "pending") {
         const who = r.approverId ? `${ceoText(r.approverRole, ceo)} ${names.get(r.approverId) ?? ""}`.trim() : ceo;
         out.set(e.id, open ? { status: { tone: "wait", text: "⏳ รอพิจารณา", sub: `${who} · ต้องอนุมัติ${deadline.replace("ขอได้", "")}` } } : { status: lateLock });
       } else if (r?.status === "rejected") {
@@ -148,7 +150,9 @@ export async function buildRowActions(orgId: string, userId: string, events: Ev[
         reportDay === today &&
         !evidence?.post &&
         !(feed?.posts ?? []).some((p) => p.topicId === topicId && p.authorId === userId && !p.excludeFromSubmission && localDateStr(new Date(p.createdAt)) === reportDay);
-      if (r?.status === "pending") {
+      if (r?.status === "closed" && !open) {
+        out.set(e.id, { status: lateLock });
+      } else if (r?.status === "pending") {
         out.set(e.id, open ? { status: { tone: "wait", text: "⏳ รอพิจารณา", sub: `${ceo} · ต้องอนุมัติ${deadline.replace("ขอได้", "")}` } } : { status: lateLock });
       } else if (r?.status === "approved" && r.awaitingPost) {
         const posted = (feed?.posts ?? []).some((p) => p.retroFor?.requestId === r.id);

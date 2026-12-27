@@ -20,7 +20,7 @@ interface PenaltyRequestItem {
   day: string;
   type: "retroactive" | "waive";
   reason: string;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "closed";
   createdAt: string;
   decidedAt?: string;
   decidedBy?: string;
@@ -36,6 +36,7 @@ const fmtShort = (en: boolean) => new Intl.DateTimeFormat(en ? "en-GB" : "th-TH"
 
 /** สถานะหลังตัดสิน — ขอส่งย้อนหลังที่อนุมัติแล้วแยก "รอส่ง" / "ส่งแล้ว" */
 function decidedLabel(tx: AreaTx, item: PenaltyRequestItem): { text: string; color: string } {
+  if (item.status === "closed") return { text: tx.raw("k432"), color: "var(--ink-soft)" };
   if (item.status !== "approved") return { text: tx.raw("k81"), color: "#B42318" };
   if (!item.awaitingPost) return { text: tx.raw("k82"), color: "#15803D" };
   if (item.fulfilledAt) return { text: tx("k83", { p0: String(fmtShort(tx.en).format(new Date(item.fulfilledAt))) }), color: "#15803D" };

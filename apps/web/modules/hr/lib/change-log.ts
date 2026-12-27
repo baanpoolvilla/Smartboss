@@ -4,6 +4,7 @@ import { withWorkforceTenant } from "@/modules/report_task/lib/db/workforce-cale
 import { withSalaryTenant } from "@/modules/salary/lib/db";
 import { withDailyWorkerTenant } from "@/modules/daily_worker/lib/db";
 import { listScoreRequests } from "@/lib/score-request-store";
+import { listPenaltyRequests } from "@/modules/report_task/lib/db/report-penalty-requests";
 import { CHANGE_CATEGORIES, describeWorkforce, diffDetails, type ChangeCategory, type ChangeDetail } from "./change-log-text";
 
 /**
@@ -402,6 +403,9 @@ async function loadScoreRequests(orgId: string, q: ChangeLogQuery): Promise<Chan
     if (inRange(r.createdAt)) {
       out.push({ id: `score:${r.id}:c`, at: r.createdAt, actor: names.get(r.submittedBy) ?? "—", category: "commission", text: `ยื่นขอแก้คะแนน: ${what}`, target, details: [], reason: [r.reasonTag, r.reason].filter(Boolean).join(" · ") || null, device: null });
     }
+    if (r.status === "closed" && r.decidedAt && inRange(r.decidedAt)) {
+      out.push({ id: `score:${r.id}:x`, at: r.decidedAt, actor: "ระบบ", category: "commission", text: `ปิดคำขอแก้คะแนน: ${what}`, target, details: [], reason: r.closedReason ?? null, device: null });
+    }
     if (r.decidedAt && inRange(r.decidedAt) && (r.status === "approved" || r.status === "rejected")) {
       out.push({
         id: `score:${r.id}:d`,
@@ -419,6 +423,28 @@ async function loadScoreRequests(orgId: string, q: ChangeLogQuery): Promise<Chan
   return out;
 }
 
+/** คำร้องคะแนนรายงาน — ยื่น + ตัดสิน/ระบบปิด */
+async function loadReportRequests(orgId: string, q: ChangeLogQuery): Promise<ChangeEntry[]> {
+  const items = await listPenaltyRequests(orgId);
+  const ids = [...new Set(items.flatMap((r) => [r.userId, r.submittedBy, r.decidedBy].filter((x): x is string => !!x)))];
+  const names = new Map((await prisma.user.findMany({ where: { orgId, id: { in: ids } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
+  const inRange = (iso: string | undefined) => !!iso && iso >= q.from.toISOString() && iso < q.to.toISOString();
+  const out: ChangeEntry[] = [];
+  for (const r of items) {
+    const target = { id: `user:${r.userId}`, name: names.get(r.userId) ?? "—", code: "" };
+    const what = `${r.category === "report_late" ? "ส่งรายงานสาย" : "ไม่ส่งรายงาน"} ${r.day} · ${r.points} คะแนน`;
+    const base = { category: "commission" as const, target, details: [], device: null };
+    if (inRange(r.createdAt)) {
+      out.push({ ...base, id: `report:${r.id}:c`, at: r.createdAt, actor: names.get(r.submittedBy) ?? "—", text: `ยื่นคำร้องคะแนนรายงาน: ${what}`, reason: r.reason });
+    }
+    if (r.status !== "pending" && r.decidedAt && inRange(r.decidedAt)) {
+      const verb = r.status === "approved" ? "อนุมัติคำร้องคะแนนรายงาน" : r.status === "rejected" ? "ไม่อนุมัติคำร้องคะแนนรายงาน" : "ปิดคำร้องคะแนนรายงาน";
+      out.push({ ...base, id: `report:${r.id}:d`, at: r.decidedAt, actor: r.decidedBy ? (names.get(r.decidedBy) ?? "—") : "ระบบ", text: `${verb}: ${what}`, reason: r.closedReason ?? null });
+    }
+  }
+  return out;
+}
+
 /** ทุกแหล่งรวมกัน ใหม่ก่อนเก่า · แหล่งไหนอ่านไม่ได้ ข้ามไปพร้อมบอก (ไม่ให้ทั้งหน้าล่ม) */
 export async function loadChangeLog(orgId: string, q: ChangeLogQuery): Promise<{ entries: ChangeEntry[]; failed: string[] }> {
   const failed: string[] = [];
@@ -431,12 +457,13 @@ export async function loadChangeLog(orgId: string, q: ChangeLogQuery): Promise<{
       return empty;
     }
   };
-  const [wf, sal, dw, core, score] = await Promise.all([
+  const [wf, sal, dw, core, score, report] = await Promise.all([
     guard("ลงเวลา/ลา/พนักงาน", loadWorkforce(orgId, q), [] as ChangeEntry[]),
     guard("เงินเดือน/เบิกจ่าย", loadSalaryAndRequests(orgId, q), { entries: [], empIds: [] }),
     guard("คนงานรายวัน", loadDailyWorker(orgId, q), { entries: [], empIds: [] }),
     guard("การเปิดดูข้อมูล/วันหยุดรายเดือน", loadCore(orgId, q), { entries: [], empIds: [] }),
     guard("คำร้องขอแก้คะแนน", loadScoreRequests(orgId, q), [] as ChangeEntry[]),
+    guard("คำร้องคะแนนรายงาน", loadReportRequests(orgId, q), [] as ChangeEntry[]),
   ]);
   const names = await employmentNames(orgId, [...sal.empIds, ...dw.empIds, ...core.empIds]);
   const fill = (e: ChangeEntry): ChangeEntry => {
@@ -451,7 +478,7 @@ export async function loadChangeLog(orgId: string, q: ChangeLogQuery): Promise<{
     e.id.startsWith("wf:") &&
     /^(ตั้ง|แก้)เงินเดือน\/ค่าจ้าง|^แก้รายละเอียดเงินเดือน/.test(e.text) &&
     rateEvents.some((s) => s.target!.id === e.target?.id && Math.abs(Date.parse(s.at) - Date.parse(e.at)) < 3 * 60_000);
-  const merged = [...wf.filter((e) => !isPaired(e)), ...sal.entries.map(fill), ...dw.entries.map(fill), ...core.entries.map(fill), ...score].sort((a, b) => b.at.localeCompare(a.at));
+  const merged = [...wf.filter((e) => !isPaired(e)), ...sal.entries.map(fill), ...dw.entries.map(fill), ...core.entries.map(fill), ...score, ...report].sort((a, b) => b.at.localeCompare(a.at));
   return { entries: collapseRepeats(merged), failed };
 }
 

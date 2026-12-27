@@ -23,7 +23,7 @@ import { runReportPenaltySweep } from "@/modules/report_task/lib/server/report-p
 import { runTaskPenaltySweep } from "@/modules/report_task/lib/server/task-penalty-sweep-run";
 import { remindProjectStatusUpdates } from "@/modules/report_task/lib/server/project-reminders";
 import { remindRequests } from "@/modules/requests/lib/cron";
-import { runCutoffReminders } from "@/lib/score-requests";
+import { closeExpiredRequestsAllOrgs, runCutoffReminders } from "@/lib/score-requests";
 import { runBossBriefAllOrgs } from "@/modules/report_task/lib/boss-brief/server";
 import { runTrialReminders } from "@/lib/billing/trial-remind";
 import { forEachOrg } from "@/lib/cron-orgs";
@@ -221,6 +221,12 @@ export async function GET(req: NextRequest) {
     Object.assign(result, { sweeps: await runScoreSweepsAllOrgs() });
     // วันตัดรอบ 08:59 / 14:59 — เตือนคนที่ยังมีคำขอแก้คะแนนค้าง (แต่ละคนได้เฉพาะใบที่ตัวเองต้องตัดสิน)
     if (task === "score-hourly") {
+      try {
+        Object.assign(result, { expiredScoreRequests: await closeExpiredRequestsAllOrgs() });
+      } catch (error) {
+        console.error("[cron] close expired score requests", error);
+        Object.assign(result, { expiredScoreRequests: { error: error instanceof Error ? error.message : String(error) } });
+      }
       try {
         Object.assign(result, { scoreRequestReminders: await runCutoffReminders({ force: url.searchParams.get("force") === "1" }) });
       } catch (error) {

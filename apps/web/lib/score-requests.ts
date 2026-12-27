@@ -10,9 +10,9 @@ import { loadScorePeriodConfig } from "@/lib/score-period-config";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
 import { notifyActorName, notifyUser, notifyUsers, resolveActionNotifications } from "@/modules/maintenance/data/notify";
 import { addWorkOrderComment } from "@/modules/maintenance/data/work-orders";
-import { listCeoUserIds, listPenaltyRequests } from "@/modules/report_task/lib/db/report-penalty-requests";
+import { closeExpiredPenaltyRequests, listCeoUserIds, listPenaltyRequests } from "@/modules/report_task/lib/db/report-penalty-requests";
 import { readTasks, writeTasks } from "@/modules/report_task/lib/db/task-repo";
-import { penaltyRequestOpen, retroSubmitDeadline } from "@/modules/report_task/lib/penalty-request-window";
+import { EXPIRED_REQUEST_REASON, penaltyRequestOpen, retroSubmitDeadline } from "@/modules/report_task/lib/penalty-request-window";
 import type { Task } from "@/modules/report_task/types";
 import {
   SCORE_REASON_TAGS,
@@ -20,6 +20,7 @@ import {
   SCORE_REQ_PENDING,
   SCORE_REQ_PENDING_TITLE,
   SCORE_REQUEST_CATEGORIES,
+  closePendingScoreRequests,
   listScoreRequests,
   updateScoreRequests,
   type ScoreRequest,
@@ -369,6 +370,23 @@ export async function decideScoreRequest(
     }
   );
   return { error: null, request: decided };
+}
+
+/** คำขอที่เลยวันตัดรอบโดยยังไม่ได้ตัดสิน — ปิดเอง (เก็บประวัติไว้) และเก็บแจ้งเตือน "รออนุมัติ" ออกจากทุกคน */
+export async function closeExpiredScoreRequests(orgId: string, now: Date = new Date()): Promise<number> {
+  const waiting = (await listScoreRequests(orgId)).filter((r) => r.status === "pending");
+  if (waiting.length === 0) return 0;
+  const period = await loadScorePeriodConfig(orgId);
+  const expired = waiting.filter((r) => !penaltyRequestOpen(r.day, period, now));
+  return closePendingScoreRequests(orgId, expired, EXPIRED_REQUEST_REASON);
+}
+
+/** ทุกบริษัท (cron รายชั่วโมง) — หน้าคิวปิดเองตอนเปิดดูอยู่แล้ว อันนี้กันกรณีไม่มีใครเปิด */
+export async function closeExpiredRequestsAllOrgs(): Promise<{ closed: number }> {
+  const orgs = await prisma.organization.findMany({ where: { isActive: true }, select: { id: true } });
+  let closed = 0;
+  for (const { id } of orgs) closed += (await closeExpiredScoreRequests(id)) + (await closeExpiredPenaltyRequests(id));
+  return { closed };
 }
 
 /**

@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@smartboss/database";
 import { readStore, writeStore } from "./org-store";
-import { penaltyRequestOpen, retroSubmitDeadline } from "../penalty-request-window";
+import { EXPIRED_REQUEST_REASON, penaltyRequestOpen, retroSubmitDeadline } from "../penalty-request-window";
 import type { ScorePeriodConfig } from "@/lib/score-period";
 import type { ReportPost, ReportTopic, SubmitterGroup } from "@/modules/report_task/store/report-feed-store";
 import { roundPostsOf } from "@/modules/report_task/lib/penalty-evidence";
@@ -26,7 +26,8 @@ import { loadScorePeriodConfig } from "@/lib/score-period-config";
  */
 
 export type PenaltyRequestType = "retroactive" | "waive";
-export type PenaltyRequestStatus = "pending" | "approved" | "rejected";
+/** closed = เลยวันตัดรอบโดยยังไม่มีใครตัดสิน ระบบปิดเอง (ผู้ใช้ 27/12/2569) */
+export type PenaltyRequestStatus = "pending" | "approved" | "rejected" | "closed";
 
 export interface PenaltyRequest {
   id: string;
@@ -49,6 +50,8 @@ export interface PenaltyRequest {
   createdAt: string;
   decidedAt?: string;
   decidedBy?: string;
+  /** status "closed" — ปิดเองเพราะอะไร */
+  closedReason?: string;
   /**
    * "ขอส่งย้อนหลัง" ที่อนุมัติแล้ว (ตั้งแต่ 2026-10-14): ยังไม่คืนคะแนน รอให้คนนั้นส่งรีพอตผ่านปุ่ม "ส่งย้อนหลัง"
    * ก่อน 23:59 วันตัดรอบ (retroSubmitDeadline) — ส่งแล้วตัวหักคะแนนคืนให้เอง (acceptRetroPosts)
@@ -68,6 +71,32 @@ const KEY = "report-penalty-requests";
 export async function listPenaltyRequests(orgId: string): Promise<PenaltyRequest[]> {
   const { data } = await readStore<PenaltyRequest[]>(orgId, KEY);
   return data ?? [];
+}
+
+/**
+ * เลยวันตัดรอบแล้วยังไม่ได้ตัดสิน = อนุมัติไม่ได้แล้ว ปิดออกจากคิวเอง (ไม่ลบ เก็บไว้ดูย้อนหลัง) · ไม่แจ้งเตือนใคร
+ */
+export async function closeExpiredPenaltyRequests(orgId: string, now: Date = new Date()): Promise<number> {
+  const waiting = (await listPenaltyRequests(orgId)).filter((r) => r.status === "pending");
+  if (waiting.length === 0) return 0;
+  const period = await loadScorePeriodConfig(orgId);
+  if (waiting.every((r) => penaltyRequestOpen(r.day, period, now))) return 0;
+  // สายที่กลายเป็นไม่ส่งไปแล้ว ให้ประวัติลงหมวดและแต้มที่ถูกต้อง
+  await carryLateRequestsToMissed(orgId);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { data, version } = await readStore<PenaltyRequest[]>(orgId, KEY);
+    const at = now.toISOString();
+    let closed = 0;
+    const next = (data ?? []).map((r) => {
+      if (r.status !== "pending" || penaltyRequestOpen(r.day, period, now)) return r;
+      closed += 1;
+      return { ...r, status: "closed" as const, decidedAt: at, closedReason: EXPIRED_REQUEST_REASON };
+    });
+    if (closed === 0) return 0;
+    const result = await writeStore(orgId, KEY, next, version);
+    if (result.ok) return closed;
+  }
+  return 0;
 }
 
 /** refId มาตรฐาน `${day}:${topicId}:${roundId}:${userId}` (ดู report-penalty-sweep.ts) */
