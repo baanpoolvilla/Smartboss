@@ -573,8 +573,7 @@ async function writeStoreRaw(
   });
 
   if (updated.count === 0) {
-    const current = await readStore(orgId, key);
-    return { ok: false, conflict: true, currentVersion: current.version };
+    return { ok: false, conflict: true, currentVersion: await readStoreVersion(orgId, key) };
   }
   return { ok: true, version: expectedVersion + 1 };
 }
@@ -619,8 +618,7 @@ export async function createStoreIfAbsent(
     if (err && typeof err === "object" && "code" in err && err.code === "P2002") {
       // อีกคำขอสร้างแถวนี้ไปแล้วก่อนเรา — ให้ผู้เรียกอ่านใหม่แล้วลองทางที่
       // ถูกสำหรับแถวที่มีอยู่แล้ว (writeStore ด้วย version จริง)
-      const current = await readStore(orgId, key);
-      return { ok: false, conflict: true, currentVersion: current.version };
+      return { ok: false, conflict: true, currentVersion: await readStoreVersion(orgId, key) };
     }
     throw err;
   }

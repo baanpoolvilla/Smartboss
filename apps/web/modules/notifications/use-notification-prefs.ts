@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { toast } from "sonner";
+import { sameTick } from "@/lib/same-tick";
 import { DEFAULT_PREFS, normalizePrefs, type NotifPrefs } from "./prefs";
 
 interface NotifPrefsStore {
@@ -12,6 +13,17 @@ interface NotifPrefsStore {
   save: (next: NotifPrefs) => Promise<void>;
 }
 
+const fetchPrefs = sameTick(async () => {
+  try {
+    const res = await fetch("/api/notifications/preferences", { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as { prefs?: unknown };
+    useNotifPrefs.setState({ prefs: normalizePrefs(data.prefs), loaded: true });
+  } catch {
+    useNotifPrefs.setState({ loaded: true });
+  }
+});
+
 /**
  * ค่าตั้งแจ้งเตือนของตัวเอง (ดู prefs.ts) — กระดิ่งใช้ซ่อนหัวข้อที่ปิด, หน้าตั้งค่าใช้แก้
  * โหลดไม่ได้ = ค่าเริ่มต้น "เห็นทั้งหมด" (แจ้งเตือนไม่หายเงียบ)
@@ -19,15 +31,8 @@ interface NotifPrefsStore {
 export const useNotifPrefs = create<NotifPrefsStore>()((set, get) => ({
   prefs: DEFAULT_PREFS,
   loaded: false,
-  async load() {
-    try {
-      const res = await fetch("/api/notifications/preferences", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { prefs?: unknown };
-      set({ prefs: normalizePrefs(data.prefs), loaded: true });
-    } catch {
-      set({ loaded: true });
-    }
+  load() {
+    return fetchPrefs(undefined);
   },
   async save(next) {
     const prev = get().prefs;

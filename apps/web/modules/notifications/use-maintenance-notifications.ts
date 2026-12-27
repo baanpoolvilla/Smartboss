@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { sameTick } from "@/lib/same-tick";
+
 /** Shape of a maintenance notification once it's crossed the wire — Prisma's
  * `DateTime`/nullable fields become plain strings/null after JSON.stringify. */
 export interface MaintenanceNotif {
@@ -28,6 +30,20 @@ interface MaintenanceNotifStore {
   markAllRead: () => Promise<void>;
 }
 
+/** กระดิ่งกับป้ายตัวเลขขอพร้อมกันตอนเปิดหน้า — ใช้คำขอเดียว */
+const fetchList = sameTick(async (url: string) => {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as { items: MaintenanceNotif[]; orgItems?: MaintenanceNotif[] };
+    useMaintenanceNotifStore.setState({ items: data.items, orgItems: data.orgItems ?? [], loaded: true });
+  } catch {
+    // Network hiccup/not logged in yet — leave whatever's already loaded
+    // in place rather than clearing a good list out from under the user.
+    useMaintenanceNotifStore.setState({ loaded: true });
+  }
+});
+
 /** Client-side mirror of `core.notifications` for the logged-in user (real
  * auth session, via /api/notifications/maintenance — NOT the report_task
  * module's demo `viewingAsUserId`). Plain zustand, not persisted — this is
@@ -38,18 +54,8 @@ export const useMaintenanceNotifStore = create<MaintenanceNotifStore>()((set, ge
   items: [],
   orgItems: [],
   loaded: false,
-  async refresh(opts) {
-    try {
-      const url = opts?.includeOrgActivity ? "/api/notifications/maintenance?scope=org" : "/api/notifications/maintenance";
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { items: MaintenanceNotif[]; orgItems?: MaintenanceNotif[] };
-      set({ items: data.items, orgItems: data.orgItems ?? [], loaded: true });
-    } catch {
-      // Network hiccup/not logged in yet — leave whatever's already loaded
-      // in place rather than clearing a good list out from under the user.
-      set({ loaded: true });
-    }
+  refresh(opts) {
+    return fetchList(opts?.includeOrgActivity ? "/api/notifications/maintenance?scope=org" : "/api/notifications/maintenance");
   },
   async markRead(id) {
     const prev = get().items;

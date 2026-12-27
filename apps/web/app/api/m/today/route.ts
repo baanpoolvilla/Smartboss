@@ -97,10 +97,14 @@ export async function GET() {
     }
 
     const yesterday = localDateStr(new Date(Date.now() - 86_400_000));
-    const [timeline, prevTimeline] = await Promise.all([
+    // อ่านพร้อมกันทั้งหมด — เดิมรอเวลาที่แก้และกะทีละรอบต่อท้าย ทำให้หน้านี้ช้าสะสม
+    const [timeline, prevTimeline, added, prevAdded, shift] = await Promise.all([
       wfFetch<{ items: TimeEvent[] }>(`/time-events?date=${date}`),
       // กะดึก: เข้าเมื่อวานแล้วจะออกหลังเที่ยงคืน — ไม่ดูเมื่อวานด้วย ปุ่มจะขึ้น "เข้างาน" ให้กดผิด
       wfFetch<{ items: TimeEvent[] }>(`/time-events?date=${yesterday}`).catch(() => ({ items: [] as TimeEvent[] })),
+      addedPunches(session.orgId, me.employment_id, date),
+      addedPunches(session.orgId, me.employment_id, yesterday),
+      todayShift(session.orgId, me.employment_id, date),
     ]);
     const toEvent = (event: TimeEvent) => ({
       id: event.id,
@@ -116,10 +120,6 @@ export async function GET() {
         .map(toEvent);
     // เวลาที่แก้แล้ว (ADD_PUNCH อนุมัติ) นับด้วย — /time-events คืนแค่สแกนจริง ⇒ คนที่ HR เพิ่ม "เข้า 08:00"
     // ให้ (เช่นวันเซิร์ฟเวอร์ล่ม 16 ต.ค. 69) กดออกครั้งแรกกลายเป็น "เข้างาน" สาย ต้องกดอีกรอบถึงออก
-    const [added, prevAdded] = await Promise.all([
-      addedPunches(session.orgId, me.employment_id, date),
-      addedPunches(session.orgId, me.employment_id, yesterday),
-    ]);
     const withAdded = (items: TimeEvent[], extra: TimeEvent[]) =>
       extra.length === 0 ? items : [...items, ...extra];
     const mine = mineOf(withAdded(timeline.items, added));
@@ -131,7 +131,6 @@ export async function GET() {
         ? prev.openedBy
         : null;
 
-    const shift = await todayShift(session.orgId, me.employment_id, date);
     return NextResponse.json({
       date,
       displayName: me.display_name,

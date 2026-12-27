@@ -6,6 +6,8 @@
 /** เปิดเมื่อ SEMANTIC_SEARCH=1 และตั้ง VECTOR_BACKEND (pgvector หรือ meili) ครบ — ไม่ครบ = หน้าค้นเหมือนเดิมทุกอย่าง */
 export function meaningSearchOn(env: Record<string, string | undefined> = process.env): boolean {
   if (env.SEMANTIC_SEARCH !== "1") return false;
+  // MEANING_SEARCH_PAGE=0: ใช้ฐานเวกเตอร์กับผู้ช่วย AI อย่างเดียว ยังไม่เปิดช่องค้นตามความหมายให้พนักงาน (เจ้าของระบบ 27/12/2569)
+  if (env.MEANING_SEARCH_PAGE === "0") return false;
   if (env.VECTOR_BACKEND === "pgvector") return true;
   return env.VECTOR_BACKEND === "meili" && !!env.MEILI_URL && !!env.MEILI_KEY;
 }

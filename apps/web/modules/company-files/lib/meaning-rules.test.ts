@@ -11,6 +11,7 @@ describe("meaningSearchOn", () => {
     expect(meaningSearchOn({ SEMANTIC_SEARCH: "1", VECTOR_BACKEND: "meili" })).toBe(false);
     expect(meaningSearchOn({ SEMANTIC_SEARCH: "1", VECTOR_BACKEND: "meili", MEILI_URL: "u", MEILI_KEY: "k" })).toBe(true);
     expect(meaningSearchOn({ SEMANTIC_SEARCH: "1", VECTOR_BACKEND: "pgvector" })).toBe(true);
+    expect(meaningSearchOn({ SEMANTIC_SEARCH: "1", VECTOR_BACKEND: "pgvector", MEANING_SEARCH_PAGE: "0" })).toBe(false);
   });
 });
 
