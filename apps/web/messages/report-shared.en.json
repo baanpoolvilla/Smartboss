@@ -344,7 +344,7 @@
     "ai14": "Small jobs",
     "ai15": "Reading images in reports, and instant review of reports or requests",
     "ai16": "About ฿{p0} per question (estimate)",
-    "ai17": "Receipt reading, ads, AI Insight and meaning search still use OpenAI and are not counted in the spend on this page.",
+    "ai17": "Receipt reading, ads and AI Insight still use OpenAI and are not counted in the spend on this page.",
     "ai18": "Features on/off",
     "ai19": "Company data used to answer is sent to {p0}, and {p0} bills the key owner directly.",
     "ai20": "Spending details",

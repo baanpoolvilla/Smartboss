@@ -197,6 +197,10 @@ export const MODEL_PRICES_USD: Record<string, { input: number; output: number; l
 
 export type AiProviderId = "openai" | "anthropic" | "google";
 export const AI_PROVIDER_NAME: Record<AiProviderId, string> = { openai: "OpenAI (ChatGPT)", anthropic: "Anthropic (Claude)", google: "Google (Gemini)" };
+/** เผื่อให้ส่วน "คิดก่อนตอบ" ของ Claude/Gemini ซึ่งนับรวมในเพดานความยาวคำตอบ — การเช็คเพดานเงินต้องคิดส่วนนี้ด้วย */
+export const THINK_ROOM = 2000;
+export const thinkRoom = (model: string) => (providerOfModel(model) === "openai" ? 0 : THINK_ROOM);
+
 export function providerOfModel(model: string): AiProviderId {
   return model.startsWith("claude-") ? "anthropic" : model.startsWith("gemini-") ? "google" : "openai";
 }

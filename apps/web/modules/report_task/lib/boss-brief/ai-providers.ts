@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 
-import { AI_PROVIDER_NAME, providerOfModel, type AiProviderId } from "./types";
+import { AI_PROVIDER_NAME, THINK_ROOM, providerOfModel, type AiProviderId } from "./types";
 
 /**
  * AI เจ้าอื่นนอกจาก OpenAI (27/12/2569 — ผู้ใช้: "เพิ่ม ai ตัวอื่นมาได้ด้วย")
@@ -15,8 +15,6 @@ import { AI_PROVIDER_NAME, providerOfModel, type AiProviderId } from "./types";
 export type OtherProvider = Exclude<AiProviderId, "openai">;
 
 const geminiBase = () => process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai/";
-/** เผื่อให้ส่วน "คิดก่อนตอบ" ของรุ่นใหม่ ซึ่งนับรวมในเพดานความยาวคำตอบ */
-const THINK_ROOM = 2000;
 const TIMEOUT_MS = 120_000;
 
 type Tool = { name: string; description?: string | null; parameters?: unknown };
@@ -68,8 +66,8 @@ async function askClaude(apiKey: string, q: Ask): Promise<Reply> {
           ...(q.noMoreTools ? { tool_choice: { type: "none" as const } } : {}),
         }
       : {}),
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    // ให้ฝั่ง Anthropic ส่งต่อรุ่นสำรองเมื่อรุ่นหลักไม่ตอบ — Haiku ไม่มีตัวเลือกนี้
+    ...(q.model.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01" as const], fallbacks: "default" as const }),
   });
   if (res.stop_reason === "refusal") throw new Error("Claude ไม่ตอบคำถามนี้ ลองถามใหม่ด้วยคำอื่น");
   return {
@@ -98,6 +96,8 @@ async function askGemini(apiKey: string, q: Ask): Promise<Reply> {
   const res = await client.chat.completions.create({
     model: q.model,
     max_tokens: q.maxOut + THINK_ROOM,
+    // คิดน้อยที่สุดที่รุ่นยอมรับ — ไม่งั้นส่วนคิดกินความยาวคำตอบจนได้ JSON ขาด
+    reasoning_effort: "low",
     messages,
     ...(q.json ? { response_format: { type: "json_object" as const } } : {}),
     ...(q.tools.length

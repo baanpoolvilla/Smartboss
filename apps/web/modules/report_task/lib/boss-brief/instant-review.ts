@@ -10,7 +10,7 @@ import { aiClientFor } from "./ai-billing";
 import { addUsage, costThb, effectiveCap, readBriefSettings, readUsage } from "./server";
 import { deleteAiGrades, saveAiGrade } from "./instant-grades";
 import { newPostsForReview, parseVerdict, removedPostIds } from "./instant-rules";
-import { MODEL_PRICES_USD, THB_PER_USD, type BossBriefSettings } from "./types";
+import { MODEL_PRICES_USD, thinkRoom, THB_PER_USD, type BossBriefSettings } from "./types";
 
 const MAX_OUT = 600;
 type Feed = { topics?: ReportTopic[]; posts?: ReportPost[] };
@@ -27,7 +27,7 @@ export function askInstant(orgId: string, settings: BossBriefSettings, prompt: s
     const month = localDateStr(new Date()).slice(0, 7);
     const [{ cap }, usage] = await Promise.all([effectiveCap(orgId, settings), readUsage(orgId, month)]);
     const price = MODEL_PRICES_USD[settings.summaryModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!;
-    if (worstCaseThb(price, prompt.length, MAX_OUT, THB_PER_USD) > cap - usage.thb) return null;
+    if (worstCaseThb(price, prompt.length, MAX_OUT + thinkRoom(settings.summaryModel), THB_PER_USD) > cap - usage.thb) return null;
     const res = await (await aiClientFor(orgId)).chat.completions.create({
       model: settings.summaryModel,
       response_format: { type: "json_object" },

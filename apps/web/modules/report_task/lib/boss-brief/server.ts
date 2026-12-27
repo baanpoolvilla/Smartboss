@@ -17,7 +17,7 @@ import { localDateStr } from "@/modules/report_task/lib/now";
 import type { ReportPost, ReportTopic, SubmissionRound } from "@/modules/report_task/store/report-feed-store";
 import {
   DEFAULT_BRIEF_SETTINGS,
-  MODEL_PRICES_USD, providerOfModel,
+  MODEL_PRICES_USD, providerOfModel, thinkRoom,
   THB_PER_USD,
   briefKindOfTopic,
   isNothing,
@@ -355,7 +355,7 @@ ${JSON.stringify(now)}
 ${kind === "range" ? "people หนึ่งรายการต่อคน ครบทุกคนที่ส่งในช่วงนี้" : "people ต้องมีครบทุกรายงานในรอบนี้ ref ของ people/urgent/decisions ต้องเป็นรายงานรอบนี้"} did ไม่เกิน 5 ข้อ รวมงานเล็กๆ เข้าด้วยกัน ไม่มี = []`;
   // ค่ากรณีแย่สุด = ขนาดข้อความที่ส่งจริง + ตอบยาวสุด 8,000 token — เกินเงินที่เหลือ = ไม่เรียกเลย (ไม่เสี่ยงเกินเพดาน)
   const MAX_OUT = 8000;
-  if (worstCaseThb(MODEL_PRICES_USD[settings.detailModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!, prompt.length, MAX_OUT, THB_PER_USD) > budgetLeft) return "cap";
+  if (worstCaseThb(MODEL_PRICES_USD[settings.detailModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!, prompt.length, MAX_OUT + thinkRoom(settings.detailModel), THB_PER_USD) > budgetLeft) return "cap";
   try {
     const res = await (await openai(orgId)).chat.completions.create({
       model: settings.detailModel,
@@ -506,7 +506,7 @@ async function buildBrief(
       name: x.name,
       topics: x.blocks.map((b, i) => ({ i, topic: b.topic, text: b.nothing ? "ไม่มี" : b.content.slice(0, MAX_CONTENT) })),
     }));
-    if (worstCaseThb(MODEL_PRICES_USD[settings.summaryModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!, JSON.stringify(input).length + 800, 6000, THB_PER_USD) > left) {
+    if (worstCaseThb(MODEL_PRICES_USD[settings.summaryModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!, JSON.stringify(input).length + 800, 6000 + thinkRoom(settings.summaryModel), THB_PER_USD) > left) {
       aiSkipped = "cap";
       return;
     }
@@ -976,7 +976,7 @@ async function readReportImages(orgId: string, posts: ReportPost[], settings: Bo
       }
     }
     // รูปละราว 1,500 token (ความละเอียดสูง) + ตอบยาวสุด 2,500 token — เงินเหลือไม่พอ = ไม่อ่านรูปนี้ (สรุปจากข้อความแทน)
-    const worst = worstCaseThb(MODEL_PRICES_USD[settings.summaryModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!, 1500 * 1.2 * todo.length + 800, 2500, THB_PER_USD);
+    const worst = worstCaseThb(MODEL_PRICES_USD[settings.summaryModel] ?? MODEL_PRICES_USD["gpt-6-sol"]!, 1500 * 1.2 * todo.length + 800, 2500 + thinkRoom(settings.summaryModel), THB_PER_USD);
     if (todo.length && cost + worst <= budgetLeft) {
       try {
         const res = await (await openai(orgId)).responses.create({

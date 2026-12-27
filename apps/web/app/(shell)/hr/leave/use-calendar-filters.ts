@@ -7,8 +7,9 @@ import { useCallback, useMemo, useSyncExternalStore, type SetStateAction } from 
  * ปฏิทินถูกสร้างใหม่ทุกครั้งที่เปลี่ยนเดือน (key={month}) เก็บใน state เฉย ๆ ตัวกรองจะหายหมด
  * (27/12/2569 ผู้ใช้: "กดตัวกรองแล้วเลื่อนเดือน ตัวกรองหายหมด ต้องมากรองใหม่")
  */
-type Filters = { hidden: string[]; hiddenTypes: string[]; showOt: boolean; open: boolean };
-const DEFAULT: Filters = { hidden: [], hiddenTypes: [], showOt: true, open: false };
+/** only = กด "ซ่อนทั้งหมด" แล้ว: แสดงเฉพาะคนในรายการนี้ (คนที่เพิ่งมีรายการในเดือนอื่นก็ยังถูกซ่อน) · null = ซ่อนเฉพาะคนใน hidden */
+type Filters = { hidden: string[]; only: string[] | null; hiddenTypes: string[]; showOt: boolean; open: boolean };
+const DEFAULT: Filters = { hidden: [], only: null, hiddenTypes: [], showOt: true, open: false };
 
 const listeners = new Set<() => void>();
 /** สำรองเมื่อเบราว์เซอร์ไม่ให้ใช้ sessionStorage */
@@ -37,11 +38,13 @@ function parse(raw: string): Filters {
 
 const next = <T,>(action: SetStateAction<T>, current: T): T => (typeof action === "function" ? (action as (v: T) => T)(current) : action);
 
-export function useCalendarFilters(owner: string) {
+/** everyone = รหัสทุกคนที่มีรายการในเดือนที่ดูอยู่ */
+export function useCalendarFilters(owner: string, everyone: string[]) {
   const key = `sb-team-calendar:${owner}`;
   const raw = useSyncExternalStore(subscribe, () => read(key), () => "");
   const value = useMemo(() => parse(raw), [raw]);
-  const hidden = useMemo(() => new Set(value.hidden), [value]);
+  const ids = everyone.join(",");
+  const hidden = useMemo(() => new Set(value.only ? ids.split(",").filter((id) => id && !value.only!.includes(id)) : value.hidden), [value, ids]);
   const hiddenTypes = useMemo(() => new Set(value.hiddenTypes), [value]);
 
   const patch = useCallback(
@@ -61,7 +64,13 @@ export function useCalendarFilters(owner: string) {
 
   return {
     hidden,
-    setHidden: (a: SetStateAction<Set<string>>) => patch((c) => ({ hidden: [...next(a, new Set(c.hidden))] })),
+    togglePerson: (id: string) =>
+      patch((c) => {
+        const flip = (list: string[]) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+        return c.only ? { only: flip(c.only) } : { hidden: flip(c.hidden) };
+      }),
+    hideAll: () => patch(() => ({ hidden: [], only: [] })),
+    showAll: () => patch(() => ({ hidden: [], only: null })),
     hiddenTypes,
     setHiddenTypes: (a: SetStateAction<Set<string>>) => patch((c) => ({ hiddenTypes: [...next(a, new Set(c.hiddenTypes))] })),
     showOt: value.showOt,

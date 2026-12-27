@@ -85,6 +85,13 @@ describe("AI เจ้าอื่น", () => {
     expect(JSON.stringify(r.last.messages)).toContain('"tool_use_id":"toolu_1"');
   });
 
+  it("Claude Haiku ไม่ส่งตัวเลือกรุ่นสำรอง (รุ่นนี้ไม่รองรับ) ส่วน Sonnet ส่ง", async () => {
+    await askLoop("claude-haiku-5-5");
+    expect(seen.at(-1)!.body).not.toHaveProperty("fallbacks");
+    await askLoop("claude-sonnet-5-6");
+    expect(seen.at(-1)!.body.fallbacks).toBe("default");
+  });
+
   it("Gemini: ส่งลายเซ็นความคิดกลับครบ และนับโทเคนที่ใช้คิดเป็นขาออก", async () => {
     const r = await askLoop("gemini-3.8-flash");
     expect(r.text).toBe("มีงานค้าง 2 งาน");

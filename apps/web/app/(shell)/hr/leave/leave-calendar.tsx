@@ -319,7 +319,8 @@ export function LeaveCalendar({
   const dowFull = tx.raw("dowFull") as unknown as string[];
   const [state, formAction, pending] = useActionState(submitLeaveAction, EMPTY);
   // ตัวกรองต้องอยู่รอดตอนเลื่อนเดือน — ดู use-calendar-filters.ts
-  const { hidden, setHidden, hiddenTypes, setHiddenTypes, showOt, setShowOt, peopleOpen, setPeopleOpen } = useCalendarFilters(employmentId ?? "none");
+  const everyone = [...people.map((p) => p.id), ...(employmentId ? [employmentId] : []), ...Object.values(otByDate).flat().map((o) => o.employmentId)];
+  const { hidden, togglePerson, hideAll, showAll, hiddenTypes, setHiddenTypes, showOt, setShowOt, peopleOpen, setPeopleOpen } = useCalendarFilters(employmentId ?? "none", [...new Set(everyone)]);
   /*
    * ตัวกรองแบบเดียวกับปฏิทินของโมดูลรายงาน/งาน: ชิปเปิด/ปิดได้ทีละอัน เปิดอยู่ทั้งหมดเป็นค่าเริ่มต้น
    *   "แสดง:"   = กลุ่ม — วันหยุดประจำ (ประเภทที่ไม่ต้องอนุมัติ เช่น Day-Off, Holiday) กับ ลา (ต้องอนุมัติ)
@@ -434,14 +435,7 @@ export function LeaveCalendar({
     });
   }, [month]);
 
-  function toggle(id: string) {
-    setHidden((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+  const toggle = togglePerson;
 
   const pickedEntries = picked === null ? [] : (entriesByDate[picked] ?? []);
   const pickedMine = pickedEntries.find((e) => e.mine);
@@ -636,7 +630,7 @@ export function LeaveCalendar({
               <button
                 type="button"
                 className="text-[11px] font-medium text-(--app) hover:underline"
-                onClick={() => setHidden(hidden.size > 0 ? new Set() : new Set(people.map((p) => p.id)))}
+                onClick={() => (hidden.size > 0 ? showAll() : hideAll())}
               >
                 {hidden.size > 0 ? tx.raw("k33") : tx.raw("k34")}
               </button>
