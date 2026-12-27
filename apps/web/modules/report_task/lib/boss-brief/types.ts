@@ -186,7 +186,20 @@ export const MODEL_PRICES_USD: Record<string, { input: number; output: number; l
   "gpt-6-luna": { input: 0.1, output: 0.5, label: "gpt-6-luna (ประหยัด)" },
   "gpt-6.1-terra": { input: 1, output: 5, label: "gpt-6.1-terra (กลาง)" },
   "gpt-6-sol": { input: 2, output: 10, label: "gpt-6-sol (แม่นที่สุด)" },
+  // เจ้าอื่น — ราคาจากหน้าราคาของผู้ให้บริการ 27/12/2569 · Gemini 3.8 Flash ใช้ราคาหลัง 1/1/2570 (แพงกว่าโปรตอนนี้) เพดานจะได้ไม่หลุด
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, label: "Claude Haiku 5.5" },
+  "claude-sonnet-5-6": { input: 2, output: 10, label: "Claude Sonnet 5.6" },
+  "claude-opus-5-6": { input: 4, output: 20, label: "Claude Opus 5.6" },
+  "gemini-3.5-flash-lite": { input: 0.3, output: 2.5, label: "Gemini 3.5 Flash-Lite" },
+  "gemini-3.8-flash": { input: 1.5, output: 7.5, label: "Gemini 3.8 Flash" },
+  "gemini-4-neon": { input: 3, output: 15, label: "Gemini 4 Neon" },
 };
+
+export type AiProviderId = "openai" | "anthropic" | "google";
+export const AI_PROVIDER_NAME: Record<AiProviderId, string> = { openai: "OpenAI (ChatGPT)", anthropic: "Anthropic (Claude)", google: "Google (Gemini)" };
+export function providerOfModel(model: string): AiProviderId {
+  return model.startsWith("claude-") ? "anthropic" : model.startsWith("gemini-") ? "google" : "openai";
+}
 export const THB_PER_USD = 36;
 
 /** ใช้เงินกับอะไร — แยกให้เห็นในหน้าตั้งค่า AI */
@@ -203,6 +216,8 @@ export interface AiUsageLog {
 export interface BriefUsageMonth {
   /** ยอดที่ใช้ตัดสินเพดาน = ค่าที่สูงกว่าระหว่างยอดที่ระบบนับเอง กับยอดจริงจาก OpenAI (แปลงเป็นบาท) */
   thb: number;
+  /** ส่วนที่จ่ายให้เจ้าอื่นนอกจาก OpenAI (รวมอยู่ใน thb แล้วตอนเก็บ) */
+  otherThb?: number;
   calls: number;
   /** ยอดที่ระบบนับเอง (token จริงที่ OpenAI ตอบมา × ตารางราคา) */
   trackedThb?: number;

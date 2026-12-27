@@ -1,7 +1,8 @@
 import { requireOrg, isSuperAdmin } from "@smartboss/auth";
 import { readBriefSettings, saveBriefSettings } from "@/modules/report_task/lib/boss-brief/server";
 import { aiSettingsView } from "@/modules/report_task/lib/boss-brief/ai-settings";
-import { saveOrgBilling, syncActualCost, testAiConnection } from "@/modules/report_task/lib/boss-brief/ai-billing";
+import { providerStatus, saveOrgBilling, saveProviderKey, syncActualCost, testAiConnection, testSavedProvider } from "@/modules/report_task/lib/boss-brief/ai-billing";
+import { DEFAULT_BRIEF_SETTINGS, providerOfModel } from "@/modules/report_task/lib/boss-brief/types";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
  * GET                                         ทุกอย่างในหน้า
  * POST {action:"settings", monthlyCapThb?, detailModel?, askModel?, assistantEnabled?}   (CEO)
  * POST {action:"rooms", topicIds}             ห้องที่ให้สรุป (CEO)
+ * POST {action:"provider", provider, apiKey}  เพิ่ม/ถอด (apiKey:null) คีย์ Claude/Gemini · {action:"test-provider", provider} (CEO หรือ SUPER_ADMIN)
  * POST {action:"billing", projectId?, apiKey?, clearKey?} | {action:"test"} | {action:"sync"}   (SUPER_ADMIN)
  */
 export async function GET() {
@@ -33,7 +35,13 @@ export async function POST(req: Request) {
         const topicIds = Array.isArray(body.topicIds) ? body.topicIds.filter((x): x is string => typeof x === "string") : (await readBriefSettings(session.orgId)).topicIds;
         await saveBriefSettings(session.orgId, { topicIds, enabled: topicIds.length > 0 });
       } else {
+        const models = [body.summaryModel, body.detailModel, body.askModel].filter((m): m is string => typeof m === "string");
+        if (models.length) {
+          const providers = await providerStatus(session.orgId);
+          if (models.some((m) => !providers.find((p) => p.id === providerOfModel(m))?.connected)) throw new Error("ยังไม่ได้เชื่อม AI เจ้าของรุ่นนี้");
+        }
         await saveBriefSettings(session.orgId, {
+          summaryModel: typeof body.summaryModel === "string" ? body.summaryModel : undefined,
           monthlyCapThb: typeof body.monthlyCapThb === "number" ? body.monthlyCapThb : undefined,
           detailModel: typeof body.detailModel === "string" ? body.detailModel : undefined,
           askModel: typeof body.askModel === "string" ? body.askModel : undefined,
@@ -45,6 +53,22 @@ export async function POST(req: Request) {
           assistantDrafts: typeof body.assistantDrafts === "boolean" ? body.assistantDrafts : undefined,
         });
       }
+      return Response.json(await view());
+    }
+    if (body.action === "provider" || body.action === "test-provider") {
+      if (!boss && !sa) return Response.json({ error: "เฉพาะ Boss" }, { status: 403 });
+      const provider = body.provider;
+      if (body.action === "test-provider" && (provider === "openai" || provider === "anthropic" || provider === "google"))
+        return Response.json({ ...(await testSavedProvider(session.orgId, provider)), view: await view() });
+      if (body.action !== "provider" || (provider !== "anthropic" && provider !== "google")) return Response.json({ error: "ไม่รู้จัก AI เจ้านี้" }, { status: 400 });
+      const apiKey = typeof body.apiKey === "string" ? body.apiKey : null;
+      if (apiKey === null) {
+        // ถอดคีย์ = งานที่ใช้รุ่นของเจ้านี้กลับไปใช้รุ่นเดิมของระบบ ไม่ปล่อยให้พังเงียบ ๆ
+        const now = await readBriefSettings(session.orgId);
+        const back = (field: "summaryModel" | "askModel" | "detailModel") => (providerOfModel(now[field]) === provider ? DEFAULT_BRIEF_SETTINGS[field] : undefined);
+        await saveBriefSettings(session.orgId, { summaryModel: back("summaryModel"), askModel: back("askModel"), detailModel: back("detailModel") });
+      }
+      await saveProviderKey(session.orgId, provider, apiKey);
       return Response.json(await view());
     }
     if (body.action === "billing" || body.action === "test" || body.action === "sync") {

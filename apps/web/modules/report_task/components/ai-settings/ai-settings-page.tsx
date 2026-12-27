@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { AI_USAGE_LABEL, MODEL_PRICES_USD, THB_PER_USD, type AiUsageKind } from "@/modules/report_task/lib/boss-brief/types";
+import { AI_USAGE_LABEL, MODEL_PRICES_USD, THB_PER_USD, providerOfModel, type AiProviderId, type AiUsageKind } from "@/modules/report_task/lib/boss-brief/types";
 import type { AiSettingsView } from "@/modules/report_task/lib/boss-brief/ai-settings";
 import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 import { AssistantExtras } from "./assistant-extras";
+import { AiConnections } from "./ai-connections";
 
 /**
  * หน้าตั้งค่า AI (15/11/2569) — รวมทุกอย่างเรื่อง AI ไว้ที่เดียว ให้ Boss เห็นชัดว่าเงินออกกับอะไร เมื่อไร และปรับได้ตรงไหน
@@ -17,18 +18,24 @@ const RED = "var(--chart-red, #d6453d)";
 const YELLOW = "#d39b00";
 const baht = (n: number) => (n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString("th-TH"));
 const card = "rounded-xl border border-[var(--line)] bg-white p-4 sm:p-5";
+const summary = "cursor-pointer text-[14px] font-semibold text-[var(--ink)]";
 const h2 = "text-[15px] font-semibold text-[var(--ink)]";
 const soft = "text-[12.5px] text-[var(--ink-soft)]";
 const input = "h-10 rounded-lg border border-[var(--line)] bg-white px-3 text-sm";
 const navyBtn = "rounded-full bg-[var(--brand-navy)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
 const ghostBtn = "rounded-full border border-[var(--line)] bg-white px-4 py-2 text-sm font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)] disabled:opacity-50";
 
-const MODEL_NOTE: Record<string, string> = {
-  "gpt-6-luna": "ถูกมาก แต่ตอบตื้นกว่า อาจพลาดเรื่องสำคัญ",
-  "gpt-6.1-terra": "คุ้มที่สุด (แนะนำ) — สรุป 1 รอบราว ฿0.6–1.2 · ถาม 1 ครั้งราว ฿0.2–0.5",
-  "gpt-6-sol": "แม่นที่สุด แต่แพงขึ้นราว 2 เท่า",
+/** ค่าโดยประมาณต่อคำถาม (บาท) — อิงค่าที่วัดจริงของ terra ราว ฿0.35 ที่ราคาขาเข้า $1 */
+const askCost = (model: string) => {
+  const thb = 0.35 * (MODEL_PRICES_USD[model]?.input ?? 2);
+  return thb < 0.1 ? thb.toFixed(2) : thb.toFixed(1);
 };
-const KIND_ORDER: AiUsageKind[] = ["summary", "ask", "range", "image"];
+const JOBS = [
+  ["askModel", "ai10", "ai11"],
+  ["detailModel", "ai12", "ai13"],
+  ["summaryModel", "ai14", "ai15"],
+] as const;
+const KIND_ORDER: AiUsageKind[] = ["summary", "ask", "range", "image", "instant"];
 
 function Switch({ on, disabled, onChange, label }: { on: boolean; disabled?: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -136,6 +143,40 @@ export function AiSettingsPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-10" data-testid="ai-settings">
       {ro && <p className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px] text-[var(--ink-soft)]">{tx.raw("k10")}</p>}
 
+      {/* 1. AI ที่เชื่อมอยู่ */}
+      <AiConnections providers={view.providers} disabled={busy} onPost={post} />
+
+      {/* 2. งานไหนใช้ AI ตัวไหน */}
+      <section className={card}>
+        <h2 className={h2}>{tx.raw("ai9")}</h2>
+        <div className="mt-2 divide-y divide-[var(--line)]">
+          {JOBS.map(([field, title, detail]) => {
+            const model = view.settings[field];
+            return (
+              <label key={field} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-[var(--ink)]">{tx.raw(title)}</span>
+                  <span className="block text-[12px] text-[var(--ink-soft)]">{tx.raw(detail)}</span>
+                </span>
+                <span className="flex flex-col gap-1 sm:w-72">
+                  <select className={input} value={model} disabled={ro || busy} onChange={(e) => post({ action: "settings", [field]: e.target.value })}>
+                    {view.providers.map((p) => (
+                      <optgroup key={p.id} label={p.connected ? p.name : `${p.name} — ${tx.raw("ai3")}`}>
+                        {Object.entries(MODEL_PRICES_USD)
+                          .filter(([id]) => providerOfModel(id) === p.id)
+                          .map(([id, m]) => <option key={id} value={id} disabled={!p.connected}>{tx.label(m.label)}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                  {field === "askModel" && <span className="text-[12px] text-[var(--ink-soft)]">{tx("ai16", { p0: askCost(model) })}</span>}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        <p className={`${soft} mt-1`}>{tx.raw("ai17")}</p>
+      </section>
+
       {/* 1. เดือนนี้ */}
       <section className={card}>
         <h2 className={h2}>{tx.raw("k11")}</h2>
@@ -148,6 +189,28 @@ export function AiSettingsPage() {
         <span className="mt-2 block h-2.5 overflow-hidden rounded-full bg-[var(--line)]">
           <span className="block h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: barColor }} />
         </span>
+        <div className="mt-4 border-t border-[var(--line)] pt-3">
+          <p className="text-[13px] font-medium text-[var(--ink)]">{tx.raw("k25")}</p>
+        <p className={`${soft} mt-1`}>{tx.raw("k26")}{view.planMaxThb.toLocaleString("th-TH")}{tx.raw("k27")}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm">฿</span>
+          <input
+            aria-label={tx.raw("k28")}
+            inputMode="numeric"
+            value={cap}
+            disabled={ro}
+            onChange={(e) => setCap(e.target.value.replace(/\D/g, "").slice(0, 5))}
+            className={`${input} w-28 text-right`}
+            style={capNum > view.planMaxThb ? { borderColor: RED } : undefined}
+          />
+          <span className="text-sm">{tx.raw("k29")}</span>
+          <button type="button" className={navyBtn} disabled={ro || busy || capNum === view.capThb} onClick={() => post({ action: "settings", monthlyCapThb: Math.min(capNum, view.planMaxThb) })}>{tx.raw("k30")}</button>
+        </div>
+        {capNum > view.planMaxThb && <p className="mt-1 text-xs" style={{ color: RED }}>{tx.raw("k31")}{view.planMaxThb.toLocaleString("th-TH")}</p>}
+        <p className={`${soft} mt-2`}>{tx.raw("k32")}</p>
+        </div>
+        <details className="mt-3 border-t border-[var(--line)] pt-3">
+          <summary className={summary}>{tx.raw("ai20")}</summary>
         <div className="mt-3 grid gap-1 rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[12.5px] text-[var(--ink-soft)]">
           <span>{tx.raw("k17")}{" "}
             {u.actualUsd !== undefined ? (
@@ -179,28 +242,7 @@ export function AiSettingsPage() {
             <DailyChart month={view.month} byDay={u.byDay} />
           </div>
         </div>
-      </section>
-
-      {/* 2. เพดาน */}
-      <section className={card}>
-        <h2 className={h2}>{tx.raw("k25")}</h2>
-        <p className={`${soft} mt-1`}>{tx.raw("k26")}{view.planMaxThb.toLocaleString("th-TH")}{tx.raw("k27")}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm">฿</span>
-          <input
-            aria-label={tx.raw("k28")}
-            inputMode="numeric"
-            value={cap}
-            disabled={ro}
-            onChange={(e) => setCap(e.target.value.replace(/\D/g, "").slice(0, 5))}
-            className={`${input} w-28 text-right`}
-            style={capNum > view.planMaxThb ? { borderColor: RED } : undefined}
-          />
-          <span className="text-sm">{tx.raw("k29")}</span>
-          <button type="button" className={navyBtn} disabled={ro || busy || capNum === view.capThb} onClick={() => post({ action: "settings", monthlyCapThb: Math.min(capNum, view.planMaxThb) })}>{tx.raw("k30")}</button>
-        </div>
-        {capNum > view.planMaxThb && <p className="mt-1 text-xs" style={{ color: RED }}>{tx.raw("k31")}{view.planMaxThb.toLocaleString("th-TH")}</p>}
-        <p className={`${soft} mt-2`}>{tx.raw("k32")}</p>
+        </details>
       </section>
 
       {/* 3. ห้องที่สรุป */}
@@ -231,29 +273,9 @@ export function AiSettingsPage() {
         <p className={`${soft} mt-2`}>{tx.raw("k40")}</p>
       </section>
 
-      {/* 4. รุ่น AI */}
+      {/* 4. เปิด/ปิด */}
       <section className={card}>
-        <h2 className={h2}>{tx.raw("k41")}</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {([["detailModel", tx.raw("k42")], ["askModel", tx.raw("k43")]] as const).map(([field, label]) => (
-            <label key={field} className="flex flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink)]">{label}</span>
-              <select
-                className={input}
-                value={view.settings[field]}
-                disabled={ro || busy}
-                onChange={(e) => post({ action: "settings", [field]: e.target.value })}
-              >
-                {Object.entries(MODEL_PRICES_USD).map(([id, m]) => <option key={id} value={id}>{tx.label(m.label)}</option>)}
-              </select>
-              <span className="text-[12px] text-[var(--ink-soft)]">{tx.label(MODEL_NOTE[view.settings[field]] ?? "")}</span>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. ผู้ช่วย */}
-      <section className={card}>
+        <h2 className={`${h2} mb-3`}>{tx.raw("ai18")}</h2>
         <div className="flex items-center gap-3">
           <img src="/brand/smartboss-ai-128.png" alt="" className="h-11 w-11 shrink-0" />
           <span className="min-w-0 flex-1">
@@ -268,10 +290,7 @@ export function AiSettingsPage() {
           />
         </div>
         {view.settings.assistantEnabled !== false && <AssistantExtras settings={view.settings} disabled={ro || busy} onSave={(patch) => post({ action: "settings", ...patch })} />}
-      </section>
-
-      <section className={card}>
-        <div className="flex items-center gap-3">
+        <div className="mt-4 flex items-center gap-3 border-t border-[var(--line)] pt-4">
           <span className="min-w-0 flex-1">
             <h2 className={h2}>{tx.raw("k49")}</h2>
             <span className={soft}>{tx.raw("k50")}</span>
@@ -298,8 +317,9 @@ export function AiSettingsPage() {
       </section>
 
       {/* 6. ประวัติ */}
-      <section className={card}>
-        <h2 className={h2}>{tx.raw("k58")}</h2>
+      <details className={card}>
+          <summary className={summary}>{tx.raw("k58")}</summary>
+        
         {view.log.length === 0 ? (
           <p className={`${soft} mt-2`}>{tx.raw("k59")}</p>
         ) : (
@@ -321,12 +341,13 @@ export function AiSettingsPage() {
             </table>
           </div>
         )}
-      </section>
+      </details>
 
       {/* 7. ผู้ให้บริการ */}
       {view.billing && (
-        <section className={`${card} border-dashed`}>
-          <h2 className={h2}>{tx.raw("k64")}<span className="text-[12px] font-normal text-[var(--ink-soft)]">{tx.raw("k65")}</span></h2>
+        <details className={`${card} border-dashed`}>
+          <summary className={summary}>{tx.raw("k64")}<span className="text-[12px] font-normal text-[var(--ink-soft)]">{tx.raw("k65")}</span></summary>
+          
           <dl className="mt-3 grid gap-x-4 gap-y-1.5 text-[13px] sm:grid-cols-[9rem_1fr]">
             <dt className="text-[var(--ink-soft)]">{tx.raw("k66")}</dt>
             <dd className="text-[var(--ink)]">
@@ -356,7 +377,7 @@ export function AiSettingsPage() {
               <button type="button" className={ghostBtn} disabled={busy} onClick={() => { if (confirm(tx.raw("k83"))) void post({ action: "billing", clearKey: true }, tx.raw("k84")); }}>{tx.raw("k85")}</button>
             )}
           </div>
-        </section>
+        </details>
       )}
 
       <p className={`${soft} text-center`}>{tx.raw("k86")}<Link href="/chat-report/report-feed" className="text-[var(--brand-navy)] underline">{tx.raw("k87")}</Link>

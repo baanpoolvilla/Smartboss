@@ -5,7 +5,7 @@ import { localDateStr } from "@/modules/report_task/lib/now";
 import { getOrgPlan, planAtLeast } from "@/modules/report_task/lib/plan";
 import type { ReportTopic, SubmissionRound } from "@/modules/report_task/store/report-feed-store";
 import { effectiveCap, readBriefSettings, readUsage, readUsageLog } from "./server";
-import { billingStatus, type AiBillingStatus } from "./ai-billing";
+import { billingStatus, providerStatus, type AiBillingStatus, type AiProviderStatus } from "./ai-billing";
 import type { AiUsageKind, AiUsageLog, BossBriefSettings } from "./types";
 
 /**
@@ -42,6 +42,7 @@ export interface AiSettingsView {
   rooms: AiSettingsRoom[];
   log: AiUsageLog[];
   billing?: AiBillingStatus;
+  providers: AiProviderStatus[];
 }
 
 const WD = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
@@ -100,6 +101,7 @@ export async function aiSettingsView(orgId: string, opts: { canEdit: boolean; su
     planMaxThb: planMax,
     rooms,
     log: log.slice(0, 50),
+    providers: await providerStatus(orgId),
     ...(opts.superAdmin ? { billing: await billingStatus(orgId) } : {}),
   };
 }

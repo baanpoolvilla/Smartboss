@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "7z-wasm": "1.2.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@aws-sdk/client-s3": "^3.1097.0",
     "@aws-sdk/s3-request-presigner": "^3.1097.0",
     "@base-ui/react": "^1.6.0",

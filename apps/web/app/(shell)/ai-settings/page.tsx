@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireOrg, isSuperAdmin } from "@smartboss/auth";
-import { AppScaffold } from "@/components/module/app-scaffold";
+import { LauncherPage } from "@/components/shell/launcher-page";
 import { AiSettingsPage } from "@/modules/report_task/components/ai-settings/ai-settings-page";
 import { getAreaTx } from "@/lib/area-tx/server";
 
@@ -12,8 +12,8 @@ export default async function Page() {
   const session = await requireOrg();
   if (!session.roles.includes("CEO") && !isSuperAdmin(session)) redirect("/");
   return (
-    <AppScaffold title={tx.raw("k25")} backHref="/chat-report/report-feed">
+    <LauncherPage title={tx.raw("k25")} width="max-w-3xl" backHref="/chat-report/report-feed" backLabel="รายงาน">
       <AiSettingsPage />
-    </AppScaffold>
+    </LauncherPage>
   );
 }

@@ -17,7 +17,7 @@ import { localDateStr } from "@/modules/report_task/lib/now";
 import type { ReportPost, ReportTopic, SubmissionRound } from "@/modules/report_task/store/report-feed-store";
 import {
   DEFAULT_BRIEF_SETTINGS,
-  MODEL_PRICES_USD,
+  MODEL_PRICES_USD, providerOfModel,
   THB_PER_USD,
   briefKindOfTopic,
   isNothing,
@@ -124,7 +124,8 @@ export async function readUsage(orgId: string, month: string): Promise<BriefUsag
   const tracked = data?.[month] ?? { thb: 0, calls: 0 };
   const actualThb = actual ? actual.usd * THB_PER_USD : 0;
   return {
-    thb: Math.max(tracked.thb, actualThb),
+    // ยอดจริงดึงได้เฉพาะ OpenAI — ค่าของเจ้าอื่นบวกเพิ่มจากที่ระบบนับเอง
+    thb: Math.max(tracked.thb - (tracked.otherThb ?? 0), actualThb) + (tracked.otherThb ?? 0),
     calls: tracked.calls,
     trackedThb: tracked.thb,
     byKind: tracked.byKind,
@@ -143,6 +144,7 @@ export async function addUsage(orgId: string, month: string, thb: number, kind: 
     const cur = all[month] ?? { thb: 0, calls: 0 };
     all[month] = {
       thb: r4(cur.thb + thb),
+      otherThb: r4((cur.otherThb ?? 0) + (model && providerOfModel(model) !== "openai" ? thb : 0)),
       calls: cur.calls + 1,
       byKind: { ...(cur.byKind ?? {}), [kind]: r4((cur.byKind?.[kind] ?? 0) + thb) },
       byDay: { ...(cur.byDay ?? {}), [day]: r4((cur.byDay?.[day] ?? 0) + thb) },

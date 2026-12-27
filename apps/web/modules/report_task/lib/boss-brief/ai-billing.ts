@@ -2,6 +2,8 @@ import "server-only";
 import OpenAI from "openai";
 import { openField, sealField, fieldEncryptionConfigured } from "@smartboss/database/field-crypto";
 import { createStoreIfAbsent, readStore, writeStore } from "@/modules/report_task/lib/db/org-store";
+import { routedClient, testProviderKey, type OtherProvider } from "./ai-providers";
+import { AI_PROVIDER_NAME, type AiProviderId } from "./types";
 
 /**
  * ยอดเงิน AI จริงจาก OpenAI + คีย์แยกต่อบริษัท (13/11/2569)
@@ -16,7 +18,7 @@ import { createStoreIfAbsent, readStore, writeStore } from "@/modules/report_tas
  * ใช้คู่กับยอดที่ระบบนับเอง (token จริง × ราคา) — เพดานยึดค่าที่สูงกว่าเสมอ
  */
 
-type OrgAiConfig = { projectId?: string; apiKeySealed?: string };
+type OrgAiConfig = { projectId?: string; apiKeySealed?: string; providers?: Partial<Record<OtherProvider, { sealed: string; hint: string }>> };
 export type ActualCost = { month: string; usd: number; syncedAt: string; projectId: string };
 
 async function orgConfig(orgId: string): Promise<OrgAiConfig> {
@@ -32,10 +34,57 @@ export async function projectIdFor(orgId: string): Promise<string | null> {
 /** client OpenAI สำหรับสรุป/ถาม AI ของบริษัทนี้ */
 export async function aiClientFor(orgId: string): Promise<OpenAI> {
   const cfg = await orgConfig(orgId);
-  const own = cfg.apiKeySealed ? openField(cfg.apiKeySealed) : "";
-  const apiKey = own || process.env.OPENAI_BRIEF_API_KEY || process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY ยังไม่ได้ตั้งค่า");
-  return new OpenAI({ apiKey });
+  const openai = () => {
+    const own = cfg.apiKeySealed ? openField(cfg.apiKeySealed) : "";
+    const apiKey = own || process.env.OPENAI_BRIEF_API_KEY || process.env.OPENAI_API_KEY;
+    if (!apiKey) throw new Error("OPENAI_API_KEY ยังไม่ได้ตั้งค่า");
+    return new OpenAI({ apiKey });
+  };
+  const added = Object.entries(cfg.providers ?? {});
+  // ยังไม่ได้เพิ่มเจ้าอื่น = client ของ OpenAI ตรง ๆ แบบเดิม
+  if (added.length === 0) return openai();
+  return routedClient(Object.fromEntries(added.map(([id, p]) => [id, openField(p.sealed)])), openai);
+}
+
+export type AiProviderStatus = { id: AiProviderId; name: string; connected: boolean; keyHint: string | null };
+
+/** เจ้าไหนเชื่อมอยู่บ้าง — ส่งแค่ 4 ตัวท้ายของคีย์ */
+export async function providerStatus(orgId: string): Promise<AiProviderStatus[]> {
+  const cfg = (await orgConfig(orgId)) as OrgAiConfig & { keyHint?: string };
+  return (["openai", "anthropic", "google"] as const).map((id) => {
+    const added = id === "openai" ? null : cfg.providers?.[id];
+    const connected = id === "openai" ? !!(cfg.apiKeySealed || process.env.OPENAI_BRIEF_API_KEY || process.env.OPENAI_API_KEY) : !!added;
+    return { id, name: AI_PROVIDER_NAME[id], connected, keyHint: id === "openai" ? (cfg.apiKeySealed ? cfg.keyHint ?? "••••" : null) : added?.hint ?? null };
+  });
+}
+
+const KEY_FORMAT: Record<OtherProvider, RegExp> = { anthropic: /^sk-ant-[A-Za-z0-9_-]{20,}$/, google: /^[A-Za-z0-9_.-]{20,200}$/ };
+
+/** เพิ่ม/เปลี่ยน (ทดสอบผ่านก่อนจึงเก็บ) หรือถอด (apiKey = null) คีย์ของ AI เจ้าอื่น */
+export async function saveProviderKey(orgId: string, provider: OtherProvider, apiKey: string | null): Promise<void> {
+  const key = apiKey?.trim() ?? "";
+  if (apiKey !== null) {
+    if (!fieldEncryptionConfigured()) throw new Error("เซิร์ฟเวอร์ยังไม่ได้ตั้งกุญแจเข้ารหัส (FIELD_ENCRYPTION_KEY) — เก็บคีย์ไม่ได้");
+    if (!KEY_FORMAT[provider].test(key)) throw new Error(`คีย์ ${AI_PROVIDER_NAME[provider]} ไม่ถูกรูปแบบ`);
+    const test = await testProviderKey(provider, key);
+    if (!test.ok) throw new Error(test.message);
+  }
+  for (let i = 0; i < 3; i++) {
+    const { data, version } = await readStore<OrgAiConfig>(orgId, "ai-billing");
+    const providers = { ...(data?.providers ?? {}) };
+    if (apiKey === null) delete providers[provider];
+    else providers[provider] = { sealed: sealField(key), hint: key.slice(-4) };
+    const next = { ...(data ?? {}), providers };
+    const w = version === 0 ? await createStoreIfAbsent(orgId, "ai-billing", next) : await writeStore(orgId, "ai-billing", next, version);
+    if (w.ok) return;
+  }
+  throw new Error("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+}
+
+export async function testSavedProvider(orgId: string, provider: AiProviderId): Promise<{ ok: boolean; message: string }> {
+  if (provider === "openai") return testAiConnection(orgId);
+  const saved = (await orgConfig(orgId)).providers?.[provider];
+  return saved ? testProviderKey(provider, openField(saved.sealed)) : { ok: false, message: `ยังไม่ได้เชื่อม ${AI_PROVIDER_NAME[provider]}` };
 }
 
 export async function readActualCost(orgId: string, month: string): Promise<ActualCost | null> {
