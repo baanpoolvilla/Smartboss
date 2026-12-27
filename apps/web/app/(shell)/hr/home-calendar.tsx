@@ -123,9 +123,10 @@ export async function renderCalendarTab(
   // วันหยุดตามสิทธิ์ (Day-Off) ของ "ตัวเองในเดือนที่ดูอยู่" — ตั้งรายคน/รายเดือนได้ที่หน้าพนักงาน
   // ตัวเลขที่โชว์ต้องเป็นตัวเดียวกับที่ใช้ตัดสินตอนกดลง (submitLeaveAction) ไม่ใช่โควตากลางของประเภท
   const session = await requireOrg();
-  const myOverrides = me.employment_id ? await loadDayOffOverrides(session.orgId, me.employment_id, month) : null;
-  // เด็กฝึกงาน: วันหยุดตามสิทธิ์คุมรายสัปดาห์ ไม่โชว์จำนวนวันต่อเดือน
-  const myWeekly = me.employment_id ? await loadWeeklyDayOff(session.orgId, me.employment_id) : null;
+  // เด็กฝึกงาน (myWeekly): วันหยุดตามสิทธิ์คุมรายสัปดาห์ ไม่โชว์จำนวนวันต่อเดือน
+  const [myOverrides, myWeekly] = me.employment_id
+    ? await Promise.all([loadDayOffOverrides(session.orgId, me.employment_id, month), loadWeeklyDayOff(session.orgId, me.employment_id)])
+    : [null, null];
   const isDayOff = (t: LeaveType) => t.auto_approve && !t.requires_reports && !t.accrues_from_holidays;
   const quotaDaysOf = (t: LeaveType): number => {
     const isDayOffType = isDayOff(t);
@@ -170,6 +171,16 @@ export async function renderCalendarTab(
   // ต้องมีทั้งบทบาทอนุมัติลาในระบบบุคคล และติ๊ก "อนุมัติใบลา/วันหยุด" ที่บทบาทในหลังบ้าน (ผู้ใช้ 8/11/2569)
   const canApprove = me.permissions.includes("workforce.leave.approve") && hasPermission(session, HR_PERMS.leaveApprove);
   const canManageTypes = me.permissions.includes("workforce.scheduling.manage");
+
+  // สามอย่างนี้ไม่ขึ้นกับกันและกัน — เริ่มถามพร้อมกันตรงนี้ แล้วค่อยรอผลตอนใช้ (เดิมรอทีละอย่าง ปฏิทินเลยช้า)
+  // OT ที่อนุมัติแล้ว — ใครมาทำ OT วันไหน (คนลง Day-Off แต่มาทำก็เห็น) · ชื่อแบบเดียวกับแถบวันหยุด
+  const calendarName = new Map((calendar?.items ?? []).map((e) => [e.employment_id, e.display_name]));
+  const otPending = loadOtMarks(session.orgId, from, to, (id, fallback) =>
+    calendarName.get(id) ?? nameOf.get(id) ?? (fallback || tx.raw("k153")),
+  );
+  otPending.catch(() => {}); // ผิดพลาดยังโยนตอน await เหมือนเดิม — กันแค่ error ลอยระหว่างรอ
+  const outingsPending = outingsInRange(session.orgId, from, to).catch(() => []);
+  const meetingPending = loadMeetingUser().catch(() => null);
   // หัวหน้าแผนกเห็นใบรออนุมัติ/ปุ่มจัดการ/ประวัติเฉพาะคนในแผนกตัวเอง · ปฏิทินรวมยังเห็นทุกคนเหมือนเดิม
   const scope = canApprove ? await loadLeaveScope(session) : null;
   const inScope = (employmentId: string) => scope === null || scope.all || scope.employmentIds.includes(employmentId);
@@ -251,16 +262,12 @@ export async function renderCalendarTab(
     ).values(),
   ].sort((a, b) => a.name.localeCompare(b.name, "th"));
 
-  // OT ที่อนุมัติแล้ว — ใครมาทำ OT วันไหน (คนลง Day-Off แต่มาทำก็เห็น) · ชื่อแบบเดียวกับแถบวันหยุด
-  const calendarName = new Map((calendar?.items ?? []).map((e) => [e.employment_id, e.display_name]));
-  const otByDate = await loadOtMarks(session.orgId, from, to, (id, fallback) =>
-    calendarName.get(id) ?? nameOf.get(id) ?? (fallback || tx.raw("k153")),
-  );
+  const otByDate = await otPending;
 
   // วันหยุดพิเศษบริษัท (ระบบบุคคล › ตั้งค่า › วันหยุดพิเศษบริษัท) — แถบม่วงบนสุดของวัน ทุกคนเห็น · อ่านไม่ได้ = ไม่ขึ้น ไม่ทำให้หน้าพัง
   const specialByDate: Record<string, string> = {};
   const WHO = { staff: tx.raw("k154"), worker: tx.raw("k155"), all: "" } as const;
-  for (const o of await outingsInRange(session.orgId, from, to).catch(() => [])) {
+  for (const o of await outingsPending) {
     for (const date of datesBetween(o.startsOn, o.endsOn)) {
       if (date < from || date > to) continue;
       const label = tx("k156", { p0: o.name, p1: WHO[o.appliesTo] ?? "" });
@@ -294,7 +301,7 @@ export async function renderCalendarTab(
     : new Map();
   const [y, m] = month.split("-").map(Number);
   // ประชุมในปฏิทินทีม — เฉพาะบริษัทที่เปิดโมดูลงาน · อ่านไม่ได้ = ปฏิทินแบบเดิม
-  const meetingUser = await loadMeetingUser().catch(() => null);
+  const meetingUser = await meetingPending;
   const withMeetings = (node: React.ReactNode) =>
     meetingUser ? <TeamMeetingsProvider currentUser={meetingUser}>{node}</TeamMeetingsProvider> : node;
 
