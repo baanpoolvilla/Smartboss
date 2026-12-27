@@ -226,7 +226,7 @@ function LauncherFrame({
           {/* แจ้งเตือนมีที่เดียว = กระดิ่งนี้ (ทุกหน้า) — มือถือกดแล้วไปหน้า /notifications · เอาแท็บล่างออกแล้ว (15/12/2569) */}
           <NotificationBellPopover />
 
-          <Link href="/account" aria-label={tx.raw("k92")} className="rounded-full sm:hidden">
+          <Link prefetch={false} href="/account" aria-label={tx.raw("k92")} className="rounded-full sm:hidden">
             <Avatar name={user.name} src={user.avatarUrl} />
           </Link>
           <div className="hidden sm:block">

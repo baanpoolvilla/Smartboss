@@ -327,16 +327,16 @@ export async function renderCalendarTab(
           toolbarStart={
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div className="flex items-center gap-1">
-                <Link href="/hr?tab=calendar">
+                <Link prefetch={false} href="/hr?tab=calendar">
                   {/* ไม่ปิดปุ่มตอนอยู่เดือนนี้ — ปุ่มที่ปิดจางจนมองไม่เห็นในธีมมืด (ผู้ใช้ 26/11/2569) · กดแล้วก็อยู่เดือนเดิม */}
                   <Button size="sm" variant="outline" className="h-8 px-3 font-semibold text-(--ink)">{tx.raw("k158")}</Button>
                 </Link>
-                <Link href={`/hr?tab=calendar&month=${shiftMonth(month, -1)}`} aria-label={tx.raw("k159")} title={tx.raw("k160")}>
+                <Link prefetch={false} href={`/hr?tab=calendar&month=${shiftMonth(month, -1)}`} aria-label={tx.raw("k159")} title={tx.raw("k160")}>
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Link href={`/hr?tab=calendar&month=${shiftMonth(month, 1)}`} aria-label={tx.raw("k161")} title={tx.raw("k162")}>
+                <Link prefetch={false} href={`/hr?tab=calendar&month=${shiftMonth(month, 1)}`} aria-label={tx.raw("k161")} title={tx.raw("k162")}>
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0">
                     <ChevronRight className="h-4 w-4" />
                   </Button>
@@ -582,7 +582,7 @@ export async function renderCalendarTab(
               ))
             )}
           </div>
-          <Link
+          <Link prefetch={false}
             href="/hr/settings/leave-types"
             className="text-sm text-(--app-strong) hover:underline"
           >{tx.raw("k226")}</Link>

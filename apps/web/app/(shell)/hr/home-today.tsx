@@ -331,7 +331,7 @@ export async function renderTodayTab(
                   <p className="truncate text-sm font-medium text-(--ink)">{m.display_name}</p>
                   <p className="text-xs text-(--ink-soft)">{tx.raw("k113")}</p>
                 </div>
-                <Link href={`/hr/employees/${m.employment_id}`}>
+                <Link prefetch={false} href={`/hr/employees/${m.employment_id}`}>
                   <Pill tone="var(--tone-muted)">{tx.raw("k114")}</Pill>
                 </Link>
               </div>
@@ -342,7 +342,7 @@ export async function renderTodayTab(
                   <p className="truncate text-sm font-medium text-(--ink)">{c.full_name}</p>
                   <p className="text-xs text-(--ink-soft)">{tx.raw("k115")}{formatDate(c.work_date, tx.raw("lang") === "en")}</p>
                 </div>
-                <Link href="/hr?tab=corrections">
+                <Link prefetch={false} href="/hr?tab=corrections">
                   <Pill tone="var(--tone-warn)">{tx.raw("k116")}</Pill>
                 </Link>
               </div>

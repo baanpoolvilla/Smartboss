@@ -99,7 +99,7 @@ export async function SettingsSubnav({ active }: { active: string }) {
       {SETTINGS_NAV.map((item) => {
         const isActive = item.href === active;
         return (
-          <Link
+          <Link prefetch={false}
             key={item.href}
             href={item.href}
             className={`shrink-0 rounded-(--radius) px-3 py-2 text-sm whitespace-nowrap ${

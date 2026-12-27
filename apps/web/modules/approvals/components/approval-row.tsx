@@ -90,7 +90,7 @@ export function ApprovalRow({ item }: { item: PendingItem }) {
               {a.kind === "petty_spend" ? tx.raw("k581") : tx.raw("k582")}
             </button>
           )}
-          <Link href={item.href} className={`${btn} border border-(--line) text-(--ink)`}>{tx.raw("k583")}</Link>
+          <Link prefetch={false} href={item.href} className={`${btn} border border-(--line) text-(--ink)`}>{tx.raw("k583")}</Link>
         </div>
       )}
     </li>

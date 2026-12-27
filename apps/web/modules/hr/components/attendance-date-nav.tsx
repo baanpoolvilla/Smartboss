@@ -30,7 +30,7 @@ export function AttendanceDateNav({ date, today }: { date: string; today: string
 
   return (
     <div className="mb-4 flex items-center gap-2">
-      <Link
+      <Link prefetch={false}
         href={`/hr?date=${shiftDate(date, -1)}`}
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-(--line) bg-(--bg) text-(--ink-soft) transition-colors hover:bg-(--bg-soft)"
         aria-label={tx.raw("k238")}
@@ -65,7 +65,7 @@ export function AttendanceDateNav({ date, today }: { date: string; today: string
           <ChevronRight className="h-4 w-4 opacity-30" />
         </span>
       ) : (
-        <Link
+        <Link prefetch={false}
           href={
             shiftDate(date, 1) === today ? "/hr?tab=today" : `/hr?date=${shiftDate(date, 1)}`
           }
@@ -77,7 +77,7 @@ export function AttendanceDateNav({ date, today }: { date: string; today: string
       )}
 
       {!isToday && (
-        <Link
+        <Link prefetch={false}
           href="/hr?tab=today"
           className="shrink-0 rounded-(--radius) border border-(--line) bg-(--bg) px-3 py-2 text-xs font-medium text-(--ink-soft) transition-colors hover:bg-(--bg-soft)"
         >{tx.raw("k242")}</Link>

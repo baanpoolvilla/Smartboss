@@ -72,7 +72,7 @@ export function AppBarActions() {
       >
         <LogOut className="h-5 w-5" />
       </button>
-      <Link href="/account" aria-label={tx.raw("k9")} title={tx.raw("k9")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:hidden">
+      <Link prefetch={false} href="/account" aria-label={tx.raw("k9")} title={tx.raw("k9")} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:hidden">
         <Avatar name={user.name} src={user.avatarUrl} className="h-8 w-8" />
       </Link>
 
