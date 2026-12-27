@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { cookies } from "next/headers";
 import { getSession } from "@smartboss/auth";
 import { wfFetch, wfTry, type Employment, type Paged } from "./api";
+import { planRecalc, type LastRun } from "./recalc-plan";
 
 /**
  * คำนวณผลลงเวลาให้ทุกคนอัตโนมัติก่อนอ่านสรุป — ผู้ใช้ไม่ควรต้องรู้จักคำว่า
@@ -21,7 +22,7 @@ import { wfFetch, wfTry, type Employment, type Paged } from "./api";
  * อาการคือ "เปิดหน้าไหนในบุคคลก็หน่วงไปหมด" ไม่ใช่แค่หน้าที่สั่งคำนวณ
  *
  * จึงคุมไว้สองชั้น:
- *   1. throttle รายบริษัท — ภายใน TTL ถ้าช่วงวันที่ขอครอบอยู่ในรอบก่อนแล้ว ข้าม
+ *   1. throttle รายบริษัท — ภายใน 5 นาทีข้าม · เต็มช่วงแค่ชั่วโมงละครั้ง (recalc-plan.ts)
  *   2. จำกัดจำนวนที่ยิงพร้อมกัน — ไม่ให้กิน pool ของ API จนหน้าอื่นรอ
  *
  * ล้มเหลวแบบเงียบ ๆ ได้ (คนเดียวพังไม่ควรทำให้คนอื่นคำนวณไม่ได้ไปด้วย) —
@@ -34,15 +35,6 @@ import { wfFetch, wfTry, type Employment, type Paged } from "./api";
 // เครื่อง 2 คอร์กับหน้าที่ผู้ใช้กดอยู่
 const MAX_PARALLEL = 1;
 
-/** ภายในกี่มิลลิวินาทีถือว่า "เพิ่งคำนวณไปแล้ว" ไม่ต้องทำซ้ำ */
-const THROTTLE_MS = 5 * 60_000;
-
-interface LastRun {
-  at: number;
-  from: string;
-  to: string;
-}
-
 /**
  * รอบล่าสุดของแต่ละบริษัท — เก็บในหน่วยความจำพอ ไม่ต้องลง DB
  * เป็นแค่ตัวกันงานซ้ำ ไม่ใช่ข้อมูลที่หายไม่ได้ (รีสตาร์ตแล้วคำนวณเกินหนึ่งรอบ
@@ -50,15 +42,6 @@ interface LastRun {
  * โปรเซสเดียว Map นี้จึงเห็นตรงกันทั้งเซิร์ฟเวอร์ และมีขนาดเท่าจำนวนบริษัท
  */
 const lastRunByOrg = new Map<string, LastRun>();
-
-/** true = รอบก่อนเพิ่งทำไป และครอบช่วงที่ขอมาแล้ว */
-function coveredByRecentRun(orgId: string, from: string, to: string): boolean {
-  const prev = lastRunByOrg.get(orgId);
-  if (prev === undefined) return false;
-  if (Date.now() - prev.at > THROTTLE_MS) return false;
-  // เทียบสตริง ISO date ตรง ๆ ได้ เพราะรูปแบบ YYYY-MM-DD เรียงตามลำดับเวลาอยู่แล้ว
-  return prev.from <= from && prev.to >= to;
-}
 
 /** ทำงานทีละ `limit` ตัว — กัน pool ของ workforce API ไม่ให้ถูกกินจนหมด */
 async function runWithLimit<T>(
@@ -84,11 +67,13 @@ export async function autoRecalculateAttendance(from: string, to: string): Promi
   // ไม่มี org (platform user) ก็ไม่มีผลลงเวลาให้คำนวณอยู่แล้ว
   if (!orgId) return;
 
-  if (coveredByRecentRun(orgId, from, to)) return;
+  // ส่วนใหญ่คำนวณแค่เมื่อวาน+วันนี้ เต็มช่วงชั่วโมงละครั้ง (recalc-plan.ts)
+  const plan = planRecalc(lastRunByOrg.get(orgId), from, to, Date.now());
+  if (plan === null) return;
 
   // จองคิวก่อนเริ่มจริง ไม่ใช่หลังเสร็จ — งานนี้ใช้เวลาหลายวินาที ถ้ารอจนจบ
   // ค่อยบันทึก คนที่เปิดหน้าระหว่างนั้นจะยิงซ้ำซ้อนกันอีกหลายรอบ
-  lastRunByOrg.set(orgId, { at: Date.now(), from, to });
+  lastRunByOrg.set(orgId, plan.next);
 
   // รันหลังส่งหน้าให้ผู้ใช้แล้ว (after) — เดิมเริ่มพร้อมกับตอนหน้ากำลังโหลด แล้วแย่ง
   // workforce API/ฐานข้อมูลกับคำขอของหน้าเอง เข้าโมดูลบุคคลครั้งแรก (รอบที่ต้องคำนวณ)
@@ -106,7 +91,7 @@ export async function autoRecalculateAttendance(from: string, to: string): Promi
       await runWithLimit(active, MAX_PARALLEL, (e) =>
         wfFetch("/attendance-results:recalculate", {
           method: "POST",
-          body: { employment_id: e.id, from, to },
+          body: { employment_id: e.id, from: plan.from, to: plan.to },
           token,
         }).catch(() => null),
       );
