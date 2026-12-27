@@ -10,6 +10,7 @@ import { isTopicOn, topicForReportNotification } from "@/modules/notifications/p
 import { publishToOrg, publishToUsers } from "@/lib/realtime/server";
 
 import { fileForStoreKey, type StoreKey } from "./store-registry";
+import { fastWriteStore } from "./store-fast-write";
 import { removedItems } from "../removed-items";
 import { logDeletions } from "./deletion-audit";
 import { forgetDeltas, recordWrite, snapshotAt } from "./store-delta-log";
@@ -555,6 +556,13 @@ async function writeStoreRaw(
   updatedBy?: string
 ): Promise<StoreWrite> {
   const value = data as never;
+
+  // ก้อนใหญ่เขียนผ่าน pg ตรง ๆ (store-fast-write.ts) — Prisma ใช้ CPU หลายวินาทีต่อครั้ง · ใช้ไม่ได้ = ทางเดิมข้างล่าง
+  const fast = await fastWriteStore(orgId, key, data, expectedVersion, updatedBy ?? null);
+  if (fast) {
+    if (fast.version != null) return { ok: true, version: fast.version };
+    return { ok: false, conflict: true, currentVersion: await readStoreVersion(orgId, key) };
+  }
 
   if (expectedVersion === null || expectedVersion === 0) {
     // ยังไม่มีแถว หรือผู้เรียกยอมให้ทับ — upsert ได้เลย
