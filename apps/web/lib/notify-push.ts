@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { publishToUsers } from "@/lib/realtime/server";
 import { queuedWebPush } from "@/lib/queue";
 
@@ -23,8 +25,10 @@ export async function announceNotification(
   if (ids.length === 0) return;
   try {
     const url = input.url ?? "/notifications";
-    publishToUsers(ids, { type: "notify.new", title: input.title, body: input.body ?? "", url });
-    await queuedWebPush({ orgId, userIds: ids, payload: { title: input.title, body: input.body ?? undefined, url, tag: input.tag } });
+    // รหัสเดียวกันทั้งสองทาง — เพิ่งย่อแอป หน้าเว็บกับ Web Push เด้งพร้อมกันได้ เครื่องจะทับเป็นอันเดียว
+    const tag = input.tag ?? `n-${randomUUID()}`;
+    publishToUsers(ids, { type: "notify.new", title: input.title, body: input.body ?? "", url, tag });
+    await queuedWebPush({ orgId, userIds: ids, payload: { title: input.title, body: input.body ?? undefined, url, tag } });
   } catch (err) {
     console.error("[notify-push] announce failed", err);
   }

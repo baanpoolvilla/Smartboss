@@ -1014,7 +1014,9 @@ export function CalendarView() {
   // จำปุ่มบนแถบหัวไว้ — ปุ่มชุดใหม่ทุกครั้งที่วาด = แถบหัวทั้งแถบวาดใหม่ตามทุกครั้ง
   const appBarNode = useMemo(
     () => (
-      <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="calendar-app-bar">
+      <div className="flex min-w-0 items-center gap-1.5 max-[399px]:gap-1" data-testid="calendar-app-bar">
+        {/* ปุ่มกรองเลื่อนได้ถ้าจอแคบมาก ส่วนปุ่ม + อยู่นอกแถวเลื่อน จะได้ไม่โดนตัดครึ่ง */}
+        <div className="flex min-w-0 items-center gap-1.5 max-[399px]:gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setAddCalendarOpen(true)}
@@ -1028,16 +1030,16 @@ export function CalendarView() {
         <button
           type="button"
           onClick={() => setMobileSheetOpen(true)}
-          className={cn(filterFieldTriggerClass(mobileActiveFilterCount > 0), "!h-9 !w-auto shrink-0")}
+          className={cn(filterFieldTriggerClass(mobileActiveFilterCount > 0), "!h-9 !w-auto shrink-0 max-[399px]:!px-1.5")}
         >
-          <SlidersHorizontal className="h-4 w-4 shrink-0" />{tx.raw("k136")}{mobileActiveFilterCount > 0 && <span className="tabular-nums">({mobileActiveFilterCount})</span>}
+          <SlidersHorizontal className="h-4 w-4 shrink-0" /><span className="max-[439px]:sr-only">{tx.raw("k136")}</span>{mobileActiveFilterCount > 0 && <span className="tabular-nums">({mobileActiveFilterCount})</span>}
         </button>
 
         {/* ติ๊กวันหยุดอยู่นอกแผงตัวกรอง — ใช้บ่อยสุด กดทีเดียวจบ ส่วนเลือกทีละประเภทอยู่ในแผง */}
         <label
           className={cn(
             filterFieldTriggerClass(showSchedule),
-            "!h-9 !w-auto shrink-0 cursor-pointer gap-1.5"
+            "!h-9 !w-auto shrink-0 cursor-pointer gap-1.5 max-[399px]:!px-1.5 max-[399px]:!gap-1"
           )}
         >
           <input
@@ -1046,6 +1048,7 @@ export function CalendarView() {
             onChange={(e) => setShowSchedule(e.target.checked)}
             className="h-4 w-4 accent-[var(--brand-green-dark)]"
           />{tx.raw("k137")}</label>
+        </div>
 
         {/* min-w-0 + truncate: the row above already has a fixed-width
             icon button and a "กรอง (N)" pill ahead of this one — Button's

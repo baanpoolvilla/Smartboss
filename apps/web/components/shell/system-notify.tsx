@@ -42,6 +42,8 @@ export function SystemNotify() {
       const body = typeof raw.body === "string" ? raw.body : "";
       const url = typeof raw.url === "string" && raw.url.startsWith("/") ? raw.url : "/notifications";
 
+      const tag = typeof raw.tag === "string" ? raw.tag : undefined;
+
       // กระดิ่งดึงใหม่ทันที (รวบหลายอันที่มาติดกันเป็นครั้งเดียว)
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => void useMaintenanceNotifStore.getState().refresh(), 400);
@@ -50,7 +52,7 @@ export function SystemNotify() {
         if (pushSupport() !== "granted") return;
         const recent = hiddenRecently(10_000);
         void serverPushConfigured().then((configured) => {
-          if (!configured || recent) void showLocalNotification(title, { body, url });
+          if (!configured || recent) void showLocalNotification(title, { body, url, tag });
         });
         return;
       }
