@@ -4,6 +4,7 @@ import { getSession } from "@smartboss/auth";
 import { Logo } from "@/components/logo";
 import { ModuleStrip } from "@/components/module-strip";
 import { LoginForm } from "./login-form";
+import { InstallLink } from "./install-link";
 import { googleConfig } from "@/lib/google-oauth";
 import { cookies } from "next/headers";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -41,7 +42,8 @@ export default async function LoginPage({
       : undefined;
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-(--bg) px-4 py-10">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center bg-(--bg) px-4 py-10">
+      {i18nEnabled() && <LanguageSwitch locale={locale} compact />}
       <div className="w-full max-w-[400px]">
         <div className="rounded-(--radius-lg) border border-(--line) bg-(--bg) p-7 shadow-(--shadow-card) sm:p-8">
           <div className="mb-6 flex flex-col items-center gap-2 text-center">
@@ -77,11 +79,7 @@ export default async function LoginPage({
           <p className="mt-3 text-center text-xs text-(--ink-soft)">
             {ui.staffHint}
           </p>
-          {i18nEnabled() && (
-            <div className="mt-4 flex justify-center">
-              <LanguageSwitch locale={locale} />
-            </div>
-          )}
+          <InstallLink label={ui.installApp} />
         </div>
 
         <div className="mt-6 flex flex-col items-center gap-3">

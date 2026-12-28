@@ -15,17 +15,13 @@ export const dynamic = "force-dynamic";
 export default async function SignupPage() {
   if (await getSession()) redirect("/");
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-(--bg) px-4 py-10">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center bg-(--bg) px-4 py-10">
+      {i18nEnabled() && <LanguageSwitch locale={resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value)} compact />}
       <div className="w-full max-w-[480px] rounded-(--radius-lg) border border-(--line) bg-(--bg) p-6 shadow-(--shadow-card) sm:p-8">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <Logo size="lg" />
         </div>
         <SignupWizard minPassword={SECURITY_DEFAULTS.passwordMinLength} />
-        {i18nEnabled() && (
-          <div className="mt-4 flex justify-center">
-            <LanguageSwitch locale={resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value)} />
-          </div>
-        )}
       </div>
       {/* ทัวร์ชี้ทีละช่องของหน้าสมัคร (ไม่รับทัวร์ที่ค้างจากบัญชีอื่นในเครื่องนี้) */}
       <StepCoach only="signup" />

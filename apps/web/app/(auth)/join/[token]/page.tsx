@@ -21,11 +21,11 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   if (locale === "en") await loadErrorText();
   const t = createTranslator({ locale, messages: messagesFor(locale), namespace: "join" });
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-(--bg) px-4 py-10">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center bg-(--bg) px-4 py-10">
+      {i18nEnabled() && <LanguageSwitch locale={locale} compact />}
       <div className="w-full max-w-[440px] rounded-(--radius-lg) border border-(--line) bg-(--bg) p-7 shadow-(--shadow-card) sm:p-8">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <Logo size="lg" />
-          {i18nEnabled() && <LanguageSwitch locale={locale} />}
         </div>
         {!invite.ok ? (
           <div className="flex flex-col gap-4 text-center" data-testid="join-invalid">
