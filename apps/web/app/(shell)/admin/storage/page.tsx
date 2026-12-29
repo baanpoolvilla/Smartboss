@@ -54,7 +54,7 @@ export default async function StorageAdminPage() {
   const totalUsed = usages.reduce((s, b) => s + b, 0);
 
   return (
-    <AppScaffold title={tx.raw("k94")} width="max-w-none" backHref="/admin">
+    <AppScaffold title={tx.raw("k94")} width="max-w-none" backHref="/provider">
       <p className="mb-4 text-sm text-(--ink-soft)">{tx.raw("k95")}{" "}
         <span className="font-medium text-(--ink)">{toGB(globalLimit)} GB</span>{" "}
         (env <span className="font-mono text-(--ink)">COMPANY_FILES_ORG_QUOTA_GB</span>{tx.raw("k96")}</p>

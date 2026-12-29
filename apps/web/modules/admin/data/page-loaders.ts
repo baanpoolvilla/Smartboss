@@ -1,4 +1,5 @@
 import "server-only";
+import { canActOnTickets } from "../support-org";
 import { loadScorePeriodReadyAt } from "@/lib/score-period-config";
 import type { TicketUserInfo } from "@/modules/admin/components/issue-reports/issue-ticket-detail-client";
 import { migrateIssueStoreSlice } from "@/modules/report_task/lib/issue-migration";
@@ -350,7 +351,7 @@ async function issueList(session: OrgSession) {
     listAllOrganizations(),
     unreadIssueTicketIds(session.userId).catch(() => new Set<string>()),
   ]);
-  return { rawTickets, organizations, unreadIds };
+  return { rawTickets, organizations, unreadIds, canSeeErrors: canActOnTickets(_gate.access) };
 }
 
 async function issueDetail(session: OrgSession, params: Params) {

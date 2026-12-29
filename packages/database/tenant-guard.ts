@@ -28,7 +28,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "User", "Role", "Department", "Notification", "OrgModule", "SecuritySetting",
   "PerformanceEvent", "PerformanceSetting", "DocumentCounter", "ExampleItem",
   "DayOffQuotaSetting", "EmployeeDayOffQuota", "EmployeeDayOffQuotaDefault", "InternPayment",
-  "WebPushSubscription", "AppInstall", "NotificationPreference", "BillingPayment", "SearchVector",
+  "WebPushSubscription", "AppInstall", "NotificationPreference", "BillingPayment", "SearchVector", "ErrorLog",
   // report_task
   "ReportTask", "ReportTaskCollection", "ReportTaskStore", "ReportBossBrief",
   // chat
@@ -87,6 +87,8 @@ export const DB_RLS_PROTECTED_MODELS = new Set<string>([
   "MoneyPettyTopup", "MoneyPettyHolder",
   // requests — บันทึกคืนเงินยืม (RLS FORCE ใน migration 20261202120000)
   "MoneyRepayment",
+  // สถานที่ของคนงานรายวัน — RLS FORCE ใน migration 20261229100000
+  "DailyWorkerPlace", "DailyWorkerPlaceMember",
 ]);
 
 /**

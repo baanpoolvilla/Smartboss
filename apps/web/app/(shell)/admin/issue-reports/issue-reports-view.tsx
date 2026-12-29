@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOrg } from "@smartboss/auth";
 import { readData } from "@/lib/data-api/read";
-import { Building2, ExternalLink, Mail, Search, UserCheck, type LucideIcon } from "lucide-react";
+import { Building2, ExternalLink, Mail, Search, TriangleAlert, UserCheck, type LucideIcon } from "lucide-react";
 import { Card } from "@smartboss/ui/components/card";
 import { Button } from "@smartboss/ui/components/button";
 import { AppScaffold } from "@/components/module/app-scaffold";
@@ -114,7 +114,7 @@ export async function renderIssueReportsPage(
 
   const data = await readData("admin.issueList");
   if ("redirect" in data) redirect(data.redirect);
-  const { rawTickets, organizations, unreadIds } = data;
+  const { rawTickets, organizations, unreadIds, canSeeErrors } = data;
   // จัดหมวดตามหน้าที่แจ้งมา (โมดูล › เมนู) — คำนวณจาก pageUrl ที่เก็บในตั๋วอยู่แล้ว
   const allTickets = rawTickets.map((t) => {
     const source = classifyIssueSource(t.context.pageUrl, SOURCE_MODULES);
@@ -206,6 +206,13 @@ export async function renderIssueReportsPage(
           ? tx.raw("k4")
           : tx.raw("k5")}
       </p>
+
+      {canSeeErrors && (
+        <Link href="/provider/errors" className="mb-4 inline-flex h-11 items-center gap-2 rounded-(--radius) border border-(--line) bg-(--bg) px-4 text-sm font-semibold text-(--ink) hover:bg-(--bg-soft)">
+          <TriangleAlert className="h-4 w-4 text-(--tone-warn)" aria-hidden />
+          {tx.en ? "Errors customers hit" : "ข้อผิดพลาดที่ลูกค้าเจอ"}
+        </Link>
+      )}
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label={tx.raw("k6")} value={allTickets.length} color="#1B2537" />

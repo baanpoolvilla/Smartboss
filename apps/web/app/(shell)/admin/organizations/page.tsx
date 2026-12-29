@@ -35,7 +35,7 @@ export default async function OrganizationsPage({
     <AppScaffold
       title={tx.raw("k60")}
       width="max-w-none"
-      backHref="/admin"
+      backHref="/provider"
       actions={
         <Link href="/admin/organizations/new">
           <Button className="h-9 gap-1.5 px-3 text-sm">

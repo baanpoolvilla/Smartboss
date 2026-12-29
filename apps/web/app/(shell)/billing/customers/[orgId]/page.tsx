@@ -35,7 +35,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ orgId
   const hours = sub.msLeft === null ? null : Math.floor((sub.msLeft % 86_400_000) / 3_600_000);
 
   return (
-    <AppScaffold title={org.name} hideDefaultActions width="max-w-4xl">
+    <AppScaffold title={org.name} width="max-w-4xl">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
         <Link href="/billing/customers" className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-(--app-strong) hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden />{tx.raw("k117")}</Link>

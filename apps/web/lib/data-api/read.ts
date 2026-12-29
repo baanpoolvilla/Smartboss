@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { requireAuth, requireOrg, type OrgSession } from "@smartboss/auth";
 
+import { currentPage, PAGE_HEADER } from "../current-page";
 import { decode } from "./codec";
 import { apiReadEnabled, INTERNAL_HEADER, internalKey } from "./internal";
 import { loaders, type Loaders } from "./registry";
@@ -43,6 +44,8 @@ const fetchData = cache(async (name: string, query: string, isPublic: boolean): 
         ...forwarded,
         cookie: isPublic ? "" : (await cookies()).toString(),
         [INTERNAL_HEADER]: internalKey(),
+        // ให้บันทึกข้อผิดพลาดฝั่ง API รู้ว่าผู้ใช้อยู่หน้าไหน (lib/error-capture.ts)
+        [PAGE_HEADER]: await currentPage(),
         // เรียกตัวเองในเครื่องเดียวกันไม่ต้องบีบอัด — ปกติ fetch ขอ gzip แล้ว Next บีบให้ เสีย CPU ทั้งบีบและคลายในโปรเซสเดียวกัน
         // ตั้ง DATA_API_URL (API อยู่คนละเครื่อง) ยังบีบอัดตามเดิม
         ...(process.env.DATA_API_URL ? {} : { "accept-encoding": "identity" }),

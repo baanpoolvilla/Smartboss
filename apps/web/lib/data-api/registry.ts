@@ -17,6 +17,7 @@ import { publicLoaders } from "@/modules/public/data/page-loaders";
 import { approvalsLoaders } from "@/modules/approvals/data/page-loaders";
 import { setupLoaders } from "@/app/(shell)/start/setup-data";
 import { dailyWorkerLoaders } from "@/modules/daily_worker/data/page-loaders";
+import { providerLoaders } from "@/modules/provider/data/page-loaders";
 
 type Params = Record<string, string | undefined>;
 
@@ -30,6 +31,6 @@ const authLoaders = Object.fromEntries(
 ) as unknown as { [K in keyof typeof authCalls as `account.call.${K & string}`]: (session: OrgSession, params: Params) => ReturnType<(typeof authCalls)[K]> };
 
 /** ทะเบียนข้อมูลของหน้าเว็บ — ทุกตัวตรวจสิทธิ์ในตัวเอง (TOR แถว 8, 63, 69) */
-export const loaders = { ...maintenanceLoaders, ...requestsLoaders, ...salaryLoaders, ...dailyWorkerLoaders, ...adminLoaders, ...hrLoaders, ...publicLoaders, ...approvalsLoaders, ...adsLoaders, ...accountLoaders, ...companyFilesLoaders, ...welcomeLoaders, ...setupLoaders, ...callLoaders, ...authLoaders } satisfies Record<string, (session: OrgSession, params: Record<string, string | undefined>) => Promise<unknown>>;
+export const loaders = { ...maintenanceLoaders, ...requestsLoaders, ...salaryLoaders, ...dailyWorkerLoaders, ...adminLoaders, ...providerLoaders, ...hrLoaders, ...publicLoaders, ...approvalsLoaders, ...adsLoaders, ...accountLoaders, ...companyFilesLoaders, ...welcomeLoaders, ...setupLoaders, ...callLoaders, ...authLoaders } satisfies Record<string, (session: OrgSession, params: Record<string, string | undefined>) => Promise<unknown>>;
 
 export type Loaders = typeof loaders;

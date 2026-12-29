@@ -1,7 +1,7 @@
 "use client";
 
 import { emailLabel } from "@/lib/no-email";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Fragment, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -54,6 +54,7 @@ import { ActiveModuleProvider } from "./active-module";
 import { WorkerLangToggle } from "@/modules/daily_worker/components/lang-toggle";
 import { useBackToClose, useBackToCloseOnTouch, whenHistorySettled } from "@/lib/back-to-close";
 import { useMoreUiTx } from "@/lib/area-tx/more-ui";
+import { providerManifest } from "@/modules/provider/manifest";
 
 export type { ShellUser };
 
@@ -101,7 +102,12 @@ export function Shell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const activeModule = findActiveModule(modules, pathname);
+  const locale = useLocale();
+  // เมนูผู้ให้บริการ: เห็นเมนู "บริษัททั้งหมด" = ผู้ดูแลสูงสุด · วางไว้หน้าสุดจึงชนะโมดูลเดิมที่ path ยาวเท่ากัน
+  // "ตั๋วของฉัน" ยังอยู่กับเมนูแจ้งบัคเหมือนเดิม
+  const provider =
+    !pathname.startsWith("/admin/issue-reports/mine") && modules.some((m) => m.menus.some((i) => i.path === "/admin/organizations"));
+  const activeModule = findActiveModule(provider ? [providerManifest(locale === "en"), ...modules] : modules, pathname);
   // "อีโมจิที่ใช้ล่าสุด" จำแยกรายบัญชีในเครื่องเดียวกัน (ดู components/emoji-picker.tsx)
   useEffect(() => setEmojiRecentOwner(user.id), [user.id]);
   // เข้าแชทได้ = มีเมนูแชทในโมดูลที่เห็น (รายการโมดูล/เมนูถูกกรองตามสิทธิ์มาแล้ว)

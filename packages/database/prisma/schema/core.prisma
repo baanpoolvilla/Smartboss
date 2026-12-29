@@ -981,3 +981,28 @@ model PlatformSetting {
   @@map("platform_settings")
   @@schema("core")
 }
+
+/// ข้อผิดพลาดของระบบแยกตามบริษัท — ให้ผู้ให้บริการไล่ปัญหาที่ลูกค้าแจ้ง (เก็บ 90 วัน)
+model ErrorLog {
+  id        String   @id @default(uuid())
+  orgId     String?  @map("org_id")
+  userId    String?  @map("user_id")
+  source    String
+  page      String   @default("")
+  name      String   @default("")
+  message   String
+  stack     String   @default("")
+  ref       String?
+  device    String   @default("")
+  /// รวมเรื่องเดียวกันในชั่วโมงเดียวกันเป็นแถวเดียว กันตารางบวมตอนระบบพังรัว ๆ
+  groupKey  String   @map("group_key")
+  count     Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  lastAt    DateTime @default(now()) @map("last_at")
+
+  @@unique([groupKey])
+  @@index([orgId, lastAt])
+  @@index([lastAt])
+  @@map("error_logs")
+  @@schema("core")
+}

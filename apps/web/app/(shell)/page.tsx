@@ -3,13 +3,13 @@ import { ClockEntry } from "@/components/home/clock-entry";
 import { APP_CLOCK_ENABLED } from "@/modules/hr/lib/app-clock";
 import { IntentLink } from "@/components/shell/intent-link";
 import { redirect } from "next/navigation";
-import { getSession } from "@smartboss/auth";
+import { getSession, isSuperAdmin } from "@smartboss/auth";
 import { WORKER_ROLE_CODE } from "@/modules/daily_worker/permissions";
 import { WORKER_MODULE_KEYS, tr } from "@/modules/daily_worker/i18n";
 
 /** หน้าแรกของคนงาน — ลงเวลา (คนงานรายวัน) + แชท & รีพอต เท่านั้น */
 const WORKER_TILE_CODES = ["daily_worker", "chat_report"];
-import { Lock, type LucideIcon } from "lucide-react";
+import { Headset, Lock, type LucideIcon } from "lucide-react";
 import { MODULE_CARDS, PRIMARY_MODULE_CODES, SECONDARY_FIRST_CODES } from "@/lib/modules";
 import { EXTERNAL_APP_GROUPS, appKey, appsInGroup, type ExternalAppGroup } from "@/lib/external-apps";
 import { iconByName } from "@/lib/icons";
@@ -151,6 +151,12 @@ export default async function HomePage() {
   const projectsAt = tiles.findIndex((t) => t.code === PROJECTS_CODE);
   if (projectsAt >= 0) tiles.push(...tiles.splice(projectsAt, 1));
   const hasProjects = projectsAt >= 0;
+
+  // ผู้ให้บริการ (ผู้ดูแลสูงสุดของระบบเท่านั้น) — รวมเรื่องของลูกค้าทุกบริษัท ต่อท้ายโปรเจกต์ (28/12/2569)
+  if (homeSession && isSuperAdmin(homeSession)) {
+    const name = tx.en ? "Provider" : "ผู้ให้บริการ";
+    tiles.push({ code: "provider", name, description: name, icon: Headset, color: "var(--tone-info)", colorBg: "color-mix(in srgb, var(--tone-info) 14%, var(--bg))", href: "/provider" });
+  }
 
   // ฝั่งซ้าย = โมดูลหลัก เรียงตามลำดับที่ตั้งไว้ (ไม่ใช่ลำดับใน tiles)
   const byCode = new Map(tiles.map((t) => [t.code, t]));

@@ -1,6 +1,11 @@
 import "server-only";
 import { cookies } from "next/headers";
 
+/** ตัวบันทึกข้อผิดพลาด — instrumentation-node เป็นคนใส่ให้ ไฟล์นี้จึงไม่ต้องผูกกับชั้นฐานข้อมูล (modules/data-api/coverage) */
+function recordInRequest(entry: { source: "hr"; name: string; message: string }, error: unknown): void {
+  (globalThis as { __sbRecordError?: (e: typeof entry, err: unknown) => void }).__sbRecordError?.(entry, error);
+}
+
 /**
  * เรียก workforce API จากฝั่งเซิร์ฟเวอร์ของ Next.js
  *
@@ -90,7 +95,9 @@ export async function wfFetch<T>(path: string, options: FetchOptions = {}): Prom
       cache: "no-store",
     });
   } catch (error) {
-    throw new WorkforceUnavailableError(error);
+    const down = new WorkforceUnavailableError(error);
+    recordInRequest({ source: "hr", name: down.name, message: `ติดต่อระบบบุคคลไม่ได้ (${method} ${path.split("?")[0]}): ${error instanceof Error ? error.message : error}` }, down);
+    throw down;
   }
 
   const text = await response.text();
@@ -98,7 +105,7 @@ export async function wfFetch<T>(path: string, options: FetchOptions = {}): Prom
 
   if (!response.ok) {
     const problem = parsed as ProblemDetail | null;
-    throw new WorkforceError(
+    const failed = new WorkforceError(
       problem ?? {
         type: "about:blank",
         title: `HTTP ${response.status}`,
@@ -106,6 +113,11 @@ export async function wfFetch<T>(path: string, options: FetchOptions = {}): Prom
         code: "UNKNOWN",
       }
     );
+    // 4xx คือคำตอบปกติของกติกา (ไม่มีสิทธิ์ กรอกไม่ครบ) — บันทึกเฉพาะที่ระบบบุคคลพังเอง
+    if (response.status >= 500) {
+      recordInRequest({ source: "hr", name: "WorkforceError", message: `ระบบบุคคลตอบ ${response.status} (${method} ${path.split("?")[0]}): ${problem?.title ?? ""}` }, failed);
+    }
+    throw failed;
   }
 
   return parsed as T;

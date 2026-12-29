@@ -8,6 +8,7 @@ import { moduleRegistry } from "@/module-registry";
 import { IssueTicketDetailClient } from "@/modules/admin/components/issue-reports/issue-ticket-detail-client";
 import { MarkReadOnView } from "@/modules/notifications/mark-read-on-view";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { TicketErrors } from "@/modules/provider/ticket-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default async function AdminIssueTicketDetailPage({
         sourceLabel={sourceLabel}
         pageLink={pageLink}
       />
+      {canActOnTickets(access) && <TicketErrors orgId={orgId} userId={ticket.reporterId} at={ticket.createdAt} en={tx.en} />}
     </AppScaffold>
   );
 }

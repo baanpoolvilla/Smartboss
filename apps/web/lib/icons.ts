@@ -23,6 +23,7 @@ import {
   Folder,
   HardDrive,
   HardHat,
+  Headset,
   History,
   Home,
   IdCard,
@@ -63,6 +64,7 @@ import {
  */
 const ICONS: Record<string, LucideIcon> = {
   Award,
+  Headset,
   BookOpen,
   HandCoins,
   Bell,

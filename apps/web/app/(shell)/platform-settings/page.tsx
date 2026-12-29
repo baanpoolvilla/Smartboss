@@ -100,7 +100,7 @@ export default async function PlatformSettingsPage({ searchParams }: { searchPar
   const isBilling = (d: (typeof SETTING_DEFS)[number]) => d.key.startsWith("BILLING_") || d.key === "TRIAL_MODULES";
 
   return (
-    <AppScaffold title={tx.raw("k198")} hideDefaultActions>
+    <AppScaffold title={tx.raw("k198")}>
       <form action={savePlatformSettingsAction} className="flex max-w-2xl flex-col gap-4">
         {msg && <p role="status" className="rounded-(--radius) border border-(--line) bg-(--bg-soft) p-3 text-sm">{msg.slice(0, 300)}</p>}
         <p className="text-sm text-(--ink-soft)">{tx.raw("k199")}</p>

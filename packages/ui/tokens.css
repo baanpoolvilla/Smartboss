@@ -143,3 +143,10 @@
   /* Card ของ ChangYai ใช้เส้นขอบ ไม่ใช้เงา */
   --shadow-card: none;
 }
+
+/* ผู้ให้บริการ — ใช้โทนน้ำเงินจากโทเคนเดิม จึงตามธีมมืด/สว่างเอง */
+[data-app="provider"] {
+  --app: var(--tone-info);
+  --app-strong: var(--tone-info);
+  --app-soft: color-mix(in srgb, var(--tone-info) 14%, transparent);
+}

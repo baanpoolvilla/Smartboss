@@ -31,7 +31,7 @@ export default async function BillingReviewPage() {
   const missing = sellerMissing(sellerInfo());
 
   return (
-    <AppScaffold title={tx.raw("k165")} hideDefaultActions width="max-w-4xl">
+    <AppScaffold title={tx.raw("k165")} width="max-w-4xl">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
         {missing.length > 0 && (
           <p role="alert" className="rounded-(--radius) border border-amber-300 bg-amber-50 p-3.5 text-sm text-(--tone-warn)">{tx.raw("k166")}{missing.join(", ")}{tx.raw("k167")}{" "}

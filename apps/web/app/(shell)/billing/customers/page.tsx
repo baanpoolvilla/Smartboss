@@ -51,7 +51,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const revenue = all.reduce((a, c) => a + c.totalPaid, 0);
 
   return (
-    <AppScaffold title={tx.raw("k145")} hideDefaultActions width="max-w-5xl">
+    <AppScaffold title={tx.raw("k145")} width="max-w-5xl">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
