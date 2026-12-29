@@ -1,4 +1,5 @@
 import { readData } from "@/lib/data-api/read";
+import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, Fingerprint, Smartphone } from "lucide-react";
@@ -14,6 +15,8 @@ import { TickPresent } from "@/modules/daily_worker/components/tick-present";
 import { tickTimes } from "@/modules/daily_worker/lib/tick";
 import { TimeEditFix } from "@/modules/daily_worker/components/time-edit-fix";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { PlaceBar, PlaceHeading } from "@/modules/daily_worker/components/place-bar";
+import { groupByPlace, inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
 
 export const dynamic = "force-dynamic";
 
@@ -46,25 +49,36 @@ function shiftDate(date: string, delta: number) {
  * แก้เวลาเข้า/ออกได้จากหน้านี้เลยพร้อมเหตุผล (ไปหน้างานมา สแกนไม่ทัน)
  * สถานะตามกติกาของคนงาน (19/10/2569): เข้าหลังเวลาเข้ากะ = สาย หักตามนาที · ไม่ลงออก = ขาด
  */
-export default async function DailyWorkersTodayPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+export default async function DailyWorkersTodayPage({ searchParams }: { searchParams: Promise<{ date?: string; place?: string }> }) {
   const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
 
-  const { date: raw } = await searchParams;
+  const { date: raw, place: rawPlace } = await searchParams;
   const today = bangkokToday();
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw <= today ? raw : today;
 
   const d = new Date(`${date}T12:00:00+07:00`);
   const title = `${tx.label(WD[d.getUTCDay()])} ${Number(date.slice(8))} ${tx.label(MONTHS[Number(date.slice(5, 7)) - 1])} ${Number(date.slice(0, 4)) + (tx.en ? 0 : 543)}`;  const _data = await readData("dw.today", { raw });
   if ("redirect" in _data) redirect(_data.redirect as string);
-  const { data, noScanner } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { data, noScanner, places } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   const canFix = hasPermission(session, DW_PERMS.override);
-  const count = (s: string) => data?.rows.filter((r) => r.status === s).length ?? 0;
+  const picked = pickPlace(places, rawPlace);
+  const empOf = (r: { employmentId?: string | null }) => r.employmentId;
+  const rows = inPlace(places, data?.rows ?? [], empOf, picked);
+  const count = (s: string) => rows.filter((r) => r.status === s).length;
+  const placeQuery = picked ? `&place=${picked}` : "";
+  /** สรุปสั้น ๆ ของแต่ละกลุ่ม — เฉพาะสถานะที่มีคน */
+  const noteOf = (list: typeof rows) =>
+    ([["m", "มา"], ["s", "สาย"], ["x", "ขาด"], ["w", "ยังไม่มา"], ["n", "ไม่มา"]] as const)
+      .map(([code, label]) => [tx.label(label), list.filter((r) => r.status === code).length] as const)
+      .filter(([, n]) => n > 0)
+      .map(([label, n]) => `${label} ${n}`)
+      .join(" · ");
 
   const now = new Date();
-  const tickable = canFix && noScanner && data ? data.rows.flatMap((r) => {
+  const tickable = canFix && noScanner && data ? rows.flatMap((r) => {
     const t = tickTimes(r, date, now);
     return t ? [{ employmentId: r.employmentId!, name: r.name, note: t.outAt ? `${t.inAt}–${t.outAt}` : tx("k173", { p0: String(t.inAt) }) }] : [];
   }) : [];
@@ -74,7 +88,7 @@ export default async function DailyWorkersTodayPage({ searchParams }: { searchPa
       <WorkerTabs active="today" />
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2">
-          <Link href={`?date=${shiftDate(date, -1)}`} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label={tx.raw("k174")}>
+          <Link href={`?date=${shiftDate(date, -1)}${placeQuery}`} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label={tx.raw("k174")}>
             <ChevronLeft className="h-4 w-4" />
           </Link>
           <div className="flex flex-1 items-center justify-center gap-2 rounded-full border border-(--line) bg-(--bg) py-2 text-sm font-semibold">
@@ -82,7 +96,7 @@ export default async function DailyWorkersTodayPage({ searchParams }: { searchPa
             {date === today && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{tx.raw("k129")}</span>}
           </div>
           {date < today ? (
-            <Link href={`?date=${shiftDate(date, 1)}`} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label={tx.raw("k175")}>
+            <Link href={`?date=${shiftDate(date, 1)}${placeQuery}`} className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)" aria-label={tx.raw("k175")}>
               <ChevronRight className="h-4 w-4" />
             </Link>
           ) : (
@@ -96,17 +110,25 @@ export default async function DailyWorkersTodayPage({ searchParams }: { searchPa
           <div className="rounded-2xl border border-(--line) bg-(--bg) p-6 text-sm text-(--ink-soft)">{tx.raw("k176")}</div>
         ) : (
           <>
-          {canFix && noScanner && <TickPresent key={date} date={date} people={tickable} />}
+          <PlaceBar places={places} rows={data.rows} empOf={empOf} selected={picked} href={(p) => `?date=${date}${p ? `&place=${p}` : ""}`} canManage={hasPermission(session, DW_PERMS.manage)} />
+          {canFix && noScanner && <TickPresent key={`${date}:${picked}`} date={date} people={tickable} />}
           <div className="rounded-2xl border border-(--line) bg-(--bg) p-4">
             <div className="mb-3">
-              <b>{tx.raw("k177")}{data.rows.length}{tx.raw("k60")}</b>
+              <b>{tx.raw("k177")}{rows.length}{tx.raw("k60")}</b>
               <p className="text-xs text-(--ink-soft)">{tx.raw("k151")}{count("m")}{tx.raw("k178")}{count("s")}{tx.raw("k153")}{count("x")} · {date === today ? tx("k179", { p0: String(count("w")) }) : ""}{tx.raw("k180")}{count("n")}{tx.raw("k181")}{" "}
                 {count("o") + count("l") + count("r")}
 
               </p>
             </div>
             <ul className="flex flex-col gap-2">
-              {data.rows.map((r) => {
+              {groupByPlace(places, rows, empOf).map((g) => (
+                <Fragment key={g.id ?? "all"}>
+                  {g.id && (
+                    <li>
+                      <PlaceHeading name={g.name} count={g.rows.length} note={noteOf(g.rows)} />
+                    </li>
+                  )}
+                  {g.rows.map((r) => {
                 // วันหยุดพิเศษบริษัท (รวมคนงาน) — ป้ายของตัวเอง แทน "หยุดตามกะ"
                 const st = r.cell?.special ? { ...STATUS.r!, text: tx("k182", { p0: String(r.cell.special) }) } : STATUS[r.status]!;
                 const fixable = canFix && !!r.employmentId && !["o", "l", "r", "ns", "none"].includes(r.status);
@@ -166,7 +188,10 @@ export default async function DailyWorkersTodayPage({ searchParams }: { searchPa
                     )}
                   </li>
                 );
-              })}
+                  })}
+                </Fragment>
+              ))}
+              {picked && data.rows.length > 0 && rows.length === 0 && <li className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("k252")}</li>}
               {data.rows.length === 0 && (
                 <li className="py-6 text-center text-sm text-(--ink-soft)">{tx.raw("k198")}{hasPermission(session, ADMIN_PERMS.moduleManage) && (
                     <span className="mt-1 block">{tx.raw("k199")}{" "}

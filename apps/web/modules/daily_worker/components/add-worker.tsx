@@ -17,6 +17,9 @@ const OWN = "own";
 
 export interface AddWorkerProps {
   departments: { id: string; name: string }[];
+  places: { id: string; name: string }[];
+  /** สถานที่ที่กำลังดูอยู่ — เลือกไว้ให้เลย */
+  placeId: string;
   shifts: { id: string; name: string; start: number; end: number }[];
   today: string;
   canPay: boolean;
@@ -98,11 +101,12 @@ export function AddWorker(props: AddWorkerProps) {
   );
 }
 
-function Form({ id, departments, shifts, today, canPay, onSaved }: AddWorkerProps & { id: string; onSaved: (employmentId: string, name: string) => void }) {
+function Form({ id, places, placeId: initialPlace, departments, shifts, today, canPay, onSaved }: AddWorkerProps & { id: string; onSaved: (employmentId: string, name: string) => void }) {
   const tx = usePayUiTx();
   const [firstName, setFirst] = useState("");
   const [lastName, setLast] = useState("");
   const [departmentId, setDept] = useState("");
+  const [placeId, setPlace] = useState(initialPlace);
   const [shift, setShift] = useState(shifts[0]?.id ?? OWN);
   const [from, setFrom] = useState("08:00");
   const [to, setTo] = useState("17:00");
@@ -122,6 +126,7 @@ function Form({ id, departments, shifts, today, canPay, onSaved }: AddWorkerProp
         firstName,
         lastName,
         departmentId: departmentId || null,
+        placeId: placeId || null,
         startsOn,
         chat,
         week: Array<string>(7).fill(shift === OWN ? `t:${from}-${to}` : shift),
@@ -150,6 +155,17 @@ function Form({ id, departments, shifts, today, canPay, onSaved }: AddWorkerProp
         <label className="flex flex-col gap-1">{tx.raw("k253")}<input data-testid="worker-last" maxLength={100} value={lastName} onChange={(e) => setLast(e.target.value)} className={field} />
         </label>
       </div>
+      {places.length > 0 && (
+        <label className="flex flex-col gap-1">{tx.raw("k503")}<select data-testid="worker-place" value={placeId} onChange={(e) => setPlace(e.target.value)} className={field}>
+            <option value="">{tx.raw("k519")}</option>
+            {places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="flex flex-col gap-1">{tx.raw("k254")}<select data-testid="worker-dept" value={departmentId} onChange={(e) => setDept(e.target.value)} className={field}>
           <option value="">{tx.raw("k255")}</option>
           {departments.map((d) => (

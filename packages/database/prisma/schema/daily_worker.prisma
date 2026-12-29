@@ -107,3 +107,28 @@ model DailyWorkerAuditEvent {
   @@map("audit_events")
   @@schema("daily_worker")
 }
+
+/// สถานที่ของคนงาน — ใช้จัดกลุ่มรายชื่อเท่านั้น · ลบ = archivedAt
+model DailyWorkerPlace {
+  id         String    @id @default(uuid())
+  orgId      String    @map("org_id")
+  name       String
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  @@unique([orgId, id])
+  @@map("places")
+  @@schema("daily_worker")
+}
+
+/// คนงานคนนี้อยู่ที่ไหน (employmentId = workforce.employments.id) · placeId ว่าง = ยังไม่ได้เลือก
+model DailyWorkerPlaceMember {
+  orgId        String   @map("org_id")
+  employmentId String   @map("employment_id")
+  placeId      String?  @map("place_id")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@id([orgId, employmentId])
+  @@map("worker_places")
+  @@schema("daily_worker")
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
@@ -10,6 +10,8 @@ import { assignShiftAction, deleteOtAction, saveOtAction, setDaysOffAction } fro
 import { baht, hoursLabel, minutesToHm, monthCounts, otMinutes, shiftLabel, shiftMonth, shiftOnDate, WEEKDAY_SHORT, type DayCell, type MonthData, type WorkerMonth } from "../lib/types";
 import { TimeEditFix } from "./time-edit-fix";
 import { TodayBar } from "./today-bar";
+import { PlaceRow } from "./place-bar";
+import { groupByPlace, NO_PLACES, type Places } from "../lib/places";
 import type { OtListRow } from "../lib/ot-list";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 import type { AreaTx } from "@/lib/area-tx/core";
@@ -60,7 +62,7 @@ function describe(tx: AreaTx, c: DayCell | undefined): string {
   return parts.join(" · ") || tx.raw("k326");
 }
 
-export function WorkerRoster({ data, canManage, canOverride, otList }: { data: MonthData; canManage: boolean; canOverride: boolean; otList: OtListRow[] | null }) {
+export function WorkerRoster({ data, canManage, canOverride, otList, places = NO_PLACES, place = "" }: { data: MonthData; canManage: boolean; canOverride: boolean; otList: OtListRow[] | null; places?: Places; place?: string }) {
   const tx = usePayUiTx();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -193,11 +195,11 @@ export function WorkerRoster({ data, canManage, canOverride, otList }: { data: M
       <div className="rounded-2xl border border-(--line) bg-(--bg) overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-(--line) px-4 py-3">
           <div className="flex items-center gap-1">
-            <Link href={`?month=${shiftMonth(data.month, -1)}`} className="rounded-full p-1.5 hover:bg-(--bg-soft)" aria-label={tx.raw("k359")}>
+            <Link href={`?month=${shiftMonth(data.month, -1)}${place ? `&place=${place}` : ""}`} className="rounded-full p-1.5 hover:bg-(--bg-soft)" aria-label={tx.raw("k359")}>
               <ChevronLeft className="h-4 w-4" />
             </Link>
             <b className="min-w-32 text-center">{monthLabel(tx, data.month)}</b>
-            <Link href={`?month=${shiftMonth(data.month, 1)}`} className="rounded-full p-1.5 hover:bg-(--bg-soft)" aria-label={tx.raw("k360")}>
+            <Link href={`?month=${shiftMonth(data.month, 1)}${place ? `&place=${place}` : ""}`} className="rounded-full p-1.5 hover:bg-(--bg-soft)" aria-label={tx.raw("k360")}>
               <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
@@ -277,7 +279,10 @@ export function WorkerRoster({ data, canManage, canOverride, otList }: { data: M
               </tr>
             </thead>
             <tbody>
-              {visible.map((w) => {
+              {groupByPlace(places, visible, (x) => x.employmentId).map((g) => (
+                <Fragment key={g.id ?? "all"}>
+                  {g.id && g.rows.length > 0 && <PlaceRow name={g.name} count={g.rows.length} colSpan={data.days + 3} />}
+                  {g.rows.map((w) => {
                 const offWeek = weekStart ? days.filter((d) => d >= weekStart && d < weekStart + 7 && w.cells[d]?.s === "o").length : 0;
                 return (
                   <tr key={w.userId}>
@@ -393,7 +398,9 @@ export function WorkerRoster({ data, canManage, canOverride, otList }: { data: M
                     })()}
                   </tr>
                 );
-              })}
+                  })}
+                </Fragment>
+              ))}
               {visible.length === 0 && (
                 <tr>
                   <td colSpan={data.days + 3} className="px-4 py-8 text-center text-sm text-(--ink-soft)">

@@ -1,3 +1,4 @@
+import { inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
 import { readData } from "@/lib/data-api/read";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -23,7 +24,7 @@ const thMonth = (tx: AreaTx, m: string) => `${tx.label(MONTHS[Number(m.slice(5, 
  *   ?month=  สรุปทั้งเดือนทุกคน + รายวันของแต่ละคนหน้าละคน (&employment= เฉพาะคนเดียว)
  * อยู่นอกกลุ่ม (shell) ให้ไม่มีเมนูแอปติดตอนพิมพ์ · ตัวเลขทั้งหมดมาจาก loadMoney ตัวเดียวกับหน้าจ่ายเงิน
  */
-export default async function PayReportPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; employment?: string }> }) {
+export default async function PayReportPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; employment?: string; place?: string }> }) {
   const tx = await getAreaTx("pay-page");
 
   const sp = await searchParams;
@@ -34,9 +35,14 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
   const generatedAt = new Intl.DateTimeFormat(tx.en ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date());
   const r2 = (n: number) => Math.round(n * 100) / 100;  const _data = await readData("dw.payReport", { ...sp });
   if ("redirect" in _data) redirect(_data.redirect as string);
-  const { res, unlinked } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { res, unlinked: allUnlinked, places } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   let rows = [...res.money.values()];
+  // เลือกสถานที่มาจากหน้าจ่ายเงิน = เอกสารมีเฉพาะคนของที่นั้น และบอกชื่อที่หัวเอกสาร
+  const picked = sp.employment ? "" : pickPlace(places, sp.place);
+  rows = inPlace(places, rows, (r) => r.worker.employmentId, picked);
+  const unlinked = picked && picked !== "none" ? [] : allUnlinked;
+  const placeName = picked === "none" ? tx.raw("k251") : places.places.find((p) => p.id === picked)?.name;
   if (sp.employment) rows = rows.filter((r) => r.worker.employmentId === sp.employment);
 
   return (
@@ -52,7 +58,7 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
       `}</style>
       <div className="border-b border-(--line) bg-(--bg) print:hidden">
         <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-3 px-4 py-3">
-          <Link href={monthMode ? `/daily-workers/pay?month=${month}` : `/daily-workers/pay?date=${date}`} className="text-sm text-(--ink-soft) hover:text-(--ink)">{tx.raw("k1")}</Link>
+          <Link href={`/daily-workers/pay?${monthMode ? `month=${month}` : `date=${date}`}${picked ? `&place=${picked}` : ""}`} className="text-sm text-(--ink-soft) hover:text-(--ink)">{tx.raw("k1")}</Link>
           <span className="ml-auto" />
           <PrintButton />
         </div>
@@ -61,7 +67,7 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
       <main data-paper className="doc mx-auto my-6 max-w-[210mm] bg-white px-6 py-8 text-black shadow print:m-0 print:max-w-none print:p-0 print:shadow-none sm:px-10">
         {monthMode ? (
           <>
-            <h1 className="text-lg font-bold">{tx.raw("k2")}{thMonth(tx, month)}</h1>
+            <h1 className="text-lg font-bold">{tx.raw("k2")}{thMonth(tx, month)}{placeName ? ` · ${placeName}` : ""}</h1>
             <p className="mb-4 text-xs text-neutral-600">{tx.raw("k3")}{generatedAt}{tx.raw("k4")}{thDay(tx, res.data.today.startsWith(month) ? res.data.today : `${month}-${String(res.data.days).padStart(2, "0")}`)}
             </p>
             <table>
@@ -143,7 +149,7 @@ export default async function PayReportPage({ searchParams }: { searchParams: Pr
           </>
         ) : (
           <>
-            <h1 className="text-lg font-bold">{tx.raw("k24")}{thDay(tx, date)}</h1>
+            <h1 className="text-lg font-bold">{tx.raw("k24")}{thDay(tx, date)}{placeName ? ` · ${placeName}` : ""}</h1>
             <p className="mb-4 text-xs text-neutral-600">{tx.raw("k3")}{generatedAt}</p>
             <table>
               <thead>

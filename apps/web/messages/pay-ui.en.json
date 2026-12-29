@@ -487,6 +487,27 @@
     "k485": "No matching term",
     "k486": "Example: ",
     "k487": "Frequently asked questions",
-    "k488": "No matching question"
+    "k488": "No matching question",
+    "k500": "All",
+    "k501": "No place yet",
+    "k502": "Manage places",
+    "k503": "Place",
+    "k504": "{p0} people",
+    "k505": "New place name",
+    "k506": "Add",
+    "k507": "Rename",
+    "k508": "Delete",
+    "k509": "Confirm delete",
+    "k510": "Deleting a place keeps the workers. They move to \"No place yet\".",
+    "k511": "Who is at {p0}",
+    "k512": "Tick to add, untick to remove",
+    "k513": "Now at {p0}",
+    "k514": "Save",
+    "k515": "Cancel",
+    "k516": "Saved",
+    "k517": "No places yet. Type a name, for example Pattaya, and press Add.",
+    "k518": "No workers yet",
+    "k519": "Not set",
+    "k520": "Nobody in this group"
   }
 }

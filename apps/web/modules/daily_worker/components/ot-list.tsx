@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import Link from "next/link";
 import { FileText, X } from "lucide-react";
 
 import { StatusChip } from "@/modules/requests/components/ui";
 import { baht, thaiDate } from "@/modules/requests/lib/types";
 import type { OtListRow } from "../lib/ot-list";
+import { PlaceHeading, PlaceRow } from "./place-bar";
+import { groupByPlace, NO_PLACES, type Places } from "../lib/places";
 import { hoursLabel } from "../lib/types";
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
 
 const money = (n: number | null) => (n === null ? "—" : baht(n));
 
 /** รายการ OT ของเดือน — กดที่แถวดูรายละเอียดได้ในหน้านี้เลย ไม่ต้องมีสิทธิ์เบิกจ่าย */
-export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; month: string; canOpen: boolean }) {
+export function OtList({ rows, month, canOpen, places = NO_PLACES }: { rows: OtListRow[] | null; month: string; canOpen: boolean; places?: Places }) {
   const tx = usePayUiTx();
   const [open, setOpen] = useState<OtListRow | null>(null);
   return (
@@ -26,7 +28,14 @@ export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; mon
       ) : (
         <>
         <ul className="flex flex-col gap-2 md:hidden">
-          {rows.map((r) => (
+          {groupByPlace(places, rows, (x) => x.employmentId).map((g) => (
+            <Fragment key={g.id ?? "all"}>
+              {g.id && (
+                <li>
+                  <PlaceHeading name={g.name} count={new Set(g.rows.map((x) => x.name)).size} />
+                </li>
+              )}
+              {g.rows.map((r) => (
             <li key={r.key}>
               <button type="button" onClick={() => setOpen(r)} className="flex w-full flex-col gap-1.5 rounded-2xl border border-(--line) bg-(--bg) p-3 text-left active:bg-(--bg-soft)">
                 <span className="flex items-start justify-between gap-3">
@@ -46,6 +55,8 @@ export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; mon
                 </span>
               </button>
             </li>
+              ))}
+            </Fragment>
           ))}
         </ul>
         <div className="hidden overflow-x-auto rounded-2xl border border-(--line) bg-(--bg) md:block">
@@ -60,7 +71,10 @@ export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; mon
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {groupByPlace(places, rows, (x) => x.employmentId).map((g) => (
+                <Fragment key={g.id ?? "all"}>
+                  {g.id && <PlaceRow name={g.name} count={new Set(g.rows.map((x) => x.name)).size} colSpan={7} />}
+                  {g.rows.map((r) => (
                 <tr key={r.key} onClick={() => setOpen(r)} className="cursor-pointer border-t border-(--line) align-top hover:bg-(--bg-soft)">
                   <td className="whitespace-nowrap px-3 py-2">{thaiDate(r.date, tx.en)}</td>
                   <td className="px-3 py-2 font-medium">
@@ -80,6 +94,8 @@ export function OtList({ rows, month, canOpen }: { rows: OtListRow[] | null; mon
                   <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{money(r.amount)}</td>
                   <td className="whitespace-nowrap px-3 py-2"><StatusChip info={r.status} /></td>
                 </tr>
+                  ))}
+                </Fragment>
               ))}
             </tbody>
           </table>

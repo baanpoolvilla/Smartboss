@@ -14,6 +14,7 @@ export const AUDIT_LABEL: Record<string, { text: string; cls: string }> = {
   ot_delete: { text: "ลบ OT", cls: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200" },
   override: { text: "แก้เป็นมา", cls: "bg-(--bg-soft) text-(--ink-soft)" },
   override_remove: { text: "ยกเลิกแก้เป็นมา", cls: "bg-(--bg-soft) text-(--ink-soft)" },
+  place: { text: "สถานที่", cls: "bg-(--bg-soft) text-(--ink-soft)" },
   worker_add: { text: "เพิ่มคนงาน", cls: "bg-(--bg-soft) text-(--ink-soft)" },
   worker_left: { text: "เลิกจ้าง", cls: "bg-(--tone-danger)/12 text-(--tone-danger)" },
   finger: { text: "ลงลายนิ้วมือ", cls: "bg-(--bg-soft) text-(--ink-soft)" },

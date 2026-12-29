@@ -18,6 +18,8 @@ import { loadUnlinkedWorkers } from "@/modules/daily_worker/lib/unlinked-pay";
 import { readAudit } from "@/modules/daily_worker/lib/db";
 import { shiftMonth } from "@/modules/daily_worker/lib/types";
 import { DW_PERMS } from "@/modules/daily_worker/permissions";
+import { loadPlaces } from "@/modules/daily_worker/lib/places-db";
+import { inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
 import { loadMonth } from "@/modules/daily_worker/lib/data";
 import { syncUserToWorkforce } from "@/modules/admin/data/user-guards";
 import { redirect } from "next/navigation";
@@ -89,7 +91,7 @@ async function home(session: OrgSession, params: Params) {
         return null;
       })
     : null;
-  return { data, departments, otList };
+  return { data, departments, otList, places: await loadPlaces(session.orgId) };
 }
 
 async function payLog(session: OrgSession, params: Params) {
@@ -126,7 +128,7 @@ async function pay(session: OrgSession, params: Params) {
         return "error" as const;
       })
     : null;
-  return { res, unlinked };
+  return { res, unlinked, places: await loadPlaces(session.orgId) };
 }
 
 async function paySettings(session: OrgSession, params: Params) {
@@ -160,7 +162,7 @@ async function today(session: OrgSession, params: Params) {
   }
   // ยังไม่มีเครื่องสแกน = หัวหน้าติ๊กคนที่มาแทนได้
   const noScanner = await scanners(session.orgId).then((d) => d.length === 0, () => false);
-  return { data, noScanner };
+  return { data, noScanner, places: await loadPlaces(session.orgId) };
 }
 
 async function worker(session: OrgSession, params: Params) {
@@ -179,7 +181,7 @@ async function worker(session: OrgSession, params: Params) {
     limit: 300,
   }).catch(() => []);
   const panel = await workerPanel(session.orgId, employmentId).catch(() => null);
-  return { res, m, audit, panel };
+  return { res, m, audit, panel, places: await loadPlaces(session.orgId) };
 }
 
 async function payOt(session: OrgSession, params: Params) {
@@ -209,7 +211,10 @@ async function payOt(session: OrgSession, params: Params) {
   ).filter((r) => canSee(r, viewer) && canSeePay(privacy, r));
   const settings = await loadSettings(orgId);
   // ข้อมูลของใบที่เลือกเปิดดู (อัตราคนงาน · รายชื่อคนงานให้ผูก · บันทึกการสแกน · % OT ของบริษัท)
-  const selectedRow = all.find((r) => r.id === sp.id) ?? all.filter((r) => r.status === "pending")[0] ?? null;
+  // ต้องเลือกใบเดียวกับที่หน้าแสดง: หน้ากรองตามสถานที่ก่อนหยิบใบแรก — ไม่งั้นค่าแรง/บันทึกสแกนเป็นของอีกคน
+  const places = await loadPlaces(orgId);
+  const waitingShown = inPlace(places, all.filter((r) => r.status === "pending"), (r) => r.employmentId, pickPlace(places, sp.place));
+  const selectedRow = all.find((r) => r.id === sp.id) ?? waitingShown[0] ?? null;
   let detail = null as null | { rate: Awaited<ReturnType<typeof workerRateOn>> | null; workers: { id: string; name: string; badge: string; sub: string; keywords: string }[]; note: Awaited<ReturnType<typeof otScanNote>>; companyOtPercent: Awaited<ReturnType<typeof workerCompanyOtPercent>> };
   if (selectedRow) {
     const r = selectedRow;
@@ -227,7 +232,7 @@ async function payOt(session: OrgSession, params: Params) {
     const note = await otScanNote(session.orgId, r);
     detail = { rate, workers, note, companyOtPercent: unlinked ? await workerCompanyOtPercent(session.orgId) : 0 };
   }
-  return { detail, viewer, all, settings };
+  return { detail, viewer, all, settings, places };
 }
 
 async function payReport(session: OrgSession, params: Params) {
@@ -240,7 +245,17 @@ async function payReport(session: OrgSession, params: Params) {
   const res = await loadMoney(session.orgId, month);
   // คนที่ยังไม่มีในระบบ — เฉพาะเอกสารทั้งเดือนของทุกคน
   const unlinked = monthMode && !sp.employment ? ((await loadUnlinkedWorkers(session, month)) ?? []) : [];
-  return { res, unlinked };
+  return { res, unlinked, places: await loadPlaces(session.orgId) };
+}
+
+async function places(session: OrgSession) {
+  if (!hasPermission(session, DW_PERMS.manage)) return { redirect: "/daily-workers/today" };
+  const data = await loadMonth(session.orgId, bangkokToday().slice(0, 7)).catch((error: unknown) => {
+    console.error("[daily-workers/places] load failed", error);
+    return null;
+  });
+  const workers = data?.workers.filter((w) => w.employmentId && !w.leftOn).map((w) => ({ employmentId: w.employmentId!, name: w.name })) ?? null;
+  return { places: data ? await loadPlaces(session.orgId) : null, workers };
 }
 
 export const dailyWorkerLoaders = {
@@ -254,4 +269,5 @@ export const dailyWorkerLoaders = {
   "dw.home": home,
   "dw.me": me,
   "dw.clock": clock,
+  "dw.places": places,
 };

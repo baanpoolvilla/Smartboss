@@ -1312,5 +1312,9 @@
   "ยังขาดหัวข้อ: {0}": "Missing headings: {0}",
   "ยังไม่ได้ใส่สี 🔴🟡🟢 หน้าหัวข้อ: {0}": "No 🔴🟡🟢 colour before these headings: {0}",
   "ยังไม่มีรายละเอียดใต้หัวข้อ: {0}": "No details under these headings: {0}",
-  "สลิปนี้คล้ายกับสลิปที่ใช้จ่ายใน {0} (ยอดและวันเดียวกัน เลขอ้างอิงต่างกันนิดเดียว) — ถ้าแน่ใจว่าเป็นคนละรายการ กดยืนยัน": "This slip looks like one used to pay in {0} (same amount and date, reference differs slightly). If you are sure it is a different payment, press confirm."
+  "สลิปนี้คล้ายกับสลิปที่ใช้จ่ายใน {0} (ยอดและวันเดียวกัน เลขอ้างอิงต่างกันนิดเดียว) — ถ้าแน่ใจว่าเป็นคนละรายการ กดยืนยัน": "This slip looks like one used to pay in {0} (same amount and date, reference differs slightly). If you are sure it is a different payment, press confirm.",
+  "สถานที่นี้ถูกลบไปแล้ว ลองโหลดหน้าใหม่": "This place was deleted. Reload the page.",
+  "มีสถานที่ชื่อนี้อยู่แล้ว": "A place with this name already exists",
+  "ใส่ชื่อสถานที่": "Enter a place name",
+  "ไม่พบคนงานคนนี้ ลองโหลดหน้าใหม่": "Worker not found. Reload the page."
 }

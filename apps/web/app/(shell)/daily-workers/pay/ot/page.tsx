@@ -2,6 +2,9 @@ import { enOtScanNote } from "../../../requests/en-ot-scan";
 import { ceoTitle } from "@/lib/data-api/remote";
 import { readData } from "@/lib/data-api/read";
 import { requireOrg } from "@smartboss/auth";
+import { Fragment } from "react";
+import { PlaceBar, PlaceHeading } from "@/modules/daily_worker/components/place-bar";
+import { groupByPlace, inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hasPermission } from "@smartboss/auth";
@@ -26,7 +29,7 @@ export const dynamic = "force-dynamic";
  * OT คนงาน — ใบ OT ของคนงานรายวันเท่านั้น (รวมคนที่พิมพ์ชื่อไว้) แก้ชั่วโมง อัตรา ยอด และอนุมัติที่ฝั่งคนงาน (ผู้ใช้ 2/12/2569)
  * เป็นใบชุดเดียวกับ OT & เบิกจ่าย ใช้กล่องและกติกาเดียวกันทุกข้อ
  */
-export default async function WorkerOtPage({ searchParams }: { searchParams: Promise<{ id?: string; month?: string; created?: string }> }) {
+export default async function WorkerOtPage({ searchParams }: { searchParams: Promise<{ id?: string; month?: string; created?: string; place?: string }> }) {
   const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
@@ -36,19 +39,34 @@ export default async function WorkerOtPage({ searchParams }: { searchParams: Pro
   const first = new Date(`${month}-01T00:00:00Z`);
   const next = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1));
   const picked = sp.id && /^[0-9a-f-]{36}$/.test(sp.id) ? [{ id: sp.id }] : [];
-  const href = (id: string) => `/daily-workers/pay/ot?month=${month}&id=${id}`;
   const shift = (d: number) => {
     const x = new Date(`${month}-15T00:00:00Z`);
     x.setUTCMonth(x.getUTCMonth() + d);
     return x.toISOString().slice(0, 7);
   };  const [ceo, _data] = await Promise.all([ceoTitle(), readData("dw.payOt", { ...sp })]);
   if ("redirect" in _data) redirect(_data.redirect as string);
-  const { viewer, all, settings, detail } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { viewer, all, settings, detail, places } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   const orgId = session.orgId;
   const seesAll = viewer.canViewAll || viewer.canApprove || viewer.canApproveCeo || viewer.canPay || viewer.isPettyHolder;
-  const waiting = all.filter((r) => r.status === "pending");
-  const done = all.filter((r) => r.status !== "pending" && r.workDate.startsWith(month));
+  const placeSel = pickPlace(places, sp.place);
+  const placeQuery = placeSel ? `&place=${placeSel}` : "";
+  const href = (id: string) => `/daily-workers/pay/ot?month=${month}&id=${id}${placeQuery}`;
+  const empOf = (r: (typeof all)[number]) => r.employmentId;
+  const shown = inPlace(places, all, empOf, placeSel);
+  const waiting = shown.filter((r) => r.status === "pending");
+  const done = shown.filter((r) => r.status !== "pending" && r.workDate.startsWith(month));
+  const grouped = (list: typeof shown) =>
+    groupByPlace(places, list, empOf).map((g) => (
+      <Fragment key={g.id ?? "all"}>
+        {g.id && (
+          <li>
+            <PlaceHeading name={g.name} count={new Set(g.rows.map((r) => r.beneficiaryName)).size} />
+          </li>
+        )}
+        {g.rows.map(row)}
+      </Fragment>
+    ));
   const selected = all.find((r) => r.id === sp.id) ?? waiting[0] ?? null;
 
   const row = (r: (typeof all)[number]) => (
@@ -78,6 +96,7 @@ export default async function WorkerOtPage({ searchParams }: { searchParams: Pro
       <div data-app="hr" className="flex flex-col gap-4">
         <PayTabs active="ot" month={month} canSetPay={hasPermission(session, DW_PERMS.pay)} canSeeOt />
         {sp.created && <Notice tone="ok">{tx.raw("k114")}{Number(sp.created) > 0 ? Number(sp.created) : 1}{tx.raw("k115")}</Notice>}
+        <PlaceBar places={places} rows={all.filter((r) => r.status === "pending" || r.workDate.startsWith(month))} empOf={empOf} selected={placeSel} href={(p) => `/daily-workers/pay/ot?month=${month}${p ? `&place=${p}` : ""}`} canManage={false} />
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className={`flex flex-col gap-4 ${sp.id ? "order-2 lg:order-1" : ""}`}>
             <section className="flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
@@ -87,17 +106,17 @@ export default async function WorkerOtPage({ searchParams }: { searchParams: Pro
                   <Link href="/requests/new?kind=ot&who=worker" className="inline-flex h-10 items-center rounded-full bg-(--brand-navy) px-4 text-sm font-semibold text-white">{tx.raw("k117")}</Link>
                 )}
               </div>
-              {waiting.length === 0 ? <p className="text-sm text-(--ink-soft)">{tx.raw("k118")}</p> : <ul className="flex flex-col gap-2">{waiting.map(row)}</ul>}
+              {waiting.length === 0 ? <p className="text-sm text-(--ink-soft)">{tx.raw("k118")}</p> : <ul className="flex flex-col gap-2">{grouped(waiting)}</ul>}
             </section>
             <section className="flex flex-col gap-3 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-(--ink)">{tx.raw("k119")}{thaiDate(`${month}-01`, tx.en).replace(/^\d+\s/, "")}</h2>
                 <span className="flex gap-2 text-sm">
-                  <Link href={`/daily-workers/pay/ot?month=${shift(-1)}`} className="rounded-full border border-(--line) px-3 py-1.5">{tx.raw("k106")}</Link>
-                  {month < thisMonth && <Link href={`/daily-workers/pay/ot?month=${shift(1)}`} className="rounded-full border border-(--line) px-3 py-1.5">{tx.raw("k107")}</Link>}
+                  <Link href={`/daily-workers/pay/ot?month=${shift(-1)}${placeQuery}`} className="rounded-full border border-(--line) px-3 py-1.5">{tx.raw("k106")}</Link>
+                  {month < thisMonth && <Link href={`/daily-workers/pay/ot?month=${shift(1)}${placeQuery}`} className="rounded-full border border-(--line) px-3 py-1.5">{tx.raw("k107")}</Link>}
                 </span>
               </div>
-              {done.length === 0 ? <p className="text-sm text-(--ink-soft)">{tx.raw("k120")}</p> : <ul className="flex flex-col gap-2">{done.map(row)}</ul>}
+              {done.length === 0 ? <p className="text-sm text-(--ink-soft)">{tx.raw("k120")}</p> : <ul className="flex flex-col gap-2">{grouped(done)}</ul>}
             </section>
           </div>
           <div className={sp.id ? "order-1 lg:order-2" : ""}>{selected ? <Detail key={selected.id} /> : null}</div>

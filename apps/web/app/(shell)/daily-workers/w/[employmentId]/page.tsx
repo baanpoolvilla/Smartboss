@@ -14,6 +14,7 @@ import { WorkerPanel } from "@/modules/daily_worker/components/worker-panel";
 import { PayForm, VoidPayment } from "@/modules/daily_worker/components/pay-form";
 import { AuditList } from "@/modules/daily_worker/components/audit-list";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { PlaceSelect } from "@/modules/daily_worker/components/place-select";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function WorkerLedgerPage({ params, searchParams }: { param
   const [y, mo] = month.split("-").map(Number) as [number, number];  const _data = await readData("dw.worker", { employmentId, raw });
   if ("redirect" in _data) redirect(_data.redirect as string);
   if ("notFound" in _data) notFound();
-  const { res, m, audit, panel } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { res, m, audit, panel, places } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   const canPay = hasPermission(session, DW_PERMS.manage) || hasPermission(session, DW_PERMS.pay);
   const canAdvance = hasPermission(session, DW_PERMS.pay);
@@ -63,6 +64,12 @@ export default async function WorkerLedgerPage({ params, searchParams }: { param
               {w.otPercent === null && tx.raw("k205")}
             </p>
           </div>
+          {places.places.length > 0 &&
+            (hasPermission(session, DW_PERMS.manage) ? (
+              <PlaceSelect employmentId={employmentId} data={places} />
+            ) : (
+              <span className="text-sm text-(--ink-soft)">{places.places.find((p) => p.id === places.of[employmentId])?.name}</span>
+            ))}
           <div className="flex items-center gap-1">
             <Link href={`?month=${shiftMonth(month, -1)}`} className="rounded-full p-1.5 hover:bg-(--bg-soft)" aria-label={tx.raw("k106")}>
               <ChevronLeft className="h-4 w-4" />

@@ -35,6 +35,7 @@ import {
   type NewWorker,
 } from "./lib/worker-account";
 import { DW_PERMS } from "./permissions";
+import { setPlaceMembersDb } from "./lib/places-db";
 
 /** งานของคนงานที่ไม่มีอีเมล (23/12/2569): เพิ่ม · QR เข้าแชท · ลงนิ้ว · เลิกจ้าง · ติ๊กเวลาแทนเครื่องสแกน */
 
@@ -64,6 +65,8 @@ export interface AddWorkerInput extends NewWorker {
   week: string[];
   dailyWage: number | null;
   allowSameName: boolean;
+  /** สถานที่ (ใช้จัดกลุ่มรายชื่อ) — เลือกหรือไม่ก็ได้ */
+  placeId?: string | null;
 }
 
 /** เพิ่มคนงานคนเดียวจบ — พลาดกลางทางกดบันทึกอีกครั้งด้วยฟอร์มเดิมได้ ทำต่อเฉพาะส่วนที่ขาด */
@@ -100,6 +103,10 @@ export async function addWorkerAction(raw: AddWorkerInput): Promise<{ ok: true; 
       if (wage !== null && !(await readPayRates(session.orgId)).some((r) => r.employmentId === employmentId)) {
         const r = await savePayRateAction({ employmentIds: [employmentId], dailyWage: wage, otPercent: null, from: input.startsOn });
         if (r.error) return again("ตั้งค่าแรง", r.error);
+      }
+      // จัดกลุ่มพลาดไม่ถือว่าเพิ่มคนงานไม่สำเร็จ — เลือกใหม่ได้ที่หน้าของคนนั้น
+      if (input.placeId) {
+        await setPlaceMembersDb(session.orgId, input.placeId, [employmentId], [], { byUserId: session.userId, byName: session.name }).catch((error: unknown) => console.error("[daily-workers] set place failed", error));
       }
       await logDw(session.orgId, { byUserId: session.userId, byName: session.name, action: "worker_add", employmentIds: [employmentId], workDate: input.startsOn, summary: `เพิ่มคนงาน เริ่มงาน ${input.startsOn}${input.chat ? " · ให้ใช้แชท" : ""}` });
       revalidatePath("/daily-workers", "layout");

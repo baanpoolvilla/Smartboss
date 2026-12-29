@@ -1,4 +1,5 @@
 import { readData } from "@/lib/data-api/read";
+import { Fragment } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
@@ -17,6 +18,9 @@ import { canSeeWorkerOt } from "@/modules/daily_worker/lib/ot-access";
 import { type UnlinkedWorker } from "@/modules/daily_worker/lib/unlinked-pay";
 import type { AreaTx } from "@/lib/area-tx/core";
 import { getAreaTx } from "@/lib/area-tx/server";
+import { PlaceBar, PlaceHeading, PlaceRow } from "@/modules/daily_worker/components/place-bar";
+import { groupByPlace, inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
+import type { Places } from "@/modules/daily_worker/lib/places";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +40,7 @@ const monthTitle = (tx: AreaTx, m: string) => `${tx.label(MONTHS[Number(m.slice(
  *   เดือน: ยกมา / ได้ทั้งเดือน / จ่ายทั้งเดือน / คงเหลือสิ้นเดือน
  * เงินอยู่หน้านี้กับหน้ารายคนเท่านั้น (หน้าลงเวลาวันนี้ไม่มีตัวเงิน — "ไม่งั้นจะซ้ำซ้อน")
  */
-export default async function DailyWorkerPayPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string }> }) {
+export default async function DailyWorkerPayPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; place?: string }> }) {
   const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
@@ -49,12 +53,16 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
   const d = new Date(`${date}T12:00:00+07:00`);
   const dayTitle = `${tx.label(WD[d.getUTCDay()])} ${Number(date.slice(8))} ${tx.label(MONTHS[Number(date.slice(5, 7)) - 1])} ${Number(date.slice(0, 4)) + (tx.en ? 0 : 543)}`;  const _data = await readData("dw.pay", { ...sp });
   if ("redirect" in _data) redirect(_data.redirect as string);
-  const { res, unlinked } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
+  const { res, unlinked, places } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
 
   const canPay = hasPermission(session, DW_PERMS.manage) || hasPermission(session, DW_PERMS.pay);
   const canAdvance = hasPermission(session, DW_PERMS.pay);
 
-  const rows = res ? [...res.money.values()] : [];
+  const allRows = res ? [...res.money.values()] : [];
+  const picked = pickPlace(places, sp.place);
+  const empOf = (r: (typeof allRows)[number]) => r.worker.employmentId;
+  const rows = inPlace(places, allRows, empOf, picked);
+  const placeQuery = picked ? `&place=${picked}` : "";
   const dayOf = (r: (typeof rows)[number]) => r.days.find((x) => x.date === date);
   const sum = (f: (r: (typeof rows)[number]) => number) => Math.round(rows.reduce((s, r) => s + f(r), 0) * 100) / 100;
 
@@ -64,10 +72,10 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
       <WorkerTabs active="pay" />
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <PayTabs active={monthView ? "month" : "day"} month={month} date={monthView ? undefined : date} canSetPay={canAdvance} canSeeOt={canSeeWorkerOt(session)} />
+          <PayTabs active={monthView ? "month" : "day"} month={month} date={monthView ? undefined : date} canSetPay={canAdvance} canSeeOt={canSeeWorkerOt(session)} place={picked} />
           <span className="flex-1" />
           <Link
-            href={monthView ? `/daily-workers/pay-report?month=${month}` : `/daily-workers/pay-report?date=${date}`}
+            href={`/daily-workers/pay-report?${monthView ? `month=${month}` : `date=${date}`}${placeQuery}`}
             className="inline-flex items-center gap-1 rounded-full border border-(--line) px-3 py-1.5 text-sm hover:bg-(--bg-soft)"
           >
             <FileText className="h-4 w-4" /> PDF {monthView ? tx.raw("k128") : tx.raw("k129")}
@@ -76,7 +84,7 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
 
         <div className="flex items-center gap-2">
           <Link
-            href={monthView ? `?month=${shiftMonth(month, -1)}` : `?date=${shiftDate(date, -1)}`}
+            href={`?${monthView ? `month=${shiftMonth(month, -1)}` : `date=${shiftDate(date, -1)}`}${placeQuery}`}
             className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)"
             aria-label={tx.raw("k130")}
           >
@@ -87,7 +95,7 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
           </div>
           {(monthView ? month < today.slice(0, 7) : date < today) ? (
             <Link
-              href={monthView ? `?month=${shiftMonth(month, 1)}` : `?date=${shiftDate(date, 1)}`}
+              href={`?${monthView ? `month=${shiftMonth(month, 1)}` : `date=${shiftDate(date, 1)}`}${placeQuery}`}
               className="rounded-full border border-(--line) bg-(--bg) p-2 hover:bg-(--bg-soft)"
               aria-label={tx.raw("k131")}
             >
@@ -100,12 +108,16 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
           )}
         </div>
 
+        {res && (
+          <PlaceBar places={places} rows={allRows} empOf={empOf} selected={picked} href={(p) => `?${monthView ? `month=${month}` : `date=${date}`}${p ? `&place=${p}` : ""}`} canManage={hasPermission(session, DW_PERMS.manage)} />
+        )}
+
         {!res ? (
           <div className="rounded-2xl border border-(--line) bg-(--bg) p-6 text-sm text-(--ink-soft)">{tx.raw("k132")}</div>
         ) : monthView ? (
           <>
-            <MonthTable rows={rows} month={month} />
-            {unlinked === "error" ? (
+            <MonthTable rows={rows} month={month} places={places} />
+            {picked && picked !== "none" ? null : unlinked === "error" ? (
               <p className="text-sm text-(--tone-danger)">{tx.raw("k133")}</p>
             ) : (
               unlinked && unlinked.length > 0 && <UnlinkedTable people={unlinked} month={month} />
@@ -122,7 +134,14 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
             </div>
 
             <ul className="flex flex-col gap-2">
-              {rows.map((r) => {
+              {groupByPlace(places, rows, empOf).map((g) => (
+                <Fragment key={g.id ?? "all"}>
+                  {g.id && (
+                    <li>
+                      <PlaceHeading name={g.name} count={g.rows.length} />
+                    </li>
+                  )}
+                  {g.rows.map((r) => {
                 const day = dayOf(r);
                 const w = r.worker;
                 const cell = w.cells[Number(date.slice(8))];
@@ -165,7 +184,9 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
                     )}
                   </li>
                 );
-              })}
+                  })}
+                </Fragment>
+              ))}
               {rows.length === 0 && <li className="rounded-2xl border border-(--line) bg-(--bg) p-6 text-center text-sm text-(--ink-soft)">{tx.raw("k145")}</li>}
             </ul>
             <p className="text-xs text-(--ink-soft)">{tx.raw("k146")}</p>
@@ -179,7 +200,9 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
 async function MonthTable({
   rows,
   month,
+  places,
 }: {
+  places: Places;
   rows: { worker: { employmentId: string | null; name: string; employeeCode: string | null; shiftId: string | null; cells: WorkerMonth["cells"] }; opening: number; earned: number; paid: number; closing: number; days: { payments: { id: string; date: string; amount: number; kind: string }[] }[] }[];
   month: string;
 }) {
@@ -207,7 +230,10 @@ async function MonthTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {groupByPlace(places, rows, (x) => x.worker.employmentId).map((g) => (
+              <Fragment key={g.id ?? "all"}>
+                {g.id && <PlaceRow name={g.name} count={g.rows.length} colSpan={7} />}
+                {g.rows.map((r) => (
               <tr key={r.worker.employmentId} className="border-t border-(--line) tabular-nums">
                 <td className="px-3 py-2">
                   <Link href={`/daily-workers/w/${r.worker.employmentId}?month=${month}`} className="font-medium hover:underline">
@@ -237,6 +263,8 @@ async function MonthTable({
                 <td className="px-3 py-2"><PayDates list={r.days.flatMap((d) => d.payments).map((p) => ({ id: p.id, date: p.date, amount: p.amount, tag: p.kind === "advance" ? tx.raw("k157") : "" }))} /></td>
                 <td className={`px-3 py-2 text-right font-semibold ${r.closing < 0 ? "text-(--tone-danger)" : ""}`}>{baht(r.closing)}</td>
               </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>
