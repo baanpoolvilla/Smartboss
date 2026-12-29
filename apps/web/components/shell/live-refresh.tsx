@@ -22,7 +22,7 @@ const IDLE_REFRESH_MS = 60_000;
 const MIN_GAP_MS = 10_000;
 const HIDDEN_LONG_MS = 5_000;
 
-function busy(): boolean {
+export function busy(): boolean {
   if (typeof document === "undefined") return true;
   if (document.visibilityState !== "visible") return true;
   const el = document.activeElement as HTMLElement | null;

@@ -22,6 +22,7 @@ import {
   inputClass,
 } from "@/modules/hr/components/ui";
 import { autoRecalculateAttendance } from "@/modules/hr/lib/auto-recalculate";
+import { AttendanceWatch } from "./attendance-watch";
 import { getTimeEventOriginAction } from "./actions";
 import { formatDate } from "@/modules/hr/lib/labels";
 import { requireOrg } from "@smartboss/auth";
@@ -328,6 +329,7 @@ export async function renderTodayTab(
 
   return (
     <>
+      {isToday && <AttendanceWatch />}
       <AttendanceDateNav date={viewDate} today={todayReal} />
 
       {needsAttentionCount > 0 && (
