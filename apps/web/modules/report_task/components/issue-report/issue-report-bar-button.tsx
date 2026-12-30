@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Bug } from "lucide-react";
 import { IssueReportDialog } from "./issue-report-dialog";
+import { selfHelpEnabled } from "@/modules/help/config";
 import { useIssueReportStore } from "@/modules/report_task/store/issue-report-store";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
 import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
@@ -33,6 +34,12 @@ export function IssueReportBarButton() {
   const tx = useReportSharedTx();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  // เปิดสวิตช์หน้าช่วยเหลือแล้ว ปุ่มพาไปให้ลองแก้เองก่อน (ในหน้านั้นมี "ส่งเรื่องเลย" เสมอ)
+  const report = useCallback(() => {
+    if (selfHelpEnabled() && pathname !== "/help") router.push(`/help?from=${encodeURIComponent(pathname)}`);
+    else setOpen(true);
+  }, [pathname, router]);
 
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const tickets = useIssueReportStore((s) => s.tickets);
@@ -72,12 +79,12 @@ export function IssueReportBarButton() {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "i") {
         e.preventDefault();
-        setOpen(true);
+        report();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [report]);
 
   // Hidden on the ticket list/detail pages themselves — those already have
   // their own "แจ้งปัญหาใหม่" entry point in context.
@@ -95,7 +102,7 @@ export function IssueReportBarButton() {
       )}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={report}
         title={tx.raw("k102")}
         aria-label={tx.raw("k103")}
         className="relative rounded-full p-2 text-(--app-strong) transition-colors hover:bg-(--bg-soft)"

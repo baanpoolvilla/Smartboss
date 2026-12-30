@@ -21,7 +21,7 @@ export function providerManifest(en: boolean): ModuleManifest {
       menu("ภาพรวม", "Overview", "/provider", "LayoutDashboard"),
       menu("บริษัทลูกค้า", "Companies", "/admin/organizations", "Building2"),
       menu("ปัญหาลูกค้า", "Issues", "/admin/issue-reports", "Bug"),
-      menu("ข้อผิดพลาด", "Errors", "/provider/errors", "TriangleAlert"),
+      menu("บันทึกระบบ", "Logs", "/provider/logs", "TriangleAlert", ["/provider/errors"]),
       menu("ค่าบริการ", "Billing", "/billing/customers", "ReceiptText", ["/billing/review"]),
       menu("การใช้งาน", "Usage", "/provider/usage", "Users"),
       menu("ค่า AI", "AI cost", "/provider/ai", "Sparkles"),

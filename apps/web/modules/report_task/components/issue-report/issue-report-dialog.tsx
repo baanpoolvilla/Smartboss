@@ -36,6 +36,7 @@ import { ALL_ISSUE_CATEGORIES, type IssueAttachment, type IssueCategory, type Is
 import { getDepartment, getUser } from "@/modules/report_task/lib/directory";
 import { cn } from "@/modules/report_task/lib/utils";
 import { notifyNewIssueTicket } from "@/modules/report_task/lib/issue-notify";
+import { whenHistorySettled } from "@/lib/back-to-close";
 import { useAnnotatorStore } from "@/lib/annotate/annotate";
 import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
@@ -61,6 +62,8 @@ export function IssueReportDialog({
   onOpenChange,
   initialTitle,
   initialDescription,
+  contextPage,
+  contextAt,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -69,9 +72,14 @@ export function IssueReportDialog({
    * already flashed on screen (spec §5.6 point 3). */
   initialTitle?: string;
   initialDescription?: string;
+  /** หน้าที่เกิดปัญหา เมื่อไม่ใช่หน้าที่เปิดฟอร์มอยู่ (หน้าช่วยเหลือ) */
+  contextPage?: string;
+  /** เวลาที่เกิดปัญหา ถ้าเกิดก่อนเวลาที่กดแจ้ง — ทีมรับเรื่องจะเห็นบันทึกข้อผิดพลาดรอบเวลานั้น */
+  contextAt?: string;
 }) {
   const tx = useReportSharedTx();
-  const pathname = usePathname();
+  const current = usePathname();
+  const pathname = contextPage || current;
   const router = useRouter();
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
   const addTicket = useIssueReportStore((s) => s.addTicket);
@@ -136,7 +144,7 @@ export function IssueReportDialog({
           userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
           viewport: typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}` : "",
           appVersion: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
-          occurredAt: new Date().toISOString(),
+          occurredAt: contextAt ?? new Date().toISOString(),
         },
       });
       // ตั๋วเขียนจริงผ่าน ServerStoreSync ของ store นี้เองอยู่แล้ว (ไม่ต้องรอ
@@ -145,7 +153,8 @@ export function IssueReportDialog({
       void notifyNewIssueTicket(ticket.id, ticket.title, ticket.description);
       reset();
       onOpenChange(false);
-      router.push(`/issue-reports/${ticket.id}`);
+      // รอให้หน้าต่างถอยช่องประวัติของปุ่มย้อนกลับก่อน ไม่งั้นการถอยนั้นทับการพาไปหน้าตั๋ว
+      whenHistorySettled(() => router.push(`/issue-reports/${ticket.id}`));
     } finally {
       setSubmitting(false);
     }

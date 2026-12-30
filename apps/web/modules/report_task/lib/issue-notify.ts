@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { requireOrg } from "@smartboss/auth";
+import { lineIssueStaff } from "@/modules/help/data/line";
 import { notifyUser, notifyActorName } from "@/modules/maintenance/data/notify";
 import { getSession } from "@smartboss/auth";
 import { listIssueStaff } from "@/modules/admin/data/issue-staff";
@@ -49,6 +51,8 @@ export async function markMyIssueTicketRead(ticketId: string): Promise<void> {
 export async function notifyNewIssueTicket(ticketId: string, title: string, description: string): Promise<void> {
   try {
     const session = await requireOrg();
+    // ปิดอยู่เป็นค่าเริ่มต้น (SELF_HELP_LINE) · ทำหลังตอบกลับแล้ว ไม่หน่วงหน้าผู้แจ้ง
+    after(() => lineIssueStaff(session.orgId, session.userId, ticketId));
     const [admins, reporter] = await Promise.all([superAdminIds(), notifyActorName(session.userId)]);
     await Promise.all(
       admins.map((id) =>

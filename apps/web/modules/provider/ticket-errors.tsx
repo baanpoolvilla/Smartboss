@@ -16,9 +16,9 @@ export async function TicketErrors({ orgId, userId, at, en }: { orgId: string; u
     <section className="mx-auto mt-6 flex w-full max-w-4xl flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-bold text-(--ink)">{L("ข้อผิดพลาดของผู้แจ้ง ก่อนและหลังแจ้งเรื่องนี้", "Errors the reporter hit around this report")}</h2>
-        <Link href={`/provider/errors?org=${orgId}&days=30`} className="text-sm text-(--tone-info) hover:underline">{L("ดูทั้งบริษัท 30 วัน", "Whole company, 30 days")}</Link>
+        <Link href={`/provider/logs?org=${orgId}&days=30`} className="text-sm text-(--tone-info) hover:underline">{L("ดูทั้งบริษัท 30 วัน", "Whole company, 30 days")}</Link>
       </div>
-      <p className="text-xs text-(--ink-soft)">{L("ย้อนหลัง 24 ชั่วโมงก่อนแจ้ง ถึง 1 ชั่วโมงหลังแจ้ง", "From 24 hours before to 1 hour after")}</p>
+      <p className="text-xs text-(--ink-soft)">{L("ย้อนหลัง 24 ชั่วโมงก่อนเกิดปัญหา ถึง 1 ชั่วโมงหลัง", "From 24 hours before the problem to 1 hour after")}</p>
       <ErrorList rows={mine} en={en} showCompany={false} />
       {others.length > 0 && (
         <details>

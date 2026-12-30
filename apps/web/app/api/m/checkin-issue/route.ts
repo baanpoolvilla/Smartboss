@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getSession } from "@smartboss/auth";
+import { lineIssueStaff } from "@/modules/help/data/line";
 
 import { verifyCheckinAttempt, type CheckinAttempt } from "@/modules/hr/lib/checkin-attempt-proof";
 import { listIssueStaff } from "@/modules/admin/data/issue-staff";
@@ -162,6 +163,9 @@ export async function POST(request: NextRequest) {
     if (saved.ok) ticket = draft;
   }
   if (!ticket) return NextResponse.json({ error: "ส่งเรื่องไม่สำเร็จ ลองใหม่อีกครั้ง" }, { status: 503 });
+
+  const ticketId = ticket.id;
+  after(() => lineIssueStaff(orgId, session.userId, ticketId));
 
   // แจ้งทีมรับเรื่อง (เหมือน notifyNewIssueTicket) — แจ้งพลาดไม่ทำให้ตั๋วที่บันทึกแล้วพังตาม · หลักฐานเต็มอยู่ในตั๋ว
   try {

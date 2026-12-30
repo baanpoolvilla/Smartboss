@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
-import { Bot, Building2, Bug, CreditCard, HardDrive, Moon, ReceiptText, Settings2, TimerReset, TriangleAlert, Users } from "lucide-react";
+import Link from "next/link";
+import { Bot, Building2, Bug, Check, ChevronRight, CreditCard, HardDrive, Moon, ReceiptText, TimerReset, TriangleAlert, type LucideIcon } from "lucide-react";
 
 import { AppScaffold } from "@/components/module/app-scaffold";
 import { readData } from "@/lib/data-api/read";
 import { getAreaTx } from "@/lib/area-tx/server";
 import { CLOSED_STATUSES, type IssueStatus } from "@/modules/report_task/types/issue";
-import { Attention, HubCard, SectionTitle } from "@/modules/provider/ui";
+import { SectionTitle, tint, type Tone } from "@/modules/provider/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function ProviderPage() {
   const [data, store] = await Promise.all([readData("provider.overview"), readData("provider.storage")]);
   if ("redirect" in data) redirect(data.redirect as string);
   if ("redirect" in store) redirect(store.redirect as string);
-  const { rows, tickets } = data as Exclude<typeof data, { redirect: unknown }>;
+  const { rows, tickets, errorsToday } = data as Exclude<typeof data, { redirect: unknown }>;
   const { totalBytes } = store as Exclude<typeof store, { redirect: unknown }>;
   const ai = await readData("provider.ai");
   if ("redirect" in ai) redirect(ai.redirect as string);
@@ -31,53 +32,68 @@ export default async function ProviderPage() {
   const activeWeek = customers.length - quiet;
   const gb = totalBytes / 1024 ** 3;
 
+  // ขึ้นเฉพาะเรื่องที่มีจริง — ศูนย์ไม่ต้องโชว์ · แต่ละแถวบอกว่ากดแล้วไปทำอะไร
+  const todo: Row[] = [
+    { n: newIssues, href: "/admin/issue-reports", icon: Bug, tone: "danger" as Tone, text: L("ปัญหาใหม่จากลูกค้า รอรับเรื่อง", "New customer issues") },
+    { n: errorsToday, href: "/provider/logs?kind=error", icon: TriangleAlert, tone: "danger" as Tone, text: L("ข้อผิดพลาดของระบบใน 24 ชั่วโมง", "System errors in 24 hours") },
+    { n: slips, href: "/billing/review", icon: ReceiptText, tone: "warn" as Tone, text: L("สลิปรอตรวจ", "Slips to review") },
+    { n: expiring, href: "/provider/usage", icon: TimerReset, tone: "warn" as Tone, text: L("บริษัทหมดอายุหรือใกล้หมด", "Companies expired or ending") },
+    { n: quiet, href: "/provider/usage", icon: Moon, tone: "info" as Tone, text: L("บริษัทไม่เข้าใช้เกิน 7 วัน", "Companies quiet for 7+ days") },
+  ]
+    .filter((r) => r.n > 0)
+    .map((r) => ({ ...r, value: String(r.n) }));
+
+  const totals: Row[] = [
+    { href: "/admin/organizations", icon: Building2, text: L("บริษัทลูกค้า", "Companies"), note: L(`เข้าใช้ใน 7 วันนี้ ${activeWeek}`, `${activeWeek} active this week`), value: String(customers.length) },
+    { href: "/admin/issue-reports", icon: Bug, text: L("ปัญหาที่ยังไม่ปิด", "Open issues"), value: String(openIssues) },
+    { href: "/billing/customers", icon: CreditCard, text: L("บริษัทที่สมัครเอง", "Self-signup companies"), value: String(customers.filter((c) => c.billing).length) },
+    { href: "/provider/ai", icon: Bot, text: L("ค่า AI เดือนนี้", "AI cost this month"), value: `฿${aiThb.toLocaleString("th-TH", { maximumFractionDigits: 2 })}` },
+    { href: "/admin/storage", icon: HardDrive, text: L("พื้นที่เก็บไฟล์", "File storage"), value: `${gb.toLocaleString("th-TH", { maximumFractionDigits: 2 })} GB` },
+  ];
+
   return (
-    <AppScaffold title={L("ผู้ให้บริการ", "Provider")} width="max-w-5xl">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
+    <AppScaffold title={L("ผู้ให้บริการ", "Provider")} width="max-w-2xl">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <section>
           <SectionTitle>{L("ต้องดูตอนนี้", "Needs attention")}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Attention href="/admin/issue-reports" count={newIssues} label={L("ปัญหาใหม่รอรับ", "New issues")} tone="danger" icon={Bug} />
-            <Attention href="/billing/review" count={slips} label={L("สลิปรอตรวจ", "Slips to review")} tone="warn" icon={ReceiptText} />
-            <Attention href="/provider/usage" count={expiring} label={L("หมดอายุ / ใกล้หมด", "Expired or ending")} tone="warn" icon={TimerReset} />
-            <Attention href="/provider/usage" count={quiet} label={L("เงียบเกิน 7 วัน", "Quiet 7+ days")} tone="info" icon={Moon} />
-          </div>
+          {todo.length ? (
+            <List rows={todo} big />
+          ) : (
+            <p className="flex items-center gap-2 rounded-(--radius-lg) border border-(--line) bg-(--bg) p-4 text-sm font-semibold text-(--ink)">
+              <Check className="h-5 w-5 text-(--ink-soft)" aria-hidden />
+              {L("ไม่มีเรื่องค้าง", "Nothing waiting")}
+            </p>
+          )}
         </section>
-
         <section>
-          <SectionTitle>{L("ดูแลลูกค้า", "Customers")}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <HubCard href="/admin/organizations" icon={Building2} tone="info" title={L("บริษัทลูกค้า", "Companies")} value={L(`${customers.length} บริษัท`, `${customers.length}`)} hint={L("รายชื่อ และเปิดบริษัทใหม่", "List and create companies")} />
-            <HubCard href="/admin/issue-reports" icon={Bug} tone="danger" title={L("ปัญหาจากลูกค้า", "Issue reports")} value={L(`${openIssues} เรื่อง`, `${openIssues}`)} hint={L("ยังไม่ปิด ทุกบริษัท", "Open, all companies")} />
-            <HubCard href="/provider/errors" icon={TriangleAlert} tone="warn" title={L("บันทึกข้อผิดพลาด", "Error log")} value={L("ทุกบริษัท", "All")} hint={L("ดูว่าลูกค้าเจออะไร ที่หน้าไหน", "What customers hit, and where")} />
-            <HubCard href="/provider/usage" icon={Users} tone="info" title={L("การใช้งานรายบริษัท", "Usage by company")} value={`${activeWeek}/${customers.length}`} hint={L("บริษัทที่เข้าใช้ใน 7 วันนี้", "Active in the last 7 days")} />
-          </div>
-        </section>
-
-        <section>
-          <SectionTitle>{L("ค่าใช้จ่ายและรายได้", "Costs and billing")}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <HubCard href="/provider/ai" icon={Bot} tone="info" title={L("ค่า AI รายบริษัท", "AI cost")} value={`฿${aiThb.toLocaleString("th-TH", { maximumFractionDigits: 2 })}`} hint={L("รวมเดือนนี้", "This month, total")} />
-            <HubCard href="/admin/storage" icon={HardDrive} tone="info" title={L("พื้นที่เก็บไฟล์", "File storage")} value={`${gb.toLocaleString("th-TH", { maximumFractionDigits: 2 })} GB`} hint={L("ใช้รวมทุกบริษัท", "Used by all companies")} />
-            <HubCard href="/billing/customers" icon={CreditCard} tone="info" title={L("ค่าบริการ", "Billing")} value={L(`${customers.filter((c) => c.billing).length} ราย`, `${customers.filter((c) => c.billing).length}`)} hint={L("บริษัทที่สมัครเอง", "Self-signup companies")} />
-          </div>
-        </section>
-
-        <section>
-          <SectionTitle>{L("ระบบ", "System")}</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <HubCard href="/platform-settings" icon={Settings2} tone="muted" title={L("ตั้งค่าระบบกลาง", "Platform settings")} value={L("ทุกบริษัท", "Global")} hint={L("ราคา ข้อมูลผู้ขาย และค่ากลาง", "Price, seller and shared values")} />
-          </div>
-        </section>
-
-        <section className="rounded-(--radius-lg) border border-dashed border-(--line) p-4">
-          <SectionTitle>{L("กำลังจะมา", "Coming next")}</SectionTitle>
-          <p className="text-sm text-(--ink-soft)">
-            {L("เข้าไปจัดการบริษัทลูกค้า (เจ้าของอนุญาต) · ประวัติการแก้ไขโดยทีมเรา · สถานะระบบ · ประกาศถึงลูกค้า · ข้อความจาก LINE",
-              "Manage a customer company (with approval) · Change history · System status · Announcements · LINE messages")}
-          </p>
+          <SectionTitle>{L("ตัวเลขรวม", "Totals")}</SectionTitle>
+          <List rows={totals} />
         </section>
       </div>
     </AppScaffold>
+  );
+}
+
+type Row = { href: string; icon: LucideIcon; text: string; value: string; note?: string; tone?: Tone };
+
+function List({ rows, big }: { rows: Row[]; big?: boolean }) {
+  return (
+    <ul className="divide-y divide-(--line) overflow-hidden rounded-(--radius-lg) border border-(--line) bg-(--bg) shadow-(--shadow-card)">
+      {rows.map(({ href, icon: Icon, text, value, note, tone = "muted" }) => (
+        <li key={text}>
+          <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-(--bg-soft)">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ backgroundColor: tint(tone), color: tone === "muted" ? "var(--ink-soft)" : tone === "danger" ? "var(--danger)" : `var(--tone-${tone})` }}>
+              <Icon className="h-4.5 w-4.5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1 text-sm font-semibold text-(--ink)">
+              {text}
+              {note && <span className="block text-xs font-normal text-(--ink-soft)">{note}</span>}
+            </span>
+            <span className={`shrink-0 font-bold tabular-nums text-(--ink) ${big ? "text-2xl" : "text-base"}`}>{value}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-(--ink-soft)" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

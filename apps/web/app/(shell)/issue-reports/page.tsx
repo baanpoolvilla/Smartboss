@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { selfHelpEnabled } from "@/modules/help/config";
 import Link from "next/link";
 import {
   Send,
@@ -110,6 +111,8 @@ export default function IssueReportsPage() {
   const [agentTab, setAgentTab] = useState<AgentTab>("all");
   const [reporterTab, setReporterTab] = useState<"all" | ReporterStatusGroup>("all");
   const [newOpen, setNewOpen] = useState(false);
+  // เปิดหน้าช่วยเหลือแล้ว เรื่องใหม่ต้องผ่านการลองแก้เองก่อนเหมือนปุ่มบนแถบบน
+  const startNew = () => (selfHelpEnabled() ? router.push("/help?from=/issue-reports") : setNewOpen(true));
 
   const filtered = useMemo(() => {
     if (isDeskView) {
@@ -175,7 +178,7 @@ export default function IssueReportsPage() {
             )}
             <Button
               className="h-11 rounded-full bg-[#dc2626] px-5 text-white hover:bg-[#b91c1c]"
-              onClick={() => setNewOpen(true)}
+              onClick={startNew}
             >
               <Send className="h-4 w-4" />{tx.raw("k270")}</Button>
         </div>
@@ -226,7 +229,7 @@ export default function IssueReportsPage() {
       {teamTickets.length > 0 && <TeamTicketsPanel tickets={teamTickets} />}
 
       {sorted.length === 0 ? (
-        <EmptyState isDeskView={isDeskView} canOversee={canOversee} hasAnyTickets={visibleTickets.length > 0} onCreate={() => setNewOpen(true)} />
+        <EmptyState isDeskView={isDeskView} canOversee={canOversee} hasAnyTickets={visibleTickets.length > 0} onCreate={startNew} />
       ) : isDeskView ? (
         <>
           <div className="hidden md:block rounded-2xl border border-[var(--line)] bg-white overflow-hidden">

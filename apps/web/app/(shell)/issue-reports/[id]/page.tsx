@@ -47,6 +47,8 @@ import {
   reporterStatusGroupMeta,
   ticketAcceptance,
 } from "@/modules/report_task/lib/issue-meta";
+import { selfHelpEnabled } from "@/modules/help/config";
+import { StatusStrip } from "@/modules/help/status-strip";
 import { POST_TRIAGE_STATUSES, type IssueAttachment, type IssueAudience, type IssueMessage, type IssuePriority, type IssueStatus, type IssueTicket } from "@/modules/report_task/types/issue";
 import { getUser, users } from "@/modules/report_task/lib/directory";
 import { relativeTime, formatDate } from "@/modules/report_task/lib/format";
@@ -488,6 +490,7 @@ function TicketSidePanel({
     <div className="rounded-2xl border border-[var(--line)] bg-white p-4 flex flex-col gap-4 lg:sticky lg:top-20">
       <div>
         <p className="text-xs text-[var(--ink-soft)] mb-1">{tx.raw("k244")}</p>
+        {!isDeskView && selfHelpEnabled() && <StatusStrip status={ticket.status} en={tx.en} />}
         {isDeskView && canManage && ticket.status === "new" ? (
           // One big, single action instead of "open the status dropdown, pick
           // รับเรื่องแล้ว, then separately assign yourself" — see

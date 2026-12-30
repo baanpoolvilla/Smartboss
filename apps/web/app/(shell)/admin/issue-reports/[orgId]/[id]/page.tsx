@@ -64,7 +64,7 @@ export default async function AdminIssueTicketDetailPage({
         sourceLabel={sourceLabel}
         pageLink={pageLink}
       />
-      {canActOnTickets(access) && <TicketErrors orgId={orgId} userId={ticket.reporterId} at={ticket.createdAt} en={tx.en} />}
+      {canActOnTickets(access) && <TicketErrors orgId={orgId} userId={ticket.reporterId} at={ticket.context?.occurredAt || ticket.createdAt} en={tx.en} />}
     </AppScaffold>
   );
 }
