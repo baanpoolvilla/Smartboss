@@ -1,11 +1,15 @@
 import "server-only";
 import { prisma } from "@smartboss/database";
-import { CAN_SIGN_IN } from "@/lib/worker-role";
+import { CAN_SIGN_IN, NOT_WORKER } from "@/lib/worker-role";
 
-/** ผู้ใช้ทั้งหมดในบริษัท (ไว้ทำ dropdown มอบหมาย/ผู้ดูแล) */
-export async function listOrgUsers(orgId: string) {
+/**
+ * คนที่เลือกมอบหมาย/เป็นผู้ดูแลได้ (ทำ dropdown) — ไม่รวมคนงาน (ผู้ใช้ 30/12/2569 "คนงานแค่สแกนนิ้ว เลือกได้เฉพาะ OT")
+ * `keep` = คนที่บันทึกอยู่ในใบนั้นแล้ว ต้องยังอยู่ในตัวเลือก ไม่งั้นกดบันทึกเรื่องอื่นแล้วชื่อเดิมหายเงียบ ๆ
+ */
+export async function listOrgUsers(orgId: string, keep: readonly (string | null | undefined)[] = []) {
+  const kept = keep.filter((x): x is string => !!x);
   const users = await prisma.user.findMany({
-    where: { orgId, isActive: true, ...CAN_SIGN_IN },
+    where: { orgId, isActive: true, OR: [{ AND: [CAN_SIGN_IN, NOT_WORKER] }, { id: { in: kept } }] },
     select: {
       id: true,
       name: true,

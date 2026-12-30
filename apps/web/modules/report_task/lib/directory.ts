@@ -46,6 +46,14 @@ export function withDirectory<T>(dir: { users: User[]; departments: Department[]
 export const departments: Department[] = liveArrayProxy(() => override?.departments ?? useDepartmentStore.getState().departments);
 export const users: User[] = liveArrayProxy(() => override?.users ?? useEmployeeStore.getState().employees);
 
+/**
+ * คนที่เลือกมอบหมายได้ — ไม่รวมคนงาน (ผู้ใช้ 30/12/2569 "คนงานแค่สแกนนิ้ว เลือกได้เฉพาะ OT")
+ * ใช้กับตัวเลือกคนเท่านั้น การแสดงชื่อ/สิทธิ์/ห้องรีพอตยังใช้ `users` ตามเดิม
+ * `keep` = คนที่ถูกเลือกไว้อยู่แล้ว ต้องยังเห็นเพื่อเอาออกได้และไม่หายเงียบ ๆ
+ */
+export function assignableUsers(keep: readonly string[] = []): User[] {
+  return users.filter((u) => !u.isWorker || keep.includes(u.id));
+}
 export function getUser(id: string) {
   return users.find((u) => u.id === id);
 }

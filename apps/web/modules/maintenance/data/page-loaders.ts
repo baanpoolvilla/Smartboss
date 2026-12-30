@@ -153,12 +153,6 @@ function daysUntil(due: Date): number {
 async function workOrderNew(session: OrgSession, params: Params) {
   if (!hasPermission(session, MAINT_PERMS.workorderManage)) return { redirect: "/maintenance/work-orders" as const };
   const pmIds = [params.pmScheduleId, ...(params.pmScheduleIds?.split(",") ?? [])].filter((x): x is string => !!x);
-  const [properties, users, defaultNoExpense, tagSuggestions] = await Promise.all([
-    listProperties(session.orgId),
-    listOrgUsers(session.orgId),
-    pmPlansSkipExpense(session.orgId, pmIds),
-    listWorkOrderTags(session.orgId),
-  ]);
   // เปิดใบจากแผน PM: ทีม วิธีปิดงาน และเช็กลิสต์ตามแผน (แก้ในฟอร์มได้)
   const plan = params.pmScheduleId
     ? await prisma.pmSchedule.findFirst({
@@ -166,6 +160,12 @@ async function workOrderNew(session: OrgSession, params: Params) {
         select: { assignedTo: true, groupMemberIds: true, completionRule: true, checklist: true },
       })
     : null;
+  const [properties, users, defaultNoExpense, tagSuggestions] = await Promise.all([
+    listProperties(session.orgId),
+    listOrgUsers(session.orgId, [plan?.assignedTo, ...(plan?.groupMemberIds ?? [])]),
+    pmPlansSkipExpense(session.orgId, pmIds),
+    listWorkOrderTags(session.orgId),
+  ]);
   // เห็นช่อง "เปิด PR ต่อเลย" เฉพาะคนที่เปิด PR ได้จริง — ติ๊กแล้วไปต่อหน้า PR
   // ซึ่ง guard ด้วยสิทธิ์เดียวกัน คนที่เปิดไม่ได้ติ๊กไปก็เจอแค่หน้าเด้งกลับ
   const canOpenPr = hasPermission(session, MAINT_PERMS.poCreate);
@@ -363,7 +363,7 @@ async function pmList(session: OrgSession, params: Params) {
   }));
 
   // รายชื่อสำหรับกล่องแก้ไข PM (เปลี่ยนผู้รับผิดชอบ)
-  const orgUsers = await listOrgUsers(orgId);
+  const orgUsers = await listOrgUsers(orgId, rows.flatMap((r) => [r.assignedTo, ...r.groupMemberIds]));
 
   /**
    * "วันนี้" คิดจากฝั่ง server เพื่อให้ปฏิทินไฮไลต์วันเดียวกับที่ daysUntilDue ใช้คิด
@@ -475,7 +475,9 @@ async function assetDetail(session: OrgSession, params: Params) {
     getProperty(orgId, asset.propertyId),
     lastMaintenanceDates(orgId, [id]),
     listPmForAsset(orgId, id),
-    canManagePm ? listOrgUsers(orgId) : Promise.resolve([]),
+    canManagePm
+      ? listPmForAsset(orgId, id).then((list) => listOrgUsers(orgId, list.flatMap((s) => [s.assignedTo, ...s.groupMemberIds])))
+      : Promise.resolve([]),
   ]);
   const today = todayBangkok();
   // ใบงานที่เปิดค้างของแต่ละแผน (เหมือนหน้าปฏิทิน PM) — รอบของแผนเดินต่อเมื่อปิดใบนี้ ไม่ใช่ตอนสร้างใบ
@@ -521,7 +523,7 @@ async function poDetail(session: OrgSession, params: Params) {
   const [property, comments, users, sourceWo, allProperties] = await Promise.all([
     po.propertyId ? getProperty(orgId, po.propertyId) : Promise.resolve(null),
     listPoComments(orgId, id),
-    listOrgUsers(orgId),
+    listOrgUsers(orgId, [po.poAssignedTo, po.receiverAssignedTo]),
     po.workOrderId && canSeeWo
       ? getWorkOrder(orgId, po.workOrderId)
       : Promise.resolve(null),
@@ -567,11 +569,11 @@ async function poDetail(session: OrgSession, params: Params) {
     po.createdBy === session.userId ||
     po.receiverAssignedTo === session.userId;
 
-  // แก้รายการอุปกรณ์ได้เฉพาะตอนรออนุมัติ — คนเปิด PR หรือคนจัดการ PR/PO (action เช็คซ้ำ)
   const canRemoveImages = canManagePo || isAssignedUser || hasPermission(session, MAINT_PERMS.poApprove);
   const canEditOrdered = ["ordered", "received"].includes(po.status) && (canManagePo || isAssignedUser);
   const canEditMeta = po.status !== "cancelled" && (canManagePo || isAssignedUser);
-  const canEditItems = po.status === "pending" && (po.createdBy === session.userId || canManagePo);
+  // ก่อนสั่งซื้อ (รออนุมัติ/อนุมัติแล้ว) คนเปิดใบ คนซื้อ คนรับของ และคนจัดการ PR/PO แก้รายการได้ (action เช็คซ้ำ)
+  const canEditItems = ["pending", "approved"].includes(po.status) && (canManagePo || isAssignedUser);
 
   const poSet = await prisma.performanceSetting.findUnique({
     where: { orgId },
@@ -718,7 +720,7 @@ async function woDetail(session: OrgSession, params: Params) {
   // ใบส่วนตัว: คนเปิดใบแก้ทีมเองได้ (เพิ่ม/เอาคนออก · คนเปิดอยู่ในใบเสมอ) — ผู้ใช้ 10/11/2569
   const canEditTeam = isOpenNow && (wo.isPrivate ? wo.createdBy === session.userId : canEditDueDate({ userId: session.userId, viewAll }, { createdBy: ownerId }));
   const teamUsers = canEditTeam
-    ? (await listOrgUsers(orgId))
+    ? (await listOrgUsers(orgId, [wo.assignedTo, ...wo.groupMemberIds, ...wo.ccUserIds]))
         // เลือกได้ทั้งองค์กร — เดิมผู้ดูแลบ้านเห็นแค่ช่าง/ผู้ดูแลบ้าน (ผู้ใช้ 6/11/2569)
         .map((u) => ({ id: u.id, label: u.name, sub: roleLabel(u.roleCodes) }))
     : [];
@@ -1003,7 +1005,7 @@ async function propertyEdit(session: OrgSession, params: Params) {
   }
   const [property, caretakers, categories] = await Promise.all([
     getProperty(session.orgId, id),
-    listOrgUsers(session.orgId),
+    getProperty(session.orgId, id).then((p) => listOrgUsers(session.orgId, [p?.caretakerId])),
     listCategories(session.orgId),
   ]);
   if (!property) return { notFound: true as const };

@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
-import { departmentIdsOf, isOwner, users } from "@/modules/report_task/lib/directory";
+import { departmentIdsOf, isOwner, users, assignableUsers } from "@/modules/report_task/lib/directory";
 import { dayToIso, shiftDays, templateDate, templateEnd, templateStartFromEnd } from "@/modules/report_task/lib/project-schedule";
 import { uuid } from "@/modules/report_task/lib/uuid";
 import { cn } from "@/modules/report_task/lib/utils";
@@ -195,7 +195,7 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
             {overEnd && (
               <p className="m-0 text-xs font-semibold text-amber-700 dark:text-amber-300">{tx.raw("k19")}{fmtDay(effEnd, true, tx.en)}{tx.raw("k20")}{fmtDay(end, true, tx.en)}{tx.raw("k21")}{Math.round((Date.parse(effEnd) - Date.parse(end)) / 864e5)}{tx.raw("k22")}{fmtDay(effEnd, true, tx.en)}{tx.raw("k23")}</p>
             )}
-            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k24")}<select className={field} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+            <label className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k24")}<select className={field} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>{assignableUsers([ownerId]).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
             </label>
             <div className="grid gap-1 text-xs text-[var(--ink-soft)]">{tx.raw("k25")}<div className="flex flex-wrap gap-1.5">
                 {memberIds.map((id) => (
@@ -206,7 +206,7 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
               </div>
               <select className={field} value="" onChange={(e) => e.target.value && setMemberIds([...memberIds, e.target.value])}>
                 <option value="">{tx.raw("k27")}</option>
-                {users.filter((u) => u.id !== ownerId && !memberIds.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                {assignableUsers().filter((u) => u.id !== ownerId && !memberIds.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </div>
           </div>
@@ -240,7 +240,7 @@ export function CreateProjectDialog({ onClose, onCreated, defaultGroupId }: { on
                     <span className="w-28 shrink-0 text-xs">{r}</span>
                     <span className="grid min-w-0 flex-1 gap-0.5">
                       <select className={field} value={personFor(r)} onChange={(e) => setRoleMap({ ...roleMap, [r]: e.target.value })} aria-label={tx("k40", { p0: String(r) })}>
-                        {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                        {assignableUsers([personFor(r)]).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                       </select>
                       {!roleMap[r] && !guessed(r) && <span className="text-[11px] text-[var(--ink-soft)]">{tx.raw("k41")}</span>}
                     </span>

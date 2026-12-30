@@ -92,9 +92,11 @@ function readItems(formData: FormData, withPricing: boolean): PoItem[] {
 }
 
 /**
- * แก้รายการอุปกรณ์ของ PR ที่ยังรออนุมัติ (ผู้ใช้ 25/11/2569 "ยังไม่อนุมัติ อยากให้แก้รายการอุปกรณ์ได้
- * แต่ถ้าอนุมัติแล้วไม่สามารถแก้ได้") — คนเปิด PR หรือคนที่จัดการ PR/PO ได้ (อนุมัติ/ผู้ดูแลโมดูล)
- * บันทึกเฉพาะตอนสถานะยังเป็น pending (transitionPurchaseOrder) ⇒ อนุมัติตัดหน้าไปแล้ว = แก้ไม่ลง
+ * แก้รายการอุปกรณ์ก่อนสั่งซื้อ
+ *  - รออนุมัติ: คนเปิด PR หรือคนที่จัดการ PR/PO ได้ (อนุมัติ/ผู้ดูแลโมดูล)
+ *  - อนุมัติแล้ว รอเริ่มซื้อ (ผู้ใช้ 30/12/2569 "ไปซื้อของแล้วได้ไม่ตรง ลบออกแล้วเพิ่มอันอื่นแทน"):
+ *    คนที่กดยืนยันซื้อได้ (คนเปิด PR · ผู้รับ PO · ผู้รับของ · คนจัดการ) — รายการใหม่ไปขึ้นหน้ากรอกราคา
+ * บันทึกเฉพาะตอนสถานะยังเป็นขั้นเดิม (transitionPurchaseOrder) ⇒ มีคนกดตัดหน้าไปแล้ว = แก้ไม่ลง
  * PR ฉุกเฉินมีจำนวน/ราคา ⇒ ยอดรวมคำนวณใหม่ · เก็บเก่า→ใหม่ไว้ใน Log การใช้งาน ไม่แจ้งใคร
  */
 export async function updatePoItemsAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
@@ -104,17 +106,19 @@ export async function updatePoItemsAction(formData: FormData): Promise<{ ok: boo
   const po = await getPurchaseOrder(s.orgId, id);
   if (!po) return { ok: false, error: "ไม่พบ PR" };
   const canManage = hasPermission(s, MAINT_PERMS.poApprove) || hasPermission(s, MAINT_PERMS.admin);
-  if (po.createdBy !== s.userId && !canManage) return { ok: false, error: "ไม่มีสิทธิ์แก้รายการ" };
-  if (po.status !== "pending") return { ok: false, error: "PR นี้อนุมัติแล้ว แก้รายการไม่ได้" };
+  if (po.status !== "pending" && po.status !== "approved") return { ok: false, error: "PR นี้สั่งซื้อหรือยกเลิกไปแล้ว รีเฟรชหน้าแล้วลองใหม่" };
+  // เจ้าของใบและคนที่ถูกมอบให้ซื้อ/รับของ แก้ได้ · คนจัดการ PR/PO (Boss, ผู้ดูแลบริษัท) แก้ได้ทุกใบ
+  const related = [po.createdBy, po.poAssignedTo, po.receiverAssignedTo].includes(s.userId);
+  if (!related && !canManage) return { ok: false, error: "ไม่มีสิทธิ์แก้รายการ" };
   const items = readItems(formData, po.isEmergencyPurchase).map((it) => ({ ...it, name: tidyThaiMarks(it.name).slice(0, 200) }));
   if (items.length === 0) return { ok: false, error: "ต้องมีอุปกรณ์อย่างน้อย 1 รายการ" };
   const oldItems = poItemsFromJson(po.items);
-  const changed = await transitionPurchaseOrder(s.orgId, id, ["pending"], {
+  const changed = await transitionPurchaseOrder(s.orgId, id, [po.status], {
     items: poItemsToJson(items),
     ...(po.isEmergencyPurchase ? { totalPrice: poItemsTotal(items) } : {}),
   });
-  if (!changed) return { ok: false, error: "PR นี้อนุมัติแล้ว แก้รายการไม่ได้" };
-  await poLog(s, po, "update", "แก้รายการอุปกรณ์", { before: oldItems, after: items });
+  if (!changed) return { ok: false, error: "สถานะของ PR เพิ่งเปลี่ยน รีเฟรชหน้าแล้วลองใหม่" };
+  await poLog(s, po, "update", po.status === "approved" ? "แก้รายการอุปกรณ์หลังอนุมัติ" : "แก้รายการอุปกรณ์", { before: oldItems, after: items });
   revalidatePath(`/maintenance/purchase-orders/${id}`);
   revalidatePath("/maintenance/purchase-orders");
   return { ok: true };
@@ -496,6 +500,13 @@ async function assertCanProcess(
   }
 }
 
+/** รายการถูกแก้ระหว่างที่เปิดหน้ากรอกราคาค้างไว้ — ราคาจะไปลงผิดแถว จึงไม่บันทึก */
+function itemsChanged(formData: FormData, current: PoItem[]): boolean {
+  const shown = formData.getAll("shownName").map(String);
+  // หน้าเก่าที่เปิดค้างก่อนอัปเดตไม่ส่งชื่อมา — ปล่อยผ่านเหมือนเดิม
+  return shown.length > 0 && (shown.length !== current.length || current.some((it, i) => shown[i]!.replace(/\r\n/g, "\n") !== it.name.replace(/\r\n/g, "\n")));
+}
+
 /** ยืนยันดำเนินการซื้อ: กรอกจำนวน+ราคา + แนบรูป → ordered + ลงค่าใช้จ่าย */
 export async function confirmOrderAction(formData: FormData) {
   const s = await requireOrg();
@@ -508,6 +519,7 @@ export async function confirmOrderAction(formData: FormData) {
   const qtys = formData.getAll("itemQty").map((x) => Number(String(x)) || 0);
   const prices = formData.getAll("itemPrice").map((x) => Number(String(x)) || 0);
   const oldItems = poItemsFromJson(po.items);
+  if (itemsChanged(formData, oldItems)) redirect(`/maintenance/purchase-orders/${id}?stale=items`);
   const items: PoItem[] = oldItems.map((it, i) => ({
     name: it.name,
     qty: qtys[i] ?? it.qty,
@@ -615,6 +627,7 @@ export async function selfReceiveAction(formData: FormData) {
 
   const qtys = formData.getAll("itemQty").map((x) => Number(String(x)) || 0);
   const prices = formData.getAll("itemPrice").map((x) => Number(String(x)) || 0);
+  if (itemsChanged(formData, poItemsFromJson(po.items))) redirect(`/maintenance/purchase-orders/${id}?stale=items`);
   const items: PoItem[] = poItemsFromJson(po.items).map((it, i) => ({
     name: it.name,
     qty: qtys[i] ?? it.qty,

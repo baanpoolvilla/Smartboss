@@ -13,7 +13,7 @@ import { Calendar } from "@/modules/report_task/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/components/ui/popover";
 import { useOpenTask } from "@/modules/report_task/components/kanban/subtasks-section";
 import { cardOfItem, delegationDueRange } from "@/modules/report_task/lib/delegation";
-import { getUser, users } from "@/modules/report_task/lib/directory";
+import { getUser, users, assignableUsers } from "@/modules/report_task/lib/directory";
 import { formatShortDate } from "@/modules/report_task/lib/format";
 import { bangkokToday } from "@/modules/report_task/lib/task-recurrence";
 import { cn } from "@/modules/report_task/lib/utils";
@@ -66,7 +66,7 @@ export function OwnerDelegate({ task, item, me, ownerName }: { task: Task; item:
 
   const needle = q.replace(/^@/, "").trim().toLowerCase();
   // คนที่เลือกไว้ขึ้นก่อน จะได้เห็นโดยไม่ต้องเลื่อนหา
-  const people = users
+  const people = assignableUsers(to)
     .filter((u) => u.id !== me && u.name.toLowerCase().includes(needle))
     .sort((a, b) => Number(to.includes(b.id)) - Number(to.includes(a.id)));
 

@@ -130,7 +130,10 @@ export function SaveFeedback() {
         // header x-action-redirect ไม่ใช่ 200 — บันทึกสำเร็จแล้วจริง เดิมนับเป็น !res.ok
         // เลยขึ้น "บันทึกไม่สำเร็จ" ทั้งที่ข้อมูลเข้าแล้ว
         const redirected = res.status === 303 || res.headers.has("x-action-redirect");
-        if (res.ok || redirected) toast.success(tx.label(claim.label), { id });
+        // เด้งกลับเพราะรายการถูกแก้ระหว่างกรอก (PR/PO) — ไม่ได้บันทึกอะไร ห้ามขึ้นว่าสำเร็จ
+        if (res.headers.get("x-action-redirect")?.includes("stale=items"))
+          toast.error(tx.raw("k124"), { id, description: tx.label("รายการเพิ่งถูกแก้ กรุณาตรวจรายการแล้วกรอกราคาใหม่"), duration: 10_000 });
+        else if (res.ok || redirected) toast.success(tx.label(claim.label), { id });
         else toast.error(tx.raw("k124"), { id, description: tx.raw("k125") });
         return res;
       } catch (error) {

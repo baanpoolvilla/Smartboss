@@ -5,7 +5,7 @@ import { Checkbox } from "@/modules/report_task/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { Input } from "@/modules/report_task/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/modules/report_task/components/ui/select";
-import { users, departments, getDepartment, getUser } from "@/modules/report_task/lib/directory";
+import { users, departments, getDepartment, getUser, assignableUsers } from "@/modules/report_task/lib/directory";
 import { colorPalette, useEventColorStore } from "@/modules/report_task/store/event-color-store";
 import { useCalendarVisibilityStore } from "@/modules/report_task/store/calendar-visibility-store";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
@@ -92,7 +92,7 @@ export function PeopleCalendarList({
 
   // Self moved up into "ปฏิทินของฉัน" above (see MyCalendarsSection) — not
   // repeated a second time down here.
-  const others = useMemo(() => users.filter((u) => u.id !== viewingAsUserId), [viewingAsUserId]);
+  const others = useMemo(() => assignableUsers().filter((u) => u.id !== viewingAsUserId), [viewingAsUserId]);
   const filtered = useMemo(
     () =>
       others.filter(
@@ -200,7 +200,7 @@ export function PeopleCalendarList({
           })}
         </div>
       )}
-      {!alwaysExpanded && !filterActive && users.length > COLLAPSED_COUNT && (
+      {!alwaysExpanded && !filterActive && others.length > COLLAPSED_COUNT && (
         <button
           onClick={() => setExpanded((v) => !v)}
           className="flex items-center gap-1 mt-2 px-1.5 py-1 text-[11px] font-medium text-[var(--ink-soft)] hover:text-[var(--brand-green-dark)]"

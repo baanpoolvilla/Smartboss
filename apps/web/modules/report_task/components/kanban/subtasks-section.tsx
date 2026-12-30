@@ -9,7 +9,7 @@ import { Separator } from "@/modules/report_task/components/ui/separator";
 import { DatePickerField } from "@/modules/report_task/components/shared/date-picker-field";
 import { PersonDot, fmtDay, postProjectTaskNotices } from "@/modules/report_task/components/projects/project-ui";
 import { useProjectStore } from "@/modules/report_task/store/project-store";
-import { getUser, users } from "@/modules/report_task/lib/directory";
+import { getUser, users, assignableUsers } from "@/modules/report_task/lib/directory";
 import { canEditRecord } from "@/modules/report_task/lib/permissions";
 import { buildSubtask, subtasksOf } from "@/modules/report_task/lib/subtasks";
 import { cn } from "@/modules/report_task/lib/utils";
@@ -153,7 +153,7 @@ export function SubtasksSection({ task }: { task: Task }) {
           <div className="grid grid-cols-[minmax(0,1fr)_150px] gap-2">
             <select value={who} onChange={(e) => setWho(e.target.value)} aria-label={tx.raw("k319")}
               className="w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2 py-1.5 text-base text-[var(--ink)] sm:text-sm">
-              {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              {assignableUsers([who]).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
             <DatePickerField value={due} minDate={todayBkk()} onChange={(v) => v && setDue(v)} className="text-[var(--ink)]" />
           </div>

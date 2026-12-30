@@ -75,6 +75,9 @@ function ImagePickerRow({ name = "receiptImages" }: { name?: string }) {
   );
 }
 
+/** รายการเปลี่ยน (มีคนแก้ระหว่างเปิดหน้าต่างค้าง) = ล้างช่องราคาใหม่ ไม่ให้ราคาที่พิมพ์ไปติดกับของคนละชิ้น */
+const itemsKey = (items: PoItemView[]) => JSON.stringify(items.map((i) => i.name));
+
 /** ตารางกรอกจำนวน + ราคา/หน่วย พร้อมยอดรวมสด ๆ */
 function PricingRows({ items }: { items: PoItemView[] }) {
   const tx = useTranslations("maint");
@@ -94,6 +97,7 @@ function PricingRows({ items }: { items: PoItemView[] }) {
       {items.map((item, i) => (
         <div key={i}>
           <p className="text-sm font-bold text-(--ink)">{item.name}</p>
+          <input type="hidden" name="shownName" value={item.name} />
           <div className="mt-1.5 flex gap-3">
             <input
               name="itemQty"
@@ -104,7 +108,7 @@ function PricingRows({ items }: { items: PoItemView[] }) {
               onChange={(e) =>
                 setRows(rows.map((r, j) => (j === i ? { ...r, qty: e.target.value } : r)))
               }
-              className="h-10 flex-1 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
+              className="h-10 min-w-0 flex-1 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
             />
             <input
               name="itemPrice"
@@ -115,7 +119,7 @@ function PricingRows({ items }: { items: PoItemView[] }) {
               onChange={(e) =>
                 setRows(rows.map((r, j) => (j === i ? { ...r, price: e.target.value } : r)))
               }
-              className="h-10 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
+              className="h-10 min-w-0 flex-2 rounded-(--radius) border border-(--line) bg-(--bg) px-3 text-sm text-(--ink)"
             />
           </div>
         </div>
@@ -279,7 +283,7 @@ export function ConfirmOrderButton({
           <form id="confirm-order-form" action={action} className="flex flex-col gap-4">
             <input type="hidden" name="id" value={id} />
             <p className="text-xs text-(--ink-soft)">{tx.raw("m584")}</p>
-            <PricingRows items={items} />
+            <PricingRows key={itemsKey(items)} items={items} />
 
             <label className="flex flex-col gap-1.5">
               <span className="text-sm font-medium text-(--ink)">{tx.raw("m585")}</span>
@@ -394,7 +398,7 @@ export function SelfReceiveButton({
           <PasteDropFiles label={tx.raw("m583")}>
           <form id="self-receive-form" action={action} className="flex flex-col gap-4">
             <input type="hidden" name="id" value={id} />
-            <PricingRows items={items} />
+            <PricingRows key={itemsKey(items)} items={items} />
             <ImagePickerRow />
           </form>
           </PasteDropFiles>

@@ -537,6 +537,9 @@ export function RequestForm({
         sub: [p.departmentName, p.isWorker ? tx.raw("k484") : p.roleLabel, emailLabel(p.email ?? "")].filter(Boolean).join(" · "),
         keywords: p.email ?? "",
       }));
+  // คนงานเลือกได้เฉพาะ OT (ผู้ใช้ 30/12/2569) — ใบเดิมที่ยื่นให้คนงานไว้แล้วยังแสดงคนนั้น
+  const staffItems = (exclude: string | null): PickItem[] =>
+    peopleItems(exclude).filter((i) => i.id === beneficiary || !people.find((p) => p.userId === i.id)?.isWorker);
   // ใบ OT: คนในระบบ + ชื่อที่เคยลงไว้ (ยังไม่มีในระบบ) ในรายการเดียว แยกหัวข้อให้ชัด — ไม่มีชื่อที่เคยลงไว้ = รายการเดิมไม่แบ่งกลุ่ม
   const otItems = (base: PickItem[]): PickItem[] => (typedItems.length > 0 ? [...base.map((i) => ({ ...i, group: en ? "In the system" : "ในระบบ" })), ...typedItems] : base);
   const pickPerson = (id: string, inSystem: (id: string) => void) => {
@@ -637,7 +640,7 @@ export function RequestForm({
               ) : pendingActive ? (
                 pendingBox
               ) : (
-                <PersonPicker label={tx.raw("k506")} items={peopleItems(null)} value={beneficiary} onChange={setBeneficiary} />
+                <PersonPicker label={tx.raw("k506")} items={staffItems(null)} value={beneficiary} onChange={setBeneficiary} />
               )}
               {onBehalf && pendingLink}
             </div>
@@ -646,7 +649,7 @@ export function RequestForm({
           ) : (
             <PersonPicker
               label={kind === "ot" ? tx.raw("k507") : tx.raw("k508")}
-              items={kind === "advance" && settings.advanceRules.who !== "all" ? peopleItems(me.userId).filter((i) => !!people.find((p) => p.userId === i.id)?.isWorker === (settings.advanceRules.who === "worker")) : kind === "ot" ? otItems(peopleItems(me.userId)) : peopleItems(me.userId)}
+              items={kind === "advance" && settings.advanceRules.who !== "all" ? peopleItems(me.userId).filter((i) => !!people.find((p) => p.userId === i.id)?.isWorker === (settings.advanceRules.who === "worker")) : kind === "ot" ? otItems(peopleItems(me.userId)) : staffItems(me.userId)}
               value={beneficiary}
               onChange={kind === "ot" ? (v) => pickPerson(v, setBeneficiary) : setBeneficiary}
               onRemove={kind === "ot" ? forgetById : undefined}

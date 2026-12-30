@@ -327,7 +327,7 @@ export function TaskFilters({
   const { availableDepartments, availableAssignees } = useMemo(() => {
     const deptScope = scopedDepartments(viewingAsUserId);
     if (isOwner(viewingAsUserId) || deptScope.length > 0) {
-      return { availableDepartments: deptScope, availableAssignees: scopedUsers(viewingAsUserId) };
+      return { availableDepartments: deptScope, availableAssignees: scopedUsers(viewingAsUserId).filter((u) => !u.isWorker) };
     }
     // Regular staff (not owner, not a department head) — nothing to pick
     // between, just themselves; renders as the plain-label fallback below.

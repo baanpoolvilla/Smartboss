@@ -67,7 +67,7 @@ import { useProjectTopicStore } from "@/modules/report_task/store/project-topic-
 import { SubmitWorkBar } from "@/modules/report_task/components/kanban/submit-work-bar";
 import { isPersonalTask } from "@/modules/report_task/lib/personal-task";
 import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
-import { getUser, displayName, getDepartment, users, isOwner, canManage, departmentIdsOf } from "@/modules/report_task/lib/directory";
+import { getUser, displayName, getDepartment, users, isOwner, canManage, departmentIdsOf, assignableUsers } from "@/modules/report_task/lib/directory";
 import { statusMeta, priorityMeta, taskStatusOrder, taskPriorityOrder } from "@/modules/report_task/lib/task-meta";
 import { SharedItemInfo } from "./completion-rule-guide";
 import { completedAssigneeIdsOf, isSharedItem, isTaskFullyDone, remainingChecklistCount, SHARED_CHECKLIST_OWNER } from "@/modules/report_task/lib/task-completion";
@@ -1628,7 +1628,7 @@ export function TaskDetailSheet({
                   }
                 />
                 <PopoverContent align="start" className="w-64 p-1 max-h-64 overflow-y-auto">
-                  {users.map((u) => {
+                  {assignableUsers(task.assigneeIds).map((u) => {
                     const selected = task.assigneeIds.includes(u.id);
                     return (
                       <button

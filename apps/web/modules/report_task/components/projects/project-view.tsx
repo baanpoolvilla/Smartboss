@@ -11,7 +11,7 @@ import { NewTaskDialog } from "@/modules/report_task/components/kanban/new-task-
 import { useProjectPending } from "./project-pending";
 import { TaskDetailSheet } from "@/modules/report_task/components/kanban/task-detail-sheet";
 import { useTaskSheetParam } from "@/modules/report_task/hooks/use-task-sheet-param";
-import { getUser, users } from "@/modules/report_task/lib/directory";
+import { getUser, users, assignableUsers } from "@/modules/report_task/lib/directory";
 import { canEditProject, canPlanProject, canSeeProject } from "@/modules/report_task/lib/project-access";
 import {
   PROJECT_STATUS_META,
@@ -728,7 +728,7 @@ function ProjectSettingsButton({ project }: { project: Project }) {
                   if (!memberIds.has(next)) syncChatMember(project, next, "add");
                   toast.success(tx("k461", { p0: String(getUser(next)?.name ?? "") }));
                 }}>
-                {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                {assignableUsers([project.ownerId]).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </label>
             <div className="grid gap-1.5">
@@ -753,7 +753,7 @@ function ProjectSettingsButton({ project }: { project: Project }) {
                   syncChatMember(project, e.target.value, "add");
                 }}>
                 <option value="">{tx.raw("k27")}</option>
-                {users.filter((u) => !memberIds.has(u.id) && u.id !== project.ownerId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                {assignableUsers().filter((u) => !memberIds.has(u.id) && u.id !== project.ownerId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </div>
             <div className="grid gap-1.5">

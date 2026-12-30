@@ -41,7 +41,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/modules/report_task/components/ui/select";
-import { departmentIdsOf, departments, getDepartment, getUser, users, canManage } from "@/modules/report_task/lib/directory";
+import { departmentIdsOf, departments, getDepartment, getUser, users, canManage, assignableUsers } from "@/modules/report_task/lib/directory";
 import { departmentsLabel } from "@/modules/report_task/lib/department-label";
 import { taskPriorityOrder, priorityMeta } from "@/modules/report_task/lib/task-meta";
 import { useLeaveTypeStore } from "@/modules/report_task/store/leave-type-store";
@@ -284,7 +284,6 @@ export function NewTaskDialog({
   // Who a task can be assigned to: anyone in the company, regardless of who's
   // creating it or which department they're in — cross-team hand-offs are a
   // normal part of how work moves here ("เอาให้ทุกคนแอดงานได้").
-  const pickableAssignees = users;
 
   // When opened from a calendar day, dates start on that day (remounted via key
   // in the parent, so the initializers below pick it up cleanly).
@@ -305,6 +304,7 @@ export function NewTaskDialog({
   // users[0], not even the person creating the task) — auto-assigning is
   // presumptuous, and picking a name is a deliberate call every time.
   const [assigneeIds, setAssigneeIds] = useState<string[]>(defaultAssigneeIds ?? []);
+  const pickableAssignees = assignableUsers(assigneeIds);
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [startDate, setStartDate] = useState(initialDate);
   const [dueDate, setDueDate] = useState(initialDate);
@@ -1677,7 +1677,7 @@ export function NewTaskDialog({
                         <SelectValue>{getUser(leaveUserId)?.name ?? ""}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+                        {assignableUsers([leaveUserId]).map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   ) : (

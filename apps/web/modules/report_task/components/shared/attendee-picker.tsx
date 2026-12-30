@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/modules/report_task/c
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/report_task/components/ui/avatar";
 import { Button } from "@/modules/report_task/components/ui/button";
 import { Input } from "@/modules/report_task/components/ui/input";
-import { departments, users } from "@/modules/report_task/lib/directory";
+import { departments, users, assignableUsers } from "@/modules/report_task/lib/directory";
 import { usePeopleGroupStore } from "@/modules/report_task/store/people-group-store";
 import { cn } from "@/modules/report_task/lib/utils";
 import { Check, ChevronDown, Save, Search, Trash2 } from "lucide-react";
@@ -51,14 +51,14 @@ export function AttendeePicker({
     const match = (u: (typeof users)[number]) => q === "" || u.name.toLowerCase().includes(q);
     const groups: { dept: { id: string; name: string }; people: typeof users }[] = departments.map((d) => ({
       dept: d,
-      people: users.filter((u) => u.departmentId === d.id && match(u)),
+      people: assignableUsers(value).filter((u) => u.departmentId === d.id && match(u)),
     }));
     // คนที่ยังไม่ได้อยู่แผนกไหน — ไม่มีกลุ่มนี้จะเลือกหรือเอาออกทีละคนไม่ได้
     const known = new Set(departments.map((d) => d.id));
-    const loose = users.filter((u) => !known.has(u.departmentId) && match(u));
+    const loose = assignableUsers(value).filter((u) => !known.has(u.departmentId) && match(u));
     if (loose.length > 0) groups.push({ dept: { id: "__no-department", name: tx.raw("k482") }, people: loose });
     return groups;
-  }, [query]);
+  }, [query, value]);
   const hasQuery = query.trim() !== "";
 
   function toggle(userId: string) {
@@ -74,14 +74,15 @@ export function AttendeePicker({
     );
   }
 
-  const allUserIds = useMemo(() => users.map((u) => u.id), []);
+  const allUserIds = useMemo(() => assignableUsers(value).map((u) => u.id), [value]);
   const everyoneSelected = allUserIds.every((id) => value.includes(id));
   function toggleAll() {
     onChange(everyoneSelected ? [] : allUserIds);
   }
 
   function applyGroup(userIds: string[]) {
-    onChange([...new Set([...value, ...userIds])]);
+    // กลุ่มที่บันทึกไว้ก่อนหน้าอาจมีคนงานปนอยู่ — ไม่เติมเข้ามา
+    onChange([...new Set([...value, ...userIds.filter((id) => !users.find((u) => u.id === id)?.isWorker)])]);
   }
 
   function saveGroup() {
@@ -159,7 +160,7 @@ export function AttendeePicker({
 
         {!hasQuery && (
           <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--line)]">
-            <span className="text-xs font-semibold text-[var(--ink)]">{tx.raw("k486")}{users.length}{tx.raw("k171")}</span>
+            <span className="text-xs font-semibold text-[var(--ink)]">{tx.raw("k486")}{allUserIds.length}{tx.raw("k171")}</span>
             <button
               onClick={toggleAll}
               className="text-[11px] font-medium text-[var(--brand-green-dark)] hover:underline"
