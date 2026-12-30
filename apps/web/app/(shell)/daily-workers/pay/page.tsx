@@ -20,6 +20,7 @@ import type { AreaTx } from "@/lib/area-tx/core";
 import { getAreaTx } from "@/lib/area-tx/server";
 import { PlaceBar, PlaceHeading, PlaceRow } from "@/modules/daily_worker/components/place-bar";
 import { groupByPlace, inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
+import { PlacePanel } from "@/modules/daily_worker/components/place-panel";
 import type { Places } from "@/modules/daily_worker/lib/places";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ const monthTitle = (tx: AreaTx, m: string) => `${tx.label(MONTHS[Number(m.slice(
  *   เดือน: ยกมา / ได้ทั้งเดือน / จ่ายทั้งเดือน / คงเหลือสิ้นเดือน
  * เงินอยู่หน้านี้กับหน้ารายคนเท่านั้น (หน้าลงเวลาวันนี้ไม่มีตัวเงิน — "ไม่งั้นจะซ้ำซ้อน")
  */
-export default async function DailyWorkerPayPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; place?: string }> }) {
+export default async function DailyWorkerPayPage({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; place?: string; manage?: string }> }) {
   const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
@@ -109,7 +110,7 @@ export default async function DailyWorkerPayPage({ searchParams }: { searchParam
         </div>
 
         {res && (
-          <PlaceBar places={places} rows={allRows} empOf={empOf} selected={picked} href={(p) => `?${monthView ? `month=${month}` : `date=${date}`}${p ? `&place=${p}` : ""}`} canManage={hasPermission(session, DW_PERMS.manage)} />
+          <PlaceBar places={places} rows={allRows} empOf={empOf} selected={picked} href={(p) => `?${monthView ? `month=${month}` : `date=${date}`}${p ? `&place=${p}` : ""}`} canManage={hasPermission(session, DW_PERMS.manage)} manageHref={`?${monthView ? `month=${month}` : `date=${date}`}${placeQuery}${sp.manage ? "" : "&manage=1"}`} panel={sp.manage && hasPermission(session, DW_PERMS.manage) ? <PlacePanel /> : undefined} />
         )}
 
         {!res ? (

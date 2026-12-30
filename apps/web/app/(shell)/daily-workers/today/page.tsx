@@ -17,6 +17,7 @@ import { TimeEditFix } from "@/modules/daily_worker/components/time-edit-fix";
 import { getAreaTx } from "@/lib/area-tx/server";
 import { PlaceBar, PlaceHeading } from "@/modules/daily_worker/components/place-bar";
 import { groupByPlace, inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
+import { PlacePanel } from "@/modules/daily_worker/components/place-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -49,12 +50,12 @@ function shiftDate(date: string, delta: number) {
  * แก้เวลาเข้า/ออกได้จากหน้านี้เลยพร้อมเหตุผล (ไปหน้างานมา สแกนไม่ทัน)
  * สถานะตามกติกาของคนงาน (19/10/2569): เข้าหลังเวลาเข้ากะ = สาย หักตามนาที · ไม่ลงออก = ขาด
  */
-export default async function DailyWorkersTodayPage({ searchParams }: { searchParams: Promise<{ date?: string; place?: string }> }) {
+export default async function DailyWorkersTodayPage({ searchParams }: { searchParams: Promise<{ date?: string; place?: string; manage?: string }> }) {
   const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
 
-  const { date: raw, place: rawPlace } = await searchParams;
+  const { date: raw, place: rawPlace, manage } = await searchParams;
   const today = bangkokToday();
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw <= today ? raw : today;
 
@@ -110,7 +111,7 @@ export default async function DailyWorkersTodayPage({ searchParams }: { searchPa
           <div className="rounded-2xl border border-(--line) bg-(--bg) p-6 text-sm text-(--ink-soft)">{tx.raw("k176")}</div>
         ) : (
           <>
-          <PlaceBar places={places} rows={data.rows} empOf={empOf} selected={picked} href={(p) => `?date=${date}${p ? `&place=${p}` : ""}`} canManage={hasPermission(session, DW_PERMS.manage)} />
+          <PlaceBar places={places} rows={data.rows} empOf={empOf} selected={picked} href={(p) => `?date=${date}${p ? `&place=${p}` : ""}`} canManage={hasPermission(session, DW_PERMS.manage)} manageHref={`?date=${date}${placeQuery}${manage ? "" : "&manage=1"}`} panel={manage && hasPermission(session, DW_PERMS.manage) ? <PlacePanel /> : undefined} />
           {canFix && noScanner && <TickPresent key={`${date}:${picked}`} date={date} people={tickable} />}
           <div className="rounded-2xl border border-(--line) bg-(--bg) p-4">
             <div className="mb-3">

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { usePayUiTx } from "@/lib/area-tx/pay-ui";
@@ -14,6 +15,8 @@ export function PlaceBar<T>({
   selected,
   href,
   canManage,
+  manageHref,
+  panel,
 }: {
   places: Places;
   rows: T[];
@@ -22,6 +25,10 @@ export function PlaceBar<T>({
   /** ลิงก์ของหน้านี้เมื่อเลือกสถานที่ ("" = ทั้งหมด) */
   href: (place: string) => string;
   canManage: boolean;
+  /** ลิงก์เปิด/ปิดแผงจัดการในหน้าเดิม */
+  manageHref?: string;
+  /** แผงจัดการ (มี = เปิดอยู่) */
+  panel?: ReactNode;
 }) {
   const tx = usePayUiTx();
   if (places.places.length === 0 && !canManage) return null;
@@ -50,10 +57,19 @@ export function PlaceBar<T>({
       ))}
       <span className="flex-1" />
       {canManage && (
-        <Link href="/daily-workers/places" prefetch={false} className="inline-flex min-h-9 items-center rounded-full border border-(--line) bg-(--bg) px-4 text-sm font-semibold hover:bg-(--bg-soft)">
+        <Link
+          href={manageHref ?? "/daily-workers/places"}
+          scroll={false}
+          prefetch={false}
+          aria-expanded={!!panel}
+          data-testid="place-manage"
+          className={`inline-flex min-h-9 items-center rounded-full border px-4 text-sm font-semibold ${panel ? "border-(--brand-navy) bg-(--brand-navy) text-white" : "border-(--line) bg-(--bg) hover:bg-(--bg-soft)"}`}
+        >
           {tx.raw("k502")}
+          {panel ? " ✕" : ""}
         </Link>
       )}
+      {panel && <div className="basis-full">{panel}</div>}
     </div>
   );
 }

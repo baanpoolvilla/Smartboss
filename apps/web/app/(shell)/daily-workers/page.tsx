@@ -17,6 +17,7 @@ import { REQ_PERMS } from "@/modules/requests/permissions";
 import { getAreaTx } from "@/lib/area-tx/server";
 import { PlaceBar, PlaceRow } from "@/modules/daily_worker/components/place-bar";
 import { groupByPlace, inPlace, pickPlace } from "@/modules/daily_worker/lib/places";
+import { PlacePanel } from "@/modules/daily_worker/components/place-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -24,12 +25,12 @@ export const dynamic = "force-dynamic";
  * โมดูลคนงานรายวัน — ตารางวันหยุดคน × วัน (ลงทีละหลายช่องได้) + สรุปลงเวลารายเดือน (1–สิ้นเดือน)
  * เห็นเฉพาะคนที่มีสิทธิ์ของโมดูล (modules/daily_worker/permissions.ts)
  */
-export default async function DailyWorkersPage({ searchParams }: { searchParams: Promise<{ month?: string; place?: string }> }) {
+export default async function DailyWorkersPage({ searchParams }: { searchParams: Promise<{ month?: string; place?: string; manage?: string }> }) {
   const tx = await getAreaTx("pay-page");
   const session = await requireOrg();
 
 
-  const { month: raw, place: rawPlace } = await searchParams;
+  const { month: raw, place: rawPlace, manage } = await searchParams;
   const month = raw && /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : bangkokToday().slice(0, 7);  const _data = await readData("dw.home", { raw });
   if ("redirect" in _data) redirect(_data.redirect as string);
   const { data, departments, otList, places } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
@@ -61,7 +62,7 @@ export default async function DailyWorkersPage({ searchParams }: { searchParams:
               unfinished={data.workers.filter((w) => w.managed && !w.leftOn && !w.employmentId).map((w) => ({ userId: w.userId, name: w.name }))}
             />
           )}
-          <PlaceBar places={places} rows={data.workers} empOf={empOf} selected={picked} href={(p) => `?month=${month}${p ? `&place=${p}` : ""}`} canManage={canManage} />
+          <PlaceBar places={places} rows={data.workers} empOf={empOf} selected={picked} href={(p) => `?month=${month}${p ? `&place=${p}` : ""}`} canManage={canManage} manageHref={`?month=${month}${picked ? `&place=${picked}` : ""}${manage ? "" : "&manage=1"}`} panel={manage && canManage ? <PlacePanel /> : undefined} />
           {/* key: เปลี่ยนสถานที่ = ล้างช่องที่เลือกไว้ กันลงหยุด/OT ใส่คนที่มองไม่เห็น */}
           <WorkerRoster key={picked} data={shown} canManage={canManage} canOverride={canOverride} otList={shownOt} places={places} place={picked} />
 
