@@ -9,7 +9,7 @@ export default async function CompanyFileDetailPage({ params }: { params: Promis
   const { id } = await params;
   const _data = await readData("cf.file", { id });
   if ("notFound" in _data) notFound();
-  const { file, versions, shareLinks, uploaders, movableFolders, activity } = _data as Exclude<typeof _data, { notFound: unknown }>;
+  const { file, versions, shareLinks, uploaders, movableFolders, activity } = _data as Exclude<typeof _data, { redirect: unknown } | { notFound: unknown }>;
   const uploaderNames = Object.fromEntries(uploaders.map((u) => [u.id, u.name]));
 
   return (

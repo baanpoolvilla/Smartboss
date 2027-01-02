@@ -22,7 +22,9 @@ export default async function CompanyFilesPage({
   const query = (q ?? "").trim();
   const folderId = folder ?? null;
   const session = await requireOrg();
-  const { folders, files, path, roomFolders, allFiles, nameRows, searchResults, canSeeStorage } = await readData("cf.home", { folder, q });
+  const _data = await readData("cf.home", { folder, q });
+  // ไม่มีสิทธิ์ = readData พาออกไปแล้ว
+  const { folders, files, path, roomFolders, allFiles, nameRows, searchResults, canSeeStorage } = _data as Exclude<typeof _data, { redirect: unknown }>;
   const uploaderNames = Object.fromEntries(nameRows.map((u) => [u.id, u.name]));
 
   return (

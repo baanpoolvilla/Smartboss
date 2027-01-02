@@ -24,7 +24,11 @@ import {
  */
 type Params = Record<string, string | undefined>;
 
+/* ไม่มีสิทธิ์ต้องตอบ { redirect } จาก loader — ปล่อยให้ listFolder/listTrash สั่ง redirect เองในเส้นอ่านกลางจะกลายเป็นหน้า 500 */
+const noAccess = (session: OrgSession) => !hasPermission(session, COMPANY_FILES_PERMS.access);
+
 async function cfHome(session: OrgSession, params: Params) {
+  if (noAccess(session)) return { redirect: "/" };
   const query = (params.q ?? "").trim();
   const folderId = params.folder ?? null;
   if (folderId === null) await ensureAiFolder(session);
@@ -57,11 +61,13 @@ async function cfStorage(session: OrgSession) {
   return { data };
 }
 
-async function cfTrash() {
+async function cfTrash(session: OrgSession) {
+  if (noAccess(session)) return { redirect: "/" };
   return { items: await listTrash() };
 }
 
 async function cfFile(session: OrgSession, params: Params) {
+  if (noAccess(session)) return { redirect: "/" };
   const id = params.id ?? "";
   const file = await prisma.companyFile.findFirst({ where: { id, orgId: session.orgId } });
   if (!file) return { notFound: true as const };

@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
  * กู้คืนหรือลบถาวรได้ แบบ recycle bin ของ SharePoint */
 export default async function CompanyFilesTrashPage() {
   const tx = await getAreaTx("files-page");
-  const { items } = await readData("cf.trash");
+  const _data = await readData("cf.trash");
+  const { items } = _data as Exclude<typeof _data, { redirect: unknown }>;
   return (
     <AppScaffold title={tx.raw("k26")} width="max-w-none" backHref="/company-files">
       <p className="text-xs text-(--ink-soft) mb-3">{tx.raw("k27")}</p>
