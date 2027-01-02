@@ -1237,7 +1237,6 @@
   "เปลี่ยนยอด OT ได้เฉพาะ HR / {0}": "Only HR / {0} can change the OT amount",
   "คุณอนุมัติใบนี้ไม่ได้ (ใบของตัวเอง หรือต้องเป็น {0})": "You cannot approve this (your own request, or it needs {0})",
   "มี OT วันนี้ในหน้าคนงานแล้ว ({0}–{1} โดย {2}) — ไม่อนุมัติใบนี้เพื่อกันจ่ายซ้ำ": "OT for today already exists on the Workers page ({0}–{1} by {2}). Do not approve this, to avoid paying twice.",
-  "{0} ไม่ได้ลงเวลาเข้างานวันที่ {1} — ให้ผู้ดูแลกด \"แก้เวลา\" ใส่เวลาเข้า-ออกของวันนั้นที่หน้าคนงานรายวันก่อน แล้วค่อยอนุมัติ (หรือไม่อนุมัติพร้อมเหตุผล)": "{0} did not clock in on {1}. Ask the supervisor to use \"Edit time\" on the daily workers page first, then approve (or reject with a reason).",
   "ใบที่อนุมัติแล้ว ยกเลิกได้เฉพาะ HR/{0}": "Only HR/{0} can cancel an approved request",
   "จ่ายเกินยอดค้าง ({0})": "Paying more than the outstanding amount ({0})",
   "ใบนี้หัก ณ ที่จ่าย {0} — ต้องโอนจากบัญชีบริษัท (จ่ายเงินสด/เงินสดย่อยไม่ได้ เพราะเอาไปหักภาษีไม่ได้ชัด)": "This has {0} withholding tax. Transfer from a company account (cash/petty cash not allowed).",

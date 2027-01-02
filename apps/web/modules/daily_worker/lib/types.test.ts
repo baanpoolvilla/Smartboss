@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DayInput, type PaymentEntry, changedAfterPay, owedOn, walkLedger, dayPay, daysInMonth, hoursLabel, judgeDay, judgeTimes, minutesToHm, otMinutes, shiftLabel, shiftMonth, shiftOnDate, weekdayIndex } from "./types";
+import { type DayInput, type PaymentEntry, changedAfterPay, owedOn, walkLedger, dayPay, daysInMonth, hoursLabel, judgeDay, judgeTimes, minutesToHm, otMinutes, shiftLabel, shiftMonth, shiftOnDate, weekdayIndex, otOnlyAllowed } from "./types";
 
 describe("daily worker helpers", () => {
   it("shifts per weekday — Sunday can start later", () => {
@@ -135,5 +135,38 @@ describe("ledger — บัญชีค้างจ่าย", () => {
     const p = pay("2026-10-14", 400, { snapshot: { "2026-10-14": 400 } });
     expect(changedAfterPay("2026-10-14", 383.33, [p])).toMatchObject({ was: 400, now: 383.33 });
     expect(changedAfterPay("2026-10-14", 400, [p])).toBeNull();
+  });
+});
+
+describe("มาเฉพาะ OT (ผู้ใช้ 2/1/2570) — ไม่นับวันทำงาน ได้แต่ค่า OT", () => {
+  const base: Omit<DayInput, "inAt" | "outAt"> = { date: "2027-01-02", today: "2027-01-05", shiftStart: 480, shiftEnd: 1020, otMinutes: 30, legacyOverride: false, wage: 400, otPercent: 150, otOnly: true };
+  const only = { s: "", lateMin: 0, earlyMin: 0, pay: { wage: 0, deduct: 0, ot: 37.5, total: 37.5 } };
+  it("สแกนเฉพาะช่วง OT หลังเลิกกะ / ก่อนเข้ากะ / วันไม่มีกะ", () => {
+    expect(judgeDay({ ...base, otStart: "18:30", inAt: "18:30", outAt: "19:00" })).toMatchObject(only);
+    expect(judgeDay({ ...base, otStart: "18:30", inAt: "18:30", outAt: null })).toMatchObject(only);
+    expect(judgeDay({ ...base, otStart: "06:00", inAt: "06:00", outAt: "06:30" })).toMatchObject(only);
+    expect(judgeDay({ ...base, otStart: "10:00", shiftStart: null, shiftEnd: null, inAt: "10:00", outAt: "10:30" })).toMatchObject(only);
+  });
+  it("สแกนซ้ำตอนเช้าแล้วทำเต็มวัน + OT เย็น ไม่เสียค่าแรง", () => {
+    expect(judgeDay({ ...base, otStart: "17:00", otMinutes: 120, inAt: "07:58", outAt: "07:59" })).toMatchObject({ s: "m", pay: { wage: 400, total: 550 } });
+    expect(judgeDay({ ...base, otStart: "17:00", shiftStart: null, shiftEnd: null, inAt: "08:00", outAt: "19:00" })).toMatchObject({ s: "m", pay: null });
+  });
+  it("มาทำงานปกติด้วย = ค่าแรง + OT เหมือนเดิม", () => {
+    expect(judgeDay({ ...base, inAt: "08:00", outAt: "19:00" })).toMatchObject({ s: "m", pay: { wage: 400, total: 437.5 } });
+  });
+  it("ถูกเรียกมาช่วงเวลางาน (สแกนอยู่ในช่วง OT) หรือวันลา = ได้แต่ OT ไม่นับสาย", () => {
+    expect(judgeDay({ ...base, otStart: "10:00", otEnd: "10:30", inAt: "09:55", outAt: "10:35" })).toMatchObject(only);
+    expect(judgeDay({ ...base, otStart: "10:00", otEnd: "10:30", offDay: true, inAt: "10:00", outAt: null })).toMatchObject(only);
+  });
+  it("มาสายทำงานปกติแล้วต่อ OT ยังคิดเป็นมาสายเหมือนเดิม", () => {
+    expect(judgeDay({ ...base, otStart: "17:00", otEnd: "19:00", otMinutes: 120, inAt: "10:00", outAt: "19:00" })).toMatchObject({ s: "s", lateMin: 120, pay: { wage: 400, total: 450 } });
+  });
+  it("OT ยาวคลุมทั้งกะในวันทำงาน ยังได้ค่าแรงวัน + OT", () => {
+    expect(judgeDay({ ...base, otStart: "08:00", otEnd: "17:00", otMinutes: 480, inAt: "08:00", outAt: "17:00" })).toMatchObject({ s: "m", pay: { wage: 400 } });
+  });
+  it("OT ที่บันทึกก่อนเริ่มกติกา คิดแบบเดิม", () => {
+    expect(judgeDay({ ...base, otOnly: false, inAt: "06:00", outAt: "06:30" })).toMatchObject({ s: "m", pay: { wage: 400 } });
+    expect(otOnlyAllowed({ at: "2026-12-31T10:00:00.000Z" })).toBe(false);
+    expect(otOnlyAllowed({ at: "2027-01-02T01:00:00.000Z" })).toBe(true);
   });
 });

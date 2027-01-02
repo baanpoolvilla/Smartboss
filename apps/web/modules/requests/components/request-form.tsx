@@ -379,6 +379,8 @@ export function RequestForm({
     ...(groupCount > 0 && preview ? (preview.blocks).map((b) => `${person?.name ?? ""}: ${b}`) : (preview?.blocks ?? [])),
     ...extraBlocks,
   ];
+  // คำเตือนของคนที่เพิ่มมาด้วย (เช่น ไม่มีเวลาเข้างาน) — ข้อความซ้ำกับคนแรกไม่ต้องขึ้นสองรอบ
+  const extraWarns = [...new Set(extraIds.flatMap((id) => extraPreviews[id]?.warns ?? []))].filter((w) => !preview?.warns.includes(w));
   const extraChecking = extraIds.some((id) => !extraPreviews[id]);
   const fileBlock = files.some((f) => f.duplicateOf);
 
@@ -1240,7 +1242,7 @@ export function RequestForm({
           {blocks.map((b, i) => (
             <Notice key={`b${i}`} tone="danger">{errorText(b)}</Notice>
           ))}
-          {(preview?.warns ?? []).map((w, i) => (
+          {[...(preview?.warns ?? []), ...extraWarns].map((w, i) => (
             <Notice key={`w${i}`} tone="warn">{errorText(w)}</Notice>
           ))}
           {error && <Notice tone="danger">{errorText(error)}</Notice>}

@@ -15,7 +15,7 @@
   "{0} ไม่ต้องยื่นเบิกของตัวเอง": "{0} does not need to file their own claim",
   "คนงานคนนี้ยังไม่ผูกกับทะเบียนพนักงาน — แจ้ง HR ก่อน": "This worker is not linked to the employee registry yet. Tell HR first",
   "มี OT วันนี้ในหน้าคนงานแล้ว ({0}–{1} โดย {2}) — ไม่ต้องลงซ้ำ": "OT for this day is already on the workers page ({0}–{1} by {2}). No need to enter it again",
-  "{0} ไม่ได้ลงเวลาเข้างานวันที่ {1} — ไม่มีหลักฐานว่ามาทำงาน ให้ผู้ดูแลกด \"แก้เวลา\" ใส่เวลาเข้า-ออกของวันนั้นที่หน้าคนงานรายวันก่อน แล้วค่อยลง OT": "{0} did not clock in on {1}, so there is no proof they worked. A supervisor must press \"Edit time\" on the daily workers page and enter that day's times before the OT is entered",
+  "{0} ไม่มีเวลาเข้างานวันที่ {1} — จะจ่ายเฉพาะค่า OT ถ้าวันนั้นมาทำงานปกติด้วย ให้กด \"แก้เวลา\" ที่หน้าคนงานรายวัน": "{0} has no clock-in on {1}, so only OT will be paid. If they also worked a normal day, use \"Edit time\" on the daily workers page",
   "บริษัทตั้งให้เบิกล่วงหน้าได้เฉพาะคนงานรายวัน": "The company allows advances for daily workers only",
   "บริษัทตั้งให้เบิกล่วงหน้าได้เฉพาะพนักงานรายเดือน": "The company allows advances for monthly staff only",
   "{0} เบิกได้ไม่เกิน {1} ครั้ง — เบิกไปแล้ว {2} ครั้ง": "{0}: at most {1} advances. {2} already taken",

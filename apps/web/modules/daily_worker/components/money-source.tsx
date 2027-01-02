@@ -43,7 +43,17 @@ export function MoneySource({
       </Row>
 
       <Row k={tx("k90", { p0: String(day.earned ? `+${baht(day.earned)}` : "0") })}>
-        {cell?.pay && cell.rate ? (
+        {cell?.pay && cell.rate && cell.pay.wage === 0 && cell.ot ? (
+          <>
+            {tx.en ? "OT only, no daily wage" : "เข้ามาเฉพาะ OT ไม่คิดค่าแรงวัน"}
+            <br />
+            + OT <b>{cell.ot.start}–{cell.ot.end}</b>
+            {cell.ot.amount === undefined ? ` × ${cell.rate.otPercent}%` : ""} = <b>{baht(cell.pay.total)}</b>{" "}
+            <span className="text-(--ink-soft)">
+              ← {tx.en ? "daily wage" : "ค่าแรงวันละ"} {baht(cell.rate.wage)} · {cell.ot.amountByName ?? cell.ot.byName} · {cell.ot.note}
+            </span>
+          </>
+        ) : cell?.pay && cell.rate ? (
           <>{tx.raw("k91")}<b>{baht(cell.rate.wage)}</b>{" "}
             <span className="text-(--ink-soft)">
               ← {cell.rate.origin === "module" ? tx("k92", { p0: String(cell.rate.byName ?? "-"), p1: String(thDate(cell.rate.from, tx.en)) }) : tx("k93", { p0: String(thDate(cell.rate.from, tx.en)) })}

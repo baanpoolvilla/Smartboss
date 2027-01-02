@@ -376,9 +376,9 @@ async function computePreview(session: OrgSession, input: PreviewInput, settings
         else {
           const existing = await workerOtOn(orgId, p.employmentId, date);
           if (existing) p.blocks.push(`มี OT วันนี้ในหน้าคนงานแล้ว (${existing.start}–${existing.end} โดย ${existing.byName}) — ไม่ต้องลงซ้ำ`);
-          // ไม่ได้ลงเวลาเข้างาน = ไม่มีหลักฐานว่ามาทำ (บัญชีค่าแรงก็จ่าย OT เฉพาะวันที่มา) — ผู้ใช้ 30/10/2569
+          // ไม่มีเวลาเข้างาน = เข้ามาเฉพาะ OT ลงได้ จ่ายแต่ค่า OT (ผู้ใช้ 2/1/2570) — เตือนกันคนที่ลืมสแกน
           else if (!(await workerCameOn(orgId, p.employmentId, date))) {
-            p.blocks.push(`${who.name} ไม่ได้ลงเวลาเข้างานวันที่ ${thaiDate(date)} — ไม่มีหลักฐานว่ามาทำงาน ให้ผู้ดูแลกด "แก้เวลา" ใส่เวลาเข้า-ออกของวันนั้นที่หน้าคนงานรายวันก่อน แล้วค่อยลง OT`);
+            p.warns.push(`${who.name} ไม่มีเวลาเข้างานวันที่ ${thaiDate(date)} — จะจ่ายเฉพาะค่า OT ถ้าวันนั้นมาทำงานปกติด้วย ให้กด "แก้เวลา" ที่หน้าคนงานรายวัน`);
           }
           const rate = await workerRateOn(orgId, p.employmentId, date);
           const chosen = parseWorkerOtPercent(input.workerOtPercent);
@@ -1438,10 +1438,6 @@ export async function decideRequestAction(input: { id: string; outcome: "approve
       if (!r.employmentId || !r.otStart || !r.otEnd || !r.otMinutes) return { error: "ข้อมูล OT ของคนงานไม่ครบ" };
       const existing = await workerOtOn(orgId, r.employmentId, r.workDate);
       if (existing) return { error: `มี OT วันนี้ในหน้าคนงานแล้ว (${existing.start}–${existing.end} โดย ${existing.byName}) — ไม่อนุมัติใบนี้เพื่อกันจ่ายซ้ำ` };
-      // ตรวจซ้ำตอนอนุมัติ (ใบที่ยื่นไว้ก่อนมีกติกานี้ / ลงเวลาถูกยกเลิกทีหลัง) — อนุมัติไปแล้วบัญชีค่าแรงจะได้ 0 แต่ใบขึ้นว่าจ่ายแล้ว
-      if (!(await workerCameOn(orgId, r.employmentId, r.workDate))) {
-        return { error: `${r.beneficiaryName} ไม่ได้ลงเวลาเข้างานวันที่ ${thaiDate(r.workDate)} — ให้ผู้ดูแลกด "แก้เวลา" ใส่เวลาเข้า-ออกของวันนั้นที่หน้าคนงานรายวันก่อน แล้วค่อยอนุมัติ (หรือไม่อนุมัติพร้อมเหตุผล)` };
-      }
       // อัตราที่เลือกในใบต่างจากที่ตั้งไว้ของคนงาน (×2 วันหยุด ฯลฯ) → บัญชีค่าแรงใช้ยอดในใบ ไม่คิดสูตรใหม่ด้วยอัตราปกติ (2/12/2569)
       const own = r.otBaseKind === "daily" && r.otPercent !== null && r.netAmount > 0 ? await workerRateOn(orgId, r.employmentId, r.workDate) : null;
       const customPct = own !== null && Math.abs((r.otPercent ?? 0) - own.otPercent) > 0.001;

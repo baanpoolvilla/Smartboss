@@ -59,8 +59,14 @@ describe.skipIf(!RUN)("OT พนักงาน + คนงาน (DB จริ�
     it("เลือก ×2 = 200", async () => { const r = await create({ workDate: "2026-09-08", workerOtPercent: 200 }); expect((await row(r.id)).n).toBe(200); });
     it.each([[50], [600]])("อัตรา %s ไม่รับ", async (p) => expect((await create({ workDate: "2026-09-10", workerOtPercent: p })).error).toMatch("×1 ถึง ×5"));
     it("เวลาทับใบเดิม ไม่รับ", async () => expect((await create({ otStart: "18:00", otEnd: "20:00" })).error).toMatch("เวลาทับ"));
-    it("วันที่ไม่ได้มา ไม่รับ", async () => expect((await create({ workDate: "2026-09-28" })).error).toMatch("ไม่ได้ลงเวลา"));
-    it("วันในอนาคต ไม่รับ", async () => expect((await create({ workDate: "2027-01-01" })).error).toBeTruthy());
+    it("วันที่ไม่ได้สแกน ลงได้ อนุมัติแล้วได้แต่ค่า OT · ยกเลิกแล้วหาย", async () => {
+      const r = await create({ workDate: "2026-09-25" }); expect(r).toMatchObject({ ok: true });
+      expect(await decide(r.id)).toMatchObject({ ok: true });
+      expect((await dayPay("2026-09-25"))?.pay).toEqual({ wage: 0, deduct: 0, ot: 150, total: 150 });
+      await as("t-hr"); expect(await A.cancelRequestAction({ id: r.id, reason: "เทส" })).toMatchObject({ ok: true });
+      expect((await dayPay("2026-09-25"))?.pay).toBeUndefined();
+    });
+    it("วันในอนาคต ไม่รับ", async () => expect((await create({ workDate: "2099-01-01" })).error).toBeTruthy());
     it("ยาวเกิน 16 ชม. ไม่รับ", async () => expect((await create({ workDate: "2026-09-10", otStart: "01:00", otEnd: "18:00" })).error).toMatch("16"));
     it("ข้ามเที่ยงคืน 22:00–02:00 = 4 ชม. 300 บาท", async () => { const r = await create({ workDate: "2026-09-23", otStart: "22:00", otEnd: "02:00" }); expect(await row(r.id)).toMatchObject({ ot_minutes: 240, n: 300 }); });
     it("ต่อเวลาวันถัดไปที่ทับช่วงข้ามคืน ไม่รับ", async () => { await came("2026-09-24"); const r = await create({ workDate: "2026-09-24", otStart: "01:00", otEnd: "03:00" }); expect(r.error ?? "รับไป").toMatch("เวลาทับ"); });
@@ -165,7 +171,7 @@ describe.skipIf(!RUN)("OT พนักงาน + คนงาน (DB จริ�
       expect((await A.linkOtWorkerAction({ id: g.ids[0], userId: "t-ton" }) as any).error).toBeTruthy();
     });
     it("กลุ่ม: ติดคนเดียว ไม่สร้างสักใบ", async () => {
-      await as("t-caretaker"); const t = title(); const g: any = await A.createOtGroupAction(base({ title: t, workDate: "2026-09-28" }) as any, ["t-ton", "t-worker"], ["สมมติ ง"]);
+      await as("t-caretaker"); const t = title(); const g: any = await A.createOtGroupAction(base({ title: t, workDate: "2026-09-09" }) as any, ["t-ton", "t-worker"], ["สมมติ ง"]);
       expect(g.error).toMatch("ม่อง"); expect(await prisma.$queryRawUnsafe("select 1 from requests.requests where title=$1", t)).toHaveLength(0);
     });
   });

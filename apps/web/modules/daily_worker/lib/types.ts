@@ -317,10 +317,31 @@ export interface DayInput {
   wage: number | null;
   otPercent: number;
   dayHours?: number;
+  /** OT ของวันนั้นใช้กติกา "มาเฉพาะ OT" ได้ (ดู otOnlyAllowed) */
+  otOnly?: boolean;
+  /** เวลาเริ่ม OT "HH:MM" — ใช้ดูว่าสแกนเข้านั้นเป็นการมาทำ OT จริง ไม่ใช่สแกนเข้างานตอนเช้า */
+  otStart?: string | null;
+  otEnd?: string | null;
+  /** วันนั้นลา/Day-Off อยู่ — ถูกเรียกมาเฉพาะ OT ไม่ใช่มาสาย */
+  offDay?: boolean;
+}
+
+/**
+ * มาเฉพาะ OT (เรียกเข้ามาด่วนวันที่ไม่ได้ทำงาน) — จ่ายแต่ค่า OT ไม่ต้องมีเวลาสแกน (ผู้ใช้ 2/1/2570)
+ * ใช้กับ OT ที่บันทึกตั้งแต่ 2 ม.ค. 2570 (เวลาไทย) ของเก่าคิดแบบเดิม ยอดเดือนที่ผ่านมาไม่ขยับ
+ */
+const OT_ONLY_SINCE = "2027-01-01T17:00:00.000Z";
+export const otOnlyAllowed = (entry: { at: string } | undefined): boolean => !!entry && entry.at >= OT_ONLY_SINCE;
+
+/** ค่าของวันที่มาเฉพาะ OT: ไม่มีค่าแรงวัน มีแต่ OT (คิดชั่วโมงละจากค่าแรงวันตามสูตรเดิม) */
+export function otOnlyPay(wage: number, otMin: number, otPercent: number, otFixed?: number | null, dayHours?: number): DayPay {
+  const { ot } = dayPay(wage, 0, otMin, otPercent, otFixed, dayHours);
+  return { wage: 0, deduct: 0, ot, total: ot };
 }
 
 export interface DayJudgement {
-  s: "m" | "s" | "x";
+  /** "" = มาเฉพาะ OT ไม่นับเป็นวันทำงาน */
+  s: "m" | "s" | "x" | "";
   lateMin: number;
   earlyMin: number;
   workedMin: number;
@@ -338,6 +359,29 @@ export function judgeDay(d: DayInput & { inAt: string }): DayJudgement {
   const hasOt = (d.otMinutes ?? 0) > 0;
   const noOut = !d.outAt && !hasOt;
   if (noOut && d.date < d.today) return { s: "x", lateMin: 0, earlyMin: 0, workedMin: 0, pay: null };
+  // เวลาเข้า-ออกอยู่นอกกะทั้งช่วง หรือวันนั้นไม่มีกะ แต่มี OT = มาเฉพาะ OT ไม่นับสาย
+  if (d.otOnly && hasOt) {
+    const inMin = hmToMin(d.inAt);
+    const outMin = d.outAt ? hmToMin(d.outAt) : null;
+    // ก่อนเข้ากะ/ไม่มีกะ: ต้องสแกนเข้าใกล้เวลา OT ด้วย — ไม่งั้นคนสแกนซ้ำตอนเช้า (07:58/07:59) แล้วทำเต็มวันจะเสียค่าแรง
+    const nearOt = !!d.otStart && inMin >= hmToMin(d.otStart) - 60;
+    const noShift = d.shiftStart === null || d.shiftEnd === null;
+    const afterShift = d.shiftEnd !== null && inMin >= d.shiftEnd;
+    const beforeShift = d.shiftStart !== null && outMin !== null && outMin >= inMin && outMin <= d.shiftStart;
+    // สแกนเข้าและออกอยู่ในช่วง OT พอดี (เผื่อ 30 นาที) = มาทำแค่ OT ถึงจะตรงกับเวลางาน
+    let coveredByOt = false;
+    // เฉพาะ OT ไม่เกินครึ่งวัน — OT ยาวคลุมทั้งกะ (เช่นวันนักขัตฤกษ์ที่ลง OT เต็มวัน) ยังได้ค่าแรง + OT แบบเดิม
+    if (d.otStart && d.otEnd && (d.otMinutes ?? 0) <= WORK_DAY_MINUTES / 2 && outMin !== null && outMin >= inMin) {
+      const otFrom = hmToMin(d.otStart);
+      const otTo = hmToMin(d.otEnd) + (d.otEnd <= d.otStart ? 1440 : 0);
+      coveredByOt = inMin >= otFrom - 30 && outMin <= otTo + 30;
+    }
+    const outside = afterShift || coveredByOt || ((noShift || beforeShift || d.offDay) && nearOt);
+    if (outside && !d.legacyOverride) {
+      const only = d.wage !== null ? otOnlyPay(d.wage, d.otMinutes ?? 0, d.otPercent, d.otAmount, d.dayHours) : null;
+      return { s: "", lateMin: 0, earlyMin: 0, workedMin: 0, pay: only };
+    }
+  }
   if (d.shiftStart === null || d.shiftEnd === null) return { s: "m", lateMin: 0, earlyMin: 0, workedMin: 0, pay: null };
   const t = judgeTimes(d.shiftStart, d.shiftEnd, hmToMin(d.inAt), d.outAt ? hmToMin(d.outAt) : null, hasOt);
   const lateMin = d.legacyOverride ? 0 : t.lateMin;

@@ -7,7 +7,7 @@ import { outingNameOn, outingsInRange } from "@/modules/hr/lib/outing-days";
 import { readPaymentsDb, readPayRatesDb, readSettingsDb, readTimeEditsDb } from "./db";
 import { WORKER_ROLE_CODE } from "../permissions";
 import {
-  dayPay,
+  dayPay, otOnlyAllowed, otOnlyPay,
   daysInMonth,
   hmToMin,
   judgeDay,
@@ -394,6 +394,10 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
             wage: wageOn(emp.employment_id, date),
             otPercent: otEntry?.percent ?? otPercentOn(emp.employment_id, date),
             dayHours: dayHoursOn(emp.employment_id, date),
+            otOnly: otOnlyAllowed(otEntry),
+            otStart: otEntry?.start ?? null,
+            otEnd: otEntry?.end ?? null,
+            offDay: !!leave || !!r?.rest_day,
           });
           cell.s = j.s;
           if (j.lateMin > 0) cell.lateMin = j.lateMin;
@@ -417,8 +421,10 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
           cell.special = outingNameOn(outings, emp.employment_id, date);
           const wage = wageOn(emp.employment_id, date);
           if (wage !== null) {
-            cell.pay = dayPay(wage, 0, 0, otPercentOn(emp.employment_id, date), null, dayHoursOn(emp.employment_id, date));
-            cell.rate = rateSourceOn(emp.employment_id, date);
+            // วันหยุดทั้งบริษัทได้ค่าแรงเต็ม — ถูกเรียกมาทำ OT ได้ค่า OT เพิ่ม
+            const extra = otOnlyAllowed(otEntry) ? otEntry : undefined;
+            cell.pay = dayPay(wage, 0, extra?.minutes ?? 0, extra?.percent ?? otPercentOn(emp.employment_id, date), extra?.amount ?? null, dayHoursOn(emp.employment_id, date));
+            cell.rate = withOtPercent(rateSourceOn(emp.employment_id, date), extra?.percent);
           }
         } else if (ov) {
           // ไม่ได้ลงเวลา (ลืมลง/ลงไม่ติด) แต่ผู้ดูแลยืนยันว่ามา (แบบเดิม) = มาเต็มวัน
@@ -432,6 +438,15 @@ export async function loadMonth(orgId: string, month: string, now: Date = new Da
         } else if (date < today) {
           // "ไม่มา" เฉพาะวันที่มีกะจริงในวันนั้น — ก่อนเริ่มกะ/ก่อนเริ่มงานไม่นับ (เจอจริง: 9–14 ต.ค. ขึ้นไม่มา ทั้งที่กะเริ่ม 15)
           cell.s = r?.has_shift && started !== null && date >= started && !(w.leftOn && date > w.leftOn) ? "n" : "";
+        }
+        // ไม่ได้ลงเวลาแต่มี OT = เข้ามาเฉพาะ OT: จ่ายค่า OT อย่างเดียว ไม่ขึ้น "ไม่มา"
+        if (!inAt && !cell.pay && !ov && otEntry && otOnlyAllowed(otEntry)) {
+          if (cell.s === "n") cell.s = "";
+          const wage = wageOn(emp.employment_id, date);
+          if (wage !== null) {
+            cell.pay = otOnlyPay(wage, otEntry.minutes, otEntry.percent ?? otPercentOn(emp.employment_id, date), otEntry.amount ?? null, dayHoursOn(emp.employment_id, date));
+            cell.rate = withOtPercent(rateSourceOn(emp.employment_id, date), otEntry.percent);
+          }
         }
         if (leave) {
           cell.leave = { id: leave.id, name: leave.type_name, dayOff: leave.is_day_off, byName: leave.by_name, at: new Date(leave.created_at).toISOString() };
@@ -479,7 +494,7 @@ export function summarize(w: WorkerMonth) {
     if (c.s === "l") leave++;
     if (c.ot) otMinutes += c.ot.minutes;
     if (c.pay) {
-      paidDays++;
+      if (c.pay.wage > 0) paidDays++; // วันมาเฉพาะ OT ไม่นับเป็นวันได้ค่าแรง
       wage += c.pay.wage;
       deduct += c.pay.deduct;
       otPay += c.pay.ot;
@@ -562,6 +577,8 @@ export async function loadDay(orgId: string, date: string, now: Date = new Date(
     let status: DayRow["status"];
     if (cell?.s === "o" || cell?.s === "l" || cell?.s === "r") status = cell.s;
     else if (cell?.override) status = "m";
+    // มาเฉพาะ OT: ไม่ใช่วันทำงาน ไม่ขึ้นมา/สาย/ไม่มา
+    else if (cell && cell.s === "" && cell.ot && (cell.inAt || date < month.today || (sEnd !== null && toMin(nowHm) > sEnd % 1440))) status = "none";
     else if (inAt) {
       if (cell?.s === "m" || cell?.s === "s" || cell?.s === "x") status = cell.s;
       else if (sStart === null) status = "m";
