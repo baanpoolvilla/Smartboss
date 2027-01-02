@@ -36,6 +36,12 @@ export const adminManifest: ModuleManifest = {
     { label: "ผลงานรายคน", shortLabel: "ผลงาน", path: "/admin/performance", permission: ADMIN_PERMS.performanceView, icon: "ChartColumn" },
     { label: "ความปลอดภัย", shortLabel: "ปลอดภัย", path: "/admin/security", permission: ADMIN_PERMS.securitySettingManage, icon: "ShieldCheck" },
     { label: "ประวัติการใช้งาน", shortLabel: "ประวัติ", path: "/admin/audit", permission: ADMIN_PERMS.auditView, icon: "History" },
+    // เมนูย่อยของประวัติ (ผู้ใช้ 2/1/2570) — lib/nav-data.ts ตัดอันที่คนนี้เปิดไม่ได้ออก
+    { label: "รวมทุกโมดูล", path: "/admin/audit", parent: "/admin/audit", permission: ADMIN_PERMS.auditView },
+    { label: "การเข้าระบบ & สิทธิ์", path: "/admin/audit/security", parent: "/admin/audit", permission: ADMIN_PERMS.auditView },
+    { label: "ระบบบุคคล", path: "/admin/audit/hr", parent: "/admin/audit", permission: ADMIN_PERMS.auditView },
+    { label: "แจ้งซ่อมบำรุง", path: "/admin/audit/maintenance", parent: "/admin/audit", permission: ADMIN_PERMS.auditView },
+    { label: "งาน / Task", path: "/admin/audit/tasks", parent: "/admin/audit", permission: ADMIN_PERMS.auditView },
   ],
   permissions: Object.values(ADMIN_PERMS),
 };

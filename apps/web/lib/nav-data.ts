@@ -18,6 +18,7 @@ import { WORKER_MENU_KEYS, WORKER_MODULE_KEYS, tr, type WorkerLang } from "@/mod
 import { workerLangFor } from "@/modules/daily_worker/lang-server";
 import { salaryAccess } from "@/modules/salary/lib/access";
 import { SALARY_EDIT_MENU } from "@/modules/salary/permissions";
+import { logSections } from "@/modules/admin/data/log-access";
 import { REQ_PERMS } from "@/modules/requests/permissions";
 import { isPettyHolder } from "@/modules/requests/lib/holders";
 import { hasInternPay } from "@/lib/day-off-quota";
@@ -123,10 +124,16 @@ export const loadShellNavData = async (): Promise<ShellNav | null> => {
   const withBar = noPeople
     ? visible.map((m) => ({ ...m, menus: m.menus.map((menu) => (menu.path === "/hr/employees" ? { ...menu, hideOnPhoneBar: true } : menu)) }))
     : visible;
+  // เมนูย่อยของประวัติ: เหลือเฉพาะโมดูลที่คนนี้เปิดดูได้ — อ่านฐานข้อมูลเฉพาะคนที่มีเมนูนี้
+  const hasLogMenu = withBar.some((m) => m.menus.some((menu) => menu.parent === "/admin/audit"));
+  const logs = hasLogMenu && orgId ? await logSections({ ...user, userId: user.id, orgId }) : [];
+  const withLogs = hasLogMenu
+    ? withBar.map((m) => ({ ...m, menus: m.menus.filter((menu) => menu.parent !== "/admin/audit" || menu.path === menu.parent || logs.some((s) => menu.path === `/admin/audit/${s}`)) }))
+    : withBar;
   const modules =
     workerLang === null
-      ? withBar
-      : withBar.map((m) => ({
+      ? withLogs
+      : withLogs.map((m) => ({
           ...m,
           name: WORKER_MODULE_KEYS[m.id] ? tr(workerLang, WORKER_MODULE_KEYS[m.id]!) : m.name,
           menus: m.menus.map((menu) => {
@@ -175,7 +182,7 @@ async function tourState(user: { id: string; orgId: string | null; roles: string
     prisma.userTourProgress.findUnique({ where: { userId: user.id }, select: { done: true } }),
     prisma.user.findFirst({ where: { orgId: user.orgId, id: user.id }, select: { createdAt: true, department: { select: { name: true } }, organization: { select: { signupSource: true } } } }),
   ]);
-  const menus = modules.flatMap((m) => m.menus.map((x) => x.path.split("?")[0]!));
+  const menus = modules.flatMap((m) => m.menus.filter((x) => !x.parent).map((x) => x.path.split("?")[0]!));
   const department = me?.department?.name ?? null;
   return {
     // บริษัทที่สมัครเอง: หน้าหลักมีการ์ด "ขั้นต่อไป" พาทำของจริงแล้ว ไม่เด้งบทเรียนขวาง (เปิดเองได้จากปุ่มสอนการใช้งาน)

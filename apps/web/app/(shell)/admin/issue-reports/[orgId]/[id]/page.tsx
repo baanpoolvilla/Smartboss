@@ -44,7 +44,7 @@ export default async function AdminIssueTicketDetailPage({
       color: m.color,
       icon: m.icon,
       basePath: m.basePath,
-      menus: m.menus.map((menu) => ({ label: menu.label, path: menu.path })),
+      menus: m.menus.filter((menu) => !menu.parent).map((menu) => ({ label: menu.label, path: menu.path })),
     }))
   );
   const sourceLabel = source.menuLabel ? `${source.moduleName} › ${source.menuLabel}` : source.moduleName;

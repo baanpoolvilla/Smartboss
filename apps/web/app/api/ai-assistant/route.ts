@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 
   // หน้าที่คนถามเปิดได้ — จากเมนูของคนนี้เอง (พาไปได้เฉพาะหน้าที่มีสิทธิ์)
   const nav = await loadShellNav();
-  const pages = (nav?.modules ?? []).flatMap((m) => m.menus.map((menu) => ({ label: `${m.name} › ${menu.label}`, path: menu.path })));
+  const pages = (nav?.modules ?? []).flatMap((m) => m.menus.filter((menu) => !menu.parent).map((menu) => ({ label: `${m.name} › ${menu.label}`, path: menu.path })));
   const question = String(body.question ?? "");
   const path = String(body.path ?? "");
   if (body.stream !== true) {

@@ -95,7 +95,7 @@ const SOURCE_MODULES: SourceModule[] = moduleRegistry.map((m) => ({
   color: m.color,
   icon: m.icon,
   basePath: m.basePath,
-  menus: m.menus.map((menu) => ({ label: menu.label, path: menu.path })),
+  menus: m.menus.filter((menu) => !menu.parent).map((menu) => ({ label: menu.label, path: menu.path })),
 }));
 
 /** เนื้อหาจริงของหน้านี้ ดึงออกมาให้ /admin/issue-reports/mine (เมนูย่อย

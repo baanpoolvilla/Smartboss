@@ -119,7 +119,7 @@ async function errors(session: OrgSession, params: Record<string, string | undef
   ]);
   const orgName = new Map(orgs.map((o) => [o.id, o.name]));
   const userName = new Map(users.map((u) => [u.id, u.name]));
-  const modules = moduleRegistry.map((m) => ({ id: m.id, name: m.name, color: m.color, icon: m.icon, basePath: m.basePath, menus: m.menus.map((x) => ({ label: x.label, path: x.path })) }));
+  const modules = moduleRegistry.map((m) => ({ id: m.id, name: m.name, color: m.color, icon: m.icon, basePath: m.basePath, menus: m.menus.filter((x) => !x.parent).map((x) => ({ label: x.label, path: x.path })) }));
 
   return {
     days,

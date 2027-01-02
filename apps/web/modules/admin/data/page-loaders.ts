@@ -40,7 +40,8 @@ import { listOrgUsers } from "@/modules/admin/data/users";
 import { listDepartments } from "@/modules/admin/data/departments";
 import { redirect } from "next/navigation";
 import { ADMIN_PERMS } from "@/modules/admin/permissions";
-import { listAuditLogs } from "@/modules/admin/data/org";
+import { logFeed, logPage } from "@/modules/admin/data/log-feed";
+import { logSections } from "@/modules/admin/data/log-access";
 
 /**
  * ข้อมูลของหน้าเว็บ — หน้าเรียกผ่าน lib/data-api (TOR แถว 8, 63, 69)
@@ -56,13 +57,6 @@ async function reportCounts(): Promise<Map<string, number>> {
 }
 
 const TREND_MONTHS = 6;
-async function adm_audit(session: OrgSession, params: Params) {
-  if (!hasPermission(session, ADMIN_PERMS.auditView)) return { redirect: "/admin" };
-
-  const logs = await listAuditLogs(session.orgId, 200);
-  return { logs };
-}
-
 async function adm_departments(session: OrgSession, params: Params) {
   if (!hasPermission(session, ADMIN_PERMS.departmentView)) return { redirect: "/admin" };
 
@@ -407,5 +401,7 @@ export const adminLoaders = {
   "admin.modules": adm_modules,
   "admin.departmentsId": adm_departmentsId,
   "admin.departments": adm_departments,
-  "admin.audit": adm_audit,
+  "admin.logSections": (session: OrgSession) => logSections(session),
+  "admin.logFeed": logFeed,
+  "admin.logPage": logPage,
 };

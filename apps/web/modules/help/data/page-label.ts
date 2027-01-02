@@ -5,7 +5,7 @@ import { classifyIssueSource, OTHER_MODULE_ID } from "@/modules/admin/issue-sour
 export function pageLabel(page: string): string {
   if (!page) return "";
   if (page === "/") return "หน้าหลัก";
-  const modules = moduleRegistry.map((m) => ({ id: m.id, name: m.name, color: m.color, icon: m.icon, basePath: m.basePath, menus: m.menus.map((x) => ({ label: x.label, path: x.path })) }));
+  const modules = moduleRegistry.map((m) => ({ id: m.id, name: m.name, color: m.color, icon: m.icon, basePath: m.basePath, menus: m.menus.filter((x) => !x.parent).map((x) => ({ label: x.label, path: x.path })) }));
   const source = classifyIssueSource(page, modules);
   if (source.moduleId !== OTHER_MODULE_ID) return [source.moduleName, source.menuLabel].filter(Boolean).join(" › ");
   // ผู้ใช้ทั่วไปไม่ต้องเห็น path — หาชื่อโมดูลจากต้นทาง ไม่เจอก็บอกกว้าง ๆ

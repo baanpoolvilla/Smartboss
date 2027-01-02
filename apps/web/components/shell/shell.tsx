@@ -3,7 +3,7 @@
 import { emailLabel } from "@/lib/no-email";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Fragment, Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { IntentLink } from "@/components/shell/intent-link";
 import { usePathname, useRouter } from "next/navigation";
@@ -295,7 +295,7 @@ function ModuleFrame({
   // มือถือ: เข้าโมดูลแล้วแถบล่างเปลี่ยนเป็นเมนูของโมดูลนั้น (หน้าหลัก ← ซ้ายสุด + เมนูย่อย + "เพิ่มเติม")
   // เดิม (4 ธ.ค.) ใช้แถบหลัก 6 ปุ่มทุกหน้า + เมนูย่อยเป็นแถบเลื่อนด้านบน — Boss: "กดไประบบบุคคลแถบก็จะเปลี่ยนเป็น
   // เมนูของระบบบุคคล … ตัวเลือกย่อยอยู่ข้างล่าง ไม่ใช่ไปอยู่หัว" (13/12/2569) · หน้าหลักยังเป็นแถบหลักเหมือนเดิม
-  const barMenus = module.menus.filter((m) => !m.hideOnPhoneBar);
+  const barMenus = module.menus.filter((m) => !m.hideOnPhoneBar && !m.parent);
   const shown = barMenus.length <= MAX_TABS ? MAX_TABS : MAX_TABS - 1;
   const primary = barMenus.slice(0, shown);
   const overflow = barMenus.slice(shown);
@@ -331,6 +331,11 @@ function ModuleRail({
   pathname: string;
 }) {
   const tx = useMoreUiTx();
+  // เมนูย่อยของหน้าที่อยู่อาจตกขอบล่างของแถบ (เมนูเยอะ จอเตี้ย) — เลื่อนให้เห็น
+  const subRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    subRef.current?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
   return (
     // lg:sticky + h-dvh: เมนูยาวกว่าจอ (ระบบบุคคล + การเงิน ~20 เมนู บนโน้ตบุ๊ก 768px) ให้เลื่อนในแถบซ้ายเอง
     // (nav overflow-y-auto) — เดิมแถบยืดตามเมนู เมนูล่าง ๆ ตกจอ · โมดูลที่เมนูสั้นหน้าตาเหมือนเดิม
@@ -377,15 +382,40 @@ function ModuleRail({
       </IntentLink>
 
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-        {module.menus.map((menu, i) => (
+        {module.menus.filter((m) => !m.parent).map((menu, i, top) => {
+          const inside = pathname === menu.path || pathname.startsWith(menu.path + "/");
+          const children = inside ? module.menus.filter((c) => c.parent === menu.path) : [];
+          return (
           <Fragment key={menu.path}>
             {/* หัวข้อกลุ่ม (ModuleMenuItem.group) — ขึ้นเมื่อกลุ่มเปลี่ยน · โมดูลที่ไม่ใส่ group หน้าตาเหมือนเดิม */}
-            {menu.group && menu.group !== module.menus[i - 1]?.group && (
+            {menu.group && menu.group !== top[i - 1]?.group && (
               <div className={cn("shrink-0 px-3 pb-1 text-xs font-semibold tracking-wide text-(--ink-soft)", i > 0 && "mt-3")}>{menu.group}</div>
             )}
-            <RailItem menu={menu} active={isMenuActive(pathname, menu, module)} />
+            <RailItem menu={menu} active={children.length === 0 && isMenuActive(pathname, menu, module)} />
+            {children.length > 0 && (
+              // เมนูย่อย: เส้นกิ่งด้านซ้าย อันที่อยู่ตอนนี้เน้นพื้น · เมนูแม่ปกติไม่เน้นซ้ำ
+              <div ref={subRef} className="ml-5 flex shrink-0 flex-col gap-0.5 border-l border-(--line) pl-2">
+                {children.map((child) => {
+                  const on = child.path === menu.path ? pathname === child.path : pathname === child.path || pathname.startsWith(child.path + "/");
+                  return (
+                    <IntentLink
+                      key={child.path}
+                      href={child.path}
+                      aria-current={on ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-9 shrink-0 items-center rounded-lg px-2.5 py-1.5 text-[13px] leading-snug transition-colors",
+                        on ? "bg-(--app-soft,#CCFBF1) font-bold text-(--app-strong,var(--ink))" : "text-(--ink-soft) hover:bg-(--bg-soft)"
+                      )}
+                    >
+                      {child.label}
+                    </IntentLink>
+                  );
+                })}
+              </div>
+            )}
           </Fragment>
-        ))}
+          );
+        })}
       </nav>
     </aside>
   );

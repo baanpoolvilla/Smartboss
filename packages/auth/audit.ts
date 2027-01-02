@@ -120,6 +120,14 @@ export type AuditAction =
 /** ป้ายไทยของ action — ใช้บนหน้า /admin/audit */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOGIN_SUCCESS: "เข้าสู่ระบบสำเร็จ",
+  HR_LOG_EXPORTED: "ดาวน์โหลดประวัติระบบบุคคล",
+  WORKER_ADDED: "เพิ่มคนงาน",
+  WORKER_CHAT_CHANGED: "เปลี่ยนสิทธิ์แชทของคนงาน",
+  WORKER_QR_ISSUED: "ออก QR ให้คนงาน",
+  WORKER_QR_LOGIN: "คนงานเข้าระบบด้วย QR",
+  WORKER_FINGER_CONSENT: "บันทึกความยินยอมสแกนนิ้วของคนงาน",
+  WORKER_LEFT: "คนงานออกจากงาน",
+  DAY_OFF_QUOTA_UPDATED: "แก้โควตาวันหยุด",
   SIGNUP_COMPLETED: "สมัครใช้งานและสร้างบริษัท",
   INVITE_CREATED: "ส่งคำเชิญเข้าบริษัท",
   INVITE_REVOKED: "ยกเลิกคำเชิญ",

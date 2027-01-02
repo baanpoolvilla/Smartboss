@@ -25,7 +25,7 @@ export default async function AdminHomePage() {
 
   // เมนูหลังบ้านที่ผู้ใช้คนนี้เข้าได้ (ยกเว้น "ภาพรวม" ที่เป็นหน้านี้เอง)
   const sections = adminManifest.menus
-    .filter((m) => m.path !== "/admin" && hasPermission(session, m.permission))
+    .filter((m) => m.path !== "/admin" && !m.parent && hasPermission(session, m.permission))
     .map((m) => ({ ...m, Icon: iconByName(m.icon) }));
 
   // ตั้งค่าของแต่ละโมดูลที่เปิดใช้ — โมดูลไหนมีหน้าตั้งค่าของตัวเองก็ลิงก์ไป

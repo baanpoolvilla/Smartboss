@@ -20,6 +20,8 @@ import { DateRangeSelectField } from "@/modules/report_task/components/shared/da
 import { DaySeparator } from "@/modules/report_task/components/report-feed/report-day-separator";
 import { useActivityLogStore } from "@/modules/report_task/store/activity-log-store";
 import { useIdentityStore } from "@/modules/report_task/store/identity-store";
+import { useEmployeeStore } from "@/modules/report_task/store/employee-store";
+import { useDepartmentStore } from "@/modules/report_task/store/department-store";
 import { getUser, getDepartment, users, canManage, isOwner, headedDepartmentIds } from "@/modules/report_task/lib/directory";
 import { relativeTime, formatDateTime, groupByDay } from "@/modules/report_task/lib/format";
 import { presetRange, type DatePreset } from "@/modules/report_task/lib/date-filter";
@@ -40,6 +42,9 @@ export default function ActivityLogPage() {
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const viewingAsUserId = useIdentityStore((s) => s.viewingAsUserId);
+  // directory อ่านรายชื่อจาก store ตรง ๆ — ต้องสมัครรับไว้ ไม่งั้นรายชื่อมาทีหลังแล้วหน้าค้างที่ "เฉพาะหัวหน้าและผู้บริหาร"
+  const employees = useEmployeeStore((s) => s.employees);
+  const departmentList = useDepartmentStore((s) => s.departments);
   const allowed = canManage(viewingAsUserId);
 
   // A lead only ever audits "what did my department's people do" — same
@@ -47,7 +52,7 @@ export default function ActivityLogPage() {
   // company-wide like the owner gets. System (auto-penalty) entries have no
   // actor department to check, so a head never sees those here — safer to
   // hide than to guess which department they belong to.
-  const headedDeptIds = useMemo(() => headedDepartmentIds(viewingAsUserId), [viewingAsUserId]);
+  const headedDeptIds = useMemo(() => headedDepartmentIds(viewingAsUserId), [viewingAsUserId, departmentList]);
   const scopedEntries = useMemo(() => {
     if (isOwner(viewingAsUserId)) return entries;
     return entries.filter((e) => {
@@ -57,7 +62,7 @@ export default function ActivityLogPage() {
       const dept = getUser(e.userId)?.departmentId;
       return !!dept && headedDeptIds.has(dept);
     });
-  }, [entries, viewingAsUserId, headedDeptIds]);
+  }, [entries, viewingAsUserId, headedDeptIds, employees]);
 
   // Only actions that have actually happened, not every possible one — an
   // empty log shouldn't show a dropdown full of options that filter to nothing.
@@ -65,7 +70,7 @@ export default function ActivityLogPage() {
   const actorOptions = useMemo(() => {
     const ids = new Set(scopedEntries.map((e) => e.userId));
     return users.filter((u) => ids.has(u.id));
-  }, [scopedEntries]);
+  }, [scopedEntries, employees]);
 
   // A row's department is whoever *did* the thing (their departmentId) —
   // not the task's own department — matches the scope above.
@@ -76,7 +81,7 @@ export default function ActivityLogPage() {
         .filter((id): id is string => !!id)
     );
     return [...ids].map((id) => getDepartment(id)).filter((d): d is NonNullable<typeof d> => !!d);
-  }, [scopedEntries]);
+  }, [scopedEntries, employees, departmentList]);
 
   const filtered = useMemo(() => {
     const range = presetRange(preset, customFrom, customTo);
