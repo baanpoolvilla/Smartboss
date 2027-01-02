@@ -356,6 +356,8 @@
     "ai25": "Key ending {p0}",
     "ai26": "Set up by the system provider",
     "ai27": "Last month ({p0}) used",
-    "ai28": "The system provider connects the AI for you. Pick a model below."
+    "ai28": "The system provider connects the AI for you. Pick a model below.",
+    "ai29": "Spending by month",
+    "ai30": "this month"
   }
 }

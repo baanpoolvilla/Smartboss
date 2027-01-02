@@ -138,7 +138,8 @@ export function AiSettingsPage() {
   const ro = !view.canEdit;
   const onRooms = view.rooms.filter((r) => r.on);
   const prev = view.lastMonth;
-  const prevName = new Date(`${prev.month}-15T00:00:00Z`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { month: "long", year: "numeric", timeZone: "UTC" });
+  const monthName = (m: string) => new Date(`${m}-15T00:00:00Z`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { month: "long", year: "numeric", timeZone: "UTC" });
+  const prevName = monthName(prev.month);
   const prevKinds = KIND_ORDER.filter((k) => (prev.byKind[k] ?? 0) > 0);
   const fmtTime = (iso: string) => new Date(iso).toLocaleString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -201,6 +202,21 @@ export function AiSettingsPage() {
             <p className={`${soft} mt-0.5`}>{prevKinds.map((k) => `${tx.label(AI_USAGE_LABEL[k])} ฿${baht(prev.byKind[k]!)}`).join(" · ")}</p>
           )}
         </div>
+        <details open className="mt-3 border-t border-[var(--line)] pt-3" data-testid="ai-history">
+          <summary className={summary}>{tx.raw("ai29")}</summary>
+          <ul className="mt-2 divide-y divide-[var(--line)] text-[13.5px]">
+            {view.history.map((h) => (
+              <li key={h.month} className="flex items-center gap-3 py-1.5">
+                <span className="min-w-0 flex-1 text-[var(--ink)]">
+                  {monthName(h.month)}
+                  {h.month === view.month && <span className={soft}> · {tx.raw("ai30")}</span>}
+                </span>
+                <span className={`${soft} tabular-nums`}>{h.calls.toLocaleString("th-TH")}{tx.raw("k14")}</span>
+                <span className="w-20 text-right font-medium tabular-nums text-[var(--ink)]">฿{baht(h.thb)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
         <div className="mt-4 border-t border-[var(--line)] pt-3">
           <p className="text-[13px] font-medium text-[var(--ink)]">{tx.raw("k25")}</p>
         <p className={`${soft} mt-1`}>{tx.raw("k26")}{view.planMaxThb.toLocaleString("th-TH")}{tx.raw("k27")}</p>

@@ -1,3 +1,4 @@
+import { addAttendance, emptyAttendance, leaveSpan } from "./hr-answers";
 import { THB_PER_USD as USD_THB } from "./types";
 import { embeddingCostUsd, semanticEnabled, semanticSearch, toDoc } from "./semantic";
 import "server-only";
@@ -407,26 +408,19 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
       ]);
       if (!res || !emps) return JSON.stringify({ error: "เชื่อมต่อระบบลงเวลาไม่ได้ตอนนี้" });
       const nm = new Map(emps.items.map((e) => [e.id, e.display_name]));
-      const by = new Map<string, { name: string; workDays: number; lateDays: number; lateMinutes: number; absentDays: number; noCheckIn: number; noCheckOut: number; leaveDays: number; lateDates: string[]; absentDates: string[] }>();
+      const by = new Map<string, { name: string } & ReturnType<typeof emptyAttendance>>();
       for (const r of res.items) {
         const name = nm.get(r.employment_id) ?? r.employment_id;
         if (person && !has(name, person)) continue;
-        const x = by.get(r.employment_id) ?? { name, workDays: 0, lateDays: 0, lateMinutes: 0, absentDays: 0, noCheckIn: 0, noCheckOut: 0, leaveDays: 0, lateDates: [], absentDates: [] };
-        if (r.is_on_leave) x.leaveDays++;
-        else if (!r.is_holiday && !r.is_rest_day) {
-          x.workDays++;
-          if (r.late_minutes > 0) { x.lateDays++; x.lateMinutes += r.late_minutes; x.lateDates.push(r.work_date); }
-          if (r.absence_minutes > 0 && !r.actual_in_at) { x.absentDays++; x.absentDates.push(r.work_date); }
-          else if (!r.actual_in_at) x.noCheckIn++;
-          else if (!r.actual_out_at) x.noCheckOut++;
-        }
+        const x = by.get(r.employment_id) ?? { name, ...emptyAttendance() };
+        addAttendance(x, r);
         by.set(r.employment_id, x);
       }
       const out = [...by.values()].sort((p, q) => q.lateDays + q.absentDays - (p.lateDays + p.absentDays)).map((x) => ({ ...x, lateDates: x.lateDates.slice(-10), absentDates: x.absentDates.slice(-10) }));
       return clip(out, `ลงเวลา ${from} ถึง ${to}`);
     }
     case "leave": {
-      const { from, to } = span(a, ctx, 30);
+      const { from, to } = leaveSpan(a, ctx.today);
       const person = s(a.person, 60), st = s(a.status, 20);
       const [lr, emps, types] = await Promise.all([
         wfTry<{ items: { employment_id: string; leave_type_id: string; starts_on: string; ends_on: string; total_minutes: number; status: string; reason: string | null }[] }>(`/leave-requests?from=${from}&to=${to}${st ? `&status=${encodeURIComponent(st)}` : ""}`),
@@ -561,7 +555,7 @@ export async function askCompany(opts: {
   const instructions = `คุณเป็นผู้ช่วยส่วนตัวของ Boss (เจ้าของบริษัท) วันนี้คือ ${ctx.today} (เวลาไทย)
 ตอบจากข้อมูลจริงของบริษัทเท่านั้น โดยเรียกเครื่องมือค้นข้อมูลก่อนตอบทุกครั้งที่คำถามเกี่ยวกับข้อมูล เลือกเครื่องมือและช่วงวันให้ตรงคำถาม เรียกหลายเครื่องมือได้
 ประหยัด: ค้นให้ครบในครั้งเดียว เรียกหลายเครื่องมือพร้อมกันในรอบเดียวได้ ห้ามเรียกเครื่องมือเดิมซ้ำด้วยเงื่อนไขเดิม ถ้าข้อมูลถูกตัดให้ตอบจากที่มีและบอกว่ามีอีกกี่รายการ · คำถามแบบนับ/บ่อยแค่ไหน/ช่วงเวลายาว ใช้ count_mentions ก่อน · ภาพรวมหลายวันใช้ report_summaries ก่อน · อ่านรายงานเต็ม (search_reports) เฉพาะเมื่อต้องการรายละเอียด และระบุ keyword/คน/ช่วงวันให้แคบที่สุด
-ตอบภาษาไทยง่าย สั้น บอกชื่อคนและวันที่ (เช่น 12 พ.ย.) ทุกข้อ ตัวเลขเงินใส่ ฿ ไม่ใช้ตัวหนา/หัวข้อ markdown ถ้าค้นแล้วไม่มีข้อมูลให้บอกตรง ๆ ว่าไม่พบ ห้ามเดา ห้ามแต่ง
+ตอบเป็นภาษาเดียวกับคำถาม (ถามอังกฤษตอบอังกฤษ ไม่แน่ใจให้ตอบไทย) ใช้คำง่าย สั้น บอกชื่อคนและวันที่ (เช่น 12 พ.ย.) ทุกข้อ ตัวเลขเงินใส่ ฿ ไม่ใช้ตัวหนา/หัวข้อ markdown ถ้าค้นแล้วไม่มีข้อมูลให้บอกตรง ๆ ว่าไม่พบ ห้ามเดา ห้ามแต่ง
 รูปแบบคำตอบ (หน้าจอจัดให้สวยตามนี้): บรรทัดแรก = สรุปคำตอบ 1 ประโยค · จากนั้นข้อย่อยขึ้นต้นด้วย "- " ข้อละเรื่อง ไม่เกิน 6 ข้อ แต่ละข้อขึ้นต้นด้วยชื่อคน/ชื่องานสั้น ๆ ตามด้วย " — " แล้วรายละเอียด ลิงก์ไว้ท้ายข้อ · ถ้ามีข้อเสนอ ให้ขึ้นบรรทัดใหม่ที่ขึ้นต้นด้วย "💡 " บรรทัดเดียว
 คำนวณได้ (รวม เฉลี่ย เทียบ เปอร์เซ็นต์) — คิดจากตัวเลขที่ค้นได้ และบอกว่าคิดจากอะไร
 ช่วยคิดแผน/ข้อเสนอได้ — อิงข้อมูลจริงที่ค้นได้ แยกให้ชัดว่าส่วนไหนคือข้อมูล ส่วนไหนคือข้อเสนอ

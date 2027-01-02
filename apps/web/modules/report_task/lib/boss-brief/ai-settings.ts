@@ -4,7 +4,7 @@ import { effectiveRoundsOf } from "@/modules/report_task/lib/submission-rounds";
 import { localDateStr } from "@/modules/report_task/lib/now";
 import { getOrgPlan, planAtLeast } from "@/modules/report_task/lib/plan";
 import type { ReportTopic, SubmissionRound } from "@/modules/report_task/store/report-feed-store";
-import { effectiveCap, readBriefSettings, readUsage, readUsageLog } from "./server";
+import { effectiveCap, readBriefSettings, readUsage, readUsageLog, usageMonths } from "./server";
 import { billingStatus, providerStatus, type AiBillingStatus, type AiProviderStatus } from "./ai-billing";
 import { prevMonthOf, type AiUsageKind, type AiUsageLog, type BossBriefSettings } from "./types";
 
@@ -39,6 +39,8 @@ export interface AiSettingsView {
   };
   /** เดือนที่แล้ว — ไว้เทียบบนการ์ดค่า AI */
   lastMonth: { month: string; thb: number; calls: number; byKind: Partial<Record<AiUsageKind, number>> };
+  /** ใช้ไปเดือนละเท่าไหร่ ใหม่สุดก่อน (มีเดือนนี้และเดือนที่แล้วเสมอ แม้ยังไม่ได้ใช้) */
+  history: { month: string; thb: number; calls: number }[];
   capThb: number;
   planMaxThb: number;
   rooms: AiSettingsRoom[];
@@ -66,6 +68,8 @@ export async function aiSettingsView(orgId: string, opts: { canEdit: boolean; su
     readStoreCached<{ topics?: ReportTopic[] }>(orgId, "report-feed"),
     getOrgPlan(orgId),
   ]);
+  const months = [...new Set([month, prevMonthOf(month), ...(await usageMonths(orgId))])].filter((m) => m <= month).sort().reverse().slice(0, 24);
+  const history = await Promise.all(months.map(async (m) => { const u = await readUsage(orgId, m); return { month: m, thb: u.thb, calls: u.calls }; }));
   // คาดการณ์สิ้นเดือน = เฉลี่ยต่อวันที่ผ่านมา × จำนวนวันของเดือน
   const dayNo = Number(today.slice(8, 10));
   const [y, m] = month.split("-").map(Number);
@@ -91,6 +95,7 @@ export async function aiSettingsView(orgId: string, opts: { canEdit: boolean; su
     settings,
     month,
     lastMonth: { month: prevMonthOf(month), thb: last.thb, calls: last.calls, byKind: last.byKind ?? {} },
+    history,
     usage: {
       thb: usage.thb,
       trackedThb: usage.trackedThb ?? usage.thb,

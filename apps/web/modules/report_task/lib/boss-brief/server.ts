@@ -134,6 +134,12 @@ export async function readUsage(orgId: string, month: string): Promise<BriefUsag
   };
 }
 
+/** เดือนที่มีการใช้ AI บันทึกไว้ (ใหม่สุดก่อน) */
+export async function usageMonths(orgId: string): Promise<string[]> {
+  const { data } = await readStore<Record<string, BriefUsageMonth>>(orgId, USAGE_KEY);
+  return Object.keys(data ?? {}).filter((m) => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
+}
+
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 const USAGE_LOG_KEY = "boss-brief-usage-log";
 export async function addUsage(orgId: string, month: string, thb: number, kind: AiUsageKind = "summary", model?: string): Promise<void> {

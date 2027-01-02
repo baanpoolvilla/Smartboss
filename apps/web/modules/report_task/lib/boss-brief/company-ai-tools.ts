@@ -37,7 +37,7 @@ const TOOLS: OpenAI.Responses.FunctionTool[] = [
     from: day, to: day, kind: str("ชนิด เช่น ot, advance, reimburse (ว่าง=ทั้งหมด)"), status: str("สถานะ (ว่าง=ทั้งหมด)"), person: str("ชื่อคนขอ/ผู้รับเงิน"),
   }),
   fn("attendance", "การลงเวลาเข้างาน: สาย ขาด ไม่ได้ลงเวลา วันลา รายคน (สรุปต่อคน)", { from: day, to: day, person: str("ชื่อพนักงาน") }),
-  fn("leave", "ใบลา/วันหยุด: ใครลา วันไหน ประเภท สถานะ", { from: day, to: day, person: str("ชื่อพนักงาน"), status: str("APPROVED | SUBMITTED (รออนุมัติ) | ว่าง=ทั้งหมด") }),
+  fn("leave", "ใบลา/วันหยุด: ใครลา วันไหน ประเภท สถานะ — ลาล่วงหน้าค้นได้ (from/to เป็นวันในอนาคตได้ · ไม่ใส่ = ย้อน 30 วันถึงอีก 180 วัน)", { from: day, to: day, person: str("ชื่อพนักงาน"), status: str("APPROVED | SUBMITTED (รออนุมัติ) | ว่าง=ทั้งหมด") }),
   fn("salary", "เงินเดือน/ค่าแรงรายงวด: รายได้รวม หักรวม ภาษี ประกันสังคม รับสุทธิ ต่อคน และยอดรวมของงวด (ไม่มีเลขบัญชี)", {
     period: str("งวด YYYY-MM (ว่าง = งวดล่าสุด)"), person: str("ชื่อพนักงาน"),
   }),
