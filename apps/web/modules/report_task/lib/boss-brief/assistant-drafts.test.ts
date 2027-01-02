@@ -313,12 +313,12 @@ describe("พนักงานเห็นเฉพาะของตัวเ�
 
   it("รายการเครื่องมือเป็นรายการอนุญาตเท่านั้น", async () => {
     const t = await tools("a");
-    expect(t.list.map((x) => x.name)).toEqual(["app_pages", "people", "tasks", "work_orders", "leave", "scores"]);
+    expect(t.list.map((x) => x.name)).toEqual(["system_guide", "app_pages", "people", "tasks", "work_orders", "leave", "scores"]);
     for (const name of ["salary", "money_requests", "purchases_expenses", "search_reports", "search_group_chat", "count_mentions", "report_summaries", "attendance", "search_company_files", "semantic_search"]) {
       expect(await t.run(name, {})).toContain("ไม่มีสิทธิ์");
     }
     h.users.get("a")!.permissions = [];
-    expect((await tools("a")).list.map((x) => x.name)).toEqual(["app_pages"]);
+    expect((await tools("a")).list.map((x) => x.name)).toEqual(["system_guide", "app_pages"]);
   });
 
   it("งาน ใบงาน ใบลา คะแนน กรองตามคนถาม", async () => {

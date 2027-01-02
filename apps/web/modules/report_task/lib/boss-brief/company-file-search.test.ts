@@ -266,3 +266,14 @@ describe("ผู้ช่วย AI", () => {
     expect(r.costThb).toBeCloseTo(2 + (2000 / 1e6) * 0.02 * 36, 6);
   });
 });
+
+describe("พนักงานถามกฎ: ค้นเฉพาะโฟลเดอร์ความรู้", () => {
+  it("ไฟล์นอกโฟลเดอร์ไม่ถูกอ่าน ไม่ถูกคืน และไม่ถูกนับ", async () => {
+    add("inside", "ลาพักร้อนแจ้งล่วงหน้า 7 วัน", { folderId: `ai-kb-${ORG}` });
+    add("outside", "ลาพักร้อนของผู้บริหาร 30 วัน");
+    const r = await searchCompanyFiles(ORG, "ลาพักร้อน", { folderId: `ai-kb-${ORG}` });
+    expect(r.rows.map((x) => x.file)).toEqual(["inside.pdf"]);
+    expect(r.note).toContain("ค้นในไฟล์บริษัท 1 ไฟล์");
+    expect(h.extracted).toEqual(["o1/company-files/inside-1.pdf"]);
+  });
+});

@@ -67,12 +67,12 @@ export interface FileHit {
 export async function searchCompanyFiles(
   orgId: string,
   query: string,
-  opts: { file?: string; leftThb?: number; waitMs?: number } = {},
+  opts: { file?: string; leftThb?: number; waitMs?: number; folderId?: string } = {},
 ): Promise<{ rows: FileHit[]; note: string; costThb: number }> {
   if (!(await canSearchCompanyFiles(orgId))) return { rows: [], note: "ไม่มีสิทธิ์เข้าไฟล์บริษัท", costThb: 0 };
   const words = wordsOf(query);
   const named = (opts.file ?? "").toLowerCase();
-  const all = (await listAllFiles()).filter((f) => textKindOf(f.storageKey) && (!named || f.name.toLowerCase().includes(named)));
+  const all = (await listAllFiles()).filter((f) => textKindOf(f.storageKey) && (!opts.folderId || f.folderId === opts.folderId) && (!named || f.name.toLowerCase().includes(named)));
   const readable = all.filter((f) => canExtract(orgId, f));
   // โฟลเดอร์ "ความรู้สำหรับ AI" ก่อน แล้วชื่อตรงคำถาม แล้วเอกสารนโยบาย แล้วใหม่สุด
   const knowledge = aiFolderId(orgId);

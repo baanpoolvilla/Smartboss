@@ -23,6 +23,9 @@ export function HelpView({ problems, ai, userId, from, en, helper, company }: { 
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<AskResult | null>(null);
   const [solved, setSolved] = useState(false);
+  // คำตอบของคำถามที่ AI ถามกลับ (ถามรอบเดียว) — เก็บไว้ส่งไปกับเรื่องด้วย
+  const [replies, setReplies] = useState<string[]>([]);
+  const [told, setTold] = useState<{ q: string; a: string }[]>([]);
   const [tried, setTried] = useState(false);
   const [report, setReport] = useState<{ key: number; title: string; description: string; page: string; at?: string } | null>(null);
   const [open, setOpen] = useState(false);
@@ -42,6 +45,8 @@ export function HelpView({ problems, ai, userId, from, en, helper, company }: { 
     setAnswer(null);
     setSolved(false);
     setTried(false);
+    setReplies([]);
+    setTold([]);
     // ข้อความที่พิมพ์ของปัญหาหนึ่งต้องไม่ติดไปกับอีกปัญหา
     setQuestion("");
   }
@@ -52,10 +57,10 @@ export function HelpView({ problems, ai, userId, from, en, helper, company }: { 
   // ส่งหาทีมเราได้เมื่อ: เป็นความผิดของระบบ · หรือลองแล้ว (ติ๊ก หรือถาม AI แล้ว แม้ AI ตอบไม่ได้) · ไม่มีอะไรให้ลองก็ส่งได้เลย ไม่ให้ติดตัน
   const canSend = fixed ? !fixed.fixable || tried || answer !== null : !ai || answer !== null;
 
-  function ask() {
+  function ask(followUp?: { q: string; a: string }[]) {
     startAsk(async () => {
       try {
-        setAnswer(await askHelpAi({ errorId: problem?.id, question }));
+        setAnswer(await askHelpAi({ errorId: problem?.id, question, followUp }));
       } catch {
         setAnswer({ ok: false, reason: "failed" });
       }
@@ -68,7 +73,8 @@ export function HelpView({ problems, ai, userId, from, en, helper, company }: { 
       problem ? L(`หน้าที่เจอ: ${problem.where || "-"} (${when(problem.at)}, ${problem.count} ครั้ง)`, `Page: ${problem.where || "-"} (${when(problem.at)}, ${problem.count}×)`) : "",
       problem?.ref ? L(`รหัสอ้างอิง: ${problem.ref}`, `Reference: ${problem.ref}`) : "",
       fixed?.steps.length ? L(`ลองแล้ว: ${fixed.steps.map((s) => s[0]).join(" / ")}`, `Tried: ${fixed.steps.map((s) => s[1]).join(" / ")}`) : "",
-      answer?.ok ? L(`AI บอกว่า: ${answer.cause}`, `AI said: ${answer.cause}`) : "",
+      ...told.map((t) => `${t.q} → ${t.a}`),
+      answer?.ok && answer.cause ? L(`AI บอกว่า: ${answer.cause}`, `AI said: ${answer.cause}`) : "",
     ].filter(Boolean);
     const subject = problem ? `${pick(HELP_ANSWERS[problem.cause].what)} · ${problem.where}` : question.trim();
     setReport({ key: Date.now(), title: subject.slice(0, 120), description: lines.join("\n"), page: problem?.page || from, at: problem?.at });
@@ -160,14 +166,43 @@ export function HelpView({ problems, ai, userId, from, en, helper, company }: { 
               )}
               {answer && (
                 <section className={card} aria-live="polite">
-                  {answer.ok ? (
+                  {answer.ok && answer.fixable === "ask" ? (
+                    <div className="flex flex-col gap-2">
+                      <h3 className="font-semibold">{L("ขอถามเพิ่มนิดนึง", "A few questions first")}</h3>
+                      {answer.questions.map((q, i) => (
+                        <label key={q} className="flex flex-col gap-1">
+                          <span>{q}</span>
+                          <input value={replies[i] ?? ""} onChange={(e) => setReplies((r) => answer.questions.map((_, j) => (j === i ? e.target.value : r[j] ?? "")))} maxLength={300} className="h-11 rounded-(--radius) border border-(--line) bg-(--bg) px-3" />
+                        </label>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={asking || !replies.some((r) => r?.trim())}
+                        onClick={() => {
+                          const done = answer.questions.map((q, i) => ({ q, a: replies[i]?.trim() ?? "" })).filter((t) => t.a);
+                          setTold(done);
+                          ask(done);
+                        }}
+                        className={plain}
+                      >
+                        {asking ? L("กำลังดู...", "Checking...") : L("ตอบแล้ว ให้ AI ดูต่อ", "Send answers")}
+                      </button>
+                    </div>
+                  ) : answer.ok ? (
                     <>
                       <h3 className="font-semibold">{L("AI คิดว่า", "The AI thinks")}</h3>
                       <p>{answer.cause}</p>
+                      {answer.fixable === "company" && <p className="mt-2 font-semibold">{L("เรื่องนี้เป็นข้อมูลหรือกฎของบริษัทคุณ ถามฝ่ายบุคคลหรือผู้ดูแลของบริษัทก่อน", "This is your company's data or policy. Ask your HR or company admin first.")}</p>}
                       {answer.steps.length > 0 ? (
                         <ol className="mt-2 list-decimal space-y-1 pl-5">{answer.steps.map((s) => <li key={s}>{s}</li>)}</ol>
                       ) : (
-                        <p className="mt-2">{L("ลองเองไม่ได้ กดส่งให้ SmartBoss ได้เลย", "Please send this to SmartBoss.")}</p>
+                        answer.fixable !== "company" && (
+                        <p className="mt-2">{answer.fixable === "no"
+                          ? L("เรื่องนี้คุณแก้เองไม่ได้ กดส่งให้ SmartBoss ได้เลย", "You cannot fix this one. Please send it to SmartBoss.")
+                          : fixed?.fixable
+                            ? L("ลองตามขั้นตอนด้านบนก่อน ถ้ายังไม่หาย กดส่งให้ SmartBoss", "Try the steps above. If it still fails, send it to SmartBoss.")
+                            : L("AI ยังบอกวิธีแก้ไม่ได้ กดส่งให้ SmartBoss ได้เลย", "The AI has no fix for this. Please send it to SmartBoss.")}</p>
+                      )
                       )}
                     </>
                   ) : (
@@ -177,7 +212,7 @@ export function HelpView({ problems, ai, userId, from, en, helper, company }: { 
               )}
               <div className="flex flex-wrap gap-2">
                 {ai && !answer && (
-                  <button type="button" onClick={ask} disabled={asking || (!problem && !question.trim())} className={`${plain} flex-1 sm:flex-none`}>
+                  <button type="button" onClick={() => ask()} disabled={asking || (!problem && !question.trim())} className={`${plain} flex-1 sm:flex-none`}>
                     {asking ? L("กำลังดู...", "Checking...") : fixed && !fixed.fixable ? L("ให้ AI อธิบายสาเหตุ", "Ask AI why") : L("ให้ AI ช่วยดู", "Ask AI")}
                   </button>
                 )}
@@ -185,7 +220,7 @@ export function HelpView({ problems, ai, userId, from, en, helper, company }: { 
                   <button type="button" onClick={() => setSolved(true)} className={`${plain} flex-1 sm:flex-none`}>{L("หายแล้ว", "It works now")}</button>
                 )}
                 {!problem?.ticketId && <button type="button" onClick={send} disabled={!canSend || (!problem && !question.trim())} className={`${primary} w-full sm:w-auto`}>
-                  {fixed?.fixable ? L("ยังไม่หาย ส่งให้ SmartBoss", "Still broken, send to SmartBoss") : L("ส่งให้ SmartBoss", "Send to SmartBoss")}
+                  {answer?.ok && answer.fixable === "company" ? L("คิดว่าระบบผิด ส่งให้ SmartBoss", "I think the system is wrong, send to SmartBoss") : fixed?.fixable ? L("ยังไม่หาย ส่งให้ SmartBoss", "Still broken, send to SmartBoss") : L("ส่งให้ SmartBoss", "Send to SmartBoss")}
                 </button>}
               </div>
             </>

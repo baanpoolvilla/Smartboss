@@ -6,7 +6,7 @@ import { withAiLock } from "./ai-budget";
 import { DEFAULT_STAFF_DAILY, type AssistantAccess } from "./assistant-access";
 import { draftTooling } from "./drafts";
 import { clearDrafts, listDrafts, type DraftView } from "./draft-store";
-import { staffToolset } from "./staff-tools";
+import { staffRulesOn, staffToolset } from "./staff-tools";
 import { addUsage, costThb, effectiveCap, readBriefSettings, readUsage } from "./server";
 import { estimateThb, type BriefQa } from "./types";
 
@@ -35,6 +35,8 @@ export interface AssistantView {
   drafts?: DraftView[];
   /** บริษัทเปิดสวิตช์ใดสวิตช์หนึ่ง = ตอบทีละส่วนและมีปุ่มถูกใจ · ปิดทั้งคู่ = หน้าจอทำงานแบบเดิม */
   extras?: boolean;
+  /** ถามกฎบริษัทได้ (มีหัวข้อ "กฎบริษัท" ให้เลือก) */
+  rules?: boolean;
 }
 
 /** พนักงานเห็นเฉพาะข้อความที่ถามในฐานะพนักงาน (คนที่เคยเป็น Boss ไม่พาคำตอบเก่าทั้งบริษัทมาด้วย) */
@@ -66,9 +68,10 @@ export async function assistantView(a: AssistantAccess | null): Promise<Assistan
   const [{ data }, drafts] = await Promise.all([readStore<Chat>(orgId, keyOf(userId)), a.drafts ? listDrafts(orgId, userId) : Promise.resolve([])]);
   const messages = visible(a, data?.messages ?? []);
   const extras = a.drafts || a.settings.staffAssistant === true;
-  if (!a.boss) return { allowed: true, extras, messages, drafts, staff: true, usage: { thb: 0, capThb: 0 }, quota: { used: await usedToday(orgId, userId), max: dailyMax(a) } };
+  const rules = staffRulesOn(a);
+  if (!a.boss) return { allowed: true, rules, extras, messages, drafts, staff: true, usage: { thb: 0, capThb: 0 }, quota: { used: await usedToday(orgId, userId), max: dailyMax(a) } };
   const [usage, { cap }] = await Promise.all([readUsage(orgId, localDateStr(new Date()).slice(0, 7)), effectiveCap(orgId, a.settings)]);
-  return { allowed: true, extras, messages, drafts, usage: { thb: usage.thb, capThb: cap } };
+  return { allowed: true, rules, extras, messages, drafts, usage: { thb: usage.thb, capThb: cap } };
 }
 
 export async function askAssistant(

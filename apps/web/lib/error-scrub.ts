@@ -76,6 +76,7 @@ export type ErrorCause = "database" | "hr" | "network" | "file" | "outdated" | "
 export function errorCause(name: string, message: string): ErrorCause {
   const s = `${name} ${message}`;
   if (/Workforce|ระบบบุคคล/i.test(s)) return "hr";
+  if (/(Entity|Payload|Content) Too Large|Body exceeded|ไฟล์ใหญ่เกิน/i.test(s)) return "file";
   if (/Prisma|database|relation .* does not exist|column .* does not exist|deadlock|connection pool|P\d{4}/i.test(s)) return "database";
   if (/ENOENT|EACCES|ENOSPC|storage|NoSuchKey/i.test(s)) return "file";
   if (/fetch failed|Failed to fetch|NetworkError|ECONN|ETIMEDOUT|timeout|Load failed/i.test(s)) return "network";

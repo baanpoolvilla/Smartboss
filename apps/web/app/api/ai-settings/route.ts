@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
  * GET                                         ทุกอย่างในหน้า
  * POST {action:"settings", monthlyCapThb?, detailModel?, askModel?, assistantEnabled?}   (CEO)
  * POST {action:"rooms", topicIds}             ห้องที่ให้สรุป (CEO)
- * POST {action:"provider", provider, apiKey}  เพิ่ม/ถอด (apiKey:null) คีย์ Claude/Gemini · {action:"test-provider", provider} (CEO หรือ SUPER_ADMIN)
+ * POST {action:"provider", provider, apiKey}  เพิ่ม/ถอด (apiKey:null) คีย์ Claude/Gemini (SUPER_ADMIN — ผู้ให้บริการจัดการให้ทุกบริษัท บริษัทลูกค้าเลือกได้แค่รุ่น)
+ * POST {action:"test-provider", provider}     (CEO หรือ SUPER_ADMIN)
  * POST {action:"billing", projectId?, apiKey?, clearKey?} | {action:"test"} | {action:"sync"}   (SUPER_ADMIN)
  */
 export async function GET() {
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
       const provider = body.provider;
       if (body.action === "test-provider" && (provider === "openai" || provider === "anthropic" || provider === "google"))
         return Response.json({ ...(await testSavedProvider(session.orgId, provider)), view: await view() });
+      if (body.action === "provider" && !sa) return Response.json({ error: "ผู้ให้บริการระบบเป็นคนจัดการ AI ให้" }, { status: 403 });
       if (body.action !== "provider" || (provider !== "anthropic" && provider !== "google")) return Response.json({ error: "ไม่รู้จัก AI เจ้านี้" }, { status: 400 });
       const apiKey = typeof body.apiKey === "string" ? body.apiKey : null;
       if (apiKey === null) {

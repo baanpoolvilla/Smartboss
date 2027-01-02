@@ -6,7 +6,7 @@ import { getOrgPlan, planAtLeast } from "@/modules/report_task/lib/plan";
 import type { ReportTopic, SubmissionRound } from "@/modules/report_task/store/report-feed-store";
 import { effectiveCap, readBriefSettings, readUsage, readUsageLog } from "./server";
 import { billingStatus, providerStatus, type AiBillingStatus, type AiProviderStatus } from "./ai-billing";
-import type { AiUsageKind, AiUsageLog, BossBriefSettings } from "./types";
+import { prevMonthOf, type AiUsageKind, type AiUsageLog, type BossBriefSettings } from "./types";
 
 /**
  * หน้าตั้งค่า AI (15/11/2569) — ผู้ใช้: "อยากให้มีตั้งค่าที่ชัดเจน … ตั้งค่าเกี่ยวกับการใช้งาน AI"
@@ -37,6 +37,8 @@ export interface AiSettingsView {
     byDay: Record<string, number>;
     projectedThb: number;
   };
+  /** เดือนที่แล้ว — ไว้เทียบบนการ์ดค่า AI */
+  lastMonth: { month: string; thb: number; calls: number; byKind: Partial<Record<AiUsageKind, number>> };
   capThb: number;
   planMaxThb: number;
   rooms: AiSettingsRoom[];
@@ -56,8 +58,9 @@ export async function aiSettingsView(orgId: string, opts: { canEdit: boolean; su
   const settings = await readBriefSettings(orgId);
   const today = localDateStr(new Date());
   const month = today.slice(0, 7);
-  const [usage, { cap, planMax }, log, { data: feed }, plan] = await Promise.all([
+  const [usage, last, { cap, planMax }, log, { data: feed }, plan] = await Promise.all([
     readUsage(orgId, month),
+    readUsage(orgId, prevMonthOf(month)),
     effectiveCap(orgId, settings),
     readUsageLog(orgId),
     readStoreCached<{ topics?: ReportTopic[] }>(orgId, "report-feed"),
@@ -87,6 +90,7 @@ export async function aiSettingsView(orgId: string, opts: { canEdit: boolean; su
     canEdit: opts.canEdit,
     settings,
     month,
+    lastMonth: { month: prevMonthOf(month), thb: last.thb, calls: last.calls, byKind: last.byKind ?? {} },
     usage: {
       thb: usage.thb,
       trackedThb: usage.trackedThb ?? usage.thb,

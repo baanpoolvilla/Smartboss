@@ -137,6 +137,9 @@ export function AiSettingsPage() {
   const capNum = Number(cap || 0);
   const ro = !view.canEdit;
   const onRooms = view.rooms.filter((r) => r.on);
+  const prev = view.lastMonth;
+  const prevName = new Date(`${prev.month}-15T00:00:00Z`).toLocaleDateString(tx.en ? "en-GB" : "th-TH", { month: "long", year: "numeric", timeZone: "UTC" });
+  const prevKinds = KIND_ORDER.filter((k) => (prev.byKind[k] ?? 0) > 0);
   const fmtTime = (iso: string) => new Date(iso).toLocaleString(tx.en ? "en-GB" : "th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   return (
@@ -144,7 +147,7 @@ export function AiSettingsPage() {
       {ro && <p className="rounded-lg bg-[var(--bg-soft)] px-3 py-2 text-[13px] text-[var(--ink-soft)]">{tx.raw("k10")}</p>}
 
       {/* 1. AI ที่เชื่อมอยู่ */}
-      <AiConnections providers={view.providers} disabled={busy} onPost={post} />
+      <AiConnections providers={view.providers} canManage={!!view.billing} disabled={busy} onPost={post} />
 
       {/* 2. งานไหนใช้ AI ตัวไหน */}
       <section className={card}>
@@ -160,7 +163,7 @@ export function AiSettingsPage() {
                 </span>
                 <span className="flex flex-col gap-1 sm:w-72">
                   <select className={input} value={model} disabled={ro || busy} onChange={(e) => post({ action: "settings", [field]: e.target.value })}>
-                    {view.providers.map((p) => (
+                    {view.providers.filter((p) => view.billing || p.connected || providerOfModel(model) === p.id).map((p) => (
                       <optgroup key={p.id} label={p.connected ? p.name : `${p.name} — ${tx.raw("ai3")}`}>
                         {Object.entries(MODEL_PRICES_USD)
                           .filter(([id]) => providerOfModel(id) === p.id)
@@ -189,6 +192,15 @@ export function AiSettingsPage() {
         <span className="mt-2 block h-2.5 overflow-hidden rounded-full bg-[var(--line)]">
           <span className="block h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: barColor }} />
         </span>
+        <div className="mt-3 rounded-lg bg-[var(--bg-soft)] px-3 py-2" data-testid="ai-last-month">
+          <p className="text-[13.5px] text-[var(--ink)]">
+            {tx("ai27", { p0: prevName })} <b className="tabular-nums">฿{baht(prev.thb)}</b>
+            <span className={soft}> · {prev.calls.toLocaleString("th-TH")}{tx.raw("k14")}</span>
+          </p>
+          {prevKinds.length > 0 && (
+            <p className={`${soft} mt-0.5`}>{prevKinds.map((k) => `${tx.label(AI_USAGE_LABEL[k])} ฿${baht(prev.byKind[k]!)}`).join(" · ")}</p>
+          )}
+        </div>
         <div className="mt-4 border-t border-[var(--line)] pt-3">
           <p className="text-[13px] font-medium text-[var(--ink)]">{tx.raw("k25")}</p>
         <p className={`${soft} mt-1`}>{tx.raw("k26")}{view.planMaxThb.toLocaleString("th-TH")}{tx.raw("k27")}</p>

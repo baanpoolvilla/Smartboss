@@ -10,6 +10,7 @@ import { SOURCE_LABEL, type BriefQa } from "@/modules/report_task/lib/boss-brief
 import { useShellTx } from "@/lib/area-tx/shell";
 import type { DraftView } from "@/modules/report_task/lib/boss-brief/draft-store";
 import { AiDraftCard, AiThumbs } from "./ai-answer-extras";
+import { AiTopics } from "./ai-topics";
 import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 /**
@@ -21,7 +22,6 @@ import { useMoreUiTx } from "@/lib/area-tx/more-ui";
 
 const MASCOT = "/brand/smartboss-ai-128.png";
 const MASCOT_ANIM = "/brand/smartboss-ai-anim.webp";
-const SUGGEST = ["วันนี้มีอะไรที่ฉันต้องรู้บ้าง", "งานไหนเลยกำหนดแล้วบ้าง ของใคร", "เดือนนี้ค่าซ่อมรวมเท่าไร บ้านไหนมากสุด", "ช่วยวางแผนงานสัปดาห์หน้าจากงานที่ค้างอยู่"];
 const baht = (n: number) => (n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString("th-TH"));
 /**
  * ลากย้ายปุ่มได้ (ผู้ใช้ 18/11/2569 "บนมือถือมาบังเวลาจะกดอะไร ทำให้ขยับได้") — ปล่อยแล้วชิดขอบซ้าย/ขวาที่ใกล้กว่า
@@ -33,9 +33,8 @@ const TIP_KEY = "sb-ai-drag-tip";
 type Pos = { side: "left" | "right"; bottom: number };
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-type View = { allowed: boolean; messages: BriefQa[]; usage: { thb: number; capThb: number }; staff?: boolean; quota?: { used: number; max: number }; drafts?: DraftView[]; extras?: boolean };
+type View = { allowed: boolean; messages: BriefQa[]; usage: { thb: number; capThb: number }; staff?: boolean; quota?: { used: number; max: number }; drafts?: DraftView[]; extras?: boolean; rules?: boolean };
 type StreamEvent = { t: "delta" | "reset" | "done" | "error"; v?: string; messages?: BriefQa[]; drafts?: DraftView[] };
-const STAFF_SUGGEST = ["งานของฉันที่เลยกำหนดมีอะไรบ้าง", "ใบงานของฉันที่ยังไม่เสร็จ", "ฉันลาหรือหยุดวันไหนไว้บ้าง"];
 
 /** อ่านคำตอบแบบทีละบรรทัด JSON จากเซิร์ฟเวอร์ */
 async function readEvents(res: Response, on: (e: StreamEvent) => void): Promise<void> {
@@ -58,6 +57,8 @@ export function AiAssistant() {
   const [view, setView] = useState<View | null>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  // เพิ่งเปิดหน้าต่างและยังไม่ได้ถาม = โชว์หัวข้อท้ายแชท
+  const [fresh, setFresh] = useState(true);
   const [asking, setAsking] = useState<string | null>(null);
   const [partial, setPartial] = useState("");
   const [hover, setHover] = useState(false);
@@ -140,6 +141,7 @@ export function AiAssistant() {
     const question = text.trim();
     if (!question || asking) return;
     setAsking(question);
+    setFresh(false);
     setQ("");
     setPartial("");
     try {
@@ -272,6 +274,7 @@ export function AiAssistant() {
               if (tucked) { setHidden(false); return; }
               setGreet(false);
               setTip(false);
+              setFresh(true);
               setOpen(true);
             }}
             onPointerDown={onPointerDown}
@@ -325,13 +328,7 @@ export function AiAssistant() {
                 <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={110} height={110} className="h-[110px] w-[110px]" />
                 <p className="text-[15px] font-semibold text-[var(--ink)]">{tx.raw("k32")}</p>
                 <p className="max-w-[30ch] text-[12.5px] text-[var(--ink-soft)]">{view.staff ? tr.raw("k81") : tx.raw("k33")}</p>
-                <div className="mt-1 flex w-full flex-col gap-1.5">
-                  {(view.staff ? STAFF_SUGGEST : SUGGEST).map((s) => (
-                    <button key={s} type="button" onClick={() => send(s)} className="rounded-xl border border-[var(--line)] bg-white px-3 py-2 text-left text-[13px] text-[var(--ink)] hover:border-[var(--brand-navy)]">
-                      {tx.label(s)}
-                    </button>
-                  ))}
-                </div>
+                <AiTopics staff={!!view.staff} rules={!!view.rules} en={tx.en} compact={false} path={path} onAsk={(text) => void send(text)} onNavigate={onNavigate} />
               </div>
             )}
             {view.messages.map((m) => (
@@ -369,6 +366,9 @@ export function AiAssistant() {
                     <img src={MASCOT_ANIM} alt="" aria-hidden="true" width={40} height={40} className="sb-think h-10 w-10 shrink-0" />{tx.raw("k35")}</div>
                 )}
               </div>
+            )}
+            {view.messages.length > 0 && !asking && fresh && (
+              <AiTopics staff={!!view.staff} rules={!!view.rules} en={tx.en} compact={true} path={path} onAsk={(text) => void send(text)} onNavigate={onNavigate} />
             )}
             <div ref={endRef} />
           </div>

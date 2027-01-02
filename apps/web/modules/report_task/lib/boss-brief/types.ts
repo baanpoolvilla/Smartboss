@@ -83,6 +83,9 @@ export const SOURCE_LABEL: Record<string, string> = {
   people: "รายชื่อพนักงาน",
   app_pages: "หน้าในระบบ",
   search_company_files: "ไฟล์บริษัท",
+  semantic_search: "ค้นตามความหมาย",
+  company_rules: "กฎบริษัท",
+  system_guide: "คู่มือระบบ",
 };
 
 /**
@@ -205,6 +208,12 @@ export function providerOfModel(model: string): AiProviderId {
   return model.startsWith("claude-") ? "anthropic" : model.startsWith("gemini-") ? "google" : "openai";
 }
 export const THB_PER_USD = 36;
+
+/** เดือนก่อนหน้าของ "YYYY-MM" (มกราคม = ธันวาคมปีก่อน) */
+export function prevMonthOf(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return m === 1 ? `${y! - 1}-12` : `${y}-${String(m! - 1).padStart(2, "0")}`;
+}
 
 /** ใช้เงินกับอะไร — แยกให้เห็นในหน้าตั้งค่า AI */
 export type AiUsageKind = "summary" | "ask" | "range" | "image" | "instant";

@@ -354,6 +354,8 @@
     "ai23": "Create a key at {p0}",
     "ai24": "Add an AI by entering its key, then pick it below.",
     "ai25": "Key ending {p0}",
-    "ai26": "Set up by the system provider"
+    "ai26": "Set up by the system provider",
+    "ai27": "Last month ({p0}) used",
+    "ai28": "The system provider connects the AI for you. Pick a model below."
   }
 }

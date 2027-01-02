@@ -7,13 +7,15 @@ import type { AiProviderStatus } from "@/modules/report_task/lib/boss-brief/ai-b
 const HELP: Record<string, string> = { anthropic: "platform.claude.com", google: "aistudio.google.com" };
 const btn = "rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:bg-[var(--bg-soft)] disabled:opacity-50";
 
-/** การ์ด "AI ที่เชื่อมอยู่" — เห็นทันทีว่าต่อกับเจ้าไหน และเพิ่ม/ถอดคีย์ได้ (27/12/2569) */
+/** การ์ด "AI ที่เชื่อมอยู่" — เห็นทันทีว่าต่อกับเจ้าไหน · เพิ่ม/ถอดคีย์ได้เฉพาะผู้ให้บริการ (canManage) บริษัทลูกค้าเห็นแค่เจ้าที่เชื่อมแล้ว */
 export function AiConnections({
   providers,
+  canManage,
   disabled,
   onPost,
 }: {
   providers: AiProviderStatus[];
+  canManage: boolean;
   disabled: boolean;
   onPost: (body: Record<string, unknown>) => Promise<unknown>;
 }) {
@@ -24,9 +26,9 @@ export function AiConnections({
   return (
     <section className="rounded-xl border border-[var(--line)] bg-white p-4 sm:p-5">
       <h2 className="text-[15px] font-semibold text-[var(--ink)]">{tx.raw("ai1")}</h2>
-      <p className="mt-1 text-[12.5px] text-[var(--ink-soft)]">{tx.raw("ai24")}</p>
+      <p className="mt-1 text-[12.5px] text-[var(--ink-soft)]">{tx.raw(canManage ? "ai24" : "ai28")}</p>
       <ul className="mt-2 divide-y divide-[var(--line)]">
-        {providers.map((p) => (
+        {providers.filter((p) => canManage || p.connected || p.id === "openai").map((p) => (
           <li key={p.id} className="py-3" data-testid={`ai-provider-${p.id}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 basis-full sm:flex-1 sm:basis-0">
@@ -34,17 +36,17 @@ export function AiConnections({
                 <span className="block text-[12px] text-[var(--ink-soft)]">
                   <span aria-hidden className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: p.connected ? "var(--tone-success, #16a34a)" : "var(--line)" }} />
                   {p.connected ? tx.raw("ai2") : tx.raw("ai3")}
-                  {p.connected && p.keyHint ? ` · ${tx("ai25", { p0: p.keyHint })}` : ""}
+                  {p.connected && p.keyHint && canManage ? ` · ${tx("ai25", { p0: p.keyHint })}` : ""}
                   {p.id === "openai" && p.connected && !p.keyHint ? ` · ${tx.raw("ai26")}` : ""}
                 </span>
               </span>
               {p.connected && <button type="button" className={btn} disabled={disabled} onClick={() => void onPost({ action: "test-provider", provider: p.id })}>{tx.raw("ai6")}</button>}
-              {p.id !== "openai" && (
+              {canManage && p.id !== "openai" && (
                 <button type="button" className={btn} disabled={disabled} aria-expanded={adding === p.id} onClick={() => { setAdding(adding === p.id ? null : p.id); setKey(""); }}>
                   {p.connected ? tx.raw("ai5") : tx.raw("ai4")}
                 </button>
               )}
-              {p.id !== "openai" && p.connected && (
+              {canManage && p.id !== "openai" && p.connected && (
                 <button type="button" className={btn} disabled={disabled} onClick={() => { if (confirm(tx("ai8", { p0: p.name }))) void onPost({ action: "provider", provider: p.id, apiKey: null }); }}>{tx.raw("ai7")}</button>
               )}
             </div>
