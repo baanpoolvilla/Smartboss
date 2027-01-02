@@ -262,6 +262,7 @@
     "k260": "If the weekly/monthly due date has passed (e.g. every Friday) but the report is sent within this many days → only -1 (late). Not sent at all after that → -2 (missed) for good. Daily rounds are not affected (they have their own \"auto close time\" in each room's settings).",
     "k261": "Can be sent before the due date",
     "k262": "During this time the post box lets you pick the coming weekly/monthly round. It counts as \"on time\" for that due date right away. No need to send again, and no more reminders. Set 0 = can only be sent on the due date, as before.",
+    "penaltySaved": "Score deduction settings saved",
     "k263": "Tags saved",
     "k264": "Manage tags",
     "k265": "Rename, color or delete the tags used on report posts here (you can still quickly add a tag when posting). If you delete a tag, it only disappears from posts. The posts are not deleted. Press Save to confirm.",

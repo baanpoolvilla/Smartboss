@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useReportPenaltySettingsStore } from "@/modules/report_task/store/report-penalty-settings-store";
-import { ShieldAlert } from "lucide-react";
+import { Save, ShieldAlert } from "lucide-react";
+import { Button } from "@/modules/report_task/components/ui/button";
 import { useReportSharedTx } from "@/lib/area-tx/report-shared";
 
 /**
@@ -17,12 +20,28 @@ import { useReportSharedTx } from "@/lib/area-tx/report-shared";
  */
 export function ReportPenaltySettingsPanel() {
   const tx = useReportSharedTx();
-  const enabled = useReportPenaltySettingsStore((s) => s.enabled);
-  const setEnabled = useReportPenaltySettingsStore((s) => s.setEnabled);
-  const graceDays = useReportPenaltySettingsStore((s) => s.weeklyMonthlyGraceDays);
-  const setGraceDays = useReportPenaltySettingsStore((s) => s.setWeeklyMonthlyGraceDays);
-  const earlyDays = useReportPenaltySettingsStore((s) => s.earlySubmitDays);
-  const setEarlyDays = useReportPenaltySettingsStore((s) => s.setEarlySubmitDays);
+  const store = useReportPenaltySettingsStore();
+
+  // เก็บเฉพาะช่องที่แก้ไว้รอกด "บันทึก" — ช่องที่ไม่ได้แก้ยังตามค่าจากเซิร์ฟเวอร์ (ซึ่งอาจโหลดมาทีหลัง)
+  const [draft, setDraft] = useState<{ enabled?: boolean; grace?: number; weekly?: number; monthly?: number }>({});
+  const enabled = draft.enabled ?? store.enabled;
+  const graceDays = draft.grace ?? store.weeklyMonthlyGraceDays;
+  const weekly = draft.weekly ?? store.earlySubmitDays.weekly;
+  const monthly = draft.monthly ?? store.earlySubmitDays.monthly;
+  const dirty =
+    enabled !== store.enabled ||
+    graceDays !== store.weeklyMonthlyGraceDays ||
+    weekly !== store.earlySubmitDays.weekly ||
+    monthly !== store.earlySubmitDays.monthly;
+
+  function save() {
+    // เรียก setEnabled เฉพาะตอนเปลี่ยนจริง — การเปิดใหม่จะตั้งวันเริ่มนับใหม่
+    if (enabled !== store.enabled) store.setEnabled(enabled);
+    if (graceDays !== store.weeklyMonthlyGraceDays) store.setWeeklyMonthlyGraceDays(graceDays);
+    if (weekly !== store.earlySubmitDays.weekly || monthly !== store.earlySubmitDays.monthly) store.setEarlySubmitDays({ weekly, monthly });
+    setDraft({});
+    toast.success(tx.raw("penaltySaved"));
+  }
 
   return (
     <div className="space-y-4">
@@ -34,7 +53,7 @@ export function ReportPenaltySettingsPanel() {
         <input
           type="checkbox"
           checked={enabled}
-          onChange={(e) => setEnabled(e.target.checked)}
+          onChange={(e) => setDraft((d) => ({ ...d, enabled: e.target.checked }))}
           className="h-4 w-4"
         />{tx.raw("k254")}</label>
 
@@ -47,7 +66,7 @@ export function ReportPenaltySettingsPanel() {
             min={0}
             max={30}
             value={graceDays}
-            onChange={(e) => setGraceDays(Number(e.target.value))}
+            onChange={(e) => setDraft((d) => ({ ...d, grace: Math.min(30, Math.max(0, Math.round(Number(e.target.value)) || 0)) }))}
             className="w-16 rounded-md border border-[var(--line)] px-2 py-1 text-sm"
           />{tx.raw("k259")}</label>
         <p className="mt-1 text-xs text-[var(--ink-soft)]">{tx.raw("k260")}</p>
@@ -60,20 +79,25 @@ export function ReportPenaltySettingsPanel() {
               type="number"
               min={0}
               max={6}
-              value={earlyDays.weekly}
-              onChange={(e) => setEarlyDays({ weekly: Number(e.target.value) })}
+              value={weekly}
+              onChange={(e) => setDraft((d) => ({ ...d, weekly: Math.min(6, Math.max(0, Math.round(Number(e.target.value)) || 0)) }))}
               className="w-16 rounded-md border border-[var(--line)] px-2 py-1 text-sm"
             />{tx.raw("k259")}</label>
           <label className="flex items-center gap-2 text-sm text-[var(--ink)]">{tx.raw("k165")}<input
               type="number"
               min={0}
               max={20}
-              value={earlyDays.monthly}
-              onChange={(e) => setEarlyDays({ monthly: Number(e.target.value) })}
+              value={monthly}
+              onChange={(e) => setDraft((d) => ({ ...d, monthly: Math.min(20, Math.max(0, Math.round(Number(e.target.value)) || 0)) }))}
               className="w-16 rounded-md border border-[var(--line)] px-2 py-1 text-sm"
             />{tx.raw("k259")}</label>
         </div>
         <p className="text-xs text-[var(--ink-soft)]">{tx.raw("k262")}</p>
+      </div>
+
+      <div className="pt-2 border-t border-[var(--line)]">
+        <Button onClick={save} disabled={!dirty}>
+          <Save className="h-4 w-4" />{tx.raw("k30")}</Button>
       </div>
     </div>
   );
