@@ -1,4 +1,4 @@
-import { addAttendance, emptyAttendance, leaveSpan } from "./hr-answers";
+import { MAX_HR_CHARS, addAttendance, compactAttendance, emptyAttendance, groupLeave, leaveSpan, splitPayload, splitWorkers } from "./hr-answers";
 import { THB_PER_USD as USD_THB } from "./types";
 import { embeddingCostUsd, semanticEnabled, semanticSearch, toDoc } from "./semantic";
 import "server-only";
@@ -59,12 +59,12 @@ function peopleMatching(ctx: Ctx, person: string): Set<string> | null {
   if (!person) return null;
   return new Set([...ctx.names].filter(([, n]) => has(n, person)).map(([id]) => id));
 }
-function clip(rows: unknown[], note = ""): string {
+function clip(rows: unknown[], note = "", max = MAX_TOOL_CHARS): string {
   let out = JSON.stringify(rows);
-  if (out.length <= MAX_TOOL_CHARS) return note ? JSON.stringify({ note, rows }) : out;
+  if (out.length <= max) return note ? JSON.stringify({ note, rows }) : out;
   // ตัดท้าย (รายการเก่าสุด/น้อยสำคัญสุดอยู่ท้าย) จนพอดี
   let n = rows.length;
-  while (n > 1 && out.length > MAX_TOOL_CHARS) {
+  while (n > 1 && out.length > max) {
     n = Math.floor(n * 0.75);
     out = JSON.stringify(rows.slice(0, n));
   }
@@ -90,6 +90,17 @@ const toolList = (ctx: Ctx) => companyTools({ semantic: semanticEnabled(), files
 export async function runCompanyToolForTest(orgId: string, name: string, args: Record<string, unknown> = {}): Promise<string> {
   const users = await prisma.user.findMany({ where: { orgId }, select: { id: true, name: true, department: { select: { name: true } } } });
   return runTool(name, args, { orgId, today: localDateStr(new Date()), names: new Map(users.map((u) => [u.id, u.name])), teams: new Map(users.map((u) => [u.id, u.department?.name ?? ""])) });
+}
+
+/** ใครเป็นคนงาน และอยู่โซนไหน — อ่านไม่ได้ = นับเป็นพนักงานทั้งหมดเหมือนเดิม */
+async function workerZones(orgId: string) {
+  try {
+    const [{ workerEmploymentIds }, { loadPlaces }] = await Promise.all([import("@/modules/daily_worker/lib/data"), import("@/modules/daily_worker/lib/places-db")]);
+    return { workers: await workerEmploymentIds(orgId), places: await loadPlaces(orgId) };
+  } catch (e) {
+    console.error("[company-ai] worker zones", e instanceof Error ? e.message : e);
+    return { workers: new Set<string>(), places: { places: [], of: {} } };
+  }
 }
 
 async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
@@ -416,8 +427,16 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
         addAttendance(x, r);
         by.set(r.employment_id, x);
       }
-      const out = [...by.values()].sort((p, q) => q.lateDays + q.absentDays - (p.lateDays + p.absentDays)).map((x) => ({ ...x, lateDates: x.lateDates.slice(-10), absentDates: x.absentDates.slice(-10) }));
-      return clip(out, `ลงเวลา ${from} ถึง ${to}`);
+      const { workers, places } = await workerZones(ctx.orgId);
+      const { staff, zones } = splitWorkers([...by], ([id]) => id, workers, places);
+      const head = (list: typeof staff) => `${list.length} คน มาสาย ${list.filter(([, x]) => x.lateDays > 0).length} คน ขาดงาน ${list.filter(([, x]) => x.absentDays > 0).length} คน`;
+      const people = (list: typeof staff) => compactAttendance(list.map(([, x]) => x));
+      // ยอดรวมอยู่ใน note เสมอ ถึงรายการจะยาวจนถูกตัดก็ยังรู้ว่ามีกี่คน
+      return splitPayload(
+        `ลงเวลา ${from} ถึง ${to} · พนักงาน ${head(staff)}${zones.map((z) => ` · คนงานโซน ${z.zone} ${head(z.rows)}`).join("")} · ช่องที่ไม่แสดง = ไม่มี`,
+        people(staff),
+        zones.map((z) => ({ zone: z.zone, rows: people(z.rows) }))
+      );
     }
     case "leave": {
       const { from, to } = leaveSpan(a, ctx.today);
@@ -430,10 +449,16 @@ async function runTool(name: string, a: Args, ctx: Ctx): Promise<string> {
       if (!lr || !emps) return JSON.stringify({ error: "เชื่อมต่อระบบลาไม่ได้ตอนนี้" });
       const nm = new Map(emps.items.map((e) => [e.id, e.display_name]));
       const tn = new Map((types?.items ?? []).map((t) => [t.id, t.name]));
-      const out = lr.items
-        .map((l) => ({ name: nm.get(l.employment_id) ?? "", type: tn.get(l.leave_type_id) ?? "", from: l.starts_on, to: l.ends_on, hours: Math.round(l.total_minutes / 6) / 10, status: l.status === "SUBMITTED" ? "รออนุมัติ" : l.status, reason: s(l.reason, 80) || undefined }))
+      const rows = lr.items
+        .map((l) => ({ employmentId: l.employment_id, name: nm.get(l.employment_id) ?? "", type: tn.get(l.leave_type_id) ?? "", from: l.starts_on, to: l.ends_on, status: l.status === "SUBMITTED" ? "รออนุมัติ" : l.status, reason: s(l.reason, 80) || undefined }))
         .filter((l) => !person || has(l.name, person));
-      return clip(out, `ใบลา ${from} ถึง ${to}`);
+      const { workers, places } = await workerZones(ctx.orgId);
+      const { staff, zones } = splitWorkers(rows, (l) => l.employmentId, workers, places);
+      return splitPayload(
+        `ใบลา ${from} ถึง ${to} · ${new Set(rows.map((l) => l.name)).size} คน · รออนุมัติ ${rows.filter((l) => l.status === "รออนุมัติ").length} ใบ · days เป็น "ปี-เดือน: วันที่"`,
+        groupLeave(staff),
+        zones.map((z) => ({ zone: z.zone, rows: groupLeave(z.rows) }))
+      );
     }
     case "salary": {
       const period = /^\d{4}-\d{2}$/.test(s(a.period, 7)) ? s(a.period, 7) : "";
